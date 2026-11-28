@@ -583,10 +583,10 @@ symbols:
       required: ["stack", "pulls"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
-  fact_in_review:
-    id: symbol:ubiq.sync.fact_in_review
+  fact_status:
+    id: symbol:ubiq.sync.fact_status
     feature: github-sync
-    term: fact in review
+    term: fact status
     form: bound
     scenarios: [tests/test_pr_stacks.py::test_an_open_closing_pr_adds_the_label_and_drops_in_progress_only]
     params:
@@ -598,6 +598,7 @@ symbols:
         issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
         in_review: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "set[int]"}
         started: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "set[int]"}
+        keep_manual: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
       required: ["ident", "tracked", "issues", "in_review", "started"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
@@ -1067,9 +1068,9 @@ The stack of a desired item.
 
 Report a pull request based elsewhere than on a required record's pull request.
 
-## `fact_in_review`
+## `fact_status`
 
-Keep the derived `status: in review` label while a pull request is open, and `status: in progress` while only a branch exists.
+Keep the derived `status: in review` label while a pull request is open, and `status: in progress` while only a branch exists. An open issue no record tracks only gains a label.
 
 ## `fact_stack`
 

@@ -75,6 +75,10 @@ function in `FACTS` plans it, and one `GitHub` handler performs it.
   strip labels that were set by hand. A closed issue, or an issue whose criterion is
   `met`, is not relabelled.
 - A new issue is created with its label.
+- Several records that track one issue must agree. When their `priority` (or `requires`)
+  values differ, the plan has one `warn` naming the issue, the records, and the values, and
+  skips that fact for the issue until the records agree; the fix is in the records. Records
+  that agree produce one action, not one each.
 
 ## Priority inheritance
 
@@ -205,8 +209,11 @@ for it exists on GitHub. Two kinds of evidence count:
   that no record tracks.
 
 The label goes when the issue closes, when the branch is deleted (delete a branch after its pull
-request merges), or when no evidence remains. A hand-added label is drift that `--apply`
-removes, so a stale `status: in progress` cannot outlive the work. The label is never
+request merges), or when no evidence remains. On an issue a record tracks, a hand-added label is
+drift that `--apply` removes, so a stale `status: in progress` cannot outlive the work.
+On an issue that no record tracks, the sync only adds: it never removes a hand-added `status: `
+label from an open issue, whatever the evidence, and removes the labels only when the issue
+closes. (When a pull request puts such an issue in review, `in progress` gives way to `in review`.) The label is never
 stored in a record. It is part of the same `label` action as `status: in review`, which
 replaces it once a pull request opens.
 
@@ -214,7 +221,7 @@ replaces it once a pull request opens.
   opening, a push to `main`, or a manual run. Until then the daily `--check` reports it as drift.
 - A `status: in review` label always wins; the two are never both present. Every other
   `status: ` label (`blocked`, `ready`, and so on) is left alone.
-- Both labels apply to all issues in the repository. A draft pull request counts. A hand-added or hand-removed label is drift that `--apply` restores.
+- Both labels apply to all issues in the repository. A draft pull request counts. On a tracked issue, a hand-added or hand-removed label is drift that `--apply` restores.
 - The label name is fixed (`STATUS_PREFIX` in `src/ubiq/sync.py`) and is independent of
   `sync.label_prefix`.
 - The `github-sync` workflow also runs when a pull request opens, reopens, is edited,
@@ -276,7 +283,8 @@ only be an issue"), so it becomes text.
   can write a marker into an issue. Listed issues are trusted.
 - An open issue that no record names (not as `issue`, `issues`, or `question`, and with no marker
   from the bot) is an `unbacked` action in the plan. It is information, not drift: `--check` still
-  passes and prints the numbers on stderr, so file a record for the work or close the issue.
+  passes and prints the numbers on stderr (`--apply` prints them too), so file a record for the
+  work or close the issue.
 - The sync never reopens an issue, edits a title, or touches other issues.
 
 Limits: deleting

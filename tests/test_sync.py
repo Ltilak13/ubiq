@@ -319,6 +319,14 @@ def test_check_exits_nonzero_on_drift_and_zero_when_in_sync(tmp_path, monkeypatc
     assert json.loads(capsys.readouterr().out) == []
 
 
+def test_apply_names_unbacked_issues_on_stderr_like_check(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path)
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    read = Fake({READ: [issue(3, marker='AC1'), issue(9)]})
+    assert cmd_sync(flags(root, apply=True), read, 0) == 0
+    assert 'unbacked: no record names open issue(s) #9' in capsys.readouterr().err
+
+
 def test_check_without_a_token_skips_with_a_message(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv('GITHUB_TOKEN', raising=False)
     fake = Fake()
