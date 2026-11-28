@@ -89,6 +89,17 @@ jobs:
           # A force-push can leave the previous main commit unreachable.
           git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=HEAD~1
           ubiq coverage --since "$BASE" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Review changes
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: ubiq compare --since "$BASE_SHA" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Find overlapping records
+        shell: bash
+        run: ubiq overlap | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: List governed goals
+        run: ubiq query --kind goal
       # Advisory: a met criterion whose cited files changed after its review needs reassessment.
       - name: Review freshness
         shell: bash

@@ -20,7 +20,7 @@ policies:
     sha256: dcbc15666643315eeda33f279884256f930214216e563b007cf53c790c887915
     anchor: This policy governs the [domain-schema goal]
   - path: .ubiq/schemas/goal.json
-    sha256: 751afc738091c984888835b9e81ac3ec586acd5681f489acfe560bbd17043b2c
+    sha256: d006c3f039936c9f8d8a5228766e177c09908a19b515fa0e2c81eee0e857e7b9
     anchor: '"const": "partial"'
   - path: tests/test_goals.py
     sha256: f502d378c39339f13c29641c5e1a3869806c20d7153715075602cd91c934a6c7
@@ -49,7 +49,7 @@ goals:
   source: docs/goals/no-code-spec-goal.md
   evidence:
   - path: docs/goals/no-code-spec-goal.md
-    sha256: a4eeb56aca75ba4f691801588ea298d871e69ef5115f6c95433d9e0d1927ac97
+    sha256: 303120535a06453b5c88c8087583d1afb5f8058452b9fad251ff10ea2016cc3b
     anchor: '# Goal: no-code specs'
 relationships:
 - id: goal-evidence-policy--governs--domain-schema-goal

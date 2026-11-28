@@ -146,3 +146,184 @@ def _(repo, datatable):
 @then(parsers.parse("overlap reports {count:d} cluster(s)"))
 def _(repo, count):
     assert repo["out"]["count"] == count
+
+# Self-adoption scenarios inspect this checkout, not the synthetic repositories above.
+@pytest.fixture(scope="session")
+def adoption_build():
+    from ubiq.cli import build
+    return build(GOALS.parents[1])
+
+
+@then("the configured glossary loads actual records")
+def adoption_glossary(adoption_build):
+    assert any(t.ns == "feature" for t in adoption_build.glossary.terms)
+
+
+@then("a configured catalog resolves actual inventory entries")
+def adoption_catalog(adoption_build):
+    assert adoption_build.config.catalogs
+    assert any(r.kind == "catalog" and r.resolve(adoption_build.glossary) for r in adoption_build.refs)
+
+
+@then("configured record fields resolve references")
+def adoption_fields(adoption_build):
+    assert adoption_build.config.ref_fields
+    assert any(r.kind == "field" and r.resolve(adoption_build.glossary) for r in adoption_build.refs)
+
+
+@then("markdown links resolve actual records")
+def adoption_markdown(adoption_build):
+    assert any(r.kind == "markdown" and r.resolve(adoption_build.glossary) for r in adoption_build.refs)
+
+
+@then("configured identifiers resolve actual references")
+def adoption_ids(adoption_build):
+    assert adoption_build.config.id_patterns
+    assert any(r.kind == "id" and r.resolve(adoption_build.glossary) for r in adoption_build.refs)
+
+
+@then("managed feature field links resolve to records")
+def adoption_values(adoption_build):
+    assert any(r.kind == "value" and r.readme_entry and r.field == "summary"
+               and r.resolve(adoption_build.glossary) for r in adoption_build.refs)
+
+
+@then("configured composition edges connect actual skill records")
+def adoption_edges(adoption_build):
+    from ubiq.cli import _composition_edges
+    assert adoption_build.config.edges.install and adoption_build.config.edges.drift_ns
+    assert any(e.kind == "route" and e.source.ns == "skill" and e.target.ns == "skill"
+               for e in _composition_edges(adoption_build))
+
+
+@then("configured overlays apply to actual records")
+def adoption_overlays(adoption_build):
+    assert adoption_build.config.overlays and adoption_build.glossary.overlay_sources
+
+
+@then("no external composition is configured")
+def adoption_no_external(adoption_build):
+    assert not adoption_build.config.edges.external and not adoption_build.dependencies
+
+
+@then("schemas validate selected real records")
+def adoption_schemas(adoption_build):
+    from ubiq.schemas import assess_schemas
+    bindings = assess_schemas(adoption_build.config, adoption_build.glossary)
+    assert any(binding.targets for binding in bindings)
+    assert not any(binding.error or any(t.errors for t in binding.targets) for binding in bindings)
+
+
+@then("the plan command orders shipped features")
+def adoption_plan(adoption_build, capsys):
+    assert main(["plan", "--root", str(adoption_build.config.root), "--json"]) == 0
+    assert "glossary" in capsys.readouterr().out
+
+
+@then("the configured mirror produces desired records offline")
+def adoption_sync(adoption_build):
+    from ubiq.sync import desired_from_config
+    assert adoption_build.config.sync and adoption_build.config.sync.repo
+    assert desired_from_config(adoption_build.config)
+
+
+@then("decision records are registered and mirrored offline")
+def adoption_decisions(adoption_build):
+    from ubiq.sync import desired_from_config
+    assert any(d.kind == "decision" for d in desired_from_config(adoption_build.config))
+
+
+@then("plan records are registered and mirrored offline")
+def adoption_plans(adoption_build):
+    from ubiq.sync import desired_from_config
+    assert any(d.kind in {"plan", "plan-step"} for d in desired_from_config(adoption_build.config))
+
+
+@then("the mirror reads real tracking fields")
+def adoption_tracking(adoption_build):
+    from ubiq.sync import desired_from_config
+    assert any(d.listed for d in desired_from_config(adoption_build.config))
+
+
+@then("goal criteria have tagged executable scenarios")
+def adoption_scenarios(adoption_build):
+    from ubiq.scenarios import parse
+    path = adoption_build.config.root / "docs/goals/composable-knowledge-goal.feature"
+    assert any(s.labels for s in parse(path.read_text()))
+    from ubiq.scenarios import diagnostics
+    from ubiq.schemas import load_data
+    goal = path.with_suffix(".md")
+    assert not diagnostics([(goal, load_data(goal, frontmatter=True))])
+
+
+@then("a graph block is checked in a scanned document")
+def adoption_graph(adoption_build):
+    from ubiq.cli import _graph_blocks
+    path = adoption_build.config.root / "docs/guide.md"
+    assert path in adoption_build.docs and "<!-- ubiq:graph" in path.read_text()
+    assert not _graph_blocks(adoption_build)
+
+
+@then("the summary field is checked for restatement")
+def adoption_restated(adoption_build):
+    from dataclasses import replace
+
+    from ubiq.cli import _check
+    assert "summary" in adoption_build.config.restated_values
+    assert not [d for d in _check(adoption_build.config.root, cfg=replace(
+        adoption_build.config, restated_values=("summary",)))[0] if d.code == "W008"]
+
+
+@then("the goal query returns valid fresh results")
+def adoption_query(adoption_build):
+    from ubiq.query import select
+    report = select(adoption_build.config, adoption_build.glossary, kind="goal")
+    assert report["complete"] and report["results"]
+    assert all(r["conformance"] == "valid" and r["evidence_status"] == "fresh" for r in report["results"])
+
+
+@then("the configured support matrix has actual records")
+def adoption_support(adoption_build):
+    from ubiq.support_check import check_support, load_entries
+    cfg = adoption_build.config
+    assert cfg.support
+    entries, errors = load_entries(cfg, cfg.support)
+    assert entries and not errors and not check_support(cfg)
+
+
+@then("the configured symbol coverage resolves actual contracts")
+def adoption_symbols(adoption_build):
+    from ubiq.symbols import load_symbols
+    registry = load_symbols(adoption_build.config)
+    assert registry.records and not registry.diagnostics
+    assert any(r.module.name == "readmes.py" for r in registry.records)
+
+
+@then("typed coverage measures real selected files")
+def adoption_coverage(adoption_build):
+    from ubiq.coverage import measure
+    report = measure(adoption_build.config, adoption_build.glossary)
+    assert report["complete"] and report["typed_percent"] == 100 and report["files"]
+
+
+@then("the overlap command reports actual record pairs")
+def adoption_overlap(adoption_build, capsys):
+    assert main(["overlap", "--root", str(adoption_build.config.root)]) == 0
+    capsys.readouterr()
+    assert "ubiq overlap" in (adoption_build.config.root / ".github/workflows/ci.yml").read_text()
+
+
+@then("pull request comparisons run against the immutable event base")
+def adoption_compare(adoption_build, capsys):
+    workflow = (adoption_build.config.root / ".github/workflows/ci.yml").read_text()
+    assert "github.event.pull_request.base.sha" in workflow
+    assert 'ubiq compare --since "$BASE_SHA" --markdown' in workflow
+    assert main(["compare", "--root", str(adoption_build.config.root), "--since", "HEAD", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "ok"
+
+
+@then("the release runs the published no-code recipe")
+def adoption_no_code(adoption_build):
+    root = adoption_build.config.root
+    assert (root / "scripts/check_no_code_recipe.sh").is_file()
+    assert "scripts/check_no_code_recipe.sh" in (root / ".github/workflows/release-version.yml").read_text()

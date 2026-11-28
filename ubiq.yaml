@@ -30,12 +30,19 @@ docs:
   - "src/ubiq/features/*.md"
   - "src/ubiq/sync.md"
   - "src/ubiq/plan.md"
+  - "src/ubiq/readmes.md"
 overlays:
   - ".ubiq/overlays/*.md"
 ref_fields: [uses, requires, routes]
 # A broken relative link fails the build (W007 is a warning by default).
 references:
   link: {severity: error}
+# Slash-commands that name a glossary record (`/validate-change`) are references.
+delimiters:
+  - pattern: "/"
+    only_known: true
+# Short status values are ordinary prose; issue and question numbers recur in plans.
+restated_values: [description, decided, by, docs, summary]
 catalogs:
   - file: ".ubiq/catalogs/skills.json"
     items: skills
@@ -75,7 +82,7 @@ edges:
 
 # Typed contracts for each owned asset family.
 symbols:
-  coverage: ["src/ubiq/sync.py", "src/ubiq/plan.py"]
+  coverage: ["src/ubiq/sync.py", "src/ubiq/plan.py", "src/ubiq/readmes.py"]
 
 schemas:
   - schema: ".ubiq/schemas/goal-governance.json"
@@ -93,7 +100,7 @@ schemas:
     files: ["docs/plans/*.md"]
     format: frontmatter
   - schema: ".ubiq/schemas/symbol.json"
-    files: ["src/ubiq/sync.md", "src/ubiq/plan.md"]
+    files: ["src/ubiq/sync.md", "src/ubiq/plan.md", "src/ubiq/readmes.md"]
     format: frontmatter
   - schema: ".ubiq/schemas/decision.json"
     files: ["docs/decisions/[0-9]*.md"]
@@ -136,6 +143,7 @@ coverage:
     - "src/ubiq/features/*.md"
     - "src/ubiq/sync.md"
     - "src/ubiq/plan.md"
+    - "src/ubiq/readmes.md"
     - "docs/plans/*.md"
     - "docs/decisions/[0-9]*.md"
     - ".ubiq/glossary/*.md"

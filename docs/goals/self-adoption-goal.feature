@@ -1,0 +1,105 @@
+Feature: Proven self-adoption
+
+  @AC1
+  Scenario: catalogs
+    Then a configured catalog resolves actual inventory entries
+
+  @AC2
+  Scenario: change-review
+    Then pull request comparisons run against the immutable event base
+
+  @AC3
+  Scenario: composition-edges
+    Then configured composition edges connect actual skill records
+
+  @AC4
+  Scenario: criterion-scenarios
+    Then goal criteria have tagged executable scenarios
+
+  @AC5
+  Scenario: cross-repository-composition
+    Then no external composition is configured
+
+  @AC6
+  Scenario: decision-records
+    Then decision records are registered and mirrored offline
+
+  @AC7
+  Scenario: feature-planning
+    Then the plan command orders shipped features
+
+  @AC8
+  Scenario: field-links
+    Then managed feature field links resolve to records
+
+  @AC9
+  Scenario: field-refs
+    Then configured record fields resolve references
+
+  @AC10
+  Scenario: frontmatter-schemas
+    Then schemas validate selected real records
+
+  @AC11
+  Scenario: github-sync
+    Then the configured mirror produces desired records offline
+
+  @AC12
+  Scenario: glossary
+    Then the configured glossary loads actual records
+
+  @AC13
+  Scenario: graph-blocks
+    Then a graph block is checked in a scanned document
+
+  @AC14
+  Scenario: id-references
+    Then configured identifiers resolve actual references
+
+  @AC15
+  Scenario: markdown-references
+    Then markdown links resolve actual records
+
+  @AC16
+  Scenario: no-code-checks
+    Then the release runs the published no-code recipe
+
+  @AC17
+  Scenario: overlap
+    Then the overlap command reports actual record pairs
+
+  @AC18
+  Scenario: overlays
+    Then configured overlays apply to actual records
+
+  @AC19
+  Scenario: plan-records
+    Then plan records are registered and mirrored offline
+
+  @AC20
+  Scenario: query
+    Then the goal query returns valid fresh results
+
+  @AC21
+  Scenario: record-graphs
+    Then the goal query returns valid fresh results
+
+  @AC22
+  Scenario: restated-values
+    Then the summary field is checked for restatement
+
+  @AC23
+  Scenario: support-matrix
+    Then the configured support matrix has actual records
+
+  @AC24
+  Scenario: symbol-records
+    Then the configured symbol coverage resolves actual contracts
+
+  @AC25
+  Scenario: tracking-fields
+    Then the mirror reads real tracking fields
+
+  @AC26
+  Scenario: typed-coverage
+    Then typed coverage measures real selected files

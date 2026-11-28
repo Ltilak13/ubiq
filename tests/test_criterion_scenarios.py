@@ -116,6 +116,16 @@ def test_a_bound_criterion_stores_no_assessment():
         Draft202012Validator(SCHEMA).validate(criterion(scenario=False))
 
 
+def test_adoption_relations_require_a_scenario_and_exemptions_require_a_feature():
+    validator = Draft202012Validator(SCHEMA)
+    validator.validate(criterion(scenario=True, adopts="glossary"))
+    validator.validate(criterion(scenario=True, adopts="glossary", exemption_reason="outside scope"))
+    with pytest.raises(ValidationError):
+        validator.validate(criterion(adopts="glossary"))
+    with pytest.raises(ValidationError):
+        validator.validate(criterion(scenario=True, exemption_reason="outside scope"))
+
+
 # -- results -------------------------------------------------------------------------
 
 def results_file(tmp_path, *results):

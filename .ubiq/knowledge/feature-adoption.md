@@ -1,0 +1,5 @@
+# Ubiq feature adoption
+
+The [self-adoption goal](../../docs/goals/self-adoption-goal.md) relates each shipped feature to a scenario that proves its use or checks a documented exemption. The release derives its report from those criteria and the actual scenario results, and runs the no-code recipe against the release source before accepting its result. A missing, skipped, failing, duplicate, or unbound proof blocks release. Feature status defaults to shipped; add a criterion and executable proof in the same change that ships a feature.
+
+The cross-repository composition exemption applies only while this repository owns its corpus and has no external reusable records. The no-code recipe exercises the published example; production contract authoring remains issue #113. Candidate discovery remains useful on demand. W002 remains disabled because a global check reports many ordinary words; `status`, `issue`, and `question` are excluded from restated values because ordinary prose repeats them.
