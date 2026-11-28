@@ -53,7 +53,7 @@ from .schemas import _annotations, load_data
 CRITERION_RE = re.compile(r'^\d+\. (AC\d+): .+(?:\n[ \t]+\S.*)*', re.MULTILINE)
 # Anyone can write a marker into an issue; only the workflow's own issues count.
 BOT = 'github-actions[bot]'
-MARKER_RE = re.compile(r'^<!-- (ubiq-(?:goal|plan|feature): [^>\n]+?) -->[ \t]*$', re.MULTILINE)
+MARKER_RE = re.compile(r'^<!-- (ubiq-(?:goal|plan|feature): [^>\n]+?) -->[ \t]*\r?$', re.MULTILINE)
 # The marker that ends a closing comment, such as `ubiq-goal-closed: <goal> <AC>`.
 CLOSED_MARKER_RE = re.compile(r'<!-- (ubiq-[a-z]+-closed: [^>]+?) -->')
 CLOSED_MARKER = '<!-- ubiq-goal-closed: {name} {ac} -->'
@@ -143,6 +143,10 @@ class Tracked:
 
 # -- desired state: records -> Desired ---------------------------------------------
 
+def _record_marker(kind: str, name: str, item: str = '') -> str:
+    return f"ubiq-{kind}: {name}" + (f" {item}" if item else '')
+
+
 def _goal_body(goal: Mapping[str, Any], ac: str, criterion: Mapping[str, Any], marker: str) -> str:
     checks = [s['check'] for s in criterion['support']]
     evidence = '\n'.join(f"- `{c['path']}`: `{c['anchor']}`" for c in checks) or '- None cited yet.'
@@ -213,7 +217,7 @@ def goal_issue_desired(goals: Sequence[Mapping[str, Any]], sha: str = '',
             continue
         done = all(holds(goal, ac) is True for ac in goal['criteria'])
         items.append(Desired(
-            kind='goal', ident={'goal': goal['name']}, marker=f"ubiq-goal: {goal['name']}",
+            kind='goal', ident={'goal': goal['name']}, marker=_record_marker('goal', goal['name']),
             title=goal['name'], body='', state='closed' if done else 'open',
             listed=(goal['issue'],), creates=False, confirm_closed=True,
             close_comment=(f"Every criterion of goal `{goal['name']}` holds at {sha or 'the merged commit'}.\n\n"
@@ -267,7 +271,7 @@ def goal_desired(goal: Mapping[str, Any], sha: str = '',
     for ac, criterion in goal['criteria'].items():
         if 'assessed_in' in criterion:
             continue
-        marker = f"ubiq-goal: {goal['name']} {ac}"
+        marker = _record_marker('goal', goal['name'], ac)
         title = goal['text'].get(ac, ac).split(': ', 1)[-1]
         bound = criterion.get('scenario') is True
         met = criterion_met(goal, ac, results) is True
@@ -396,7 +400,7 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
         return []
     steps = plan_record['steps']
     tracked = {name: spec for name, spec in steps.items() if spec.get('issue') or not spec.get('pr')}
-    marker_of = {name: f"ubiq-plan: {plan_record['name']} {name}" for name in steps}
+    marker_of = {name: _record_marker('plan', plan_record['name'], name) for name in steps}
     done = plan_record['status'] == 'done'
 
     def issue_of(required: str) -> int | None:
@@ -468,7 +472,7 @@ def _step_marker(required: str, tracked: Mapping[str, Any], marker_of: Mapping[s
     if required in tracked:
         return marker_of[required]
     other, _, step = required.partition('/')
-    return f"ubiq-plan: {other} {step}"
+    return _record_marker('plan', other, step)
 
 
 def tracked_issue_numbers(cfg: Config) -> dict[str, int]:
@@ -511,14 +515,14 @@ def _record_markers(cfg: Config) -> set[str]:
         for path in sorted(record.glob.walk(cfg.ignore)):
             if record.kind == 'goal':
                 goal = load_goal(path, cfg.root)
-                found.add(f"ubiq-goal: {goal['name']}")
-                found.update(f"ubiq-goal: {goal['name']} {ac}" for ac in goal['criteria'])
+                found.add(_record_marker('goal', goal['name']))
+                found.update(_record_marker('goal', goal['name'], ac) for ac in goal['criteria'])
             elif record.kind == 'plan':
                 plan_record = load_plan(path, cfg.root)
-                found.update(f"ubiq-plan: {plan_record['name']} {step}" for step in plan_record['steps'])
+                found.update(_record_marker('plan', plan_record['name'], step) for step in plan_record['steps'])
             elif record.kind == 'feature':
                 feature = load_feature(path, cfg.root)
-                found.add(f"ubiq-feature: {feature['name']}")
+                found.add(_record_marker('feature', feature['name']))
     return found
 
 
@@ -550,7 +554,7 @@ def feature_desired(feature: Mapping[str, Any], sha: str = '',
     A record with no `status` is shipped. `issue` is tracked like a goal criterion's.
     """
     name = feature['name']
-    marker = f"ubiq-feature: {name}"
+    marker = _record_marker('feature', name)
     try:
         shipped = feature_status(feature) == 'shipped'
     except PlanError as exc:
