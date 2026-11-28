@@ -667,8 +667,17 @@ def _marked(snapshot: Iterable[Issue]) -> dict[str, list[Issue]]:
     for issue in snapshot:
         if (issue.get('user') or {}).get('login') != BOT:
             continue
-        body = _blank_inline(_blank_fences(issue.get('body') or ''))
-        for marker in dict.fromkeys(match.group(1) for match in MARKER_RE.finditer(body)):
+        raw = (issue.get('body') or '').rstrip()
+        if raw.endswith(BLOCKED_END):
+            before, start, _ = raw.rpartition(BLOCKED_BEGIN)
+            if start:
+                raw = before.rstrip()
+        body = _blank_inline(_blank_fences(raw))
+        markers = dict.fromkeys(match.group(1) for match in MARKER_RE.finditer(body))
+        # Generated issue metadata follows the copied prose, even if that prose leaves a fence open.
+        if footer := MARKER_RE.fullmatch(raw.rsplit('\n', 1)[-1]):
+            markers[footer.group(1)] = None
+        for marker in markers:
             index.setdefault(marker, []).append(issue)
     return index
 
