@@ -337,12 +337,15 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   open issues of its steps. An `active` plan never closes or reopens anything: a step's
   issue closes with its pull request.
 - Each step's issue becomes a sub-issue of the plan's issue. The step's `requires` are
-  mirrored like a criterion's (see [Requires](#requires)): a required step with an
-  `issue`, in this plan or another (`<plan>/<step>`), becomes a blocked-by link on the
-  step's open issue. A step that has only a `pr` makes no link. An active plan is
-  compared with GitHub, so a link added by hand is drift. A `proposed` plan mirrors
-  nothing, so its links are not compared. The step's `requires_markers` identify the
-  other steps it waits on.
+  mirrored like a criterion's (see [Requires](#requires)): a required step becomes a
+  blocked-by link on the step's open issue. A required step is found by its `issue`, in this
+  plan or another (`<plan>/<step>`), or, when it has none, by the marker of the issue the sync
+  opened for it (`requires_markers`). If neither exists yet, the plan has a `warn` and that
+  step's links are left alone until the issue exists; nothing is unlinked meanwhile. A step
+  that has only a `pr` makes no link. A step that omits `requires` leaves its links alone;
+  `requires: []` means no blockers, so a link added by hand is drift. An active plan is
+  compared with GitHub. A `proposed` plan mirrors nothing, so its links are not compared.
+  Two plans with the same `name` make a `<plan>/<step>` name ambiguous; the sync warns on stderr.
 - A step's `priority` is optional. A step without one takes the plan's (see
   [Priority inheritance](#priority-inheritance)).
 

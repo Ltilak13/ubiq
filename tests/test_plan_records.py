@@ -58,10 +58,33 @@ def test_repository_plans_are_in_the_glossary_namespace_and_sync_records():
     assert {d.ident["plan"] for d in desired_from_config(cfg) if d.kind == "plan-step"} == {"frontmatter-tracking"}
 
 
-def test_repository_step_requires_resolve_to_issue_numbers():
-    steps = {d.ident["step"]: d for d in desired_from_config(load_config(ROOT)) if d.kind == "plan-step"}
-    assert steps["requires-links"].requires == (120,)
-    assert steps["sync-github"].requires == (70,)  # `goal-issue-hardening` has a pr and no issue
+def sync_repo(root, *plans):
+    (root / "plans").mkdir()
+    for name, text in plans:
+        (root / f"plans/{name}.md").write_text(text)
+    (root / "ubiq.yaml").write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "plans/*.md", kind: plan}\n')
+    return load_config(root)
+
+
+def plan_text(name, issue, steps):
+    return f"---\nname: {name}\nstatus: active\nissue: {issue}\ntrunk: main\nsteps:\n{steps}---\n"
+
+
+def test_step_requires_resolve_to_issue_numbers_through_other_plans(tmp_path):
+    cfg = sync_repo(tmp_path,
+                    ("one", plan_text("one", 1, "  a:\n    issue: 11\n    requires: [b]\n  b:\n    issue: 12\n    requires: [two/c]\n"
+                                      "  d:\n    issue: 13\n    requires: [two/e]\n")),
+                    ("two", plan_text("two", 2, "  c:\n    issue: 21\n    requires: []\n  e:\n    pr: 9\n    requires: []\n")))
+    steps = {(d.ident["plan"], d.ident["step"]): d for d in desired_from_config(cfg) if d.kind == "plan-step"}
+    assert steps["one", "a"].requires == (12,) and steps["one", "b"].requires == (21,)
+    assert steps["one", "d"].requires == ()  # `two/e` has a pr and no issue
+
+
+def test_two_plans_with_one_name_are_a_warning(tmp_path, capsys):
+    steps = "  a:\n    issue: 11\n    requires: []\n"
+    cfg = sync_repo(tmp_path, ("one", plan_text("same", 1, steps)), ("two", plan_text("same", 2, steps)))
+    desired_from_config(cfg)
+    assert "warning: plan name 'same' is used by" in capsys.readouterr().err
 
 
 # -- ubiq check over a plan --------------------------------------------------------
@@ -173,7 +196,7 @@ def test_each_step_is_an_item_with_its_links():
     first, second = plan_desired(record())
     assert (first.kind, first.ident) == ("plan-step", {"plan": "demo", "step": "first"})
     assert first.listed == (11,) and first.parent_issue == 10 and first.requires_markers == ()
-    assert second.requires_markers == (first.marker,) and second.marker == "ubiq-plan: demo second"
+    assert second.requires_markers == () and second.marker == "ubiq-plan: demo second"
     assert "`b`" in second.body and "<!-- ubiq-plan: demo second -->" in second.body
 
 
@@ -213,6 +236,43 @@ def test_a_step_requiring_a_step_of_another_plan_resolves_its_issue():
     assert step.requires == (42,)
     [unresolved] = plan_desired(record(steps=steps))
     assert unresolved.requires == ()
+
+
+def test_a_step_that_omits_requires_leaves_links_alone_and_an_empty_list_means_no_blockers():
+    steps = {"first": {"issue": 11}, "second": {"issue": 12, "requires": []}}
+    first, second = plan_desired(record(steps=steps))
+    assert first.requires is None and second.requires == ()
+    held = {**blocked_step(12, 99), "body": "x\n<!-- ubiq-plan: demo second -->"}
+    issues = [plan_parent(11, 12), issue(11), held]
+    assert [a for a in plan([first], issues) if "blocked_by" in a] == []
+    [unlink] = [a for a in plan([second], issues) if "blocked_by" in a]
+    assert unlink["blocked_by"] == 99
+
+
+def required_without_issue():
+    steps = {"first": {"requires": []}, "second": {"issue": 12, "requires": ["first"]}}
+    return plan_desired(record(steps=steps))
+
+
+def test_a_required_step_without_an_issue_resolves_through_its_marker():
+    first, second = required_without_issue()
+    assert second.requires_markers == (first.marker,) and second.requires == ()
+    linked = {**blocked_step(12, 99)}
+    issues = [plan_parent(12), {**issue(8), "id": 1008, "body": "x\n<!-- ubiq-plan: demo first -->",
+                                "user": {"login": "github-actions[bot]"}}, linked]
+    found = plan([first, second], issues)
+    assert [(a["action"], a["blocked_by"]) for a in found if "blocked_by" in a] == [
+        ("link", 8), ("unlink", 99)]
+    after = [plan_parent(12), issues[1], {**blocked_step(12, 8)}]
+    assert [a for a in plan([first, second], after) if "blocked_by" in a] == []
+
+
+def test_a_required_step_that_cannot_be_resolved_warns_and_unlinks_nothing():
+    first, second = required_without_issue()
+    found = plan([first, second], [plan_parent(12), blocked_step(12, 99)])
+    assert [a for a in found if a["action"] == "unlink"] == []
+    [warn] = [a for a in found if a["action"] == "warn" and a.get("step") == "second"]
+    assert "first" in warn["reason"]
 
 
 def test_step_without_an_issue_is_created_once():
