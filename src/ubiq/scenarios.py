@@ -19,6 +19,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from gherkin.dialect import Dialect
+from gherkin.errors import CompositeParserException
+from gherkin.parser import Parser
+
 from .check import Diagnostic
 
 TAG_RE = re.compile(r"@(AC[1-9][0-9]*)(?![\w-])")
@@ -41,22 +45,10 @@ def feature_of(goal_path: Path) -> Path:
 
 def parse(text: str) -> list[Scenario]:
     """The scenarios of a feature file, each with the criterion labels it is tagged with."""
-    found: list[Scenario] = []
-    pending: list[str] = []
-    feature_labels: list[str] = []
-    for number, line in enumerate(text.splitlines(), 1):
-        stripped = line.strip()
-        if stripped.startswith("@"):
-            pending += TAG_RE.findall(stripped.split("#", 1)[0])
-        elif FEATURE_RE.match(line):
-            feature_labels, pending = pending, []
-        elif match := SCENARIO_RE.match(line):
-            labels = tuple(dict.fromkeys([*feature_labels, *pending]))
-            found.append(Scenario(match.group(1), labels, number))
-            pending = []
-        elif stripped and not stripped.startswith("#"):
-            pending = []
-    return found
+    try:
+        return _declarations(text)[1]
+    except CompositeParserException:
+        return _tolerant_declarations(text)[1]
 
 
 def bound(criteria: Mapping[str, Any]) -> list[str]:
@@ -92,25 +84,122 @@ def diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnos
     return found
 
 
-def load_results(path: Path, root: Path) -> dict[tuple[str, str], str]:
-    """(feature path relative to root, label) -> `passed` or `failed`, from a results file.
+def _tolerant_declarations(text: str) -> tuple[list[Any], list[Scenario]]:
+    """Keep diagnostics useful while a feature is being edited and is invalid."""
+    found: list[Scenario] = []
+    pending: list[str] = []
+    feature_labels: list[str] = []
+    for number, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if stripped.startswith("@"):
+            pending += TAG_RE.findall(stripped.split("#", 1)[0])
+        elif FEATURE_RE.match(line):
+            feature_labels, pending = pending, []
+        elif match := SCENARIO_RE.match(line):
+            found.append(Scenario(match.group(1), tuple(dict.fromkeys([*feature_labels, *pending])), number))
+            pending = []
+        elif stripped and not stripped.startswith("#"):
+            pending = []
+    return [], found
 
-    A label passes only when every result tagged with it passed; any other outcome
-    (failed, skipped, error) fails it. A label with no result is absent: not run.
+
+def _declarations(text: str) -> tuple[list[tuple[int, tuple[tuple[str, str], ...], tuple[str, ...]]],
+                                      list[Scenario]]:
+    """Use the Gherkin grammar for case identity and inherited tags."""
+    document = Parser().parse(text)
+    feature = document.get("feature") or {}
+    dialect = Dialect.for_name(feature.get("language", "en"))
+    outline_keywords = dialect.scenario_outline_keywords if dialect else []
+    cases: list[tuple[int, tuple[tuple[str, str], ...], tuple[str, ...]]] = []
+    scenarios: list[Scenario] = []
+
+    def tags(node: Mapping[str, Any]) -> list[str]:
+        return [label for tag in node.get("tags", []) for label in TAG_RE.findall(tag["name"])]
+
+    def visit(children: list[Any], inherited: list[str]) -> None:
+        for child in children:
+            if "rule" in child:
+                rule = child["rule"]
+                visit(rule.get("children", []), [*inherited, *tags(rule)])
+                continue
+            if "scenario" not in child:
+                continue
+            scenario = child["scenario"]
+            line = scenario["location"]["line"]
+            base = list(dict.fromkeys([*inherited, *tags(scenario)]))
+            all_labels = list(base)
+            examples = scenario.get("examples", [])
+            if not examples:
+                if scenario["keyword"] in outline_keywords:
+                    cases.append((line, (("", ""),), tuple(base)))
+                else:
+                    cases.append((line, (), tuple(base)))
+            for example in examples:
+                labels = tuple(dict.fromkeys([*base, *tags(example)]))
+                all_labels.extend(label for label in labels if label not in all_labels)
+                header = [cell["value"] for cell in example.get("tableHeader", {}).get("cells", [])]
+                rows = example.get("tableBody", [])
+                if not header or not rows or len(set(header)) != len(header):
+                    cases.append((line, (("", "invalid"),), labels))
+                for row in rows:
+                    values = [cell["value"] for cell in row["cells"]]
+                    if len(values) != len(header):
+                        cases.append((line, (("", "invalid"),), labels))
+                    else:
+                        cases.append((line, tuple(sorted(zip(header, values))), labels))
+            scenarios.append(Scenario(scenario["name"], tuple(all_labels), line))
+    visit(feature.get("children", []), tags(feature))
+    return cases, scenarios
+
+
+def load_results(path: Path, root: Path, declaration_root: Path | None = None) -> dict[tuple[str, str], str]:
+    """Return evidence only when reported cases match declarations exactly.
+
+    Incomplete, duplicate, unknown, or non-passing results never establish a pass.
+    Features with no recorded results remain unassessed.
     """
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, Mapping) or data.get("version") != RESULTS_VERSION:
         raise ValueError(f"{path}: not a ubiq scenario results file (version {RESULTS_VERSION})")
-    outcomes: dict[tuple[str, str], str] = {}
+    if not isinstance(data.get("results"), list):
+        raise TypeError(f"{path}: results must be a list")
     root = Path(root).resolve()
-    for result in data.get("results", []):
+    grouped: dict[str, list[Mapping[str, Any]]] = {}
+    for result in data["results"]:
         feature = Path(result["feature"])
         try:
             rel = (feature if feature.is_absolute() else root / feature).resolve().relative_to(root).as_posix()
         except ValueError:
-            continue  # a feature outside this repository
-        for label in result.get("labels", []):
-            key = (rel, label)
-            ok = result.get("outcome") == "passed"
-            outcomes[key] = "passed" if ok and outcomes.get(key, "passed") == "passed" else "failed"
+            continue
+        grouped.setdefault(rel, []).append(result)
+    outcomes: dict[tuple[str, str], str] = {}
+    for rel, rows in grouped.items():
+        feature = (declaration_root or root) / rel
+        if not feature.is_file():
+            continue
+        try:
+            cases, _ = _declarations(feature.read_text(encoding="utf-8"))
+        except CompositeParserException:
+            continue
+        labels = {label for _, _, tags in cases for label in tags}
+        expected = [(line, example) for line, example, _ in cases]
+        actual: list[tuple[Any, tuple[tuple[str, str], ...]] | None] = []
+        for row in rows:
+            example = row.get("example", {})
+            if not isinstance(example, Mapping) or not all(isinstance(k, str) and isinstance(v, str)
+                                                           for k, v in example.items()):
+                actual.append(None)
+            else:
+                actual.append((row.get("line"), tuple(sorted(example.items()))))
+        invalid = (data.get("execution_error", False) is not False or len(set(expected)) != len(expected) or len(set(actual)) != len(actual)
+                   or any(identity not in expected for identity in actual))
+        for label in labels:
+            wanted = [identity for identity, (_, _, tags) in zip(expected, cases) if label in tags]
+            present = [row for row, identity in zip(rows, actual) if identity in wanted]
+            if invalid:
+                continue
+            if any(row.get("outcome") == "failed" for row in present):
+                outcomes[(rel, label)] = "failed"
+            elif len(present) == len(wanted) and all(row.get("outcome") == "passed" for row in present):
+                outcomes[(rel, label)] = "passed"
     return outcomes

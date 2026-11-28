@@ -1449,10 +1449,13 @@ def revision_root(root: Path, rev: str) -> Iterator[Path]:
                             for pattern in spec.files)
             schemas = {spec.schema.partition('#')[0] for spec in cfg.schemas}
             listing = _git(root, rev, 'ls-tree', '-r', '-z', rev).decode().split('\0')
-            for entry in filter(None, listing):
-                meta, path = entry.split('\t', 1)
-                if meta.startswith('100') and (path in schemas or any(pattern.matches(tmp / path) for pattern in patterns)):
-                    fetch(path)
+            entries = [entry.split('\t', 1) for entry in filter(None, listing)]
+            regular = {path for meta, path in entries if meta.startswith('100')}
+            matched = {path for path in regular if any(pattern.matches(tmp / path) for pattern in patterns)}
+            from .scenarios import feature_of
+            features = {feature_of(Path(path)).as_posix() for path in matched}
+            for path in regular & (schemas | matched | features):
+                fetch(path)
         yield tmp
 
 
@@ -1508,7 +1511,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         if getattr(args, 'results', None):
             from .scenarios import load_results
             try:
-                results = load_results(Path(args.results), root)
+                results = load_results(Path(args.results), root, declaration_root=source)
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 print(f'error: --results: {exc}', file=sys.stderr)
                 return 2
