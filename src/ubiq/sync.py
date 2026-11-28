@@ -53,7 +53,7 @@ from .schemas import _annotations, load_data
 CRITERION_RE = re.compile(r'^\d+\. (AC\d+): .+(?:\n[ \t]+\S.*)*', re.MULTILINE)
 # Anyone can write a marker into an issue; only the workflow's own issues count.
 BOT = 'github-actions[bot]'
-MARKER_RE = re.compile(r'<!-- (ubiq-(?:goal|plan|feature): [^>]+?) -->')
+MARKER_RE = re.compile(r'^<!-- (ubiq-(?:goal|plan|feature): [^>\n]+?) -->[ \t]*$', re.MULTILINE)
 # The marker that ends a closing comment, such as `ubiq-goal-closed: <goal> <AC>`.
 CLOSED_MARKER_RE = re.compile(r'<!-- (ubiq-[a-z]+-closed: [^>]+?) -->')
 CLOSED_MARKER = '<!-- ubiq-goal-closed: {name} {ac} -->'
@@ -663,7 +663,8 @@ def _marked(snapshot: Iterable[Issue]) -> dict[str, list[Issue]]:
     for issue in snapshot:
         if (issue.get('user') or {}).get('login') != BOT:
             continue
-        for marker in dict.fromkeys(match.group(1) for match in MARKER_RE.finditer(issue.get('body') or '')):
+        body = _blank_inline(_blank_fences(issue.get('body') or ''))
+        for marker in dict.fromkeys(match.group(1) for match in MARKER_RE.finditer(body)):
             index.setdefault(marker, []).append(issue)
     return index
 

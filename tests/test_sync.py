@@ -128,6 +128,15 @@ def test_missing_and_renamed_record_markers_are_drift_without_mutations():
     assert fake.calls == [] and done == []
 
 
+def test_markdown_examples_in_a_generated_issue_are_not_markers():
+    gap = ("Ignore `<!-- ubiq-goal: previous AC1 -->` in this example.\n\n"
+           "```markdown\n<!-- ubiq-goal: previous AC2 -->\n```")
+    goals = [goal(AC1={**unmet(), 'gap': gap})]
+    [create] = run(goals, [])
+    generated = {**issue(1), 'body': create['body']}
+    assert drift(run(goals, [generated])) == []
+
+
 def test_orphan_sub_issue_is_reported_without_unlinking_it():
     current = {**goal(AC1=unmet()), 'issue': 1}
     parent = {**issue(1), 'sub_issues': [2, 3]}
