@@ -749,7 +749,7 @@ def test_sync_uses_checkout_sha(tmp_path, job, step_name):
     assert done.returncode == 0, done.stderr
     assert (tmp_path / 'sha').read_text().strip() == subprocess.check_output(
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    for job in ('apply', 'drift'):
-        run = next(s['run'] for s in jobs[job]['steps'] if '--results' in s.get('run', '')
+    for job_name in ('apply', 'drift'):
+        run = next(s['run'] for s in jobs[job_name]['steps'] if '--results' in s.get('run', '')
                    and 'ubiq sync github' in s.get('run', ''))
         assert '--results "$RUNNER_TEMP/results.json"' in run
