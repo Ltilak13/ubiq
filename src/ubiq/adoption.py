@@ -139,8 +139,8 @@ def measure(built, *, results: Path | None = None) -> dict:
     from .query import select
     query = select(cfg, glossary)
     corpus_count = len(query["results"]) if query["complete"] else 0
-    external_refs = sum(bool(ref.resolve(glossary)) and any(
-        term.repository for term in ref.resolve(glossary)) for ref in refs)
+    local_terms = {id(term) for term in glossary.terms}
+    external_refs = sum(any(id(term) not in local_terms for term in ref.resolve(glossary)) for ref in refs)
     graph_blocks = sum("<!-- ubiq:graph" in path.read_text(encoding="utf-8") for path in built.docs
                        if path.is_file() and path.suffix == ".md")
     workflow = root / ".github/workflows"

@@ -1,8 +1,8 @@
 """Scorecards derive observations and check their managed view."""
 import json
 
-from ubiq.adoption import source_stamp
-from ubiq.cli import main
+from ubiq.adoption import measure, source_stamp
+from ubiq.cli import build, main
 
 
 def test_opt_in_view_is_written_and_detects_stale_content(tmp_path, capsys):
@@ -49,6 +49,17 @@ def test_goal_exemption_conflicts_with_observed_use(tmp_path, capsys):
     report = json.loads(capsys.readouterr().out)
     assert next(row for row in report["features"] if row["feature"] == "glossary")["contradiction"]
     assert "glossary: exemption conflicts with repository evidence" in report["errors"]
+
+
+def test_importing_repository_keeps_its_own_references_local(tmp_path):
+    (tmp_path / "ubiq.yaml").write_text('glossary: ["glossary/*.md"]\ndocs: ["README.md"]\n')
+    (tmp_path / "glossary").mkdir()
+    (tmp_path / "glossary/word.md").write_text("---\nterm: word\n---\n")
+    (tmp_path / "README.md").write_text("See [[word]].\n")
+    built = build(tmp_path, _namespace="dependency")
+    assert any(ref.resolve(built.glossary) for ref in built.refs)
+    row = next(row for row in measure(built)["features"] if row["feature"] == "cross-repository-composition")
+    assert row["observations"] == 0
 
 
 def test_source_stamp_tracks_symlink_target(tmp_path):
