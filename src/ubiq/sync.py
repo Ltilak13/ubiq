@@ -36,7 +36,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -377,8 +377,15 @@ def _step_body(plan_record: Mapping[str, Any], step: str, spec: Mapping[str, Any
             f"that changes them.\n\n<!-- {marker} -->\n")
 
 
-def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX) -> list[Desired]:
+def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX,
+                 step_issues: Mapping[str, int] | None = None) -> list[Desired]:
     """One `Desired` per plan step, a sub-issue of the plan's issue that waits on its `requires`.
+
+    `requires` becomes `Desired.requires` (`fact_requires` mirrors it as blocked-by links).
+    A step of this plan resolves to its `issue`; `<plan>/<step>` resolves through
+    `step_issues` (`<plan>/<step>` -> issue). A required step with no issue is named by its
+    marker in `requires_markers`, which `plan` resolves; a step that omits `requires` has
+    `requires=None` (links left alone), and `requires: []` means no blockers.
 
     A `proposed` or `abandoned` plan mirrors nothing, and a `done` plan closes its issues.
     A step without its own `priority` takes the plan's (`resolve_priority`).
@@ -391,6 +398,9 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
     tracked = {name: spec for name, spec in steps.items() if spec.get('issue') or not spec.get('pr')}
     marker_of = {name: f"ubiq-plan: {plan_record['name']} {name}" for name in steps}
     done = plan_record['status'] == 'done'
+
+    def issue_of(required: str) -> int | None:
+        return steps[required].get('issue') if required in steps else (step_issues or {}).get(required)
     return [Desired(
         kind='plan-step', ident={'plan': plan_record['name'], 'step': name}, marker=marker_of[name],
         title=textwrap.shorten(f"{plan_record['name']}: {name}", 200),
@@ -401,7 +411,8 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
         label_prefix=label_prefix, priority=resolve_priority(spec, plan_record),
         requires_markers=tuple(_step_marker(r, tracked, marker_of)
                                for r in spec.get('requires', [])
-                               if r in tracked or '/' in r),
+                               if not issue_of(r) and (r in tracked or '/' in r)),
+        requires=tuple(dict.fromkeys(n for r in spec['requires'] if (n := issue_of(r)))) if 'requires' in spec else None,
         parent=plan_record['name'], parent_issue=plan_record['issue'],
         branch=spec.get('branch', ''), prs=xref.pr_numbers(spec.get('pr', []))) for name, spec in tracked.items()]
 
@@ -565,13 +576,21 @@ def desired_from_config(cfg: Config, sha: str = '',
         items += goal_desired(goal, sha, cfg.sync.label_prefix, numbers, pulls, goal_issues,
                               prioritized_only=cfg.sync.create == 'prioritized', results=results)
     items += goal_issue_desired(goals, sha, results)
+    plans = [load_plan(path, cfg.root) for record in cfg.sync.records if record.kind == 'plan'
+             for path in sorted(record.glob.walk(cfg.ignore))]
+    names = [p['name'] for p in plans]
+    for name in dict.fromkeys(n for n in names if names.count(n) > 1):
+        files = ', '.join(p['path'] for p in plans if p['name'] == name)
+        print(f"warning: plan name '{name}' is used by {files}; a `requires` through it may name the wrong step",
+              file=sys.stderr)
+    step_issues = {f"{p['name']}/{step}": spec['issue'] for p in plans for step, spec in p['steps'].items()
+                   if spec.get('issue')}
+    for plan_record in plans:
+        items += plan_issue_desired(plan_record, cfg.sync.label_prefix)
+        items += plan_desired(plan_record, cfg.sync.label_prefix, step_issues)
     for record in cfg.sync.records:
         for path in sorted(record.glob.walk(cfg.ignore)):
-            if record.kind == 'plan':
-                plan_record = load_plan(path, cfg.root)
-                items += plan_issue_desired(plan_record, cfg.sync.label_prefix)
-                items += plan_desired(plan_record, cfg.sync.label_prefix)
-            elif record.kind == 'feature':
+            if record.kind == 'feature':
                 items += feature_desired(load_feature(path, cfg.root), sha, cfg.sync.label_prefix)
     return items + _part_of_records(cfg)
 
@@ -1030,6 +1049,20 @@ def _disagreements(items: Sequence[tuple[Desired, Sequence[int]]]) -> tuple[list
     return warns, skip
 
 
+def _resolve_requires(item: Desired, by_marker: Mapping[str, list[Issue]]) -> tuple[Desired, list[Action]]:
+    """Add the issues that carry `requires_markers` to `requires`. A marker no issue carries
+    is a `warn`, and that item's links are left alone until it does."""
+    if not item.requires_markers:
+        return item, []
+    found = {m: [i['number'] for i in by_marker.get(m, [])] for m in item.requires_markers}
+    missing = [m for m, numbers in found.items() if not numbers]
+    if missing:
+        reason = f"required step has no issue yet ({', '.join(missing)}); links left alone"
+        return replace(item, requires=None), [{'action': 'warn', **item.ident, 'reason': reason}]
+    numbers = [n for ns in found.values() for n in ns]
+    return replace(item, requires=tuple(dict.fromkeys([*(item.requires or ()), *numbers]))), []
+
+
 def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
          pulls: Sequence[Pull] = (), stacks: Iterable[Stack] = (),
          records: Iterable[Tracked] = (), backed: Iterable[int] | None = None,
@@ -1059,8 +1092,11 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
                      if record.issue is not None and any(pr in open_pulls for pr in record.prs))
     branches = set(branches)
     started = {n for b in branches for n in branch_numbers(b)}
-    items = []
+    items: list[tuple[Desired, list[int]]] = []
+    unresolved: list[Action] = []
     for item in desired:
+        item, warns = _resolve_requires(item, by_marker)
+        unresolved += warns
         marked = [i['number'] for i in by_marker.get(item.marker, [])]
         tracked = list(dict.fromkeys([*item.listed, *marked]))
         items.append((item, tracked))
@@ -1069,6 +1105,7 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
         if item.branch in branches:
             started.update(tracked)
     actions, skip = _disagreements(items)
+    actions += unresolved
     tracked_issues: set[int] = set()
     for item, tracked in items:
         labeled = tracked_issues.copy()  # an issue several records track gets one status label action
@@ -1255,8 +1292,12 @@ class GitHub:
             self._call('POST', f'{url}/comments', {'body': action['comment']})
 
     def _with_links(self, issue: dict) -> dict:
-        """`issue` plus `blocked_by`: the issues that block it, read only when it has any."""
-        if not (issue.get('issue_dependencies_summary') or {}).get('blocked_by'):
+        """`issue` plus `blocked_by`: the issues that block it, read only when it has any.
+
+        The summary's `blocked_by` counts open blockers only; `total_blocked_by` includes closed ones.
+        """
+        summary = issue.get('issue_dependencies_summary') or {}
+        if not (summary.get('total_blocked_by') or summary.get('blocked_by')):
             return issue
         links: list[Issue] = []
         page = 1
