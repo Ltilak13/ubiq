@@ -12,8 +12,8 @@ issues that track it, return the actions that make GitHub match. A later fact
 (blocked-by link, sub-issue) adds one function there and one handler in
 `GitHub.handlers`; the matching, drift, and CLI code do not change. `fact_priority`
 is the model: it mirrors `priority` as one `<sync.label_prefix>Pn` label. Facts that
-need the open pull requests include `fact_in_review`, which derives the
-`status: in review` label, and `fact_stack`, which reports a pull request whose base is not its
+need the open pull requests include `fact_status`, which derives the
+`status: in review` and `status: in progress` labels, and `fact_stack`, which reports a pull request whose base is not its
 required record's branch (a `stack` action; the sync reports and never retargets).
 
 Current behavior, from the goal-issue script this generalizes: the sync creates
@@ -120,6 +120,9 @@ class Desired:
     # with `comment_marker`. Decision records set both; empty means no comment is mirrored.
     comment: str = ''
     comment_marker: str = ''
+
+    # The branch a plan step works on. The issue is `status: in progress` while it exists.
+    branch: str = ''
 
 
 @dataclass(frozen=True)
@@ -399,7 +402,18 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
         requires_markers=tuple(_step_marker(r, tracked, marker_of)
                                for r in spec.get('requires', [])
                                if r in tracked or '/' in r),
-        parent=plan_record['name'], parent_issue=plan_record['issue']) for name, spec in tracked.items()]
+        parent=plan_record['name'], parent_issue=plan_record['issue'],
+        branch=spec.get('branch', ''), prs=xref.pr_numbers(spec.get('pr', []))) for name, spec in tracked.items()]
+
+
+def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX) -> list[Desired]:
+    """The plan's own `issue`, of which only the priority is mirrored. It never creates or closes
+    anything, so it holds for a `proposed` plan too."""
+    if plan_record['status'] == 'abandoned':
+        return []
+    return [Desired(kind='plan', ident={'plan': plan_record['name']}, marker='',
+                    title='', body='', state='open', listed=(plan_record['issue'],),
+                    label_prefix=label_prefix, priority=plan_record.get('priority', ''), creates=False)]
 
 
 def decision_comment(decision: Mapping[str, Any], replacement: Mapping[str, Any] | None) -> str:
@@ -554,7 +568,9 @@ def desired_from_config(cfg: Config, sha: str = '',
     for record in cfg.sync.records:
         for path in sorted(record.glob.walk(cfg.ignore)):
             if record.kind == 'plan':
-                items += plan_desired(load_plan(path, cfg.root), cfg.sync.label_prefix)
+                plan_record = load_plan(path, cfg.root)
+                items += plan_issue_desired(plan_record, cfg.sync.label_prefix)
+                items += plan_desired(plan_record, cfg.sync.label_prefix)
             elif record.kind == 'feature':
                 items += feature_desired(load_feature(path, cfg.root), sha, cfg.sync.label_prefix)
     return items + _part_of_records(cfg)
@@ -850,28 +866,33 @@ def stack_findings(stack: Stack, pulls: Mapping[int, Pull]) -> list[Action]:
             for n in stack.prs if n in pulls and pulls[n]['base'] not in wanted.values()]
 
 
-def fact_in_review(ident: Mapping[str, str], tracked: Sequence[int], issues: Mapping[int, Issue],
-                   in_review: set[int]) -> list[Action]:
-    """An open issue carries `status: in review` while an implementing pull request is open.
+def fact_status(ident: Mapping[str, str], tracked: Sequence[int], issues: Mapping[int, Issue],
+                in_review: set[int], started: set[int], keep_manual: bool = False) -> list[Action]:
+    """An open issue carries one derived status label: `status: in review` while an
+    implementing pull request is open, else `status: in progress` while a branch for it exists.
 
-    The label is derived, so it is stored nowhere in the record. Adding it removes
-    `status: in progress`; every other `status: ` label is left alone. A closed issue
-    only loses the label. It is independent of `sync.label_prefix`.
+    The labels are derived, so they are stored nowhere in the record. A closed issue, or an
+    open one with neither a pull request nor a branch, carries neither. Every other
+    `status: ` label is left alone. They are independent of `sync.label_prefix`. With
+    `keep_manual` (issues no record tracks) an open issue only gains a label: a hand-added
+    one stays, except `in progress` once the pull request's `in review` replaces it.
     """
     actions: list[Action] = []
     for n in tracked:
         issue = issues.get(n)
         if issue is None:
             continue
-        names = _label_names(issue)
-        has = any(x.casefold() == IN_REVIEW for x in names)
-        reviewing = issue.get('state') == 'open' and n in in_review
-        if reviewing and not has:
-            remove = [x for x in names if x.casefold() == IN_PROGRESS]
-            actions.append({'action': 'label', **ident, 'issue': n, 'add': [IN_REVIEW], 'remove': remove})
-        elif has and not reviewing:
-            remove = [x for x in names if x.casefold() == IN_REVIEW]
-            actions.append({'action': 'label', **ident, 'issue': n, 'add': [], 'remove': remove})
+        names, add, remove = _label_names(issue), [], []
+        is_open = issue.get('state') == 'open'
+        for label, wanted in ((IN_REVIEW, is_open and n in in_review),
+                              (IN_PROGRESS, is_open and n not in in_review and n in started)):
+            have = [x for x in names if x.casefold() == label]
+            if wanted and not have:
+                add.append(label)
+            elif have and not wanted and not (keep_manual and is_open and not (label == IN_PROGRESS and n in in_review)):
+                remove += have
+        if add or remove:
+            actions.append({'action': 'label', **ident, 'issue': n, 'add': add, 'remove': remove})
     return actions
 
 
@@ -982,10 +1003,38 @@ FACTS: tuple[Callable[[Desired, Sequence[int], Mapping[int, Issue]], list[Action
     fact_comment)
 
 
+# What a record says about an issue's priority or links. When several records track one issue
+# they must agree: the first one acts, and a disagreement is a `warn` that skips the fact.
+CLAIMS: dict[Any, tuple[str, Callable[[Desired], Any]]] = {
+    fact_priority: ('priority', lambda item: item.label_prefix + item.priority
+                    if _mirrors_priority(item) and item.state == 'open' else None),
+    fact_requires: ('requires', lambda item: tuple(sorted(item.requires))
+                    if item.requires is not None and item.state == 'open' else None)}
+
+
+def _disagreements(items: Sequence[tuple[Desired, Sequence[int]]]) -> tuple[list[Action], dict[Any, set[int]]]:
+    """A `warn` for each issue whose records claim different values, and those issues per fact."""
+    warns: list[Action] = []
+    skip: dict[Any, set[int]] = {fact: set() for fact in CLAIMS}
+    for fact, (name, claim) in CLAIMS.items():
+        claimed: dict[int, dict[Any, list[str]]] = {}
+        for item, tracked in items:
+            if (value := claim(item)) is not None:
+                for n in tracked:
+                    claimed.setdefault(n, {}).setdefault(value, []).append('/'.join(item.ident.values()))
+        for n, values in claimed.items():
+            if len(values) > 1:
+                skip[fact].add(n)
+                said = '; '.join(f"{', '.join(names)} say {value}" for value, names in values.items())
+                warns.append({'action': 'warn', 'issue': n, 'reason': f'records disagree on {name}: {said}'})
+    return warns, skip
+
+
 def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
          pulls: Sequence[Pull] = (), stacks: Iterable[Stack] = (),
-         records: Iterable[Tracked] = (), backed: Iterable[int] | None = None) -> list[Action]:
-    """Return create, close, label, stack, noop, and warn actions for every desired item.
+         records: Iterable[Tracked] = (), backed: Iterable[int] | None = None,
+         branches: Iterable[str] = ()) -> list[Action]:
+    """Return create, close, label, stack, noop, warn, and unbacked actions for every desired item.
 
     With `backed` (the numbers that records name, `backed_issue_numbers`), each open issue
     that no record tracks, lists, or marks is an `unbacked` action: information, not drift.
@@ -993,7 +1042,9 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     `snapshot` holds dicts with `number`, `state`, `body`, and `user.login`. `pulls`
     holds the open pull requests (`number`, `head`, `base`, `closes`, optional
     `closing_intent` for stacked pull requests). `stacks` are further records whose
-    pull requests are checked. `records` supplies explicit issue/PR pairings.
+    pull requests are checked. `records` supplies explicit issue/PR pairings. `branches`
+    are the repository's branch names: an open issue is in progress while a plan step's
+    `branch`, or a branch named `issue-<n>`, is among them.
     Markers count only in issues opened by `BOT`. Issues that are neither listed
     by a record nor marked by `BOT` only receive derived status updates. A listed number that is not an
     existing issue (a pull request, a typo) gets a `warn`. Applying the result
@@ -1006,6 +1057,8 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
                  for source in ('closes', 'closing_intent', 'refs') for n in pull.get(source, ())}
     in_review.update(record.issue for record in records
                      if record.issue is not None and any(pr in open_pulls for pr in record.prs))
+    branches = set(branches)
+    started = {n for b in branches for n in branch_numbers(b)}
     items = []
     for item in desired:
         marked = [i['number'] for i in by_marker.get(item.marker, [])]
@@ -1013,14 +1066,21 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
         items.append((item, tracked))
         if any(pr in open_pulls for pr in item.prs):
             in_review.update(tracked)
-    actions: list[Action] = []
+        if item.branch in branches:
+            started.update(tracked)
+    actions, skip = _disagreements(items)
     tracked_issues: set[int] = set()
     for item, tracked in items:
+        labeled = tracked_issues.copy()  # an issue several records track gets one status label action
         tracked_issues.update(tracked)
         actions += [{'action': 'warn', **item.ident, 'issue': n, 'reason': 'listed number is not an issue'}
                     for n in item.listed if n not in by_number]
-        found = [a for fact in FACTS for a in fact(item, tracked, by_number)]
-        found += fact_in_review(item.ident, tracked, by_number, in_review)
+        found = [a for fact in FACTS
+                 for a in fact(item, [n for n in tracked if n not in skip[fact]] if fact in CLAIMS else tracked, by_number)]
+        for fact, (_, claim) in CLAIMS.items():
+            if claim(item) is not None:
+                skip[fact].update(tracked)  # the first record's say is the only one acted on
+        found += fact_status(item.ident, [n for n in tracked if n not in labeled], by_number, in_review, started)
         found += [a for pr_fact in PR_FACTS for a in pr_fact(item, tracked, by_number, open_pulls)]
         actions += found
         if not found:
@@ -1030,7 +1090,7 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     actions += unexpected_sub_issues(items, by_number)
     untracked = [n for n in by_number if n not in tracked_issues]
     if untracked:
-        actions += fact_in_review({}, untracked, by_number, in_review)
+        actions += fact_status({}, untracked, by_number, in_review, started, keep_manual=True)
     for stack in stacks:
         actions += stack_findings(stack, open_pulls)
     if backed is not None:
@@ -1120,6 +1180,17 @@ class GitHub:
         # One parent per issue: replace_parent moves an issue that has another parent.
         self._call('POST', f'{self.base}/{parent}/sub_issues',
                    {'sub_issue_id': sub_issue_id, 'replace_parent': True})
+
+    def branches(self) -> list[str]:
+        """The names of every branch in the repository."""
+        found: list[str] = []
+        page = 1
+        while True:
+            batch = self._call('GET', f'https://api.github.com/repos/{self.repo}/branches?per_page=100&page={page}')
+            found += [b['name'] for b in batch]
+            if len(batch) < 100:
+                return found
+            page += 1
 
     def pulls(self) -> list[Pull]:
         """Every open pull request, with separate closing and stacked-review references."""
@@ -1363,6 +1434,12 @@ def cmd_sync(args, transport: Transport = urllib_transport, pause: float = 1.0) 
         return 2
 
 
+def _report_unbacked(actions: Sequence[Action]) -> None:
+    unbacked = [a['issue'] for a in actions if a['action'] == 'unbacked']
+    if unbacked:
+        print(f"unbacked: no record names open issue(s) {', '.join(f'#{n}' for n in unbacked)}", file=sys.stderr)
+
+
 def _sync(args, root: Path, source: Path, transport: Transport, pause: float) -> int:
     cfg = load_config(source)
     if cfg.sync is None and getattr(args, 'ref', None):
@@ -1401,7 +1478,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         snapshot = [{**i, 'bot_markers': markers[i['number']]} if i['number'] in markers else i
                     for i in snapshot]
         actions = plan(desired, snapshot, github.pulls(), record_stacks(records), records.values(),
-                       backed_issue_numbers(cfg))
+                       backed_issue_numbers(cfg), github.branches())
     except SyncError as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2
@@ -1413,13 +1490,12 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         _dump(found)
         if found:
             print(f'drift: {len(found)} difference(s) between the records and {repo}', file=sys.stderr)
-        unbacked = [a['issue'] for a in actions if a['action'] == 'unbacked']
-        if unbacked:
-            print(f"unbacked: no record names open issue(s) {', '.join(f'#{n}' for n in unbacked)}", file=sys.stderr)
+        _report_unbacked(actions)
         return 1 if found else 0
     if not args.apply:
         _dump(actions)
         return 0
+    _report_unbacked(actions)
     warnings = [a for a in actions if a['action'] in ('warn', 'stack')]
     done: list[Action] = []
     try:

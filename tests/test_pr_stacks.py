@@ -107,7 +107,9 @@ def test_untracked_issues_get_and_lose_the_derived_status():
     untracked = issue(8)
     [add] = plan([], [untracked], [pull(30, "w", closes=[8])])
     assert add == {"action": "label", "issue": 8, "add": ["status: in review"], "remove": []}
-    [remove] = plan([], [{**untracked, "labels": add["add"]}], [])
+    labelled_issue = {**untracked, "labels": [{"name": n} for n in add["add"]]}
+    assert plan([], [labelled_issue], []) == []  # an open issue keeps a label nobody's records own
+    [remove] = plan([], [{**labelled_issue, "state": "closed"}], [])
     assert remove["remove"] == ["status: in review"]
 
 
@@ -159,7 +161,8 @@ def test_pulls_separates_default_branch_closures_from_stacked_review_intent():
     assert plan([], existing, found) == []
     [addition] = plan([], [issue(8)], found)
     assert addition["add"] == ["status: in review"]
-    [removal] = plan([], existing, [found[0]])
+    assert plan([], existing, [found[0]]) == []  # no record tracks #8, so the label stays while it is open
+    [removal] = plan([], [{**existing[0], "state": "closed"}], [found[0]])
     assert removal["remove"] == ["status: in review"]
 
 
