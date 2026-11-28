@@ -15,19 +15,18 @@ def adoption_errors(text: str, shipped: set[str]) -> list[str]:
             break
     else:
         return ["missing adoption table"]
-    next(lines, None)  # column separator
-    rows = []
+    if not re.fullmatch(r"\|[ \t]*:?-{3,}:?[ \t]*\|[ \t]*:?-{3,}:?[ \t]*\|[ \t]*:?-{3,}:?[ \t]*\|", next(lines, "")):
+        return ["invalid adoption table delimiter"]
+    errors = []
+    seen = set()
     for line in lines:
         if not line.startswith("|"):
             break
         match = re.fullmatch(r"\|[ \t]*\[\[feature:([^\]]+)\]\][ \t]*\|([^|]*)\|([^|]*)\|", line)
-        if match:
-            rows.append(match.groups())
-        else:
-            rows.append((f"invalid row: {line}", "", ""))
-    errors = []
-    seen = set()
-    for name, status, evidence in rows:
+        if not match:
+            errors.append(f"invalid row: {line}")
+            continue
+        name, status, evidence = match.groups()
         if name in seen:
             errors.append(f"duplicate: {name}")
         seen.add(name)
@@ -64,3 +63,8 @@ def test_examples_and_split_rows_do_not_satisfy_inventory():
     assert "missing: one" in adoption_errors(header + example, {"one"})
     split = "| [[feature:one]] | adopted |\nevidence |\n"
     assert "missing: one" in adoption_errors(header + split, {"one"})
+
+
+def test_inventory_requires_a_table_delimiter():
+    text = "| Feature | Status | Evidence or rationale |\nnot a delimiter\n"
+    assert adoption_errors(text, set()) == ["invalid adoption table delimiter"]
