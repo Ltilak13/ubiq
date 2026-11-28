@@ -536,7 +536,7 @@ def _check_build(result: Build) -> list[Diagnostic]:
                 for row in report["features"]:
                     if row["status"] not in cfg.adoption["finished"] or row["contradiction"]:
                         diags.append(Diagnostic("E018", f"{row['feature']}: {row['status']} or contradictory", path, 1))
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, coverage.MeasurementError) as exc:
             diags.append(Diagnostic("E018", f"adoption unavailable: {exc}", path, 1))
     live = [path for path in result.docs if path not in result.historical]
     diags.extend(check_edges(glossary, refs, cfg.edges, root, live, layout))
@@ -912,8 +912,10 @@ def cmd_adoption(args) -> int:
                 base = measure(build(base_root, cfg=base_cfg, configs=snapshots.configs))
             before = {r["feature"]: r for r in base["features"]}
             report["baseline"] = baseline.as_json()
-            report["changes"] = [{"feature": row["feature"], "before": before.get(row["feature"]), "after": row}
-                                 for row in report["features"] if before.get(row["feature"]) != row]
+            after_rows = {row["feature"]: row for row in report["features"]}
+            report["changes"] = [{"feature": name, "before": before.get(name), "after": after_rows.get(name)}
+                                 for name in sorted(before.keys() | after_rows.keys())
+                                 if before.get(name) != after_rows.get(name)]
         if args.write:
             if not cfg.adoption or not cfg.adoption.get("readme"):
                 raise ValueError("adoption.readme is not configured")
@@ -928,8 +930,8 @@ def cmd_adoption(args) -> int:
                 old = item["before"]
                 before_status = old["status"] if old else "new"
                 after = item["after"]
-                print(f"- {item['feature']}: {before_status} -> {after['status']}; "
-                      f"scope {old['scope'] if old else None} -> {after['scope']}")
+                print(f"- {item['feature']}: {before_status} -> {after['status'] if after else 'removed'}; "
+                      f"scope {old['scope'] if old else None} -> {after['scope'] if after else None}")
             if not report["changes"]:
                 print("No adoption changes.")
         else:
@@ -939,7 +941,8 @@ def cmd_adoption(args) -> int:
                 for row in report["features"]:
                     print(f"- {row['feature']}: {row['proof']}")
         return 1 if report["errors"] else 0
-    except (InvalidConfig, ConflictingGlossary, GlobError, ValueError, OSError, review.BaselineError) as exc:
+    except (InvalidConfig, ConflictingGlossary, GlobError, ValueError, OSError, review.BaselineError,
+            coverage.MeasurementError) as exc:
         if args.json:
             print(json.dumps({"status": "unavailable", "reason": str(exc)}))
         else:
