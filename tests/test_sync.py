@@ -726,6 +726,8 @@ def test_scenario_runner_rejects_execution_errors_but_accepts_scenario_failures(
     assert run(0, {'results': [{'outcome': 'passed'}]}, '') == 0
     assert run(1, {'results': [{'outcome': 'failed'}]}, '<failure/>') == 0
     assert run(1, {'results': [{'outcome': 'failed'}]}, '<failure/><error/>') != 0
+    assert run(1, {'results': [{'outcome': 'failed'}]},
+               '<failure message="pytest_bdd.exceptions.StepDefinitionNotFoundError: missing step"/>') != 0
     assert run(1, {'results': []}, '<failure/>') != 0
     assert run(2, {'results': []}, '') != 0
     assert run(1, {'results': [{'outcome': 'failed'}], 'execution_error': True}, '<failure/>') != 0
