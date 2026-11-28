@@ -1,6 +1,6 @@
 ---
 name: apply-ubiq
-description: Wire ubiq into a repo — glossary, overlays, delimiters, catalogs, and CI — without editing files the repo already owns.
+description: Wire ubiq into a repo (glossary, overlays, delimiters, catalogs, and CI) without editing files the repo already owns.
 disable-model-invocation: true
 ---
 

@@ -1,10 +1,6 @@
 ---
 name: upgrade-ubiq
-description: >-
-  Upgrades ubiq pins and installed skills, resolves compatibility changes, and
-  assesses new capabilities against a repository's needs. Use for a requested
-  upgrade, changed version pins, or mismatched CLI, CI, and skill revisions.
-  Not for first-time adoption or routine reference repairs on a consistent version.
+description: Upgrade ubiq pins and installed skills, resolve compatibility changes, and assess new capabilities against a repository's needs.
 ---
 
 # Upgrade ubiq
