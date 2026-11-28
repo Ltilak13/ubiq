@@ -2,46 +2,49 @@
 
 Which shipped ubiq features this repository uses on itself, and why it does not use the rest.
 Downstream repositories adopt a feature after ubiq does. Re-run `ubiq plan --next` and
-`ubiq plan --next --used <names>` after each release and update this table in the same pull request.
+`ubiq plan --next --used <names>` when shipping a feature and update this table in the same pull request. Status defaults to shipped.
+Each shipped feature needs an adopted or not applicable status and nonempty evidence or rationale.
+Reviewers confirm the evidence; the inventory test checks completeness, uniqueness, and disposition.
+The release workflow runs pytest against the source before pushing new release refs.
 Feature names are references, so renaming a feature record fails `ubiq check` here.
 
 The evidence comes from `ubiq plan --next`, `ubiq check`, `ubiq overlap`, `ubiq candidates`,
 `ubiq compare --since origin/main`, and `ubiq coverage`.
 
-| Feature | Used | Evidence or reason not used |
+| Feature | Status | Evidence or rationale |
 | --- | --- | --- |
-| [[feature:glossary]] | yes | Glossary rules in `ubiq.yaml`. |
-| [[feature:catalogs]] | yes | `.ubiq/catalogs/skills.json` covers `skills/**/SKILL.md`. |
-| [[feature:field-refs]] | yes | `ref_fields: [uses, requires, routes]`. |
-| [[feature:frontmatter-schemas]] | yes | `schemas` bindings for goals, features, plans, decisions, and overlays. |
-| [[feature:feature-planning]] | yes | `ubiq plan --next` is the adoption check this table answers. |
-| [[feature:github-sync]] | yes | `sync.repo` and `.github/workflows/github-sync.yml`. |
-| [[feature:criterion-scenarios]] | yes | `docs/goals/composable-knowledge-goal.feature` accepts the criteria that set `scenario: true`. |
-| [[feature:decision-records]] | yes | Records in `docs/decisions/`. |
-| [[feature:id-references]] | yes, already adopted | `id_patterns` in `ubiq.yaml`. Glossary records carry `id: UB-n` and `docs/spec.md` cites them; a mistyped id is E004. |
-| [[feature:markdown-references]] | yes | W007 is an error, and the `/` delimiter (`only_known`) resolves `/command` names. Ambiguity risk: `/` also appears in ordinary prose such as "read/query", so if a term or alias collides across namespaces, plain prose could become an ambiguity error. Not used: W002 `unlinked_mentions` (below). |
-| [[feature:composition-edges]] | yes | `edges.install`, `edges.route`, and `edges.drift` (W005) for skills, including a declared `routes` edge from `apply-ubiq` to `maintain-ubiq`. |
-| [[feature:change-review]] | no | `ubiq compare --since origin/main` runs and reports no findings, but using it means a CI step that posts the comparison on pull requests. That is a workflow change, left as a follow-up. |
-| [[feature:cross-repository-composition]] | no, not applicable | ubiq reuses no other repository's records: no `edges.external`, no named dependency. The pinned upstream repositories under `tests/fixtures/` are test inputs. |
-| [[feature:field-links]] | yes | The README's skills list links each skill's `description` field (E013, an error by default). Other prose that restates a value from another record was searched for by hand; the only candidates were generated lists, which are already single-sourced. `ubiq plan --next` still lists it, because the planner only sees a configured `references.value` key (finding below). |
-| [[feature:graph-blocks]] | yes | `docs/guide.md` holds a generated `ubiq:graph` block for `apply-ubiq`; W009 reports it when the records change. The example in `docs/spec.md` is inside a fence and is not checked. The plan still lists it because it has no configuration key. |
-| [[feature:no-code-checks]] | no | A recipe for repositories without an agent (CUE, Vale, Cucumber in pre-commit and CI). ubiq already checks itself with `ubiq check`, JSON Schemas, scenario tags (E016), and pytest, and runs the recipe on `examples/no-code-checks` in its own CI. Vale and CUE rules for this repository's prose would be a style decision for the owner. |
-| [[feature:overlap]] | on demand | `ubiq overlap` reports near-duplicate text between goal records. Goal records are edited by other work, so it is not changed here. |
-| [[feature:overlays]] | yes | `.ubiq/overlays/` for the three skills; they declare `routes` and `readme`. |
-| [[feature:record-graphs]] | yes | `.ubiq/knowledge/goal-governance.yaml` with `goal-governance.json`; `ubiq query --kind goal` reads it. |
-| [[feature:query]] | on demand | `ubiq query --kind goal` and `--all-repositories`. No configuration key exists to show it. |
-| [[feature:support-matrix]] | yes | `.ubiq/support/*.md`, `requires-python`, the CI matrix, and the table in `docs/guide.md` (E017). |
-| [[feature:tracking-fields]] | yes | `issue`, `priority`, `pr`, `part_of` on features, goals, and plans. |
-| [[feature:plan-records]] | yes | Records in `docs/plans/`. |
-| [[feature:symbol-records]] | partly | `symbols.coverage` lists `src/ubiq/sync.py` and `src/ubiq/plan.py`. The other modules have no symbol records, and each record is hand-written, so widening it waits. |
-| [[feature:typed-coverage]] | yes | `coverage` in `ubiq.yaml`, and the `coverage` CI job with `--since`. |
-| [[feature:restated-values]] | partly | `restated_values: [description, decided, by, docs]`. W008 is a warning, and ubiq has no per-code severity, so it does not fail CI. `question` is left out because a number such as 138 appears in unrelated prose. Not yet listed: `summary`, `status`, and `issue`, which some record bodies still restate; fixing those means editing records that other work also edits. |
+| [[feature:glossary]] | adopted | Glossary rules in `ubiq.yaml`. |
+| [[feature:catalogs]] | adopted | `.ubiq/catalogs/skills.json` covers `skills/**/SKILL.md`. |
+| [[feature:field-refs]] | adopted | `ref_fields: [uses, requires, routes]`. |
+| [[feature:frontmatter-schemas]] | adopted | `schemas` bindings for goals, features, plans, decisions, and overlays. |
+| [[feature:feature-planning]] | adopted | `ubiq plan --next` is the adoption check this table answers. |
+| [[feature:github-sync]] | adopted | `sync.repo` and `.github/workflows/github-sync.yml`. |
+| [[feature:criterion-scenarios]] | adopted | `docs/goals/composable-knowledge-goal.feature` accepts the criteria that set `scenario: true`. |
+| [[feature:decision-records]] | adopted | Records in `docs/decisions/`. |
+| [[feature:id-references]] | adopted | `id_patterns` in `ubiq.yaml`. Glossary records carry `id: UB-n` and `docs/spec.md` cites them; a mistyped id is E004. |
+| [[feature:markdown-references]] | adopted | W007 is an error, and the `/` delimiter (`only_known`) resolves `/command` names. Ambiguity risk: `/` also appears in ordinary prose such as "read/query", so if a term or alias collides across namespaces, plain prose could become an ambiguity error. Not used: W002 `unlinked_mentions` (below). |
+| [[feature:composition-edges]] | adopted | `edges.install`, `edges.route`, and `edges.drift` (W005) for skills, including a declared `routes` edge from `apply-ubiq` to `maintain-ubiq`. |
+| [[feature:change-review]] | adopted | `.github/workflows/ci.yml` compares each pull request against its event base SHA in the job summary. |
+| [[feature:cross-repository-composition]] | not applicable | Ubiq owns its corpus and has no external records; revisit when the first reusable external record is needed. Pinned upstream fixtures are test inputs. |
+| [[feature:field-links]] | adopted | The README's skills list links each skill's `description` field (E013, an error by default). Other prose that restates a value from another record was searched for by hand; the only candidates were generated lists, which are already single-sourced. `ubiq plan --next` still lists it, because the planner only sees a configured `references.value` key (finding below). |
+| [[feature:graph-blocks]] | adopted | `docs/guide.md` holds a generated `ubiq:graph` block for `apply-ubiq`; W009 reports it when the records change. The example in `docs/spec.md` is inside a fence and is not checked. The plan still lists it because it has no configuration key. |
+| [[feature:no-code-checks]] | adopted | CI runs the published recipe against `examples/no-code-checks` with Ubiq, CUE, Vale, Cucumber and pre-commit; production contract authoring remains issue #113. |
+| [[feature:overlap]] | adopted | The coverage job reports overlap in its advisory summary. |
+| [[feature:overlays]] | adopted | `.ubiq/overlays/` for the three skills; they declare `routes` and `readme`. |
+| [[feature:record-graphs]] | adopted | `.ubiq/knowledge/goal-governance.yaml` with `goal-governance.json`; `ubiq query --kind goal` reads it. |
+| [[feature:query]] | adopted | The coverage job runs `ubiq query --kind goal` against the governed goal records. |
+| [[feature:support-matrix]] | adopted | `.ubiq/support/*.md`, `requires-python`, the CI matrix, and the table in `docs/guide.md` (E017). |
+| [[feature:tracking-fields]] | adopted | `issue`, `priority`, `pr`, `part_of` on features, goals, and plans. |
+| [[feature:plan-records]] | adopted | Records in `docs/plans/`. |
+| [[feature:symbol-records]] | adopted | `symbols.coverage` checks `sync.py`, `plan.py`, and `readmes.py` against their hand-written sidecars and tests. |
+| [[feature:typed-coverage]] | adopted | `coverage` in `ubiq.yaml`, and the `coverage` CI job with `--since`. |
+| [[feature:restated-values]] | adopted | `restated_values` includes summaries; status words and issue and question numbers are excluded because they occur naturally in prose. W008 remains advisory. |
 
 ### Capabilities that are not features
 
 | Capability | Used | Reason |
 | --- | --- | --- |
-| README memberships (E015) | yes | The three skills declare `readme: root` in their overlays and the README lists them in a managed section. Not used: `docs/decisions/README.md` (its list is generated with wiki-links, so field links need a generator option), and `docs/goals/README.md` and the record list in `docs/features.md` (other work edits them, and goal records have no display field). |
+| README memberships (E015) | yes | The three skills declare `readme: root` in their overlays and the README lists them in a managed section. Not used: `docs/decisions/README.md` (its list is generated with wiki-links, so field links need a generator option), and `docs/goals/README.md` while `docs/features.md` manages three adoption checks using feature overlays. Goal records have no display field. |
 | Unlinked mentions (W002) | no | `unlinked_mentions: warn` reports hundreds of warnings, mostly the plain word "record". It is off by default and a section-by-section linking pass is churn with no check behind it. |
 | `ubiq candidates` | on demand | The candidates are package, tool, and file names, not vocabulary. |
 | `ubiq coverage` | yes | Every typed file is covered, in CI. |
