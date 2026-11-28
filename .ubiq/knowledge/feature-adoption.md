@@ -26,7 +26,7 @@ The evidence comes from `ubiq plan --next`, `ubiq check`, `ubiq overlap`, `ubiq 
 | [[feature:composition-edges]] | adopted | `edges.install`, `edges.route`, and `edges.drift` (W005) for skills, including a declared `routes` edge from `apply-ubiq` to `maintain-ubiq`. |
 | [[feature:change-review]] | adopted | `.github/workflows/ci.yml` compares each pull request against its event base SHA in the job summary. |
 | [[feature:cross-repository-composition]] | not applicable | Ubiq owns its corpus and has no external records; revisit when the first reusable external record is needed. Pinned upstream fixtures are test inputs. |
-| [[feature:field-links]] | adopted | The README's skills list links each skill's `description` field (E013, an error by default). Other prose that restates a value from another record was searched for by hand; the only candidates were generated lists, which are already single-sourced. `ubiq plan --next` still lists it, because the planner only sees a configured `references.value` key (finding below). |
+| [[feature:field-links]] | adopted | The README links each skill's `description` field and `docs/features.md` links three feature summaries (E013, an error by default). `ubiq plan --next` still lists it, because the planner only sees a configured `references.value` key (finding below). |
 | [[feature:graph-blocks]] | adopted | `docs/guide.md` holds a generated `ubiq:graph` block for `apply-ubiq`; W009 reports it when the records change. The example in `docs/spec.md` is inside a fence and is not checked. The plan still lists it because it has no configuration key. |
 | [[feature:no-code-checks]] | adopted | CI runs the published recipe against `examples/no-code-checks` with Ubiq, CUE, Vale, Cucumber and pre-commit; production contract authoring remains issue #113. |
 | [[feature:overlap]] | adopted | The coverage job reports overlap in its advisory summary. |
@@ -44,7 +44,7 @@ The evidence comes from `ubiq plan --next`, `ubiq check`, `ubiq overlap`, `ubiq 
 
 | Capability | Used | Reason |
 | --- | --- | --- |
-| README memberships (E015) | yes | The three skills declare `readme: root` in their overlays and the README lists them in a managed section. Not used: `docs/decisions/README.md` (its list is generated with wiki-links, so field links need a generator option), and `docs/goals/README.md` while `docs/features.md` manages three adoption checks using feature overlays. Goal records have no display field. |
+| README memberships (E015) | yes | The three skills declare `readme: root` in their overlays and the README lists them in a managed section. `docs/features.md` also manages three feature summaries using overlays. The generated decisions index needs a field-link generator option; goal records have no suitable display field. |
 | Unlinked mentions (W002) | no | `unlinked_mentions: warn` reports hundreds of warnings, mostly the plain word "record". It is off by default and a section-by-section linking pass is churn with no check behind it. |
 | `ubiq candidates` | on demand | The candidates are package, tool, and file names, not vocabulary. |
 | `ubiq coverage` | yes | Every typed file is covered, in CI. |
