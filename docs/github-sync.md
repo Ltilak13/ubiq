@@ -75,6 +75,10 @@ function in `FACTS` plans it, and one `GitHub` handler performs it.
   strip labels that were set by hand. A closed issue, or an issue whose criterion is
   `met`, is not relabelled.
 - A new issue is created with its label.
+- Several records that track one issue must agree. When their `priority` (or `requires`)
+  values differ, the plan has one `warn` naming the issue, the records, and the values, and
+  skips that fact for the issue until the records agree; the fix is in the records. Records
+  that agree produce one action, not one each.
 
 ## Priority inheritance
 
@@ -89,6 +93,10 @@ dry run shows each resulting change as a `label` or `create` action.
 - A container with no `priority` changes nothing: items without their own value stay unmanaged.
 
 A criterion's `issue` number, like each number in `issues`, names an issue the sync tracks.
+
+A plan's own `issue` is checked the same way: it carries the plan's `priority` label, so a
+plan and its umbrella issue cannot disagree. This holds for a `proposed` plan too, though
+its steps mirror nothing. A plan with no `priority` leaves its issue's labels alone.
 
 ## Sub-issues
 
@@ -184,14 +192,36 @@ Sync recognizes these kinds of evidence:
 - A closing reference on a stacked pull request that targets the branch of another
   open pull request in the repository. GitHub enables automatic closing by keyword
   when the pull request targets the default branch.
-- A record whose tracked issue and `pr` link it to an open implementing pull request.
+- A record, or a plan step, whose tracked issue and `pr` link it to an open implementing pull request.
 
 Sync removes the label when the issue closes or the last evidence of an open
-implementing pull request disappears. It derives the label on every sync.
+implementing pull request disappears. It derives the label on every sync. An issue that
+several records track gets one label action, not one per record.
 
-- Adding it removes `status: in progress` in the same `label` action. Every other
+### Derived status: in progress
+
+An open issue without an open pull request carries `status: in progress` when a branch
+for it exists on GitHub. Two kinds of evidence count:
+
+- The `branch` of the plan step that tracks the issue (`GET repos/{o}/{r}/branches`). A
+  `branch` written in the plan but never pushed is only a plan, so it shows no label.
+- A branch named `issue-<n>`, the same rule as for pull requests. This covers an issue
+  that no record tracks.
+
+The label goes when the issue closes, when the branch is deleted (delete a branch after its pull
+request merges), or when no evidence remains. On an issue a record tracks, a hand-added label is
+drift that `--apply` removes, so a stale `status: in progress` cannot outlive the work.
+On an issue that no record tracks, the sync only adds: it never removes a hand-added `status: `
+label from an open issue, whatever the evidence, and removes the labels only when the issue
+closes. (When a pull request puts such an issue in review, `in progress` gives way to `in review`.) The label is never
+stored in a record. It is part of the same `label` action as `status: in review`, which
+replaces it once a pull request opens.
+
+- Pushing a branch triggers no workflow. The label appears at the next sync: a pull request
+  opening, a push to `main`, or a manual run. Until then the daily `--check` reports it as drift.
+- A `status: in review` label always wins; the two are never both present. Every other
   `status: ` label (`blocked`, `ready`, and so on) is left alone.
-- It applies to all issues in the repository. A draft pull request counts. A hand-added or hand-removed label is drift that `--apply` restores.
+- Both labels apply to all issues in the repository. A draft pull request counts. On a tracked issue, a hand-added or hand-removed label is drift that `--apply` restores.
 - The label name is fixed (`STATUS_PREFIX` in `src/ubiq/sync.py`) and is independent of
   `sync.label_prefix`.
 - The `github-sync` workflow also runs when a pull request opens, reopens, is edited,
@@ -217,7 +247,8 @@ only be an issue"), so it becomes text.
   a `requires` entry is one action in the dry run, and a link added by hand is reported
   and removed by `--apply`.
 - The snapshot reads an issue's links (GET `.../blocked_by`) only when its
-  `issue_dependencies_summary.blocked_by` is above zero.
+  `issue_dependencies_summary.total_blocked_by` is above zero (`blocked_by` counts open
+  blockers only, so it would hide a link to a closed issue).
 - `fact_blocked_line` plans a `body` action that writes one line, `Blocked by: #12, #15
   (pull requests, generated from requires)`, between `<!-- ubiq-blocked-by:begin -->` and
   `<!-- ubiq-blocked-by:end -->`. The section is appended when missing, replaced in
@@ -253,7 +284,8 @@ only be an issue"), so it becomes text.
   can write a marker into an issue. Listed issues are trusted.
 - An open issue that no record names (not as `issue`, `issues`, or `question`, and with no marker
   from the bot) is an `unbacked` action in the plan. It is information, not drift: `--check` still
-  passes and prints the numbers on stderr, so file a record for the work or close the issue.
+  passes and prints the numbers on stderr (`--apply` prints them too), so file a record for the
+  work or close the issue.
 - The sync never reopens an issue, edits a title, or touches other issues.
 
 Limits: deleting
@@ -304,8 +336,16 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
 - A plan with status `proposed` or `abandoned` mirrors nothing. A `done` plan closes the
   open issues of its steps. An `active` plan never closes or reopens anything: a step's
   issue closes with its pull request.
-- Each step's issue becomes a sub-issue of the plan's issue. The step's
-  `requires_markers` identify the other steps it waits on.
+- Each step's issue becomes a sub-issue of the plan's issue. The step's `requires` are
+  mirrored like a criterion's (see [Requires](#requires)): a required step becomes a
+  blocked-by link on the step's open issue. A required step is found by its `issue`, in this
+  plan or another (`<plan>/<step>`), or, when it has none, by the marker of the issue the sync
+  opened for it (`requires_markers`). If neither exists yet, the plan has a `warn` and that
+  step's links are left alone until the issue exists; nothing is unlinked meanwhile. A step
+  that has only a `pr` makes no link. A step that omits `requires` leaves its links alone;
+  `requires: []` means no blockers, so a link added by hand is drift. An active plan is
+  compared with GitHub. A `proposed` plan mirrors nothing, so its links are not compared.
+  Two plans with the same `name` make a `<plan>/<step>` name ambiguous; the sync warns on stderr.
 - A step's `priority` is optional. A step without one takes the plan's (see
   [Priority inheritance](#priority-inheritance)).
 

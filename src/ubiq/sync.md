@@ -46,6 +46,7 @@ symbols:
         required_prs: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "tuple[tuple[str, tuple[int, ...]], ...]", "x-python-default": "()"}
         comment: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
         comment_marker: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        branch: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
       required: ["kind", "ident", "marker", "title", "body", "state"]
     result: {}
     errors: false
@@ -198,7 +199,23 @@ symbols:
     feature: plan-records
     term: plan desired
     form: bound
-    scenarios: [tests/test_plan_records.py::test_each_step_is_an_item_with_its_links]
+    scenarios: [tests/test_plan_records.py::test_each_step_is_an_item_with_its_links, tests/test_plan_records.py::test_step_requires_become_blocked_by_links_through_fact_requires]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        plan_record: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[str, Any]"}
+        label_prefix: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "DEFAULT_LABEL_PREFIX"}
+        step_issues: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[str, int] | None", "x-python-default": "None"}
+      required: ["plan_record"]
+    result: {"type": "array", "x-python-type": "list[Desired]"}
+    errors: false
+  plan_issue_desired:
+    id: symbol:ubiq.sync.plan_issue_desired
+    feature: plan-records
+    term: plan issue desired
+    form: bound
+    scenarios: [tests/test_status_labels.py::test_a_plans_own_issue_follows_the_plans_priority_even_when_proposed]
     params:
       type: object
       additionalProperties: false
@@ -567,10 +584,10 @@ symbols:
       required: ["stack", "pulls"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
-  fact_in_review:
-    id: symbol:ubiq.sync.fact_in_review
+  fact_status:
+    id: symbol:ubiq.sync.fact_status
     feature: github-sync
-    term: fact in review
+    term: fact status
     form: bound
     scenarios: [tests/test_pr_stacks.py::test_an_open_closing_pr_adds_the_label_and_drops_in_progress_only]
     params:
@@ -581,7 +598,9 @@ symbols:
         tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
         issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
         in_review: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "set[int]"}
-      required: ["ident", "tracked", "issues", "in_review"]
+        started: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "set[int]"}
+        keep_manual: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
+      required: ["ident", "tracked", "issues", "in_review", "started"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
   fact_stack:
@@ -680,6 +699,7 @@ symbols:
         stacks: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Stack]", "x-python-default": "()"}
         records: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Tracked]", "x-python-default": "()"}
         backed: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[int] | None", "x-python-default": "None"}
+        branches: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
       required: ["desired", "snapshot"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
@@ -772,6 +792,18 @@ symbols:
       properties: {}
     result: {"type": "array", "x-python-type": "list[Pull]"}
     errors: false
+  GitHub.branches:
+    id: symbol:ubiq.sync.GitHub.branches
+    feature: github-sync
+    term: GitHub branches
+    form: bound
+    scenarios: [tests/test_status_labels.py::test_branches_pages]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {"type": "array", "x-python-type": "list[str]"}
+    errors: {"type": "string", "enum": ["OSError"]}
   GitHub.bot_markers:
     id: symbol:ubiq.sync.GitHub.bot_markers
     feature: github-sync
@@ -892,6 +924,10 @@ Read the metadata and steps of a plan record.
 ## `plan_desired`
 
 Derive the desired GitHub issue state for tracked plan steps.
+
+## `plan_issue_desired`
+
+Derive the desired priority label of a plan's own issue, which holds for a proposed plan.
 
 ## `desired_from_config`
 
@@ -1033,9 +1069,9 @@ The stack of a desired item.
 
 Report a pull request based elsewhere than on a required record's pull request.
 
-## `fact_in_review`
+## `fact_status`
 
-Keep the derived `status: in review` label while a pull request is open.
+Keep the derived `status: in review` label while a pull request is open, and `status: in progress` while only a branch exists. An open issue no record tracks only gains a label.
 
 ## `fact_stack`
 
@@ -1060,6 +1096,10 @@ Whether a label action changes only the derived status labels.
 ## `GitHub.pulls`
 
 The open pull requests, with their bases, heads, and closing intent.
+
+## `GitHub.branches`
+
+The names of the repository's branches, which mark an issue `status: in progress`.
 
 ## `GitHub.bot_markers`
 
