@@ -138,7 +138,7 @@ def test_markdown_examples_in_a_generated_issue_are_not_markers():
 
 
 def test_unclosed_prose_fence_does_not_hide_generated_marker():
-    criterion = {**unmet(), 'gap': "Example:\n```markdown\nunclosed fence", 'requires': ['pr: 7']}
+    criterion = {**unmet(), 'gap': "Example:\n~~~~markdown\nunclosed fence", 'requires': ['pr: 7']}
     goals = [goal(AC1=criterion)]
     [create] = run(goals, [])
     generated = {**issue(1), 'body': create['body']}
