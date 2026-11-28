@@ -49,10 +49,12 @@ pure function that returns actions:
 | `stack` | A pull request is not based on the branch of its required record's pull request. Report only. |
 | `close` | A record that is done still has an open issue; close it with a comment. |
 | `warn` | A record lists a number that is not an issue (a pull request, a typo). |
+| `orphan` | An open bot-authored issue has a marker whose record no longer exists. Report only. |
+| `unbacked` | An open issue has no record or trusted marker. Informational only. |
 | `noop` | The issue already matches. |
 
-Everything except `noop` is drift. `--check` exits 1 on any drift, and
-`--apply` removes it, so planning again after `--apply` returns only `noop`.
+Everything except `noop` and `unbacked` is drift. `--check` exits 1 on any drift.
+`--apply` performs actionable changes, but reports `orphan` and other warnings for manual resolution.
 Each mirrored fact is one small function in `FACTS` (`src/ubiq/sync.py`); a new
 fact adds a function and an adapter handler, and the planner, drift check, and
 command stay as they are.
@@ -282,6 +284,10 @@ only be an issue"), so it becomes text.
   a criterion lists in `issues:` are work items, and their pull requests may close them.
 - Only markers in issues opened by `github-actions[bot]` count, because anyone
   can write a marker into an issue. Listed issues are trusted.
+- An open bot-authored issue with a marker whose record no longer exists is an `orphan`
+  finding, including after a record or item is renamed or deleted. It fails `--check` and
+  `--apply`, and the finding does not edit or close the issue. An explicitly listed issue
+  remains tracked by the record that lists it.
 - An open issue that no record names (not as `issue`, `issues`, or `question`, and with no marker
   from the bot) is an `unbacked` action in the plan. It is information, not drift: `--check` still
   passes and prints the numbers on stderr (`--apply` prints them too), so file a record for the

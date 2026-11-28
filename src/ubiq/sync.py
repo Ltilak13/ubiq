@@ -53,7 +53,7 @@ from .schemas import _annotations, load_data
 CRITERION_RE = re.compile(r'^\d+\. (AC\d+): .+(?:\n[ \t]+\S.*)*', re.MULTILINE)
 # Anyone can write a marker into an issue; only the workflow's own issues count.
 BOT = 'github-actions[bot]'
-MARKER_RE = re.compile(r'<!-- (ubiq-[a-z]+: [^>]+?) -->')
+MARKER_RE = re.compile(r'<!-- (ubiq-(?:goal|plan|feature): [^>]+?) -->')
 # The marker that ends a closing comment, such as `ubiq-goal-closed: <goal> <AC>`.
 CLOSED_MARKER_RE = re.compile(r'<!-- (ubiq-[a-z]+-closed: [^>]+?) -->')
 CLOSED_MARKER = '<!-- ubiq-goal-closed: {name} {ac} -->'
@@ -503,6 +503,25 @@ def backed_issue_numbers(cfg: Config) -> set[int]:
     return found
 
 
+def _record_markers(cfg: Config) -> set[str]:
+    """Markers for current records, including records that do not currently mirror issues."""
+    assert cfg.sync is not None
+    found: set[str] = set()
+    for record in cfg.sync.records:
+        for path in sorted(record.glob.walk(cfg.ignore)):
+            if record.kind == 'goal':
+                goal = load_goal(path, cfg.root)
+                found.add(f"ubiq-goal: {goal['name']}")
+                found.update(f"ubiq-goal: {goal['name']} {ac}" for ac in goal['criteria'])
+            elif record.kind == 'plan':
+                plan_record = load_plan(path, cfg.root)
+                found.update(f"ubiq-plan: {plan_record['name']} {step}" for step in plan_record['steps'])
+            elif record.kind == 'feature':
+                feature = load_feature(path, cfg.root)
+                found.add(f"ubiq-feature: {feature['name']}")
+    return found
+
+
 def record_stacks(records: Mapping[str, Tracked]) -> list[Stack]:
     """A `Stack` for each record that lists a `pr`; a record's name is its ident."""
     pulls = {name: t.prs for name, t in records.items()}
@@ -644,8 +663,8 @@ def _marked(snapshot: Iterable[Issue]) -> dict[str, list[Issue]]:
     for issue in snapshot:
         if (issue.get('user') or {}).get('login') != BOT:
             continue
-        for match in MARKER_RE.finditer(issue.get('body') or ''):
-            index.setdefault(match.group(1), []).append(issue)
+        for marker in dict.fromkeys(match.group(1) for match in MARKER_RE.finditer(issue.get('body') or '')):
+            index.setdefault(marker, []).append(issue)
     return index
 
 
@@ -1066,11 +1085,14 @@ def _resolve_requires(item: Desired, by_marker: Mapping[str, list[Issue]]) -> tu
 def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
          pulls: Sequence[Pull] = (), stacks: Iterable[Stack] = (),
          records: Iterable[Tracked] = (), backed: Iterable[int] | None = None,
-         branches: Iterable[str] = ()) -> list[Action]:
-    """Return create, close, label, stack, noop, warn, and unbacked actions for every desired item.
+         branches: Iterable[str] = (), known_markers: Iterable[str] = ()) -> list[Action]:
+    """Return actions for desired items and orphaned trusted markers.
 
     With `backed` (the numbers that records name, `backed_issue_numbers`), each open issue
     that no record tracks, lists, or marks is an `unbacked` action: information, not drift.
+
+    `known_markers` includes current records omitted from desired state; a trusted marker
+    absent from both is an `orphan` finding for each open issue carrying it.
 
     `snapshot` holds dicts with `number`, `state`, `body`, and `user.login`. `pulls`
     holds the open pull requests (`number`, `head`, `base`, `closes`, optional
@@ -1124,14 +1146,23 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
             reason = ('deferred' if item.deferred else 'met') + '; no open issue' if item.state == 'closed' else 'tracked'
             actions.append({'action': 'noop', **item.ident, 'reason': reason, 'issues': tracked})
     actions += keyword_warnings((item for item, _ in items), by_marker, open_pulls)
-    actions += unexpected_sub_issues(items, by_number)
-    untracked = [n for n in by_number if n not in tracked_issues]
+    current_markers = set(known_markers) | {item.marker for item, _ in items if item.marker}
+    orphans = [{'action': 'orphan', 'issue': issue['number'], 'marker': marker,
+                'reason': 'marker has no current record'}
+               for marker, issues in by_marker.items() if marker not in current_markers
+               for issue in issues if issue.get('state') == 'open']
+    actions += orphans
+    orphan_numbers = {a['issue'] for a in orphans}
+    orphan_only = orphan_numbers - tracked_issues
+    actions += [a for a in unexpected_sub_issues(items, by_number) if a['issue'] not in orphan_only]
+    untracked = [n for n in by_number if n not in tracked_issues and n not in orphan_numbers]
     if untracked:
         actions += fact_status({}, untracked, by_number, in_review, started, keep_manual=True)
     for stack in stacks:
         actions += stack_findings(stack, open_pulls)
     if backed is not None:
-        known = tracked_issues | set(backed) | {r.issue for r in records if r.issue is not None}
+        marked_issues = {issue['number'] for issues in by_marker.values() for issue in issues}
+        known = tracked_issues | marked_issues | set(backed) | {r.issue for r in records if r.issue is not None}
         actions += [{'action': 'unbacked', 'issue': n, 'title': issue.get('title', ''),
                      'reason': 'open issue that no record names'}
                     for n, issue in by_number.items() if issue.get('state') == 'open' and n not in known]
@@ -1519,7 +1550,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         snapshot = [{**i, 'bot_markers': markers[i['number']]} if i['number'] in markers else i
                     for i in snapshot]
         actions = plan(desired, snapshot, github.pulls(), record_stacks(records), records.values(),
-                       backed_issue_numbers(cfg), github.branches())
+                       backed_issue_numbers(cfg), github.branches(), _record_markers(cfg))
     except SyncError as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2
@@ -1537,7 +1568,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         _dump(actions)
         return 0
     _report_unbacked(actions)
-    warnings = [a for a in actions if a['action'] in ('warn', 'stack')]
+    warnings = [a for a in actions if a['action'] in ('warn', 'stack', 'orphan')]
     done: list[Action] = []
     try:
         github.apply(actions, done)

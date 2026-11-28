@@ -53,7 +53,7 @@ def run(goals, existing, sha=''):
 
 
 def test_unmet_criterion_without_issue_is_created_with_verifiable_body():
-    [action] = run([goal(AC1=unmet())], [issue(9), issue(10, marker='AC2')])
+    [action] = run([goal(AC1=unmet())], [issue(9)])
     assert action['action'] == 'create'
     assert action['title'] == 'demo-goal AC1: Text of AC1.'
     for text in ('> 1. AC1: Text of AC1.', 'Needs review.', '`tests/test_a.py`: `def test_a(`',
@@ -113,6 +113,42 @@ def test_marker_matches_goal_name_and_exact_label():
     actions = run([goal(AC1=unmet(), AC10=unmet()), other], existing)
     assert [(a['goal'], a['criterion'], a['action']) for a in actions] == [
         ('demo-goal', 'AC1', 'create'), ('demo-goal', 'AC10', 'noop'), ('other-goal', 'AC1', 'noop')]
+
+
+def test_missing_and_renamed_record_markers_are_drift_without_mutations():
+    existing = [issue(7, marker='AC1', goal_name='old-name'), issue(8, marker='AC2'),
+                issue(9, 'closed', marker='AC3'), issue(10, marker='AC4', login='someone'),
+                {**issue(11), 'body': '<!-- ubiq-decision: decision -->'}]
+    actions = run([goal(AC1=unmet())], existing)
+    assert [(a['issue'], a['marker']) for a in drift(actions) if a['action'] == 'orphan'] == [
+        (7, 'ubiq-goal: old-name AC1'), (8, 'ubiq-goal: demo-goal AC2')]
+    fake = Fake({})
+    done = []
+    GitHub('o/r', 't', fake, 0).apply([a for a in actions if a['action'] == 'orphan'], done)
+    assert fake.calls == [] and done == []
+
+
+def test_orphan_sub_issue_is_reported_without_unlinking_it():
+    current = {**goal(AC1=unmet()), 'issue': 1}
+    parent = {**issue(1), 'sub_issues': [2, 3]}
+    snapshot = [parent, issue(2, marker='AC1'), issue(3, marker='AC2')]
+    findings = drift(plan(goal_desired(current), snapshot))
+    assert [(a['action'], a['issue']) for a in findings] == [('orphan', 3)]
+
+
+def test_orphan_marker_on_listed_issue_keeps_explicit_tracking():
+    actions = run([goal(AC1=unmet(issues=[7]))], [issue(7, marker='AC2')])
+    assert [a['action'] for a in actions] == ['noop', 'orphan']
+    assert actions[0]['issues'] == [7]
+
+
+def test_existing_inactive_record_marker_is_not_orphan(tmp_path, capsys):
+    (tmp_path / 'ubiq.yaml').write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "r/*.md", kind: plan}\n')
+    (tmp_path / 'r').mkdir()
+    (tmp_path / 'r/a.md').write_text('---\nname: example\nstatus: proposed\nissue: 1\nsteps:\n  step: {}\n---\n')
+    marked = {**issue(5), 'body': '<!-- ubiq-plan: example step -->'}
+    assert cmd_sync(flags(tmp_path), Fake({READ: [issue(1), marked]}), 0) == 0
+    assert not any(a.get('issue') == 5 for a in json.loads(capsys.readouterr().out))
 
 
 def test_unknown_listed_number_warns():
@@ -325,6 +361,18 @@ def test_apply_names_unbacked_issues_on_stderr_like_check(tmp_path, monkeypatch,
     read = Fake({READ: [issue(3, marker='AC1'), issue(9)]})
     assert cmd_sync(flags(root, apply=True), read, 0) == 0
     assert 'unbacked: no record names open issue(s) #9' in capsys.readouterr().err
+
+
+def test_check_and_apply_report_orphan_without_editing_it(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path)
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    for mode in ('check', 'apply'):
+        fake = Fake({READ: [issue(3, marker='AC1'), issue(9, marker='AC2')]})
+        assert cmd_sync(flags(root, **{mode: True}), fake, 0) == 1
+        output = json.loads(capsys.readouterr().out)
+        findings = output if mode == 'check' else output['warnings']
+        assert [(a['action'], a['issue']) for a in findings] == [('orphan', 9)]
+        assert not [call for call in fake.calls if call[0] != 'GET']
 
 
 def test_check_without_a_token_skips_with_a_message(tmp_path, monkeypatch, capsys):
