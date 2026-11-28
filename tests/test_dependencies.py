@@ -6,7 +6,8 @@ import pytest
 import yaml
 
 from ubiq.cli import _layout
-from ubiq.config import InvalidConfig, load_config
+from ubiq.config import Dependency, InvalidConfig, load_config
+from ubiq.dependencies import validate_checkout
 
 
 def git(root, *args):
@@ -123,3 +124,23 @@ def test_pinned_installed_inputs_cannot_leave_checkout(tmp_path):
              "revision": git(other, "rev-parse", "HEAD")}
     with pytest.raises(InvalidConfig, match="leave checkout"):
         _layout(configure(tmp_path, [entry]))
+
+
+@pytest.mark.parametrize("ignore, dirty", [([], True), (["build/**"], False)])
+def test_pinned_build_output_is_dirty_only_without_an_ignore(tmp_path, ignore, dirty):
+    """`pip install <checkout>` leaves build/lib copies of every module; they are not inputs."""
+    other = tmp_path / "shared"
+    other.mkdir()
+    (other / "ubiq.yaml").write_text(yaml.safe_dump({"ignore": ignore, "symbols": {"coverage": ["x.py"]}}))
+    (other / ".gitignore").write_text("build/\n")
+    git(other, "init", "-q")
+    git(other, "add", ".")
+    git(other, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "initial")
+    (other / "build/lib").mkdir(parents=True)
+    (other / "build/lib/x.py").write_text("x = 1\n")
+    dependency = Dependency("shared", other, git(other, "rev-parse", "HEAD"), True)
+    if dirty:
+        with pytest.raises(InvalidConfig, match="dirty.*build/lib/x.py"):
+            validate_checkout(dependency, load_config(other))
+    else:
+        validate_checkout(dependency, load_config(other))
