@@ -341,7 +341,7 @@ def test_covered_symlink_cannot_point_outside_the_repository(repository, tmp_pat
 def test_shipped_contracts_resolve_and_their_test_references_exist():
     registry = load_symbols(load_config(ROOT))
     assert not registry.diagnostics
-    assert {record.module.name for record in registry.records} == {"plan.py", "sync.py"}
+    assert {record.module.name for record in registry.records} == {"plan.py", "readmes.py", "sync.py"}
     ids = [record.id for record in registry.records]
     assert ids == sorted(set(ids))
     for record in registry.records:
