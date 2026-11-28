@@ -534,8 +534,8 @@ def _check_build(result: Build) -> list[Diagnostic]:
                 diags.append(Diagnostic("E018", error, path, 1))
             if cfg.adoption.get("finished"):
                 for row in report["features"]:
-                    if row["status"] not in cfg.adoption["finished"] or row["contradiction"]:
-                        diags.append(Diagnostic("E018", f"{row['feature']}: {row['status']} or contradictory", path, 1))
+                    if row["status"] not in cfg.adoption["finished"]:
+                        diags.append(Diagnostic("E018", f"{row['feature']}: {row['status']} is unfinished", path, 1))
         except (OSError, ValueError, coverage.MeasurementError) as exc:
             diags.append(Diagnostic("E018", f"adoption unavailable: {exc}", path, 1))
     live = [path for path in result.docs if path not in result.historical]
@@ -919,7 +919,9 @@ def cmd_adoption(args) -> int:
         if args.write:
             if not cfg.adoption or not cfg.adoption.get("readme"):
                 raise ValueError("adoption.readme is not configured")
-            path = root / cfg.adoption["readme"]
+            path = (root / cfg.adoption["readme"]).resolve()
+            if not path.is_relative_to(root):
+                raise ValueError("adoption.readme must resolve inside the repository")
             stable = measure(built)
             path.write_text(replace_block(path.read_text(), render(stable, root, cfg.adoption["readme"])))
         if args.json:
@@ -940,6 +942,9 @@ def cmd_adoption(args) -> int:
                 print("\nProof results:")
                 for row in report["features"]:
                     print(f"- {row['feature']}: {row['proof']}")
+        if not args.json:
+            for error in report["errors"]:
+                print(f"adoption: {error}", file=sys.stderr)
         return 1 if report["errors"] else 0
     except (InvalidConfig, ConflictingGlossary, GlobError, ValueError, OSError, review.BaselineError,
             coverage.MeasurementError) as exc:

@@ -48,6 +48,7 @@ def test_goal_exemption_conflicts_with_observed_use(tmp_path, capsys):
     assert main(["adoption", "--root", str(tmp_path), "--json"]) == 1
     report = json.loads(capsys.readouterr().out)
     assert next(row for row in report["features"] if row["feature"] == "glossary")["contradiction"]
+    assert "glossary: exemption conflicts with repository evidence" in report["errors"]
 
 
 def test_source_stamp_tracks_symlink_target(tmp_path):

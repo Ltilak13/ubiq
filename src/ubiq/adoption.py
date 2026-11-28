@@ -49,7 +49,9 @@ def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
 
 def criterion_inventory(root: Path, goal: Path, shipped: set[str]) -> tuple[dict, list[str]]:
     """Validate the one-to-one relation between shipped features and criteria."""
-    criteria = load_data(goal, frontmatter=True)["criteria"]
+    criteria = load_data(goal, frontmatter=True).get("criteria")
+    if not isinstance(criteria, dict) or any(not isinstance(c, dict) for c in criteria.values()):
+        raise ValueError(f"{goal}: expected a mapping of criteria")
     names = [c["adopts"] for c in criteria.values() if isinstance(c.get("adopts"), str)]
     counts = Counter(names)
     errors = [f"duplicate criterion: {name}" for name, count in counts.items() if count != 1]
@@ -88,7 +90,8 @@ def _criteria(root: Path, config: dict, shipped: set[str]) -> tuple[dict, list[s
     if not config.get("goal"):
         return {}, []
     criteria, errors = criterion_inventory(root, root / config["goal"], shipped)
-    return {c["adopts"]: (label, c) for label, c in criteria.items() if c.get("adopts")}, errors
+    return {c["adopts"]: (label, c) for label, c in criteria.items()
+            if isinstance(c.get("adopts"), str)}, errors
 
 
 def _configured(settings, dotted: str) -> bool:
@@ -165,6 +168,11 @@ def measure(built, *, results: Path | None = None) -> dict:
                              unlinked_except=cfg.unlinked_except, lenient=cfg.lenient)
     diagnostics += restated_values(glossary, cfg.restated_values, cfg.lenient)
     warnings = Counter(d.code for d in diagnostics)
+    warning_counts = {}
+    if cfg.policies["mention"].severity.value != "off":
+        warning_counts["markdown-references"] = ("W002", warnings["W002"])
+    if cfg.restated_values:
+        warning_counts["restated-values"] = ("W008", warnings["W008"])
     term_namespaces = Counter(term.ns for term in glossary.terms)
     scenario_files = sum(bool(parse(path.read_text())) for path in (root / "docs/goals").glob("*.feature"))
     sync_records = []
@@ -213,10 +221,13 @@ def measure(built, *, results: Path | None = None) -> dict:
         if criterion and results is not None:
             proof = "stale" if not fresh else proof_results.get(criterion[0], ("unavailable", None))[0]
         contradiction = bool(reason and (observed or configured))
+        if contradiction:
+            errors.append(f"{feature.name}: exemption conflicts with repository evidence")
+        warning = warning_counts.get(feature.name)
         rows.append({"feature": feature.name, "summary": feature.summary, "status": state,
                      "configured": configured, "observations": observed, "scope": scope,
                      "proof": proof, "criterion": criterion[0] if criterion else None,
-                     "warnings": warnings.get("W008", 0) if feature.name == "restated-values" else None,
+                     "warnings": {warning[0]: warning[1]} if warning else None,
                      "reason": reason, "contradiction": contradiction})
     return {"version": 1, "status": "ok", "features": rows, "errors": errors,
             "source": {"sha256": stamp,
@@ -242,6 +253,8 @@ def render(report: dict, root: Path, readme: str = "README.md") -> str:
             target = f"https://github.com/Ltilak13/ubiq/blob/{revision}/src/ubiq/features/{name}.md#name"
         scope = row["scope"]
         value = f"{scope['measured']}/{scope['total']} {scope['unit']}" if scope else "—"
+        if row["warnings"] and not scope:
+            value = ", ".join(f"{count} {code} warnings" for code, count in row["warnings"].items())
         reason = (row["reason"] or ("Observed in repository" if row["observations"] else
                   "Configured; use not established" if row["configured"] else "No use observed")).replace("|", "\\|").replace("\n", " ")
         lines.append(f"| [{name}]({target}) | {row['status']} | {value} | {reason} |")
