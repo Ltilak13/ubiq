@@ -321,9 +321,10 @@ Scenario: A part registered by configuration alone is a checked reference
   any other criterion is `met`, and an `assessed_in` criterion holds when the one it
   names does. Nothing creates the goal issue.
 
-The `github-sync` workflow runs `tests/scenarios` on each push to `main` and passes the
-results to `--apply`, so a criterion is met only by a passing run of `main`. The approval
-that matters is the review of the scenario text in the pull request that adds it.
+Each sync workflow runs `tests/scenarios` in the checkout it evaluates and passes its
+results to the sync command. A scenario failure can open a regression; collection,
+setup, or other execution errors stop the sync instead. The approval that matters is
+the review of the scenario text in the pull request that adds it.
 
 ## Plan behavior
 
@@ -408,11 +409,15 @@ Drift is GitHub disagreeing with the plan produced by the base revision's code
 and records. On a pull request, CI runs the drift check in a separate worktree
 at the event's base commit. If the base uses the older goal-issue script, CI
 checks its dry-run plan for drift. A base revision without an issue mirror
-skips the check.
+skips the check. When the base supports scenario results, CI runs its scenarios in
+the base worktree and supplies those results to the check. A historical base without
+the runner uses the workflow checkout’s runner as a compatibility shim; its tests and
+package still come from the base. A configured historical base that supports results
+but collects no scenario tests fails the check rather than inventing evidence.
 
 The preview job uses the pull request's exact head commit and prints its plan
-as "Pending on merge" in the job summary. The preview is read-only and does
-not block the pull request.
+as "Pending on merge" in the job summary, using scenarios run at that head.
+The preview is read-only and does not block the pull request.
 
 The pull request checks use the current state of GitHub when the revision
 supports pull request sync. Opening, editing, retargeting, or closing a pull
@@ -425,4 +430,6 @@ request can change review labels between pushes to `main`. Use the manual
 manual dispatch. It has no `paths:` filter, because GitHub path filters cannot
 read `sync.records` from `ubiq.yaml`, and a plan with nothing to do is cheap. A
 daily schedule runs `--check` against `main`, reports edits made on GitHub in
-the step summary, and may fail the run; it never applies.
+the step summary, and may fail the run; it never applies. The apply and scheduled
+check run scenarios from their own checkout. Apply names that checkout commit in
+closure comments, including for pull request events where the event SHA can differ.
