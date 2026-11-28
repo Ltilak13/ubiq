@@ -41,8 +41,15 @@ Ask your agent:
 
 ### Install the skills
 
-Install `apply-ubiq`, `maintain-ubiq`, `upgrade-ubiq`, and the shared `references` directory together from the same
-Ubiq revision. Copy or link their complete directories from `skills/` into one
+Install these skills, plus the shared `references` directory, together from the same Ubiq revision:
+
+<!-- ubiq:readme:start -->
+- **apply-ubiq**: [Wire ubiq into a repo (glossary, overlays, delimiters, catalogs, and CI) without editing files the repo already owns.](skills/apply-ubiq/SKILL.md#description)
+- **maintain-ubiq**: [Keep a ubiq-wired repo healthy by fixing failing references, linking unlinked mentions, reviewing orphans, proposing new glossary terms, and extracting repeated skill text into shared parts.](skills/maintain-ubiq/SKILL.md#description)
+- **upgrade-ubiq**: [Upgrade ubiq pins and installed skills, resolve compatibility changes, and assess new capabilities against a repository's needs.](skills/upgrade-ubiq/SKILL.md#description)
+<!-- ubiq:readme:end -->
+
+Copy or link the complete directories from `skills/` into one
 skill root, keeping their names and subdirectories. For example:
 
 ```text

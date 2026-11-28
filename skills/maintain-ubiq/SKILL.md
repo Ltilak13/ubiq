@@ -1,6 +1,6 @@
 ---
 name: maintain-ubiq
-description: Keep a ubiq-wired repo healthy — fix failing references, link unlinked mentions (W002), review orphans, propose new glossary terms, and extract repeated skill text into shared parts.
+description: Keep a ubiq-wired repo healthy by fixing failing references, linking unlinked mentions, reviewing orphans, proposing new glossary terms, and extracting repeated skill text into shared parts.
 disable-model-invocation: true
 ---
 
