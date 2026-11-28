@@ -166,6 +166,6 @@ The report lists each cluster that you kept, with its reason.
 
 Follow the [validation procedure](../references/validate-changes.md); it uses /validate-change when installed.
 
-Run `ubiq check` again. Report what you fixed, linked, excepted, created, and left for a human. Include schema changes, group coverage, composition decisions, and unresolved context candidates.
+Run `ubiq check` again. When a previous pass revision is available, run `ubiq adoption --since <revision>` and include its change report. Report what you fixed, linked, excepted, created, and left for a human. Include schema changes, group coverage, composition decisions, and unresolved context candidates.
 
 **Done when:** `ubiq check` exits 0 and the summary lists everything not resolved.

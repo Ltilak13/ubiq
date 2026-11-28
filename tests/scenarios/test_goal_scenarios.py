@@ -327,3 +327,11 @@ def adoption_no_code(adoption_build):
     root = adoption_build.config.root
     assert (root / "scripts/check_no_code_recipe.sh").is_file()
     assert "scripts/check_no_code_recipe.sh" in (root / ".github/workflows/release-version.yml").read_text()
+
+
+@then("the adoption scorecard measures this repository")
+def adoption_scorecard(adoption_build):
+    from ubiq.adoption import measure
+    report = measure(adoption_build)
+    assert any(row["feature"] == "typed-coverage" and row["scope"] for row in report["features"])
+    assert not report["errors"]

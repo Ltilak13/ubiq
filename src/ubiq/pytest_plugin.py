@@ -61,6 +61,9 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo) -> Any:
 def pytest_sessionfinish(session: pytest.Session) -> None:
     target = session.config.getoption("ubiq_results")
     if target:
+        from .adoption import source_stamp
+        root = Path(session.config.rootpath).resolve()
         Path(target).write_text(json.dumps(
-            {"version": RESULTS_VERSION, "results": session.config.stash[_RESULTS]}, indent=2) + "\n",
+            {"version": RESULTS_VERSION, "results": session.config.stash[_RESULTS],
+             "source": {"sha256": source_stamp(root, Path(target))}}, indent=2) + "\n",
             encoding="utf-8")

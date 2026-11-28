@@ -107,6 +107,7 @@ DEFAULT_CONFIG: dict = {
     # setup guidance and exits 2. `files` selects the denominator; each
     # `exclude` entry needs a `reason`.
     "coverage": None,
+    "adoption": None,
     # Python modules whose public symbols require sibling Markdown records.
     "symbols": {},
     # Mirror records to GitHub issues (`ubiq sync github`). Unset: the command
@@ -224,6 +225,7 @@ class Config:
     restated_values: tuple[str, ...]
     candidate_shapes: Shape
     edges: EdgeConfig
+    adoption: dict | None = None
     coverage: CoverageSpec | None = None
     readme_field: str = "readme"
     sync: SyncSpec | None = None
@@ -654,6 +656,19 @@ def load_config(root: Path) -> Config:
         _relative(pattern, "symbols.coverage")
         for pattern in _strings(symbols.get("coverage", []), "symbols.coverage")
     ]
+    adoption = cfg["adoption"]
+    if adoption is not None:
+        if not isinstance(adoption, dict):
+            raise InvalidConfig("adoption: expected a mapping")
+        _known(adoption, "adoption", ("readme", "goal", "finished"))
+        for field in ("readme", "goal"):
+            if field in adoption:
+                _relative(_string(adoption[field], f"adoption.{field}"), f"adoption.{field}")
+        if "finished" in adoption:
+            finished = _strings(adoption["finished"], "adoption.finished")
+            if not finished or set(finished) - {"observed", "partial", "unknown", "not applicable"}:
+                raise InvalidConfig("adoption.finished: expected observed, partial, unknown, or not applicable")
+
     config = Config(
         root=root,
         glossary=tuple(rules),
@@ -675,6 +690,7 @@ def load_config(root: Path) -> Config:
         restated_values=tuple(cfg["restated_values"]),
         candidate_shapes=shapes,
         edges=_edges(cfg["edges"], tuple(cfg["ref_fields"]), root),
+        adoption=adoption,
         coverage=_coverage(cfg["coverage"], root),
         readme_field=_string(cfg["readme_field"], "readme_field"),
         sync=_sync(cfg["sync"], root),

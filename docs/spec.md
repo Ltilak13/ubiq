@@ -245,6 +245,7 @@ membership. `ubiq check` reports discrepancies without editing the README.
   because a nested field (a goal criterion's `requires`) has a source that is not a
   record of the namespace. A `within` annotation (plan step `requires`) is checked per
   file and the message gives each step's line.
+- `E018` adoption scorecard — the configured view is stale or its optional policy fails.
 - `E017` support drift — a view disagrees with the support records (see Support matrix).
 - `W010` support end of life — a support record is `supported` after its end-of-life date.
 - `W003` blocked invoke — an invoke edge targets a record whose
@@ -971,3 +972,7 @@ A record has `name` (`<runtime>-<version>`), `runtime` (`python`), `version`
 table and `ubiq support --write` refreshes the block. `ubiq.support.require`
 raises `RuntimeUnmet` (an `ImportError`) with an actionable message when a feature's
 declared `python` or `extra` is not met, and `unmet` returns the message instead.
+
+## Adoption scorecard
+
+`ubiq adoption` derives a shipped-feature view from repository observations. Configuration, measured scope and scenario proof are separate signals; missing observations are unknown, not evidence that a feature is unused. `--json` emits the data; `--results FILE` reads scenario results and reports them stale when their source fingerprint differs. `--since REV` compares the merge-base source to the working tree. Configure `adoption.readme` with an existing marker pair and run `ubiq adoption --write` to refresh the stable view. `adoption.goal` optionally binds scenario criteria and reasoned exemptions; `adoption.finished` optionally gates states.
