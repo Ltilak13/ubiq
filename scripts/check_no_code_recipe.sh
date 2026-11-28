@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Exercise the published standalone recipe with the package from this checkout.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+bin="$(mktemp -d)"
+example_root="$(mktemp -d)"
+trap 'rm -rf "$bin" "$example_root"' EXIT
+cue_version=0.12.1
+vale_version=3.9.1
+curl --fail --silent --show-error --location \
+  "https://github.com/cue-lang/cue/releases/download/v${cue_version}/cue_v${cue_version}_linux_amd64.tar.gz" --output "$bin/cue.tgz"
+echo "40ef0a84594494c953945fb297842d3168c92170694928c9565cc0b581235ac5  $bin/cue.tgz" | sha256sum --check
+tar -xzf "$bin/cue.tgz" -C "$bin" cue
+curl --fail --silent --show-error --location \
+  "https://github.com/errata-ai/vale/releases/download/v${vale_version}/vale_${vale_version}_Linux_64-bit.tar.gz" --output "$bin/vale.tgz"
+echo "fbc2eb47d0b8c50220ed1a2c5c611fbe0904ed567d638143d482016a18fd2db0  $bin/vale.tgz" | sha256sum --check
+tar -xzf "$bin/vale.tgz" -C "$bin" vale
+export PATH="$bin:$PATH"
+python -m pip install "$root" pre-commit==4.7.0
+cp -a "$root/examples/no-code-checks/." "$example_root/"
+cd "$example_root"
+npm ci
+ubiq check
+cue vet -d '#Limits' limits/limits.cue limits/limits.yaml
+vale --config .vale.ini specs
+npm run cucumber
+git -C "$example_root" init --quiet
+git -C "$example_root" add .
+cd "$example_root"
+pre-commit run --all-files
+
+# The caller supplies a fresh path; write only after every recipe check passed.
+if [[ -n "${UBIQ_NO_CODE_RECEIPT:-}" ]]; then
+  printf 'passed\n' > "$UBIQ_NO_CODE_RECEIPT"
+fi

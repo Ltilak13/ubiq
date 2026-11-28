@@ -29,7 +29,7 @@ criteria:
         path: examples/no-code-checks/.pre-commit-config.yaml
         anchor: 'id: cue-vet'
       check:
-        path: .github/workflows/no-code-checks.yml
+        path: scripts/check_no_code_recipe.sh
         anchor: npm run cucumber
     gap: None remaining.
     review:

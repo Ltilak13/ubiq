@@ -37,6 +37,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -144,10 +145,35 @@ jobs:
           python -m pip install -e ".[dev]" build twine
           python -m mypy
           ruff check src tests
-          python -m pytest tests/ -q
+          if [[ -f scripts/check_self_adoption.py ]]; then
+            python -m pytest tests/ -q -p ubiq.pytest_plugin --ubiq-results "$RUNNER_TEMP/adoption-results.json"
+          else
+            python -m pytest tests/ -q
+          fi
           ubiq check
           python -m build
           python -m twine check --strict dist/*
+      - name: Set up Node for the no-code recipe
+        if: steps.version.outputs.release == 'true' && steps.published.outputs.exists != 'true' && hashFiles('scripts/check_no_code_recipe.sh') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prove the no-code recipe on the release source
+        if: steps.version.outputs.release == 'true' && steps.published.outputs.exists != 'true'
+        env:
+          EXISTING_TAG: ${{ steps.version.outputs.existing }}
+          UBIQ_NO_CODE_RECEIPT: ${{ runner.temp }}/no-code-passed
+        run: |
+          if [[ -f scripts/check_no_code_recipe.sh ]]; then
+            rm -f "$UBIQ_NO_CODE_RECEIPT"
+            scripts/check_no_code_recipe.sh
+            python scripts/check_self_adoption.py "$RUNNER_TEMP/adoption-results.json" --recipe-receipt "$UBIQ_NO_CODE_RECEIPT"
+          elif [[ "$EXISTING_TAG" == true ]] && git merge-base --is-ancestor HEAD 8e26162e7127d50a53d582fdb1539c4593a280ff; then
+            echo "Historical tag predates the no-code release proof."
+          else
+            echo "No no-code release proof exists in this source." >&2
+            exit 1
+          fi
       - name: Smoke-test incremental adoption from the release wheel
         if: steps.version.outputs.release == 'true' && steps.published.outputs.exists != 'true'
         id: wheel
@@ -171,6 +197,7 @@ jobs:
         if: steps.version.outputs.release == 'true' && steps.version.outputs.existing == 'false'
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -180,7 +207,7 @@ jobs:
           fi
           git tag "$RELEASE_TAG"
           # If main advances or the tag appears, neither remote ref is changed.
-          git push --atomic origin "HEAD:refs/heads/$DEFAULT_BRANCH" "refs/tags/$RELEASE_TAG"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push --atomic origin "HEAD:refs/heads/$DEFAULT_BRANCH" "refs/tags/$RELEASE_TAG"
       - name: Publish GitHub release
         if: steps.version.outputs.release == 'true' && steps.published.outputs.exists != 'true'
         env:

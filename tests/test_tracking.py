@@ -198,4 +198,4 @@ def test_this_repository_declares_edges_on_its_goal_and_feature_schemas():
     for name in ("goal", "feature"):
         schema = json.loads((SCHEMAS / f"{name}.json").read_text())
         names |= {a.ref.edge for a in xref.collect(schema)}
-    assert names == {"requires", "part_of", "supported_by", "assessed_in"}
+    assert names == {"requires", "part_of", "supported_by", "assessed_in", "adopts"}
