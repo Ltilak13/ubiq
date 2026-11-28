@@ -290,7 +290,7 @@ It reports ignored candidates encountered during discovery and globs with no
 matching files. Every path setting shares one pattern language: patterns start at
 the repository root, `**` enters dot-directories, and `**/node_modules/**` (a
 default) ignores nested copies. An `ignore:` list you set replaces the defaults,
-so keep the ones your repository still needs. It doesn't search other directories just to explain exclusions.
+so keep the ones your repository still needs. A repository with `symbols:` that other repositories pin should ignore in-tree build output such as `build/**`, or `pip install <checkout>` leaves dirty pinned inputs. It doesn't search other directories just to explain exclusions.
 The JSON output distinguishes files selected for discovery from documents actually
 scanned. Use `check` to validate references; `explain` reports discovery and
 assembly errors. Invalid configuration reports `E008` instead of a traceback.
