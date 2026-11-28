@@ -1,0 +1,31 @@
+"""The required adoption check must run for every proposed change."""
+import json
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_adoption_check_is_unfiltered_and_required():
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/no-code-checks.yml").read_text(),
+        Loader=yaml.BaseLoader,
+    )
+    events = workflow["on"]
+    assert events["pull_request"] == ""
+    assert events["push"] == {"branches": ["main"]}
+
+    job = workflow["jobs"]["self-adoption-proof"]
+    assert "if" not in job and "continue-on-error" not in job
+    commands = [step.get("run", "") for step in job["steps"]]
+    assert any("pytest tests/scenarios" in command for command in commands)
+    assert any("scripts/check_no_code_recipe.sh" in command for command in commands)
+    assert any("scripts/check_self_adoption.py" in command for command in commands)
+    assert all("if" not in step and "continue-on-error" not in step for step in job["steps"])
+
+    checks = json.loads((ROOT / ".github/branch-protection.json").read_text())
+    contexts = [check["context"] for check in checks["required_status_checks"]["checks"]]
+    assert contexts.count("self-adoption-proof") == 1
+    assert {"action", "inventory", "coverage", "package", "quality", "test (macos-15-intel, 3.14)",
+            "minimum-dependencies", "pr-title"} <= set(contexts)
