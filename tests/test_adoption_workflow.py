@@ -24,8 +24,9 @@ def test_adoption_check_is_unfiltered_and_required():
     assert any("scripts/check_self_adoption.py" in command for command in commands)
     assert all("if" not in step and "continue-on-error" not in step for step in job["steps"])
 
-    checks = json.loads((ROOT / ".github/branch-protection.json").read_text())
-    contexts = [check["context"] for check in checks["required_status_checks"]["checks"]]
+    ruleset = json.loads((ROOT / ".github/main-ruleset.json").read_text())
+    [required] = [rule for rule in ruleset["rules"] if rule["type"] == "required_status_checks"]
+    contexts = [check["context"] for check in required["parameters"]["required_status_checks"]]
     assert contexts.count("self-adoption-proof") == 1
     assert {"action", "inventory", "coverage", "package", "quality", "test (macos-15-intel, 3.14)",
             "minimum-dependencies", "pr-title"} <= set(contexts)

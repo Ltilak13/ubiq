@@ -357,28 +357,31 @@ the branch name. Use a closing keyword (`Closes #n`) only for an issue the chang
 finishes by itself; a goal criterion's issue closes when its scenarios pass on `main`
 (see [GitHub sync](github-sync.md#derived-status-in-review)).
 
-The intended required checks for `main` are recorded in
-[branch-protection.json](../.github/branch-protection.json). The file requires
-successful GitHub Actions results on a branch that is up to date with `main`,
-including for administrators. Keep its check names aligned with the workflows.
+The protection for `main` is recorded in
+[main-ruleset.json](../.github/main-ruleset.json), a repository ruleset. Changes reach
+`main` through a pull request whose required GitHub Actions checks pass on a branch
+that is up to date with `main`; administrators are not exempt. Keep its check names
+aligned with the workflows.
+
+The one bypass is the GitHub Actions app, so the Release workflow can push its
+`chore(release): prepare vX.Y.Z` commit and tag after validating the build. Any
+workflow with `contents: write` can therefore push to `main`; grant that permission
+only to workflows that need it.
 
 The `self-adoption-proof` job runs on every pull request and main push. It checks
 the self-adoption scenarios and the no-code recipe, so changes to their inputs
-cannot bypass the proof through a path filter. The tracked configuration does not
-change live branch protection. After this workflow is merged and both
-`self-adoption-proof` and the existing `inventory` check are green, an
-administrator must add them to the required checks for `main`. Review the live
-settings and reconcile them with the tracked file first. An administrator can
-apply the complete file with:
+cannot bypass the proof through a path filter.
+
+The tracked file does not change live settings. An administrator applies it with
+`POST repos/Ltilak13/ubiq/rulesets` the first time, and afterwards with
+`PUT repos/Ltilak13/ubiq/rulesets/<id>` (find the id with `gh api repos/Ltilak13/ubiq/rulesets`):
 
 ```bash
-gh api --method PUT repos/Ltilak13/ubiq/branches/main/protection \
-  --input .github/branch-protection.json
+gh api --method PUT repos/Ltilak13/ubiq/rulesets/<id> --input .github/main-ruleset.json
 ```
 
-This command replaces branch protection settings. Review any existing protection
-before applying it; the file does not require review approvals or restrict pushes
-to particular users or teams.
+Classic branch protection on `main` must stay off: it applies alongside the ruleset
+and cannot exempt the release.
 
 ## Supported runtimes
 
