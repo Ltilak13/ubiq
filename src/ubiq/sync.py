@@ -662,6 +662,16 @@ def _part_of_records(cfg: Config) -> list[Desired]:
 
 # -- planner: desired vs snapshot -> actions ---------------------------------------
 
+class _AnyLanguage:
+    """Collect every fenced block from `_blank_fences`, whatever its info string."""
+
+    def __contains__(self, _language: object) -> bool:
+        return True
+
+
+_ANY_LANGUAGE = _AnyLanguage()
+
+
 def _marked(snapshot: Iterable[Issue]) -> dict[str, list[Issue]]:
     index: dict[str, list[Issue]] = {}
     for issue in snapshot:
@@ -672,9 +682,13 @@ def _marked(snapshot: Iterable[Issue]) -> dict[str, list[Issue]]:
             before, start, _ = raw.rpartition(BLOCKED_BEGIN)
             if start:
                 raw = before.rstrip()
-        body = _blank_inline(_blank_fences(raw))
+        fences: list[tuple[str, int, int]] = []
+        body = _blank_inline(_blank_fences(raw, _ANY_LANGUAGE, fences))
         markers = dict.fromkeys(match.group(1) for match in MARKER_RE.finditer(body))
-        # Generated issue metadata follows the copied prose, even if that prose leaves a fence open.
+        # Generated issue metadata follows the copied prose, even if that prose leaves
+        # a fence open to the end of the body, and even if lines were added after it.
+        if fences and fences[-1][2] == len(raw):
+            markers.update(dict.fromkeys(m.group(1) for m in MARKER_RE.finditer(raw, fences[-1][1])))
         if footer := MARKER_RE.fullmatch(raw.rsplit('\n', 1)[-1]):
             markers[footer.group(1)] = None
         for marker in markers:

@@ -143,6 +143,8 @@ def test_unclosed_prose_fence_does_not_hide_generated_marker():
     [create] = run(goals, [])
     generated = {**issue(1), 'body': create['body']}
     assert drift(run(goals, [generated])) == []
+    edited = {**generated, 'body': create['body'] + '\n\nA maintainer note.'}
+    assert drift(run(goals, [edited])) == []
 
 
 def test_orphan_sub_issue_is_reported_without_unlinking_it():
