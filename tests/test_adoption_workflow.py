@@ -24,7 +24,11 @@ def test_adoption_check_is_unfiltered_and_required():
     assert any("scripts/check_self_adoption.py" in command for command in commands)
     assert all("if" not in step and "continue-on-error" not in step for step in job["steps"])
 
-    ruleset = json.loads((ROOT / ".github/main-ruleset.json").read_text())
+    ruleset = json.loads((ROOT / ".github/rulesets/main-required-checks.json").read_text())
+    # Nothing bypasses the checks; only the pull-request rule exempts the release.
+    assert ruleset["bypass_actors"] == []
+    pulls = json.loads((ROOT / ".github/rulesets/main-pull-requests.json").read_text())
+    assert [rule["type"] for rule in pulls["rules"]] == ["pull_request"]
     [required] = [rule for rule in ruleset["rules"] if rule["type"] == "required_status_checks"]
     contexts = [check["context"] for check in required["parameters"]["required_status_checks"]]
     assert contexts.count("self-adoption-proof") == 1
