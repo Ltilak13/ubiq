@@ -227,3 +227,9 @@ def test_check_fails_on_a_record_the_schema_rejects(tmp_path, capsys):
         "---\nname: bad\nrequires: glossary\ncodes: [X1]\nsummary: no docs\n---\n\nbad.\n")
     status, codes = check_codes(root, capsys)
     assert status == 1 and "E009" in codes
+
+
+def test_configuring_schemas_alone_claims_only_frontmatter_schemas(tmp_path):
+    # A key several records share must not claim features that need more than it.
+    (tmp_path / "ubiq.yaml").write_text("schemas:\n  - schema: s.json\n    files: ['*.md']\n")
+    assert used_features(load_features(BUNDLED), tmp_path) == {"glossary", "frontmatter-schemas"}
