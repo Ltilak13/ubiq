@@ -33,6 +33,9 @@ steps:
     requires: [readme-membership]
   no-code-authoring-proof:
     requires: [cli-spec-slice]
+  inventory-change-from-markdown:
+    issue: 213
+    requires: []
   tracking-proof:
     requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]
   reusable-issue-sync:
@@ -76,6 +79,9 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
 - `starter`: ship the versioned goal and feature starter (#111) as soon as the release
   smoke test passes, and try it on a second repository. It comes before the tracking proof
   so that an outside adoption tests the record shapes while they are still cheap to change.
+  In a shared skill collection and an application, record time to the first useful finding,
+  the effort to maintain a later change, and whether the maintainer keeps the checks enabled
+  after several real pull requests. Include the agentless commands used in each pilot.
 - `cli-spec-slice`: convert one real CLI behavior and its acceptance scenarios into a
   Markdown spec, with the README membership check as the first slice. Reuse a test
   binding that builds a small repository, runs `ubiq check`, and asserts the diagnostic
@@ -91,6 +97,25 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   case where missing review leaves the issue open.
 - `reusable-issue-sync`: make the issue sync reusable in consumer repositories (#112),
   using what the starter and the tracking proof found.
+
+### Inventory change from Markdown
+
+Use the [inventory application](../../examples/inventory/README.md) to demonstrate
+AC10 of the [no-code specs goal](../goals/no-code-spec-goal.md#editing-software-through-markdown).
+Issue #213 tracks this application exercise. It can proceed alongside the CLI exercise.
+Start each case with a human editing one Markdown record.
+
+| Change | Evidence to capture |
+| --- | --- |
+| Bug fix | Seed a double-restock defect. Add a regression example to the existing record. Show it failing on the old service and passing after the implementation is regenerated from the declared rule. |
+| Policy change | Specify that a second release returns `already_released` and still leaves five units available. Show the old behavior failing and the generated change passing. A deliberately faulty implementation that returns the right error and restores stock again must fail, even with refreshed evidence or a matching generated test. |
+| New feature | Add a feature example and typed dependencies in frontmatter. Show how they select new and affected existing checks. Exercise a missing dependency, an unsupported binding, and conflicting expectations. Each failure identifies the Markdown location and leaves derived files intact. |
+
+Capture reproducible commands, the generated diff, and expected and actual
+outcomes. Run generation and verification with model access disabled and no
+agent process. A repeated generation run from the same inputs produces no
+further changes. The CI check executes the approved examples against the
+service independently of the generated assertions.
 
 ## How to read the steps
 
@@ -115,35 +140,37 @@ flowchart LR
   step_1["cli-spec-slice"]
   step_2["criterion-scenarios (#35;67)"]
   click step_2 "https://github.com/Ltilak13/ubiq/issues/67"
-  step_3["no-code-authoring-proof"]
-  step_4["readme-generation (#35;173)"]
-  click step_4 "https://github.com/Ltilak13/ubiq/issues/173"
-  step_5["readme-membership (#35;65)"]
-  click step_5 "https://github.com/Ltilak13/ubiq/issues/65"
-  step_6["relationship-navigation (#35;174)"]
-  click step_6 "https://github.com/Ltilak13/ubiq/issues/174"
-  step_7["release-adoption-smoke-test (#35;163)"]
-  click step_7 "https://github.com/Ltilak13/ubiq/issues/163"
-  step_8["restate-criteria (#35;186)"]
-  click step_8 "https://github.com/Ltilak13/ubiq/issues/186"
-  step_9["reusable-issue-sync (#35;112)"]
-  click step_9 "https://github.com/Ltilak13/ubiq/issues/112"
-  step_10["starter (#35;111)"]
-  click step_10 "https://github.com/Ltilak13/ubiq/issues/111"
-  step_11["tracking-proof"]
-  step_5 --> step_1
+  step_3["inventory-change-from-markdown (#35;213)"]
+  click step_3 "https://github.com/Ltilak13/ubiq/issues/213"
+  step_4["no-code-authoring-proof"]
+  step_5["readme-generation (#35;173)"]
+  click step_5 "https://github.com/Ltilak13/ubiq/issues/173"
+  step_6["readme-membership (#35;65)"]
+  click step_6 "https://github.com/Ltilak13/ubiq/issues/65"
+  step_7["relationship-navigation (#35;174)"]
+  click step_7 "https://github.com/Ltilak13/ubiq/issues/174"
+  step_8["release-adoption-smoke-test (#35;163)"]
+  click step_8 "https://github.com/Ltilak13/ubiq/issues/163"
+  step_9["restate-criteria (#35;186)"]
+  click step_9 "https://github.com/Ltilak13/ubiq/issues/186"
+  step_10["reusable-issue-sync (#35;112)"]
+  click step_10 "https://github.com/Ltilak13/ubiq/issues/112"
+  step_11["starter (#35;111)"]
+  click step_11 "https://github.com/Ltilak13/ubiq/issues/111"
+  step_12["tracking-proof"]
+  step_6 --> step_1
   ext_1 --> step_2
-  step_1 --> step_3
-  step_5 --> step_4
-  ext_1 --> step_5
+  step_1 --> step_4
+  step_6 --> step_5
   ext_1 --> step_6
   ext_1 --> step_7
-  step_2 --> step_8
-  step_10 --> step_9
-  step_11 --> step_9
-  step_7 --> step_10
-  step_1 --> step_11
-  ext_2 --> step_11
+  ext_1 --> step_8
+  step_2 --> step_9
+  step_11 --> step_10
+  step_12 --> step_10
+  step_8 --> step_11
+  step_1 --> step_12
+  ext_2 --> step_12
 ```
 <!-- /ubiq:dogfood-diagram -->
 

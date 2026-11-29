@@ -49,7 +49,7 @@ goals:
   source: docs/goals/no-code-spec-goal.md
   evidence:
   - path: docs/goals/no-code-spec-goal.md
-    sha256: 303120535a06453b5c88c8087583d1afb5f8058452b9fad251ff10ea2016cc3b
+    sha256: 3bbfcc9cea4cd90f6af4d3cdbbac6c9760b5a7e4e118a024ff30ea037081ea41
     anchor: '# Goal: no-code specs'
 relationships:
 - id: goal-evidence-policy--governs--domain-schema-goal

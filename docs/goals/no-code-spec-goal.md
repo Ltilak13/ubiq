@@ -123,6 +123,11 @@ criteria:
     assessment: unassessed
     support: []
     gap: No check reports a section that should be its own record file.
+  AC10:
+    assessment: unassessed
+    support: []
+    gap: The inventory example has separate Markdown requirements and executable scenarios. A repeatable agentless change from an approved record through generation and behavioral verification is still needed.
+    issues: [213]
 ---
 
 # Goal: no-code specs
@@ -150,7 +155,26 @@ one home.
 The [fact homes policy](../policies/fact-homes.md) states where each fact
 lives, when it gets its own file, and how derived files and diagrams stay current.
 
-Agents help write and maintain records. No check needs an agent to pass.
+### Editing software through Markdown
+
+The intended authoring interface for a bug fix, policy change, or new feature is
+a Markdown record. A maintainer describes the behavior using the project's
+vocabulary and executable examples. The record owns the expected outcomes.
+Typed dependencies in frontmatter connect a feature to the contracts and
+behaviors it uses. A tool can propose those links and derive the affected
+checks from the accepted relationships.
+
+For supported changes, local tools interpret the rule or regenerate the affected
+code, tests, and documentation. The author can inspect the diff and run the same
+commands as CI. Both regeneration and verification must work with no agent,
+model service, or model credentials. An agent can help draft the Markdown.
+When a phrase needs a new binding or two expectations conflict, the command
+identifies the declaration that needs attention before writing derived files.
+
+A behavioral check takes its expected outcome from the approved record and
+observes the actual application. Existing promises still apply unless the
+author changes them. The [inventory demonstration](../plans/no-code-dogfood.md#inventory-change-from-markdown)
+defines how to exercise this workflow.
 
 ## Scope
 
@@ -177,6 +201,7 @@ The goal is achieved when:
 7. AC7: A worked example repository applies this pattern, and all of its checks pass in CI.
 8. AC8: Each generated file or section names the command that writes it, and pre-commit and CI fail when it is stale.
 9. AC9: A check reports a section that other files link to by name, or that has checked fields, when it is not its own record file.
+10. AC10: Starting with a Markdown-only author edit for a bug, a policy change, or a new feature, a clean checkout can regenerate or interpret each supported change and run its new and affected existing checks without an agent. The inventory demonstration rejects a rewrite that satisfies the new return value and violates an existing stock invariant.
 
 <details>
 <summary>AC6 evidence diagram</summary>

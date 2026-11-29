@@ -61,7 +61,10 @@ comments (resolutions, decisions, closing notes) are generated from records;
 discussion written by people stays on GitHub.
 
 Work moves up the table over time. A behavior change should need only a record
-edit wherever the engine supports it.
+edit wherever the engine supports it. The [Markdown authoring criterion](no-code-spec-goal.md#editing-software-through-markdown)
+applies these forms to business logic. Local rules and generators carry supported
+changes into the application. A bound function can expose new behavior once
+its implementation and executable contract are available.
 
 ## Scope
 
