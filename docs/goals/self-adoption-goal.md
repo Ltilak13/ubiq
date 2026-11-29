@@ -82,6 +82,9 @@ criteria:
   AC26:
     scenario: true
     adopts: typed-coverage
+  AC27:
+    scenario: true
+    adopts: adoption-scorecard
 ---
 
 # Goal: proven self-adoption

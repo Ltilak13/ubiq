@@ -102,7 +102,10 @@ def pytest_collection_finish(session: pytest.Session) -> None:
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     target = session.config.getoption("ubiq_results")
     if target:
+        from .adoption import source_stamp
+        root = Path(session.config.rootpath).resolve()
         Path(target).write_text(json.dumps(
             {"version": RESULTS_VERSION, "execution_error": session.config.stash[_ERROR] or exitstatus not in (0, 1),
-             "results": session.config.stash[_RESULTS]}, indent=2) + "\n",
+             "results": session.config.stash[_RESULTS],
+             "source": {"sha256": source_stamp(root, Path(target))}}, indent=2) + "\n",
             encoding="utf-8")

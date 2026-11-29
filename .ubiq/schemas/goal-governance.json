@@ -217,6 +217,10 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "src/ubiq/features/adoption-scorecard.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
           "source": "src/ubiq/features/typed-coverage.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },

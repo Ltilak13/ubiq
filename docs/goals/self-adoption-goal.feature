@@ -103,3 +103,7 @@ Feature: Proven self-adoption
   @AC26
   Scenario: typed-coverage
     Then typed coverage measures real selected files
+
+  @AC27
+  Scenario: adoption-scorecard
+    Then the adoption scorecard measures this repository

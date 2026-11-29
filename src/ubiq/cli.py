@@ -521,6 +521,23 @@ def _check_build(result: Build) -> list[Diagnostic]:
     if cfg.support:
         from .support_check import check_support
         diags.extend(check_support(cfg))
+    if cfg.adoption:
+        from .adoption import measure, render, replace_block
+        path = root / cfg.adoption.get("readme", "ubiq.yaml")
+        try:
+            report = measure(result)
+            if cfg.adoption.get("readme"):
+                expected = replace_block(path.read_text(), render(report, root, cfg.adoption["readme"]))
+                if expected != path.read_text():
+                    diags.append(Diagnostic("E018", "adoption block is stale; run ubiq adoption --write", path, 1))
+            for error in report["errors"]:
+                diags.append(Diagnostic("E018", error, path, 1))
+            if cfg.adoption.get("finished"):
+                for row in report["features"]:
+                    if row["status"] not in cfg.adoption["finished"]:
+                        diags.append(Diagnostic("E018", f"{row['feature']}: {row['status']} is unfinished", path, 1))
+        except (OSError, ValueError, coverage.MeasurementError) as exc:
+            diags.append(Diagnostic("E018", f"adoption unavailable: {exc}", path, 1))
     live = [path for path in result.docs if path not in result.historical]
     diags.extend(check_edges(glossary, refs, cfg.edges, root, live, layout))
     return diags
@@ -877,6 +894,67 @@ def cmd_coverage(args) -> int:
     return code
 
 
+def cmd_adoption(args) -> int:
+    from .adoption import measure, render, replace_block
+    root = Path(args.root).resolve()
+    try:
+        cfg = load_config(root)
+        built = build(root, cfg=cfg)
+        report = measure(built, results=Path(args.results).resolve() if args.results else None)
+        if args.since:
+            baseline = review.resolve_baseline(root, args.since)
+            with ExitStack() as stack:
+                base_root = stack.enter_context(review.checkout(baseline))
+                snapshots = Snapshots(stack)
+                base_cfg = snapshots.prepare(_baseline_config(base_root, root), root)
+                if snapshots.unread:
+                    raise review.BaselineError("; ".join(reason for _, reason in snapshots.unread))
+                base = measure(build(base_root, cfg=base_cfg, configs=snapshots.configs))
+            before = {r["feature"]: r for r in base["features"]}
+            report["baseline"] = baseline.as_json()
+            after_rows = {row["feature"]: row for row in report["features"]}
+            report["changes"] = [{"feature": name, "before": before.get(name), "after": after_rows.get(name)}
+                                 for name in sorted(before.keys() | after_rows.keys())
+                                 if before.get(name) != after_rows.get(name)]
+        if args.write:
+            if not cfg.adoption or not cfg.adoption.get("readme"):
+                raise ValueError("adoption.readme is not configured")
+            path = (root / cfg.adoption["readme"]).resolve()
+            if not path.is_relative_to(root):
+                raise ValueError("adoption.readme must resolve inside the repository")
+            stable = measure(built)
+            path.write_text(replace_block(path.read_text(), render(stable, root, cfg.adoption["readme"])))
+        if args.json:
+            print(json.dumps(report, indent=2))
+        elif args.since:
+            print(f"Changes since {args.since} ({report['baseline']['commit'][:12]}):")
+            for item in report["changes"]:
+                old = item["before"]
+                before_status = old["status"] if old else "new"
+                after = item["after"]
+                print(f"- {item['feature']}: {before_status} -> {after['status'] if after else 'removed'}; "
+                      f"scope {old['scope'] if old else None} -> {after['scope'] if after else None}")
+            if not report["changes"]:
+                print("No adoption changes.")
+        else:
+            print(render(report, root, cfg.adoption.get("readme", "README.md") if cfg.adoption else "README.md"))
+            if args.results:
+                print("\nProof results:")
+                for row in report["features"]:
+                    print(f"- {row['feature']}: {row['proof']}")
+        if not args.json:
+            for error in report["errors"]:
+                print(f"adoption: {error}", file=sys.stderr)
+        return 1 if report["errors"] else 0
+    except (InvalidConfig, ConflictingGlossary, GlobError, ValueError, OSError, review.BaselineError,
+            coverage.MeasurementError) as exc:
+        if args.json:
+            print(json.dumps({"status": "unavailable", "reason": str(exc)}))
+        else:
+            print(f"adoption unavailable: {exc}", file=sys.stderr)
+        return 2
+
+
 def _query_repositories(cfg: Config, args) -> dict:
     loaded: dict[Path, query.Corpus] = {}
     load_errors: dict[Path, str] = {}
@@ -1225,6 +1303,14 @@ def main(argv: list[str] | None = None) -> int:
                     help="count this feature as used (repeat); ubiq.yaml is read as well")
     pl.add_argument("--features", metavar="DIR", help="feature records (default: ubiq's own)")
     pl.set_defaults(fn=cmd_plan)
+
+    ad = sub.add_parser("adoption", help="derive a feature adoption scorecard")
+    ad.add_argument("--root", default=".")
+    ad.add_argument("--json", action="store_true")
+    ad.add_argument("--since", metavar="REV")
+    ad.add_argument("--results", metavar="FILE")
+    ad.add_argument("--write", action="store_true")
+    ad.set_defaults(fn=cmd_adoption)
 
     sy = sub.add_parser("sync", help="mirror records to a tracker")
     targets = sy.add_subparsers(dest="target", required=True)
