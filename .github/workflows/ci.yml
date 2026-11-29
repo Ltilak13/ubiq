@@ -123,7 +123,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install -e .
+      - run: python -m pip install -e '.[dev]'
+      - name: Run goal scenarios
+        shell: bash
+        run: |
+          python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
       - name: Preview what merging will change
         shell: bash
         env:
@@ -134,7 +138,7 @@ jobs:
           {
             echo "Pending on merge:"
             echo "${FENCE}json"
-            GITHUB_SHA="$HEAD_SHA" python -m ubiq.cli sync github --dry-run || true
+            GITHUB_SHA="$HEAD_SHA" python -m ubiq.cli sync github --dry-run --results "$RUNNER_TEMP/results.json" || true
             echo "$FENCE"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -164,7 +168,23 @@ jobs:
           git worktree add --detach "$BASE_TREE" "$BASE_SHA"
           cd "$BASE_TREE"
           if [[ -f src/ubiq/sync.py || -f scripts/goal_issues.py ]]; then
-            python -m pip install -e .
+            python -m pip install -e '.[dev]'
+          fi
+      - name: Run base goal scenarios
+        shell: bash
+        working-directory: ${{ runner.temp }}/ubiq-sync-base
+        run: |
+          rm -f "$RUNNER_TEMP/results.json"
+          export PYTHONPATH="$PWD/src"
+          if [[ -f src/ubiq/sync.py ]] &&
+             python -m ubiq.cli sync github --help | grep -q -- --results &&
+             python -c "from pathlib import Path; from ubiq.config import load_config; import sys; sys.exit(load_config(Path.cwd()).sync is None)"; then
+            # Historical bases predate the runner; the workflow's copy is a compatibility shim.
+            runner=scripts/run_sync_scenarios.py
+            if [[ ! -f "$runner" ]]; then
+              runner="$GITHUB_WORKSPACE/scripts/run_sync_scenarios.py"
+            fi
+            python "$runner" "$RUNNER_TEMP/results.json"
           fi
       - name: Check that GitHub issues match the base revision
         shell: bash
@@ -190,6 +210,9 @@ jobs:
             extra=()
             if python -m ubiq.cli sync github --help | grep -q -- --ignore-derived; then
               extra=(--ignore-derived)
+            fi
+            if [[ -f "$RUNNER_TEMP/results.json" ]]; then
+              extra+=(--results "$RUNNER_TEMP/results.json")
             fi
             python -m ubiq.cli sync github --check --ref HEAD "${extra[@]}"
           else

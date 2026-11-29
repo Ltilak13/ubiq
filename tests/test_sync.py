@@ -515,7 +515,7 @@ def test_pull_request_that_meets_a_criterion_is_pending_not_drift(tmp_path, monk
 def test_pull_request_workflow_checks_base_code_and_previews_head_code(tmp_path):
     workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
     preview = workflow['sync-preview']
-    prepare, check = workflow['sync-check']['steps'][-2:]
+    prepare, evidence, check = workflow['sync-check']['steps'][-3:]
     assert preview['steps'][0]['with']['ref'] == '${{ github.event.pull_request.head.sha }}'
     assert prepare['env']['BASE_SHA'] == '${{ github.event.pull_request.base.sha }}'
 
@@ -564,6 +564,12 @@ urllib.request.urlopen = snapshot
 """)
     python = stubs / 'python'
     python.write_text("""#!/usr/bin/env bash
+if [[ "$1" == *"run_sync_scenarios.py" ]]; then
+  printf '{"version": 1, "results": []}' > "$RUNNER_TEMP/results.json"
+  printf '<testsuites><testsuite><testcase /></testsuite></testsuites>' > "$RUNNER_TEMP/results.xml"
+  printf '%s\n' "$PWD" >> "$SCENARIO_LOG"
+  exit 0
+fi
 if [[ "$1" == "-m" && "$2" == "pip" ]]; then
   printf '%s\n' "$PWD" >> "$INSTALL_LOG"
   exit 0
@@ -573,6 +579,9 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
     python.chmod(0o755)
     summary = tmp_path / 'summary.md'
     install_log = tmp_path / 'install.txt'
+    runner_temp = tmp_path / 'runner'
+    runner_temp.mkdir()
+    scenario_log = tmp_path / 'scenarios.txt'
     env = {
         **os.environ,
         'FENCE': '```',
@@ -581,6 +590,9 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
         'GITHUB_TOKEN': 'test',
         'HEAD_SHA': git('rev-parse', 'HEAD'),
         'INSTALL_LOG': str(install_log),
+        'RUNNER_TEMP': str(runner_temp),
+        'GITHUB_WORKSPACE': str(ROOT),
+        'SCENARIO_LOG': str(scenario_log),
         'ISSUE_SNAPSHOT': json.dumps([issue(5, marker='AC1')]),
         'PATH': f"{stubs}{os.pathsep}{os.environ['PATH']}",
         'PYTHONPATH': str(root / 'src'),
@@ -592,20 +604,21 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
         return subprocess.run(['bash', '-eo', 'pipefail', '-c', script],
                               cwd=cwd, env=env, text=True, capture_output=True, check=False)
 
+    assert step(preview['steps'][-2]['run'], root, env).returncode == 0
     result = step(preview['steps'][-1]['run'], root, env)
     assert result.returncode == 0, result.stderr
     pending = json.loads(summary.read_text().split('```json\n', 1)[1].split('```', 1)[0])
     assert [(action['action'], action['issue']) for action in pending] == [('label', 5)]
 
-    runner_temp = tmp_path / 'runner'
-    runner_temp.mkdir()
     base_tree = runner_temp / 'ubiq-sync-base'
     env.update(BASE_SHA=base_sha, RUNNER_TEMP=str(runner_temp))
     prepared = step(prepare['run'], root, env)
     assert prepared.returncode == 0, prepared.stderr
     assert install_log.read_text().splitlines() == [str(base_tree)]
 
+    assert step(evidence['run'], base_tree, env).returncode == 0
     result = step(check['run'], base_tree, env)
+    assert scenario_log.read_text().splitlines() == [str(root), str(base_tree)]
     assert result.returncode == 0 and json.loads(result.stdout) == [], result
     result = step(check['run'], base_tree, {**env, 'ISSUE_SNAPSHOT': '[]'})
     assert result.returncode == 1 and json.loads(result.stdout)[0]['action'] == 'create', result
@@ -615,6 +628,7 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
     env.update(BASE_SHA=before_sync, RUNNER_TEMP=str(runner_temp))
     prepared = step(prepare['run'], root, env)
     assert prepared.returncode == 0, prepared.stderr
+    assert step(evidence['run'], runner_temp / 'ubiq-sync-base', env).returncode == 0
     result = step(check['run'], runner_temp / 'ubiq-sync-base', env)
     assert result.returncode == 0 and 'does not mirror GitHub issues' in result.stdout, result
 
@@ -757,3 +771,54 @@ def test_bot_markers_reads_only_the_bots_comments():
         return answers.get(url.split('/issues', 1)[-1], [])
     from ubiq.sync import GitHub
     assert GitHub('o/r', 't', transport, 0).bot_markers([7]) == {7: {'ubiq-goal-closed: g AC1'}}
+
+
+def test_scenario_runner_rejects_execution_errors_but_accepts_scenario_failures(tmp_path, monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('runner', ROOT / 'scripts/run_sync_scenarios.py')
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    results = tmp_path / 'results.json'
+    monkeypatch.setattr(sys, 'argv', ['runner', str(results)])
+
+    def run(status, report, testcase):
+        def fake(*args, **kwargs):
+            results.write_text(json.dumps(report))
+            results.with_suffix('.xml').write_text(
+                f'<testsuites><testsuite><testcase>{testcase}</testcase></testsuite></testsuites>')
+            return SimpleNamespace(returncode=status)
+        monkeypatch.setattr(runner.subprocess, 'run', fake)
+        return runner.main()
+
+    assert run(0, {'results': [{'outcome': 'passed'}]}, '') == 0
+    assert run(1, {'results': [{'outcome': 'failed'}]}, '<failure/>') == 0
+    assert run(1, {'results': [{'outcome': 'failed'}]}, '<failure/><error/>') != 0
+    assert run(1, {'results': [{'outcome': 'failed'}]},
+               '<failure message="pytest_bdd.exceptions.StepDefinitionNotFoundError: missing step"/>') != 0
+    assert run(1, {'results': []}, '<failure/>') != 0
+    assert run(2, {'results': []}, '') != 0
+    assert run(1, {'results': [{'outcome': 'failed'}], 'execution_error': True}, '<failure/>') != 0
+
+
+@pytest.mark.parametrize('job, step_name', [('apply', 'Create and close issues'),
+                                            ('drift', 'Report drift between main and GitHub')])
+def test_sync_uses_checkout_sha(tmp_path, job, step_name):
+    jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
+    apply = jobs['apply']
+    assert apply['steps'][0]['with']['ref'] == '${{ github.event.repository.default_branch }}'
+    script = next(s['run'] for s in jobs[job]['steps'] if s.get('name') == step_name)
+    ubiq = tmp_path / 'ubiq'
+    ubiq.write_text('#!/usr/bin/env bash\nprintf "%s\\n" "$GITHUB_SHA" > "$SHA_LOG"\nprintf "{}\\n"\n')
+    ubiq.chmod(0o755)
+    env = {**os.environ, 'PATH': f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+           'RUNNER_TEMP': str(tmp_path), 'GITHUB_STEP_SUMMARY': str(tmp_path / 'summary'),
+           'FENCE': '```', 'GITHUB_SHA': 'event-sha', 'SHA_LOG': str(tmp_path / 'sha')}
+    done = subprocess.run(['bash', '-eo', 'pipefail', '-c', script], cwd=ROOT, env=env,
+                          text=True, capture_output=True, check=False)
+    assert done.returncode == 0, done.stderr
+    assert (tmp_path / 'sha').read_text().strip() == subprocess.check_output(
+        ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    for job_name in ('apply', 'drift'):
+        run = next(s['run'] for s in jobs[job_name]['steps'] if '--results' in s.get('run', '')
+                   and 'ubiq sync github' in s.get('run', ''))
+        assert '--results "$RUNNER_TEMP/results.json"' in run
