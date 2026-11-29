@@ -409,3 +409,80 @@ def test_plugin_records_examples_tags(tmp_path):
     assert run.returncode == 0
     assert json.loads(out.read_text())["results"][0]["labels"] == ["AC1"]
     assert load_results(out, tmp_path) == {("demo.feature", "AC1"): "passed"}
+
+
+def test_identical_outline_rows_are_distinct_executions(tmp_path):
+    pytest.importorskip("pytest_bdd")
+    (tmp_path / "demo.feature").write_text(
+        "Feature: Demo\n  @AC1\n  Scenario Outline: value <v>\n    Given <v>\n"
+        "    Examples:\n      | v |\n      | x |\n      | x |\n")
+    (tmp_path / "test_demo.py").write_text(
+        "from pytest_bdd import given, scenarios\nscenarios('demo.feature')\n"
+        "@given('x')\ndef _x(): pass\n")
+    out = tmp_path / "results.json"
+    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                          "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}"],
+                         cwd=tmp_path, capture_output=True, check=False)
+    assert run.returncode == 0
+    data = json.loads(out.read_text())
+    assert [row["example_index"] for row in data["results"]] == [0, 1]
+    assert load_results(out, tmp_path) == {("demo.feature", "AC1"): "passed"}
+    data["results"][1] = data["results"][0]
+    out.write_text(json.dumps(data))
+    assert load_results(out, tmp_path) == {}
+    data["results"].pop()
+    out.write_text(json.dumps(data))
+    assert load_results(out, tmp_path) == {}
+
+
+def test_example_index_counts_all_rows_across_tables(tmp_path):
+    repo(tmp_path, "Feature: Demo\n  @AC1\n  Scenario Outline: value\n    Given <v>\n"
+                   "    Examples:\n      | v |\n      | y |\n      | x |\n"
+                   "    Examples:\n      | v |\n      | x |\n")
+    path = tmp_path / "r.json"
+    def row(value, index):
+        return {"feature": FEATURE, "line": 3, "example": {"v": value},
+                "example_index": index, "outcome": "passed"}
+    rows = [row("y", 0), row("x", 1), row("x", 2)]
+    path.write_text(json.dumps({"version": 1, "results": rows}))
+    assert load_results(path, tmp_path) == {(FEATURE, "AC1"): "passed"}
+    rows[-1]["example_index"] = 0
+    path.write_text(json.dumps({"version": 1, "results": rows}))
+    assert load_results(path, tmp_path) == {}
+
+
+def test_duplicate_rows_with_other_parameter_axis_cannot_prove_completeness(tmp_path):
+    pytest.importorskip("pytest_bdd")
+    (tmp_path / "demo.feature").write_text(
+        "Feature: Demo\n  @AC1\n  Scenario Outline: value <v>\n    Given <v>\n"
+        "    Examples:\n      | v |\n      | x |\n      | x |\n")
+    (tmp_path / "test_demo.py").write_text(
+        "import pytest\nfrom pytest_bdd import given, scenarios\nscenarios('demo.feature')\n"
+        "@pytest.fixture(params=['env0', 'env1'], autouse=True)\ndef env(request): pass\n"
+        "@given('x')\ndef _x(): pass\n")
+    out = tmp_path / "results.json"
+    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                          "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}", "-k", "x0"],
+                         cwd=tmp_path, capture_output=True, check=False)
+    assert run.returncode == 0
+    data = json.loads(out.read_text())
+    assert len(data["results"]) == 2
+    assert [row["example_index"] for row in data["results"]] == [0, 0]
+    assert load_results(out, tmp_path) == {}
+
+
+def test_example_labels_exclude_unrelated_parameter_marks(tmp_path):
+    pytest.importorskip("pytest_bdd")
+    (tmp_path / "demo.feature").write_text(
+        "Feature: Demo\n  Scenario Outline: value <v>\n    Given <v>\n"
+        "    @AC1\n    Examples:\n      | v |\n      | x |\n")
+    (tmp_path / "test_demo.py").write_text(
+        "import pytest\nfrom pytest_bdd import given, scenarios\nscenarios('demo.feature')\n"
+        "@pytest.fixture(params=[pytest.param('a', marks=pytest.mark.AC9)], autouse=True)\n"
+        "def env(request): pass\n@given('x')\ndef _x(): pass\n")
+    out = tmp_path / "results.json"
+    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                          "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}"],
+                         cwd=tmp_path, capture_output=True, check=False)
+    assert run.returncode == 0
+    assert json.loads(out.read_text())["results"][0]["labels"] == ["AC1"]

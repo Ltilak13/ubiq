@@ -44,11 +44,22 @@ def _labels(*groups: Any) -> list[str]:
 def pytest_bdd_before_scenario(request: pytest.FixtureRequest, feature: Any, scenario: Any) -> None:
     rule = getattr(scenario, "rule", None)
     callspec = getattr(request.node, "callspec", None)
-    example_tags = [mark.name for mark in getattr(callspec, "marks", ())]
+    params = getattr(callspec, "params", {})
+    selected = params.get("_pytest_bdd_example")
+    matches = []
+    for marker in request.node.iter_markers("parametrize"):
+        if len(marker.args) < 2 or marker.args[0] != "_pytest_bdd_example":
+            continue
+        for index, entry in enumerate(marker.args[1]):
+            values: Any = getattr(entry, "values", ())
+            if len(values) == 1 and values[0] is selected:
+                matches.append((index, [mark.name for mark in entry.marks]))
+    example_index, example_tags = matches[0] if len(matches) == 1 else (None, [])
     request.node.stash[_SCENARIO] = {
         "feature": str(Path(feature.filename).resolve()), "scenario": scenario.name,
         "line": scenario.line_number,
-        "example": getattr(getattr(request.node, "callspec", None), "params", {}).get("_pytest_bdd_example", {}),
+        "example_index": example_index,
+        "example": params.get("_pytest_bdd_example", {}),
         "labels": _labels(getattr(scenario, "tags", ()), getattr(feature, "tags", ()),
                           getattr(rule, "tags", ()), example_tags)}
 

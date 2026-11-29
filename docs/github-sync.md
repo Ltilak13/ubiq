@@ -311,7 +311,9 @@ Scenario: A part registered by configuration alone is a checked reference
 - `pytest -p ubiq.pytest_plugin --ubiq-results FILE` writes each scenario's outcome.
   The plugin ships with the package but loads only when named with `-p`, so other
   test suites never see it; scenarios run with pytest-bdd
-  ([decision 0002](decisions/0002-gherkin-binding.md)).
+  ([decision 0002](decisions/0002-gherkin-binding.md)). Results identify the feature,
+  declaration line, and outline example values and index. Regenerate reports written
+  by older plugin versions before using them as evidence.
 - `ubiq sync github --results FILE` treats the criterion as met exactly when every
   scenario tagged with it passed, and closes its issues with a comment naming the
   commit. Without `--results`, or when a scenario did not run, the criterion stays open.

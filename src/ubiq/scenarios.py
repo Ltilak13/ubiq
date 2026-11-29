@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -182,17 +183,30 @@ def load_results(path: Path, root: Path, declaration_root: Path | None = None) -
         except CompositeParserException:
             continue
         labels = {label for _, _, tags in cases for label in tags}
-        expected = [(line, example) for line, example, _ in cases]
-        actual: list[tuple[Any, tuple[tuple[str, str], ...]] | None] = []
+        declarations = [(line, example) for line, example, _ in cases]
+        counts = Counter(declarations)
+        positions: dict[int, int] = defaultdict(int)
+        expected = []
+        for line, example in declarations:
+            position = positions[line]
+            positions[line] += 1
+            expected.append((line, example, position if counts[(line, example)] > 1 else None))
+        actual: list[tuple[Any, tuple[tuple[str, str], ...], Any] | None] = []
         for row in rows:
             example = row.get("example", {})
-            if not isinstance(example, Mapping) or not all(isinstance(k, str) and isinstance(v, str)
+            if type(row.get("line")) is not int or not isinstance(example, Mapping) or not all(
+                    isinstance(k, str) and isinstance(v, str)
                                                            for k, v in example.items()):
                 actual.append(None)
             else:
-                actual.append((row.get("line"), tuple(sorted(example.items()))))
-        invalid = (data.get("execution_error", False) is not False or len(set(expected)) != len(expected) or len(set(actual)) != len(actual)
-                   or any(identity not in expected for identity in actual))
+                declaration = (int(row["line"]), tuple(sorted(example.items())))
+                index = row.get("example_index") if counts[declaration] > 1 else None
+                if index is not None and (type(index) is not int or index < 0):
+                    actual.append(None)
+                else:
+                    actual.append((*declaration, index))
+        invalid = (data.get("execution_error", False) is not False or len(set(expected)) != len(expected)
+                   or len(set(actual)) != len(actual) or any(identity not in expected for identity in actual))
         for label in labels:
             wanted = [identity for identity, (_, _, tags) in zip(expected, cases) if label in tags]
             present = [row for row, identity in zip(rows, actual) if identity in wanted]
