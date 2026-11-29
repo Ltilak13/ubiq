@@ -1,0 +1,43 @@
+"""Run this checkout's scenarios and reject execution errors before GitHub sync."""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+
+def main() -> int:
+    results = Path(sys.argv[1])
+    junit = results.with_suffix('.xml')
+    results.unlink(missing_ok=True)
+    junit.unlink(missing_ok=True)
+    status = subprocess.run(
+        [sys.executable, '-m', 'pytest', 'tests/scenarios', '-q', '-p', 'ubiq.pytest_plugin',
+         '--ubiq-results', str(results), '--junitxml', str(junit)], check=False,
+    ).returncode
+    try:
+        report = json.loads(results.read_text(encoding='utf-8'))
+        suite = ET.parse(junit).getroot()
+        failures = list(suite.iter('failure'))
+        errors = next(suite.iter('error'), None) is not None
+        # Older result plugins report an unbound Gherkin step as a failed call.
+        missing_step = any(
+            failure.get('message', '').partition(':')[0].endswith('StepDefinitionNotFoundError')
+            for failure in failures
+        )
+        failed_scenarios = sum(item.get('outcome') == 'failed' for item in report['results'])
+        valid = (status in (0, 1) and not errors and not missing_step and not report.get('execution_error', False)
+                 and len(failures) == failed_scenarios
+                 and ((status == 0 and not failures) or (status == 1 and failures)))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseError):
+        valid = False
+    if not valid:
+        print('scenario execution failed; sync was not run', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

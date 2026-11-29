@@ -41,7 +41,9 @@ jobs:
       # A criterion with `scenario: true` is met when its tagged scenarios pass on
       # this commit. A failing scenario must not stop the sync: it opens a regression.
       - name: Run goal scenarios
-        run: python -m pytest tests/scenarios -q -p ubiq.pytest_plugin --ubiq-results "$RUNNER_TEMP/results.json" || true
+        shell: bash
+        run: |
+          python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
       # Every run syncs every record. The sync is idempotent, so a run that the
       # concurrency group cancels loses nothing: the next run covers it.
       - name: Create and close issues
@@ -51,6 +53,8 @@ jobs:
           FENCE: "```"
         run: |
           status=0
+          GITHUB_SHA="$(git rev-parse HEAD)"
+          export GITHUB_SHA
           ubiq sync github --apply --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/plan.json" || status=$?
           { echo "${FENCE}json"; cat "$RUNNER_TEMP/plan.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$status"
@@ -72,7 +76,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install -e .
+      - run: python -m pip install -e '.[dev]'
+      - name: Run goal scenarios
+        shell: bash
+        run: |
+          python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
       - name: Report drift between main and GitHub
         shell: bash
         env:
@@ -80,6 +88,8 @@ jobs:
           FENCE: "```"
         run: |
           status=0
-          ubiq sync github --check > "$RUNNER_TEMP/drift.json" || status=$?
+          GITHUB_SHA="$(git rev-parse HEAD)"
+          export GITHUB_SHA
+          ubiq sync github --check --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/drift.json" || status=$?
           { echo "Drift between \`main\` and GitHub issues:"; echo "${FENCE}json"; cat "$RUNNER_TEMP/drift.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$status"
