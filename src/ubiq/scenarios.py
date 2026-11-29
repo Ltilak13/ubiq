@@ -210,10 +210,10 @@ def load_results(path: Path, root: Path, declaration_root: Path | None = None) -
         for label in labels:
             wanted = [identity for identity, (_, _, tags) in zip(expected, cases) if label in tags]
             present = [row for row, identity in zip(rows, actual) if identity in wanted]
-            if invalid:
-                continue
+            # A real failure stays a failure even when the rest of the report is
+            # unusable; invalid evidence may only withhold a pass.
             if any(row.get("outcome") == "failed" for row in present):
                 outcomes[(rel, label)] = "failed"
-            elif len(present) == len(wanted) and all(row.get("outcome") == "passed" for row in present):
+            elif not invalid and len(present) == len(wanted) and all(row.get("outcome") == "passed" for row in present):
                 outcomes[(rel, label)] = "passed"
     return outcomes

@@ -315,10 +315,15 @@ Scenario: A part registered by configuration alone is a checked reference
   declaration line, and outline example values and index. Regenerate reports written
   by older plugin versions before using them as evidence.
 - `ubiq sync github --results FILE` treats the criterion as met exactly when every
-  scenario tagged with it passed, and closes its issues with a comment naming the
-  commit. Without `--results`, or when a scenario did not run, the criterion stays open.
+  declared case tagged with it, including each outline row, passed, and closes its
+  issues with a comment naming the commit. Without `--results`, or when a case did not
+  run, the criterion stays open. A run with an execution error (collection, setup or
+  teardown error, missing step definition) or duplicate or unknown rows certifies
+  nothing.
 - A scenario that fails after its criterion's issues closed opens a new
-  `Regression:` issue. The sync still never reopens an issue.
+  `Regression:` issue, even when an execution error elsewhere in the run withholds
+  passes. A missing step or teardown error is recorded as `error`, not as a failure,
+  so it never opens a regression. The sync still never reopens an issue.
 - A goal's own `issue` closes when every criterion holds: a scenario criterion passed,
   any other criterion is `met`, and an `assessed_in` criterion holds when the one it
   names does. Nothing creates the goal issue.

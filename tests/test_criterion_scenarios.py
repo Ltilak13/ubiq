@@ -153,6 +153,17 @@ def test_results_must_cover_all_declared_cases(tmp_path):
     assert write([first, {**second, "outcome": "failed"}])[key] == "failed"
 
 
+def test_invalid_evidence_withholds_passes_but_keeps_failures(tmp_path):
+    repo(tmp_path, "Feature: Demo\n  @AC1\n  Scenario: a\n  @AC2\n  Scenario: b\n")
+    failed = {"feature": FEATURE, "scenario": "a", "line": 3, "example": {}, "outcome": "failed"}
+    passed = {**failed, "scenario": "b", "line": 5, "outcome": "passed"}
+    path = tmp_path / "results.json"
+    for report in ({"execution_error": True, "results": [failed, passed]},
+                   {"results": [failed, passed, passed]}):
+        path.write_text(json.dumps({"version": 1, **report}))
+        assert load_results(path, tmp_path) == {(FEATURE, "AC1"): "failed"}
+
+
 def test_a_file_without_the_version_is_rejected(tmp_path):
     (tmp_path / "r.json").write_text('{"results": []}')
     with pytest.raises(ValueError, match="results file"):

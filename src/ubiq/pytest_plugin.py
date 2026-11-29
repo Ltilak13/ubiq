@@ -23,6 +23,7 @@ from .scenarios import RESULTS_VERSION, TAG_RE
 _RESULTS = pytest.StashKey[list]()
 _SCENARIO = pytest.StashKey[dict]()
 _ERROR = pytest.StashKey[bool]()
+_STEP_ERROR = pytest.StashKey[bool]()
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -68,6 +69,7 @@ def pytest_bdd_before_scenario(request: pytest.FixtureRequest, feature: Any, sce
 def pytest_bdd_step_func_lookup_error(request: pytest.FixtureRequest) -> None:
     """A missing step definition is an execution error, not a failed assertion."""
     request.config.stash[_ERROR] = True
+    request.node.stash[_STEP_ERROR] = True
 
 
 @pytest.hookimpl(hookwrapper=True)
@@ -80,12 +82,16 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo) -> Any:
         item.config.stash[_ERROR] = True
     scenario = item.stash.get(_SCENARIO, None)
     if scenario is not None:
+        # "failed" is reserved for a scenario that ran and failed; a broken
+        # harness (missing step, teardown error) is recorded as "error" so it
+        # withholds a pass without being planned as a regression.
         if report.when == "call":
-            item.config.stash[_RESULTS].append({**scenario, "test": item.nodeid, "outcome": report.outcome})
+            result = "error" if item.stash.get(_STEP_ERROR, False) else report.outcome
+            item.config.stash[_RESULTS].append({**scenario, "test": item.nodeid, "outcome": result})
         elif report.when == "teardown" and report.outcome != "passed":
-            for result in item.config.stash[_RESULTS]:
-                if result["test"] == item.nodeid:
-                    result["outcome"] = report.outcome
+            for row in item.config.stash[_RESULTS]:
+                if row["test"] == item.nodeid and row["outcome"] == "passed":
+                    row["outcome"] = "error"
 
 
 def pytest_collection_finish(session: pytest.Session) -> None:
