@@ -2,6 +2,10 @@
   "required_status_checks": {
     "strict": true,
     "checks": [
+      {"context": "inventory", "app_id": 15368},
+      {"context": "coverage", "app_id": 15368},
+      {"context": "minimum-dependencies", "app_id": 15368},
+      {"context": "self-adoption-proof", "app_id": 15368},
       {"context": "quality", "app_id": 15368},
       {"context": "test (ubuntu-latest, 3.10)", "app_id": 15368},
       {"context": "test (ubuntu-latest, 3.11)", "app_id": 15368},
