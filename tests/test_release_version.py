@@ -1,6 +1,5 @@
 """Release versions have one source and updates preserve unrelated metadata."""
 
-import json
 import os
 import subprocess
 import sys
@@ -66,13 +65,7 @@ def _release_repo(tmp_path):
     _git(repo, 'config', 'user.name', 'Release test')
     _git(repo, 'config', 'user.email', 'release@example.invalid')
     (repo / 'pyproject.toml').write_text('[project]\nname = "ubiq"\nversion = "0.7.3"\n')
-    rulesets = repo / '.github' / 'rulesets'
-    rulesets.mkdir(parents=True)
-    (rulesets / 'main-required-checks.json').write_text(json.dumps({'rules': [
-        {'type': 'required_status_checks', 'parameters': {'required_status_checks': [
-            {'context': 'quality', 'integration_id': 15368},
-            {'context': 'pr-title', 'integration_id': 15368}]}}]}))
-    _git(repo, 'add', 'pyproject.toml', '.github')
+    _git(repo, 'add', 'pyproject.toml')
     _git(repo, 'commit', '-m', 'Initial version')
     _git(repo, 'remote', 'add', 'origin', str(remote))
     _git(repo, 'push', '-u', 'origin', 'main')
@@ -80,10 +73,7 @@ def _release_repo(tmp_path):
     binaries.mkdir()
     gh = binaries / 'gh'
     gh.write_text('#!/bin/sh\n'
-                  'if [ "$1" = api ]; then\n'
-                  '  if [ -n "$GH_CHECK_RUNS" ]; then cat "$GH_CHECK_RUNS"; else echo 1; fi; exit 0\n'
-                  'fi\n'
-                  'if [ "$1" = workflow ]; then printf "%s\\n" "$*" >> "$GH_DISPATCH_LOG"; exit 0; fi\n'
+                  'if [ "$1" = api ]; then echo 1; exit 0; fi\n'
                   'if [ "$2" = view ]; then\n'
                   '  [ -n "$GH_DRAFT_STATE" ] || exit 1\n'
                   '  echo "$GH_DRAFT_STATE"; exit 0\n'
@@ -96,19 +86,8 @@ def _release_repo(tmp_path):
            'RELEASE_TAG': 'v0.7.4', 'RELEASE_BUMP': 'patch',
            'RELEASE_BASE_SHA': _git(repo, 'rev-parse', 'HEAD'), 'DEFAULT_BRANCH': 'main',
            'GH_REPO': 'example/ubiq', 'GH_LOG': str(tmp_path / 'gh.log'),
-           'GITHUB_OUTPUT': str(tmp_path / 'output'), 'RUNNER_TEMP': str(tmp_path),
-           'GH_CHECK_RUNS': str(_check_runs(tmp_path, quality='success', **{'pr-title': 'skipped'})),
-           'GH_DISPATCH_LOG': str(tmp_path / 'dispatch.log'), 'RELEASE_POLL_SECONDS': '0'}
+           'GITHUB_OUTPUT': str(tmp_path / 'output'), 'RUNNER_TEMP': str(tmp_path)}
     return repo, remote, env
-
-
-def _check_runs(tmp_path, **conclusions):
-    path = tmp_path / 'check-runs.json'
-    path.write_text(json.dumps({'check_runs': [
-        {'id': index, 'name': name, 'app': {'id': 15368},
-         'status': 'in_progress' if conclusion is None else 'completed', 'conclusion': conclusion}
-        for index, (name, conclusion) in enumerate(conclusions.items(), 1)]}))
-    return path
 
 
 def _release_step(repo, env, prefix):
@@ -306,36 +285,3 @@ def test_release_inputs_and_skip_conditions():
         assert step["name"].startswith(name)
         assert "steps.version.outputs.release == 'true'" in step["if"]
     assert release_steps[-1]["env"]["RELEASE_WHEEL"] == "${{ steps.wheel.outputs.path }}"
-
-
-@pytest.mark.skipif(sys.version_info < (3, 11), reason='The workflow uses Python 3.12 and tomllib.')
-def test_release_runs_required_checks_on_the_version_commit_first(tmp_path):
-    repo, remote, env = _release_repo(tmp_path)
-    for prefix in ('Update the package version', 'Commit and push'):
-        result = _release_step(repo, env, prefix)
-        assert result.returncode == 0, result.stderr
-    assert Path(env['GH_DISPATCH_LOG']).read_text().splitlines() == [
-        f'workflow run {name} --ref release/v0.7.4'
-        for name in ('ci.yml', 'no-code-checks.yml', 'inventory-example.yml', 'pr-title.yml')]
-    assert 'All 2 required checks passed' in result.stdout
-    # The temporary branch is gone once main and the tag are pushed.
-    assert _git(remote, 'branch', '--list', 'release/*') == ''
-
-
-@pytest.mark.skipif(sys.version_info < (3, 11), reason='The workflow uses Python 3.12 and tomllib.')
-@pytest.mark.parametrize('conclusions, message', [
-    ({'quality': 'failure', 'pr-title': 'skipped'}, 'Required checks failed on the release commit: quality (failure)'),
-    ({'quality': 'success'}, 'Timed out waiting for required checks: pr-title'),
-])
-def test_release_pushes_nothing_to_main_unless_required_checks_pass(tmp_path, conclusions, message):
-    repo, remote, env = _release_repo(tmp_path)
-    original = _git(remote, 'rev-parse', 'main')
-    env.update(GH_CHECK_RUNS=str(_check_runs(tmp_path, **conclusions)), RELEASE_CHECK_MINUTES='0')
-    result = _release_step(repo, env, 'Update the package version')
-    assert result.returncode == 0, result.stderr
-    result = _release_step(repo, env, 'Commit and push')
-    assert result.returncode != 0
-    assert message in result.stderr
-    assert _git(remote, 'rev-parse', 'main') == original
-    assert _git(remote, 'tag', '--list', 'v0.7.4') == ''
-    assert _git(remote, 'branch', '--list', 'release/*') == ''

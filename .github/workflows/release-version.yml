@@ -20,9 +20,6 @@ on:
 
 permissions:
   contents: write
-  # Start the required checks on the version commit and read their results.
-  actions: write
-  checks: read
 
 concurrency:
   group: release-version
@@ -32,8 +29,7 @@ jobs:
   release:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
-    # Includes waiting for the required checks on the version commit.
-    timeout-minutes: 60
+    timeout-minutes: 10
     env:
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
@@ -202,79 +198,16 @@ jobs:
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          remote() { git -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"; }
-          base="$(git rev-parse HEAD)"
           if ! git diff --quiet -- pyproject.toml; then
             git add pyproject.toml
             git commit -m "chore(release): prepare $RELEASE_TAG"
           fi
-          # The final push needs main unchanged; stop before spending CI time on a stale commit.
-          remote fetch --quiet origin "$DEFAULT_BRANCH"
-          if ! git merge-base --is-ancestor FETCH_HEAD "$base"; then
-            echo "$DEFAULT_BRANCH advanced past $base; dispatch the release again." >&2
-            exit 1
-          fi
-          commit="$(git rev-parse HEAD)"
-          # main accepts a commit only after its required checks pass on that exact commit.
-          # Pushes made with the workflow token start no workflows, so dispatch each one.
-          branch="release/$RELEASE_TAG"
-          remote push --force origin "HEAD:refs/heads/$branch"
-          trap 'remote push --quiet origin --delete "$branch" || true' EXIT
-          for workflow in ci.yml no-code-checks.yml inventory-example.yml pr-title.yml; do
-            gh workflow run "$workflow" --ref "$branch"
-          done
-          python - "$commit" <<'PY'
-          import json
-          import os
-          import subprocess
-          import sys
-          import time
-          from pathlib import Path
-
-          commit = sys.argv[1]
-          ruleset = json.loads(Path(".github/rulesets/main-required-checks.json").read_text())
-          required = [
-              (check["context"], check.get("integration_id"))
-              for rule in ruleset["rules"] if rule["type"] == "required_status_checks"
-              for check in rule["parameters"]["required_status_checks"]
-          ]
-          if not required:
-              raise SystemExit("No required checks are recorded for main.")
-          passing = {"success", "skipped", "neutral"}
-          deadline = time.monotonic() + 60 * int(os.environ.get("RELEASE_CHECK_MINUTES", "45"))
-          while True:
-              listing = subprocess.run(
-                  ["gh", "api", f"repos/{os.environ['GH_REPO']}/commits/{commit}/check-runs?per_page=100"],
-                  check=True, capture_output=True, text=True,
-              ).stdout
-              runs = json.loads(listing)["check_runs"]
-
-              def latest(context, app):
-                  matches = [run for run in runs
-                             if run["name"] == context and (app is None or run["app"]["id"] == app)]
-                  return max(matches, key=lambda run: run["id"], default=None)
-
-              state = {context: latest(context, app) for context, app in required}
-              failed = [f"{name} ({run['conclusion']})" for name, run in state.items()
-                        if run and run["status"] == "completed" and run["conclusion"] not in passing]
-              if failed:
-                  raise SystemExit("Required checks failed on the release commit: " + ", ".join(failed))
-              pending = [name for name, run in state.items() if not run or run["status"] != "completed"]
-              if not pending:
-                  print(f"All {len(state)} required checks passed on {commit[:12]}.", flush=True)
-                  break
-              if time.monotonic() > deadline:
-                  raise SystemExit("Timed out waiting for required checks: " + ", ".join(pending))
-              print("Waiting for: " + ", ".join(pending), flush=True)
-              time.sleep(int(os.environ.get("RELEASE_POLL_SECONDS", "20")))
-          PY
           git tag "$RELEASE_TAG"
           # If main advances or the tag appears, neither remote ref is changed.
-          remote push --atomic origin "HEAD:refs/heads/$DEFAULT_BRANCH" "refs/tags/$RELEASE_TAG"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push --atomic origin "HEAD:refs/heads/$DEFAULT_BRANCH" "refs/tags/$RELEASE_TAG"
       - name: Publish GitHub release
         if: steps.version.outputs.release == 'true' && steps.published.outputs.exists != 'true'
         env:

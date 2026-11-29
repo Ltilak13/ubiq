@@ -4,8 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The Release workflow runs the required checks on its version commit.
-  workflow_dispatch:
 
 permissions:
   contents: read
