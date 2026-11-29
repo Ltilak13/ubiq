@@ -2,12 +2,15 @@ name: pr-title
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
+  # A release commit has no title to check; the skipped job satisfies the required check.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   pr-title:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

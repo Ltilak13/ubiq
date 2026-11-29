@@ -357,31 +357,37 @@ the branch name. Use a closing keyword (`Closes #n`) only for an issue the chang
 finishes by itself; a goal criterion's issue closes when its scenarios pass on `main`
 (see [GitHub sync](github-sync.md#derived-status-in-review)).
 
-The protection for `main` is recorded in
-[main-ruleset.json](../.github/main-ruleset.json), a repository ruleset. Changes reach
-`main` through a pull request whose required GitHub Actions checks pass on a branch
-that is up to date with `main`; administrators are not exempt. Keep its check names
-aligned with the workflows.
+The protection for `main` is recorded as a repository ruleset in
+[main-required-checks.json](../.github/rulesets/main-required-checks.json): the GitHub
+Actions checks that must pass on a commit that is up to date with `main`, and no
+deletion or force-push. Nothing bypasses it, administrators and the release included,
+so a commit reaches `main` only after it passed every check. In practice that is a
+tested pull request. Keep its check names aligned with the workflows.
 
-The one bypass is the GitHub Actions app, so the Release workflow can push its
-`chore(release): prepare vX.Y.Z` commit and tag after validating the build. Any
-workflow with `contents: write` can therefore push to `main`; grant that permission
-only to workflows that need it.
+The Release workflow satisfies the required checks the same way. It pushes its
+`chore(release): prepare vX.Y.Z` commit to a temporary `release/vX.Y.Z` branch,
+dispatches the workflows behind the required checks on it (pushes made with the
+workflow token start no workflows), waits until every check recorded in
+`main-required-checks.json` passes on that exact commit, and only then pushes `main`
+and the tag together. `pr-title` skips on dispatch, and a skipped job satisfies a
+required check.
 
 The `self-adoption-proof` job runs on every pull request and main push. It checks
 the self-adoption scenarios and the no-code recipe, so changes to their inputs
 cannot bypass the proof through a path filter.
 
-The tracked file does not change live settings. An administrator applies it with
-`POST repos/Ltilak13/ubiq/rulesets` the first time, and afterwards with
-`PUT repos/Ltilak13/ubiq/rulesets/<id>` (find the id with `gh api repos/Ltilak13/ubiq/rulesets`):
+The tracked file does not change live settings. An administrator creates the ruleset
+with `POST repos/Ltilak13/ubiq/rulesets` and updates it with
+`PUT repos/Ltilak13/ubiq/rulesets/<id>` (`gh api repos/Ltilak13/ubiq/rulesets` lists
+the ids), or recreates it under Settings → Rules:
 
 ```bash
-gh api --method PUT repos/Ltilak13/ubiq/rulesets/<id> --input .github/main-ruleset.json
+gh api --method POST repos/Ltilak13/ubiq/rulesets \
+  --input .github/rulesets/main-required-checks.json
 ```
 
-Classic branch protection on `main` must stay off: it applies alongside the ruleset
-and cannot exempt the release.
+Classic branch protection on `main` must stay off, and neither it nor the ruleset may
+require a pull request: the release pushes its checked commit directly.
 
 ## Supported runtimes
 
