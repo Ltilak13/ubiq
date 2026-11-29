@@ -357,11 +357,19 @@ the branch name. Use a closing keyword (`Closes #n`) only for an issue the chang
 finishes by itself; a goal criterion's issue closes when its scenarios pass on `main`
 (see [GitHub sync](github-sync.md#derived-status-in-review)).
 
-The required checks for `main` are recorded in
-[branch-protection.json](../.github/branch-protection.json). They require successful
-GitHub Actions results on a branch that is up to date with `main`, including for
-administrators. Keep the check names in that file aligned with the workflow.
-An administrator can apply the settings with:
+The intended required checks for `main` are recorded in
+[branch-protection.json](../.github/branch-protection.json). The file requires
+successful GitHub Actions results on a branch that is up to date with `main`,
+including for administrators. Keep its check names aligned with the workflows.
+
+The `self-adoption-proof` job runs on every pull request and main push. It checks
+the self-adoption scenarios and the no-code recipe, so changes to their inputs
+cannot bypass the proof through a path filter. The tracked configuration does not
+change live branch protection. After this workflow is merged and both
+`self-adoption-proof` and the existing `inventory` check are green, an
+administrator must add them to the required checks for `main`. Review the live
+settings and reconcile them with the tracked file first. An administrator can
+apply the complete file with:
 
 ```bash
 gh api --method PUT repos/Ltilak13/ubiq/branches/main/protection \

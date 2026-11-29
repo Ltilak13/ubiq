@@ -3,25 +3,13 @@ name: no-code-checks
 on:
   push:
     branches: [main]
-    paths:
-      - "scripts/check_no_code_recipe.sh"
-      - "src/ubiq/**"
-      - "pyproject.toml"
-      - "examples/no-code-checks/**"
-      - ".github/workflows/no-code-checks.yml"
   pull_request:
-    paths:
-      - "scripts/check_no_code_recipe.sh"
-      - "src/ubiq/**"
-      - "pyproject.toml"
-      - "examples/no-code-checks/**"
-      - ".github/workflows/no-code-checks.yml"
 
 permissions:
   contents: read
 
 jobs:
-  checks:
+  self-adoption-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
