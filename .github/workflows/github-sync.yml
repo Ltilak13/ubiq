@@ -53,7 +53,8 @@ jobs:
           FENCE: "```"
         run: |
           status=0
-          export GITHUB_SHA="$(git rev-parse HEAD)"
+          GITHUB_SHA="$(git rev-parse HEAD)"
+          export GITHUB_SHA
           ubiq sync github --apply --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/plan.json" || status=$?
           { echo "${FENCE}json"; cat "$RUNNER_TEMP/plan.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$status"
@@ -87,7 +88,8 @@ jobs:
           FENCE: "```"
         run: |
           status=0
-          export GITHUB_SHA="$(git rev-parse HEAD)"
+          GITHUB_SHA="$(git rev-parse HEAD)"
+          export GITHUB_SHA
           ubiq sync github --check --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/drift.json" || status=$?
           { echo "Drift between \`main\` and GitHub issues:"; echo "${FENCE}json"; cat "$RUNNER_TEMP/drift.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$status"

@@ -499,7 +499,7 @@ urllib.request.urlopen = snapshot
     python.write_text("""#!/usr/bin/env bash
 if [[ "$1" == *"run_sync_scenarios.py" ]]; then
   printf '{"version": 1, "results": []}' > "$RUNNER_TEMP/results.json"
-  printf '<testsuites><testsuite><testcase /></testsuite></testsuites>' > "$RUNNER_TEMP/scenarios.xml"
+  printf '<testsuites><testsuite><testcase /></testsuite></testsuites>' > "$RUNNER_TEMP/results.xml"
   printf '%s\n' "$PWD" >> "$SCENARIO_LOG"
   exit 0
 fi
