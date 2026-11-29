@@ -28,7 +28,7 @@ def adoption_input(tmp_path):
     results = tmp_path / "results.json"
     cases = parse(feature.read_text())
     data = {"version": 1, "results": [
-        {"feature": str(feature), "scenario": case.name, "labels": case.labels, "outcome": "passed"}
+        {"feature": str(feature), "scenario": case.name, "line": case.line, "example": {}, "labels": case.labels, "outcome": "passed"}
         for case in cases
     ]}
     results.write_text(json.dumps(data))
