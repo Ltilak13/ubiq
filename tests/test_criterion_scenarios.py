@@ -136,10 +136,32 @@ def results_file(tmp_path, *results):
     return path
 
 
-def test_a_label_passes_only_when_every_tagged_result_passed(tmp_path):
-    path = results_file(tmp_path, (FEATURE, "a", ["AC1"], "passed"), (FEATURE, "b", ["AC1"], "failed"),
-                        (FEATURE, "c", ["AC2"], "passed"), ("/elsewhere/x.feature", "d", ["AC3"], "passed"))
-    assert load_results(path, tmp_path) == {(FEATURE, "AC1"): "failed", (FEATURE, "AC2"): "passed"}
+def test_results_must_cover_all_declared_cases(tmp_path):
+    repo(tmp_path, "Feature: Demo\n  @AC1\n  Scenario: a\n  @AC1\n  Scenario: b\n")
+    def write(rows):
+        path = tmp_path / "results.json"
+        path.write_text(json.dumps({"version": 1, "results": rows}))
+        return load_results(path, tmp_path)
+    first = {"feature": FEATURE, "scenario": "a", "line": 3, "example": {}, "outcome": "passed"}
+    second = {**first, "scenario": "b", "line": 5}
+    key = (FEATURE, "AC1")
+    assert key not in write([first])
+    assert write([first, second])[key] == "passed"
+    assert key not in write([first, first])
+    assert key not in write([first, {**second, "line": 99}])
+    assert key not in write([first, {**second, "outcome": "skipped"}])
+    assert write([first, {**second, "outcome": "failed"}])[key] == "failed"
+
+
+def test_invalid_evidence_withholds_passes_but_keeps_failures(tmp_path):
+    repo(tmp_path, "Feature: Demo\n  @AC1\n  Scenario: a\n  @AC2\n  Scenario: b\n")
+    failed = {"feature": FEATURE, "scenario": "a", "line": 3, "example": {}, "outcome": "failed"}
+    passed = {**failed, "scenario": "b", "line": 5, "outcome": "passed"}
+    path = tmp_path / "results.json"
+    for report in ({"execution_error": True, "results": [failed, passed]},
+                   {"results": [failed, passed, passed]}):
+        path.write_text(json.dumps({"version": 1, **report}))
+        assert load_results(path, tmp_path) == {(FEATURE, "AC1"): "failed"}
 
 
 def test_a_file_without_the_version_is_rejected(tmp_path):
@@ -223,3 +245,255 @@ def test_the_plugin_is_not_loaded_unless_named(tmp_path):
     run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--ubiq-results=r.json"],
                          cwd=tmp_path, capture_output=True, text=True, check=False)
     assert run.returncode != 0 and "unrecognized arguments: --ubiq-results" in run.stderr
+
+
+def test_outline_examples_must_each_run(tmp_path):
+    repo(tmp_path, "Feature: Demo\n  @AC1\n  Scenario Outline: value <v>\n    Given <v>\n"
+                   "    Examples:\n      | v |\n      | x |\n      | y |\n")
+    one = {"feature": FEATURE, "line": 3, "example": {"v": "x"}, "outcome": "passed"}
+    path = tmp_path / "r.json"
+    def outcome(rows):
+        path.write_text(json.dumps({"version": 1, "results": rows}))
+        return load_results(path, tmp_path).get((FEATURE, "AC1"))
+    assert outcome([one]) is None
+    assert outcome([one, {**one, "example": {"v": "y"}}]) == "passed"
+    assert outcome([one, one]) is None
+
+
+def test_teardown_failure_cannot_count_as_a_pass(tmp_path):
+    pytest.importorskip("pytest_bdd")
+    (tmp_path / "demo.feature").write_text("Feature: Demo\n  @AC1\n  Scenario: one\n    Given x\n")
+    (tmp_path / "test_demo.py").write_text(
+        "import pytest\nfrom pytest_bdd import given, scenarios\nscenarios('demo.feature')\n"
+        "@pytest.fixture(autouse=True)\ndef broken():\n    yield\n    raise AssertionError('teardown')\n"
+        "@given('x')\ndef _x(): pass\n")
+    out = tmp_path / "results.json"
+    subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                    "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}"],
+                   cwd=tmp_path, capture_output=True, check=False)
+    assert json.loads(out.read_text())["execution_error"] is True
+    assert load_results(out, tmp_path) == {}
+
+
+def test_plugin_outline_identity_survives_deselection(tmp_path):
+    pytest.importorskip("pytest_bdd")
+    (tmp_path / "demo.feature").write_text(
+        "Feature: Demo\n  @AC1\n  Scenario Outline: value <v>\n    Given <v>\n"
+        "    Examples:\n      | v |\n      | x |\n      | y |\n")
+    (tmp_path / "test_demo.py").write_text(
+        "from pytest_bdd import given, scenarios\nscenarios('demo.feature')\n"
+        "@given('x')\n@given('y')\ndef _x(): pass\n")
+    out = tmp_path / "results.json"
+    cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+           "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}"]
+    for extra, expected in [([], {("demo.feature", "AC1"): "passed"}), (["-k", "x"], {})]:
+        run = subprocess.run(cmd + extra, cwd=tmp_path, capture_output=True, check=False)
+        assert run.returncode == 0
+        assert load_results(out, tmp_path) == expected
+
+
+def test_plugin_flags_collection_errors(tmp_path):
+    (tmp_path / "test_broken.py").write_text("raise RuntimeError('collection')\n")
+    out = tmp_path / "results.json"
+    subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                    "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}"],
+                   cwd=tmp_path, capture_output=True, check=False)
+    assert json.loads(out.read_text())["execution_error"] is True
+
+
+def test_plugin_flags_setup_errors(tmp_path):
+    pytest.importorskip("pytest_bdd")
+    (tmp_path / "demo.feature").write_text("Feature: Demo\n  @AC1\n  Scenario: one\n    Given x\n")
+    (tmp_path / "test_demo.py").write_text(
+        "import pytest\nfrom pytest_bdd import given, scenarios\nscenarios('demo.feature')\n"
+        "@pytest.fixture(autouse=True)\ndef broken(): raise RuntimeError('setup')\n"
+        "@given('x')\ndef _x(): pass\n")
+    out = tmp_path / "results.json"
+    subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                    "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}"],
+                   cwd=tmp_path, capture_output=True, check=False)
+    assert json.loads(out.read_text())["execution_error"] is True
+    assert load_results(out, tmp_path) == {}
+
+
+def test_rule_and_examples_tags_share_declarations(tmp_path):
+    feature = ("Feature: Demo\n  @AC1\n  Rule: a rule\n    Scenario Outline: one\n"
+               "      Given <v>\n      @AC2\n      Examples:\n        | v |\n        | x |\n")
+    assert parse(feature)[0].labels == ("AC1", "AC2")
+    repo(tmp_path, feature)
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps({"version": 1, "results": [{"feature": FEATURE, "line": 4,
+                                                          "example": {"v": "x"}, "outcome": "passed"}]}))
+    assert load_results(path, tmp_path) == {(FEATURE, "AC1"): "passed", (FEATURE, "AC2"): "passed"}
+
+
+def test_outline_escaped_backslash_before_delimiter_does_not_hide_row(tmp_path):
+    repo(tmp_path, "Feature: Demo\n  @AC1\n  Scenario Outline: value\n    Given x\n"
+                   "    Examples:\n      | a | b |\n      | x | y |\n      | z\\\\ | w |\n")
+    path = tmp_path / "r.json"
+    result = {"feature": FEATURE, "line": 3, "example": {"a": "x", "b": "y"}, "outcome": "passed"}
+    path.write_text(json.dumps({"version": 1, "results": [result]}))
+    assert load_results(path, tmp_path) == {}
+    result2 = {**result, "example": {"a": "z\\", "b": "w"}}
+    path.write_text(json.dumps({"version": 1, "results": [result, result2]}))
+    assert load_results(path, tmp_path) == {(FEATURE, "AC1"): "passed"}
+
+
+def test_scenarios_alias_adds_outline_examples(tmp_path):
+    repo(tmp_path, "Feature: Demo\n  @AC1\n  Scenario Outline: value\n    Given x\n"
+                   "    Examples:\n      | v |\n      | x |\n"
+                   "    Scenarios:\n      | v |\n      | y |\n")
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps({"version": 1, "results": [{"feature": FEATURE, "line": 3,
+        "example": {"v": "x"}, "outcome": "passed"}]}))
+    assert load_results(path, tmp_path) == {}
+
+
+@pytest.mark.parametrize("delimiter", ['\"\"\"', '```'])
+def test_docstrings_do_not_create_scenarios(tmp_path, delimiter):
+    repo(tmp_path, f"Feature: Demo\n  @AC1\n  Scenario: real\n    Given x\n      {delimiter}\n"
+                   f"Scenario: example text\n      {delimiter}\n")
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps({"version": 1, "results": [{"feature": FEATURE, "line": 3,
+                                                           "example": {}, "outcome": "passed"}]}))
+    assert [s.name for s in parse((tmp_path / FEATURE).read_text())] == ["real"]
+    assert load_results(path, tmp_path) == {(FEATURE, "AC1"): "passed"}
+
+
+def test_outline_values_preserve_unknown_backslash_escapes(tmp_path):
+    repo(tmp_path, "Feature: Demo\n  @AC1\n  Scenario Outline: value\n    Given x\n"
+                   "    Examples:\n      | v |\n      | C:\\temp |\n")
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps({"version": 1, "results": [{"feature": FEATURE, "line": 3,
+        "example": {"v": "C:\\temp"}, "outcome": "passed"}]}))
+    assert load_results(path, tmp_path) == {(FEATURE, "AC1"): "passed"}
+
+
+def test_revision_root_includes_feature_beside_non_md_record(tmp_path):
+    from ubiq.sync import revision_root
+
+    (tmp_path / "goals").mkdir()
+    (tmp_path / "ubiq.yaml").write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "goals/*.goal", kind: goal}\n')
+    (tmp_path / "goals/example.goal").write_text("goal")
+    (tmp_path / "goals/example.feature").write_text("Feature: example\n")
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=tmp_path, capture_output=True, check=True)
+    git("init")
+    git("add", ".")
+    git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-m", "test")
+    with revision_root(tmp_path, "HEAD") as source:
+        assert (source / "goals/example.feature").read_text() == "Feature: example\n"
+
+
+def test_missing_step_definition_is_execution_error(tmp_path):
+    pytest.importorskip("pytest_bdd")
+    (tmp_path / "demo.feature").write_text("Feature: Demo\n  @AC1\n  Scenario: one\n    Given unknown\n")
+    (tmp_path / "test_demo.py").write_text("from pytest_bdd import scenarios\nscenarios('demo.feature')\n")
+    out = tmp_path / "results.json"
+    subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                    "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}"],
+                   cwd=tmp_path, capture_output=True, check=False)
+    assert json.loads(out.read_text())["execution_error"] is True
+    assert load_results(out, tmp_path) == {}
+
+
+def test_localized_outline_without_examples_cannot_pass(tmp_path):
+    repo(tmp_path, "# language: fr\nFonctionnalité: Demo\n  @AC1\n  Plan du scénario: vide\n    Soit x\n")
+    path = tmp_path / "r.json"
+    path.write_text(json.dumps({"version": 1, "results": [{"feature": FEATURE, "line": 4,
+        "example": {}, "outcome": "passed"}]}))
+    assert load_results(path, tmp_path) == {}
+
+
+def test_plugin_records_examples_tags(tmp_path):
+    pytest.importorskip("pytest_bdd")
+    (tmp_path / "demo.feature").write_text(
+        "Feature: Demo\n  Scenario Outline: value <v>\n    Given <v>\n"
+        "    @AC1\n    Examples:\n      | v |\n      | x |\n")
+    (tmp_path / "test_demo.py").write_text(
+        "from pytest_bdd import given, scenarios\nscenarios('demo.feature')\n"
+        "@given('x')\ndef _x(): pass\n")
+    out = tmp_path / "results.json"
+    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                          "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}"],
+                         cwd=tmp_path, capture_output=True, check=False)
+    assert run.returncode == 0
+    assert json.loads(out.read_text())["results"][0]["labels"] == ["AC1"]
+    assert load_results(out, tmp_path) == {("demo.feature", "AC1"): "passed"}
+
+
+def test_identical_outline_rows_are_distinct_executions(tmp_path):
+    pytest.importorskip("pytest_bdd")
+    (tmp_path / "demo.feature").write_text(
+        "Feature: Demo\n  @AC1\n  Scenario Outline: value <v>\n    Given <v>\n"
+        "    Examples:\n      | v |\n      | x |\n      | x |\n")
+    (tmp_path / "test_demo.py").write_text(
+        "from pytest_bdd import given, scenarios\nscenarios('demo.feature')\n"
+        "@given('x')\ndef _x(): pass\n")
+    out = tmp_path / "results.json"
+    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                          "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}"],
+                         cwd=tmp_path, capture_output=True, check=False)
+    assert run.returncode == 0
+    data = json.loads(out.read_text())
+    assert [row["example_index"] for row in data["results"]] == [0, 1]
+    assert load_results(out, tmp_path) == {("demo.feature", "AC1"): "passed"}
+    data["results"][1] = data["results"][0]
+    out.write_text(json.dumps(data))
+    assert load_results(out, tmp_path) == {}
+    data["results"].pop()
+    out.write_text(json.dumps(data))
+    assert load_results(out, tmp_path) == {}
+
+
+def test_example_index_counts_all_rows_across_tables(tmp_path):
+    repo(tmp_path, "Feature: Demo\n  @AC1\n  Scenario Outline: value\n    Given <v>\n"
+                   "    Examples:\n      | v |\n      | y |\n      | x |\n"
+                   "    Examples:\n      | v |\n      | x |\n")
+    path = tmp_path / "r.json"
+    def row(value, index):
+        return {"feature": FEATURE, "line": 3, "example": {"v": value},
+                "example_index": index, "outcome": "passed"}
+    rows = [row("y", 0), row("x", 1), row("x", 2)]
+    path.write_text(json.dumps({"version": 1, "results": rows}))
+    assert load_results(path, tmp_path) == {(FEATURE, "AC1"): "passed"}
+    rows[-1]["example_index"] = 0
+    path.write_text(json.dumps({"version": 1, "results": rows}))
+    assert load_results(path, tmp_path) == {}
+
+
+def test_duplicate_rows_with_other_parameter_axis_cannot_prove_completeness(tmp_path):
+    pytest.importorskip("pytest_bdd")
+    (tmp_path / "demo.feature").write_text(
+        "Feature: Demo\n  @AC1\n  Scenario Outline: value <v>\n    Given <v>\n"
+        "    Examples:\n      | v |\n      | x |\n      | x |\n")
+    (tmp_path / "test_demo.py").write_text(
+        "import pytest\nfrom pytest_bdd import given, scenarios\nscenarios('demo.feature')\n"
+        "@pytest.fixture(params=['env0', 'env1'], autouse=True)\ndef env(request): pass\n"
+        "@given('x')\ndef _x(): pass\n")
+    out = tmp_path / "results.json"
+    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                          "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}", "-k", "x0"],
+                         cwd=tmp_path, capture_output=True, check=False)
+    assert run.returncode == 0
+    data = json.loads(out.read_text())
+    assert len(data["results"]) == 2
+    assert [row["example_index"] for row in data["results"]] == [0, 0]
+    assert load_results(out, tmp_path) == {}
+
+
+def test_example_labels_exclude_unrelated_parameter_marks(tmp_path):
+    pytest.importorskip("pytest_bdd")
+    (tmp_path / "demo.feature").write_text(
+        "Feature: Demo\n  Scenario Outline: value <v>\n    Given <v>\n"
+        "    @AC1\n    Examples:\n      | v |\n      | x |\n")
+    (tmp_path / "test_demo.py").write_text(
+        "import pytest\nfrom pytest_bdd import given, scenarios\nscenarios('demo.feature')\n"
+        "@pytest.fixture(params=[pytest.param('a', marks=pytest.mark.AC9)], autouse=True)\n"
+        "def env(request): pass\n@given('x')\ndef _x(): pass\n")
+    out = tmp_path / "results.json"
+    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                          "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}"],
+                         cwd=tmp_path, capture_output=True, check=False)
+    assert run.returncode == 0
+    assert json.loads(out.read_text())["results"][0]["labels"] == ["AC1"]
