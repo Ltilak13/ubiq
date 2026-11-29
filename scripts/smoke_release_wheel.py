@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -10,23 +11,33 @@ from pathlib import Path
 from zipfile import ZipFile
 
 RECORDS = Path(__file__).resolve().parents[1] / "src" / "ubiq" / "features"
-GLOSSARY_ONLY = [
-    "catalogs",
-    "field-refs",
-    "frontmatter-schemas",
-    "id-references",
-    "markdown-references",
-    "overlays",
-]
-WITH_SCHEMAS = [
-    "catalogs",
-    "field-refs",
-    "id-references",
-    "markdown-references",
-    "overlays",
-    "record-graphs",
-    "typed-coverage",
-]
+FIELD_RE = re.compile(r"^(name|status|requires):[ \t]*(.*?)[ \t]*$", re.MULTILINE)
+
+
+def read_records(records: Path) -> dict[str, tuple[str, set[str]]]:
+    """Each feature's status and requirements, read from its frontmatter.
+
+    Kept independent of the ubiq package so the check does not grade the wheel
+    with the wheel's own planner.
+    """
+    features = {}
+    for path in sorted(records.glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        if not text.startswith("---\n"):
+            raise SystemExit(f"{path.name}: no frontmatter")
+        fields = dict(FIELD_RE.findall(text[4:text.index("\n---", 4)]))
+        requires = fields.get("requires", "[]")
+        if not (requires.startswith("[") and requires.endswith("]")):
+            raise SystemExit(f"{path.name}: requires must be a flow list")
+        needs = {need.strip() for need in requires[1:-1].split(",") if need.strip()}
+        features[fields["name"]] = (fields.get("status", "shipped"), needs)
+    return features
+
+
+def expected_next(records: Path, used: list[str]) -> list[str]:
+    """Shipped, unused features whose requirements are all used."""
+    return sorted(name for name, (status, needs) in read_records(records).items()
+                  if status == "shipped" and name not in used and needs <= set(used))
 
 
 def check_feature_records(wheel: Path, records: Path) -> None:
@@ -47,7 +58,7 @@ def check_adoption(cli: Path, repo: Path, used: list[str], expected: list[str]) 
     if result.returncode:
         raise SystemExit(f"ubiq plan --next failed ({result.returncode}): {result.stdout.strip()}")
     plan = json.loads(result.stdout)
-    names = [feature["name"] for feature in plan["features"]]
+    names = sorted(feature["name"] for feature in plan["features"])
     if plan["used"] != used or names != expected:
         raise SystemExit(
             f"Expected used={used} and next={expected}, got used={plan['used']} and next={names}"
@@ -78,7 +89,8 @@ def main(wheel: Path, records: Path = RECORDS) -> None:
         config = repo / "ubiq.yaml"
         glossary_config = "glossary: ['glossary/*.md']\n"
         config.write_text(glossary_config, encoding="utf-8")
-        check_adoption(binaries / "ubiq", repo, ["glossary"], GLOSSARY_ONLY)
+        used = ["glossary"]
+        check_adoption(binaries / "ubiq", repo, used, expected_next(records, used))
 
         (repo / "glossary.schema.json").write_text(
             '{"type":"object","required":["term"],"properties":{"term":{"type":"string"}}}\n',
@@ -92,7 +104,8 @@ def main(wheel: Path, records: Path = RECORDS) -> None:
 """,
             encoding="utf-8",
         )
-        check_adoption(binaries / "ubiq", repo, ["glossary", "frontmatter-schemas"], WITH_SCHEMAS)
+        used = ["glossary", "frontmatter-schemas"]
+        check_adoption(binaries / "ubiq", repo, used, expected_next(records, used))
 
 
 if __name__ == "__main__":
