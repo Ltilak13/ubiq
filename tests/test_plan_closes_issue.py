@@ -1,0 +1,80 @@
+"""A plan's own issue follows the plan (issue 238)."""
+
+import pytest
+from test_record_scenarios import REVIEW, SHA, STEPS, codes, repo
+
+from ubiq.sync import drift, plan, plan_desired, plan_issue_desired
+
+PATH = "docs/plans/p.feature"
+PASSED = {(PATH, "a"): "passed"}
+
+
+def plan_record(plan_status, **second):
+    return {"name": "p", "path": "docs/plans/p.md", "status": plan_status, "issue": 9, "trunk": "main",
+            "steps": {"a": {"issue": 6, "requires": [], "scenario": True},
+                      "b": {"issue": 7, "requires": [], **second}}}
+
+
+PROVED = {"status": "done", "review": REVIEW}
+
+
+def umbrella(state="open"):
+    return {"number": 9, "state": state, "body": "x", "user": {"login": "someone"}}
+
+
+def run(record, results=None):
+    return plan(plan_issue_desired(record, sha=SHA, results=results), [umbrella()])
+
+
+def test_a_done_plan_closes_its_issue_with_each_step_and_its_proof():
+    [close] = [a for a in run(plan_record("done", **PROVED), PASSED) if a["action"] == "close"]
+    assert close["issue"] == 9
+    assert f"- `a`: Every scenario tagged `@a` in `{PATH}` passed at {SHA}." in close["comment"]
+    assert "- `b`: Review by Lucas at" in close["comment"]
+    assert close["comment"].endswith("<!-- ubiq-plan-closed: p -->")
+
+
+def test_a_done_plan_names_a_step_without_proof_in_its_comment():
+    [close] = [a for a in run(plan_record("done")) if a["action"] == "close"]
+    assert "- `a`: no proof" in close["comment"] and "- `b`: no proof" in close["comment"]
+
+
+@pytest.mark.parametrize("status", ["active", "proposed"])
+def test_an_unfinished_plan_keeps_its_issue_open(status):
+    assert not [a for a in run(plan_record(status, **PROVED), {}) if a["action"] == "close"]
+
+
+def test_a_finished_plan_left_active_is_drift():
+    found = drift(run(plan_record("active", **PROVED), PASSED))
+    assert [(a["action"], a["plan"]) for a in found] == [("plan-complete", "p")]
+
+
+@pytest.mark.parametrize("results", [None, {(PATH, "a"): "failed"}])
+def test_an_active_plan_with_an_unproved_step_is_not_drift(results):
+    assert drift(run(plan_record("active", **PROVED), results)) == []
+
+
+def test_a_done_plan_with_its_issue_closed_is_quiet():
+    items = plan_issue_desired(plan_record("done", **PROVED), sha=SHA, results=PASSED)
+    assert drift(plan(items, [umbrella("closed")])) == []
+
+
+def test_step_proof_is_shared_with_the_steps():
+    record = plan_record("active", **PROVED)
+    step_comment = plan_desired(record, sha=SHA, results=PASSED)[0].close_comment
+    assert f"passed at {SHA}." in step_comment
+
+
+def test_a_done_plan_with_an_unproved_step_is_an_error(tmp_path, capsys):
+    repo(tmp_path, plan_text=STEPS.format(b="").replace("status: active", "status: done"),
+         plan_file="Feature: P\n  @a\n  Scenario: ok\n    Given x\n")
+    [(name, message)] = codes(tmp_path, capsys, "E019")
+    assert name == "p.md" and "step b has no proof" in message
+    assert codes(tmp_path, capsys, "W011") == []
+
+
+def test_a_done_plan_with_every_step_proved_passes(tmp_path, capsys):
+    text = STEPS.format(b=f", status: done, review: {{by: L, note: n, at: {SHA}, date: 2026-11-30}}")
+    repo(tmp_path, plan_text=text.replace("status: active", "status: done"),
+         plan_file="Feature: P\n  @a\n  Scenario: ok\n    Given x\n")
+    assert codes(tmp_path, capsys, "E019") == []

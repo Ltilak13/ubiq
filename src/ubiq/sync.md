@@ -48,6 +48,7 @@ symbols:
         comment_marker: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
         branch: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
         trunk: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        complete: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
       required: ["kind", "ident", "marker", "title", "body", "state"]
     result: {}
     errors: false
@@ -218,13 +219,15 @@ symbols:
     feature: plan-records
     term: plan issue desired
     form: bound
-    scenarios: [tests/test_status_labels.py::test_a_plans_own_issue_follows_the_plans_priority_even_when_proposed]
+    scenarios: [tests/test_status_labels.py::test_a_plans_own_issue_follows_the_plans_priority_even_when_proposed, tests/test_plan_closes_issue.py::test_a_done_plan_closes_its_issue_with_each_step_and_its_proof]
     params:
       type: object
       additionalProperties: false
       properties:
         plan_record: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[str, Any]"}
         label_prefix: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "DEFAULT_LABEL_PREFIX"}
+        sha: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        results: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[tuple[str, str], str] | None", "x-python-default": "None"}
       required: ["plan_record"]
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: false
@@ -355,6 +358,22 @@ symbols:
     term: fact exists
     form: bound
     scenarios: [tests/test_sync.py::test_unmet_criterion_without_issue_is_created_with_verifiable_body]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
+        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
+        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
+      required: ["item", "tracked", "issues"]
+    result: {"type": "array", "x-python-type": "list[Action]"}
+    errors: false
+  fact_plan_complete:
+    id: symbol:ubiq.sync.fact_plan_complete
+    feature: plan-records
+    term: fact plan complete
+    form: bound
+    scenarios: [tests/test_plan_closes_issue.py::test_a_finished_plan_left_active_is_drift]
     params:
       type: object
       additionalProperties: false
@@ -964,6 +983,7 @@ Derive the desired GitHub issue state for tracked plan steps.
 ## `plan_issue_desired`
 
 Derive the desired priority label of a plan's own issue, which holds for a proposed plan.
+A done plan closes that issue with a comment that lists each step and its proof.
 
 ## `desired_from_config`
 
@@ -972,6 +992,10 @@ Build the desired issue state from the configured record files.
 ## `fact_exists`
 
 Plan creation for an open item without a tracked issue.
+
+## `fact_plan_complete`
+
+Report a plan whose every step is proved while its status is not done.
 
 ## `fact_state`
 

@@ -124,6 +124,8 @@ class Desired:
     branch: str = ''
     # Plan steps compare the base of merged pull requests with the plan's trunk.
     trunk: str = ''
+    # A plan whose every step is proved while the plan is not `done` (`fact_plan_complete`).
+    complete: bool = False
 
 
 @dataclass(frozen=True)
@@ -400,6 +402,16 @@ def _review_text(spec: Mapping[str, Any]) -> str:
     return f"Review by {review['by']} at {review['at']}: {review['note']}"
 
 
+def _step_proof(plan_record: Mapping[str, Any], name: str, sha: str = '',
+                results: Mapping[tuple[str, str], str] | None = None) -> str:
+    """How a plan step is proved: its tagged scenarios passed, or it is done with a review. Else ''."""
+    spec = plan_record['steps'][name]
+    feature = _feature_path(plan_record)
+    if spec.get('scenario') is True and (results or {}).get((feature, name)) == 'passed':
+        return f"Every scenario tagged `@{name}` in `{feature}` passed at {sha or 'the merged commit'}."
+    return _step_review(spec)
+
+
 def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX,
                  step_issues: Mapping[str, int] | None = None, *,
                  sha: str = '', results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
@@ -432,11 +444,7 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
         ident = {'plan': plan_record['name'], 'step': name}
         prs = xref.pr_numbers(spec.get('pr', []))
         trunk = plan_record.get('trunk', '')
-        if spec.get('scenario') is True and (results or {}).get((feature, name)) == 'passed':
-            commit = sha or 'the merged commit'
-            comment = f'Every scenario tagged `@{name}` in `{feature}` passed at {commit}.'
-        else:
-            comment = _step_review(spec)
+        comment = _step_proof(plan_record, name, sha, results)
         state = 'closed' if comment else 'open'
         failed = (spec.get('scenario') is True and not comment
                   and (results or {}).get((feature, name)) == 'failed')
@@ -465,14 +473,26 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
     return items
 
 
-def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX) -> list[Desired]:
-    """The plan's own `issue`, of which only the priority is mirrored. It never creates or closes
-    anything, so it holds for a `proposed` plan too."""
+def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX,
+                       sha: str = '', results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
+    """The plan's own `issue`: its priority label is mirrored, and a `done` plan closes it.
+
+    The close comment lists each step and its proof. A plan that is not `done` while every
+    step is proved is `plan-complete` drift. The issue is never created, so it holds for a
+    `proposed` plan too.
+    """
     if plan_record['status'] == 'abandoned':
         return []
-    return [Desired(kind='plan', ident={'plan': plan_record['name']}, marker='',
-                    title='', body='', state='open', listed=(plan_record['issue'],),
-                    label_prefix=label_prefix, priority=plan_record.get('priority', ''), creates=False)]
+    name = plan_record['name']
+    proofs = {step: _step_proof(plan_record, step, sha, results) for step in plan_record['steps']}
+    done = plan_record['status'] == 'done'
+    lines = '\n'.join(f"- `{step}`: {proof or 'no proof'}" for step, proof in proofs.items())
+    return [Desired(kind='plan', ident={'plan': name}, marker='',
+                    title='', body='', state='closed' if done else 'open', listed=(plan_record['issue'],),
+                    close_comment=(f"Plan `{name}` is done. Its steps:\n\n{lines}\n\n"
+                                   f"<!-- ubiq-plan-closed: {name} -->") if done else '',
+                    label_prefix=label_prefix, priority=plan_record.get('priority', ''), creates=False,
+                    complete=not done and bool(proofs) and all(proofs.values()))]
 
 
 def decision_comment(decision: Mapping[str, Any], replacement: Mapping[str, Any] | None) -> str:
@@ -669,7 +689,7 @@ def desired_from_config(cfg: Config, sha: str = '',
     step_issues = {f"{p['name']}/{step}": spec['issue'] for p in plans for step, spec in p['steps'].items()
                    if spec.get('issue')}
     for plan_record in plans:
-        items += plan_issue_desired(plan_record, cfg.sync.label_prefix)
+        items += plan_issue_desired(plan_record, cfg.sync.label_prefix, sha, results)
         items += plan_desired(plan_record, cfg.sync.label_prefix, step_issues, sha=sha, results=results)
     for record in cfg.sync.records:
         for path in sorted(record.glob.walk(cfg.ignore)):
@@ -794,6 +814,14 @@ def fact_not_planned(item: Desired, tracked: Sequence[int], issues: Mapping[int,
                        'set `assessment: deferred` with the reason in `gap`, or reopen the issue'}
             for n in tracked if issues.get(n, {}).get('state') == 'closed'
             and issues[n].get('state_reason') == 'not_planned']
+
+
+def fact_plan_complete(item: Desired, tracked: Sequence[int], issues: Mapping[int, Issue]) -> list[Action]:
+    """A plan with every step proved that is not `done` is drift: set its status to `done`. Report only."""
+    if not item.complete:
+        return []
+    return [{'action': 'plan-complete', **item.ident,
+             'reason': 'every step is proved; set the plan status to done so its issue closes'}]
 
 
 def fact_closed_unproved(item: Desired, tracked: Sequence[int], issues: Mapping[int, Issue]) -> list[Action]:
@@ -1155,7 +1183,7 @@ def fact_comment(item: Desired, tracked: Sequence[int], issues: Mapping[int, Iss
 
 # Each mirrored fact: (item, tracked issue numbers, issues by number) -> actions.
 FACTS: tuple[Callable[[Desired, Sequence[int], Mapping[int, Issue]], list[Action]], ...] = (
-    fact_exists, fact_state, fact_not_planned, fact_closed_unproved, fact_confirm, fact_priority, fact_part_of, fact_requires, fact_blocked_line,
+    fact_exists, fact_state, fact_plan_complete, fact_not_planned, fact_closed_unproved, fact_confirm, fact_priority, fact_part_of, fact_requires, fact_blocked_line,
     fact_comment)
 
 
@@ -1702,7 +1730,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         _dump(actions)
         return 0
     _report_unbacked(actions)
-    warnings = [a for a in actions if a['action'] in ('warn', 'stack', 'orphan', 'step-landed', 'closed-unproved')]
+    warnings = [a for a in actions if a['action'] in ('warn', 'stack', 'orphan', 'step-landed', 'plan-complete', 'closed-unproved')]
     done: list[Action] = []
     try:
         github.apply(actions, done)
