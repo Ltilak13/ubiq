@@ -111,6 +111,13 @@ Start each case with a human editing one Markdown record.
 | Policy change | Specify that a second release returns `already_released` and still leaves five units available. Show the old behavior failing and the generated change passing. A deliberately faulty implementation that returns the right error and restores stock again must fail, even with refreshed evidence or a matching generated test. |
 | New feature | Add a feature example and typed dependencies in frontmatter. Show how they select new and affected existing checks. Exercise a missing dependency, an unsupported binding, and conflicting expectations. Each failure identifies the Markdown location and leaves derived files intact. |
 
+For the bug fix, identify the declared rule, the local generator or interpreter,
+and the implementation it owns. From the Markdown change, demonstrate the fix
+with agent assistance disabled. For the dependency case, remove the link that
+selects the stock check while its rule still applies. Report the missing check
+or exercise the service and catch the double restock. Record which checks were
+expected and which actually ran.
+
 Capture reproducible commands, the generated diff, and expected and actual
 outcomes. Run generation and verification with model access disabled and no
 agent process. A repeated generation run from the same inputs produces no

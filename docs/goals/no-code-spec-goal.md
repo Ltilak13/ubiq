@@ -113,7 +113,7 @@ criteria:
   AC7:
     assessment: unassessed
     support: []
-    gap: No worked example repository exists (#69).
+    gap: The checks sample and inventory application run scenarios from separate .feature files. The worked example in #69 still needs to execute a scenario from its Markdown record in CI.
     issues: [69]
   AC8:
     assessment: unassessed
