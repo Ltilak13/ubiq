@@ -74,7 +74,9 @@ def command(attrs: dict[str, str]) -> str:
 def parse(text: str) -> list[tuple[int, dict[str, str], str, list[str]]]:
     """Each marker outside fenced code: its line, attributes, problem (if any), and body lines."""
     lines = text.splitlines()
-    found, fence, i = [], None, 0
+    found: list[tuple[int, dict[str, str], str, list[str]]] = []
+    fence: str | None = None
+    i = 0
     while i < len(lines):
         line = lines[i]
         if fence is not None:
