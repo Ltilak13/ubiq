@@ -23,6 +23,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:symbol-records]] | #140 | accepted | 2026-11-27 |
 | [[decision:feature-interactions]] | #156 | accepted | 2026-11-27 |
 | [[decision:jsonpath-selection]] | #154 | accepted | 2026-11-27 |
+| [[decision:record-map-placement]] | #218 | accepted | 2026-11-30 |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq decisions --write`, and

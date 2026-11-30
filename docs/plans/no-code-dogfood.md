@@ -87,11 +87,13 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   drift. This follow-up supports AC10 of the [composable knowledge goal](../goals/composable-knowledge-goal.md#acceptance-evidence) (#174).
 - `scoped-record-maps`: select navigable plan and goal views from checked relationships.
   Establish placement and link behavior in Ubiq before reusing the views elsewhere (#218).
+  The result is recorded in [the map placement decision](../decisions/0006-record-map-placement.md).
 - `candidate-scope-review`: combine repeated names with overlap evidence to review the
   boundary of a term, rule, procedure, or workflow before promoting it (#219).
 - `starter`: ship the versioned goal and feature starter (#111) once its prerequisites
   pass, and try it on a second repository. It comes before the tracking proof
   so that an outside adoption tests the record shapes while they are still cheap to change.
+  Choose which records get a map by the [map placement decision](../decisions/0006-record-map-placement.md).
   In a shared skill collection and an application, record time to the first useful finding,
   the effort to maintain a later change, and whether the maintainer keeps the checks enabled
   after several real pull requests. Include the agentless commands used in each pilot.
@@ -155,6 +157,8 @@ diagram open the tracked steps and prerequisite plans. Refresh this view with
 <!-- ubiq:dogfood-diagram -->
 ```mermaid
 flowchart LR
+  accTitle: no-code-dogfood: step dependencies
+  accDescr: no-code-dogfood: shows each step and the prerequisites that must finish before it
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
   step_1["candidate-scope-review (#35;219)"]
