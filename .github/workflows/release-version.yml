@@ -132,6 +132,11 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               output.write(f"release=true\ntag={tag}\nexisting={'true' if exists.returncode == 0 else 'false'}\n")
           PY
+      - name: Check the release documentation
+        if: steps.version.outputs.release == 'true' && steps.version.outputs.existing == 'false'
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: python scripts/check_release_docs.py "$RELEASE_TAG"
       - name: Find an already published release
         if: steps.version.outputs.release == 'true' && steps.version.outputs.existing == 'true'
         id: published

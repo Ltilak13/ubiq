@@ -114,7 +114,15 @@ relationship filter returns an empty successful result when the corpus is comple
 Edge `evidence_status` uses the existing assessment for its source record, which
 can include other edges from that source. `evidence_scope: source_record` states
 this limit. The status does not claim a separate assessment of each edge snapshot.
-Record selection is available in v0.11.0; relationship queries are unreleased.
+Record selection is available in v0.11.0. Relationship queries and repository
+selection are available from v0.12.0.
+
+From v0.15.0, this command resolves to the acceptance record `release-feature`
+and the `verified_by` relationship that links to it:
+
+```bash
+ubiq query --root examples/inventory --id REQ-RELEASE --outgoing --relation verified_by
+```
 
 ## Configured repositories
 
@@ -239,8 +247,8 @@ claim that an unobserved identity is conclusively absent.
 
 Projection syntax and multi-hop typed relationship queries remain outside this
 slice. The existing `graph` command retains multi-hop composition traversal.
-Relationship queries and repository selection are unreleased additions to the
-v0.11.0 local record interface.
+Relationship queries and repository selection extend the v0.11.0 local record
+interface and are available from v0.12.0.
 
 The command reads accepted metadata without changing it. Adoption requires no
 index, service, migration, or new dependency. Removing query usage leaves the

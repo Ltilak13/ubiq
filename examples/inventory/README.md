@@ -37,7 +37,7 @@ python3 -m ubiq.cli query --root . --id REQ-RELEASE --outgoing --relation implem
 python3 -m ubiq.cli query --root . --id REQ-RELEASE --outgoing --relation verified_by --json
 ```
 
-These queries use typed record and relationship support on ubiq main. Install ubiq from this checkout rather than an older release.
+These queries need ubiq v0.15.0 or later. The `verified_by` query resolves to the acceptance record `release-feature`.
 
 `.ubiq/trace.json` declares requirement, implementation, acceptance, contract, and vocabulary records. Its schema requires each requirement to link to implementation and acceptance artifacts. Ubiq checks endpoint types, source coverage, exact excerpts, and SHA-256 digests. Sources are file-level artifacts, not verified TypeScript symbols.
 
