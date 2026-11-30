@@ -354,7 +354,8 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   them. With `--results`, every tagged case must pass. For manual proof, set
   the step's `status: done` and give its `review` the reviewer's `by`, `note`, `at`
   (the reviewed commit), and `date`. The sync comments on any tracked issue
-  that lacks the proof comment, including one already closed.
+  that lacks the proof comment, including one already closed. An exact copy of
+  the proof counts, including a comment posted with a personal token.
 - Each unproved step with a listed PR merged into the plan's `trunk` reports
   `step-landed` drift for that PR. The sync leaves the issue's state alone.
   A proposed or abandoned plan skips step mirroring.

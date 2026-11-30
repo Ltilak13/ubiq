@@ -779,21 +779,33 @@ def _closed_marker(comment: str) -> str:
     return match.group(1) if match else ''
 
 
+def _proof_markers(comments: Iterable[Issue]) -> set[str]:
+    return {m.group(1) for c in comments if (c.get('user') or {}).get('login') == BOT
+            for m in CLOSED_MARKER_RE.finditer(c.get('body') or '')}
+
+
+def _has_proof_comment(comment: str, comments: Sequence[Issue]) -> bool:
+    # An exact copy already states the verified proof, including when --apply used a personal token.
+    return any(c.get('body') == comment for c in comments) or _closed_marker(comment) in _proof_markers(comments)
+
+
 def fact_confirm(item: Desired, tracked: Sequence[int], issues: Mapping[int, Issue]) -> list[Action]:
     """A proved item's issue that closed without the sync's comment gets it now.
 
     GitHub closes an issue when a pull request that names it with a closing keyword
     merges, before the sync runs, and a person can close one by hand. The comment records
-    the commit at which the criterion holds. It needs the issue's `bot_markers`, read only
-    for these issues; without them nothing is known, so nothing is done.
+    the proof. It needs comments or trusted markers from the snapshot; without
+    them nothing is known, so nothing is done.
     """
     if item.state != 'closed' or not item.confirm_closed or not item.close_comment:
         return []
     marker = _closed_marker(item.close_comment)
     return [{'action': 'comment', **item.ident, 'issue': n, 'comment': item.close_comment}
             for n in tracked
-            if issues.get(n, {}).get('state') == 'closed' and 'bot_markers' in issues[n]
-            and marker not in issues[n]['bot_markers']]
+            if issues.get(n, {}).get('state') == 'closed'
+            and ('ubiq_comments' in issues[n] or 'bot_markers' in issues[n])
+            and marker not in issues[n].get('bot_markers', ())
+            and not _has_proof_comment(item.close_comment, issues[n].get('ubiq_comments', ()))]
 
 
 def confirmable(desired: Iterable[Desired], snapshot: Sequence[Issue]) -> list[int]:
@@ -1393,23 +1405,12 @@ class GitHub:
 
     def bot_markers(self, numbers: Iterable[int]) -> dict[int, set[str]]:
         """For each issue, the markers in comments that the sync's bot wrote."""
-        markers = {}
-        for number in dict.fromkeys(numbers):
-            markers[number] = self._proof_markers(self.comments(number))
-        return markers
-
-    @staticmethod
-    def _proof_markers(comments: Iterable[Issue]) -> set[str]:
-        return {m.group(1) for c in comments if (c.get('user') or {}).get('login') == BOT
-                for m in CLOSED_MARKER_RE.finditer(c.get('body') or '')}
+        return {n: _proof_markers(self.comments(n)) for n in dict.fromkeys(numbers)}
 
     def _comment(self, action: Action) -> None:
         number = action['issue']
         comment = action['comment']
-        comments = self.comments(number)
-        if any(c.get('body') == comment for c in comments):
-            return
-        if _closed_marker(comment) not in self._proof_markers(comments):
+        if not _has_proof_comment(comment, self.comments(number)):
             self._call('POST', f'{self.base}/{number}/comments', {'body': comment})
 
     def _with_links(self, issue: dict) -> dict:
@@ -1636,10 +1637,8 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
                 return 2
         desired = desired_from_config(cfg, _head(root, getattr(args, 'ref', None)), records, results)
         snapshot = github.snapshot(d.parent_issue for d in desired if d.parent_issue)
-        snapshot = github.with_comments(snapshot, [n for d in desired if d.comment for n in d.listed])
-        markers = github.bot_markers(confirmable(desired, snapshot))
-        snapshot = [{**i, 'bot_markers': markers[i['number']]} if i['number'] in markers else i
-                    for i in snapshot]
+        comment_issues = [n for d in desired if d.comment for n in d.listed]
+        snapshot = github.with_comments(snapshot, [*comment_issues, *confirmable(desired, snapshot)])
         pulls = github.pulls()
         open_numbers = {pull['number'] for pull in pulls}
         merged = github.merged_pulls(n for item in desired if item.trunk and item.state == 'open'
