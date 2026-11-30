@@ -5,9 +5,12 @@ issue: 113
 priority: P2
 trunk: main
 steps:
+  fence-field-checks:
+    issue: 66
+    requires: [frontmatter-tracking/feature-records]
   criterion-scenarios:
     issue: 67
-    requires: [frontmatter-tracking/feature-records]
+    requires: [fence-field-checks, frontmatter-tracking/feature-records]
     branch: claude/amazing-knuth-c905vh-scenarios
     base: claude/amazing-knuth-c905vh
   restate-criteria:
@@ -30,6 +33,9 @@ steps:
     issue: 218
     priority: P1
     requires: [relationship-navigation]
+  map-link-targets:
+    issue: 221
+    requires: [scoped-record-maps]
   candidate-scope-review:
     issue: 219
     priority: P1
@@ -72,6 +78,8 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
 `frontmatter-tracking/feature-records` modeled the features (#70), and
 `frontmatter-tracking/mermaid-blocks` is the generated Mermaid drift check (#59).
 
+- `fence-field-checks`: field and term names inside configured fenced blocks (#66), which
+  the scenario binding builds on.
 - `criterion-scenarios`: goal criteria accepted by tagged Gherkin scenarios and met only
   when those scenarios pass on `main`; the composable knowledge goal is the pilot (#67).
 - `restate-criteria`: restate the other goals' criteria as scenarios, keeping judged
@@ -88,6 +96,8 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
 - `scoped-record-maps`: select navigable plan and goal views from checked relationships.
   Establish placement and link behavior in Ubiq before reusing the views elsewhere (#218).
   The result is recorded in [the map placement decision](../decisions/0006-record-map-placement.md).
+- `map-link-targets`: derive the link list under each generated map from the same resolved
+  node targets as the diagram (#221).
 - `candidate-scope-review`: combine repeated names with overlap evidence to review the
   boundary of a term, rule, procedure, or workflow before promoting it (#219).
 - `starter`: ship the versioned goal and feature starter (#111) once its prerequisites
@@ -159,10 +169,12 @@ diagram open the tracked steps and prerequisite plans. Refresh this view with
 flowchart LR
   accTitle: Which no-code-dogfood steps wait on which?
   accDescr {
-    no-code-dogfood has 14 steps.
+    no-code-dogfood has 16 steps.
     No prerequisites: inventory-change-from-markdown.
-    Waiting only on other plans, for frontmatter-tracking/feature-records: candidate-scope-review, criterion-scenarios, readme-membership, relationship-navigation and release-adoption-smoke-test.
+    Waiting only on other plans, for frontmatter-tracking/feature-records: candidate-scope-review, fence-field-checks, readme-membership, relationship-navigation and release-adoption-smoke-test.
     cli-spec-slice waits on readme-membership.
+    criterion-scenarios waits on fence-field-checks and frontmatter-tracking/feature-records.
+    map-link-targets waits on scoped-record-maps.
     no-code-authoring-proof waits on cli-spec-slice.
     readme-generation waits on readme-membership.
     restate-criteria waits on criterion-scenarios.
@@ -170,54 +182,61 @@ flowchart LR
     scoped-record-maps waits on relationship-navigation.
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
-    Nothing waits on inventory-change-from-markdown, no-code-authoring-proof, readme-generation, restate-criteria and reusable-issue-sync.
+    Nothing waits on inventory-change-from-markdown, map-link-targets, no-code-authoring-proof, readme-generation, restate-criteria and reusable-issue-sync.
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
   step_1["candidate-scope-review (#35;219)"]
   step_2["cli-spec-slice"]
   step_3["criterion-scenarios (#35;67)"]
-  step_4["inventory-change-from-markdown (#35;213)"]
-  step_5["no-code-authoring-proof"]
-  step_6["readme-generation (#35;173)"]
-  step_7["readme-membership (#35;65)"]
-  step_8["relationship-navigation (#35;174)"]
-  step_9["release-adoption-smoke-test (#35;163)"]
-  step_10["restate-criteria (#35;186)"]
-  step_11["reusable-issue-sync (#35;112)"]
-  step_12["scoped-record-maps (#35;218)"]
-  step_13["starter (#35;111)"]
-  step_14["tracking-proof"]
+  step_4["fence-field-checks (#35;66)"]
+  step_5["inventory-change-from-markdown (#35;213)"]
+  step_6["map-link-targets (#35;221)"]
+  step_7["no-code-authoring-proof"]
+  step_8["readme-generation (#35;173)"]
+  step_9["readme-membership (#35;65)"]
+  step_10["relationship-navigation (#35;174)"]
+  step_11["release-adoption-smoke-test (#35;163)"]
+  step_12["restate-criteria (#35;186)"]
+  step_13["reusable-issue-sync (#35;112)"]
+  step_14["scoped-record-maps (#35;218)"]
+  step_15["starter (#35;111)"]
+  step_16["tracking-proof"]
   ext_1 --> step_1
-  step_7 --> step_2
+  step_9 --> step_2
+  step_4 --> step_3
   ext_1 --> step_3
-  step_2 --> step_5
-  step_7 --> step_6
-  ext_1 --> step_7
-  ext_1 --> step_8
+  ext_1 --> step_4
+  step_14 --> step_6
+  step_2 --> step_7
+  step_9 --> step_8
   ext_1 --> step_9
-  step_3 --> step_10
-  step_13 --> step_11
-  step_14 --> step_11
-  step_8 --> step_12
-  step_1 --> step_13
-  step_9 --> step_13
-  step_12 --> step_13
-  step_2 --> step_14
-  ext_2 --> step_14
+  ext_1 --> step_10
+  ext_1 --> step_11
+  step_3 --> step_12
+  step_15 --> step_13
+  step_16 --> step_13
+  step_10 --> step_14
+  step_1 --> step_15
+  step_11 --> step_15
+  step_14 --> step_15
+  step_2 --> step_16
+  ext_2 --> step_16
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
   click step_3 "https://github.com/Ltilak13/ubiq/issues/67"
-  click step_4 "https://github.com/Ltilak13/ubiq/issues/213"
-  click step_6 "https://github.com/Ltilak13/ubiq/issues/173"
-  click step_7 "https://github.com/Ltilak13/ubiq/issues/65"
-  click step_8 "https://github.com/Ltilak13/ubiq/issues/174"
-  click step_9 "https://github.com/Ltilak13/ubiq/issues/163"
-  click step_10 "https://github.com/Ltilak13/ubiq/issues/186"
-  click step_11 "https://github.com/Ltilak13/ubiq/issues/112"
-  click step_12 "https://github.com/Ltilak13/ubiq/issues/218"
-  click step_13 "https://github.com/Ltilak13/ubiq/issues/111"
+  click step_4 "https://github.com/Ltilak13/ubiq/issues/66"
+  click step_5 "https://github.com/Ltilak13/ubiq/issues/213"
+  click step_6 "https://github.com/Ltilak13/ubiq/issues/221"
+  click step_8 "https://github.com/Ltilak13/ubiq/issues/173"
+  click step_9 "https://github.com/Ltilak13/ubiq/issues/65"
+  click step_10 "https://github.com/Ltilak13/ubiq/issues/174"
+  click step_11 "https://github.com/Ltilak13/ubiq/issues/163"
+  click step_12 "https://github.com/Ltilak13/ubiq/issues/186"
+  click step_13 "https://github.com/Ltilak13/ubiq/issues/112"
+  click step_14 "https://github.com/Ltilak13/ubiq/issues/218"
+  click step_15 "https://github.com/Ltilak13/ubiq/issues/111"
 ```
 
 **Open the records**
@@ -226,7 +245,9 @@ flowchart LR
 - [frontmatter-tracking/mermaid-blocks](frontmatter-tracking.md)
 - [candidate-scope-review (#219)](https://github.com/Ltilak13/ubiq/issues/219)
 - [criterion-scenarios (#67)](https://github.com/Ltilak13/ubiq/issues/67)
+- [fence-field-checks (#66)](https://github.com/Ltilak13/ubiq/issues/66)
 - [inventory-change-from-markdown (#213)](https://github.com/Ltilak13/ubiq/issues/213)
+- [map-link-targets (#221)](https://github.com/Ltilak13/ubiq/issues/221)
 - [readme-generation (#173)](https://github.com/Ltilak13/ubiq/issues/173)
 - [readme-membership (#65)](https://github.com/Ltilak13/ubiq/issues/65)
 - [relationship-navigation (#174)](https://github.com/Ltilak13/ubiq/issues/174)

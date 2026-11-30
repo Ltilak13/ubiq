@@ -60,7 +60,7 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(
-    gap: Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names.
+    gap: Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. Every open issue now has a record (the plan steps for #221, #224, and #234–#242 were added with this change), and the hand-added blocked-by links on #59, #65, and #67 are `requires` entries. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it.
     issues: [127]
 ---
 
