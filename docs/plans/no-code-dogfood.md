@@ -86,8 +86,8 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   Establish placement and link behavior in Ubiq before reusing the views elsewhere (#218).
 - `candidate-scope-review`: combine repeated names with overlap evidence to review the
   boundary of a term, rule, procedure, or workflow before promoting it (#219).
-- `starter`: ship the versioned goal and feature starter (#111) after the release smoke
-  test, maps, and scope review pass, and try it on a second repository. It comes before the tracking proof
+- `starter`: ship the versioned goal and feature starter (#111) once its prerequisites
+  pass, and try it on a second repository. It comes before the tracking proof
   so that an outside adoption tests the record shapes while they are still cheap to change.
 - `cli-spec-slice`: convert one real CLI behavior and its acceptance scenarios into a
   Markdown spec, with the README membership check as the first slice. Reuse a test
