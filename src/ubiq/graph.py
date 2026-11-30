@@ -357,15 +357,25 @@ class Layout:
                     f"share the name {d.name}/", d))
             layout.by_name.setdefault(d.name, d)
             layout.homes.add(d)
-        dirs: dict[Path, Callable[[Path], Term | None]] = {}
+        # Configuration order is the installation precedence: the first listed
+        # repository wins a name, then the sorted path within one repository,
+        # so moving a checkout on disk never changes the winner.
+        claimed: dict[str, tuple[Path, str]] = {}
         for repo in external:
             owner = owners(repo.glossary, repo.root, repo.installed)
-            for f in repo.installed:
-                dirs.setdefault(f.resolve().parent, owner)
-        for d in sorted(dirs):
-            if d.name not in layout.by_name:
+            for d in sorted({f.resolve().parent for f in repo.installed}):
+                if d.name in claimed and claimed[d.name][0] != d:
+                    first, first_repo = claimed[d.name]
+                    layout.problems.append(Diagnostic(
+                        "W004", f"installed directories {first} (external repository {first_repo}) "
+                        f"and {d} (external repository {repo.name}) share the name {d.name}/; "
+                        f"links resolve to {first}", d))
+                    continue
+                if d.name in layout.by_name:
+                    continue  # a local directory wins the name
+                claimed[d.name] = (d, repo.name)
                 layout.by_name[d.name] = d
-                layout.external[d] = dirs[d]
+                layout.external[d] = owner
         layout.problems += [Diagnostic("W004", f"external repository {repo} {reason}; "
                                        "links into it are not checked", repo)
                             for repo, reason in unread]
