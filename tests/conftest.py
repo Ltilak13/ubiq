@@ -6,8 +6,6 @@ The keywords are those of `ubiq.support.unmet`; an unmet requirement skips the
 test with the same actionable message a user would see.
 """
 
-import re
-
 import pytest
 
 from ubiq.support import skip_reason
@@ -33,10 +31,11 @@ def pytest_runtest_setup(item):
 
 @pytest.hookimpl(tryfirst=True, optionalhook=True)
 def pytest_bdd_apply_tag(tag, function):
-    """Register each `@AC<n>` Gherkin tag as a marker before pytest-bdd applies it.
+    """Register each Gherkin tag as a marker before pytest-bdd applies it.
 
-    The tags are criterion numbers that vary by feature, so they cannot be a
+    Feature files tag scenarios with free-form identifiers (criteria such as
+    `@AC4`, plan steps, scenario and requirement ids), so they cannot be a
     fixed list. Returning None leaves pytest-bdd to apply the marker.
     """
-    if _config is not None and re.fullmatch(r"AC\d+", tag):
-        _config.addinivalue_line("markers", f"{tag}: acceptance criterion {tag[2:]}")
+    if _config is not None:
+        _config.addinivalue_line("markers", f"{tag}: Gherkin tag")
