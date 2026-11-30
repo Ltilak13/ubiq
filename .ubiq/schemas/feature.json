@@ -4,11 +4,11 @@
   "type": "object",
   "required": ["name", "requires", "codes", "config", "docs", "summary"],
   "properties": {
-    "name": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "name": {"$ref": "primitives.json#/$defs/slug"},
     "requires": {
       "type": "array",
       "uniqueItems": true,
-      "items": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+      "items": {"$ref": "primitives.json#/$defs/slug"},
       "x-ubiq-ref": {"ns": "feature", "edge": "requires", "acyclic": true}
     },
     "codes": {
@@ -22,7 +22,7 @@
       "items": {"type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)*$"}
     },
     "docs": {"type": "string", "pattern": "^docs/[A-Za-z0-9_./-]+\\.md(#[a-z0-9-]+)?$"},
-    "summary": {"type": "string", "pattern": "\\S"},
+    "summary": {"$ref": "primitives.json#/$defs/nonBlankText"},
     "status": {
       "enum": ["planned", "shipped"],
       "default": "shipped",

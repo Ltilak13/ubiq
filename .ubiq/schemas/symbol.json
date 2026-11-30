@@ -28,16 +28,13 @@
         },
         "result": {"$ref": "#/$defs/contract"},
         "errors": {"$ref": "#/$defs/contract"},
-        "term": {"type": "string", "pattern": "\\S"},
+        "term": {"$ref": "primitives.json#/$defs/nonBlankText"},
         "form": {"enum": ["interpreted", "generated", "bound"]},
         "scenarios": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {"type": "string", "pattern": "\\S"}
+          "$ref": "primitives.json#/$defs/uniqueTextList"
         },
         "feature": {
-          "type": "string",
-          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "$ref": "primitives.json#/$defs/slug",
           "not": {"enum": ["na", "none", "no", "yes"]},
           "x-ubiq-ref": {"ns": "feature", "edge": "owned-by", "single": true}
         }

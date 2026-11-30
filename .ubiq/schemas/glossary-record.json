@@ -7,8 +7,8 @@
     "term": {"$ref": "#/$defs/text"},
     "ns": {"$ref": "#/$defs/text"},
     "id": {"type": "string", "pattern": "^UB-[0-9]+$"},
-    "aliases": {"type": "array", "items": {"$ref": "#/$defs/text"}, "minItems": 1, "uniqueItems": true}
+    "aliases": {"$ref": "primitives.json#/$defs/uniqueTextList", "minItems": 1}
   },
   "additionalProperties": false,
-  "$defs": {"text": {"type": "string", "pattern": "\\S"}}
+  "$defs": {"text": {"$ref": "primitives.json#/$defs/nonBlankText"}}
 }
