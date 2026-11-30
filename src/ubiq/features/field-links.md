@@ -1,6 +1,5 @@
 ---
 name: field-links
-status: shipped
 requires: [field-refs, markdown-references]
 codes: [E013]
 config: [references.value.severity]

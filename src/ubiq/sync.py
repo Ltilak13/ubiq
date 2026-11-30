@@ -384,8 +384,12 @@ def _step_body(plan_record: Mapping[str, Any], step: str, spec: Mapping[str, Any
 
 
 def _step_review(spec: Mapping[str, Any]) -> str:
+    return _review_text(spec) if spec.get('status') == 'done' else ''
+
+
+def _review_text(spec: Mapping[str, Any]) -> str:
     review = spec.get('review')
-    if spec.get('status') != 'done' or not isinstance(review, Mapping):
+    if not isinstance(review, Mapping):
         return ''
     if not all(isinstance(value := review.get(key), str) and value.strip()
                for key in ('by', 'note', 'at', 'date')):
@@ -434,6 +438,8 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
         else:
             comment = _step_review(spec)
         state = 'closed' if comment else 'open'
+        failed = (spec.get('scenario') is True and not comment
+                  and (results or {}).get((feature, name)) == 'failed')
         if name not in tracked:
             # A PR-only step contributes landing drift without reconciling issues.
             items.append(Desired('plan-step', ident, '', '', '', state, creates=False, prs=prs, trunk=trunk))
@@ -447,7 +453,7 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
             body=_step_body(plan_record, name, spec, marker_of[name]),
             state=state, listed=(spec['issue'],) if spec.get('issue') else (),
             close_comment=comment, confirm_closed=bool(comment),
-            creates=plan_record['status'] != 'done',
+            creates=plan_record['status'] != 'done' or failed, regression=failed,
             label_prefix=label_prefix, priority=resolve_priority(spec, plan_record),
             requires_markers=tuple(_step_marker(r, tracked, marker_of)
                                    for r in spec.get('requires', [])
@@ -586,31 +592,47 @@ def load_feature(path: Path, root: Path) -> dict[str, Any]:
 
 
 def feature_desired(feature: Mapping[str, Any], sha: str = '',
-                    label_prefix: str = DEFAULT_LABEL_PREFIX) -> list[Desired]:
+                    label_prefix: str = DEFAULT_LABEL_PREFIX,
+                    results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
     """One `Desired` for a feature record: open while `planned`, closed once `shipped`.
 
     A record with no `status` is shipped. `issue` is tracked like a goal criterion's.
+    A record with `scenario: true` ships exactly when every scenario tagged with its name in
+    `<feature>.feature` passed in `results`; a failed one opens a regression once the issue
+    closed. A shipped record with a `review` closes with the review in its comment.
     """
     name = feature['name']
     marker = _record_marker('feature', name)
     try:
-        shipped = feature_status(feature) == 'shipped'
+        status_shipped = feature_status(feature) == 'shipped'
     except PlanError as exc:
         raise SyncError(f"{feature['path']}: {exc}") from exc
+    where = _feature_path(feature)
+    bound = feature.get('scenario') is True
+    outcome = (results or {}).get((where, name)) if bound else None
+    shipped = outcome == 'passed' if bound else status_shipped
+    if bound:
+        proof = f"every scenario tagged `@{name}` in `{where}` passed"
+    else:
+        proof = _review_text(feature) if shipped else ''
     requires = ', '.join(f"`{r}`" for r in feature.get('requires') or []) or 'none'
     body = (f"Feature `{name}`, planned in `{feature['path']}`.\n\n{feature['summary']}\n\n"
             f"Specified in `{feature.get('docs', '')}`. Requires: {requires}.\n\n"
-            "When the feature ships, set `status: shipped` in the record. The merge closes "
-            f"this issue.\n\n<!-- {marker} -->\n")
-    comment = (f"Feature `{name}` is `shipped` at {sha or 'the merged commit'}.\n\n"
-               f"<!-- ubiq-feature-closed: {name} -->")
+            + (f"The scenarios tagged `@{name}` in `{where}` prove it. It ships when all of them "
+               "pass on `main`; nobody marks it by hand.\n\n" if bound else
+               "When the feature ships, set `status: shipped` in the record. The merge closes "
+               "this issue.\n\n")
+            + f"<!-- {marker} -->\n")
+    comment = (f"Feature `{name}` is `shipped` at {sha or 'the merged commit'}"
+               + (f": {proof}." if proof else ".") + f"\n\n<!-- ubiq-feature-closed: {name} -->")
     return [Desired(
         kind='feature', ident={'feature': name}, marker=marker,
         title=textwrap.shorten(f"{name}: {feature['summary']}", 200), body=body,
         state='closed' if shipped else 'open',
         listed=(feature['issue'],) if 'issue' in feature else (),
         close_comment=comment if shipped else '', priority=feature.get('priority', ''),
-        label_prefix=label_prefix)]
+        label_prefix=label_prefix, regression=outcome == 'failed',
+        confirm_closed=bool(proof) and shipped)]
 
 
 def desired_from_config(cfg: Config, sha: str = '',
@@ -652,7 +674,7 @@ def desired_from_config(cfg: Config, sha: str = '',
     for record in cfg.sync.records:
         for path in sorted(record.glob.walk(cfg.ignore)):
             if record.kind == 'feature':
-                items += feature_desired(load_feature(path, cfg.root), sha, cfg.sync.label_prefix)
+                items += feature_desired(load_feature(path, cfg.root), sha, cfg.sync.label_prefix, results)
     return items + _part_of_records(cfg)
 
 
@@ -1631,7 +1653,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
             from .scenarios import load_results
             try:
                 results = load_results(Path(args.results), root, declaration_root=source,
-                                       plan_tags=any(record.kind == 'plan' for record in cfg.sync.records))
+                                       plan_tags=any(record.kind in ('plan', 'feature') for record in cfg.sync.records))
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 print(f'error: --results: {exc}', file=sys.stderr)
                 return 2

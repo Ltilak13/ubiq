@@ -1,6 +1,5 @@
 ---
 name: restated-values
-status: shipped
 requires: [glossary]
 codes: [W008]
 config: [restated_values]
