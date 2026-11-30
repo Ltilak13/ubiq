@@ -19,6 +19,8 @@ Errors (fail the build):
   E014 edge-cycle             records loop through an `acyclic` x-ubiq-ref edge (cycles.py)
   E015 readme-membership      invalid README target or membership declaration/link mismatch
   E018 adoption-scorecard    a configured scorecard is stale or its policy fails
+  E019 plan-unproved-step    a `done` plan has a step with neither `scenario: true` nor
+                              `status: done` with a `review` (scenarios.py)
   E016 criterion-scenario     a `scenario: true` criterion, feature or plan step has no
                               tagged scenario, or a tag names no such record (scenarios.py)
 

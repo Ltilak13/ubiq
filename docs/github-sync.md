@@ -47,6 +47,7 @@ pure function that returns actions:
 | `decision-comment` | A decision's question issue has no generated comment; post one. |
 | `decision-comment-update` | The generated comment differs from the record; PATCH it. |
 | `stack` | A pull request is not based on the branch of its required record's pull request. Report only. |
+| `plan-complete` | Every step of a plan is proved and its status is not `done`. Report only. |
 | `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
 | `close` | A record that is done still has an open issue; close it with a comment. |
 | `warn` | A record lists a number that is not an issue (a pull request, a typo). |
@@ -100,6 +101,14 @@ A criterion's `issue` number, like each number in `issues`, names an issue the s
 A plan's own `issue` is checked the same way: it carries the plan's `priority` label, so a
 plan and its umbrella issue cannot disagree. This holds for a `proposed` plan too, though
 its steps mirror nothing. A plan with no `priority` leaves its issue's labels alone.
+
+A plan with `status: done` closes its own `issue` with a comment that lists each step and
+its proof (the passing scenarios, or the review), or `no proof`. A step is proved as in
+[plan behavior](#plan-behavior). `ubiq check` reports E019 for a `done` plan with a step that
+has neither `scenario: true` nor `status: done` with a `review`. A plan that is not `done`
+while every step is proved is `plan-complete` drift naming the plan; set its status to `done`
+so its issue closes. A plan with no steps proved, or a `proposed` plan whose steps are not
+proved, is not drift. The sync never reopens the issue.
 
 ## Sub-issues
 

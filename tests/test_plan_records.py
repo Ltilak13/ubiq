@@ -334,10 +334,11 @@ def test_reviewed_step_closes_only_its_issue_and_records_proof():
 
 def test_cli_recognizes_a_proof_comment_posted_with_a_personal_token(tmp_path, capsys):
     review = {"by": "Lucas", "note": "The checks cover both criteria.", "at": "a" * 40, "date": "2026-11-30"}
-    steps = {"first": {"issue": 11, "requires": [], "status": "done", "review": review}}
+    steps = {"first": {"issue": 11, "requires": [], "status": "done", "review": review},
+             "second": {"issue": 12, "requires": []}}
     cfg = sync_repo(tmp_path, ("demo", plan_text("demo", 10, textwrap.indent(yaml.safe_dump(steps), "  "))))
-    snapshot = {READ: [plan_parent(11), issue(11, "closed")],
-                ("GET", "/10/sub_issues?per_page=100&page=1"): [{"number": 11}]}
+    snapshot = {READ: [plan_parent(11, 12), issue(11, "closed"), issue(12)],
+                ("GET", "/10/sub_issues?per_page=100&page=1"): [{"number": 11}, {"number": 12}]}
     assert cmd_sync(flags(cfg.root), Fake(snapshot), 0) == 0
     [proof] = drift(json.loads(capsys.readouterr().out))
     assert proof["action"] == "comment"

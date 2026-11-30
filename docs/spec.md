@@ -246,6 +246,9 @@ membership. `ubiq check` reports discrepancies without editing the README.
   because a nested field (a goal criterion's `requires`) has a source that is not a
   record of the namespace. A `within` annotation (plan step `requires`) is checked per
   file and the message gives each step's line.
+- `E019` unproved plan step — a plan with `status: done` has a step with neither `scenario: true`
+  nor `status: done` with a `review`. The sync closes the plan's issue with a comment that
+  lists each step and its proof, so each step needs one.
 - `E018` adoption scorecard — the configured view is stale or its optional policy fails.
 - `E017` support drift — a view disagrees with the support records (see Support matrix).
 - `W010` support end of life — a support record is `supported` after its end-of-life date.

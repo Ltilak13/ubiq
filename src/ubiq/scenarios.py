@@ -114,11 +114,25 @@ def _bound_diagnostics(path: Path, want: list[str], known: set[str], noun: str,
 
 
 def unproved_diagnostics(kind: str, records: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
-    """W011 for a feature set to `shipped`, or a plan step set to `done`, with no scenario and no review."""
+    """W011 for a feature set to `shipped`, or a plan step set to `done`, with no scenario and no review.
+
+    E019 for a `done` plan with a step that sync cannot call proved: no `scenario: true`, and
+    not `status: done` with a `review`. It replaces W011 for that step.
+    """
     found: list[Diagnostic] = []
     for path, data in records:
         if not isinstance(data, Mapping):
             continue
+        if kind == "plan" and data.get("status") == "done" and isinstance(data.get("steps"), Mapping):
+            found += [Diagnostic("E019", f"plan {data.get('name', path.stem)} is done but step {name} has no proof; "
+                                         f"tag scenarios (scenario: true) or set status: done with a review "
+                                         f"(by, note, at, date)", path, 1)
+                      for name, spec in data["steps"].items()
+                      if isinstance(spec, Mapping) and spec.get("scenario") is not True
+                      and not (spec.get("status") == "done" and spec.get("review"))]
+            data = {**data, "steps": {n: sp for n, sp in data["steps"].items()
+                                      if not (isinstance(sp, Mapping) and sp.get("scenario") is not True
+                                              and not (sp.get("status") == "done" and sp.get("review")))}}
         if kind == "feature":
             claims = [(f"feature {data.get('name', path.stem)}", data)] if data.get("status") == "shipped" else []
         else:
