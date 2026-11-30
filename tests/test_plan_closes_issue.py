@@ -1,9 +1,9 @@
 """A plan's own issue follows the plan (issue 238)."""
 
 import pytest
+from test_record_scenarios import REVIEW, SHA, STEPS, codes, repo
 
 from ubiq.sync import drift, plan, plan_desired, plan_issue_desired
-from test_record_scenarios import REVIEW, SHA, STEPS, codes, repo
 
 PATH = "docs/plans/p.feature"
 PASSED = {(PATH, "a"): "passed"}
