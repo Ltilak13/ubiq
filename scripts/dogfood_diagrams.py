@@ -2,6 +2,8 @@
 
 import argparse
 import re
+import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from ubiq.schemas import load_data
@@ -21,37 +23,95 @@ def issue_link(node: str, issue: int) -> str:
     return f'  click {node} "{ISSUES}/{issue}"'
 
 
-def plan_lines(plan: dict) -> list[str]:
+def external_requires(steps: dict) -> list[str]:
+    """Qualified `<plan>/<step>` prerequisites that another plan defines."""
+    return sorted({r for spec in steps.values() for r in spec["requires"] if "/" in r})
+
+
+def criterion_issues(criterion: dict) -> list[int]:
+    """Tracking issues recorded on a criterion, from `issue` and `issues`."""
+    return sorted(set(criterion.get("issues", [])) | ({criterion["issue"]} if "issue" in criterion else set()))
+
+
+@dataclass(frozen=True)
+class Target:
+    """A diagram node that links somewhere; the diagram and the link list both render it."""
+
+    node: str
+    label: str
+    url: str
+
+
+def anchor_line(root: Path, path: str, anchor: str) -> int:
+    """The 1-based line of the first line in `path` that contains `anchor`."""
+    for number, line in enumerate((root / path).read_text(encoding="utf-8").splitlines(), 1):
+        if anchor in line:
+            return number
+    raise ValueError(f"{path}: anchor not found: {anchor}")
+
+
+def plan_nodes(plan: dict) -> dict[str, str]:
     steps = plan["steps"]
     nodes = {name: f"step_{index}" for index, name in enumerate(sorted(steps), 1)}
-    external = sorted({r for spec in steps.values() for r in spec["requires"] if "/" in r})
-    nodes.update({name: f"ext_{index}" for index, name in enumerate(external, 1)})
+    nodes.update({name: f"ext_{index}" for index, name in enumerate(external_requires(steps), 1)})
+    return nodes
+
+
+def step_title(name: str, step: dict) -> str:
+    return name if "issue" not in step else f"{name} (#{step['issue']})"
+
+
+def plan_targets(plan: dict) -> list[Target]:
+    steps, nodes = plan["steps"], plan_nodes(plan)
+    targets = [Target(nodes[name], name, f"{name.split('/')[0]}.md") for name in external_requires(steps)]
+    targets += [Target(nodes[name], step_title(name, step), f"{ISSUES}/{step['issue']}")
+                for name, step in sorted(steps.items()) if "issue" in step]
+    return targets
+
+
+def goal_targets(goal: dict, root: Path = ROOT) -> list[Target]:
+    criterion = goal["criteria"]["AC6"]
+    targets = [Target(f"issue_{issue}", f"Tracking issue #{issue}", f"{ISSUES}/{issue}")
+               for issue in criterion_issues(criterion)]
+    for index, support in enumerate(criterion["support"], 1):
+        feature, check = support["feature"], support["check"]
+        line = anchor_line(root, check["path"], check["anchor"])
+        targets += [Target(f"feature_{index}", feature, f"../../src/ubiq/features/{feature}.md"),
+                    Target(f"check_{index}", check["path"] + "#" + check["anchor"],
+                           f"../../{check['path']}#L{line}")]
+    return targets
+
+
+def click_lines(targets: list[Target]) -> list[str]:
+    return [f'  click {target.node} "{target.url}"' for target in targets]
+
+
+def links(targets: list[Target]) -> list[str]:
+    return [f"- [{target.label.replace('[', chr(92) + '[').replace(']', chr(92) + ']')}]({target.url})"
+            for target in targets]
+
+
+def plan_lines(plan: dict, targets: list[Target]) -> list[str]:
+    steps, nodes = plan["steps"], plan_nodes(plan)
     lines = ["flowchart LR"]
-    for name in external:
+    for name in external_requires(steps):
         lines.append(f'  {nodes[name]}["{label(name)}"]')
-    for name, node in nodes.items():
-        if name not in steps:
-            continue
-        issue = steps[name].get("issue")
-        title = name if issue is None else f"{name} (#{issue})"
-        lines.append(f'  {node}["{label(title)}"]')
-        if issue is not None:
-            lines.append(issue_link(node, issue))
+    for name, step in sorted(steps.items()):
+        lines.append(f'  {nodes[name]}["{label(step_title(name, step))}"]')
     for name, node in nodes.items():
         for prerequisite in sorted(steps[name]["requires"]) if name in steps else []:
             if prerequisite not in nodes:
                 raise ValueError(f"{name} requires undeclared step {prerequisite}")
             lines.append(f"  {nodes[prerequisite]} --> {node}")
-    return lines
+    return lines + click_lines(targets)
 
 
-def goal_lines(goal: dict) -> list[str]:
+def goal_lines(goal: dict, targets: list[Target]) -> list[str]:
     criterion = goal["criteria"]["AC6"]
     lines = ["flowchart TD", f'  goal["{label(goal["name"])}"]',
              f'  ac6["AC6 ({label(criterion["assessment"])})"]', "  goal -->|criterion| ac6"]
-    for issue in sorted(set(criterion.get("issues", [])) | ({criterion["issue"]} if "issue" in criterion else set())):
-        lines += [f'  issue_{issue}["Tracking issue #35;{issue}"]', f"  ac6 -->|tracked by| issue_{issue}",
-                  issue_link(f"issue_{issue}", issue)]
+    for issue in criterion_issues(criterion):
+        lines += [f'  issue_{issue}["{label(f"Tracking issue #{issue}")}"]', f"  ac6 -->|tracked by| issue_{issue}"]
     if not criterion["support"]:
         lines += ['  evidence["No evidence recorded"]', "  ac6 -.-> evidence"]
     for index, support in enumerate(criterion["support"], 1):
@@ -59,12 +119,14 @@ def goal_lines(goal: dict) -> list[str]:
         lines += [f'  feature_{index}["{label(support["feature"])}"]',
                   f'  check_{index}["{label(check["path"] + "#" + check["anchor"])}"]',
                   f"  ac6 -->|supported by| feature_{index}", f"  feature_{index} -->|cites| check_{index}"]
-    return lines
+    return lines + click_lines(targets)
 
 
-def updated(path: Path, lines: list[str]) -> str:
+def render_block(path: Path, lines: list[str], targets: list[Target]) -> str:
+    """Return `path` with its marked block replaced by the diagram and its links."""
     text = path.read_text(encoding="utf-8")
-    replacement = "\n".join([BEGIN, "```mermaid", *lines, "```", END])
+    navigation = ["", "**Open the records**", "", *links(targets)] if targets else []
+    replacement = "\n".join([BEGIN, "```mermaid", *lines, "```", *navigation, END])
     result, count = BLOCK.subn(lambda _: replacement, text)
     if count != 1:
         raise ValueError(f"{path}: expected exactly one diagram block")
@@ -77,10 +139,17 @@ def main() -> int:
     args = parser.parse_args()
     plan = ROOT / "docs/plans/no-code-dogfood.md"
     goal = ROOT / "docs/goals/no-code-spec-goal.md"
-    generated = {
-        plan: updated(plan, plan_lines(load_data(plan, frontmatter=True))),
-        goal: updated(goal, goal_lines(load_data(goal, frontmatter=True))),
-    }
+    plan_record = load_data(plan, frontmatter=True)
+    goal_record = load_data(goal, frontmatter=True)
+    try:
+        plan_view, goal_view = plan_targets(plan_record), goal_targets(goal_record)
+        generated = {
+            plan: render_block(plan, plan_lines(plan_record, plan_view), plan_view),
+            goal: render_block(goal, goal_lines(goal_record, goal_view), goal_view),
+        }
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 1
     stale = [path for path, text in generated.items() if path.read_text(encoding="utf-8") != text]
     for path in stale:
         if args.write:

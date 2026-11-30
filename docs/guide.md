@@ -4,6 +4,23 @@
 
 Setup details, configuration, and the full command reference.
 
+## Navigate record maps
+
+Choose a map by the question it answers and the relationships the reader needs.
+The [no-code dogfood plan](plans/no-code-dogfood.md#how-to-read-the-steps)
+shows which prerequisites unlock work. The
+[no-code goal's evidence view](goals/no-code-spec-goal.md#acceptance-evidence)
+shows where a reader can check a claim. The links below each diagram work in
+ordinary Markdown. The diagram and links are regenerated from the same records.
+
+Keep a focused map beside its owning record. A plan can show steps and their
+prerequisites, a goal can show criteria and evidence, and a skill can show
+callees and shared parts. The [fact homes policy](policies/fact-homes.md#diagrams)
+says when a link, list, or table serves the reader better than a map. Link a
+larger or reused map from its owning view to one generated Markdown file. README
+placement follows the audience and membership rules in
+[#173](https://github.com/Ltilak13/ubiq/issues/173).
+
 ## Apply ubiq to your project
 
 Start with the language your team already uses. You can keep existing glossary
