@@ -494,9 +494,9 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
     return mermaid.check(live, select)
 
 
-def _check_build(result: Build) -> list[Diagnostic]:
+def _reference_diagnostics(result: Build) -> tuple[list[Ref], list[Diagnostic]]:
+    """The checked references and their diagnostics; `ubiq adoption` counts these warnings too."""
     glossary, cfg = result.glossary, result.config
-    root = cfg.root
     layout = result.layout
     refs = [r for r in across_repositories(result.refs, layout,
                                            tuple(r.glob for r in cfg.part_rules))
@@ -505,11 +505,20 @@ def _check_build(result: Build) -> list[Diagnostic]:
     # A consuming repository does not own dependency prose reached through links.
     # Keep explicit references checked; only plain-mention suggestions stay local.
     skip_mentions.update(path.resolve() for path in result.docs
-                         if not path.resolve().is_relative_to(root))
-    diags = result.diagnostics + run_checks(
+                         if not path.resolve().is_relative_to(cfg.root))
+    diags = run_checks(
         glossary, refs, cfg.external_id_patterns,
         skip_unlinked=skip_mentions, unlinked_except=cfg.unlinked_except, lenient=cfg.lenient)
     diags.extend(restated_values(glossary, cfg.restated_values, cfg.lenient))
+    return refs, diags
+
+
+def _check_build(result: Build) -> list[Diagnostic]:
+    glossary, cfg = result.glossary, result.config
+    root = cfg.root
+    layout = result.layout
+    refs, diags = _reference_diagnostics(result)
+    diags = result.diagnostics + diags
     if cfg.schemas:
         from .schemas import check_schemas
         diags.extend(check_schemas(cfg, glossary))
