@@ -42,6 +42,16 @@ criteria:
     support: []
     gap: Forward and inverse lookup checks and generated-view drift checks are pending.
     issues: [174]
+  AC11:
+    assessment: unassessed
+    support: []
+    gap: Moving an external checkout can change which installed directory wins a name collision.
+    issues: [214]
+  AC12:
+    assessment: unassessed
+    support: []
+    gap: An installed field link can report W004 when its external target exists only in the installed layout.
+    issues: [215]
 ---
 
 # Goal: composable knowledge
@@ -352,6 +362,8 @@ The goal is achieved when:
 8. AC8: Examples distinguish subgoal decomposition, principle constraints, required qualities, motivation, evidence, and procedural contribution without treating them as equivalent dependencies.
 9. AC9: Tests enforce declared relationship semantics, including cycle rules and parent completion conditions, without inferring completion from links alone.
 10. AC10: A declared relationship is navigable from both records with its inverse named correctly. Tests verify both lookups, a moved relationship, and an unresolved target. A separate check catches a stale generated view.
+11. AC11: When two named dependencies install a directory with the same name, moving either checkout preserves the resolution or the ambiguity diagnostic. The result identifies the chosen owner or both conflicting owners.
+12. AC12: A field link to an externally installed skill resolves against the installed record. A matching field and value pass, and a stale value, missing field, or missing heading produces a diagnostic that identifies the caller and target.
 
 Criteria 1, 2, 4, and 6 are accepted by the scenarios tagged with their labels in
 [composable-knowledge-goal.feature](composable-knowledge-goal.feature). Each one is
