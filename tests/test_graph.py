@@ -360,7 +360,7 @@ def test_links_into_another_repository_resolve_once_installed(tmp_path, capsys):
     assert status == 1
     assert found == [
         ("E002", "unresolved reference [gone](../gone/SKILL.md) — no defining record"),
-        ("W004", "link ../to-tickets/SKILL.md#4-quiz names no heading in to-tickets/SKILL.md"),
+        ("W004", "link ../to-tickets/SKILL.md#4-quiz in breakdown/SKILL.md names no heading or field in to-tickets/SKILL.md"),
     ]
 
 
@@ -374,8 +374,8 @@ def test_installed_fragments_preserve_entity_generated_suffixes(tmp_path, capsys
     })
     _, found = check(tmp_path, capsys)
     assert found == [
-        ("W004", "link ../b/notes.md#section%20 names no heading in b/notes.md"),
-        ("W004", "link ../b/notes.md#section%3E names no heading in b/notes.md"),
+        ("W004", "link ../b/notes.md#section%20 in a/SKILL.md names no heading or field in b/notes.md"),
+        ("W004", "link ../b/notes.md#section%3E in a/SKILL.md names no heading or field in b/notes.md"),
     ]
 
 
