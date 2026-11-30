@@ -157,8 +157,21 @@ diagram open the tracked steps and prerequisite plans. Refresh this view with
 <!-- ubiq:dogfood-diagram -->
 ```mermaid
 flowchart LR
-  accTitle: no-code-dogfood: step dependencies
-  accDescr: no-code-dogfood: shows each step and the prerequisites that must finish before it
+  accTitle: Which no-code-dogfood steps wait on which?
+  accDescr {
+    no-code-dogfood has 14 steps.
+    No prerequisites: inventory-change-from-markdown.
+    Waiting only on other plans, for frontmatter-tracking/feature-records: candidate-scope-review, criterion-scenarios, readme-membership, relationship-navigation and release-adoption-smoke-test.
+    cli-spec-slice waits on readme-membership.
+    no-code-authoring-proof waits on cli-spec-slice.
+    readme-generation waits on readme-membership.
+    restate-criteria waits on criterion-scenarios.
+    reusable-issue-sync waits on starter and tracking-proof.
+    scoped-record-maps waits on relationship-navigation.
+    starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
+    tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
+    Nothing waits on inventory-change-from-markdown, no-code-authoring-proof, readme-generation, restate-criteria and reusable-issue-sync.
+  }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
   step_1["candidate-scope-review (#35;219)"]
