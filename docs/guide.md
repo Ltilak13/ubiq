@@ -13,13 +13,10 @@ shows which prerequisites unlock work. The
 shows where a reader can check a claim. The links below each diagram work in
 ordinary Markdown. The diagram and links are regenerated from the same records.
 
-Keep a focused map beside its owning record. A plan can show steps and their
-prerequisites, a goal can show criteria and evidence, and a skill can show
-callees and shared parts. The [fact homes policy](policies/fact-homes.md#diagrams)
-says when a link, list, or table serves the reader better than a map. Link a
-larger or reused map from its owning view to one generated Markdown file. README
-placement follows the audience and membership rules in
-[#173](https://github.com/Ltilak13/ubiq/issues/173).
+The [map placement decision](decisions/0006-record-map-placement.md) records
+which records have a map, which stay a link or table, and where each map lives.
+The [fact homes policy](policies/fact-homes.md#diagrams) says when a table or
+list serves the reader better than a map.
 
 ## Apply ubiq to your project
 
