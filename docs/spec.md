@@ -330,7 +330,9 @@ match a heading slug (GitHub style) of the installed target.
 `edges.external` lists other repositories (paths relative to the root, absolute,
 or starting with `~`) whose own `edges.install` directories join the same install
 root. A local directory wins a name over an external one, the way installers let
-a personal skill override a clone. A relative link can reach another repository
+a personal skill override a clone. Between external repositories the first
+listed wins a name, independent of checkout paths, and every other directory
+with that name is one W004 naming both repositories. A relative link can reach another repository
 only once installed, so W004 checks links that land in an external directory
 instead of E002, and reports them only when they resolve in neither layout. An
 external repository that is missing, has invalid configuration, or installs
