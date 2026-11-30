@@ -98,3 +98,8 @@ def test_a_proved_step_of_a_proposed_plan_closes():
 
 def test_a_proposed_plan_still_creates_nothing():
     assert not [a for a in proposed_step() if a["action"] == "create"]
+
+
+def test_a_proposed_plans_step_does_not_wait_on_a_step_that_can_get_no_issue():
+    actions = proposed_step(requires=["b"])
+    assert not [a for a in actions if a["action"] == "warn"]
