@@ -215,17 +215,17 @@ flowchart TD
   accTitle: no-code-spec-goal: AC6 evidence
   accDescr: no-code-spec-goal: links criterion AC6 to its tracking issues and the features and checks that support it
   goal["no-code-spec-goal"]
-  ac6["AC6 (met)"]
-  goal -->|criterion| ac6
+  criterion["AC6 (met)"]
+  goal -->|criterion| criterion
   issue_70["Tracking issue #35;70"]
-  ac6 -->|tracked by| issue_70
+  criterion -->|tracked by| issue_70
   feature_1["feature-planning"]
   check_1["tests/test_plan.py#35;def test_shipped_features_form_a_valid_order("]
-  ac6 -->|supported by| feature_1
+  criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
   feature_2["feature-planning"]
   check_2["tests/test_plan.py#35;def test_plan_next_for_a_repo_using_some_features("]
-  ac6 -->|supported by| feature_2
+  criterion -->|supported by| feature_2
   feature_2 -->|cites| check_2
   click issue_70 "https://github.com/Ltilak13/ubiq/issues/70"
   click feature_1 "../../src/ubiq/features/feature-planning.md"
