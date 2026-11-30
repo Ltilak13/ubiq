@@ -112,6 +112,7 @@ def test_plan_targets_give_each_prerequisite_node_its_own_plan_link(tmp_path):
         "a": {"requires": []},
     }}
     glossary = _glossary(tmp_path, plan__other="docs/plans/moved/other.md")
+    _write(tmp_path / "docs/plans/moved/other.md", "---\nsteps:\n  x: {requires: []}\n  y: {requires: []}\n---\n")
     doc = tmp_path / "docs/plans/p.md"
     assert [(t.label, t.target) for t in generator.targets(generator.select_plan(plan, glossary, doc, "plan"))] == [
         ("other/x", "moved/other.md"), ("other/y", "moved/other.md"), ("b (#2)", f"{generator.ISSUES}/2"),
@@ -236,15 +237,16 @@ def test_missing_anchor_fails_generation_with_path_and_anchor(tmp_path):
     assert files[3] in result.stderr and "def test_" in result.stderr
 
 
-def test_plan_description_states_the_dependencies_the_arrows_draw():
+def test_plan_description_states_the_dependencies_the_arrows_draw(tmp_path):
     generator = _generator()
     plan = {"name": "p", "steps": {
         "a": {"requires": []},
         "b": {"requires": ["other/x"]},
         "c": {"requires": ["a", "b"]},
     }}
-    glossary = _glossary(Path("/tmp"), plan__other="other.md")
-    lines = generator.diagram(generator.select_plan(plan, glossary, Path("/tmp/p.md"), "plan"))
+    glossary = _glossary(tmp_path, plan__other="other.md")
+    _write(tmp_path / "other.md", "---\nsteps:\n  x: {requires: []}\n---\n")
+    lines = generator.diagram(generator.select_plan(plan, glossary, tmp_path / "p.md", "plan"))
     assert lines[1] == "  accTitle: Which p steps wait on which?"
     assert lines[2:lines.index("  }") + 1] == [
         "  accDescr {",
@@ -305,3 +307,36 @@ def test_same_plan_qualified_and_local_prerequisites_share_one_node(tmp_path):
     assert generator.plan_answer(view)[1] == "No prerequisites: a."
     assert "b waits on a." in generator.plan_answer(view)
     assert "b waits on a and a." not in generator.plan_answer(view)
+
+
+def test_missing_external_step_is_rejected(tmp_path):
+    import pytest
+
+    generator = _generator()
+    _write(tmp_path / "other.md", "---\nsteps:\n  present: {requires: []}\n---\n")
+    plan = {"name": "p", "steps": {"b": {"requires": ["other/missing"]}}}
+    with pytest.raises(ValueError, match="other/missing: prerequisite step not found"):
+        generator.select_plan(plan, _glossary(tmp_path, plan__other="other.md"), tmp_path / "p.md", "plan")
+
+
+def test_tracking_edges_record_the_actual_issue_field(tmp_path):
+    generator = _generator()
+    criterion = {"assessment": "met", "issue": 7, "issues": [8, 7], "support": []}
+    goal = {"name": "g", "criteria": {"AC1": criterion}}
+    doc = tmp_path / "g.md"
+    view = generator.select_goal(goal, "AC1", _glossary(tmp_path), doc, "feature", tmp_path)
+    tracking = {edge.target: edge.provenance for edge in view.edges if edge.kind == "tracked_by"}
+    assert tracking["issue:7"] == f"{doc}#criteria/AC1/issue"
+    assert tracking["issue:8"] == f"{doc}#criteria/AC1/issues/0"
+
+
+def test_hyphenated_plan_step_has_same_identity_locally_and_as_prerequisite(tmp_path):
+    generator = _generator()
+    other = tmp_path / "other.md"
+    _write(other, "---\nsteps:\n  a: {requires: []}\n---\n")
+    glossary = _glossary(tmp_path, plan__other_plan="other.md")
+    owner = {"name": "other-plan", "steps": {"a": {"requires": []}}}
+    consumer = {"name": "consumer", "steps": {"b": {"requires": ["other-plan/a"]}}}
+    local = generator.select_plan(owner, glossary, other, "plan")
+    imported = generator.select_plan(consumer, glossary, tmp_path / "consumer.md", "plan")
+    assert local.nodes[0].identity == next(n.identity for n in imported.nodes if n.kind == "external-step")

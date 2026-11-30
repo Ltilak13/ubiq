@@ -10,7 +10,7 @@ from pathlib import Path
 import yaml
 
 from ubiq.cli import build
-from ubiq.records import Glossary, Term
+from ubiq.records import Glossary, Term, normalize
 from ubiq.schemas import load_data
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -124,6 +124,8 @@ def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str) -> View:
     if not steps:
         raise ValueError(f"{plan['name']}: nothing selected; the plan has no steps")
     owner = plan["name"]
+    owner_matches = glossary.resolve(owner, ns)
+    owner_id = (owner_matches[0].qualified if len(owner_matches) == 1 else f"{normalize(ns)}:{normalize(owner)}")
     nodes = []
     qualified = {}
     for name in external_requires(steps):
@@ -135,6 +137,13 @@ def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str) -> View:
         if term.file.resolve() == doc.resolve():
             qualified[name] = key
             continue
+        try:
+            external_plan = load_data(term.file, frontmatter=True)
+            external_steps = external_plan["steps"]
+        except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError) as exc:
+            raise ValueError(f"{name}: cannot read prerequisite plan: {exc}") from exc
+        if not isinstance(external_steps, dict) or key not in external_steps:
+            raise ValueError(f"{name}: prerequisite step not found in {term.file}")
         ident = f"{term.qualified}/step:{key}"
         qualified[name] = ident
         if not any(node.identity == ident for node in nodes):
@@ -142,7 +151,7 @@ def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str) -> View:
                               relative_url(term.file, doc)))
     for index, (name, step) in enumerate(sorted(steps.items()), 1):
         target = f"{ISSUES}/{step['issue']}" if "issue" in step else None
-        nodes.append(Node(f"plan:{owner}/step:{name}", "step", name, step_title(name, step),
+        nodes.append(Node(f"{owner_id}/step:{name}", "step", name, step_title(name, step),
                           f"step_{index}", target))
     by_key = {node.key: node for node in nodes}
     by_identity = {node.identity: node for node in nodes}
@@ -168,11 +177,13 @@ def select_criterion(goal: dict, criterion: str) -> dict:
 
 
 def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: str,
-                root: Path = ROOT) -> View:
+                root: Path = ROOT, goal_ns: str = "goal") -> View:
     """Select each feature once and each distinct check anchor once."""
     selected = select_criterion(goal, criterion)
     owner = goal["name"]
-    goal_id, criterion_id = f"goal:{owner}", f"goal:{owner}/criterion:{criterion}"
+    matches = glossary.resolve(owner, goal_ns)
+    goal_id = matches[0].qualified if len(matches) == 1 else f"{normalize(goal_ns)}:{normalize(owner)}"
+    criterion_id = f"{goal_id}/criterion:{criterion}"
     nodes = [Node(goal_id, "goal", owner, owner, "goal"),
              Node(criterion_id, "criterion", criterion, f"{criterion} ({selected['assessment']})",
                   "criterion", detail=selected["assessment"])]
@@ -181,7 +192,9 @@ def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: s
         ident = f"issue:{issue}"
         node = Node(ident, "issue", str(issue), f"Tracking issue #{issue}", f"issue_{issue}", f"{ISSUES}/{issue}")
         nodes.append(node)
-        edges.append(Edge(criterion_id, ident, "tracked_by", f"{doc}#criteria/{criterion}/issues"))
+        issue_field = ("issue" if selected.get("issue") == issue else
+                       f"issues/{selected.get('issues', []).index(issue)}")
+        edges.append(Edge(criterion_id, ident, "tracked_by", f"{doc}#criteria/{criterion}/{issue_field}"))
     features, checks = {}, {}
     for index, support in enumerate(selected["support"], 1):
         feature, check = support["feature"], support["check"]
@@ -314,7 +327,7 @@ def generate(root: Path) -> dict[Path, str]:
     plan_record, goal_record = load_data(plan, frontmatter=True), load_data(goal, frontmatter=True)
     criterion = preset["goal"]["criterion"]
     plan_view = select_plan(plan_record, glossary, plan, plan_ns)
-    goal_view = select_goal(goal_record, criterion, glossary, goal, preset["features"]["ns"], root)
+    goal_view = select_goal(goal_record, criterion, glossary, goal, preset["features"]["ns"], root, goal_ns)
     return {
         plan: render_block(plan, plan_view),
         goal: render_block(goal, goal_view),
