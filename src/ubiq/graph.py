@@ -424,8 +424,8 @@ def _leaving(docs: list[Path], layout: Layout) -> Iterator[_Link]:
             yield _Link(doc, line_of(start), spec, home, source, *layout.land(doc, home, source))
 
 
-def _names_field(link: _Link, fragment: str, in_source: bool, layout: Layout) -> bool:
-    """Whether `fragment` is a frontmatter field of the installed file.
+def _names_field(link: _Link, landed: Path, fragment: str, in_source: bool, layout: Layout) -> bool:
+    """Whether `fragment` is a frontmatter field of the installed file `landed`.
 
     A link that stays in this repository's source tree is E013's to check, so a
     misspelled field there is not W004's. A link into another repository, or to
@@ -435,7 +435,7 @@ def _names_field(link: _Link, fragment: str, in_source: bool, layout: Layout) ->
     if in_source and link.target not in layout.external and field_fragment(link.source, fragment):
         return True
     try:
-        return fragment in shared_fields(link.landed)
+        return fragment in shared_fields(landed)
     except InvalidRecord:
         return False
 
@@ -465,7 +465,7 @@ def _install_layout(docs: list[Path], layout: Layout) -> list[Diagnostic]:
         fragment = unquote(urlsplit(link.spec.strip().strip("<>")).fragment)
         if (fragment and in_install and landed is not None and target is not None
                 and fragment.lower() not in _slugs(landed)
-                and not _names_field(link, fragment, in_source, layout)):
+                and not _names_field(link, landed, fragment, in_source, layout)):
             # The installed file is what the agent reads; the source path may not exist.
             caller = f"{link.home.name}/{link.doc.relative_to(link.home).as_posix()}"
             diags.append(Diagnostic("W004", f"link {link.spec} in {caller} names no heading "
