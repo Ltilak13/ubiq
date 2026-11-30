@@ -221,21 +221,18 @@ flowchart TD
   }
   goal["no-code-spec-goal"]
   criterion["AC6 (met)"]
-  goal -->|criterion| criterion
   issue_70["Tracking issue #35;70"]
-  criterion -->|tracked by| issue_70
   feature_1["feature-planning"]
   check_1["tests/test_plan.py#35;def test_shipped_features_form_a_valid_order("]
+  check_2["tests/test_plan.py#35;def test_plan_next_for_a_repo_using_some_features("]
+  goal -->|criterion| criterion
+  criterion -->|tracked by| issue_70
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
-  feature_2["feature-planning"]
-  check_2["tests/test_plan.py#35;def test_plan_next_for_a_repo_using_some_features("]
-  criterion -->|supported by| feature_2
-  feature_2 -->|cites| check_2
+  feature_1 -->|cites| check_2
   click issue_70 "https://github.com/Ltilak13/ubiq/issues/70"
   click feature_1 "../../src/ubiq/features/feature-planning.md"
   click check_1 "../../tests/test_plan.py#L160"
-  click feature_2 "../../src/ubiq/features/feature-planning.md"
   click check_2 "../../tests/test_plan.py#L113"
 ```
 
@@ -244,7 +241,6 @@ flowchart TD
 - [Tracking issue #70](https://github.com/Ltilak13/ubiq/issues/70)
 - [feature-planning](../../src/ubiq/features/feature-planning.md)
 - [tests/test_plan.py#def test_shipped_features_form_a_valid_order(](../../tests/test_plan.py#L160)
-- [feature-planning](../../src/ubiq/features/feature-planning.md)
 - [tests/test_plan.py#def test_plan_next_for_a_repo_using_some_features(](../../tests/test_plan.py#L113)
 <!-- /ubiq:dogfood-diagram -->
 
