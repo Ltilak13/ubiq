@@ -824,6 +824,24 @@ def fact_plan_complete(item: Desired, tracked: Sequence[int], issues: Mapping[in
              'reason': 'every step is proved; set the plan status to done so its issue closes'}]
 
 
+def fact_closed_unproved(item: Desired, tracked: Sequence[int], issues: Mapping[int, Issue]) -> list[Action]:
+    """A tracked issue closed while its record is not done is drift: prove the record or reopen the issue.
+
+    Work items a criterion lists in `issues:` may close before the criterion is met, so only
+    its own issue counts. A failed scenario opens a new issue, and a criterion issue closed as
+    not planned has its own `warn` (`fact_not_planned`).
+    """
+    # The plan's own issue is judged by its completion, not here.
+    if item.state != 'open' or item.regression or item.kind == 'plan':
+        return []
+    work = set(item.listed) if 'criterion' in item.ident else set()
+    return [{'action': 'closed-unproved', **item.ident, 'issue': n,
+             'reason': 'issue is closed but the record is not done; prove the record, or reopen the issue'}
+            for n in tracked if n not in work and issues.get(n, {}).get('state') == 'closed'
+            and not (item.kind == 'goal' and 'criterion' in item.ident
+                     and issues[n].get('state_reason') == 'not_planned')]
+
+
 def _closed_marker(comment: str) -> str:
     match = CLOSED_MARKER_RE.search(comment.rsplit('\n', 1)[-1])
     return match.group(1) if match else ''
@@ -1165,7 +1183,7 @@ def fact_comment(item: Desired, tracked: Sequence[int], issues: Mapping[int, Iss
 
 # Each mirrored fact: (item, tracked issue numbers, issues by number) -> actions.
 FACTS: tuple[Callable[[Desired, Sequence[int], Mapping[int, Issue]], list[Action]], ...] = (
-    fact_exists, fact_state, fact_plan_complete, fact_not_planned, fact_confirm, fact_priority, fact_part_of, fact_requires, fact_blocked_line,
+    fact_exists, fact_state, fact_plan_complete, fact_not_planned, fact_closed_unproved, fact_confirm, fact_priority, fact_part_of, fact_requires, fact_blocked_line,
     fact_comment)
 
 
@@ -1712,7 +1730,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         _dump(actions)
         return 0
     _report_unbacked(actions)
-    warnings = [a for a in actions if a['action'] in ('warn', 'stack', 'orphan', 'step-landed', 'plan-complete')]
+    warnings = [a for a in actions if a['action'] in ('warn', 'stack', 'orphan', 'step-landed', 'plan-complete', 'closed-unproved')]
     done: list[Action] = []
     try:
         github.apply(actions, done)

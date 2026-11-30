@@ -416,6 +416,22 @@ symbols:
       required: ["item", "tracked", "issues"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
+  fact_closed_unproved:
+    id: symbol:ubiq.sync.fact_closed_unproved
+    feature: github-sync
+    term: fact closed unproved
+    form: bound
+    scenarios: [tests/test_record_scenarios.py::test_an_issue_closed_by_hand_while_its_record_is_open_is_closed_unproved]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
+        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
+        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
+      required: ["item", "tracked", "issues"]
+    result: {"type": "array", "x-python-type": "list[Action]"}
+    errors: false
   fact_confirm:
     id: symbol:ubiq.sync.fact_confirm
     feature: github-sync
@@ -1064,6 +1080,10 @@ Read a feature record into its frontmatter plus its repository path.
 ## `feature_desired`
 
 One desired issue for a feature record: open while planned, closed once shipped.
+
+## `fact_closed_unproved`
+
+Report a tracked issue closed while its record is not done.
 
 ## `fact_confirm`
 

@@ -49,6 +49,7 @@ pure function that returns actions:
 | `stack` | A pull request is not based on the branch of its required record's pull request. Report only. |
 | `plan-complete` | Every step of a plan is proved and its status is not `done`. Report only. |
 | `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
+| `closed-unproved` | A tracked issue is closed while its record is not done (`met`, `shipped`, a proved step, `done`, `deferred`, `accepted`). Prove the record or reopen the issue. Drift. |
 | `close` | A record that is done still has an open issue; close it with a comment. |
 | `warn` | A record lists a number that is not an issue (a pull request, a typo). |
 | `orphan` | An open bot-authored issue has a marker whose record no longer exists. Report only. |
@@ -286,7 +287,8 @@ only be an issue"), so it becomes text.
   GitHub while the record is not `deferred` is a `warn` (drift): set the criterion `deferred`,
   or reopen the issue.
 - An issue that closed before the sync could (a closing keyword on merge, or by hand)
-  still gets that comment, once. The sync reads the bot's comments only for the closed
+  still gets that comment, once, for every record kind that closes with a proof comment
+  (criteria, features, and plan steps). The sync reads the bot's comments only for the closed
   issues of met criteria.
 - A pull request that closes an unmet criterion's own issue (the one carrying its
   marker) by keyword, in its body or a commit message, is a `warn`, and fails

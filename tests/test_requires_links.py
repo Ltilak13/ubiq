@@ -32,7 +32,9 @@ def blocker(number, **kwargs):
 
 
 def run_plan(criterion, existing, numbers):
-    return plan(goal_desired(goal(AC1=criterion), numbers=numbers), existing)
+    found = plan(goal_desired(goal(AC1=criterion), numbers=numbers), existing)
+    # A closed issue on an unmet criterion is `closed-unproved`, which has its own tests.
+    return [a for a in found if a['action'] != 'closed-unproved'] or [{'action': 'noop'}]
 
 
 NUMBERS = {"alpha": 11, "beta": 12, "plain": 13}

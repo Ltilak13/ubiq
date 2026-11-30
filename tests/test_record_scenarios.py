@@ -7,7 +7,7 @@ import pytest
 
 from ubiq.cli import main
 from ubiq.scenarios import load_results
-from ubiq.sync import feature_desired, plan, plan_desired
+from ubiq.sync import drift, feature_desired, plan, plan_desired, plan_issue_desired
 
 SHA = "a" * 40
 REVIEW = {"by": "Lucas", "note": "Read the diff.", "at": SHA, "date": "2026-11-30"}
@@ -169,6 +169,36 @@ def test_results_read_the_record_name_tag(tmp_path):
     (tmp_path / "r.json").write_text(json.dumps({"version": 1, "results": [
         {"feature": "features/demo.feature", "line": 3, "example": {}, "outcome": "passed"}]}))
     assert load_results(tmp_path / "r.json", tmp_path, plan_tags=True) == {(FEATURE_PATH, "demo"): "passed"}
+
+
+# -- closed issues carry proof (issues 190, 241) -------------------------------------
+
+def test_an_issue_closed_by_hand_while_its_record_is_open_is_closed_unproved():
+    found = plan(feature_desired(feature()), [gh(5, "closed")])
+    [a] = [a for a in found if a["action"] == "closed-unproved"]
+    assert (a["issue"], a["feature"]) == (5, "demo")
+    assert [a["action"] for a in drift(found)] == ["closed-unproved"]
+
+
+def test_a_done_record_with_a_closed_issue_is_not_closed_unproved():
+    items = feature_desired(feature(status="shipped", review=REVIEW), "abc")
+    assert not [a for a in plan(items, [gh(5, "closed")]) if a["action"] == "closed-unproved"]
+
+
+def test_an_open_step_whose_issue_closed_is_closed_unproved_but_the_plan_issue_is_not():
+    items = [*plan_desired(plan_record()), *plan_issue_desired(plan_record())]
+    snapshot = [step_issue(6, "a", "closed"), step_issue(7, "b"), {"number": 1, "state": "closed"}]
+    found = [a for a in plan(items, snapshot) if a["action"] == "closed-unproved"]
+    assert [a["issue"] for a in found] == [6]
+
+
+def test_a_proved_step_whose_issue_closed_first_gets_its_comment_once():
+    items = plan_desired(plan_record(), sha="abc123", results={(PLAN_PATH, "a"): "passed"})
+    closed = {**step_issue(6, "a", "closed"), "ubiq_comments": []}
+    [comment] = [a for a in plan(items, [closed, step_issue(7, "b")]) if a["action"] == "comment"]
+    assert comment["issue"] == 6 and "abc123" in comment["comment"] and PLAN_PATH in comment["comment"]
+    posted = {**closed, "ubiq_comments": [{"body": comment["comment"], "user": {"login": "github-actions[bot]"}}]}
+    assert not [a for a in plan(items, [posted, step_issue(7, "b")]) if a["action"] == "comment"]
 
 
 # -- a step closes on its own proof (issue 236) ----------------------------------------
