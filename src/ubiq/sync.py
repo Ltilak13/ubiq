@@ -37,6 +37,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -1263,11 +1264,16 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
          pulls: Sequence[Pull] = (), stacks: Iterable[Stack] = (),
          records: Iterable[Tracked] = (), backed: Iterable[int] | None = None,
          branches: Iterable[str] = (), known_markers: Iterable[str] = (), *,
-         merged_pulls: Mapping[int, str] | None = None) -> list[Action]:
+         merged_pulls: Mapping[int, str] | None = None, unbacked_drift: bool = False,
+         unbacked_ignore_labels: Iterable[str] = (), stale_after_days: int | None = None,
+         now: datetime | None = None) -> list[Action]:
     """Return actions for desired items and orphaned trusted markers.
 
     With `backed` (the numbers that records name, `backed_issue_numbers`), each open issue
-    that no record tracks, lists, or marks is an `unbacked` action: information, not drift.
+    that no record tracks, lists, or marks is an `unbacked` action: information, not drift
+    unless `unbacked_drift`. An issue with one of `unbacked_ignore_labels` is exempt.
+    With `stale_after_days`, a tracked open issue with no open pull request or branch and no
+    update for that long is a `stale` action: a list for the scheduled job, never drift.
 
     `known_markers` includes current records omitted from desired state; a trusted marker
     absent from both is an `orphan` finding for each open issue carrying it.
@@ -1346,10 +1352,32 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     if backed is not None:
         marked_issues = {issue['number'] for issues in by_marker.values() for issue in issues}
         known = tracked_issues | marked_issues | set(backed) | {r.issue for r in records if r.issue is not None}
-        actions += [{'action': 'unbacked', 'issue': n, 'title': issue.get('title', ''),
-                     'reason': 'open issue that no record names'}
-                    for n, issue in by_number.items() if issue.get('state') == 'open' and n not in known]
+        exempt = {x.casefold() for x in unbacked_ignore_labels}
+        actions += [{'action': 'unbacked', 'issue': n, 'title': issue.get('title', ''), 'drift': unbacked_drift,
+                     'reason': 'open issue that no record names' + (
+                         '; track it as a feature, plan step, criterion, or decision, or close it' if unbacked_drift else '')}
+                    for n, issue in by_number.items() if issue.get('state') == 'open' and n not in known
+                    and not exempt.intersection(x.casefold() for x in _label_names(issue))]
+    if stale_after_days:
+        actions += _stale(by_number, tracked_issues - in_review - started, stale_after_days,
+                              now or datetime.now(timezone.utc))
     return actions
+
+
+def _stale(issues: Mapping[int, Issue], numbers: Iterable[int], days: int, now: datetime) -> list[Action]:
+    """A tracked open issue idle for `days`. Its last update stands in for the last branch, pull request,
+    or record change: an upgrade path is to read those from git, at the cost of a clone per run."""
+    found: list[Action] = []
+    for n in sorted(numbers):
+        issue = issues.get(n, {})
+        try:
+            idle = (now - datetime.fromisoformat(issue['updated_at'].replace('Z', '+00:00'))).days
+        except (KeyError, TypeError, ValueError):
+            continue
+        if issue.get('state') == 'open' and idle >= days:
+            found.append({'action': 'stale', 'issue': n, 'idle_days': idle,
+                          'reason': f'tracked issue has no branch, pull request, or update for {idle} days'})
+    return found
 
 
 def derived_status(action: Action) -> bool:
@@ -1363,10 +1391,11 @@ def derived_status(action: Action) -> bool:
 
 
 def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Action]:
-    """The actions that differ from GitHub: everything but `noop` and the informational `unbacked`. With `ignore_derived`,
+    """The actions that differ from GitHub: everything but `noop`, `stale`, and an `unbacked` issue the
+    settings do not make drift. With `ignore_derived`,
     also not the derived status labels (`derived_status`) nor a "met at" comment owed to an
     issue that GitHub closed by keyword: both wait only for the next sync of `main`."""
-    return [a for a in actions if a['action'] not in ('noop', 'unbacked')
+    return [a for a in actions if a['action'] not in ('noop', 'stale') and not (a['action'] == 'unbacked' and not a.get('drift'))
             and not (ignore_derived and (derived_status(a) or a['action'] == 'comment'))]
 
 
@@ -1702,6 +1731,12 @@ def _report_unbacked(actions: Sequence[Action]) -> None:
         print(f"unbacked: no record names open issue(s) {', '.join(f'#{n}' for n in unbacked)}", file=sys.stderr)
 
 
+def _report_stale(actions: Sequence[Action]) -> None:
+    stale = [a for a in actions if a['action'] == 'stale']
+    if stale:
+        print('stale: ' + ', '.join(f"#{a['issue']} ({a['idle_days']}d)" for a in stale), file=sys.stderr)
+
+
 def _sync(args, root: Path, source: Path, transport: Transport, pause: float) -> int:
     cfg = load_config(source)
     if cfg.sync is None and getattr(args, 'ref', None):
@@ -1743,7 +1778,10 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         merged = github.merged_pulls(n for item in desired if item.trunk and item.state == 'open'
                                      for n in item.prs if n not in open_numbers)
         actions = plan(desired, snapshot, pulls, record_stacks(records), records.values(),
-                       backed_issue_numbers(cfg), github.branches(), _record_markers(cfg), merged_pulls=merged)
+                       backed_issue_numbers(cfg), github.branches(), _record_markers(cfg), merged_pulls=merged,
+                       unbacked_drift=cfg.sync.unbacked == 'drift',
+                       unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
+                       stale_after_days=cfg.sync.stale_after_days)
     except SyncError as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2
@@ -1756,12 +1794,15 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         if found:
             print(f'drift: {len(found)} difference(s) between the records and {repo}', file=sys.stderr)
         _report_unbacked(actions)
+        _report_stale(actions)
         return 1 if found else 0
     if not args.apply:
         _dump(actions)
         return 0
     _report_unbacked(actions)
-    warnings = [a for a in actions if a['action'] in ('warn', 'stack', 'orphan', 'step-landed', 'plan-complete', 'closed-unproved')]
+    _report_stale(actions)
+    warnings = [a for a in actions if a['action'] in ('warn', 'stack', 'orphan', 'step-landed', 'plan-complete', 'closed-unproved')
+                or (a['action'] == 'unbacked' and a.get('drift'))]
     done: list[Action] = []
     try:
         github.apply(actions, done)

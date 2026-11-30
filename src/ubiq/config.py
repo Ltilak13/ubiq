@@ -181,9 +181,13 @@ class SyncSpec:
     repo: str | None = None
     label_prefix: str = "priority: "
     create: str = "always"
+    unbacked: str = "report"  # `drift` makes an open issue that no record names fail `--check`
+    unbacked_ignore_labels: tuple[str, ...] = ()  # issues with one of these labels are exempt
+    stale_after_days: int | None = None  # list tracked issues idle this long; never a failure
 
 
 SYNC_CREATE = ("always", "prioritized")
+SYNC_UNBACKED = ("report", "drift")
 
 
 @dataclass(frozen=True)
@@ -352,7 +356,8 @@ def _sync(raw, root: Path) -> SyncSpec | None:
         return None
     if not isinstance(raw, dict):
         raise InvalidConfig("sync: expected a mapping")
-    _known(raw, "sync", ("repo", "label_prefix", "records", "create"))
+    _known(raw, "sync", ("repo", "label_prefix", "records", "create", "unbacked",
+                           "unbacked_ignore_labels", "stale_after_days"))
     repo = raw.get("repo")
     if repo is not None and (not isinstance(repo, str) or not REPO_RE.match(repo)):
         raise InvalidConfig("sync.repo: expected owner/name")
@@ -378,7 +383,14 @@ def _sync(raw, root: Path) -> SyncSpec | None:
     create = raw.get("create", "always")
     if create not in SYNC_CREATE:
         raise InvalidConfig(f"sync.create: expected one of {', '.join(SYNC_CREATE)}")
-    return SyncSpec(tuple(records), repo, prefix, create)
+    unbacked = raw.get("unbacked", "report")
+    if unbacked not in SYNC_UNBACKED:
+        raise InvalidConfig(f"sync.unbacked: expected one of {', '.join(SYNC_UNBACKED)}")
+    ignore = _strings(raw.get("unbacked_ignore_labels", []), "sync.unbacked_ignore_labels")
+    days = raw.get("stale_after_days")
+    if days is not None and (type(days) is not int or days < 1):
+        raise InvalidConfig("sync.stale_after_days: expected a whole number of days, 1 or more")
+    return SyncSpec(tuple(records), repo, prefix, create, unbacked, tuple(ignore), days)
 
 
 def _coverage(raw, root: Path) -> CoverageSpec | None:
