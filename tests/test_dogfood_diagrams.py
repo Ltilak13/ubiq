@@ -233,3 +233,39 @@ def test_missing_anchor_fails_generation_with_path_and_anchor(tmp_path):
     result = subprocess.run([sys.executable, str(tmp_path / files[0])], capture_output=True, text=True, check=False)
     assert result.returncode != 0
     assert files[3] in result.stderr and "def test_" in result.stderr
+
+
+def test_plan_description_states_the_dependencies_the_arrows_draw():
+    generator = _generator()
+    plan = {"name": "p", "steps": {
+        "a": {"requires": []},
+        "b": {"requires": ["other/x"]},
+        "c": {"requires": ["a", "b"]},
+    }}
+    lines = generator.plan_lines(plan, [])
+    assert lines[1] == "  accTitle: Which p steps wait on which?"
+    assert lines[2:lines.index("  }") + 1] == [
+        "  accDescr {",
+        "    p has 3 steps.",
+        "    No prerequisites: a.",
+        "    Waiting only on other plans, for other/x: b.",
+        "    c waits on a and b.",
+        "    Nothing waits on c.",
+        "  }",
+    ]
+
+
+def test_goal_description_states_assessment_issues_and_evidence():
+    generator = _generator()
+    criterion = {"assessment": "met", "issues": [7], "support": [
+        {"feature": "f", "check": {"path": "tests/test_x.py", "anchor": "def test_x("}},
+    ]}
+    assert generator.goal_answer("AC2", criterion) == [
+        "AC2 is met.", "Tracked by issue #7.", "Supported by f, which cites tests/test_x.py test_x.",
+    ]
+    criterion["support"] = []
+    assert generator.goal_answer("AC2", criterion)[-1] == "No evidence is recorded."
+
+
+def test_accessibility_text_cannot_break_out_of_its_block():
+    assert _generator().accessible("a}\n b;{c") == "a) b,(c"

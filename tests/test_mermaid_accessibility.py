@@ -39,8 +39,13 @@ def mermaid_blocks(text: str) -> list[tuple[int, list[str]]]:
 
 
 def missing_lines(body: list[str]) -> list[str]:
-    return [key for key in ("accTitle", "accDescr")
-            if not any(re.match(rf"\s*{key}\s*[:{{]\s*\S", line) for line in body)]
+    """`accTitle` and `accDescr` that are absent or empty; `accDescr` may use the `{ ... }` block form."""
+    text = "\n".join(body)
+    present = {
+        "accTitle": re.search(r"^\s*accTitle[ \t]*:[ \t]*\S", text, re.MULTILINE),
+        "accDescr": re.search(r"^\s*accDescr[ \t]*(?::[ \t]*\S|\{\s*[^}\s][^}]*\})", text, re.MULTILINE),
+    }
+    return [key for key, found in present.items() if not found]
 
 
 def _markdown_files():
@@ -77,3 +82,9 @@ flowchart LR
     blocks = mermaid_blocks(text)
     assert [line for line, _ in blocks] == [1]
     assert missing_lines(blocks[0][1]) == ["accDescr"]
+
+
+def test_description_block_counts_only_when_it_has_text():
+    assert missing_lines(["accTitle: t", "accDescr {", "  The answer.", "}"]) == []
+    assert missing_lines(["accTitle: t", "accDescr {", "}"]) == ["accDescr"]
+    assert missing_lines(["accTitle:", "accDescr: d"]) == ["accTitle"]
