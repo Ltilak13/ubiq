@@ -19,9 +19,56 @@ def label(value: str) -> str:
     return re.sub(r'[#"<>&\r\n]', lambda match: f"#{ord(match[0])};", value)
 
 
-def accessible(name: str, purpose: str) -> str:
-    """Single-line accessibility text; Mermaid reads `accTitle` and `accDescr` to the end of the line."""
-    return re.sub(r"\s+", " ", f"{name}: {purpose}").replace(";", ",").strip()
+def accessible(text: str) -> str:
+    """One line of accessibility text: no line breaks, and no braces that would end an `accDescr` block."""
+    return re.sub(r"\s+", " ", text).replace("{", "(").replace("}", ")").replace(";", ",").strip()
+
+
+def accessibility_lines(question: str, answer: list[str]) -> list[str]:
+    """`accTitle` asks the question the diagram answers; `accDescr` gives the answer, one sentence a line."""
+    return [f"  accTitle: {accessible(question)}", "  accDescr {",
+            *(f"    {accessible(sentence)}" for sentence in answer), "  }"]
+
+
+def series(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + f" and {names[-1]}"
+
+
+def plan_answer(plan: dict) -> list[str]:
+    """The plan's dependencies in words, from the same `requires` fields that draw the arrows."""
+    steps = plan["steps"]
+    local = {name: sorted(r for r in spec["requires"] if "/" not in r) for name, spec in steps.items()}
+    free = sorted(name for name, spec in steps.items() if not spec["requires"])
+    external: dict[tuple[str, ...], list[str]] = {}
+    for name in sorted(steps):
+        if steps[name]["requires"] and not local[name]:
+            external.setdefault(tuple(sorted(steps[name]["requires"])), []).append(name)
+    answer = [f"{plan['name']} has {len(steps)} step{'s' if len(steps) != 1 else ''}."]
+    if free:
+        answer.append(f"No prerequisites: {series(free)}.")
+    answer += [f"Waiting only on other plans, for {series(list(requires))}: {series(names)}."
+               for requires, names in sorted(external.items())]
+    answer += [f"{name} waits on {series(sorted(steps[name]['requires']))}."
+               for name in sorted(steps) if local[name]]
+    needed = {r for spec in steps.values() for r in spec["requires"]}
+    if last := sorted(set(steps) - needed):
+        answer.append(f"Nothing waits on {series(last)}.")
+    return answer
+
+
+def goal_answer(goal: dict) -> list[str]:
+    """AC6's assessment, tracking issues and cited evidence in words, from the criterion record."""
+    criterion = goal["criteria"]["AC6"]
+    answer = [f"AC6 is {criterion['assessment']}."]
+    issues = criterion_issues(criterion)
+    if issues:
+        answer.append(f"Tracked by {series([f'issue #{issue}' for issue in issues])}.")
+    if not criterion["support"]:
+        answer.append("No evidence is recorded.")
+    answer += [f"Supported by {support['feature']}, which cites {support['check']['path']} "
+               f"{support['check']['anchor'].removeprefix('def ').rstrip('(')}."
+               for support in criterion["support"]]
+    return answer
 
 
 def issue_link(node: str, issue: int) -> str:
@@ -98,8 +145,8 @@ def links(targets: list[Target]) -> list[str]:
 
 def plan_lines(plan: dict, targets: list[Target]) -> list[str]:
     steps, nodes = plan["steps"], plan_nodes(plan)
-    lines = ["flowchart LR", f"  accTitle: {accessible(plan['name'], 'step dependencies')}",
-             f"  accDescr: {accessible(plan['name'], 'shows each step and the prerequisites that must finish before it')}"]
+    lines = ["flowchart LR",
+             *accessibility_lines(f"Which {plan['name']} steps wait on which?", plan_answer(plan))]
     for name in external_requires(steps):
         lines.append(f'  {nodes[name]}["{label(name)}"]')
     for name, step in sorted(steps.items()):
@@ -114,8 +161,8 @@ def plan_lines(plan: dict, targets: list[Target]) -> list[str]:
 
 def goal_lines(goal: dict, targets: list[Target]) -> list[str]:
     criterion = goal["criteria"]["AC6"]
-    lines = ["flowchart TD", f"  accTitle: {accessible(goal['name'], 'AC6 evidence')}",
-             f"  accDescr: {accessible(goal['name'], 'links criterion AC6 to its tracking issues and the features and checks that support it')}",
+    lines = ["flowchart TD",
+             *accessibility_lines(f"Does {goal['name']} meet AC6, and what supports it?", goal_answer(goal)),
              f'  goal["{label(goal["name"])}"]',
              f'  ac6["AC6 ({label(criterion["assessment"])})"]', "  goal -->|criterion| ac6"]
     for issue in criterion_issues(criterion):
