@@ -1497,14 +1497,14 @@ class GitHub:
                 entry['closing_intent'] = references
         return found
 
-    def closed_pulls(self, pages: int = CLOSED_PULL_PAGES) -> list[dict[str, Any]]:
+    def closed_pulls(self, pages: int = CLOSED_PULL_PAGES) -> list[Pull]:
         """The most recently updated closed pull requests (`pages` of 100), for the landing checks.
 
         Each has `head`, `sha`, `base`, `merged`, `trunk` (based on the default branch) and its
         closing references. A merged stacked one also has `reachable`: whether its head is on the
         trunk, read only when it names issues or its base landed, to keep the compare calls few.
         """
-        found: list[dict[str, Any]] = []
+        found: list[Pull] = []
         for page in range(1, pages + 1):
             batch = self._call('GET', f'https://api.github.com/repos/{self.repo}/pulls'
                                       f'?state=closed&sort=updated&direction=desc&per_page=100&page={page}')
@@ -1518,7 +1518,7 @@ class GitHub:
             if len(batch) < 100:
                 break
         landed = {p['head'] for p in found if p['merged'] and p['trunk']}
-        for pull in found:
+        for index, pull in enumerate(found):
             if pull['merged'] and not pull['trunk'] and (pull['closes'] or pull['base'] in landed):
                 try:
                     status = self._call('GET', f"https://api.github.com/repos/{self.repo}/compare/"
@@ -1527,7 +1527,7 @@ class GitHub:
                     if exc.code != 404:
                         raise
                     status = None  # the commit is gone: not reachable
-                pull['reachable'] = status in ('identical', 'behind')
+                found[index] = {**pull, 'reachable': status in ('identical', 'behind')}
         return found
 
     def merged_pulls(self, numbers: Iterable[int]) -> dict[int, str]:
