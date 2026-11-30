@@ -425,7 +425,7 @@ def test_repository_comes_from_the_flag_then_config_then_environment(tmp_path, m
     cmd_sync(flags(configured), spy, 0)
     cmd_sync(flags(configured, repo='flag/repo'), spy, 0)
     cmd_sync(flags(bare), spy, 0)
-    assert urls == ['o/r'] * 3 + ['flag/repo'] * 3 + ['env/repo'] * 3  # issues, pulls, branches
+    assert urls == ['o/r'] * 4 + ['flag/repo'] * 4 + ['env/repo'] * 4  # issues, pulls, closed pulls, branches
     capsys.readouterr()
     monkeypatch.delenv('GITHUB_REPOSITORY')
     assert cmd_sync(flags(bare), spy, 0) == 2
