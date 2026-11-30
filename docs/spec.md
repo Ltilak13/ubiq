@@ -201,7 +201,8 @@ membership. `ubiq check` reports discrepancies without editing the README.
   to the declaration field or the unexpected link.
 - `E016` criterion scenario — a goal criterion with `scenario: true` has no scenario
   tagged with its label (`@AC1`) in the feature file beside the goal (`<goal>.feature`),
-  or a scenario there is tagged with a label that names no such criterion. See
+  or a scenario there is tagged with a label that names no such criterion. A feature record
+  or plan step with `scenario: true` is checked the same way, tagged with its name. See
   [criterion scenarios](github-sync.md#criterion-scenarios).
 - `W001` orphan term — a [[term]] defined but never used outside its own record. Warning,
   not error: new terms are born orphaned.
@@ -248,6 +249,8 @@ membership. `ubiq check` reports discrepancies without editing the README.
 - `E018` adoption scorecard — the configured view is stale or its optional policy fails.
 - `E017` support drift — a view disagrees with the support records (see Support matrix).
 - `W010` support end of life — a support record is `supported` after its end-of-life date.
+- `W011` unproved record — a feature with `status: shipped`, or a plan step with `status: done`,
+  has neither `scenario: true` nor a `review`.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
