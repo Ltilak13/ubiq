@@ -31,7 +31,7 @@ def pytest_runtest_setup(item):
             pytest.skip(reason)
 
 
-@pytest.hookimpl(tryfirst=True)
+@pytest.hookimpl(tryfirst=True, optionalhook=True)
 def pytest_bdd_apply_tag(tag, function):
     """Register each `@AC<n>` Gherkin tag as a marker before pytest-bdd applies it.
 
