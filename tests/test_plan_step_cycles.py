@@ -17,6 +17,7 @@ def plan(name, **steps):
 def repo(root, **plans):
     (root / "schema.json").write_text(SCHEMA)
     (root / "tracking.json").write_text(TRACKING)
+    (root / "primitives.json").write_bytes((ROOT / ".ubiq/schemas/primitives.json").read_bytes())
     (root / "plans").mkdir()
     for name, text in plans.items():
         (root / f"plans/{name}.md").write_text(text)

@@ -109,6 +109,7 @@ Demo.
 def repo(root, text, schema=PLAN_SCHEMA, others=()):
     (root / "schema.json").write_text(schema)
     (root / "tracking.json").write_text(TRACKING)
+    (root / "primitives.json").write_bytes((ROOT / ".ubiq/schemas/primitives.json").read_bytes())
     (root / "plans").mkdir()
     (root / "plans/demo.md").write_text(text)
     for index, other in enumerate(others):

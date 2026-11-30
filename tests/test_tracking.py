@@ -62,8 +62,10 @@ def test_schemas_reference_the_tracking_fields_instead_of_copying_them(name):
 def test_bundled_schema_inlines_tracking_json_as_one_same_document_definition():
     from ubiq.schemas import load_schema
     schema = load_schema(ROOT, SCHEMAS / "feature.json")
-    fragment = json.loads((SCHEMAS / "tracking.json").read_text())
-    assert schema["$defs"]["ubiq-file:.ubiq/schemas/tracking.json"] == fragment
+    fragment = schema["$defs"]["ubiq-file:.ubiq/schemas/tracking.json"]
+    assert fragment["properties"]["requires"] == {
+        "$ref": "#/$defs/ubiq-file:.ubiq~1schemas~1primitives.json/$defs/uniqueTextList"}
+    assert "ubiq-file:.ubiq/schemas/primitives.json" in schema["$defs"]
     assert schema["properties"]["pr"] == {
         "$ref": "#/$defs/ubiq-file:.ubiq~1schemas~1tracking.json/properties/pr"}
 

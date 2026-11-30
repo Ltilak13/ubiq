@@ -64,6 +64,7 @@ def text(name, question="5", status="accepted", extra=""):
 
 def repo(root, files, readme=True):
     (root / "schema.json").write_text(SCHEMA)
+    (root / "primitives.json").write_bytes((ROOT / ".ubiq/schemas/primitives.json").read_bytes())
     (root / "d").mkdir()
     for name, body in files.items():
         (root / "d" / name).write_text(body)

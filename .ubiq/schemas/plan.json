@@ -4,11 +4,11 @@
   "type": "object",
   "required": ["name", "status", "issue", "trunk", "steps"],
   "properties": {
-    "name": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "name": {"$ref": "primitives.json#/$defs/slug"},
     "status": {"$ref": "tracking.json#/properties/status"},
     "issue": {"$ref": "tracking.json#/properties/issue"},
     "priority": {"$ref": "tracking.json#/properties/priority"},
-    "trunk": {"type": "string", "pattern": "\\S"},
+    "trunk": {"$ref": "primitives.json#/$defs/nonBlankText"},
     "steps": {
       "type": "object",
       "minProperties": 1,
@@ -27,8 +27,8 @@
               "items": {"type": "string", "pattern": "^([a-z0-9]+(-[a-z0-9]+)*/)?[a-z0-9]+(-[a-z0-9]+)*$"},
               "x-ubiq-ref": {"ns": "plan-step", "edge": "requires", "acyclic": true, "within": "steps"}
             },
-            "branch": {"type": "string", "pattern": "\\S"},
-            "base": {"type": "string", "pattern": "\\S"},
+            "branch": {"$ref": "primitives.json#/$defs/nonBlankText"},
+            "base": {"$ref": "primitives.json#/$defs/nonBlankText"},
             "pr": {"$ref": "tracking.json#/properties/pr"}
           }
         }
