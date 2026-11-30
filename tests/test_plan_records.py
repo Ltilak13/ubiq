@@ -58,7 +58,9 @@ def test_repository_plans_validate(capsys):
 def test_repository_plans_are_in_the_glossary_namespace_and_sync_records():
     cfg = load_config(ROOT)
     assert any(r.kind == "plan" for r in cfg.sync.records)
-    assert {d.ident["plan"] for d in desired_from_config(cfg) if d.kind == "plan-step"} == {"frontmatter-tracking"}
+    mirrored = {d.ident["plan"] for d in desired_from_config(cfg) if d.kind == "plan-step"}
+    assert "frontmatter-tracking" in mirrored and not any(
+        d.creates for d in desired_from_config(cfg) if d.kind == "plan-step" and d.ident["plan"] != "frontmatter-tracking")
 
 
 def sync_repo(root, *plans):
@@ -310,9 +312,8 @@ def test_step_without_an_issue_is_created_once():
                                                         blocked_step(12, 11)])] == ["noop", "noop"]
 
 
-def test_proposed_and_abandoned_plans_mirror_nothing():
-    for status in ("proposed", "abandoned"):
-        assert plan_desired(record(status=status)) == []
+def test_an_abandoned_plan_mirrors_nothing():
+    assert plan_desired(record(status="abandoned")) == []
 
 
 def test_reviewed_step_closes_only_its_issue_and_records_proof():

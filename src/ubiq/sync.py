@@ -423,14 +423,16 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
     marker in `requires_markers`, which `plan` resolves; a step that omits `requires` has
     `requires=None` (links left alone), and `requires: []` means no blockers.
 
-    A `proposed` or `abandoned` plan mirrors nothing. A step closes its own issues
+    An `abandoned` plan mirrors nothing. A `proposed` plan mirrors only the steps that name an
+    `issue`, and never creates one (`proposed` only stops issues being created). A step closes its own issues
     when its declared scenarios pass or when it is marked done with a review.
     A step without its own `priority` takes the plan's (`resolve_priority`).
     A step that names a `pr` and no `issue` is tracked by that pull request, so it gets no
     issue. Its issue-backed steps become sub-issues of the plan issue.
     """
-    if plan_record['status'] in ('proposed', 'abandoned'):
+    if plan_record['status'] == 'abandoned':
         return []
+    proposed = plan_record['status'] == 'proposed'
     steps = plan_record['steps']
     tracked = {name: spec for name, spec in steps.items() if spec.get('issue') or not spec.get('pr')}
     marker_of = {name: _record_marker('plan', plan_record['name'], name) for name in steps}
@@ -441,6 +443,8 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
 
     items = []
     for name, spec in steps.items():
+        if proposed and not spec.get('issue'):
+            continue
         ident = {'plan': plan_record['name'], 'step': name}
         prs = xref.pr_numbers(spec.get('pr', []))
         trunk = plan_record.get('trunk', '')
@@ -461,7 +465,7 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
             body=_step_body(plan_record, name, spec, marker_of[name]),
             state=state, listed=(spec['issue'],) if spec.get('issue') else (),
             close_comment=comment, confirm_closed=bool(comment),
-            creates=plan_record['status'] != 'done' or failed, regression=failed,
+            creates=not proposed and (plan_record['status'] != 'done' or failed), regression=failed,
             label_prefix=label_prefix, priority=resolve_priority(spec, plan_record),
             requires_markers=tuple(_step_marker(r, tracked, marker_of)
                                    for r in spec.get('requires', [])
