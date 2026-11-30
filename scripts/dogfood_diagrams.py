@@ -62,9 +62,35 @@ def goal_lines(goal: dict) -> list[str]:
     return lines
 
 
-def updated(path: Path, lines: list[str]) -> str:
+def plan_links(plan: dict) -> list[str]:
+    links = []
+    for name, step in sorted(plan["steps"].items()):
+        if "issue" in step:
+            links.append(f'- [{name}]({ISSUES}/{step["issue"]})')
+    external = sorted({r.split("/")[0] for spec in plan["steps"].values() for r in spec["requires"] if "/" in r})
+    links.extend(f"- [{name} plan]({name}.md)" for name in external)
+    return links
+
+
+def goal_links(goal: dict) -> list[str]:
+    criterion = goal["criteria"]["AC6"]
+    issues = set(criterion.get("issues", []))
+    if "issue" in criterion:
+        issues.add(criterion["issue"])
+    links = [f"- [Tracking issue {issue}]({ISSUES}/{issue})" for issue in sorted(issues)]
+    for support in criterion["support"]:
+        feature, check = support["feature"], support["check"]
+        links.extend([
+            f"- [{feature}](../../src/ubiq/features/{feature}.md)",
+            f'- [Check source](../../{check["path"]}) · `{check["anchor"]}`',
+        ])
+    return list(dict.fromkeys(links))
+
+
+def updated(path: Path, lines: list[str], links: list[str]) -> str:
     text = path.read_text(encoding="utf-8")
-    replacement = "\n".join([BEGIN, "```mermaid", *lines, "```", END])
+    navigation = ["", "**Open the records**", "", *links] if links else []
+    replacement = "\n".join([BEGIN, "```mermaid", *lines, "```", *navigation, END])
     result, count = BLOCK.subn(lambda _: replacement, text)
     if count != 1:
         raise ValueError(f"{path}: expected exactly one diagram block")
@@ -77,9 +103,11 @@ def main() -> int:
     args = parser.parse_args()
     plan = ROOT / "docs/plans/no-code-dogfood.md"
     goal = ROOT / "docs/goals/no-code-spec-goal.md"
+    plan_record = load_data(plan, frontmatter=True)
+    goal_record = load_data(goal, frontmatter=True)
     generated = {
-        plan: updated(plan, plan_lines(load_data(plan, frontmatter=True))),
-        goal: updated(goal, goal_lines(load_data(goal, frontmatter=True))),
+        plan: updated(plan, plan_lines(plan_record), plan_links(plan_record)),
+        goal: updated(goal, goal_lines(goal_record), goal_links(goal_record)),
     }
     stale = [path for path, text in generated.items() if path.read_text(encoding="utf-8") != text]
     for path in stale:

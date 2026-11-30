@@ -4,6 +4,28 @@
 
 Setup details, configuration, and the full command reference.
 
+## Navigate record maps
+
+Choose a map by the question it answers and the relationships the reader needs.
+The [no-code dogfood plan](plans/no-code-dogfood.md#how-to-read-the-steps)
+shows which prerequisites unlock work. The
+[no-code goal's evidence view](goals/no-code-spec-goal.md#acceptance-evidence)
+shows where a reader can check a claim. The links below each diagram work in
+ordinary Markdown. The diagram and links are regenerated from the same records.
+
+Keep a focused map beside its owning record. A plan can show steps and their
+prerequisites, a goal can show criteria and evidence, and a skill can show
+callees and shared parts. When a reader only needs one destination, use a link.
+Use a table for a flat list. Link larger or reused maps from their owning views.
+Add a map to an index only if it helps the index's reader choose what to open.
+
+When [reviewing candidate scope](https://github.com/Ltilak13/ubiq/issues/219),
+look at both repeated names and repeated passages. A repeated name may point to
+an existing definition. A repeated obligation may warrant a shared rule,
+procedure, or callable artifact. Use the smallest boundary whose contents need
+to change together. Complete the Ubiq maps and scope review before choosing
+default inventory entries for the consumer starter.
+
 ## Apply ubiq to your project
 
 Start with the language your team already uses. You can keep existing glossary

@@ -202,6 +202,13 @@ flowchart TD
   ac6 -->|supported by| feature_2
   feature_2 -->|cites| check_2
 ```
+
+**Open the records**
+
+- [Tracking issue 70](https://github.com/Ltilak13/ubiq/issues/70)
+- [feature-planning](../../src/ubiq/features/feature-planning.md)
+- [Check source](../../tests/test_plan.py) · `def test_shipped_features_form_a_valid_order(`
+- [Check source](../../tests/test_plan.py) · `def test_plan_next_for_a_repo_using_some_features(`
 <!-- /ubiq:dogfood-diagram -->
 
 </details>

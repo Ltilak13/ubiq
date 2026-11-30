@@ -24,11 +24,20 @@ steps:
     requires: [readme-membership]
   relationship-navigation:
     issue: 174
+    priority: P1
+    requires: [frontmatter-tracking/feature-records]
+  scoped-record-maps:
+    issue: 218
+    priority: P1
+    requires: [relationship-navigation]
+  candidate-scope-review:
+    issue: 219
+    priority: P1
     requires: [frontmatter-tracking/feature-records]
   starter:
     issue: 111
     priority: P1
-    requires: [release-adoption-smoke-test]
+    requires: [release-adoption-smoke-test, scoped-record-maps, candidate-scope-review]
   cli-spec-slice:
     requires: [readme-membership]
   no-code-authoring-proof:
@@ -73,8 +82,12 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
 - `relationship-navigation`: use fixture feature and release records to check both ways
   through one declared relationship. Check lookup behavior separately from diagram or list
   drift. This follow-up supports AC10 of the [composable knowledge goal](../goals/composable-knowledge-goal.md#acceptance-evidence) (#174).
-- `starter`: ship the versioned goal and feature starter (#111) as soon as the release
-  smoke test passes, and try it on a second repository. It comes before the tracking proof
+- `scoped-record-maps`: select navigable plan and goal views from checked relationships.
+  Establish placement and link behavior in Ubiq before reusing the views elsewhere (#218).
+- `candidate-scope-review`: combine repeated names with overlap evidence to review the
+  boundary of a term, rule, procedure, or workflow before promoting it (#219).
+- `starter`: ship the versioned goal and feature starter (#111) after the release smoke
+  test, maps, and scope review pass, and try it on a second repository. It comes before the tracking proof
   so that an outside adoption tests the record shapes while they are still cheap to change.
 - `cli-spec-slice`: convert one real CLI behavior and its acceptance scenarios into a
   Markdown spec, with the README membership check as the first slice. Reuse a test
@@ -103,8 +116,8 @@ blocker, next action, and evidence for a step in the pull request that changes t
 <details>
 <summary>Dependency diagram</summary>
 
-Arrows point from prerequisites to the steps they unlock. Ticketed steps link
-to their GitHub issues. Refresh this view with
+Arrows point from prerequisites to the steps they unlock. The links below the
+diagram open the tracked steps and prerequisite plans. Refresh this view with
 `python scripts/dogfood_diagrams.py --write`.
 
 <!-- ubiq:dogfood-diagram -->
@@ -112,39 +125,61 @@ to their GitHub issues. Refresh this view with
 flowchart LR
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
-  step_1["cli-spec-slice"]
-  step_2["criterion-scenarios (#35;67)"]
-  click step_2 "https://github.com/Ltilak13/ubiq/issues/67"
-  step_3["no-code-authoring-proof"]
-  step_4["readme-generation (#35;173)"]
-  click step_4 "https://github.com/Ltilak13/ubiq/issues/173"
-  step_5["readme-membership (#35;65)"]
-  click step_5 "https://github.com/Ltilak13/ubiq/issues/65"
-  step_6["relationship-navigation (#35;174)"]
-  click step_6 "https://github.com/Ltilak13/ubiq/issues/174"
-  step_7["release-adoption-smoke-test (#35;163)"]
-  click step_7 "https://github.com/Ltilak13/ubiq/issues/163"
-  step_8["restate-criteria (#35;186)"]
-  click step_8 "https://github.com/Ltilak13/ubiq/issues/186"
-  step_9["reusable-issue-sync (#35;112)"]
-  click step_9 "https://github.com/Ltilak13/ubiq/issues/112"
-  step_10["starter (#35;111)"]
-  click step_10 "https://github.com/Ltilak13/ubiq/issues/111"
-  step_11["tracking-proof"]
-  step_5 --> step_1
-  ext_1 --> step_2
-  step_1 --> step_3
-  step_5 --> step_4
-  ext_1 --> step_5
+  step_1["candidate-scope-review (#35;219)"]
+  click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
+  step_2["cli-spec-slice"]
+  step_3["criterion-scenarios (#35;67)"]
+  click step_3 "https://github.com/Ltilak13/ubiq/issues/67"
+  step_4["no-code-authoring-proof"]
+  step_5["readme-generation (#35;173)"]
+  click step_5 "https://github.com/Ltilak13/ubiq/issues/173"
+  step_6["readme-membership (#35;65)"]
+  click step_6 "https://github.com/Ltilak13/ubiq/issues/65"
+  step_7["relationship-navigation (#35;174)"]
+  click step_7 "https://github.com/Ltilak13/ubiq/issues/174"
+  step_8["release-adoption-smoke-test (#35;163)"]
+  click step_8 "https://github.com/Ltilak13/ubiq/issues/163"
+  step_9["restate-criteria (#35;186)"]
+  click step_9 "https://github.com/Ltilak13/ubiq/issues/186"
+  step_10["reusable-issue-sync (#35;112)"]
+  click step_10 "https://github.com/Ltilak13/ubiq/issues/112"
+  step_11["scoped-record-maps (#35;218)"]
+  click step_11 "https://github.com/Ltilak13/ubiq/issues/218"
+  step_12["starter (#35;111)"]
+  click step_12 "https://github.com/Ltilak13/ubiq/issues/111"
+  step_13["tracking-proof"]
+  ext_1 --> step_1
+  step_6 --> step_2
+  ext_1 --> step_3
+  step_2 --> step_4
+  step_6 --> step_5
   ext_1 --> step_6
   ext_1 --> step_7
-  step_2 --> step_8
-  step_10 --> step_9
-  step_11 --> step_9
-  step_7 --> step_10
-  step_1 --> step_11
-  ext_2 --> step_11
+  ext_1 --> step_8
+  step_3 --> step_9
+  step_12 --> step_10
+  step_13 --> step_10
+  step_7 --> step_11
+  step_1 --> step_12
+  step_8 --> step_12
+  step_11 --> step_12
+  step_2 --> step_13
+  ext_2 --> step_13
 ```
+
+**Open the records**
+
+- [candidate-scope-review](https://github.com/Ltilak13/ubiq/issues/219)
+- [criterion-scenarios](https://github.com/Ltilak13/ubiq/issues/67)
+- [readme-generation](https://github.com/Ltilak13/ubiq/issues/173)
+- [readme-membership](https://github.com/Ltilak13/ubiq/issues/65)
+- [relationship-navigation](https://github.com/Ltilak13/ubiq/issues/174)
+- [release-adoption-smoke-test](https://github.com/Ltilak13/ubiq/issues/163)
+- [restate-criteria](https://github.com/Ltilak13/ubiq/issues/186)
+- [reusable-issue-sync](https://github.com/Ltilak13/ubiq/issues/112)
+- [scoped-record-maps](https://github.com/Ltilak13/ubiq/issues/218)
+- [starter](https://github.com/Ltilak13/ubiq/issues/111)
+- [frontmatter-tracking plan](frontmatter-tracking.md)
 <!-- /ubiq:dogfood-diagram -->
 
 </details>
