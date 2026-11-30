@@ -199,3 +199,24 @@ def test_a_proved_step_whose_issue_closed_first_gets_its_comment_once():
     assert comment["issue"] == 6 and "abc123" in comment["comment"] and PLAN_PATH in comment["comment"]
     posted = {**closed, "ubiq_comments": [{"body": comment["comment"], "user": {"login": "github-actions[bot]"}}]}
     assert not [a for a in plan(items, [posted, step_issue(7, "b")]) if a["action"] == "comment"]
+
+
+# -- a step closes on its own proof (issue 236) ----------------------------------------
+
+def test_a_proved_step_closes_while_the_plan_stays_active():
+    record = plan_record()
+    record["steps"] = {"a": {"issue": 6, "requires": [], "status": "done", "review": REVIEW},
+                       "b": {"issue": 7, "requires": []}}
+    snapshot = [step_issue(6, "a"), step_issue(7, "b")]
+    assert actions(plan_desired(record), snapshot) == [("close", 6, "")]
+    [closing] = [a for a in plan(plan_desired(record), snapshot) if a["action"] == "close"]
+    assert "Review by Lucas" in closing["comment"]
+
+
+def test_a_merged_pull_request_alone_is_not_proof():
+    record = plan_record()
+    record["steps"] = {"a": {"issue": 6, "requires": [], "pr": [40]}}
+    found = plan(plan_desired(record), [step_issue(6, "a")], merged_pulls={40: "main"})
+    landed = [a for a in found if a["action"] == "step-landed"]
+    assert [(a["step"], a["pr"]) for a in landed] == [("a", 40)]
+    assert not [a for a in found if a["action"] == "close"]
