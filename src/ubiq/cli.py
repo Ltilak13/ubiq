@@ -269,6 +269,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
                 except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
                     continue  # E009 reports it
         extra.extend(scenario_diagnostics(goals))
+        from .scenarios import unrouted_diagnostics
+        extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         from .scenarios import record_diagnostics, unproved_diagnostics
         for kind in ("feature", "plan"):
             records = []
@@ -472,7 +474,7 @@ def _report(diags: list[Diagnostic], root: Path, as_json: bool,
 
 
 def _assembly_errors(glossary, extra) -> list[Diagnostic]:
-    return [*extra, *(Diagnostic("E005", message, path)
+    return [*(d for d in extra if d.is_error), *(Diagnostic("E005", message, path)
                       for path, message in glossary.invalid)]
 
 

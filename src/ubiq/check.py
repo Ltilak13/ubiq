@@ -36,7 +36,9 @@ Warnings (reported, exit 0):
   W008 restated-value         a record's prose repeats a `restated_values` field's value
   W011 unproved-record        a feature set to `shipped` or a plan step set to `done` with
                               neither `scenario: true` nor a `review` (scenarios.py)
-  W009 graph-block            a `<!-- ubiq:graph -->` block that differs from `ubiq graph`
+  W012 unrouted-criterion     a goal criterion with an issue and no scenario, assessment, or gap
+                              that routes it to proof (scenarios.py)
+  W009 graph-block           a `<!-- ubiq:graph -->` block that differs from `ubiq graph`
                               output, or cannot be read (mermaid.py)
   W012 related-view           a `<!-- ubiq:related -->` table that differs from `ubiq related`
                               output, or cannot be read (related.py)
