@@ -163,11 +163,8 @@ def measure(built, *, results: Path | None = None) -> dict:
             compare += sum(bool(re.search(r"(?:\bubiq|\bpython3?\s+-m\s+ubiq\.cli)\s+compare\s+--since\b", line))
                            for command in runs(document) for line in command.splitlines()
                            if not line.lstrip().startswith("#"))
-    from .check import restated_values, run_checks
-    diagnostics = run_checks(glossary, refs, cfg.external_id_patterns,
-                             unlinked_except=cfg.unlinked_except, lenient=cfg.lenient)
-    diagnostics += restated_values(glossary, cfg.restated_values, cfg.lenient)
-    warnings = Counter(d.code for d in diagnostics)
+    from .cli import _reference_diagnostics
+    warnings = Counter(d.code for d in _reference_diagnostics(built)[1])
     warning_counts = {}
     if cfg.policies["mention"].severity.value != "off":
         warning_counts["markdown-references"] = ("W002", warnings["W002"])

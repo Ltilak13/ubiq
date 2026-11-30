@@ -71,3 +71,24 @@ def test_source_stamp_tracks_symlink_target(tmp_path):
     link.unlink()
     link.symlink_to("missing-two", target_is_directory=True)
     assert before and source_stamp(tmp_path) != before
+
+
+def test_warning_counts_match_check(tmp_path, capsys):
+    from test_ubiq import make_repo
+    root = tmp_path / "project"
+    root.mkdir()
+    make_repo(root, {"session.md": "---\nterm: session\n---\n", "play.md": "Plain.\n"}, {"doc.md": "Hi.\n"},
+              config='glossary: ["glossary/*.md"]\ndocs: ["**/*.md"]\nunlinked_mentions: warn\n')
+    # Overlay sources and dependency prose outside the root are not this repository's to link.
+    (root / ".ubiq/overlays").mkdir(parents=True)
+    (root / ".ubiq/overlays/play.md").write_text(
+        "---\nsource: glossary/play.md\nterm: play\n---\n\nA session begins.\n")
+    (tmp_path / "upstream").mkdir()
+    (tmp_path / "upstream/notes.md").write_text("A session ends.\n")
+    (root / "dependency").symlink_to(tmp_path / "upstream", target_is_directory=True)
+    main(["check", "--root", str(root), "--json"])
+    checked = sum(d["code"] == "W002" for d in json.loads(capsys.readouterr().out)["diagnostics"])
+    main(["adoption", "--root", str(root), "--json"])
+    report = json.loads(capsys.readouterr().out)
+    row = next(row for row in report["features"] if row["feature"] == "markdown-references")
+    assert row["warnings"] == {"W002": checked} == {"W002": 0}
