@@ -2,8 +2,8 @@
 
 `docs/policies/fact-homes.md` asks for both. This is a repo-level test rather than a `ubiq check`
 diagnostic: the rule is this repository's documentation policy, and `ubiq check` has no setting to
-apply it per project. Blocks between `ubiq:graph` markers are skipped because `ubiq graph`
-generates them and W009 compares them with its own output.
+apply it per project. Blocks between `ubiq:graph` markers are checked too: `ubiq graph` emits
+both lines, and W009 keeps those blocks equal to its output.
 """
 
 import re
@@ -12,22 +12,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 _FENCE = re.compile(r"^(?P<indent>\s{0,3})(?P<mark>`{3,}|~{3,})\s*(?P<info>[^`]*)$")
-_GRAPH_OPEN = re.compile(r"^\s*<!--\s*ubiq:graph\b")
-_GRAPH_CLOSE = re.compile(r"^\s*<!--\s*/ubiq:graph\s*-->")
 
 
 def mermaid_blocks(text: str) -> list[tuple[int, list[str]]]:
-    """(line, body) of each top-level mermaid fence outside generated `ubiq:graph` blocks."""
-    blocks, fence, body, start, generated = [], None, [], 0, False
+    """(line, body) of each top-level mermaid fence, generated `ubiq:graph` blocks included."""
+    blocks, fence, body, start = [], None, [], 0
     for number, line in enumerate(text.splitlines(), 1):
         match = _FENCE.match(line)
         if fence is None:
-            if _GRAPH_OPEN.match(line):
-                generated = True
-            elif _GRAPH_CLOSE.match(line):
-                generated = False
-            elif match:
-                fence = (match["mark"], match["info"].strip() == "mermaid" and not generated)
+            if match:
+                fence = (match["mark"], match["info"].strip() == "mermaid")
                 body, start = [], number
         elif match and match["mark"][0] == fence[0][0] and len(match["mark"]) >= len(fence[0]) and not match["info"].strip():
             if fence[1]:
@@ -80,8 +74,9 @@ flowchart LR
 <!-- /ubiq:graph -->
 """
     blocks = mermaid_blocks(text)
-    assert [line for line, _ in blocks] == [1]
+    assert [line for line, _ in blocks] == [1, 12]
     assert missing_lines(blocks[0][1]) == ["accDescr"]
+    assert missing_lines(blocks[1][1]) == ["accTitle", "accDescr"]
 
 
 def test_description_block_counts_only_when_it_has_text():

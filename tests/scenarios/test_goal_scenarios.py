@@ -335,3 +335,12 @@ def adoption_scorecard(adoption_build):
     report = measure(adoption_build)
     assert any(row["feature"] == "typed-coverage" and row["scope"] for row in report["features"])
     assert not report["errors"]
+
+
+@then("the graph output and the repository's Mermaid blocks carry accessible titles")
+def adoption_mermaid(adoption_build, capsys):
+    root = adoption_build.config.root
+    assert main(["graph", "--format", "mermaid", "--root", str(root)]) == 0
+    first, title, description = capsys.readouterr().out.splitlines()[:3]
+    assert first == "flowchart LR" and title.strip().startswith("accTitle:") and description.strip().startswith("accDescr")
+    assert "accTitle" in (root / "tests/test_mermaid_accessibility.py").read_text()
