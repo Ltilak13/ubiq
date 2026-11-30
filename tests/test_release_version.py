@@ -389,5 +389,32 @@ def test_release_workflow_checks_documentation_for_new_tags():
     workflow = Path(__file__).resolve().parents[1] / ".github/workflows/release-version.yml"
     steps = yaml.safe_load(workflow.read_text())["jobs"]["release"]["steps"]
     step = next(step for step in steps if step.get("name") == "Check the release documentation")
-    assert "check_release_docs.py" in step["run"]
+    assert "check_release_docs.py --update-pin" in step["run"]
     assert "outputs.existing == 'false'" in step["if"]
+
+
+def test_release_docs_update_the_pin_and_still_reject_unreleased_claims(tmp_path):
+    main = _release_docs_checker().main
+    root = _docs_root(tmp_path)
+    assert main(["check", "--update-pin", "1.3.0", str(root)]) == 0
+    assert (root / "README.md").read_text() == "pip install 'ubiq.git@v1.3.0'\n"
+    (root / "docs" / "query.md").write_text("Relationship queries are unreleased.\n")
+    assert main(["check", "--update-pin", "1.3.1", str(root)]) == 1
+
+
+@pytest.mark.skipif(sys.version_info < (3, 11), reason='The workflow uses Python 3.12 and tomllib.')
+def test_release_commits_the_readme_pin_with_the_version(tmp_path):
+    repo, remote, env = _release_repo(tmp_path)
+    (repo / 'README.md').write_text("pip install 'ubiq.git@v0.7.3'\n")
+    _git(repo, 'add', 'README.md')
+    _git(repo, 'commit', '-m', 'docs: add install pin')
+    _git(repo, 'push', 'origin', 'main')
+    env = {**env, 'RELEASE_BASE_SHA': _git(repo, 'rev-parse', 'HEAD')}
+    for prefix in ('Update the package version', 'Commit and push'):
+        if prefix == 'Commit and push':
+            subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / 'scripts/check_release_docs.py'),
+                            '--update-pin', 'v0.7.4', str(repo)], check=True)
+        result = _release_step(repo, env, prefix)
+        assert result.returncode == 0, result.stderr
+    tagged = _git(remote, 'rev-parse', 'refs/tags/v0.7.4^{commit}')
+    assert _git(remote, 'show', f'{tagged}:README.md') == "pip install 'ubiq.git@v0.7.4'"

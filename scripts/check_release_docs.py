@@ -1,8 +1,9 @@
 """Check that release documentation matches the version being published.
 
-Usage: python scripts/check_release_docs.py VERSION [ROOT]
+Usage: python scripts/check_release_docs.py [--update-pin] VERSION [ROOT]
 
-The README install pin must equal the release tag. The checked guides must not
+The README install pin must equal the release tag. `--update-pin` first
+rewrites the pin to the tag, as the release workflow does for its version commit. The checked guides must not
 call a feature unreleased, because everything on the release commit ships with
 the tag. Remove or reword such claims before releasing.
 """
@@ -33,11 +34,24 @@ def check(version: str, root: Path) -> list[str]:
     return problems
 
 
+def update_pin(version: str, root: Path) -> None:
+    tag = "v" + version.removeprefix("v")
+    path = root / "README.md"
+    path.write_text(PIN.sub(f"ubiq.git@{tag}", path.read_text()))
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) not in (2, 3):
+    args = argv[1:]
+    update = args[:1] == ["--update-pin"]
+    if update:
+        args = args[1:]
+    if len(args) not in (1, 2):
         print(__doc__, file=sys.stderr)
         return 2
-    problems = check(argv[1], Path(argv[2]) if len(argv) == 3 else Path("."))
+    root = Path(args[1]) if len(args) == 2 else Path(".")
+    if update:
+        update_pin(args[0], root)
+    problems = check(args[0], root)
     for problem in problems:
         print(problem, file=sys.stderr)
     return 1 if problems else 0
