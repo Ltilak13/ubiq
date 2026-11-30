@@ -245,4 +245,5 @@ def test_bundled_feature_status_matches_implementation():
 def test_every_shipped_record_is_synced_as_a_feature():
     desired = desired_from_config(load_config(ROOT))
     open_ = {d.ident["feature"] for d in desired if d.kind == "feature" and d.state == "open"}
-    assert open_ == {"met-at-backfill", "step-pr-drift"}
+    # A `scenario: true` record ships only on passing scenario results, and none are given here.
+    assert open_ == {"met-at-backfill", "step-pr-drift", "mermaid-accessibility"}
