@@ -42,16 +42,18 @@ jobs:
         os: [ubuntu-latest]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
         include:
-          - os: macos-15-intel
+          - os: macos-15
             python-version: "3.14"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
       - run: pip install -e ".[dev]"
       - run: python -m pip check
-      - run: python -m pytest tests/ -q
+      - run: python -m pytest tests/ -q -n auto
       # dogfood: this repo's own docs must pass their own vocabulary check
       - run: ubiq check
 
