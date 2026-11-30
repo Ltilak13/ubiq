@@ -361,3 +361,21 @@ def test_check_identity_distinguishes_hash_in_path_from_hash_in_anchor(tmp_path)
     checks = [node for node in view.nodes if node.kind == "check"]
     assert len(checks) == len({node.identity for node in checks}) == 2
     _assert_links_match_diagram("\n".join(generator.diagram(view) + generator.links(view)))
+
+
+def test_preview_lists_each_view_and_writes_nothing_without_write(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    _copy_pilot(root, tmp_path)
+    plan = tmp_path / "docs/plans/no-code-dogfood.md"
+    plan.write_text(plan.read_text().replace(
+        "requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]", "requires: [cli-spec-slice]"))
+    before = plan.read_text()
+    command = [sys.executable, str(tmp_path / "scripts/dogfood_diagrams.py")]
+    preview = subprocess.run(command, capture_output=True, text=True, check=False)
+    assert preview.returncode == 1
+    assert "plan map: Which no-code-dogfood steps wait on which? -> docs/plans/no-code-dogfood.md" in preview.stdout
+    assert "goal map: Does no-code-spec-goal meet AC6" in preview.stdout and "edges, stale)" in preview.stdout
+    assert plan.read_text() == before
+    written = subprocess.run([*command, "--write"], capture_output=True, text=True, check=False)
+    assert written.returncode == 0 and plan.read_text() != before
+    assert subprocess.run(command, capture_output=True, text=True, check=False).stdout.count("edges, current)") == 2
