@@ -12,6 +12,7 @@ from ubiq.cli import main
 from ubiq.scenarios import load_results, parse
 from ubiq.schemas import load_schema
 from ubiq.sync import goal_desired, goal_issue_desired, plan
+from ubiq.xref import collect, values
 
 ROOT = Path(__file__).resolve().parents[1]
 FEATURE = "goals/demo-goal.feature"
@@ -124,6 +125,48 @@ def test_adoption_relations_require_a_scenario_and_exemptions_require_a_feature(
         validator.validate(criterion(adopts="glossary"))
     with pytest.raises(ValidationError):
         validator.validate(criterion(scenario=True, exemption_reason="outside scope"))
+
+
+@pytest.mark.parametrize("fields, valid", [
+    ({"scenario": True}, True),
+    ({"scenario": True, "adopts": "feature", "exemption_reason": "reason"}, True),
+    ({"adopts": "feature", "exemption_reason": "reason"}, False),
+    ({"scenario": True, "exemption_reason": "reason"}, False),
+    ({"scenario": True, "adopts": "", "exemption_reason": "reason"}, False),
+    ({"scenario": True, "adopts": "feature", "exemption_reason": " "}, False),
+    ({"assessment": "unassessed", "support": [], "gap": "g"}, True),
+    ({"assessment": "partial", "support": [], "gap": "g"}, False),
+    ({"assessment": "met", "support": [], "gap": "g"}, False),
+    ({"scenario": True, "assessed_in": {"goal": "other", "criterion": "AC1"}}, False),
+    ({"scenario": True, "unknown": 1}, False),
+])
+def test_criterion_contract_through_goal_and_definition(fields, valid):
+    # The reusable definition and the normal frontmatter entry point agree.
+    definition = {"$defs": SCHEMA["$defs"], "$ref": "#/$defs/criterion"}
+    for schema, instance in ((SCHEMA, criterion(**fields)), (definition, fields)):
+        assert Draft202012Validator(schema).is_valid(instance) is valid
+
+
+def test_criterion_reference_annotations_keep_instance_paths():
+    data = criterion(scenario=True, adopts="adopted", requires=["required"], part_of=["parent"])
+    data["criteria"]["AC2"] = {
+        "assessment": "unassessed", "support": [{"feature": "supplier",
+        "implementation": {"path": "src/a", "anchor": "a"},
+        "check": {"path": "tests/a", "anchor": "a"}}], "gap": "g"}
+    data["criteria"]["AC3"] = {"assessment": "unassessed", "support": [], "gap": "g",
+                               "assessed_in": {"goal": "owner", "criterion": "AC1"}}
+    Draft202012Validator(SCHEMA).validate(data)
+    found = {(a.ref.edge, a.ref.ns, a.ref.single, a.ref.acyclic, keys, value)
+             for a in collect(SCHEMA) for keys, value in values(data, a.steps)}
+    assert found == {
+        ("adopts", "feature", True, False, ("criteria", "AC1", "adopts"), "adopted"),
+        ("requires", "feature", False, True, ("criteria", "AC1", "requires"), "required"),
+        ("part_of", "goal", True, False, ("criteria", "AC1", "part_of"), "parent"),
+        ("supported_by", "feature", False, False,
+         ("criteria", "AC2", "support", "feature"), "supplier"),
+        ("assessed_in", "goal", False, False,
+         ("criteria", "AC3", "assessed_in", "goal"), "owner"),
+    }
 
 
 # -- results -------------------------------------------------------------------------
