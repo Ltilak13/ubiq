@@ -269,6 +269,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
                 except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
                     continue  # E009 reports it
         extra.extend(scenario_diagnostics(goals))
+        from .scenarios import unrouted_diagnostics
+        extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         from .scenarios import record_diagnostics, unproved_diagnostics
         for kind in ("feature", "plan"):
             records = []
