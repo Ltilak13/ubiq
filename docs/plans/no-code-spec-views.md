@@ -21,6 +21,12 @@ steps:
     issue: 153
     requires: []
     pr: 164
+    status: done
+    review:
+      by: Claude Code agent (automated review; no human has confirmed it)
+      note: "PR #164 merged the support matrix as records: Python versions and per-feature requirements are records, and support_check reports a view that disagrees with them as E017 (tests/test_support.py passes on main)."
+      at: 7840c658c2fd0d7fcfd3004490b0e5053292939a
+      date: '2026-11-30'
   release-quick-start:
     issue: 216
     requires: []

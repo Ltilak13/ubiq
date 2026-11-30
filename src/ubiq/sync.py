@@ -424,7 +424,8 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
     `requires=None` (links left alone), and `requires: []` means no blockers.
 
     An `abandoned` plan mirrors nothing. A `proposed` plan mirrors only the steps that name an
-    `issue`, and never creates one (`proposed` only stops issues being created). A step closes its own issues
+    `issue`, and never creates one (`proposed` only stops issues being created), so its steps do not
+    wait on a step of it that names no issue. A step closes its own issues
     when its declared scenarios pass or when it is marked done with a review.
     A step without its own `priority` takes the plan's (`resolve_priority`).
     A step that names a `pr` and no `issue` is tracked by that pull request, so it gets no
@@ -469,7 +470,8 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
             label_prefix=label_prefix, priority=resolve_priority(spec, plan_record),
             requires_markers=tuple(_step_marker(r, tracked, marker_of)
                                    for r in spec.get('requires', [])
-                                   if not issue_of(r) and (r in tracked or '/' in r)),
+                                   # a proposed plan's step without an issue never gets one
+                                   if not issue_of(r) and ((r in tracked and not proposed) or '/' in r)),
             requires=(tuple(dict.fromkeys(n for r in spec['requires'] if (n := issue_of(r))))
                       if 'requires' in spec else None),
             parent=plan_record['name'], parent_issue=plan_record['issue'],
@@ -828,6 +830,17 @@ def fact_plan_complete(item: Desired, tracked: Sequence[int], issues: Mapping[in
              'reason': 'every step is proved; set the plan status to done so its issue closes'}]
 
 
+def _holds_open(item: Desired, number: int) -> bool:
+    """Whether the open record `item` needs issue `number` open until the record is proved.
+
+    The plan's own issue is judged by its completion, and a failed scenario opens a new issue.
+    A criterion's work items (its listed issues) may close before it is met; only its own counts.
+    """
+    if item.state != 'open' or item.regression or item.kind == 'plan':
+        return False
+    return not ('criterion' in item.ident and number in item.listed)
+
+
 def fact_closed_unproved(item: Desired, tracked: Sequence[int], issues: Mapping[int, Issue]) -> list[Action]:
     """A tracked issue closed while its record is not done is drift: prove the record or reopen the issue.
 
@@ -835,13 +848,9 @@ def fact_closed_unproved(item: Desired, tracked: Sequence[int], issues: Mapping[
     its own issue counts. A failed scenario opens a new issue, and a criterion issue closed as
     not planned has its own `warn` (`fact_not_planned`).
     """
-    # The plan's own issue is judged by its completion, not here.
-    if item.state != 'open' or item.regression or item.kind == 'plan':
-        return []
-    work = set(item.listed) if 'criterion' in item.ident else set()
     return [{'action': 'closed-unproved', **item.ident, 'issue': n,
              'reason': 'issue is closed but the record is not done; prove the record, or reopen the issue'}
-            for n in tracked if n not in work and issues.get(n, {}).get('state') == 'closed'
+            for n in tracked if _holds_open(item, n) and issues.get(n, {}).get('state') == 'closed'
             and not (item.kind == 'goal' and 'criterion' in item.ident
                      and issues[n].get('state_reason') == 'not_planned')]
 
@@ -1200,10 +1209,14 @@ CLAIMS: dict[Any, tuple[str, Callable[[Desired], Any]]] = {
                     if item.requires is not None and item.state == 'open' else None)}
 
 
+# The facts a state disagreement skips: the close, and the warning that the close is unproved.
+STATE_FACTS = (fact_state, fact_closed_unproved)
+
+
 def _disagreements(items: Sequence[tuple[Desired, Sequence[int]]]) -> tuple[list[Action], dict[Any, set[int]]]:
     """A `warn` for each issue whose records claim different values, and those issues per fact."""
     warns: list[Action] = []
-    skip: dict[Any, set[int]] = {fact: set() for fact in CLAIMS}
+    skip: dict[Any, set[int]] = {fact: set() for fact in (*CLAIMS, *STATE_FACTS)}
     for fact, (name, claim) in CLAIMS.items():
         claimed: dict[int, dict[Any, list[str]]] = {}
         for item, tracked in items:
@@ -1215,6 +1228,20 @@ def _disagreements(items: Sequence[tuple[Desired, Sequence[int]]]) -> tuple[list
                 skip[fact].add(n)
                 said = '; '.join(f"{', '.join(names)} say {value}" for value, names in values.items())
                 warns.append({'action': 'warn', 'issue': n, 'reason': f'records disagree on {name}: {said}'})
+    # A done record closes an issue that an open record holds open: neither acts until they agree,
+    # or the close and the closed-unproved warning would undo each other on every run.
+    states: dict[int, dict[str, list[str]]] = {}
+    for item, tracked in items:
+        for n in tracked:
+            state = 'closed' if item.state == 'closed' else 'open' if _holds_open(item, n) else None
+            if state:
+                states.setdefault(n, {}).setdefault(state, []).append('/'.join(item.ident.values()))
+    for n, values in states.items():
+        if len(values) > 1:
+            for fact in STATE_FACTS:
+                skip[fact].add(n)
+            said = '; '.join(f"{', '.join(names)} say {value}" for value, names in values.items())
+            warns.append({'action': 'warn', 'issue': n, 'reason': f'records disagree on state: {said}'})
     return warns, skip
 
 
@@ -1287,7 +1314,7 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
         actions += [{'action': 'warn', **item.ident, 'issue': n, 'reason': 'listed number is not an issue'}
                     for n in item.listed if n not in by_number]
         found = [a for fact in FACTS
-                 for a in fact(item, [n for n in tracked if n not in skip[fact]] if fact in CLAIMS else tracked, by_number)]
+                 for a in fact(item, [n for n in tracked if n not in skip[fact]] if fact in skip else tracked, by_number)]
         for fact, (_, claim) in CLAIMS.items():
             if claim(item) is not None:
                 skip[fact].update(tracked)  # the first record's say is the only one acted on
