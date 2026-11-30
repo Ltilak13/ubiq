@@ -5,7 +5,7 @@
   "required": ["$schema", "title", "type"],
   "properties": {
     "$schema": {"const": "https://json-schema.org/draft/2020-12/schema"},
-    "title": {"type": "string", "pattern": "\\S"},
+    "title": {"$ref": "primitives.json#/$defs/nonBlankText"},
     "type": {"const": "object"}
   }
 }

@@ -4,8 +4,8 @@
   "type": "object",
   "required": ["description", "alwaysApply"],
   "properties": {
-    "description": {"type": "string", "pattern": "\\S"},
-    "globs": {"type": "string", "pattern": "\\S"},
+    "description": {"$ref": "primitives.json#/$defs/nonBlankText"},
+    "globs": {"$ref": "primitives.json#/$defs/nonBlankText"},
     "alwaysApply": {"type": "boolean"}
   },
   "additionalProperties": false

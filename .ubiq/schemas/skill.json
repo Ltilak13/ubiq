@@ -4,8 +4,8 @@
   "type": "object",
   "required": ["name", "description"],
   "properties": {
-    "name": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
-    "description": {"type": "string", "pattern": "\\S"},
+    "name": {"$ref": "primitives.json#/$defs/slug"},
+    "description": {"$ref": "primitives.json#/$defs/nonBlankText"},
     "disable-model-invocation": {"type": "boolean"}
   },
   "additionalProperties": false
