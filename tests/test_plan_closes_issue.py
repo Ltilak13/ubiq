@@ -78,3 +78,23 @@ def test_a_done_plan_with_every_step_proved_passes(tmp_path, capsys):
     repo(tmp_path, plan_text=text.replace("status: active", "status: done"),
          plan_file="Feature: P\n  @a\n  Scenario: ok\n    Given x\n")
     assert codes(tmp_path, capsys, "E019") == []
+
+
+def proposed_step(**step):
+    record = {"name": "p", "path": "docs/plans/p.md", "status": "proposed", "issue": 9, "trunk": "main",
+              "steps": {"a": {"issue": 8, "requires": [], "priority": "P1", **step}, "b": {"requires": []}}}
+    return plan(plan_desired(record, sha=SHA), [umbrella(), {"number": 8, "state": "open", "body": "x",
+                                                            "user": {"login": "someone"},
+                                                            "labels": [{"name": "priority: P3"}]}])
+
+
+def test_a_proposed_plans_step_label_is_checked():
+    assert [a["issue"] for a in proposed_step() if a["action"] == "label"] == [8]
+
+
+def test_a_proved_step_of_a_proposed_plan_closes():
+    assert [a["issue"] for a in proposed_step(status="done", review=REVIEW) if a["action"] == "close"] == [8]
+
+
+def test_a_proposed_plan_still_creates_nothing():
+    assert not [a for a in proposed_step() if a["action"] == "create"]
