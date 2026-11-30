@@ -30,7 +30,7 @@ include the domain review and validation relevant to the change.
 
 ```mermaid
 flowchart TD
-    accTitle: Ubiq adoption and maintenance workflow
+    accTitle: What steps does adopting or maintaining Ubiq follow?
     accDescr: First-time setup and ongoing changes both start by discovering files, then resolve terms and boundaries, update records, stage and promote any schema change, validate with ubiq check, and report open questions before the next project change.
     A["First-time setup: apply-ubiq"] --> D["Discover files and review the existing model"]
     M["Ongoing changes: maintain-ubiq"] --> D

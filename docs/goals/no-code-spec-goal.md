@@ -212,8 +212,13 @@ link tracks the work. The criterion's assessment records whether it holds.
 <!-- ubiq:dogfood-diagram -->
 ```mermaid
 flowchart TD
-  accTitle: no-code-spec-goal: AC6 evidence
-  accDescr: no-code-spec-goal: links criterion AC6 to its tracking issues and the features and checks that support it
+  accTitle: Does no-code-spec-goal meet AC6, and what supports it?
+  accDescr {
+    AC6 is met.
+    Tracked by issue #70.
+    Supported by feature-planning, which cites tests/test_plan.py test_shipped_features_form_a_valid_order.
+    Supported by feature-planning, which cites tests/test_plan.py test_plan_next_for_a_repo_using_some_features.
+  }
   goal["no-code-spec-goal"]
   ac6["AC6 (met)"]
   goal -->|criterion| ac6
