@@ -1,8 +1,10 @@
 """Plan records: the schema, step `requires` (x-ubiq-ref `within`), and the step sync."""
 import json
+import textwrap
 from pathlib import Path
 
 import pytest
+import yaml
 from test_sync import READ, Fake, flags, issue
 
 from ubiq import xref
@@ -223,6 +225,15 @@ def test_step_with_only_a_pr_is_tracked_by_the_pr():
     assert after.requires_markers == ()
 
 
+def test_pr_only_step_reports_landing_without_reconciling_issues():
+    steps = {"only": {"requires": ["other/prepare"], "pr": 40}}
+    desired = plan_desired(record(steps=steps, trunk="main"))
+    snapshot = [plan_parent(11), issue(11)]
+    assert plan(desired, snapshot) == []
+    [action] = plan(desired, snapshot, merged_pulls={40: "main"})
+    assert (action["action"], action["step"], action["pr"]) == ("step-landed", "only", 40)
+
+
 def blocked_step(number, *links):
     return {**bot_issue(number, "second" if number == 12 else "first"), "id": 1000 + number,
             "blocked_by": [{"number": n, "id": 1000 + n} for n in links]}
@@ -292,11 +303,11 @@ def test_a_required_step_that_cannot_be_resolved_warns_and_unlinks_nothing():
 
 
 def test_step_without_an_issue_is_created_once():
-    [noop, create, *_] = plan(plan_desired(record()), [plan_parent(11), issue(11)])
+    [noop, create] = plan(plan_desired(record()), [plan_parent(11), issue(11)])
     assert create["action"] == "create" and create["step"] == "second"
     assert "<!-- ubiq-plan: demo second -->" in create["body"] and noop["action"] == "noop"
     assert [a["action"] for a in plan(plan_desired(record()), [plan_parent(11, 12), {**issue(11), "id": 1011},
-                                                        blocked_step(12, 11)])] == ["noop", "noop", "noop"]
+                                                        blocked_step(12, 11)])] == ["noop", "noop"]
 
 
 def test_proposed_and_abandoned_plans_mirror_nothing():
@@ -325,6 +336,16 @@ def test_done_plan_and_done_step_without_review_leave_issues_open():
     steps = {"first": {"issue": 11, "status": "done"}, "second": {"issue": 12}}
     desired = plan_desired(record(status="done", steps=steps))
     assert drift(plan(desired, [plan_parent(11, 12), issue(11), issue(12)])) == []
+
+
+@pytest.mark.parametrize("review", ["pending", {"by": "Lucas"}, {"by": "Lucas", "note": "Checked."}])
+def test_cli_does_not_close_on_invalid_review(tmp_path, capsys, review):
+    steps = {"first": {"issue": 11, "requires": [], "status": "done", "review": review}}
+    cfg = sync_repo(tmp_path, ("demo", plan_text("demo", 10, textwrap.indent(yaml.safe_dump(steps), "  "))))
+    fake = Fake({READ: [plan_parent(11), issue(11)],
+                 ("GET", "/10/sub_issues?per_page=100&page=1"): [{"number": 11}]})
+    assert cmd_sync(flags(cfg.root), fake, 0) == 0
+    assert drift(json.loads(capsys.readouterr().out)) == []
 
 
 def test_merge_into_trunk_is_drift_without_step_proof(tmp_path, monkeypatch, capsys):

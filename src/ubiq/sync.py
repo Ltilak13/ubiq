@@ -108,8 +108,7 @@ class Desired:
     # A scenario-bound criterion whose scenario failed on this revision: when every
     # tracked issue is closed, open a new one instead of reopening (the sync never reopens).
     regression: bool = False
-    # Goal items: an issue that closed before the sync could (a closing keyword, or by
-    # hand) still gets the `close_comment` ("met at <sha>"), once (`fact_confirm`).
+    # A proved item can add its `close_comment` to an issue that already closed (`fact_confirm`).
     confirm_closed: bool = False
     # `pr`: the record's implementing pull requests, and for each record it `requires`
     # that has a `pr`, that record's name and pull requests (see `Stack`).
@@ -384,6 +383,19 @@ def _step_body(plan_record: Mapping[str, Any], step: str, spec: Mapping[str, Any
             f"that changes them.\n\n<!-- {marker} -->\n")
 
 
+def _step_review(spec: Mapping[str, Any]) -> str:
+    review = spec.get('review')
+    if spec.get('status') != 'done' or not isinstance(review, Mapping):
+        return ''
+    if not all(isinstance(value := review.get(key), str) and value.strip()
+               for key in ('by', 'note', 'at', 'date')):
+        return ''
+    if not (re.fullmatch(r'[0-9a-f]{40}', review['at'])
+            and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', review['date'])):
+        return ''
+    return f"Review by {review['by']} at {review['at']}: {review['note']}"
+
+
 def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX,
                  step_issues: Mapping[str, int] | None = None, *,
                  sha: str = '', results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
@@ -413,23 +425,29 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
 
     items = []
     for name, spec in steps.items():
-        comment = ''
+        ident = {'plan': plan_record['name'], 'step': name}
+        prs = xref.pr_numbers(spec.get('pr', []))
+        trunk = plan_record.get('trunk', '')
         if spec.get('scenario') is True and (results or {}).get((feature, name)) == 'passed':
             commit = sha or 'the merged commit'
             comment = f'Every scenario tagged `@{name}` in `{feature}` passed at {commit}.'
-        elif spec.get('status') == 'done' and (review := spec.get('review')):
-            at = f" at {review['at']}" if review.get('at') else ''
-            comment = f"Review by {review['by']}{at}: {review['note']}"
+        else:
+            comment = _step_review(spec)
+        state = 'closed' if comment else 'open'
+        if name not in tracked:
+            # A PR-only step contributes landing drift without reconciling issues.
+            items.append(Desired('plan-step', ident, '', '', '', state, creates=False, prs=prs, trunk=trunk))
+            continue
         if comment:
             comment = (f"Step `{name}` of plan `{plan_record['name']}` is done. {comment}\n\n"
                        f"<!-- ubiq-step-closed: {plan_record['name']} {name} -->")
         items.append(Desired(
-            kind='plan-step', ident={'plan': plan_record['name'], 'step': name}, marker=marker_of[name],
+            kind='plan-step', ident=ident, marker=marker_of[name],
             title=textwrap.shorten(f"{plan_record['name']}: {name}", 200),
             body=_step_body(plan_record, name, spec, marker_of[name]),
-            state='closed' if comment else 'open', listed=(spec['issue'],) if spec.get('issue') else (),
+            state=state, listed=(spec['issue'],) if spec.get('issue') else (),
             close_comment=comment, confirm_closed=bool(comment),
-            creates=name in tracked and plan_record['status'] != 'done',
+            creates=plan_record['status'] != 'done',
             label_prefix=label_prefix, priority=resolve_priority(spec, plan_record),
             requires_markers=tuple(_step_marker(r, tracked, marker_of)
                                    for r in spec.get('requires', [])
@@ -437,8 +455,7 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
             requires=(tuple(dict.fromkeys(n for r in spec['requires'] if (n := issue_of(r))))
                       if 'requires' in spec else None),
             parent=plan_record['name'], parent_issue=plan_record['issue'],
-            branch=spec.get('branch', ''), prs=xref.pr_numbers(spec.get('pr', [])),
-            trunk=plan_record.get('trunk', '')))
+            branch=spec.get('branch', ''), prs=prs, trunk=trunk))
     return items
 
 
@@ -1197,7 +1214,7 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
                        'reason': 'pull request merged into the plan trunk without step proof'}
                       for n in item.prs if merged_pulls.get(n) == item.trunk]
         actions += found
-        if not found:
+        if not found and (item.marker or item.kind != 'plan-step'):
             reason = ('deferred' if item.deferred else 'met') + '; no open issue' if item.state == 'closed' else 'tracked'
             actions.append({'action': 'noop', **item.ident, 'reason': reason, 'issues': tracked})
     actions += keyword_warnings((item for item, _ in items), by_marker, open_pulls)
@@ -1376,20 +1393,24 @@ class GitHub:
 
     def bot_markers(self, numbers: Iterable[int]) -> dict[int, set[str]]:
         """For each issue, the markers in comments that the sync's bot wrote."""
-        found: dict[int, set[str]] = {}
-        for n in dict.fromkeys(numbers):
-            comments = self._call('GET', f'{self.base}/{n}/comments?per_page=100')
-            found[n] = {m.group(1) for c in (comments if isinstance(comments, list) else [])
-                        if (c.get('user') or {}).get('login') == BOT
-                        for m in CLOSED_MARKER_RE.finditer(c.get('body') or '')}
-        return found
+        markers = {}
+        for number in dict.fromkeys(numbers):
+            markers[number] = self._proof_markers(self.comments(number))
+        return markers
+
+    @staticmethod
+    def _proof_markers(comments: Iterable[Issue]) -> set[str]:
+        return {m.group(1) for c in comments if (c.get('user') or {}).get('login') == BOT
+                for m in CLOSED_MARKER_RE.finditer(c.get('body') or '')}
 
     def _comment(self, action: Action) -> None:
-        url = f"{self.base}/{action['issue']}"
-        marker = action['comment'].rsplit('\n', 1)[-1]
-        comments = self._call('GET', f'{url}/comments?per_page=100')
-        if not any(marker in (c.get('body') or '') for c in comments):
-            self._call('POST', f'{url}/comments', {'body': action['comment']})
+        number = action['issue']
+        comment = action['comment']
+        comments = self.comments(number)
+        if any(c.get('body') == comment for c in comments):
+            return
+        if _closed_marker(comment) not in self._proof_markers(comments):
+            self._call('POST', f'{self.base}/{number}/comments', {'body': comment})
 
     def _with_links(self, issue: dict) -> dict:
         """`issue` plus `blocked_by`: the issues that block it, read only when it has any.
@@ -1479,11 +1500,8 @@ class GitHub:
         self._call('PATCH', url, {'state': 'closed', 'state_reason': action.get('reason', 'completed')})
         if not action['comment']:  # a decision's own comment says why; nothing more to post
             return
-        marker = action['comment'].rsplit('\n', 1)[-1]
-        comments = self._call('GET', f'{url}/comments?per_page=100')
-        if not any(marker in (c.get('body') or '') for c in comments):
-            time.sleep(self.pause)
-            self._call('POST', f'{url}/comments', {'body': action['comment']})
+        time.sleep(self.pause)
+        self._comment(action)
 
     def apply(self, actions: Iterable[Action], done: list[Action]) -> None:
         """Perform each action, appending finished ones to `done`. `noop` and `warn` do nothing."""

@@ -222,11 +222,11 @@ def test_deferred_criterion_never_creates_or_reopens_and_is_noop_once_closed():
 
 def test_apply_closes_a_deferred_issue_as_not_planned():
     [close] = run([goal(AC1=deferred(issues=[5]))], [issue(5)])
-    fake = Fake({('GET', '/5/comments?per_page=100'): []})
+    fake = Fake({('GET', '/5/comments?per_page=100&page=1'): []})
     GitHub('o/r', 't', fake, 0).apply([close], [])
     assert fake.calls[0][3] == {'state': 'closed', 'state_reason': 'not_planned'}
     [met_close] = run([goal(AC1=met(issues=[5]))], [issue(5)])
-    fake = Fake({('GET', '/5/comments?per_page=100'): []})
+    fake = Fake({('GET', '/5/comments?per_page=100&page=1'): []})
     GitHub('o/r', 't', fake, 0).apply([met_close], [])
     assert fake.calls[0][3] == {'state': 'closed', 'state_reason': 'completed'}
 
@@ -315,9 +315,9 @@ def test_snapshot_pages_and_drops_pull_requests():
 
 def test_apply_closes_before_commenting_and_skips_a_repeated_comment():
     [close] = run([goal(AC1=met(issues=[5]))], [issue(5)], sha='abc123')
-    for repeated, expected in ((False, ['PATCH /5', 'GET /5/comments?per_page=100', 'POST /5/comments']),
-                               (True, ['PATCH /5', 'GET /5/comments?per_page=100'])):
-        fake = Fake({('GET', '/5/comments?per_page=100'): [{'body': close['comment']}] if repeated else []})
+    for repeated, expected in ((False, ['PATCH /5', 'GET /5/comments?per_page=100&page=1', 'POST /5/comments']),
+                               (True, ['PATCH /5', 'GET /5/comments?per_page=100&page=1'])):
+        fake = Fake({('GET', '/5/comments?per_page=100&page=1'): [{'body': close['comment'], 'user': {'login': 'github-actions[bot]'}}] if repeated else []})
         done = []
         GitHub('o/r', 't', fake, 0).apply([close], done)
         assert [f'{m} {u}' for m, u, *_ in fake.calls] == expected
@@ -762,15 +762,21 @@ def test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once():
     assert drift([comment], ignore_derived=True) == [] and drift([comment]) == [comment]
 
 
-def test_bot_markers_reads_only_the_bots_comments():
-    answers = {'/7/comments?per_page=100': [
-        {'user': {'login': 'github-actions[bot]'}, 'body': 'x <!-- ubiq-goal-closed: g AC1 -->'},
-        {'user': {'login': 'someone'}, 'body': '<!-- ubiq-goal-closed: g AC2 -->'}]}
-
-    def transport(method, url, token, payload=None):
-        return answers.get(url.split('/issues', 1)[-1], [])
-    from ubiq.sync import GitHub
-    assert GitHub('o/r', 't', transport, 0).bot_markers([7]) == {7: {'ubiq-goal-closed: g AC1'}}
+def test_proof_comments_are_paginated_and_only_bot_comments_count():
+    marker = 'ubiq-step-closed: demo first'
+    comment = f'Proof.\n\n<!-- {marker} -->'
+    someone = {'user': {'login': 'someone'}, 'body': f'<!-- {marker} -->'}
+    bot = {'user': {'login': 'github-actions[bot]'}, 'body': comment}
+    fake = Fake({('GET', '/7/comments?per_page=100&page=1'): [someone] * 100,
+                 ('GET', '/7/comments?per_page=100&page=2'): [bot]})
+    github = GitHub('o/r', 't', fake, 0)
+    assert github.bot_markers([7]) == {7: {marker}}
+    action = {'action': 'comment', 'issue': 7, 'comment': comment}
+    github.apply([action], [])
+    assert all(m == 'GET' for m, *_ in fake.calls)
+    fake.answers[('GET', '/7/comments?per_page=100&page=2')] = []
+    github.apply([action], [])
+    assert [(m, u) for m, u, *_ in fake.calls if m == 'POST'] == [('POST', '/7/comments')]
 
 
 def test_scenario_runner_rejects_execution_errors_but_accepts_scenario_failures(tmp_path, monkeypatch):

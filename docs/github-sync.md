@@ -345,12 +345,13 @@ the review of the scenario text in the pull request that adds it.
 A `plan` record (see [plan records](spec.md#plan-records)) syncs each of its steps as one
 item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
 
-- A step that lists an `issue` tracks that issue. A step with no `issue` and no `pr`, and
-  no issue with its marker, gets a new issue. A step that names a `pr` and no `issue` is
+- A step that lists an `issue` tracks that issue. An active plan opens a new issue for
+  a step with no `issue`, no `pr`, and no issue with its marker. A step that names a `pr` and no `issue` is
   tracked by that pull request and gets no issue.
 - An active or done plan closes each step's issue when that step has proof. Set
   `scenario: true` and tag the step's cases `@<step>` in the `.feature` file beside
-  the plan. With `--results`, every tagged case must pass. For manual proof, set
+  the plan. Bind the cases under `tests/scenarios` for the sync workflow to run
+  them. With `--results`, every tagged case must pass. For manual proof, set
   the step's `status: done` and give its `review` the reviewer's `by`, `note`, `at`
   (the reviewed commit), and `date`. The sync comments on any tracked issue
   that lacks the proof comment, including one already closed.
