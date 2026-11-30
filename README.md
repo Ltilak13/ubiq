@@ -92,7 +92,7 @@ You need Python 3.10 or later and Git. Run these commands in a terminal.
 ### 1. Install ubiq
 
 ```bash
-python -m pip install 'git+https://github.com/Ltilak13/ubiq.git@v0.15.0'
+python -m pip install 'git+https://github.com/Ltilak13/ubiq.git@v0.16.0'
 ```
 
 ### 2. Open your project and start
