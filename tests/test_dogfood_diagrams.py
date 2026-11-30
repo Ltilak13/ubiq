@@ -34,3 +34,39 @@ def test_dependency_change_requires_regeneration(tmp_path):
     assert "no-code-dogfood.md: stale diagram" in stale.stdout
     subprocess.run([*command, "--write"], check=True)
     subprocess.run(command, check=True)
+
+
+def _generator():
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[1] / "scripts/dogfood_diagrams.py"
+    spec = importlib.util.spec_from_file_location("dogfood_diagrams", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_plan_links_cover_tracked_steps_and_prerequisite_plans():
+    generator = _generator()
+    plan = {"steps": {
+        "b": {"issue": 2, "requires": ["a", "other/x", "other/y"]},
+        "a": {"requires": []},
+    }}
+    assert generator.plan_links(plan) == [
+        f"- [b]({generator.ISSUES}/2)",
+        "- [other plan](other.md)",
+    ]
+
+
+def test_goal_links_cover_issues_features_and_checks():
+    generator = _generator()
+    check = {"path": "tests/test_x.py", "anchor": "def test_x("}
+    goal = {"criteria": {"AC6": {"issue": 7, "issues": [5, 7], "support": [
+        {"feature": "f", "check": check}, {"feature": "f", "check": check},
+    ]}}}
+    assert generator.goal_links(goal) == [
+        f"- [Tracking issue 5]({generator.ISSUES}/5)",
+        f"- [Tracking issue 7]({generator.ISSUES}/7)",
+        "- [f](../../src/ubiq/features/f.md)",
+        "- [Check source](../../tests/test_x.py) · `def test_x(`",
+    ]

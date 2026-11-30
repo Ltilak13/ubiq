@@ -21,10 +21,20 @@ def issue_link(node: str, issue: int) -> str:
     return f'  click {node} "{ISSUES}/{issue}"'
 
 
+def external_requires(steps: dict) -> list[str]:
+    """Qualified `<plan>/<step>` prerequisites that another plan defines."""
+    return sorted({r for spec in steps.values() for r in spec["requires"] if "/" in r})
+
+
+def criterion_issues(criterion: dict) -> list[int]:
+    """Tracking issues recorded on a criterion, from `issue` and `issues`."""
+    return sorted(set(criterion.get("issues", [])) | ({criterion["issue"]} if "issue" in criterion else set()))
+
+
 def plan_lines(plan: dict) -> list[str]:
     steps = plan["steps"]
     nodes = {name: f"step_{index}" for index, name in enumerate(sorted(steps), 1)}
-    external = sorted({r for spec in steps.values() for r in spec["requires"] if "/" in r})
+    external = external_requires(steps)
     nodes.update({name: f"ext_{index}" for index, name in enumerate(external, 1)})
     lines = ["flowchart LR"]
     for name in external:
@@ -49,7 +59,7 @@ def goal_lines(goal: dict) -> list[str]:
     criterion = goal["criteria"]["AC6"]
     lines = ["flowchart TD", f'  goal["{label(goal["name"])}"]',
              f'  ac6["AC6 ({label(criterion["assessment"])})"]', "  goal -->|criterion| ac6"]
-    for issue in sorted(set(criterion.get("issues", [])) | ({criterion["issue"]} if "issue" in criterion else set())):
+    for issue in criterion_issues(criterion):
         lines += [f'  issue_{issue}["Tracking issue #35;{issue}"]', f"  ac6 -->|tracked by| issue_{issue}",
                   issue_link(f"issue_{issue}", issue)]
     if not criterion["support"]:
@@ -67,17 +77,14 @@ def plan_links(plan: dict) -> list[str]:
     for name, step in sorted(plan["steps"].items()):
         if "issue" in step:
             links.append(f'- [{name}]({ISSUES}/{step["issue"]})')
-    external = sorted({r.split("/")[0] for spec in plan["steps"].values() for r in spec["requires"] if "/" in r})
+    external = sorted({name.split("/")[0] for name in external_requires(plan["steps"])})
     links.extend(f"- [{name} plan]({name}.md)" for name in external)
     return links
 
 
 def goal_links(goal: dict) -> list[str]:
     criterion = goal["criteria"]["AC6"]
-    issues = set(criterion.get("issues", []))
-    if "issue" in criterion:
-        issues.add(criterion["issue"])
-    links = [f"- [Tracking issue {issue}]({ISSUES}/{issue})" for issue in sorted(issues)]
+    links = [f"- [Tracking issue {issue}]({ISSUES}/{issue})" for issue in criterion_issues(criterion)]
     for support in criterion["support"]:
         feature, check = support["feature"], support["check"]
         links.extend([
@@ -87,7 +94,8 @@ def goal_links(goal: dict) -> list[str]:
     return list(dict.fromkeys(links))
 
 
-def updated(path: Path, lines: list[str], links: list[str]) -> str:
+def render_block(path: Path, lines: list[str], links: list[str]) -> str:
+    """Return `path` with its marked block replaced by the diagram and its links."""
     text = path.read_text(encoding="utf-8")
     navigation = ["", "**Open the records**", "", *links] if links else []
     replacement = "\n".join([BEGIN, "```mermaid", *lines, "```", *navigation, END])
@@ -106,8 +114,8 @@ def main() -> int:
     plan_record = load_data(plan, frontmatter=True)
     goal_record = load_data(goal, frontmatter=True)
     generated = {
-        plan: updated(plan, plan_lines(plan_record), plan_links(plan_record)),
-        goal: updated(goal, goal_lines(goal_record), goal_links(goal_record)),
+        plan: render_block(plan, plan_lines(plan_record), plan_links(plan_record)),
+        goal: render_block(goal, goal_lines(goal_record), goal_links(goal_record)),
     }
     stale = [path for path, text in generated.items() if path.read_text(encoding="utf-8") != text]
     for path in stale:
