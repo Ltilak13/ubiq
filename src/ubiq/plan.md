@@ -59,6 +59,20 @@ symbols:
       required: ["meta"]
     result: {"type": "string", "x-python-type": "str"}
     errors: false
+  read_feature:
+    id: symbol:ubiq.plan.read_feature
+    feature: feature-planning
+    term: read feature
+    form: bound
+    scenarios: [tests/test_plan.py::test_shipped_features_form_a_valid_order]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        path: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "Path"}
+      required: ["path"]
+    result: {"x-python-type": "Feature"}
+    errors: {"type": "string", "enum": ["PlanError"]}
   load_features:
     id: symbol:ubiq.plan.load_features
     feature: feature-planning

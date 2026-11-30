@@ -39,8 +39,9 @@ from .decisions import cmd_decisions
 from .dependencies import Snapshots, validate_checkout
 from .discovery import discover, init_assets
 from .globs import Glob, GlobError, first_match
-from .graph import KINDS as GRAPH_KINDS
 from .graph import (
+    INTERACTS,
+    Edge,
     Layout,
     Repository,
     _include_cycles,
@@ -51,6 +52,7 @@ from .graph import (
     owners,
     walk,
 )
+from .graph import KINDS as GRAPH_KINDS
 from .kinds import KINDS
 from .overlap import find_overlap
 from .plan import cmd_plan
@@ -644,9 +646,39 @@ def cmd_support(args) -> int:
     return 0
 
 
+def _interaction_edges(built: Build) -> list:
+    """Interactions among this repository's feature records, as edges that name what is shared."""
+    from .interactions import derive
+    from .plan import PlanError, read_feature
+    from .symbols import load_symbols
+    terms = {t.term: t for t in built.glossary.terms if t.ns == "feature" and not t.repository}
+    features = []
+    for term in terms.values():
+        try:
+            features.append(read_feature(term.file))
+        except PlanError:
+            continue  # the record's own checks report it
+    registry = load_symbols(built.config)
+    sites = {r.id: (r.record, r.line) for r in registry.records}
+    edges = []
+    for item in derive(features, registry):
+        if item.first not in terms or item.second not in terms:
+            continue
+        file, line = sites.get(item.shared, (terms[item.first].file, 1))
+        edges.append(Edge(INTERACTS, terms[item.first], terms[item.second], file, line, reason=item.shared))
+    return edges
+
+
 def _select_edges(built: Build, target, kinds, callers: bool, depth):
     """The walk's start record and the composition edges it shows."""
     edges = _composition_edges(built)
+    if kinds and INTERACTS in kinds:
+        start = _resolve_one(built.glossary, target, built.layout.repositories) if target else None
+        others = [k for k in kinds if k != INTERACTS]
+        shown = _select_edges(built, target, others, callers, depth)[1] if others else []
+        derived = [e for e in _interaction_edges(built)
+                   if start is None or start in (e.source, e.target)]
+        return start, [*shown, *derived]
     if kinds:
         # A kind selects its edges, and a field name selects the edges that field declares.
         edges = [e for e in edges if e.kind in kinds
@@ -664,7 +696,7 @@ def cmd_graph(args) -> int:
     if args.kind:
         from .schemas import edge_names
         edges = _composition_edges(built)
-        known = {*GRAPH_KINDS, *built.config.ref_fields, *edge_names(built.config),
+        known = {*GRAPH_KINDS, INTERACTS, *built.config.ref_fields, *edge_names(built.config),
                  *(e.kind for e in edges), *(e.name for e in edges if e.name)}
         unknown = sorted(set(args.kind) - known)
         if unknown:
@@ -687,11 +719,13 @@ def cmd_graph(args) -> int:
                           "view": "callers" if args.callers else "dependencies",
                           "count": len(shown), "edges": [
             {"kind": e.kind, "source": e.source.qualified, "target": e.target.qualified,
-             "file": _composition_path(e.file, built), "line": e.line} for e in shown]}, indent=2))
+             "file": _composition_path(e.file, built), "line": e.line,
+             **({"reason": e.reason} if e.reason else {})} for e in shown]}, indent=2))
     else:
         for e in shown:
+            reason = f"  [{e.reason}]" if e.reason else ""
             print(f"{e.source.qualified} -{e.kind}-> {e.target.qualified}"
-                  f"  {_composition_path(e.file, built)}:{e.line}")
+                  f"  {_composition_path(e.file, built)}:{e.line}{reason}")
         print(f"{len(shown)} edge{'s' if len(shown) != 1 else ''}")
     return 0
 

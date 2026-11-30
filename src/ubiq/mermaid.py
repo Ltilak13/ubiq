@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .check import Diagnostic
-from .graph import KINDS, Edge
+from .graph import INTERACTS, KINDS, Edge
 
 _OPEN = re.compile(r"^\s*<!--\s*ubiq:graph(?P<attrs>(?:\s[^>]*?)?)\s*-->\s*$")
 _CLOSE = re.compile(r"^\s*<!--\s*/ubiq:graph\s*-->\s*$")
@@ -70,7 +70,8 @@ def render(edges: list[Edge]) -> list[str]:
     lines = ["flowchart LR"]
     lines += [f'  {ids[q]}["{_label(q)}"]' for q in labelled]
     for source, target, kind in unique:
-        arrow = f"-->|{kind}|" if mixed else "-->"
+        line = "---" if kind == INTERACTS else "-->"  # an interaction has no direction
+        arrow = f"{line}|{kind}|" if mixed else line
         lines.append(f"  {ids[source]} {arrow} {ids[target]}")
     return lines
 
@@ -98,8 +99,8 @@ def _attrs(raw: str) -> tuple[dict[str, str], str]:
             return attrs, f"attribute {key!r} given twice"
         attrs[key] = value
     for kind in attrs.get("kind", "").split(","):
-        if kind and kind not in KINDS:
-            return attrs, f"unknown kind {kind!r} (use {', '.join(KINDS)})"
+        if kind and kind not in (*KINDS, INTERACTS):
+            return attrs, f"unknown kind {kind!r} (use {', '.join((*KINDS, INTERACTS))})"
     if "depth" in attrs and not (attrs["depth"].isdigit() and int(attrs["depth"]) > 0):
         return attrs, "depth must be a positive integer"
     if attrs.get("callers", "true") != "true":

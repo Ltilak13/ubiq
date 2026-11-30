@@ -39,6 +39,8 @@ from .scan import (
 )
 
 KINDS = ("invoke", "include", "route", "reference")
+# Derived between features, never declared; shown only when a walk asks for it.
+INTERACTS = "interacts"
 # Only invocation and inclusion require the target to run.
 DEPENDS = frozenset({"invoke", "include"})
 
@@ -51,6 +53,7 @@ class Edge:
     file: Path  # where the edge is declared or linked
     line: int
     name: str = ""  # the frontmatter field that declares it, when one does
+    reason: str = ""  # what an interacts edge's two features share
 
 
 def owners(glossary: Glossary, root: Path,

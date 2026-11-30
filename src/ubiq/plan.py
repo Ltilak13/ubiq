@@ -59,32 +59,34 @@ def feature_status(meta: Mapping[str, object]) -> str:
     return status
 
 
+def read_feature(path: Path) -> Feature:
+    """Read one feature record."""
+    try:
+        meta, _ = parse_frontmatter(path)
+    except InvalidRecord as exc:
+        raise PlanError(f"{path.name}: {exc}") from exc
+    name, summary = meta.get("name"), meta.get("summary")
+    if not isinstance(name, str) or not isinstance(summary, str):
+        raise PlanError(f"{path.name}: name and summary must be strings")
+    try:
+        status = feature_status(meta)
+    except PlanError as exc:
+        raise PlanError(f"{path.name}: {exc}") from exc
+    issue = meta.get("issue")
+    if issue is not None:
+        if isinstance(issue, bool) or not str(issue).isdigit() or int(issue) < 1:
+            raise PlanError(f"{path.name}: issue must be a positive integer")
+        issue = int(issue)
+    return Feature(name, summary, _strings(meta, "requires", path),
+                   _strings(meta, "codes", path), _strings(meta, "config", path),
+                   str(meta.get("docs") or ""), status, issue)
+
+
 def load_features(directory: Path = BUNDLED) -> list[Feature]:
     """Read every feature record in `directory`, sorted by name."""
     if not directory.is_dir():
         raise PlanError(f"feature directory does not exist or is not a directory: {directory}")
-    features = []
-    for path in sorted(directory.glob("*.md")):
-        try:
-            meta, _ = parse_frontmatter(path)
-        except InvalidRecord as exc:
-            raise PlanError(f"{path.name}: {exc}") from exc
-        name, summary = meta.get("name"), meta.get("summary")
-        if not isinstance(name, str) or not isinstance(summary, str):
-            raise PlanError(f"{path.name}: name and summary must be strings")
-        try:
-            status = feature_status(meta)
-        except PlanError as exc:
-            raise PlanError(f"{path.name}: {exc}") from exc
-        issue = meta.get("issue")
-        if issue is not None:
-            if isinstance(issue, bool) or not str(issue).isdigit() or int(issue) < 1:
-                raise PlanError(f"{path.name}: issue must be a positive integer")
-            issue = int(issue)
-        features.append(Feature(name, summary, _strings(meta, "requires", path),
-                                _strings(meta, "codes", path), _strings(meta, "config", path),
-                                str(meta.get("docs") or ""), status, issue))
-    return sorted(features, key=lambda f: f.name)
+    return sorted((read_feature(path) for path in sorted(directory.glob("*.md"))), key=lambda f: f.name)
 
 
 def order(features: Iterable[Feature]) -> list[Feature]:

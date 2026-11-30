@@ -37,9 +37,18 @@ class Symbol:
 
 
 @dataclass(frozen=True)
+class SymbolUse:
+    """A covered declaration used from a module, by dotted module names."""
+    user: str
+    module: str
+    name: str
+
+
+@dataclass(frozen=True)
 class SymbolRegistry:
     records: tuple[Symbol, ...] = ()
     diagnostics: tuple[Diagnostic, ...] = ()
+    uses: tuple[SymbolUse, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -494,6 +503,7 @@ def load_symbols(cfg: Config) -> SymbolRegistry:
     names: dict[str, set[str]] = {}
     tables: _Tables = {}
     trees: dict[Path, ast.Module] = {}
+    used: set[SymbolUse] = set()
     _check_orphan_records(cfg, diagnostics)
     for path in _walk(cfg, (Glob.parse("**/*.py", cfg.root),), diagnostics):
         covered = first_match(cfg.symbol_coverage, path) is not None
@@ -535,4 +545,7 @@ def load_symbols(cfg: Config) -> SymbolRegistry:
             if name not in names[target]:
                 diagnostics.append(Diagnostic("E010", f"Unregistered symbol {target}.{name} used from {own}",
                                               path, line))
-    return SymbolRegistry(tuple(sorted(records, key=lambda record: record.id)), tuple(diagnostics))
+            else:
+                used.add(SymbolUse(own, target, name))
+    return SymbolRegistry(tuple(sorted(records, key=lambda record: record.id)), tuple(diagnostics),
+                          tuple(sorted(used, key=lambda use: (use.user, use.module, use.name))))

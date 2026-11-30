@@ -368,7 +368,15 @@ hops; `--kind` filters by kind. A kind is one of the four above, or the edge nam
 an [[x-ubiq-ref]] annotation declares (`--kind requires`). A `ref_fields` field name
 selects the edges that field declares too, so `--kind requires` finds a record's
 `requires:` list whether the schema annotates it or `ref_fields` names it. An unknown
-kind exits 2. A walk shows route edges where it reaches them
+kind exits 2. `--kind interacts` lists derived feature interactions: two features
+interact when they share a `config` key or a diagnostic code, or when a module
+holding one feature's symbol records uses a symbol the other owns. Each edge
+carries a `reason` naming the shared item (`config:KEY`, `code:E010`, or
+`symbol:package.module.name`). Interactions are symmetric, listed once per shared
+item with the alphabetically first feature as source, and are never declared. A
+target shows the interactions it takes part in; `--callers` and `--depth` do not
+apply. A `<!-- ubiq:graph kind=interacts -->` block draws them with undirected lines. The
+default listing omits them. A walk shows route edges where it reaches them
 but does not follow them. A target that names no single record exits 1. A name
 defined here wins, the way a local directory wins once installed; a name nothing
 here defines resolves in `edges.external` repositories, and `<repository>/<name>`
