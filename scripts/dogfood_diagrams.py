@@ -6,6 +6,7 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import quote
 
 import yaml
 
@@ -103,7 +104,7 @@ def record_path(glossary: Glossary, ns: str, name: str) -> Path:
 
 
 def relative_url(target: Path, doc: Path) -> str:
-    return Path(os.path.relpath(target, doc.parent)).as_posix()
+    return quote(Path(os.path.relpath(target, doc.parent)).as_posix(), safe="/")
 
 
 def anchor_line(root: Path, path: str, anchor: str) -> int:

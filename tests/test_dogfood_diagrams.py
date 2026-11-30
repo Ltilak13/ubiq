@@ -340,3 +340,9 @@ def test_hyphenated_plan_step_has_same_identity_locally_and_as_prerequisite(tmp_
     local = generator.select_plan(owner, glossary, other, "plan")
     imported = generator.select_plan(consumer, glossary, tmp_path / "consumer.md", "plan")
     assert local.nodes[0].identity == next(n.identity for n in imported.nodes if n.kind == "external-step")
+
+
+def test_relative_targets_escape_spaces_and_fragments(tmp_path):
+    generator = _generator()
+    path = tmp_path / "docs/names with # sign.md"
+    assert generator.relative_url(path, tmp_path / "docs/goal.md") == "names%20with%20%23%20sign.md"
