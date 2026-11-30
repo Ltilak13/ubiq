@@ -503,6 +503,8 @@ procedures, invokes two optional skills, and routes to `maintain-ubiq`:
 <!-- ubiq:graph target=apply-ubiq -->
 ```mermaid
 flowchart LR
+  accTitle: Dependencies of skill:apply ubiq
+  accDescr: 7 records joined by 7 include, invoke and route edges.
   domain_review["part:domain review"]
   schema_change_workflow["part:schema change workflow"]
   validate_repository_changes["part:validate repository changes"]
