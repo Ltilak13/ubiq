@@ -5,6 +5,8 @@ A document keeps a generated diagram between markers:
     <!-- ubiq:graph target=apply-ubiq kind=include -->
     ```mermaid
     flowchart LR
+      accTitle: Dependencies of skill:apply ubiq
+      accDescr: 2 records joined by 1 include edge.
       apply-ubiq --> schema-workflow
     ```
     <!-- /ubiq:graph -->
@@ -24,6 +26,7 @@ from pathlib import Path
 
 from .check import Diagnostic
 from .graph import KINDS, Edge
+from .records import Term
 
 _OPEN = re.compile(r"^\s*<!--\s*ubiq:graph(?P<attrs>(?:\s[^>]*?)?)\s*-->\s*$")
 _CLOSE = re.compile(r"^\s*<!--\s*/ubiq:graph\s*-->\s*$")
@@ -59,15 +62,37 @@ def _label(name: str) -> str:
     return _LABEL_SPECIAL.sub(lambda match: f"#{ord(match[0])};", name)
 
 
-def render(edges: list[Edge]) -> list[str]:
+def _accessible(unique: list[tuple[str, str, str]], start: Term | None, callers: bool) -> list[str]:
+    """`accTitle` and `accDescr` lines naming the selection and summarizing what it shows."""
+    if start is None:
+        title = "Composition graph"
+    else:
+        title = f"{'Callers' if callers else 'Dependencies'} of {start.qualified}"
+    if unique:
+        records = len({q for source, target, _ in unique for q in (source, target)})
+        kinds = sorted({kind for _, _, kind in unique})
+        named = kinds[0] if len(kinds) == 1 else ", ".join(kinds[:-1]) + f" and {kinds[-1]}"
+        edges = "edge" if len(unique) == 1 else "edges"
+        description = f"{records} records joined by {len(unique)} {named} {edges}."
+    else:
+        description = "No edges selected."
+    return [f"  accTitle: {_single_line(title)}", f"  accDescr: {_single_line(description)}"]
+
+
+def _single_line(text: str) -> str:
+    return " ".join(text.split())
+
+
+def render(edges: list[Edge], start: Term | None = None, callers: bool = False) -> list[str]:
     """A flowchart of `edges`: nodes and edges sorted, duplicates dropped.
 
-    The edge kind labels an arrow only when the selection mixes kinds.
+    `accTitle` names the selection from `start` and `callers`; `accDescr` counts its
+    records and edges. The edge kind labels an arrow only when the selection mixes kinds.
     """
     ids, labelled = _node_ids(edges)
     unique = sorted({(e.source.qualified, e.target.qualified, e.kind) for e in edges})
     mixed = len({kind for _, _, kind in unique}) > 1
-    lines = ["flowchart LR"]
+    lines = ["flowchart LR", *_accessible(unique, start, callers)]
     lines += [f'  {ids[q]}["{_label(q)}"]' for q in labelled]
     for source, target, kind in unique:
         arrow = f"-->|{kind}|" if mixed else "-->"
@@ -171,10 +196,12 @@ def command(attrs: dict[str, str]) -> str:
     return " ".join(parts + ["--format mermaid"])
 
 
-def check(docs: list[Path], select: Callable[[dict[str, str]], list[Edge]]) -> list[Diagnostic]:
+def check(docs: list[Path],
+          select: Callable[[dict[str, str]], tuple[Term | None, list[Edge]]]) -> list[Diagnostic]:
     """W009 for each marked block that is unreadable or differs from the generated one.
 
-    `select` returns the edges a marker's attributes pick, or raises LookupError.
+    `select` returns the start record and the edges a marker's attributes pick, or
+    raises LookupError.
     """
     diags: list[Diagnostic] = []
     for path in docs:
@@ -191,7 +218,8 @@ def check(docs: list[Path], select: Callable[[dict[str, str]], list[Edge]]) -> l
                 diags.append(Diagnostic("W009", f"graph marker: {marker.problem}", path, marker.line))
                 continue
             try:
-                expected = render(select(marker.attrs))
+                start, edges = select(marker.attrs)
+                expected = render(edges, start, "callers" in marker.attrs)
             except LookupError as exc:
                 diags.append(Diagnostic("W009", f"graph marker: {exc}", path, marker.line))
                 continue
