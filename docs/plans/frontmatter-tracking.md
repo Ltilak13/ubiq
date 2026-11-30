@@ -100,6 +100,42 @@ steps:
     branch: claude/loving-planck-3uzfaq-backed-issues
     base: claude/loving-planck-3uzfaq-criteria-backfill
     pr: 196
+  step-proof:
+    issue: 234
+    priority: P1
+    requires: []
+  step-proof-closing:
+    issue: 236
+    priority: P1
+    requires: [step-proof]
+  plan-issue-closing:
+    issue: 238
+    priority: P3
+    requires: [step-proof-closing]
+  proposed-plan-mirroring:
+    issue: 237
+    priority: P2
+    requires: [step-proof-closing]
+  unbacked-drift:
+    issue: 235
+    priority: P2
+    requires: []
+  stacked-closing-drift:
+    issue: 239
+    priority: P2
+    requires: []
+  landed-base-check:
+    issue: 240
+    priority: P2
+    requires: []
+  closed-without-proof:
+    issue: 241
+    priority: P2
+    requires: []
+  unreachable-criteria:
+    issue: 242
+    priority: P2
+    requires: []
 ---
 
 # Plan: frontmatter tracking
@@ -116,8 +152,8 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
 - A step whose requirements live on different branches (`sync-github`) is based
   on one and merges the other in. Its pull request shows the merged commits
   until that branch reaches `main`.
-- Workflow status is not stored here. An open pull request means the step is in
-  review; a merged one means it is done.
+- An open pull request puts the step in review. Passing tagged scenarios or a
+  recorded review prove the step is done.
 
 ## Status of this record
 

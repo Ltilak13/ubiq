@@ -47,6 +47,7 @@ symbols:
         comment: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
         comment_marker: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
         branch: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        trunk: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
       required: ["kind", "ident", "marker", "title", "body", "state"]
     result: {}
     errors: false
@@ -207,6 +208,8 @@ symbols:
         plan_record: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[str, Any]"}
         label_prefix: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "DEFAULT_LABEL_PREFIX"}
         step_issues: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[str, int] | None", "x-python-default": "None"}
+        sha: {"x-python-kind": "keyword-only", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        results: {"x-python-kind": "keyword-only", "x-python-type": "Mapping[tuple[str, str], str] | None", "x-python-default": "None"}
       required: ["plan_record"]
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: false
@@ -701,6 +704,7 @@ symbols:
         backed: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[int] | None", "x-python-default": "None"}
         branches: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
         known_markers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
+        merged_pulls: {"x-python-kind": "keyword-only", "x-python-type": "Mapping[int, str] | None", "x-python-default": "None"}
       required: ["desired", "snapshot"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
@@ -793,6 +797,20 @@ symbols:
       properties: {}
     result: {"type": "array", "x-python-type": "list[Pull]"}
     errors: false
+  GitHub.merged_pulls:
+    id: symbol:ubiq.sync.GitHub.merged_pulls
+    feature: plan-records
+    term: GitHub merged pulls
+    form: bound
+    scenarios: [tests/test_plan_records.py::test_merge_into_trunk_is_drift_without_step_proof]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        numbers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[int]"}
+      required: ["numbers"]
+    result: {"type": "object", "x-python-type": "dict[int, str]"}
+    errors: {"type": "string", "enum": ["OSError"]}
   GitHub.branches:
     id: symbol:ubiq.sync.GitHub.branches
     feature: github-sync
@@ -1097,6 +1115,10 @@ Whether a label action changes only the derived status labels.
 ## `GitHub.pulls`
 
 The open pull requests, with their bases, heads, and closing intent.
+
+## `GitHub.merged_pulls`
+
+The base branch of each listed pull request that merged.
 
 ## `GitHub.branches`
 
