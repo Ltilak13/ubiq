@@ -45,12 +45,15 @@ def feature_of(goal_path: Path) -> Path:
     return goal_path.with_suffix(".feature")
 
 
-def parse(text: str) -> list[Scenario]:
-    """The scenarios of a feature file, each with the criterion labels it is tagged with."""
+def parse(text: str, *, plan_tags: bool = False) -> list[Scenario]:
+    """The scenarios of a feature file, each with the labels it is tagged with.
+
+    `plan_tags` also reads a record or plan step name (`@demo`) as a label.
+    """
     try:
-        return _declarations(text)[1]
+        return _declarations(text, plan_tags=plan_tags)[1]
     except CompositeParserException:
-        return _tolerant_declarations(text)[1]
+        return _tolerant_declarations(text, plan_tags=plan_tags)[1]
 
 
 def bound(criteria: Mapping[str, Any]) -> list[str]:
@@ -63,30 +66,74 @@ def diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnos
     found: list[Diagnostic] = []
     for path, data in goals:
         criteria = data.get("criteria") if isinstance(data, Mapping) else None
-        if not isinstance(criteria, Mapping):
-            continue
-        want = bound(criteria)
-        feature = feature_of(path)
-        if not feature.is_file():
-            found += [Diagnostic("E016", f"criterion {ac} sets scenario: true, but {feature.name} "
-                                         f"does not exist", path, 1) for ac in want]
-            continue
-        scenarios = parse(feature.read_text(encoding="utf-8"))
-        tagged = {label for s in scenarios for label in s.labels}
-        found += [Diagnostic("E016", f"criterion {ac} sets scenario: true, but no scenario in "
-                                     f"{feature.name} is tagged @{ac}", path, 1)
-                  for ac in want if ac not in tagged]
-        for scenario in scenarios:
-            for label in scenario.labels:
-                if label not in want:
-                    reason = ("names no criterion of" if label not in criteria
-                              else "names a criterion without scenario: true in")
-                    found.append(Diagnostic("E016", f"scenario '{scenario.name}' is tagged @{label}, "
-                                                    f"which {reason} {path.name}", feature, scenario.line))
+        if isinstance(criteria, Mapping):
+            found += _bound_diagnostics(path, bound(criteria), set(criteria), "criterion")
     return found
 
 
-def _tolerant_declarations(text: str) -> tuple[list[Any], list[Scenario]]:
+def record_diagnostics(kind: str, records: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
+    """E016 for `scenario: true` features and plan steps, as for goal criteria.
+
+    A feature record is bound by its own name, a plan step by its step name; the cases sit
+    in the `.feature` file beside the record and carry that name as a tag (`@demo`).
+    """
+    found: list[Diagnostic] = []
+    for path, data in records:
+        if not isinstance(data, Mapping):
+            continue
+        if kind == "feature":
+            name = data.get("name")
+            if isinstance(name, str):
+                want = [name] if data.get("scenario") is True else []
+                found += _bound_diagnostics(path, want, {name}, "feature", plan_tags=True)
+        elif isinstance(data.get("steps"), Mapping):
+            steps = data["steps"]
+            found += _bound_diagnostics(path, bound(steps), set(steps), "step", plan_tags=True)
+    return found
+
+
+def _bound_diagnostics(path: Path, want: list[str], known: set[str], noun: str,
+                       *, plan_tags: bool = False) -> list[Diagnostic]:
+    feature = feature_of(path)
+    if not feature.is_file():
+        return [Diagnostic("E016", f"{noun} {ac} sets scenario: true, but {feature.name} "
+                                   f"does not exist", path, 1) for ac in want]
+    scenarios = parse(feature.read_text(encoding="utf-8"), plan_tags=plan_tags)
+    tagged = {label for s in scenarios for label in s.labels}
+    found = [Diagnostic("E016", f"{noun} {ac} sets scenario: true, but no scenario in "
+                                f"{feature.name} is tagged @{ac}", path, 1)
+             for ac in want if ac not in tagged]
+    for scenario in scenarios:
+        for label in scenario.labels:
+            if label not in want:
+                reason = (f"names no {noun} of" if label not in known
+                          else f"names a {noun} without scenario: true in")
+                found.append(Diagnostic("E016", f"scenario '{scenario.name}' is tagged @{label}, "
+                                                f"which {reason} {path.name}", feature, scenario.line))
+    return found
+
+
+def unproved_diagnostics(kind: str, records: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
+    """W011 for a feature set to `shipped`, or a plan step set to `done`, with no scenario and no review."""
+    found: list[Diagnostic] = []
+    for path, data in records:
+        if not isinstance(data, Mapping):
+            continue
+        if kind == "feature":
+            claims = [(f"feature {data.get('name', path.stem)}", data)] if data.get("status") == "shipped" else []
+        else:
+            steps = data.get("steps")
+            claims = [(f"step {name}", spec) for name, spec in steps.items()
+                      if isinstance(spec, Mapping) and spec.get("status") == "done"] if isinstance(steps, Mapping) else []
+        state = "shipped" if kind == "feature" else "done"
+        found += [Diagnostic("W011", f"{label} is {state} with neither scenario: true nor a review; "
+                                     f"prove it with tagged scenarios or add a review (by, note, at, date)",
+                             path, 1)
+                  for label, spec in claims if spec.get("scenario") is not True and not spec.get("review")]
+    return found
+
+
+def _tolerant_declarations(text: str, plan_tags: bool = False) -> tuple[list[Any], list[Scenario]]:
     """Keep diagnostics useful while a feature is being edited and is invalid."""
     found: list[Scenario] = []
     pending: list[str] = []
@@ -94,7 +141,10 @@ def _tolerant_declarations(text: str) -> tuple[list[Any], list[Scenario]]:
     for number, line in enumerate(text.splitlines(), 1):
         stripped = line.strip()
         if stripped.startswith("@"):
-            pending += TAG_RE.findall(stripped.split("#", 1)[0])
+            tag_text = stripped.split("#", 1)[0]
+            pending += TAG_RE.findall(tag_text)
+            if plan_tags:
+                pending += [t[1:] for t in tag_text.split() if PLAN_TAG_RE.match(t)]
         elif FEATURE_RE.match(line):
             feature_labels, pending = pending, []
         elif match := SCENARIO_RE.match(line):

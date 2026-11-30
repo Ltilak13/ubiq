@@ -28,6 +28,11 @@
       "default": "shipped",
       "description": "planned: work in flight, not yet adoptable; shipped (the default when absent): released. A planned feature's codes need not be documented in the spec until it ships."
     },
+    "scenario": {
+      "const": true,
+      "description": "True when scenarios tagged with this feature's name in <feature>.feature prove it: the feature ships when every one passes on main."
+    },
+    "review": {"$ref": "tracking.json#/properties/review"},
     "issue": {"$ref": "tracking.json#/properties/issue"},
     "priority": {"$ref": "tracking.json#/properties/priority"},
     "part_of": {
