@@ -8,9 +8,21 @@ steps:
   fence-field-checks:
     issue: 66
     requires: [frontmatter-tracking/feature-records]
+    status: done
+    review:
+      by: Claude Code agent (automated review; no human has confirmed it)
+      note: "PR #168 merged configured fence checks: field names inside configured fenced blocks are E013, term uses are counted, and unconfigured fences stay unscanned (tests/test_fences.py passes on main)."
+      at: 7840c658c2fd0d7fcfd3004490b0e5053292939a
+      date: '2026-11-30'
   criterion-scenarios:
     issue: 67
     requires: [fence-field-checks, frontmatter-tracking/feature-records]
+    status: done
+    review:
+      by: Claude Code agent (automated review; no human has confirmed it)
+      note: "Commit 8329575 landed criterion scenarios: goal criteria bind to tagged Gherkin scenarios, a missing or unknown tag is E016, and the sync meets a criterion only from passing scenario results on main (tests/test_criterion_scenarios.py passes on main)."
+      at: 7840c658c2fd0d7fcfd3004490b0e5053292939a
+      date: '2026-11-30'
     branch: claude/amazing-knuth-c905vh-scenarios
     base: claude/amazing-knuth-c905vh
   restate-criteria:
