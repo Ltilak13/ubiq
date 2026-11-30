@@ -279,16 +279,18 @@ def goal_answer(view: View) -> list[str]:
     return answer
 
 
+def question(view: View) -> str:
+    """The reader's question the view answers."""
+    if view.kind == "plan":
+        return f"Which {view.owner} steps wait on which?"
+    criterion = next(node for node in view.nodes if node.kind == "criterion")
+    return f"Does {view.owner} meet {criterion.key}, and what supports it?"
+
+
 def diagram(view: View) -> list[str]:
     nodes = {node.identity: node for node in view.nodes}
-    if view.kind == "plan":
-        question = f"Which {view.owner} steps wait on which?"
-        answer, direction = plan_answer(view), "LR"
-    else:
-        criterion = next(node for node in view.nodes if node.kind == "criterion")
-        question = f"Does {view.owner} meet {criterion.key}, and what supports it?"
-        answer, direction = goal_answer(view), "TD"
-    lines = [f"flowchart {direction}", *accessibility_lines(question, answer)]
+    answer, direction = (plan_answer(view), "LR") if view.kind == "plan" else (goal_answer(view), "TD")
+    lines = [f"flowchart {direction}", *accessibility_lines(question(view), answer)]
     lines.extend(f'  {node.alias}["{label(node.label)}"]' for node in view.nodes)
     seen = set()
     for edge in view.edges:
@@ -318,8 +320,8 @@ def render_block(path: Path, view: View) -> str:
     return result
 
 
-def generate(root: Path) -> dict[Path, str]:
-    """The regenerated text of each file that holds a pilot diagram."""
+def generate(root: Path) -> dict[Path, tuple[View, str]]:
+    """Each file that holds a pilot diagram, with its selected view and regenerated text."""
     preset = load_preset(root)
     glossary = build(root).glossary
     plan_ns, goal_ns = preset["plan"]["ns"], preset["goal"]["ns"]
@@ -330,14 +332,14 @@ def generate(root: Path) -> dict[Path, str]:
     plan_view = select_plan(plan_record, glossary, plan, plan_ns)
     goal_view = select_goal(goal_record, criterion, glossary, goal, preset["features"]["ns"], root, goal_ns)
     return {
-        plan: render_block(plan, plan_view),
-        goal: render_block(goal, goal_view),
+        plan: (plan_view, render_block(plan, plan_view)),
+        goal: (goal_view, render_block(goal, goal_view)),
     }
 
 
 def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="refresh the two marked diagrams")
+    parser.add_argument("--write", action="store_true", help="update the managed diagram blocks; without it, only preview them")
     args = parser.parse_args(argv)
     root = root.resolve()
     try:
@@ -345,10 +347,15 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     except ValueError as error:
         print(error, file=sys.stderr)
         return 1
-    stale = [path for path, text in generated.items() if path.read_text(encoding="utf-8") != text]
+    stale = []
+    for path, (view, text) in generated.items():
+        current = path.read_text(encoding="utf-8") == text
+        stale += [] if current else [path]
+        print(f"{view.kind} map: {question(view)} -> {path.relative_to(root)} "
+              f"({len(view.nodes)} nodes, {len(view.edges)} edges, {'current' if current else 'stale'})")
     for path in stale:
         if args.write:
-            path.write_text(generated[path], encoding="utf-8")
+            path.write_text(generated[path][1], encoding="utf-8")
         else:
             print(f"{path.relative_to(root)}: stale diagram; run python scripts/dogfood_diagrams.py --write")
     return int(bool(stale) and not args.write)
