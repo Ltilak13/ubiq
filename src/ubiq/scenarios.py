@@ -147,6 +147,32 @@ def unproved_diagnostics(kind: str, records: Iterable[tuple[Path, Mapping[str, A
     return found
 
 
+def unrouted_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]], create: str = "always") -> list[Diagnostic]:
+    """W012 for a criterion with an issue and no route to proof.
+
+    The issue is the criterion's own `issue`, or one the sync would open: a `priority` on the
+    criterion or its goal, or `create: always`. Routes are `scenario: true`, `met`, `deferred`,
+    `assessed_in`, or `partial` with a `gap`; `unassessed` records no review, so it is not one.
+    """
+    found: list[Diagnostic] = []
+    for path, data in goals:
+        criteria = data.get("criteria") if isinstance(data, Mapping) else None
+        if not isinstance(criteria, Mapping):
+            continue
+        for ac, c in criteria.items():
+            routed = (isinstance(c, Mapping)
+                      and (c.get("scenario") is True or "assessed_in" in c or c.get("assessment") in ("met", "deferred")
+                           or (c.get("assessment") == "partial" and c.get("gap"))))
+            if routed or not isinstance(c, Mapping):
+                continue
+            if create == "always" or c.get("issue") or c.get("issues") or c.get("priority") or data.get("priority"):
+                found.append(Diagnostic(
+                    "W012", f"goal {data.get('name', path.stem)} criterion {ac} has an issue but no route to proof; "
+                            f"set scenario: true, assess it (met, deferred, or partial with a gap), "
+                            f"or point assessed_in at the criterion that does", path, 1))
+    return found
+
+
 def _tolerant_declarations(text: str, plan_tags: bool = False) -> tuple[list[Any], list[Scenario]]:
     """Keep diagnostics useful while a feature is being edited and is invalid."""
     found: list[Scenario] = []

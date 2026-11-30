@@ -758,6 +758,10 @@ symbols:
         branches: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
         known_markers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
         merged_pulls: {"x-python-kind": "keyword-only", "x-python-type": "Mapping[int, str] | None", "x-python-default": "None"}
+        unbacked_drift: {"x-python-kind": "keyword-only", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
+        unbacked_ignore_labels: {"x-python-kind": "keyword-only", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
+        stale_after_days: {"x-python-kind": "keyword-only", "x-python-type": "int | None", "x-python-default": "None"}
+        now: {"x-python-kind": "keyword-only", "x-python-type": "datetime | None", "x-python-default": "None"}
         closed_pulls: {"x-python-kind": "keyword-only", "type": "array", "x-python-type": "Sequence[Pull]", "x-python-default": "()"}
       required: ["desired", "snapshot"]
     result: {"type": "array", "x-python-type": "list[Action]"}
