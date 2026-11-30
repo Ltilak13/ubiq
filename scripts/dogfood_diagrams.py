@@ -1,14 +1,20 @@
 """Render the dependency and evidence diagrams for Ubiq's no-code pilot."""
 
 import argparse
+import os
 import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import yaml
+
+from ubiq.cli import build
+from ubiq.records import Glossary
 from ubiq.schemas import load_data
 
 ROOT = Path(__file__).resolve().parents[1]
+PRESET = "scripts/dogfood_diagrams.yaml"
 BEGIN = "<!-- ubiq:dogfood-diagram -->"
 END = "<!-- /ubiq:dogfood-diagram -->"
 BLOCK = re.compile(rf"^{re.escape(BEGIN)}\n.*?^{re.escape(END)}$", re.MULTILINE | re.DOTALL)
@@ -47,6 +53,27 @@ class Target:
     url: str
 
 
+def load_preset(root: Path) -> dict:
+    """The configured view: which plan, goal, criterion and namespaces to map."""
+    try:
+        preset = yaml.safe_load((root / PRESET).read_text(encoding="utf-8"))
+        return {"plan": preset["plan"], "goal": preset["goal"], "features": preset["features"]}
+    except (OSError, KeyError, TypeError, yaml.YAMLError) as error:
+        raise ValueError(f"{PRESET}: cannot read preset: {error}") from None
+
+
+def record_path(glossary: Glossary, ns: str, name: str) -> Path:
+    """The file of the one `ns` record called `name`, found as `ubiq graph` and `ubiq check` find it."""
+    found = glossary.resolve(name, ns)
+    if len(found) != 1:
+        raise ValueError(f"no single {ns} record named {name} ({len(found)} found)")
+    return found[0].file
+
+
+def relative_url(target: Path, doc: Path) -> str:
+    return Path(os.path.relpath(target, doc.parent)).as_posix()
+
+
 def anchor_line(root: Path, path: str, anchor: str) -> int:
     """The 1-based line of the first line in `path` that contains `anchor`."""
     for number, line in enumerate((root / path).read_text(encoding="utf-8").splitlines(), 1):
@@ -66,24 +93,38 @@ def step_title(name: str, step: dict) -> str:
     return name if "issue" not in step else f"{name} (#{step['issue']})"
 
 
-def plan_targets(plan: dict) -> list[Target]:
+def plan_targets(plan: dict, glossary: Glossary, doc: Path, ns: str) -> list[Target]:
     steps, nodes = plan["steps"], plan_nodes(plan)
-    targets = [Target(nodes[name], name, f"{name.split('/')[0]}.md") for name in external_requires(steps)]
+    if not steps:
+        raise ValueError(f"{plan['name']}: nothing selected; the plan has no steps")
+    targets = [Target(nodes[name], name, relative_url(record_path(glossary, ns, name.split("/")[0]), doc))
+               for name in external_requires(steps)]
     targets += [Target(nodes[name], step_title(name, step), f"{ISSUES}/{step['issue']}")
                 for name, step in sorted(steps.items()) if "issue" in step]
     return targets
 
 
-def goal_targets(goal: dict, root: Path = ROOT) -> list[Target]:
-    criterion = goal["criteria"]["AC6"]
+def select_criterion(goal: dict, criterion: str) -> dict:
+    """The preset's criterion, or an error when the record lacks it or has nothing to show."""
+    selected = goal["criteria"].get(criterion)
+    if selected is None:
+        raise ValueError(f"{goal['name']}: criterion {criterion} not found")
+    if not criterion_issues(selected) and not selected["support"]:
+        raise ValueError(f"{goal['name']}: nothing selected; {criterion} has no issues or support")
+    return selected
+
+
+def goal_targets(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: str,
+                 root: Path = ROOT) -> list[Target]:
+    criterion = select_criterion(goal, criterion)
     targets = [Target(f"issue_{issue}", f"Tracking issue #{issue}", f"{ISSUES}/{issue}")
                for issue in criterion_issues(criterion)]
     for index, support in enumerate(criterion["support"], 1):
         feature, check = support["feature"], support["check"]
         line = anchor_line(root, check["path"], check["anchor"])
-        targets += [Target(f"feature_{index}", feature, f"../../src/ubiq/features/{feature}.md"),
+        targets += [Target(f"feature_{index}", feature, relative_url(record_path(glossary, ns, feature), doc)),
                     Target(f"check_{index}", check["path"] + "#" + check["anchor"],
-                           f"../../{check['path']}#L{line}")]
+                           relative_url(root / check["path"], doc) + f"#L{line}")]
     return targets
 
 
@@ -112,21 +153,19 @@ def plan_lines(plan: dict, targets: list[Target]) -> list[str]:
     return lines + click_lines(targets)
 
 
-def goal_lines(goal: dict, targets: list[Target]) -> list[str]:
-    criterion = goal["criteria"]["AC6"]
-    lines = ["flowchart TD", f"  accTitle: {accessible(goal['name'], 'AC6 evidence')}",
-             f"  accDescr: {accessible(goal['name'], 'links criterion AC6 to its tracking issues and the features and checks that support it')}",
+def goal_lines(goal: dict, name: str, targets: list[Target]) -> list[str]:
+    criterion = select_criterion(goal, name)
+    lines = ["flowchart TD", f"  accTitle: {accessible(goal['name'], f'{name} evidence')}",
+             f"  accDescr: {accessible(goal['name'], f'links criterion {name} to its tracking issues and the features and checks that support it')}",
              f'  goal["{label(goal["name"])}"]',
-             f'  ac6["AC6 ({label(criterion["assessment"])})"]', "  goal -->|criterion| ac6"]
+             f'  criterion["{label(name)} ({label(criterion["assessment"])})"]', "  goal -->|criterion| criterion"]
     for issue in criterion_issues(criterion):
-        lines += [f'  issue_{issue}["{label(f"Tracking issue #{issue}")}"]', f"  ac6 -->|tracked by| issue_{issue}"]
-    if not criterion["support"]:
-        lines += ['  evidence["No evidence recorded"]', "  ac6 -.-> evidence"]
+        lines += [f'  issue_{issue}["{label(f"Tracking issue #{issue}")}"]', f"  criterion -->|tracked by| issue_{issue}"]
     for index, support in enumerate(criterion["support"], 1):
         check = support["check"]
         lines += [f'  feature_{index}["{label(support["feature"])}"]',
                   f'  check_{index}["{label(check["path"] + "#" + check["anchor"])}"]',
-                  f"  ac6 -->|supported by| feature_{index}", f"  feature_{index} -->|cites| check_{index}"]
+                  f"  criterion -->|supported by| feature_{index}", f"  feature_{index} -->|cites| check_{index}"]
     return lines + click_lines(targets)
 
 
@@ -141,20 +180,30 @@ def render_block(path: Path, lines: list[str], targets: list[Target]) -> str:
     return result
 
 
-def main() -> int:
+def generate(root: Path) -> dict[Path, str]:
+    """The regenerated text of each file that holds a pilot diagram."""
+    preset = load_preset(root)
+    glossary = build(root).glossary
+    plan_ns, goal_ns = preset["plan"]["ns"], preset["goal"]["ns"]
+    plan = record_path(glossary, plan_ns, preset["plan"]["record"])
+    goal = record_path(glossary, goal_ns, preset["goal"]["record"])
+    plan_record, goal_record = load_data(plan, frontmatter=True), load_data(goal, frontmatter=True)
+    criterion = preset["goal"]["criterion"]
+    plan_view = plan_targets(plan_record, glossary, plan, plan_ns)
+    goal_view = goal_targets(goal_record, criterion, glossary, goal, preset["features"]["ns"], root)
+    return {
+        plan: render_block(plan, plan_lines(plan_record, plan_view), plan_view),
+        goal: render_block(goal, goal_lines(goal_record, criterion, goal_view), goal_view),
+    }
+
+
+def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="refresh the two marked diagrams")
-    args = parser.parse_args()
-    plan = ROOT / "docs/plans/no-code-dogfood.md"
-    goal = ROOT / "docs/goals/no-code-spec-goal.md"
-    plan_record = load_data(plan, frontmatter=True)
-    goal_record = load_data(goal, frontmatter=True)
+    args = parser.parse_args(argv)
+    root = root.resolve()
     try:
-        plan_view, goal_view = plan_targets(plan_record), goal_targets(goal_record)
-        generated = {
-            plan: render_block(plan, plan_lines(plan_record, plan_view), plan_view),
-            goal: render_block(goal, goal_lines(goal_record, goal_view), goal_view),
-        }
+        generated = generate(root)
     except ValueError as error:
         print(error, file=sys.stderr)
         return 1
@@ -163,7 +212,7 @@ def main() -> int:
         if args.write:
             path.write_text(generated[path], encoding="utf-8")
         else:
-            print(f"{path.relative_to(ROOT)}: stale diagram; run python scripts/dogfood_diagrams.py --write")
+            print(f"{path.relative_to(root)}: stale diagram; run python scripts/dogfood_diagrams.py --write")
     return int(bool(stale) and not args.write)
 
 
