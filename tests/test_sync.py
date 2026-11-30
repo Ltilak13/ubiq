@@ -80,7 +80,9 @@ def test_a_criterion_assessed_elsewhere_is_not_mirrored():
 def test_listed_or_marked_issue_prevents_create_and_is_never_reopened():
     existing = [issue(5, 'closed'), issue(7, 'closed', marker='AC2')]
     actions = run([goal(AC1=unmet(issues=[5]), AC2=unmet())], existing)
-    assert [(a['action'], a['issues']) for a in actions] == [('noop', [5]), ('noop', [7])]
+    # The listed issue is a work item; only the criterion's own (marked) issue is `closed-unproved`.
+    assert [a['issue'] for a in actions if a['action'] == 'closed-unproved'] == [7]
+    assert not [a for a in actions if a['action'] in ('create', 'close')]
 
 
 def test_met_criterion_closes_open_listed_and_marked_issues_only():

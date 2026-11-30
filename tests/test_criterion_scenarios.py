@@ -249,7 +249,7 @@ def test_a_failing_scenario_after_its_issue_closed_opens_a_regression():
     assert action == "create" and title.startswith("Regression: ")
     assert "failed on `main`" in items[0].body
     # Not run is not a regression: nothing opens.
-    assert actions(goal_desired(goal(AC1=BOUND), results={}), [gh(5, state="closed")]) == []
+    assert actions(goal_desired(goal(AC1=BOUND), results={}), [gh(5, state="closed")]) == [("closed-unproved", 5, "")]
 
 
 def test_the_goal_issue_closes_when_every_criterion_holds():

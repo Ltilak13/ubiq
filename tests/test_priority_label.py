@@ -13,7 +13,9 @@ def labelled(number, *names, **kwargs):
 
 
 def run_plan(criterion, existing):
-    return plan(goal_desired(goal(AC1=criterion)), existing)
+    found = plan(goal_desired(goal(AC1=criterion)), existing)
+    # A closed issue on an unmet criterion is `closed-unproved`, which has its own tests.
+    return [a for a in found if a['action'] != 'closed-unproved'] or [{'action': 'noop'}]
 
 
 def test_new_issue_is_created_with_its_priority_label():

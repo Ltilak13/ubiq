@@ -89,8 +89,8 @@ def test_marking_it_shipped_yields_a_close_and_never_a_reopen(tmp_path):
     assert "shipped" in close["comment"] and "ubiq-feature-closed: beta" in close["comment"]
     closed = {"number": 7, "state": "closed", "body": "", "user": {"login": "x"}}
     assert [a["action"] for a in sync_plan(root, [closed])] == ["noop"]
-    record(root, "beta", status="planned", issue=7)  # planned again: still never reopened
-    assert [a["action"] for a in sync_plan(root, [closed])] == ["noop"]
+    record(root, "beta", status="planned", issue=7)  # planned again: never reopened, reported instead
+    assert [a["action"] for a in sync_plan(root, [closed])] == ["closed-unproved"]
 
 
 def test_shipped_feature_closes_its_marked_issue_and_creates_nothing(tmp_path):

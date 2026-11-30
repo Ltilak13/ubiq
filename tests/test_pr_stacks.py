@@ -29,7 +29,9 @@ def labelled(number, *names, **kwargs):
 
 
 def run_plan(criterion, existing, pulls, pulls_by_name=None):
-    return plan(goal_desired(goal(AC1=criterion), pulls=pulls_by_name), existing, pulls)
+    found = plan(goal_desired(goal(AC1=criterion), pulls=pulls_by_name), existing, pulls)
+    # A closed issue on an unmet criterion is `closed-unproved`, which has its own tests.
+    return [a for a in found if a['action'] != 'closed-unproved'] or [{'action': 'noop'}]
 
 
 # -- the stack check ------------------------------------------------------------------
