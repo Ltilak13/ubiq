@@ -21,6 +21,9 @@ steps:
     issue: 153
     requires: []
     pr: 164
+  release-quick-start:
+    issue: 216
+    requires: []
 ---
 
 # Checked views of repository facts
@@ -29,3 +32,7 @@ The [[goal:no-code-spec-goal]] calls for each fact to have one home.
 The diagram work checks or generates Mermaid from record and schema data.
 The diagnostic table and runtime support matrix apply the same rule to
 Ubiq's specification, release metadata, and CI.
+
+The release quick start should install the tagged version and describe the queries
+that version supports. Exercise the documented inventory relationship query with
+the tagged package to catch drift between the README, query guide, and example.
