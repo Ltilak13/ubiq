@@ -212,6 +212,8 @@ link tracks the work. The criterion's assessment records whether it holds.
 <!-- ubiq:dogfood-diagram -->
 ```mermaid
 flowchart TD
+  accTitle: no-code-spec-goal: AC6 evidence
+  accDescr: no-code-spec-goal: links criterion AC6 to its tracking issues and the features and checks that support it
   goal["no-code-spec-goal"]
   ac6["AC6 (met)"]
   goal -->|criterion| ac6
