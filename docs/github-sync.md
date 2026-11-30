@@ -212,7 +212,9 @@ stays the source, so prove it or add one.
   now reachable from the trunk, yet #n is open. Repeat the closing reference in the pull
   request that reaches `main`.
 - `stranded`: a pull request merged into a branch after that branch's own pull request had
-  already merged into the trunk, so its commits never reached it.
+  already merged into the trunk, so its commits never reached it. Land the work again in a pull
+  request to the trunk whose body says `Re-lands #<n>`; once it merges, #n is no longer reported.
+  The re-landing pull request must be among the closed pull requests the sync reads.
 - `base-landed`: an open pull request still targets such a branch. Delete merged head
   branches, or change the base to the trunk.
 - `step-pr`: a plan step with a `branch` whose branch has a pull request the step's `pr` does not list.
