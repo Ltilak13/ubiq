@@ -49,6 +49,10 @@ pure function that returns actions:
 | `stack` | A pull request is not based on the branch of its required record's pull request. Report only. |
 | `plan-complete` | Every step of a plan is proved and its status is not `done`. Report only. |
 | `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
+| `step-pr` | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. Drift. |
+| `pr-landed` | A merged stacked pull request said it closes an issue that is still open, and its commits reached the trunk. Names the issue, the pull request, and its record. Drift. |
+| `stranded` | A pull request merged into a branch that had already landed, so its head is not on the trunk. Names the pull request, base, and commit. Drift. |
+| `base-landed` | An open pull request is based on a branch that already landed; change its base to the trunk. In a pull request's check only its own base counts. Drift. |
 | `closed-unproved` | A tracked issue is closed while its record is not done (`met`, `shipped`, a proved step, `done`, `deferred`, `accepted`). Prove the record or reopen the issue. Drift. |
 | `close` | A record that is done still has an open issue; close it with a comment. |
 | `warn` | A record lists a number that is not an issue (a pull request, a typo). |
@@ -192,6 +196,22 @@ With those records, #145 must target `claude/..-tracking-fields`, the head of #1
   requests passes when its base is the head of any of them.
 - `--apply` does nothing for a `stack` finding, prints it with the warnings, and exits 1.
 - A pull request from a fork is compared by head ref name only.
+
+### Landing checks
+
+The sync also reads the 300 most recently updated closed pull requests. GitHub acts on a
+closing keyword only when a pull request merges into the default branch, so a stack hides
+three failures. The sync reports each and never closes or retargets anything: the record
+stays the source, so prove it or add one.
+
+- `pr-landed`: a stacked pull request said `Closes #n`, merged into another branch, and its head is
+  now reachable from the trunk, yet #n is open. Repeat the closing reference in the pull
+  request that reaches `main`.
+- `stranded`: a pull request merged into a branch after that branch's own pull request had
+  already merged into the trunk, so its commits never reached it.
+- `base-landed`: an open pull request still targets such a branch. Delete merged head
+  branches, or change the base to the trunk.
+- `step-pr`: a plan step with a `branch` whose branch has a pull request the step's `pr` does not list.
 
 ### Derived status: in review
 

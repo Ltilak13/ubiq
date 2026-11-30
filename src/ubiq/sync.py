@@ -993,6 +993,7 @@ def fact_blocked_line(item: Desired, tracked: Sequence[int], issues: Mapping[int
 # -- pull requests: the stack check and the derived `status: in review` label --------
 
 STATUS_PREFIX = 'status: '
+CLOSED_PULL_PAGES = 3  # closed pull requests read per sync: the 300 most recently updated
 IN_REVIEW = STATUS_PREFIX + 'in review'
 IN_PROGRESS = STATUS_PREFIX + 'in progress'
 # `Closes #12`, `fixed: #12`, `Resolves owner/repo#12`: GitHub's closing keywords.
@@ -1048,6 +1049,35 @@ def stack_findings(stack: Stack, pulls: Mapping[int, Pull]) -> list[Action]:
              'expected': sorted(set(wanted.values())), 'requires': names,
              'reason': "pull request base is not the head branch of a required record's pull request"}
             for n in stack.prs if n in pulls and pulls[n]['base'] not in wanted.values()]
+
+
+def landing_findings(closed: Sequence[Pull], open_pulls: Mapping[int, Pull], by_number: Mapping[int, Issue],
+                     tracker: Mapping[int, Mapping[str, str]]) -> list[Action]:
+    """Findings from closed pull requests that did not merge into the trunk (a stacked base).
+
+    `pr-landed`: a merged stacked pull request, reachable from the trunk, said it closes an
+    issue that is still open (GitHub only acts on a closing keyword for the default branch).
+    `stranded`: a pull request merged into a branch that had already landed, so its head is
+    not on the trunk. `base-landed`: an open pull request still based on a landed branch.
+    Report only: the record stays the source, so the fix is to prove the record or retarget.
+    """
+    landed = {p['head'] for p in closed if p.get('merged') and p.get('trunk')}
+    found: list[Action] = []
+    for pull in closed:
+        if not pull.get('merged') or pull.get('trunk'):
+            continue
+        if pull.get('reachable'):
+            found += [{'action': 'pr-landed', 'issue': n, 'pr': pull['number'], 'record': dict(tracker[n]) if n in tracker else None,
+                       'reason': 'pull request closed this issue on a stacked base and its commits reached the trunk; '
+                                 'prove the record or add one'}
+                      for n in pull.get('closes', ()) if by_number.get(n, {}).get('state') == 'open']
+        elif pull.get('reachable') is False and pull['base'] in landed:
+            found.append({'action': 'stranded', 'pr': pull['number'], 'base': pull['base'], 'commit': pull.get('sha', ''),
+                          'reason': 'pull request merged into a branch that had already landed; its commits are not on the trunk'})
+    found += [{'action': 'base-landed', 'pr': n, 'base': pull['base'],
+               'reason': 'the base branch already landed; change the base of the pull request to the trunk'}
+              for n, pull in open_pulls.items() if pull['base'] in landed]
+    return found
 
 
 def fact_status(ident: Mapping[str, str], tracked: Sequence[int], issues: Mapping[int, Issue],
@@ -1232,7 +1262,7 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
          pulls: Sequence[Pull] = (), stacks: Iterable[Stack] = (),
          records: Iterable[Tracked] = (), backed: Iterable[int] | None = None,
          branches: Iterable[str] = (), known_markers: Iterable[str] = (), *,
-         merged_pulls: Mapping[int, str] | None = None) -> list[Action]:
+         merged_pulls: Mapping[int, str] | None = None, closed_pulls: Sequence[Pull] = ()) -> list[Action]:
     """Return actions for desired items and orphaned trusted markers.
 
     With `backed` (the numbers that records name, `backed_issue_numbers`), each open issue
@@ -1247,7 +1277,8 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     pull requests are checked. `records` supplies explicit issue/PR pairings. `branches`
     are the repository's branch names: an open issue is in progress while a plan step's
     `branch`, or a branch named `issue-<n>`, is among them.
-    `merged_pulls` maps merged pull request numbers to their base branch.
+    `merged_pulls` maps merged pull request numbers to their base branch. `closed_pulls` are the
+    closed pull requests (`landing_findings`); with a plan step's `branch` they give `step-pr`.
     Markers count only in issues opened by `BOT`. Issues that are neither listed
     by a record nor marked by `BOT` only receive derived status updates. A listed number that is not an
     existing issue (a pull request, a typo) gets a `warn`. Applying the result
@@ -1277,7 +1308,10 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     actions, skip = _disagreements(items)
     actions += unresolved
     tracked_issues: set[int] = set()
+    tracker: dict[int, Mapping[str, str]] = {}
     for item, tracked in items:
+        for n in tracked:
+            tracker.setdefault(n, item.ident)
         labeled = tracked_issues.copy()  # an issue several records track gets one status label action
         tracked_issues.update(tracked)
         actions += [{'action': 'warn', **item.ident, 'issue': n, 'reason': 'listed number is not an issue'}
@@ -1293,10 +1327,16 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
             found += [{'action': 'step-landed', **item.ident, 'pr': n,
                        'reason': 'pull request merged into the plan trunk without step proof'}
                       for n in item.prs if merged_pulls.get(n) == item.trunk]
+        if item.kind == 'plan-step' and item.branch:
+            found += [{'action': 'step-pr', **item.ident, 'pr': n, 'branch': item.branch,
+                       'reason': 'pull request from the step branch is not listed in its pr'}
+                      for n in sorted({p['number'] for p in (*open_pulls.values(), *closed_pulls)
+                                       if p['head'] == item.branch} - set(item.prs))]
         actions += found
         if not found and (item.marker or item.kind != 'plan-step'):
             reason = ('deferred' if item.deferred else 'met') + '; no open issue' if item.state == 'closed' else 'tracked'
             actions.append({'action': 'noop', **item.ident, 'reason': reason, 'issues': tracked})
+    actions += landing_findings(closed_pulls, open_pulls, by_number, tracker)
     actions += keyword_warnings((item for item, _ in items), by_marker, open_pulls)
     current_markers = set(known_markers) | {item.marker for item, _ in items if item.marker}
     orphans = [{'action': 'orphan', 'issue': issue['number'], 'marker': marker,
@@ -1451,6 +1491,39 @@ class GitHub:
         for entry, references in pending_intent:
             if entry['base'] in same_repo_heads:
                 entry['closing_intent'] = references
+        return found
+
+    def closed_pulls(self, pages: int = CLOSED_PULL_PAGES) -> list[Pull]:
+        """The most recently updated closed pull requests (`pages` of 100), for the landing checks.
+
+        Each has `head`, `sha`, `base`, `merged`, `trunk` (based on the default branch) and its
+        closing references. A merged stacked one also has `reachable`: whether its head is on the
+        trunk, read only when it names issues or its base landed, to keep the compare calls few.
+        """
+        found: list[Pull] = []
+        for page in range(1, pages + 1):
+            batch = self._call('GET', f'https://api.github.com/repos/{self.repo}/pulls'
+                                      f'?state=closed&sort=updated&direction=desc&per_page=100&page={page}')
+            for pull in batch:
+                base = pull['base']['ref']
+                default = (pull['base'].get('repo') or {}).get('default_branch', base)
+                found.append({'number': pull['number'], 'head': pull['head']['ref'], 'sha': pull['head'].get('sha', ''),
+                              'base': base, 'default': default, 'trunk': base == default,
+                              'merged': bool(pull.get('merged_at')),
+                              'closes': closing_numbers(pull.get('body'), self.repo)})
+            if len(batch) < 100:
+                break
+        landed = {p['head'] for p in found if p['merged'] and p['trunk']}
+        for pull in found:
+            if pull['merged'] and not pull['trunk'] and (pull['closes'] or pull['base'] in landed):
+                try:
+                    status = self._call('GET', f"https://api.github.com/repos/{self.repo}/compare/"
+                                               f"{pull['default']}...{pull['sha']}").get('status')
+                except urllib.error.HTTPError as exc:
+                    if exc.code != 404:
+                        raise
+                    status = None  # the commit is gone: not reachable
+                pull['reachable'] = status in ('identical', 'behind')
         return found
 
     def merged_pulls(self, numbers: Iterable[int]) -> dict[int, str]:
@@ -1712,7 +1785,8 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         merged = github.merged_pulls(n for item in desired if item.trunk and item.state == 'open'
                                      for n in item.prs if n not in open_numbers)
         actions = plan(desired, snapshot, pulls, record_stacks(records), records.values(),
-                       backed_issue_numbers(cfg), github.branches(), _record_markers(cfg), merged_pulls=merged)
+                       backed_issue_numbers(cfg), github.branches(), _record_markers(cfg), merged_pulls=merged,
+                       closed_pulls=github.closed_pulls())
     except SyncError as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2
@@ -1720,6 +1794,9 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         print(f'error: cannot read the records or the issues of {repo}: {exc}', file=sys.stderr)
         return 2
     if args.check:
+        # A pull request's own check fails for its own base only; the scheduled run reports every one.
+        mine = os.environ.get('GITHUB_BASE_REF')
+        actions = [a for a in actions if not (a['action'] == 'base-landed' and mine and a['base'] != mine)]
         found = drift(actions, getattr(args, 'ignore_derived', False))
         _dump(found)
         if found:
@@ -1730,7 +1807,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         _dump(actions)
         return 0
     _report_unbacked(actions)
-    warnings = [a for a in actions if a['action'] in ('warn', 'stack', 'orphan', 'step-landed', 'plan-complete', 'closed-unproved')]
+    warnings = [a for a in actions if a['action'] in ('warn', 'stack', 'orphan', 'step-landed', 'plan-complete', 'closed-unproved', 'pr-landed', 'stranded', 'base-landed', 'step-pr')]
     done: list[Action] = []
     try:
         github.apply(actions, done)

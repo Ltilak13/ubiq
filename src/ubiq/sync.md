@@ -623,6 +623,23 @@ symbols:
       required: ["stack", "pulls"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
+  landing_findings:
+    id: symbol:ubiq.sync.landing_findings
+    feature: github-sync
+    term: landing findings
+    form: bound
+    scenarios: [tests/test_pr_evidence.py::test_landed_stacked_pull_request_leaves_its_issue_open]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        closed: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Pull]"}
+        open_pulls: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Pull]"}
+        by_number: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
+        tracker: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Mapping[str, str]]"}
+      required: ["closed", "open_pulls", "by_number", "tracker"]
+    result: {"type": "array", "x-python-type": "list[Action]"}
+    errors: false
   fact_status:
     id: symbol:ubiq.sync.fact_status
     feature: github-sync
@@ -741,6 +758,7 @@ symbols:
         branches: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
         known_markers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
         merged_pulls: {"x-python-kind": "keyword-only", "x-python-type": "Mapping[int, str] | None", "x-python-default": "None"}
+        closed_pulls: {"x-python-kind": "keyword-only", "type": "array", "x-python-type": "Sequence[Pull]", "x-python-default": "()"}
       required: ["desired", "snapshot"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
@@ -833,6 +851,20 @@ symbols:
       properties: {}
     result: {"type": "array", "x-python-type": "list[Pull]"}
     errors: false
+  GitHub.closed_pulls:
+    id: symbol:ubiq.sync.GitHub.closed_pulls
+    feature: github-sync
+    term: GitHub closed pulls
+    form: bound
+    scenarios: [tests/test_pr_evidence.py::test_closed_pulls_reads_reachability_from_the_compare_status]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        pages: {"x-python-kind": "positional-or-keyword", "type": "integer", "x-python-type": "int", "x-python-default": "CLOSED_PULL_PAGES"}
+      required: []
+    result: {"type": "array", "x-python-type": "list[Pull]"}
+    errors: {"type": "string", "enum": ["OSError"]}
   GitHub.merged_pulls:
     id: symbol:ubiq.sync.GitHub.merged_pulls
     feature: plan-records
@@ -1133,6 +1165,10 @@ The stack of a desired item.
 
 Report a pull request based elsewhere than on a required record's pull request.
 
+## `landing_findings`
+
+Report `pr-landed`, `stranded`, and `base-landed` from closed pull requests that merged into a stacked base.
+
 ## `fact_status`
 
 Keep the derived `status: in review` label while a pull request is open, and `status: in progress` while only a branch exists. An open issue no record tracks only gains a label.
@@ -1160,6 +1196,10 @@ Whether a label action changes only the derived status labels.
 ## `GitHub.pulls`
 
 The open pull requests, with their bases, heads, and closing intent.
+
+## `GitHub.closed_pulls`
+
+The recently closed pull requests, each merged stacked one marked reachable from the trunk or not.
 
 ## `GitHub.merged_pulls`
 
