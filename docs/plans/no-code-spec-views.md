@@ -24,6 +24,9 @@ steps:
   release-quick-start:
     issue: 216
     requires: []
+  diagram-accessibility:
+    issue: 224
+    requires: []
 ---
 
 # Checked views of repository facts
@@ -36,3 +39,7 @@ Ubiq's specification, release metadata, and CI.
 The release quick start should install the tagged version and describe the queries
 that version supports. Exercise the documented inventory relationship query with
 the tagged package to catch drift between the README, query guide, and example.
+
+Mermaid diagrams carry `accTitle` and `accDescr`, as the
+[fact homes policy](../policies/fact-homes.md) asks. The generators emit them and a check
+fails a block that lacks either (#224).

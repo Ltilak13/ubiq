@@ -100,6 +100,42 @@ steps:
     branch: claude/loving-planck-3uzfaq-backed-issues
     base: claude/loving-planck-3uzfaq-criteria-backfill
     pr: 196
+  step-proof:
+    issue: 234
+    priority: P1
+    requires: []
+  step-proof-closing:
+    issue: 236
+    priority: P1
+    requires: [step-proof]
+  plan-issue-closing:
+    issue: 238
+    priority: P3
+    requires: [step-proof-closing]
+  proposed-plan-mirroring:
+    issue: 237
+    priority: P2
+    requires: [step-proof-closing]
+  unbacked-drift:
+    issue: 235
+    priority: P2
+    requires: []
+  stacked-closing-drift:
+    issue: 239
+    priority: P2
+    requires: []
+  landed-base-check:
+    issue: 240
+    priority: P2
+    requires: []
+  closed-without-proof:
+    issue: 241
+    priority: P2
+    requires: []
+  unreachable-criteria:
+    issue: 242
+    priority: P2
+    requires: []
 ---
 
 # Plan: frontmatter tracking
