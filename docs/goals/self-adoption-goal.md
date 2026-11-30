@@ -85,6 +85,9 @@ criteria:
   AC27:
     scenario: true
     adopts: adoption-scorecard
+  AC28:
+    scenario: true
+    adopts: mermaid-accessibility
 ---
 
 # Goal: proven self-adoption

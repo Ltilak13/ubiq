@@ -486,10 +486,10 @@ def _check(root: Path, cfg: Config | None = None,
 
 def _graph_blocks(built: Build) -> list[Diagnostic]:
     """W009: marked mermaid blocks in this repository's live docs that differ from its graph."""
-    def select(attrs: dict[str, str]) -> list:
+    def select(attrs: dict[str, str]) -> tuple:
         kinds = [k for k in attrs.get("kind", "").split(",") if k]
         return _select_edges(built, attrs.get("target"), kinds, "callers" in attrs,
-                             int(attrs["depth"]) if "depth" in attrs else None)[1]
+                             int(attrs["depth"]) if "depth" in attrs else None)
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(built.config.root)]
     return mermaid.check(live, select)
 
@@ -689,7 +689,7 @@ def cmd_graph(args) -> int:
         if args.json:
             print("error: --format mermaid cannot be combined with --json", file=sys.stderr)
             return 2
-        print("\n".join(mermaid.render(shown)))
+        print("\n".join(mermaid.render(shown, start, args.callers)))
         return 0
     if args.json:
         print(json.dumps({"target": start.qualified if start else None,
