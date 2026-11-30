@@ -126,27 +126,17 @@ flowchart LR
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
   step_1["candidate-scope-review (#35;219)"]
-  click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
   step_2["cli-spec-slice"]
   step_3["criterion-scenarios (#35;67)"]
-  click step_3 "https://github.com/Ltilak13/ubiq/issues/67"
   step_4["no-code-authoring-proof"]
   step_5["readme-generation (#35;173)"]
-  click step_5 "https://github.com/Ltilak13/ubiq/issues/173"
   step_6["readme-membership (#35;65)"]
-  click step_6 "https://github.com/Ltilak13/ubiq/issues/65"
   step_7["relationship-navigation (#35;174)"]
-  click step_7 "https://github.com/Ltilak13/ubiq/issues/174"
   step_8["release-adoption-smoke-test (#35;163)"]
-  click step_8 "https://github.com/Ltilak13/ubiq/issues/163"
   step_9["restate-criteria (#35;186)"]
-  click step_9 "https://github.com/Ltilak13/ubiq/issues/186"
   step_10["reusable-issue-sync (#35;112)"]
-  click step_10 "https://github.com/Ltilak13/ubiq/issues/112"
   step_11["scoped-record-maps (#35;218)"]
-  click step_11 "https://github.com/Ltilak13/ubiq/issues/218"
   step_12["starter (#35;111)"]
-  click step_12 "https://github.com/Ltilak13/ubiq/issues/111"
   step_13["tracking-proof"]
   ext_1 --> step_1
   step_6 --> step_2
@@ -165,21 +155,34 @@ flowchart LR
   step_11 --> step_12
   step_2 --> step_13
   ext_2 --> step_13
+  click ext_1 "frontmatter-tracking.md"
+  click ext_2 "frontmatter-tracking.md"
+  click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
+  click step_3 "https://github.com/Ltilak13/ubiq/issues/67"
+  click step_5 "https://github.com/Ltilak13/ubiq/issues/173"
+  click step_6 "https://github.com/Ltilak13/ubiq/issues/65"
+  click step_7 "https://github.com/Ltilak13/ubiq/issues/174"
+  click step_8 "https://github.com/Ltilak13/ubiq/issues/163"
+  click step_9 "https://github.com/Ltilak13/ubiq/issues/186"
+  click step_10 "https://github.com/Ltilak13/ubiq/issues/112"
+  click step_11 "https://github.com/Ltilak13/ubiq/issues/218"
+  click step_12 "https://github.com/Ltilak13/ubiq/issues/111"
 ```
 
 **Open the records**
 
-- [candidate-scope-review](https://github.com/Ltilak13/ubiq/issues/219)
-- [criterion-scenarios](https://github.com/Ltilak13/ubiq/issues/67)
-- [readme-generation](https://github.com/Ltilak13/ubiq/issues/173)
-- [readme-membership](https://github.com/Ltilak13/ubiq/issues/65)
-- [relationship-navigation](https://github.com/Ltilak13/ubiq/issues/174)
-- [release-adoption-smoke-test](https://github.com/Ltilak13/ubiq/issues/163)
-- [restate-criteria](https://github.com/Ltilak13/ubiq/issues/186)
-- [reusable-issue-sync](https://github.com/Ltilak13/ubiq/issues/112)
-- [scoped-record-maps](https://github.com/Ltilak13/ubiq/issues/218)
-- [starter](https://github.com/Ltilak13/ubiq/issues/111)
-- [frontmatter-tracking plan](frontmatter-tracking.md)
+- [frontmatter-tracking/feature-records](frontmatter-tracking.md)
+- [frontmatter-tracking/mermaid-blocks](frontmatter-tracking.md)
+- [candidate-scope-review (#219)](https://github.com/Ltilak13/ubiq/issues/219)
+- [criterion-scenarios (#67)](https://github.com/Ltilak13/ubiq/issues/67)
+- [readme-generation (#173)](https://github.com/Ltilak13/ubiq/issues/173)
+- [readme-membership (#65)](https://github.com/Ltilak13/ubiq/issues/65)
+- [relationship-navigation (#174)](https://github.com/Ltilak13/ubiq/issues/174)
+- [release-adoption-smoke-test (#163)](https://github.com/Ltilak13/ubiq/issues/163)
+- [restate-criteria (#186)](https://github.com/Ltilak13/ubiq/issues/186)
+- [reusable-issue-sync (#112)](https://github.com/Ltilak13/ubiq/issues/112)
+- [scoped-record-maps (#218)](https://github.com/Ltilak13/ubiq/issues/218)
+- [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)
 <!-- /ubiq:dogfood-diagram -->
 
 </details>
