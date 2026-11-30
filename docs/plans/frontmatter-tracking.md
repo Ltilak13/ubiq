@@ -137,10 +137,24 @@ steps:
     issue: 239
     priority: P2
     requires: []
+    pr: 260
+    status: done
+    review:
+      by: Claude Code agent (automated review; no human has confirmed it)
+      note: "PR #260 landed `pr-landed`: a merged stacked pull request whose head reached the trunk and that said it closes a still-open issue is reported with the issue, pull request and record (`landing_findings` in src/ubiq/sync.py; tests/test_pr_evidence.py passes on main)."
+      at: 6dca28878d1b1d99da88862fc9a0942d913a1aba
+      date: '2026-11-30'
   landed-base-check:
     issue: 240
     priority: P2
     requires: []
+    pr: 260
+    status: done
+    review:
+      by: Claude Code agent (automated review; no human has confirmed it)
+      note: "PR #260 landed `stranded` (a pull request merged into an already-landed branch, head not on the trunk) and `base-landed` (an open pull request based on a landed branch; in a PR check only its own base counts), both failing sync-check (tests/test_pr_evidence.py passes on main)."
+      at: 6dca28878d1b1d99da88862fc9a0942d913a1aba
+      date: '2026-11-30'
   closed-without-proof:
     issue: 241
     priority: P2

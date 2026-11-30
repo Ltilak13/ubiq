@@ -111,3 +111,7 @@ Feature: Proven self-adoption
   @AC28
   Scenario: mermaid-accessibility
     Then the graph output and the repository's Mermaid blocks carry accessible titles
+
+  @AC29
+  Scenario: step-pr-drift
+    Then the sync checks this repository's plan step branches for unlisted pull requests
