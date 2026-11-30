@@ -107,3 +107,7 @@ Feature: Proven self-adoption
   @AC27
   Scenario: adoption-scorecard
     Then the adoption scorecard measures this repository
+
+  @AC28
+  Scenario: mermaid-accessibility
+    Then the graph output and the repository's Mermaid blocks carry accessible titles

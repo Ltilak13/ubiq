@@ -390,7 +390,11 @@ repeated edges print once. A node's id is its record name; when that name is `en
 has characters Mermaid ids do not allow, or another selected record already took it,
 the id is the sanitized qualified name and a `id["ns:name"]` line declares it. An
 arrow carries its edge kind (`-->|include|`) only when the selection mixes kinds.
-An empty selection prints `flowchart LR` alone.
+After `flowchart LR`, an `accTitle` line names the selection (`Dependencies of
+<record>`, `Callers of <record>`, or `Composition graph` without a target) and an
+`accDescr` line counts its records, edges and edge kinds, so screen readers can
+describe the diagram. An empty selection prints `flowchart LR` and the two lines,
+with `accDescr: No edges selected.`
 
 A Markdown document keeps a generated diagram between markers, each on its own
 line:
@@ -399,6 +403,8 @@ line:
 <!-- ubiq:graph target=apply-ubiq kind=include -->
 ```mermaid
 flowchart LR
+  accTitle: Dependencies of skill:apply ubiq
+  accDescr: 2 records joined by 1 include edge.
   apply-ubiq --> schema-workflow
 ```
 <!-- /ubiq:graph -->

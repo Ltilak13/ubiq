@@ -29,6 +29,10 @@ def mermaid_out(tmp_path, capsys, *argv):
     return status, capsys.readouterr().out.splitlines()
 
 
+def acc(title, description):
+    return [f"  accTitle: {title}", f"  accDescr: {description}"]
+
+
 def w008(tmp_path, capsys):
     main(["check", "--root", str(tmp_path), "--json"])
     out = json.loads(capsys.readouterr().out)
@@ -39,11 +43,23 @@ def test_format_is_sorted_and_labels_mixed_kinds(tmp_path, capsys):
     graph_repo(tmp_path, "x\n")
     status, lines = mermaid_out(tmp_path, capsys, "--kind", "include")
     assert status == 0
-    assert lines == ["flowchart LR", "  push --> checkout"]
+    assert lines == ["flowchart LR", *acc("Composition graph", "2 records joined by 1 include edge."),
+                     "  push --> checkout"]
     _, lines = mermaid_out(tmp_path, capsys)
-    assert lines == ["flowchart LR", "  push -->|include| checkout", "  ship -->|invoke| push"]
+    assert lines == ["flowchart LR",
+                     *acc("Composition graph", "3 records joined by 2 include and invoke edges."),
+                     "  push -->|include| checkout", "  ship -->|invoke| push"]
     _, lines = mermaid_out(tmp_path, capsys, "ship", "--depth", "1")
-    assert lines == ["flowchart LR", "  ship --> push"]
+    assert lines == ["flowchart LR", *acc("Dependencies of skill:ship", "2 records joined by 1 invoke edge."),
+                     "  ship --> push"]
+
+
+def test_title_names_callers_and_empty_selection_says_so(tmp_path, capsys):
+    graph_repo(tmp_path, "x\n")
+    _, lines = mermaid_out(tmp_path, capsys, "push", "--callers")
+    assert lines[1:3] == acc("Callers of skill:push", "2 records joined by 1 invoke edge.")
+    _, lines = mermaid_out(tmp_path, capsys, "checkout", "--kind", "invoke")
+    assert lines == ["flowchart LR", *acc("Dependencies of part:checkout", "No edges selected.")]
 
 
 def test_rejects_json(tmp_path):
@@ -52,11 +68,13 @@ def test_rejects_json(tmp_path):
 
 
 def test_matching_block_is_clean_and_stale_block_warns_with_line(tmp_path, capsys):
-    notes = "intro\n\n" + BLOCK.format(attrs="target=ship depth=1", body="flowchart LR\n  ship --> push")
+    body = "\n".join(["flowchart LR", *acc("Dependencies of skill:ship", "2 records joined by 1 invoke edge."),
+                       "  ship --> push"])
+    notes = "intro\n\n" + BLOCK.format(attrs="target=ship depth=1", body=body)
     graph_repo(tmp_path, notes)
     assert w008(tmp_path, capsys) == []
     (tmp_path / NOTES).write_text(
-        "intro\n\n" + BLOCK.format(attrs="target=ship depth=1", body="flowchart LR\n  ship --> other"))
+        "intro\n\n" + BLOCK.format(attrs="target=ship depth=1", body=body.replace("--> push", "--> other")))
     found = w008(tmp_path, capsys)
     assert len(found) == 1
     assert found[0]["file"].endswith(NOTES) and found[0]["line"] == 4
@@ -83,7 +101,8 @@ def test_reserved_and_colliding_names_get_unique_ids(tmp_path, capsys):
     })
     status, lines = mermaid_out(tmp_path, capsys)
     assert status == 0
-    assert lines == ["flowchart LR", '  skill_end["skill:end"]', "  a --> skill_end"]
+    assert lines == ["flowchart LR", *acc("Composition graph", "2 records joined by 1 invoke edge."),
+                     '  skill_end["skill:end"]', "  a --> skill_end"]
 
 
 
