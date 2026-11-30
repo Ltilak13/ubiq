@@ -1,4 +1,4 @@
-"""Forward and inverse lookup over `x-ubiq-ref` edges, and `<!-- ubiq:related -->` views (W012)."""
+"""Forward and inverse lookup over `x-ubiq-ref` edges, and `<!-- ubiq:related -->` views (W013)."""
 import json
 
 from ubiq.cli import main
@@ -103,10 +103,10 @@ def test_a_stale_view_names_the_view_and_declaration_and_passes_after_regenerati
     notes = VIEW.format(target="v0.14.0", edge="introduced_in",
                         body="| Record | Declared in |\n| --- | --- |\n| feature:login | f/login.md:3 |")
     repo(tmp_path, {"login": ["introduced_in: v0.14.0"]}, notes=notes)
-    assert codes(tmp_path, capsys, "W012") == (0, [])
+    assert codes(tmp_path, capsys, "W013") == (0, [])
     (tmp_path / "f/login.md").write_text(
         (tmp_path / "f/login.md").read_text().replace("v0.14.0", "v0.15.0"))
-    status, [warning] = codes(tmp_path, capsys, "W012")
+    status, [warning] = codes(tmp_path, capsys, "W013")
     assert status == 0 and warning["file"].endswith("notes.md") and warning["line"] == 3
     assert "'introduces' for release:v0.14.0" in warning["message"]
     assert "feature:login at f/login.md:3" in warning["message"]
@@ -115,13 +115,13 @@ def test_a_stale_view_names_the_view_and_declaration_and_passes_after_regenerati
     printed = capsys.readouterr().out.splitlines()[1:]
     (tmp_path / "notes.md").write_text(VIEW.format(target="v0.14.0", edge="introduced_in",
                                                    body="\n".join(printed)))
-    assert codes(tmp_path, capsys, "W012") == (0, [])
+    assert codes(tmp_path, capsys, "W013") == (0, [])
 
 
 def test_an_unreadable_view_is_reported(tmp_path, capsys):
     repo(tmp_path, {"login": []}, notes="<!-- ubiq:related target=nope edge=requires -->\nx\n"
                                          "<!-- /ubiq:related -->\n<!-- ubiq:related edge=requires -->\n")
-    _, found = codes(tmp_path, capsys, "W012")
+    _, found = codes(tmp_path, capsys, "W013")
     assert len(found) == 2 and "must name one record" in found[0]["message"]
     assert "no closing" in found[1]["message"] or "missing attribute" in found[1]["message"]
 

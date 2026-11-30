@@ -1,4 +1,4 @@
-"""Forward and inverse lookup over `x-ubiq-ref` edges, and `<!-- ubiq:related -->` views (W012).
+"""Forward and inverse lookup over `x-ubiq-ref` edges, and `<!-- ubiq:related -->` views (W013).
 
 A relationship is declared once, in the source record's frontmatter. The same resolved edge
 answers both questions: a feature's `introduced_in: v0.14.0` is a forward lookup from the
@@ -13,7 +13,7 @@ A document keeps a generated table between markers:
     | login | features/login.md:4 |
     <!-- /ubiq:related -->
 
-`ubiq check` compares the table with `ubiq related` for the same selection and reports W012
+`ubiq check` compares the table with `ubiq related` for the same selection and reports W013
 where they differ. Markers inside fenced code blocks are examples, not views to check.
 """
 
@@ -120,7 +120,7 @@ def _attrs(raw: str) -> tuple[dict[str, str], str]:
 def check(docs: list[Path], root: Path,
           select: Callable[[str, str, bool], tuple[Term, list[Edge]]],
           inverses: dict[str, str]) -> list[Diagnostic]:
-    """W012 for each marked view that is unreadable or differs from the records.
+    """W013 for each marked view that is unreadable or differs from the records.
 
     `select(target, edge, forward)` returns the record and its lookup, or raises LookupError.
     A stale view names the view and every declaration that its source relationships make.
@@ -137,13 +137,13 @@ def check(docs: list[Path], root: Path,
             continue
         for line, attrs, problem, body in parse(text):
             if problem:
-                diags.append(Diagnostic("W012", f"related view: {problem}", path, line))
+                diags.append(Diagnostic("W013", f"related view: {problem}", path, line))
                 continue
             forward = "forward" in attrs
             try:
                 record, found = select(attrs["target"], attrs["edge"], forward)
             except LookupError as exc:
-                diags.append(Diagnostic("W012", f"related view: {exc}", path, line))
+                diags.append(Diagnostic("W013", f"related view: {exc}", path, line))
                 continue
             expected = table(found, root, forward)
             if body != expected:
@@ -152,7 +152,7 @@ def check(docs: list[Path], root: Path,
                 declared = ", ".join(f"{c[1].strip()} at {c[2].strip()}"
                                      for c in (r.split("|") for r in changed) if len(c) > 2) or "none"
                 diags.append(Diagnostic(
-                    "W012", f"view of '{label}' for {record.qualified} differs from its source "
+                    "W013", f"view of '{label}' for {record.qualified} differs from its source "
                     f"relationships (changed: {declared}) — replace it with the output of "
                     f"`{command(attrs)}`", path, line))
     return diags

@@ -393,7 +393,7 @@ def regenerate(repo, capsys):
 
 def w012(repo, capsys):
     main(["check", "--root", str(repo["root"]), "--json"])
-    return [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] == "W012"]
+    return [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] == "W013"]
 
 
 @given(parsers.parse('a feature with "{field}" and a release record "{tag}"'))

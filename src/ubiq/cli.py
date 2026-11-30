@@ -517,7 +517,7 @@ def _related_lookup(built: Build, target: str, edge: str, forward: bool = False)
 
 
 def _related_views(built: Build) -> list[Diagnostic]:
-    """W012: marked relationship tables in this repository's live docs that differ from its records."""
+    """W013: marked relationship tables in this repository's live docs that differ from its records."""
     from .schemas import edge_inverses
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(built.config.root)]
     return related.check(live, built.config.root,

@@ -234,7 +234,7 @@ membership. `ubiq check` reports discrepancies without editing the README.
   unknown attribute or kind, a target that names no single record, a missing closing
   marker, or no single fenced `mermaid` block between the markers. Reported at the
   block's opening fence, or at the marker when the block cannot be read.
-- `W012` related view — a `<!-- ubiq:related -->` table (see Related views) differs from
+- `W013` related view — a `<!-- ubiq:related -->` table (see Related views) differs from
   the `ubiq related` output for its selection, or cannot be read: an unknown or repeated
   attribute, a missing `target` or `edge`, a target that names no single record, or a
   missing closing marker. Reported at the opening marker. The message names the view and
@@ -451,7 +451,7 @@ A document keeps a generated table between markers, each on its own line:
 ~~~
 
 The attributes are `target` and `edge` (required) and `forward=true`. `ubiq check`
-regenerates each table in the live documents and reports W012 when its lines differ.
+regenerates each table in the live documents and reports W013 when its lines differ.
 Ubiq never rewrites the table: paste the output of the `ubiq related` command the
 warning names (without its heading line). Markers inside fenced code blocks are examples.
 
