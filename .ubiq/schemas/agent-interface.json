@@ -8,8 +8,8 @@
       "type": "object",
       "required": ["display_name", "short_description"],
       "properties": {
-        "display_name": {"type": "string", "pattern": "\\S"},
-        "short_description": {"type": "string", "pattern": "\\S"}
+        "display_name": {"$ref": "primitives.json#/$defs/nonBlankText"},
+        "short_description": {"$ref": "primitives.json#/$defs/nonBlankText"}
       },
       "additionalProperties": false
     },

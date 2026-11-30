@@ -109,6 +109,7 @@ def test_invalid_priority_is_a_schema_error(tmp_path, capsys, where, text):
     body = body.replace("trunk", text + "trunk") if where == "plan" else body + text
     (tmp_path / "schema.json").write_text((ROOT / ".ubiq/schemas/plan.json").read_text())
     (tmp_path / "tracking.json").write_text((ROOT / ".ubiq/schemas/tracking.json").read_text())
+    (tmp_path / "primitives.json").write_bytes((ROOT / ".ubiq/schemas/primitives.json").read_bytes())
     (tmp_path / "plans").mkdir()
     (tmp_path / "plans/demo.md").write_text(f"---\n{body}---\n")
     (tmp_path / "ubiq.yaml").write_text(

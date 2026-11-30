@@ -11,14 +11,10 @@
       "enum": ["proposed", "active", "done", "abandoned"]
     },
     "requires": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {"type": "string", "pattern": "\\S"}
+      "$ref": "primitives.json#/$defs/uniqueTextList"
     },
     "part_of": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {"type": "string", "pattern": "\\S"}
+      "$ref": "primitives.json#/$defs/uniqueTextList"
     },
     "pr": {
       "description": "The implementing pull request, or a list of them.",

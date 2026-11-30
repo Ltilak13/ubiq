@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def repository(tmp_path):
     schema = ROOT / ".ubiq/schemas/symbol.json"
     (tmp_path / schema.name).write_bytes(schema.read_bytes())
+    (tmp_path / "primitives.json").write_bytes((schema.parent / "primitives.json").read_bytes())
     (tmp_path / "ubiq.yaml").write_text(
         'glossary: [{glob: "features/*.md", term_field: name, ns: feature}]\n'
         'docs: ["*.md", "features/*.md"]\n'

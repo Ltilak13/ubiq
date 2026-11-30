@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shared schema primitives",
+  "type": "object",
+  "$defs": {
+    "nonBlankText": {"type": "string", "pattern": "\\S"},
+    "slug": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "uniqueTextList": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/nonBlankText"}
+    }
+  }
+}
