@@ -378,4 +378,4 @@ def test_preview_lists_each_view_and_writes_nothing_without_write(tmp_path):
     assert plan.read_text() == before
     written = subprocess.run([*command, "--write"], capture_output=True, text=True, check=False)
     assert written.returncode == 0 and plan.read_text() != before
-    assert subprocess.run(command, capture_output=True, text=True, check=False).stdout.count("(current)") == 2
+    assert subprocess.run(command, capture_output=True, text=True, check=False).stdout.count("edges, current)") == 2
