@@ -55,7 +55,7 @@ pure function that returns actions:
 | `base-landed` | An open pull request is based on a branch that already landed; change its base to the trunk. In a pull request's check only its own base counts. Drift. |
 | `closed-unproved` | A tracked issue is closed while its record is not done (`met`, `shipped`, a proved step, `done`, `deferred`, `accepted`). Prove the record or reopen the issue. Drift. |
 | `close` | A record that is done still has an open issue; close it with a comment. |
-| `warn` | A record lists a number that is not an issue (a pull request, a typo). |
+| `warn` | A record lists a number that is not an issue (a pull request, a typo), or records that track one issue disagree on its priority, links, or state. On a state disagreement (one record is done, another still needs the issue open) the sync neither closes the issue nor reports `closed-unproved`; prove the open record or stop it tracking the issue. |
 | `orphan` | An open bot-authored issue has a marker whose record no longer exists. Report only. |
 | `unbacked` | An open issue has no record or trusted marker. Informational only. |
 | `noop` | The issue already matches. |

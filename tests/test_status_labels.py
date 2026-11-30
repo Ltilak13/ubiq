@@ -116,3 +116,15 @@ def test_records_that_disagree_on_requires_warn_and_records_that_agree_act_once(
     agree = [replace(i, requires=(8,), priority="P1") for i in items]
     acted = [a["action"] for a in findings(plan(agree, snapshot))]
     assert sorted(acted) == ["label", "link"]
+
+
+def test_records_that_disagree_on_state_warn_instead_of_closing_or_reporting_closed_unproved():
+    open_step, step = conflicting({}, {})
+    done = replace(step, state="closed", close_comment="done")
+    for state in ("open", "closed"):
+        [warn] = findings(plan([open_step, done], [issue(1), issue(2), issue(7, state=state)]))
+        assert warn["action"] == "warn" and warn["issue"] == 7
+        assert "state" in warn["reason"] and "one/s say open" in warn["reason"] and "two/s say closed" in warn["reason"]
+    closed = [a["action"] for a in findings(plan([replace(open_step, state="closed", close_comment="done"), done],
+                                                 [issue(1), issue(2), issue(7)]))]
+    assert "close" in closed and "warn" not in closed
