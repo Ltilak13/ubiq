@@ -1497,14 +1497,14 @@ class GitHub:
                 entry['closing_intent'] = references
         return found
 
-    def closed_pulls(self, pages: int = CLOSED_PULL_PAGES) -> list[Pull]:
+    def closed_pulls(self, pages: int = CLOSED_PULL_PAGES) -> list[dict[str, Any]]:
         """The most recently updated closed pull requests (`pages` of 100), for the landing checks.
 
         Each has `head`, `sha`, `base`, `merged`, `trunk` (based on the default branch) and its
         closing references. A merged stacked one also has `reachable`: whether its head is on the
         trunk, read only when it names issues or its base landed, to keep the compare calls few.
         """
-        found: list[Pull] = []
+        found: list[dict[str, Any]] = []
         for page in range(1, pages + 1):
             batch = self._call('GET', f'https://api.github.com/repos/{self.repo}/pulls'
                                       f'?state=closed&sort=updated&direction=desc&per_page=100&page={page}')
