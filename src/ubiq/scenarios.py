@@ -27,6 +27,7 @@ from gherkin.parser import Parser
 from .check import Diagnostic
 
 TAG_RE = re.compile(r"@(AC[1-9][0-9]*)(?![\w-])")
+PLAN_TAG_RE = re.compile(r"^@([a-z0-9]+(?:-[a-z0-9]+)*)$")
 SCENARIO_RE = re.compile(r"^\s*(?:Scenario|Scenario Outline|Scenario Template|Example):\s*(.+?)\s*$")
 FEATURE_RE = re.compile(r"^\s*Feature:")
 RESULTS_VERSION = 1
@@ -104,7 +105,7 @@ def _tolerant_declarations(text: str) -> tuple[list[Any], list[Scenario]]:
     return [], found
 
 
-def _declarations(text: str) -> tuple[list[tuple[int, tuple[tuple[str, str], ...], tuple[str, ...]]],
+def _declarations(text: str, *, plan_tags: bool = False) -> tuple[list[tuple[int, tuple[tuple[str, str], ...], tuple[str, ...]]],
                                       list[Scenario]]:
     """Use the Gherkin grammar for case identity and inherited tags."""
     document = Parser().parse(text)
@@ -115,7 +116,8 @@ def _declarations(text: str) -> tuple[list[tuple[int, tuple[tuple[str, str], ...
     scenarios: list[Scenario] = []
 
     def tags(node: Mapping[str, Any]) -> list[str]:
-        return [label for tag in node.get("tags", []) for label in TAG_RE.findall(tag["name"])]
+        patterns = (TAG_RE, PLAN_TAG_RE) if plan_tags else (TAG_RE,)
+        return [label for tag in node.get("tags", []) for pattern in patterns for label in pattern.findall(tag["name"])]
 
     def visit(children: list[Any], inherited: list[str]) -> None:
         for child in children:
@@ -153,7 +155,8 @@ def _declarations(text: str) -> tuple[list[tuple[int, tuple[tuple[str, str], ...
     return cases, scenarios
 
 
-def load_results(path: Path, root: Path, declaration_root: Path | None = None) -> dict[tuple[str, str], str]:
+def load_results(path: Path, root: Path, declaration_root: Path | None = None, *,
+                 plan_tags: bool = False) -> dict[tuple[str, str], str]:
     """Return evidence only when reported cases match declarations exactly.
 
     Incomplete, duplicate, unknown, or non-passing results never establish a pass.
@@ -179,7 +182,7 @@ def load_results(path: Path, root: Path, declaration_root: Path | None = None) -
         if not feature.is_file():
             continue
         try:
-            cases, _ = _declarations(feature.read_text(encoding="utf-8"))
+            cases, _ = _declarations(feature.read_text(encoding="utf-8"), plan_tags=plan_tags)
         except CompositeParserException:
             continue
         labels = {label for _, _, tags in cases for label in tags}

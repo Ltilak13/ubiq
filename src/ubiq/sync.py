@@ -123,6 +123,8 @@ class Desired:
 
     # The branch a plan step works on. The issue is `status: in progress` while it exists.
     branch: str = ''
+    # Plan steps compare the base of merged pull requests with the plan's trunk.
+    trunk: str = ''
 
 
 @dataclass(frozen=True)
@@ -365,6 +367,7 @@ def load_plan(path: Path, root: Path) -> dict[str, Any]:
         data = load_data(path, frontmatter=True)
         return {'name': data['name'], 'path': path.relative_to(Path(root).resolve()).as_posix(),
                 'status': data['status'], 'issue': data['issue'], 'steps': data['steps'],
+                'trunk': data.get('trunk', ''),
                 'priority': data.get('priority', '')}
     except (ValueError, KeyError, OSError) as exc:
         raise SyncError(f"{path}: not a readable plan ({exc})") from exc
@@ -382,7 +385,8 @@ def _step_body(plan_record: Mapping[str, Any], step: str, spec: Mapping[str, Any
 
 
 def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX,
-                 step_issues: Mapping[str, int] | None = None) -> list[Desired]:
+                 step_issues: Mapping[str, int] | None = None, *,
+                 sha: str = '', results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
     """One `Desired` per plan step, a sub-issue of the plan's issue that waits on its `requires`.
 
     `requires` becomes `Desired.requires` (`fact_requires` mirrors it as blocked-by links).
@@ -391,7 +395,8 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
     marker in `requires_markers`, which `plan` resolves; a step that omits `requires` has
     `requires=None` (links left alone), and `requires: []` means no blockers.
 
-    A `proposed` or `abandoned` plan mirrors nothing, and a `done` plan closes its issues.
+    A `proposed` or `abandoned` plan mirrors nothing. A step closes its own issues
+    when its declared scenarios pass or when it is marked done with a review.
     A step without its own `priority` takes the plan's (`resolve_priority`).
     A step that names a `pr` and no `issue` is tracked by that pull request, so it gets no
     issue. Its issue-backed steps become sub-issues of the plan issue.
@@ -401,24 +406,40 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
     steps = plan_record['steps']
     tracked = {name: spec for name, spec in steps.items() if spec.get('issue') or not spec.get('pr')}
     marker_of = {name: _record_marker('plan', plan_record['name'], name) for name in steps}
-    done = plan_record['status'] == 'done'
+    feature = _feature_path(plan_record)
 
     def issue_of(required: str) -> int | None:
         return steps[required].get('issue') if required in steps else (step_issues or {}).get(required)
-    return [Desired(
-        kind='plan-step', ident={'plan': plan_record['name'], 'step': name}, marker=marker_of[name],
-        title=textwrap.shorten(f"{plan_record['name']}: {name}", 200),
-        body=_step_body(plan_record, name, spec, marker_of[name]),
-        state='closed' if done else 'open', listed=(spec['issue'],) if spec.get('issue') else (),
-        close_comment=(f"Plan `{plan_record['name']}` is done.\n\n"
-                       f"<!-- ubiq-plan-closed: {plan_record['name']} {name} -->") if done else '',
-        label_prefix=label_prefix, priority=resolve_priority(spec, plan_record),
-        requires_markers=tuple(_step_marker(r, tracked, marker_of)
-                               for r in spec.get('requires', [])
-                               if not issue_of(r) and (r in tracked or '/' in r)),
-        requires=tuple(dict.fromkeys(n for r in spec['requires'] if (n := issue_of(r)))) if 'requires' in spec else None,
-        parent=plan_record['name'], parent_issue=plan_record['issue'],
-        branch=spec.get('branch', ''), prs=xref.pr_numbers(spec.get('pr', []))) for name, spec in tracked.items()]
+
+    items = []
+    for name, spec in steps.items():
+        comment = ''
+        if spec.get('scenario') is True and (results or {}).get((feature, name)) == 'passed':
+            commit = sha or 'the merged commit'
+            comment = f'Every scenario tagged `@{name}` in `{feature}` passed at {commit}.'
+        elif spec.get('status') == 'done' and (review := spec.get('review')):
+            at = f" at {review['at']}" if review.get('at') else ''
+            comment = f"Review by {review['by']}{at}: {review['note']}"
+        if comment:
+            comment = (f"Step `{name}` of plan `{plan_record['name']}` is done. {comment}\n\n"
+                       f"<!-- ubiq-step-closed: {plan_record['name']} {name} -->")
+        items.append(Desired(
+            kind='plan-step', ident={'plan': plan_record['name'], 'step': name}, marker=marker_of[name],
+            title=textwrap.shorten(f"{plan_record['name']}: {name}", 200),
+            body=_step_body(plan_record, name, spec, marker_of[name]),
+            state='closed' if comment else 'open', listed=(spec['issue'],) if spec.get('issue') else (),
+            close_comment=comment, confirm_closed=bool(comment),
+            creates=name in tracked and plan_record['status'] != 'done',
+            label_prefix=label_prefix, priority=resolve_priority(spec, plan_record),
+            requires_markers=tuple(_step_marker(r, tracked, marker_of)
+                                   for r in spec.get('requires', [])
+                                   if not issue_of(r) and (r in tracked or '/' in r)),
+            requires=(tuple(dict.fromkeys(n for r in spec['requires'] if (n := issue_of(r))))
+                      if 'requires' in spec else None),
+            parent=plan_record['name'], parent_issue=plan_record['issue'],
+            branch=spec.get('branch', ''), prs=xref.pr_numbers(spec.get('pr', [])),
+            trunk=plan_record.get('trunk', '')))
+    return items
 
 
 def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX) -> list[Desired]:
@@ -581,7 +602,7 @@ def desired_from_config(cfg: Config, sha: str = '',
     """Desired state for every record file that `sync.records` selects.
 
     `results` holds scenario outcomes (`scenarios.load_results`); without them, scenario-bound
-    criteria and the goals that contain them are left open.
+    criteria and the goals that contain them have no scenario proof.
     """
     assert cfg.sync is not None
     items: list[Desired] = []
@@ -610,7 +631,7 @@ def desired_from_config(cfg: Config, sha: str = '',
                    if spec.get('issue')}
     for plan_record in plans:
         items += plan_issue_desired(plan_record, cfg.sync.label_prefix)
-        items += plan_desired(plan_record, cfg.sync.label_prefix, step_issues)
+        items += plan_desired(plan_record, cfg.sync.label_prefix, step_issues, sha=sha, results=results)
     for record in cfg.sync.records:
         for path in sorted(record.glob.walk(cfg.ignore)):
             if record.kind == 'feature':
@@ -742,7 +763,7 @@ def _closed_marker(comment: str) -> str:
 
 
 def fact_confirm(item: Desired, tracked: Sequence[int], issues: Mapping[int, Issue]) -> list[Action]:
-    """A met goal item's issue that closed without the sync's comment gets it now.
+    """A proved item's issue that closed without the sync's comment gets it now.
 
     GitHub closes an issue when a pull request that names it with a closing keyword
     merges, before the sync runs, and a person can close one by hand. The comment records
@@ -759,7 +780,7 @@ def fact_confirm(item: Desired, tracked: Sequence[int], issues: Mapping[int, Iss
 
 
 def confirmable(desired: Iterable[Desired], snapshot: Sequence[Issue]) -> list[int]:
-    """The closed issues of met goal items, whose bot comments `fact_confirm` must read."""
+    """Closed issues whose bot comments `fact_confirm` must read."""
     by_marker = _marked(snapshot)
     state = {i['number']: i.get('state') for i in snapshot}
     found: list[int] = []
@@ -1113,7 +1134,8 @@ def _resolve_requires(item: Desired, by_marker: Mapping[str, list[Issue]]) -> tu
 def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
          pulls: Sequence[Pull] = (), stacks: Iterable[Stack] = (),
          records: Iterable[Tracked] = (), backed: Iterable[int] | None = None,
-         branches: Iterable[str] = (), known_markers: Iterable[str] = ()) -> list[Action]:
+         branches: Iterable[str] = (), known_markers: Iterable[str] = (), *,
+         merged_pulls: Mapping[int, str] | None = None) -> list[Action]:
     """Return actions for desired items and orphaned trusted markers.
 
     With `backed` (the numbers that records name, `backed_issue_numbers`), each open issue
@@ -1128,6 +1150,7 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     pull requests are checked. `records` supplies explicit issue/PR pairings. `branches`
     are the repository's branch names: an open issue is in progress while a plan step's
     `branch`, or a branch named `issue-<n>`, is among them.
+    `merged_pulls` maps merged pull request numbers to their base branch.
     Markers count only in issues opened by `BOT`. Issues that are neither listed
     by a record nor marked by `BOT` only receive derived status updates. A listed number that is not an
     existing issue (a pull request, a typo) gets a `warn`. Applying the result
@@ -1169,6 +1192,10 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
                 skip[fact].update(tracked)  # the first record's say is the only one acted on
         found += fact_status(item.ident, [n for n in tracked if n not in labeled], by_number, in_review, started)
         found += [a for pr_fact in PR_FACTS for a in pr_fact(item, tracked, by_number, open_pulls)]
+        if item.trunk and item.state == 'open' and merged_pulls:
+            found += [{'action': 'step-landed', **item.ident, 'pr': n,
+                       'reason': 'pull request merged into the plan trunk without step proof'}
+                      for n in item.prs if merged_pulls.get(n) == item.trunk]
         actions += found
         if not found:
             reason = ('deferred' if item.deferred else 'met') + '; no open issue' if item.state == 'closed' else 'tracked'
@@ -1327,6 +1354,20 @@ class GitHub:
         for entry, references in pending_intent:
             if entry['base'] in same_repo_heads:
                 entry['closing_intent'] = references
+        return found
+
+    def merged_pulls(self, numbers: Iterable[int]) -> dict[int, str]:
+        """Return the base branch of each listed pull request that actually merged."""
+        found = {}
+        for number in dict.fromkeys(numbers):
+            try:
+                pull = self._call('GET', f'https://api.github.com/repos/{self.repo}/pulls/{number}')
+            except urllib.error.HTTPError as exc:
+                if exc.code == 404:  # A listed number may be missing or name an issue.
+                    continue
+                raise
+            if pull.get('merged') is True:
+                found[number] = pull['base']['ref']
         return found
 
     def _commits(self, number: int) -> list[dict[str, Any]]:
@@ -1570,7 +1611,8 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         if getattr(args, 'results', None):
             from .scenarios import load_results
             try:
-                results = load_results(Path(args.results), root, declaration_root=source)
+                results = load_results(Path(args.results), root, declaration_root=source,
+                                       plan_tags=any(record.kind == 'plan' for record in cfg.sync.records))
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 print(f'error: --results: {exc}', file=sys.stderr)
                 return 2
@@ -1580,8 +1622,12 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         markers = github.bot_markers(confirmable(desired, snapshot))
         snapshot = [{**i, 'bot_markers': markers[i['number']]} if i['number'] in markers else i
                     for i in snapshot]
-        actions = plan(desired, snapshot, github.pulls(), record_stacks(records), records.values(),
-                       backed_issue_numbers(cfg), github.branches(), _record_markers(cfg))
+        pulls = github.pulls()
+        open_numbers = {pull['number'] for pull in pulls}
+        merged = github.merged_pulls(n for item in desired if item.trunk and item.state == 'open'
+                                     for n in item.prs if n not in open_numbers)
+        actions = plan(desired, snapshot, pulls, record_stacks(records), records.values(),
+                       backed_issue_numbers(cfg), github.branches(), _record_markers(cfg), merged_pulls=merged)
     except SyncError as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2
@@ -1599,7 +1645,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         _dump(actions)
         return 0
     _report_unbacked(actions)
-    warnings = [a for a in actions if a['action'] in ('warn', 'stack', 'orphan')]
+    warnings = [a for a in actions if a['action'] in ('warn', 'stack', 'orphan', 'step-landed')]
     done: list[Action] = []
     try:
         github.apply(actions, done)

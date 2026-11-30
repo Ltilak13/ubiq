@@ -152,8 +152,8 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
 - A step whose requirements live on different branches (`sync-github`) is based
   on one and merges the other in. Its pull request shows the merged commits
   until that branch reaches `main`.
-- Workflow status is not stored here. An open pull request means the step is in
-  review; a merged one means it is done.
+- An open pull request puts the step in review. Passing tagged scenarios or a
+  recorded review prove the step is done.
 
 ## Status of this record
 

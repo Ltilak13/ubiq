@@ -47,6 +47,7 @@ pure function that returns actions:
 | `decision-comment` | A decision's question issue has no generated comment; post one. |
 | `decision-comment-update` | The generated comment differs from the record; PATCH it. |
 | `stack` | A pull request is not based on the branch of its required record's pull request. Report only. |
+| `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
 | `close` | A record that is done still has an open issue; close it with a comment. |
 | `warn` | A record lists a number that is not an issue (a pull request, a typo). |
 | `orphan` | An open bot-authored issue has a marker whose record no longer exists. Report only. |
@@ -347,9 +348,15 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
 - A step that lists an `issue` tracks that issue. A step with no `issue` and no `pr`, and
   no issue with its marker, gets a new issue. A step that names a `pr` and no `issue` is
   tracked by that pull request and gets no issue.
-- A plan with status `proposed` or `abandoned` mirrors nothing. A `done` plan closes the
-  open issues of its steps. An `active` plan never closes or reopens anything: a step's
-  issue closes with its pull request.
+- An active or done plan closes each step's issue when that step has proof. Set
+  `scenario: true` and tag the step's cases `@<step>` in the `.feature` file beside
+  the plan. With `--results`, every tagged case must pass. For manual proof, set
+  the step's `status: done` and give its `review` the reviewer's `by`, `note`, `at`
+  (the reviewed commit), and `date`. The sync comments on any tracked issue
+  that lacks the proof comment, including one already closed.
+- Each unproved step with a listed PR merged into the plan's `trunk` reports
+  `step-landed` drift for that PR. The sync leaves the issue's state alone.
+  A proposed or abandoned plan skips step mirroring.
 - Each step's issue becomes a sub-issue of the plan's issue. The step's `requires` are
   mirrored like a criterion's (see [Requires](#requires)): a required step becomes a
   blocked-by link on the step's open issue. A required step is found by its `issue`, in this

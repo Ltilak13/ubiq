@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 import pytest
-from test_sync import Fake, issue
+from test_sync import READ, Fake, flags, issue
 
 from ubiq import xref
 from ubiq.cli import main
@@ -11,6 +11,7 @@ from ubiq.config import load_config
 from ubiq.sync import (
     GitHub,
     SyncError,
+    cmd_sync,
     desired_from_config,
     drift,
     load_plan,
@@ -130,6 +131,20 @@ def test_valid_plan_passes(tmp_path, capsys):
     assert status == 0 and [d for d in found if d["severity"] == "error"] == []
 
 
+def test_plan_schema_accepts_step_proof(tmp_path, capsys):
+    proof = """    status: done
+    review:
+      by: Lucas
+      note: Verified both criteria.
+      at: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      date: '2026-11-30'
+"""
+    text = PLAN.replace("    issue: 11\n", "    issue: 11\n" + proof)
+    repo(tmp_path, text.replace("    requires: [first]", "    requires: [first]\n    scenario: true"))
+    status, _ = check(tmp_path, capsys)
+    assert status == 0
+
+
 def test_unknown_step_in_requires_is_e006_at_the_field(tmp_path, capsys):
     repo(tmp_path, PLAN.replace("[first]", "[first, third]"))
     status, found = check(tmp_path, capsys)
@@ -194,7 +209,7 @@ def plan_parent(*children):
 
 
 def test_each_step_is_an_item_with_its_links():
-    first, second = plan_desired(record())
+    first, second, *_ = plan_desired(record())
     assert (first.kind, first.ident) == ("plan-step", {"plan": "demo", "step": "first"})
     assert first.listed == (11,) and first.parent_issue == 10 and first.requires_markers == ()
     assert second.requires_markers == () and second.marker == "ubiq-plan: demo second"
@@ -202,7 +217,7 @@ def test_each_step_is_an_item_with_its_links():
 
 
 def test_step_with_only_a_pr_is_tracked_by_the_pr():
-    assert [d.ident["step"] for d in plan_desired(record())] == ["first", "second"]
+    assert [d.ident["step"] for d in plan_desired(record()) if d.creates] == ["first", "second"]
     steps = record()["steps"] | {"after": {"requires": ["shipped"]}}
     [after] = [d for d in plan_desired(record(steps=steps)) if d.ident["step"] == "after"]
     assert after.requires_markers == ()
@@ -214,7 +229,7 @@ def blocked_step(number, *links):
 
 
 def test_step_requires_become_blocked_by_links_through_fact_requires():
-    first, second = plan_desired(record())
+    first, second, *_ = plan_desired(record())
     assert first.requires == () and second.requires == (11,)
     issues = [plan_parent(11, 12), {**issue(11), "id": 1011}, {**bot_issue(12, "second"), "id": 1012}]
     [link] = [a for a in plan([first, second], issues) if a["action"] == "link"]
@@ -225,7 +240,7 @@ def test_step_requires_become_blocked_by_links_through_fact_requires():
 
 
 def test_a_hand_added_blocked_by_link_on_a_step_is_drift():
-    first, second = plan_desired(record())
+    first, second, *_ = plan_desired(record())
     synced = [plan_parent(11, 12), {**issue(11), "id": 1011}, blocked_step(12, 11, 99)]
     [unlink] = [a for a in plan([first, second], synced) if a["action"] == "unlink"]
     assert (unlink["step"], unlink["blocked_by"]) == ("second", 99) and drift([unlink])
@@ -277,11 +292,11 @@ def test_a_required_step_that_cannot_be_resolved_warns_and_unlinks_nothing():
 
 
 def test_step_without_an_issue_is_created_once():
-    [noop, create] = plan(plan_desired(record()), [plan_parent(11), issue(11)])
+    [noop, create, *_] = plan(plan_desired(record()), [plan_parent(11), issue(11)])
     assert create["action"] == "create" and create["step"] == "second"
     assert "<!-- ubiq-plan: demo second -->" in create["body"] and noop["action"] == "noop"
     assert [a["action"] for a in plan(plan_desired(record()), [plan_parent(11, 12), {**issue(11), "id": 1011},
-                                                        blocked_step(12, 11)])] == ["noop", "noop"]
+                                                        blocked_step(12, 11)])] == ["noop", "noop", "noop"]
 
 
 def test_proposed_and_abandoned_plans_mirror_nothing():
@@ -289,15 +304,75 @@ def test_proposed_and_abandoned_plans_mirror_nothing():
         assert plan_desired(record(status=status)) == []
 
 
-def test_done_plan_closes_open_issues_only():
-    found = plan(plan_desired(record(status="done")), [plan_parent(11, 12), issue(11), bot_issue(12, "second", "closed")])
-    assert [(a["action"], a.get("issue")) for a in found] == [("close", 11), ("noop", None)]
-    assert "ubiq-plan-closed: demo first" in found[0]["comment"]
+def test_reviewed_step_closes_only_its_issue_and_records_proof():
+    review = {"by": "Lucas", "note": "The checks cover both acceptance criteria.",
+              "at": "a" * 40, "date": "2026-11-30"}
+    steps = {"first": {"issue": 11, "status": "done", "review": review, "pr": 40},
+             "second": {"issue": 12}}
+    desired = plan_desired(record(steps=steps, trunk="main"))
+    [close] = drift(plan(desired, [plan_parent(11, 12), issue(11), issue(12)],
+                         merged_pulls={40: "main"}))
+    assert (close["action"], close["issue"]) == ("close", 11)
+    assert "Review by Lucas" in close["comment"] and review["note"] in close["comment"]
+    closed = {**issue(11, "closed"), "bot_markers": set()}
+    [confirm] = drift(plan(desired, [plan_parent(11, 12), closed, issue(12)]))
+    assert (confirm["action"], confirm["issue"], confirm["comment"]) == ("comment", 11, close["comment"])
+    closed["bot_markers"].add("ubiq-step-closed: demo first")
+    assert drift(plan(desired, [plan_parent(11, 12), closed, issue(12)])) == []
 
 
-def test_active_plan_never_closes_or_reopens():
-    found = plan(plan_desired(record()), [plan_parent(11, 12), issue(11, "closed"), bot_issue(12, "second", "closed")])
-    assert drift(found) == []
+def test_done_plan_and_done_step_without_review_leave_issues_open():
+    steps = {"first": {"issue": 11, "status": "done"}, "second": {"issue": 12}}
+    desired = plan_desired(record(status="done", steps=steps))
+    assert drift(plan(desired, [plan_parent(11, 12), issue(11), issue(12)])) == []
+
+
+def test_merge_into_trunk_is_drift_without_step_proof(tmp_path, monkeypatch, capsys):
+    cfg = sync_repo(tmp_path, ("demo", plan_text("demo", 10, """  first:
+    issue: 11
+    requires: []
+    pr: [40, 41, 42]
+""")))
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    fake = Fake({READ: [plan_parent(11), issue(11)],
+                 ("GET", "/10/sub_issues?per_page=100&page=1"): [{"number": 11}],
+                 ("GET", "https://api.github.com/repos/o/r/pulls/40"): {"merged": True, "base": {"ref": "main"}},
+                 ("GET", "https://api.github.com/repos/o/r/pulls/41"): {"merged": True, "base": {"ref": "staging"}},
+                 ("GET", "https://api.github.com/repos/o/r/pulls/42"): {"merged": False, "base": {"ref": "main"}}})
+    assert cmd_sync(flags(cfg.root, apply=True), fake, 0) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report == {"completed": [], "warnings": [
+        {"action": "step-landed", "plan": "demo", "step": "first", "pr": 40,
+         "reason": "pull request merged into the plan trunk without step proof"}]}
+    assert {call[0] for call in fake.calls} == {"GET"}
+
+
+def test_sync_uses_verified_tagged_results_for_the_step(tmp_path, monkeypatch, capsys):
+    cfg = sync_repo(tmp_path, ("demo", plan_text("demo", 10, """  first-step:
+    issue: 11
+    requires: []
+    scenario: true
+  second:
+    issue: 12
+    requires: []
+""")))
+    (tmp_path / "plans/demo.feature").write_text(
+        "Feature: Demo\n  @first-step\n  Scenario: Check first step\n    Given evidence\n"
+        "  @first-step\n  Scenario: Check another criterion\n    Given more evidence\n")
+    results = tmp_path / "results.json"
+    snapshot = {READ: [plan_parent(11, 12), issue(11), issue(12)],
+                ("GET", "/10/sub_issues?per_page=100&page=1"): [{"number": 11}, {"number": 12}]}
+    monkeypatch.setenv("GITHUB_SHA", "verified-sha")
+    rows = [{"feature": "plans/demo.feature", "line": line, "outcome": "passed"} for line in (3, 6)]
+    for evidence in (rows[:1], [rows[0], {**rows[1], "outcome": "failed"}]):
+        results.write_text(json.dumps({"version": 1, "results": evidence}))
+        assert cmd_sync(flags(cfg.root, results=str(results)), Fake(snapshot), 0) == 0
+        assert drift(json.loads(capsys.readouterr().out)) == []
+    results.write_text(json.dumps({"version": 1, "results": rows}))
+    assert cmd_sync(flags(cfg.root, results=str(results)), Fake(snapshot), 0) == 0
+    [close] = drift(json.loads(capsys.readouterr().out))
+    assert (close["action"], close["issue"]) == ("close", 11)
+    assert all(s in close["comment"] for s in ("verified-sha", "@first-step", "plans/demo.feature"))
 
 
 def test_apply_creates_the_step_issue():
