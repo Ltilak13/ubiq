@@ -359,7 +359,8 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
 - A step that lists an `issue` tracks that issue. An active plan opens a new issue for
   a step with no `issue`, no `pr`, and no issue with its marker. A step that names a `pr` and no `issue` is
   tracked by that pull request and gets no issue.
-- An active or done plan closes each step's issue when that step has proof. Set
+- An active or done plan closes each step's issue when that step has proof, without
+  waiting for the other steps or the plan's own `done`. Set
   `scenario: true` and tag the step's cases `@<step>` in the `.feature` file beside
   the plan. Bind the cases under `tests/scenarios` for the sync workflow to run
   them. With `--results`, every tagged case must pass. For manual proof, set
