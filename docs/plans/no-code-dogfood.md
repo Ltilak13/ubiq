@@ -48,6 +48,12 @@ steps:
   map-link-targets:
     issue: 221
     requires: [scoped-record-maps]
+    status: done
+    review:
+      by: Claude Code agent (automated review; no human has confirmed it)
+      note: "PR #225 (stacked on #220) landed one resolved target list per view: the Mermaid click lines and the Markdown link list render from the same targets, check links resolve to `#L<n>`, and prerequisite nodes link to their plan (tests/test_dogfood_diagrams.py passes on main). #264 closed the issue."
+      at: f465d5bf5da2c96ff295d5d13087807bd7e6b8eb
+      date: '2026-11-30'
   candidate-scope-review:
     issue: 219
     priority: P1
