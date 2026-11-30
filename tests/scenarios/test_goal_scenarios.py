@@ -344,3 +344,147 @@ def adoption_mermaid(adoption_build, capsys):
     first, title, description = capsys.readouterr().out.splitlines()[:3]
     assert first == "flowchart LR" and title.strip().startswith("accTitle:") and description.strip().startswith("accDescr")
     assert "accTitle" in (root / "tests/test_mermaid_accessibility.py").read_text()
+
+
+# -- AC10: relationships navigable both ways ----------------------------------------------
+
+RELATED_SCHEMA = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object",
+    "properties": {
+        "name": {"type": "string"},
+        "introduced_in": {"type": ["string", "array"], "items": {"type": "string"},
+                          "x-ubiq-ref": {"ns": "release", "edge": "introduced_in",
+                                         "inverse": "introduces"}},
+        "requires": {"type": "array", "items": {"type": "string"},
+                     "x-ubiq-ref": {"ns": "feature", "edge": "requires", "acyclic": True,
+                                    "inverse": "required by"}}}}
+RELATED_CONFIG = """glossary:
+  - {glob: "features/*.md", term_field: name, ns: feature}
+  - {glob: "releases/*.md", term_field: name, ns: release}
+docs: ["features/*.md", "releases/*.md", "notes.md"]
+schemas:
+  - schema: schema.json
+    files: ["features/*.md"]
+    format: frontmatter
+"""
+VIEW = "<!-- ubiq:related target=v0.14.0 edge=introduced_in -->\n{table}\n<!-- /ubiq:related -->\n"
+
+
+def related_repo(repo, features, releases=("v0.14.0", "v0.15.0")):
+    write(repo, "schema.json", json.dumps(RELATED_SCHEMA))
+    write(repo, "ubiq.yaml", RELATED_CONFIG)
+    for name, meta in features.items():
+        write(repo, f"features/{name}.md", record(name, meta=meta))
+    for tag in releases:
+        write(repo, f"releases/{tag}.md", f"---\nname: {tag}\naliases: [release-{tag}]\n---\n\nRelease {tag}.\n")
+    write(repo, "notes.md", "")
+
+
+def lookup(repo, capsys, target, edge, *flags):
+    assert main(["related", target, "--edge", edge, *flags, "--root", str(repo["root"]), "--json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    return out, [(r["record"], r["file"], r["line"]) for r in out["related"]]
+
+
+def regenerate(repo, capsys):
+    assert main(["related", "v0.14.0", "--edge", "introduced_in", "--root", str(repo["root"])]) == 0
+    write(repo, "notes.md", VIEW.format(table="\n".join(capsys.readouterr().out.splitlines()[1:])))
+
+
+def w012(repo, capsys):
+    main(["check", "--root", str(repo["root"]), "--json"])
+    return [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] == "W012"]
+
+
+@given(parsers.parse('a feature with "{field}" and a release record "{tag}"'))
+@given(parsers.parse('a feature with "{field}" and no such release'))
+def _(repo, field, tag="v0.14.0"):
+    related_repo(repo, {"login": field + "\n"})
+
+
+@given("two paths that resolve to the same release")
+def _(repo):
+    related_repo(repo, {"login": "introduced_in: [v0.14.0, release-v0.14.0]\n"})
+
+
+@given(parsers.parse('"{a}" requires "{b}"'))
+def _(repo, a, b):
+    related_repo(repo, {a: f"requires: [{b}]\n", b: ""})
+
+
+@given("a generated relationship view")
+def _(repo, capsys):
+    related_repo(repo, {"login": "introduced_in: v0.14.0\n"})
+    regenerate(repo, capsys)
+
+
+@when(parsers.parse('the feature moves to "{field}"'))
+def _(repo, field):
+    write(repo, "features/login.md", record("login", meta=field + "\n"))
+
+
+@when("the source relationship changes")
+def _(repo):
+    write(repo, "features/login.md", record("login", meta="introduced_in: v0.15.0\n"))
+
+
+@then("the forward lookup from the feature resolves the release")
+def _(repo, capsys):
+    assert lookup(repo, capsys, "login", "introduced_in", "--forward")[1] == [
+        ("release:v0.14.0", "features/login.md", 3)]
+
+
+@then("the inverse lookup from the release lists the feature once")
+@then("the release's inverse lists the feature once")
+def _(repo, capsys):
+    assert lookup(repo, capsys, "release:v0.14.0", "introduced_in")[1] == [
+        ("feature:login", "features/login.md", 3)]
+
+
+@then(parsers.parse('"{new}" lists it and "{old}" no longer does'))
+def _(repo, capsys, new, old):
+    assert [r[0] for r in lookup(repo, capsys, new, "introduced_in")[1]] == ["feature:login"]
+    assert lookup(repo, capsys, old, "introduced_in")[1] == []
+
+
+@then(parsers.parse('it reports the feature\'s file and the "{field}" field'))
+def _(repo, field):
+    [error] = [d for d in repo["out"]["diagnostics"] if d["code"] == "E006"]
+    assert error["file"].endswith("features/login.md") and field in error["message"]
+
+
+@then(parsers.parse('"{b}" shows "required by {a}" with the declaration\'s location'))
+def _(repo, capsys, a, b):
+    out, found = lookup(repo, capsys, b, "requires")
+    assert out["relationship"] == "required by"
+    assert found == [(f"feature:{a}", f"features/{a}.md", 3)]
+
+
+@then("cycle detection still sees one edge")
+def _(repo, capsys):
+    assert main(["graph", "--kind", "requires", "--root", str(repo["root"]), "--json"]) == 0
+    assert len(json.loads(capsys.readouterr().out)["edges"]) == 1
+    assert main(["check", "--root", str(repo["root"]), "--json"]) == 0
+    capsys.readouterr()
+
+
+@then(parsers.parse('a real cycle between "{a}" and "{b}" is reported'))
+def _(repo, capsys, a, b):
+    write(repo, f"features/{b}.md", record(b, meta=f"requires: [{a}]\n"))
+    assert main(["check", "--root", str(repo["root"]), "--json"]) == 1
+    out = json.loads(capsys.readouterr().out)
+    assert [d["message"] for d in out["diagnostics"] if d["code"] == "E014"] == [
+        f"requires cycle: {a} -> {b} -> {a}"]
+
+
+@then("the check names the view and the declaration")
+def _(repo, capsys):
+    [warning] = w012(repo, capsys)
+    assert warning["file"].endswith("notes.md") and "release:v0.14.0" in warning["message"]
+    assert "feature:login at features/login.md:3" in warning["message"]
+
+
+@then("it passes after regeneration")
+def _(repo, capsys):
+    regenerate(repo, capsys)
+    assert w012(repo, capsys) == []

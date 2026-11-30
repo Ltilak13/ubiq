@@ -118,3 +118,40 @@ Feature: Composable knowledge
       | threshold | clusters |
       | 0.61      | 1        |
       | 0.62      | 0        |
+
+  @AC10
+  Scenario: A relationship is navigable both ways
+    Given a feature with "introduced_in: v0.14.0" and a release record "v0.14.0"
+    Then the forward lookup from the feature resolves the release
+    And the inverse lookup from the release lists the feature once
+
+  @AC10
+  Scenario: Moving a relationship updates both inverses
+    Given a feature with "introduced_in: v0.14.0" and a release record "v0.14.0"
+    When the feature moves to "introduced_in: v0.15.0"
+    Then "v0.15.0" lists it and "v0.14.0" no longer does
+
+  @AC10
+  Scenario: An unresolved target names its source
+    Given a feature with "introduced_in: v9.9.9" and no such release
+    When I run "ubiq check"
+    Then it reports the feature's file and the "introduced_in" field
+
+  @AC10
+  Scenario: Aliases don't duplicate the inverse
+    Given two paths that resolve to the same release
+    Then the release's inverse lists the feature once
+
+  @AC10
+  Scenario: "required by" is a view, not an edge
+    Given "a" requires "b"
+    Then "b" shows "required by a" with the declaration's location
+    And cycle detection still sees one edge
+    But a real cycle between "a" and "b" is reported
+
+  @AC10
+  Scenario: A stale generated view is caught
+    Given a generated relationship view
+    When the source relationship changes
+    Then the check names the view and the declaration
+    And it passes after regeneration
