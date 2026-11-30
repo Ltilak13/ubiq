@@ -9,6 +9,9 @@ sync:
   repo: owner/name          # default: $GITHUB_REPOSITORY
   label_prefix: "priority: " # the sync owns labels that start with this; never empty
   create: always            # or `prioritized`: open goal-criterion issues only for priorities
+  unbacked: report          # or `drift`: an open issue that no record names fails --check
+  unbacked_ignore_labels: [] # issues with one of these labels (say `question`) are exempt
+  stale_after_days: 14      # list tracked issues idle this long; never a failure
   records:
     - glob: "docs/goals/*-goal.md"
       kind: goal             # goal, plan, feature, or decision
@@ -53,10 +56,11 @@ pure function that returns actions:
 | `close` | A record that is done still has an open issue; close it with a comment. |
 | `warn` | A record lists a number that is not an issue (a pull request, a typo), or records that track one issue disagree on its priority, links, or state. On a state disagreement (one record is done, another still needs the issue open) the sync neither closes the issue nor reports `closed-unproved`; prove the open record or stop it tracking the issue. |
 | `orphan` | An open bot-authored issue has a marker whose record no longer exists. Report only. |
-| `unbacked` | An open issue has no record or trusted marker. Informational only. |
+| `unbacked` | An open issue has no record or trusted marker. Informational, or drift with `sync.unbacked: drift` (the message names the record kinds that could track it). |
+| `stale` | A tracked open issue with no open pull request or branch and no update for `sync.stale_after_days`. Listed on stderr, never drift. The last update of the issue stands in for the last record change. |
 | `noop` | The issue already matches. |
 
-Everything except `noop` and `unbacked` is drift. `--check` exits 1 on any drift.
+Everything except `noop`, `stale`, and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
 `--apply` performs actionable changes, but reports `orphan` and other warnings for manual resolution.
 Each mirrored fact is one small function in `FACTS` (`src/ubiq/sync.py`); a new
 fact adds a function and an adapter handler, and the planner, drift check, and
