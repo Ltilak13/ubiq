@@ -1,0 +1,70 @@
+"""Pull request and branch evidence: step-pr, pr-landed, stranded, base-landed."""
+import urllib.error
+
+from ubiq.sync import Desired, GitHub, plan
+
+ISSUE = {'number': 21, 'state': 'open', 'body': '', 'labels': [], 'user': {'login': 'x'}}
+
+
+def closed(number, base, head, merged=True, trunk=False, closes=(), reachable=None):
+    return {'number': number, 'head': head, 'base': base, 'sha': 'abc123', 'merged': merged, 'trunk': trunk,
+            'closes': closes, 'reachable': reachable}
+
+
+def step(prs=()):
+    return Desired(kind='plan-step', ident={'plan': 'p', 'step': 's'}, marker='', title='t', body='b',
+                   state='open', listed=(), branch='feat-a', prs=tuple(prs), creates=False)
+
+
+def kinds(actions, name):
+    return [a for a in actions if a['action'] == name]
+
+
+def test_unlisted_pull_request_on_a_step_branch_is_drift_and_listed_is_not():
+    pulls = [closed(40, 'main', 'feat-a', trunk=True)]
+    [a] = kinds(plan([step()], [], closed_pulls=pulls), 'step-pr')
+    assert (a['step'], a['pr']) == ('s', 40)
+    assert not kinds(plan([step([40])], [], closed_pulls=pulls), 'step-pr')
+
+
+def test_open_pull_request_on_a_step_branch_counts_too():
+    opened = [{'number': 41, 'head': 'feat-a', 'base': 'main', 'closes': ()}]
+    assert [a['pr'] for a in kinds(plan([step()], [], opened), 'step-pr')] == [41]
+
+
+def test_landed_stacked_pull_request_leaves_its_issue_open():
+    pulls = [closed(50, 'stack-base', 'feat-x', closes=(21,), reachable=True)]
+    [a] = kinds(plan([], [ISSUE], closed_pulls=pulls), 'pr-landed')
+    assert (a['issue'], a['pr'], a['record']) == (21, 50, None)
+    unreached = [closed(50, 'stack-base', 'f', closes=(21,), reachable=False)]
+    assert not kinds(plan([], [ISSUE], closed_pulls=unreached), 'pr-landed')
+    assert not kinds(plan([], [{**ISSUE, 'state': 'closed'}], closed_pulls=pulls), 'pr-landed')
+
+
+def test_merge_into_a_landed_branch_is_stranded_and_open_pull_request_on_it_fails():
+    pulls = [closed(60, 'main', 'feat-x', trunk=True), closed(61, 'feat-x', 'feat-y', reachable=False)]
+    opened = [{'number': 62, 'head': 'z', 'base': 'feat-x', 'closes': ()}]
+    found = plan([], [], opened, closed_pulls=pulls)
+    [stranded] = kinds(found, 'stranded')
+    assert (stranded['pr'], stranded['base'], stranded['commit']) == (61, 'feat-x', 'abc123')
+    assert [a['pr'] for a in kinds(found, 'base-landed')] == [62]
+    elsewhere = [{'number': 62, 'head': 'z', 'base': 'other', 'closes': ()}]
+    assert not kinds(plan([], [], elsewhere, closed_pulls=pulls), 'base-landed')
+
+
+def test_closed_pulls_reads_reachability_from_the_compare_status():
+    def pull(n, base, merged):
+        return {'number': n, 'head': {'ref': f'h{n}', 'sha': f's{n}'},
+                'base': {'ref': base, 'repo': {'default_branch': 'main'}},
+                'merged_at': 'x' if merged else None, 'body': 'Closes #21'}
+
+    def transport(method, url, token, payload=None):
+        if '/compare/' in url:
+            if url.endswith('s2'):
+                raise urllib.error.HTTPError(url, 404, 'gone', {}, None)
+            return {'status': 'behind' if url.endswith('s1') else 'diverged'}
+        return [pull(1, 'stack', True), pull(2, 'stack', True), pull(3, 'stack', True),
+                pull(4, 'main', True), pull(5, 'stack', False)]
+    found = {p['number']: p for p in GitHub('o/r', 't', transport, 0).closed_pulls(pages=1)}
+    assert [found[n].get('reachable') for n in (1, 2, 3, 4, 5)] == [True, False, False, None, None]
+    assert found[4]['trunk'] and found[1]['closes'] == (21,)
