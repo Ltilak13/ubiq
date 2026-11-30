@@ -200,6 +200,7 @@ Keep the first setup small. Add these when your project needs them:
 | [graph-blocks](src/ubiq/features/graph-blocks.md#name) | observed | — | Observed in repository |
 | [id-references](src/ubiq/features/id-references.md#name) | observed | — | Observed in repository |
 | [markdown-references](src/ubiq/features/markdown-references.md#name) | observed | — | Observed in repository |
+| [mermaid-accessibility](src/ubiq/features/mermaid-accessibility.md#name) | unknown | — | No use observed |
 | [no-code-checks](src/ubiq/features/no-code-checks.md#name) | unknown | — | No use observed |
 | [overlap](src/ubiq/features/overlap.md#name) | unknown | — | No use observed |
 | [overlays](src/ubiq/features/overlays.md#name) | observed | — | Observed in repository |
@@ -210,5 +211,5 @@ Keep the first setup small. Add these when your project needs them:
 | [support-matrix](src/ubiq/features/support-matrix.md#name) | observed | — | Observed in repository |
 | [symbol-records](src/ubiq/features/symbol-records.md#name) | observed | — | Observed in repository |
 | [tracking-fields](src/ubiq/features/tracking-fields.md#name) | observed | — | Observed in repository |
-| [typed-coverage](src/ubiq/features/typed-coverage.md#name) | observed | 113/113 typed files | Observed in repository |
+| [typed-coverage](src/ubiq/features/typed-coverage.md#name) | observed | 114/114 typed files | Observed in repository |
 <!-- ubiq:adoption:end -->
