@@ -8,23 +8,27 @@ steps:
   feature-records:
     issue: 70
     requires: []
+    scenario: true
     branch: claude/ecstatic-mendel-nkgz6t-issue-70
     base: main
     pr: 116
   goal-issue-hardening:
     requires: []
+    scenario: true
     branch: fix-goal-issue-sync-hardening
     base: main
     pr: 114
   sync-github:
     issue: 119
     requires: [feature-records, goal-issue-hardening]
+    scenario: true
     branch: claude/ecstatic-mendel-nkgz6t-sync-github
     base: claude/ecstatic-mendel-nkgz6t-issue-70
     pr: 132
   tracking-fields:
     issue: 120
     requires: [sync-github]
+    scenario: true
     branch: claude/ecstatic-mendel-nkgz6t-tracking-fields
     base: claude/ecstatic-mendel-nkgz6t-sync-github
     pr: 135
@@ -34,38 +38,45 @@ steps:
   priority-inheritance:
     issue: 150
     requires: [tracking-fields, plan-records, base-revision-drift-check]
+    scenario: true
     pr: 166
   requires-links:
     issue: 121
     requires: [tracking-fields]
+    scenario: true
     branch: claude/ecstatic-mendel-nkgz6t-requires-links
     base: claude/ecstatic-mendel-nkgz6t-tracking-fields
     pr: 145
   part-of-sub-issues:
     issue: 122
     requires: [tracking-fields]
+    scenario: true
     branch: claude/ecstatic-mendel-nkgz6t-part-of
     base: claude/ecstatic-mendel-nkgz6t-tracking-fields
     pr: 148
   feature-lifecycle:
     issue: 123
     requires: [tracking-fields]
+    scenario: true
     branch: claude/ecstatic-mendel-nkgz6t-feature-lifecycle
     base: claude/ecstatic-mendel-nkgz6t-tracking-fields
     pr: 146
   plan-records:
     issue: 124
     requires: [tracking-fields]
+    scenario: true
     branch: claude/ecstatic-mendel-nkgz6t-plan-records
     base: claude/ecstatic-mendel-nkgz6t-tracking-fields
     pr: 147
   detect-plan-step-cycles:
     issue: 149
     requires: [requires-links, plan-records]
+    scenario: true
     pr: 165
   pr-stacks:
     issue: 125
     requires: [requires-links]
+    scenario: true
     branch: claude/ecstatic-mendel-nkgz6t-pr-stacks
     base: claude/ecstatic-mendel-nkgz6t-requires-links
     pr: 162
@@ -78,6 +89,7 @@ steps:
   mermaid-blocks:
     issue: 59
     requires: [feature-records]
+    scenario: true
     branch: claude/ecstatic-mendel-nkgz6t-issue-59
     base: main
     pr: 117
@@ -97,6 +109,7 @@ steps:
     issue: 127
     priority: P1
     requires: [feature-lifecycle, plan-records, pr-stacks, part-of-sub-issues, detect-plan-step-cycles, priority-inheritance]
+    scenario: true
     branch: claude/loving-planck-3uzfaq-backed-issues
     base: claude/loving-planck-3uzfaq-criteria-backfill
     pr: 196
@@ -152,8 +165,8 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
 - A step whose requirements live on different branches (`sync-github`) is based
   on one and merges the other in. Its pull request shows the merged commits
   until that branch reaches `main`.
-- Workflow status is not stored here. An open pull request means the step is in
-  review; a merged one means it is done.
+- An open pull request puts the step in review. Passing tagged scenarios or a
+  recorded review prove the step is done.
 
 ## Status of this record
 

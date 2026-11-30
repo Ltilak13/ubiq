@@ -24,7 +24,14 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_planning_is_idempotent_after_its_own_actions(
-    gap: The sync mirrors priority, native blocked-by links, sub-issues, and state from records. Plan-step `requires` is not mirrored as blocked-by links yet, so a hand-added link on a plan step's issue is not compared.
+    - feature: plan-records
+      implementation:
+        path: src/ubiq/sync.py
+        anchor: def fact_requires(
+      check:
+        path: tests/test_plan_records.py
+        anchor: def test_a_hand_added_blocked_by_link_on_a_step_is_drift(
+    gap: The sync mirrors priority, native blocked-by links, sub-issues, and state from records. Plan-step `requires` are mirrored as blocked-by links too, and a hand-added link on a plan step's issue is drift. No reviewer has checked this evidence against the criterion.
     issues: [119, 121, 122, 123, 124, 150]
   AC3:
     assessment: partial
