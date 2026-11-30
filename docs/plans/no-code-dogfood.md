@@ -155,6 +155,8 @@ diagram open the tracked steps and prerequisite plans. Refresh this view with
 <!-- ubiq:dogfood-diagram -->
 ```mermaid
 flowchart LR
+  accTitle: no-code-dogfood: step dependencies
+  accDescr: no-code-dogfood: shows each step and the prerequisites that must finish before it
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
   step_1["candidate-scope-review (#35;219)"]

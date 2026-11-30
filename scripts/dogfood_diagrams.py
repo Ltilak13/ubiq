@@ -19,6 +19,11 @@ def label(value: str) -> str:
     return re.sub(r'[#"<>&\r\n]', lambda match: f"#{ord(match[0])};", value)
 
 
+def accessible(name: str, purpose: str) -> str:
+    """Single-line accessibility text; Mermaid reads `accTitle` and `accDescr` to the end of the line."""
+    return re.sub(r"\s+", " ", f"{name}: {purpose}").replace(";", ",").strip()
+
+
 def issue_link(node: str, issue: int) -> str:
     return f'  click {node} "{ISSUES}/{issue}"'
 
@@ -93,7 +98,8 @@ def links(targets: list[Target]) -> list[str]:
 
 def plan_lines(plan: dict, targets: list[Target]) -> list[str]:
     steps, nodes = plan["steps"], plan_nodes(plan)
-    lines = ["flowchart LR"]
+    lines = ["flowchart LR", f"  accTitle: {accessible(plan['name'], 'step dependencies')}",
+             f"  accDescr: {accessible(plan['name'], 'shows each step and the prerequisites that must finish before it')}"]
     for name in external_requires(steps):
         lines.append(f'  {nodes[name]}["{label(name)}"]')
     for name, step in sorted(steps.items()):
@@ -108,7 +114,9 @@ def plan_lines(plan: dict, targets: list[Target]) -> list[str]:
 
 def goal_lines(goal: dict, targets: list[Target]) -> list[str]:
     criterion = goal["criteria"]["AC6"]
-    lines = ["flowchart TD", f'  goal["{label(goal["name"])}"]',
+    lines = ["flowchart TD", f"  accTitle: {accessible(goal['name'], 'AC6 evidence')}",
+             f"  accDescr: {accessible(goal['name'], 'links criterion AC6 to its tracking issues and the features and checks that support it')}",
+             f'  goal["{label(goal["name"])}"]',
              f'  ac6["AC6 ({label(criterion["assessment"])})"]', "  goal -->|criterion| ac6"]
     for issue in criterion_issues(criterion):
         lines += [f'  issue_{issue}["{label(f"Tracking issue #{issue}")}"]', f"  ac6 -->|tracked by| issue_{issue}"]
