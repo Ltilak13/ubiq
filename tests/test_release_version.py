@@ -339,3 +339,55 @@ def test_release_pushes_nothing_to_main_unless_required_checks_pass(tmp_path, co
     assert _git(remote, 'rev-parse', 'main') == original
     assert _git(remote, 'tag', '--list', 'v0.7.4') == ''
     assert _git(remote, 'branch', '--list', 'release/*') == ''
+
+
+def _release_docs_checker():
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "check_release_docs.py"
+    spec = importlib.util.spec_from_file_location("check_release_docs", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _docs_root(tmp_path, pin="v1.2.3", query="Available from v1.2.0."):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "README.md").write_text(f"pip install 'ubiq.git@{pin}'\n")
+    (tmp_path / "docs" / "query.md").write_text(query + "\n")
+    return tmp_path
+
+
+def test_release_docs_accept_matching_pin_and_released_claims(tmp_path):
+    check = _release_docs_checker().check
+    assert check("1.2.3", _docs_root(tmp_path)) == []
+
+
+def test_release_docs_reject_stale_pin(tmp_path):
+    check = _release_docs_checker().check
+    problems = check("1.2.4", _docs_root(tmp_path))
+    assert problems == ["README.md: install pin v1.2.3 must be v1.2.4"]
+
+
+def test_release_docs_reject_unreleased_claims(tmp_path):
+    check = _release_docs_checker().check
+    root = _docs_root(tmp_path, query="Relationship queries are unreleased.")
+    problems = check("v1.2.3", root)
+    assert len(problems) == 1 and problems[0].startswith("docs/query.md:1:")
+
+
+@pytest.mark.skipif(sys.version_info < (3, 11), reason="The check reads pyproject.toml with tomllib.")
+def test_repository_docs_match_the_package_version():
+    import tomllib
+
+    root = Path(__file__).resolve().parents[1]
+    current = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
+    assert _release_docs_checker().check(current, root) == []
+
+
+def test_release_workflow_checks_documentation_for_new_tags():
+    workflow = Path(__file__).resolve().parents[1] / ".github/workflows/release-version.yml"
+    steps = yaml.safe_load(workflow.read_text())["jobs"]["release"]["steps"]
+    step = next(step for step in steps if step.get("name") == "Check the release documentation")
+    assert "check_release_docs.py" in step["run"]
+    assert "outputs.existing == 'false'" in step["if"]

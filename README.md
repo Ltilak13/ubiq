@@ -92,7 +92,7 @@ You need Python 3.10 or later and Git. Run these commands in a terminal.
 ### 1. Install ubiq
 
 ```bash
-python -m pip install 'git+https://github.com/Ltilak13/ubiq.git@v0.14.0'
+python -m pip install 'git+https://github.com/Ltilak13/ubiq.git@v0.15.0'
 ```
 
 ### 2. Open your project and start
@@ -174,7 +174,7 @@ Keep the first setup small. Add these when your project needs them:
 - [Repository discovery](docs/guide.md#repository-groups-and-schemas): find existing files and definitions.
 - [Schema validation](docs/schema-validation.md): check required fields and relationships between records.
 - [Composable skills](docs/guide.md#composable-skills): share instructions, inspect dependencies, and find repeated text.
-- [Typed queries](docs/query.md): record selection and evidence; relationship and dependency queries are unreleased.
+- [Typed queries](docs/query.md): record selection, evidence, and relationship queries such as `--outgoing --relation verified_by`.
 - [Full guide](docs/guide.md): setup choices, reference rules, configuration, and all commands.
 - [Contributing checks](docs/guide.md#pr-validation): test a change to ubiq itself.
 - [Specification](docs/spec.md): exact rules and error codes.
