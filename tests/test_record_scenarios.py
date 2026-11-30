@@ -1,0 +1,171 @@
+"""Features and plan steps proved by tagged scenarios, as goal criteria are (issue 234)."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from ubiq.cli import main
+from ubiq.scenarios import load_results
+from ubiq.sync import feature_desired, plan, plan_desired
+
+SHA = "a" * 40
+REVIEW = {"by": "Lucas", "note": "Read the diff.", "at": SHA, "date": "2026-11-30"}
+FEATURE_MARK = "<!-- ubiq-feature: demo -->"
+FEATURE_PATH = "features/demo.feature"
+PLAN_PATH = "docs/plans/p.feature"
+
+
+def feature(**extra):
+    return {"name": "demo", "path": "features/demo.md", "summary": "A demo.", "docs": "docs/x.md",
+            "status": "planned", "issue": 5, **extra}
+
+
+def gh(number, state="open", marker=FEATURE_MARK):
+    return {"number": number, "state": state, "body": f"x\n{marker}", "user": {"login": "github-actions[bot]"}}
+
+
+def actions(items, snapshot):
+    return [(a["action"], a.get("issue"), a.get("title", "")) for a in plan(items, snapshot) if a["action"] not in ("noop", "warn")]
+
+
+# -- features ------------------------------------------------------------------------
+
+def test_a_feature_ships_when_its_scenarios_pass_on_main():
+    items = feature_desired(feature(scenario=True), "abc123", results={(FEATURE_PATH, "demo"): "passed"})
+    assert actions(items, [gh(5)]) == [("close", 5, "")]
+    assert "abc123" in items[0].close_comment and "every scenario tagged `@demo`" in items[0].close_comment
+    assert FEATURE_PATH in items[0].close_comment
+
+
+@pytest.mark.parametrize("results", [None, {}, {(FEATURE_PATH, "demo"): "failed"}])
+def test_one_failing_scenario_keeps_the_issue_open(results):
+    assert actions(feature_desired(feature(scenario=True, status="shipped"), results=results), [gh(5)]) == []
+
+
+def test_a_failing_scenario_after_the_issue_closed_opens_a_regression():
+    items = feature_desired(feature(scenario=True), results={(FEATURE_PATH, "demo"): "failed"})
+    [(action, _, title)] = actions(items, [gh(5, state="closed")])
+    assert action == "create" and title.startswith("Regression: ")
+
+
+def test_a_hand_shipped_feature_with_a_review_closes_with_it():
+    items = feature_desired(feature(status="shipped", review=REVIEW), "abc")
+    assert actions(items, [gh(5)]) == [("close", 5, "")]
+    assert "Review by Lucas" in items[0].close_comment
+
+
+def test_a_hand_shipped_feature_still_closes_without_one():
+    assert actions(feature_desired(feature(status="shipped")), [gh(5)]) == [("close", 5, "")]
+
+
+# -- plan steps ----------------------------------------------------------------------
+
+def plan_record():
+    return {"name": "p", "path": "docs/plans/p.md", "status": "active", "issue": 1, "trunk": "main",
+            "steps": {"a": {"issue": 6, "requires": [], "scenario": True},
+                      "b": {"issue": 7, "requires": []}}}
+
+
+def step_issue(number, step, state="open"):
+    return gh(number, state, marker=f"<!-- ubiq-plan: p {step} -->")
+
+
+def test_a_plan_step_closes_on_its_own_scenarios():
+    items = plan_desired(plan_record(), results={(PLAN_PATH, "a"): "passed"})
+    assert actions(items, [step_issue(6, "a"), step_issue(7, "b")]) == [("close", 6, "")]
+
+
+def test_a_failing_step_scenario_after_its_issue_closed_opens_a_regression():
+    items = plan_desired(plan_record(), results={(PLAN_PATH, "a"): "failed"})
+    [(action, _, title)] = actions(items, [step_issue(6, "a", "closed"), step_issue(7, "b")])
+    assert action == "create" and title.startswith("Regression: ")
+
+
+# -- check ---------------------------------------------------------------------------
+
+def repo(root, *, feature_record="", feature_file=None, plan_text=None, plan_file=None):
+    (root / "features").mkdir()
+    (root / "features/demo.md").write_text(
+        f"---\nname: demo\nstatus: planned\nsummary: A demo.\n{feature_record}---\n")
+    if feature_file is not None:
+        (root / "features/demo.feature").write_text(feature_file)
+    (root / "plans").mkdir()
+    if plan_text is not None:
+        (root / "plans/p.md").write_text(plan_text)
+    if plan_file is not None:
+        (root / "plans/p.feature").write_text(plan_file)
+    (root / "ubiq.yaml").write_text(
+        'glossary:\n  - {glob: "features/*.md", term_field: name, ns: feature}\ndocs: ["features/*.md"]\n'
+        'sync:\n  repo: o/r\n  records:\n    - {glob: "features/*.md", kind: feature}\n'
+        '    - {glob: "plans/*.md", kind: plan}\n')
+    return root
+
+
+def codes(root, capsys, code):
+    main(["check", "--root", str(root), "--json"])
+    out = json.loads(capsys.readouterr().out)
+    return [(Path(d["file"]).name, d["message"]) for d in out["diagnostics"] if d["code"] == code]
+
+
+def test_a_scenario_feature_without_a_scenario_is_e016(tmp_path, capsys):
+    repo(tmp_path, feature_record="scenario: true\n")
+    [(name, message)] = codes(tmp_path, capsys, "E016")
+    assert name == "demo.md" and "demo.feature does not exist" in message
+    (tmp_path / "features/demo.feature").write_text("Feature: Demo\n  Scenario: untagged\n    Given x\n")
+    [(_, message)] = codes(tmp_path, capsys, "E016")
+    assert "tagged @demo" in message
+
+
+def test_a_tagged_feature_scenario_passes_and_a_stray_tag_is_e016(tmp_path, capsys):
+    repo(tmp_path, feature_record="scenario: true\n",
+         feature_file="Feature: Demo\n  @demo\n  Scenario: ok\n    Given x\n\n"
+                      "  @other\n  Scenario: stray\n    Given x\n")
+    [(name, message)] = codes(tmp_path, capsys, "E016")
+    assert name == "demo.feature" and "tagged @other, which names no feature of demo.md" in message
+
+
+STEPS = ("---\nname: p\nstatus: active\nissue: 1\ntrunk: main\nsteps:\n"
+         "  a: {{issue: 6, requires: [], scenario: true}}\n  b: {{issue: 7, requires: []{b}}}\n---\n")
+
+
+def test_plan_step_scenarios_are_checked(tmp_path, capsys):
+    repo(tmp_path, plan_text=STEPS.format(b=""),
+         plan_file="Feature: P\n  @a\n  Scenario: ok\n    Given x\n\n  @b\n  Scenario: not bound\n    Given x\n")
+    [(name, message)] = codes(tmp_path, capsys, "E016")
+    assert name == "p.feature" and "@b, which names a step without scenario: true in p.md" in message
+
+
+def test_a_plan_step_without_a_scenario_is_e016(tmp_path, capsys):
+    repo(tmp_path, plan_text=STEPS.format(b=""), plan_file="Feature: P\n")
+    assert any("no scenario in p.feature is tagged @a" in m for _, m in codes(tmp_path, capsys, "E016"))
+
+
+def test_a_hand_shipped_feature_needs_a_review(tmp_path, capsys):
+    repo(tmp_path)
+    (tmp_path / "features/demo.md").write_text("---\nname: demo\nstatus: shipped\nsummary: A demo.\n---\n")
+    [(name, message)] = codes(tmp_path, capsys, "W011")
+    assert name == "demo.md" and "scenario: true nor a review" in message
+
+
+def test_a_done_step_needs_scenarios_or_a_review(tmp_path, capsys):
+    repo(tmp_path, plan_text=STEPS.format(b=", status: done"),
+         plan_file="Feature: P\n  @a\n  Scenario: ok\n    Given x\n")
+    [(_, message)] = codes(tmp_path, capsys, "W011")
+    assert message.startswith("step b is done")
+
+
+@pytest.mark.parametrize("record", ["scenario: true\n", f"review: {{by: L, note: n, at: {SHA}, date: 2026-11-30}}\n"])
+def test_scenario_and_review_satisfy_the_hand_route_check(tmp_path, capsys, record):
+    repo(tmp_path, feature_record=record, feature_file="Feature: Demo\n  @demo\n  Scenario: ok\n    Given x\n")
+    path = tmp_path / "features/demo.md"
+    path.write_text(path.read_text().replace("status: planned", "status: shipped"))
+    assert codes(tmp_path, capsys, "W011") == []
+
+
+def test_results_read_the_record_name_tag(tmp_path):
+    (tmp_path / "features").mkdir()
+    (tmp_path / "features/demo.feature").write_text("Feature: D\n  @demo\n  Scenario: ok\n    Given x\n")
+    (tmp_path / "r.json").write_text(json.dumps({"version": 1, "results": [
+        {"feature": "features/demo.feature", "line": 3, "example": {}, "outcome": "passed"}]}))
+    assert load_results(tmp_path / "r.json", tmp_path, plan_tags=True) == {(FEATURE_PATH, "demo"): "passed"}

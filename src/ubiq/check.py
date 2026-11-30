@@ -19,8 +19,8 @@ Errors (fail the build):
   E014 edge-cycle             records loop through an `acyclic` x-ubiq-ref edge (cycles.py)
   E015 readme-membership      invalid README target or membership declaration/link mismatch
   E018 adoption-scorecard    a configured scorecard is stale or its policy fails
-  E016 criterion-scenario     a `scenario: true` criterion has no tagged scenario, or a tag
-                              names no such criterion (scenarios.py)
+  E016 criterion-scenario     a `scenario: true` criterion, feature or plan step has no
+                              tagged scenario, or a tag names no such record (scenarios.py)
 
 Warnings (reported, exit 0):
   W001 orphan-term            defined but never referenced or mentioned outside its own record
@@ -32,6 +32,8 @@ Warnings (reported, exit 0):
   W006 coverage-scope         a coverage pattern or exclusion matches nothing (coverage.py)
   W007 broken-link            a relative link to a missing file that is not a record
   W008 restated-value         a record's prose repeats a `restated_values` field's value
+  W011 unproved-record        a feature set to `shipped` or a plan step set to `done` with
+                              neither `scenario: true` nor a `review` (scenarios.py)
   W009 graph-block            a `<!-- ubiq:graph -->` block that differs from `ubiq graph`
                               output, or cannot be read (mermaid.py)
 

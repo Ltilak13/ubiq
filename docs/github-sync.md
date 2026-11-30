@@ -315,6 +315,8 @@ Scenario: A part registered by configuration alone is a checked reference
 
 - `ubiq check` reports E016 when a `scenario: true` criterion has no tagged scenario,
   and when a tag names no such criterion. A tag on `Feature:` applies to every scenario.
+  The same check covers a [feature record](#feature-records) with `scenario: true` (tag
+  `@<name>`) and a [plan step](#plan-behavior) with `scenario: true` (tag `@<step>`).
 - `pytest -p ubiq.pytest_plugin --ubiq-results FILE` writes each scenario's outcome.
   The plugin ships with the package but loads only when named with `-p`, so other
   test suites never see it; scenarios run with pytest-bdd
@@ -387,6 +389,17 @@ one issue per feature, with the same actions as goals.
   records and closes only issues they name.
 - Nothing is reopened: setting a shipped feature back to `planned` leaves a closed
   issue closed.
+- A feature can be proved instead of marked. Set `scenario: true` and tag its cases
+  `@<name>` in `<record>.feature` beside the record (`src/ubiq/features/<name>.feature`).
+  With `--results`, the issue closes with a comment naming the commit and the scenarios
+  exactly when every tagged case passed on `main`; `status` does not decide it. Without
+  results, or with one case failed, the issue stays open, and a failure after the issue
+  closed opens a `Regression:` issue ([criterion scenarios](#criterion-scenarios)).
+- A feature that scenarios cannot prove keeps the hand route, `status: shipped`, and adds a
+  `review` with `by`, `note`, `at` (the reviewed commit) and `date`. The close comment
+  quotes it. `ubiq check` reports W011 for `status: shipped` with neither `scenario: true`
+  nor a `review`. Write each acceptance checkbox of the issue as one scenario before the
+  work starts; one that cannot be a scenario goes in the `review` note, with the reason.
 
 ## Decision behavior
 

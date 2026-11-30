@@ -63,4 +63,7 @@ records can `requires` it and so the work has an issue, but nobody can adopt it 
   until the feature's own section lands.
 - With a `kind: feature` entry under `sync.records`, [`ubiq sync github`](github-sync.md#feature-records)
   gives a planned feature without `issue` an issue, and closes the issue of a
-  shipped feature. Setting `status: shipped` is the whole release step.
+  shipped feature. Setting `status: shipped` is the whole release step, with a `review`
+  record (`by`, `note`, `at`, `date`) to say who checked it. Or set `scenario: true` and
+  tag cases `@<name>` in `<record>.feature`: the issue then closes when they pass on
+  `main`. `ubiq check` reports W011 for `status: shipped` with neither.

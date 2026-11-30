@@ -269,6 +269,19 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
                 except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
                     continue  # E009 reports it
         extra.extend(scenario_diagnostics(goals))
+        from .scenarios import record_diagnostics, unproved_diagnostics
+        for kind in ("feature", "plan"):
+            records = []
+            for record in cfg.sync.records:
+                if record.kind != kind:
+                    continue
+                for path in sorted(record.glob.walk(cfg.ignore)):
+                    try:
+                        records.append((path, _load(path, frontmatter=True)))
+                    except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
+                        continue  # E009 reports it
+            extra.extend(record_diagnostics(kind, records))
+            extra.extend(unproved_diagnostics(kind, records))
     result.refs.extend(refs)
     result.diagnostics.extend(extra)
     result.docs.extend(doc_files)
