@@ -162,7 +162,7 @@ blocker, next action, and evidence for a step in the pull request that changes t
 
 Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
-`python scripts/dogfood_diagrams.py --write`.
+`python scripts/dogfood_diagrams.py --write` (without `--write` it only previews).
 
 <!-- ubiq:dogfood-diagram -->
 ```mermaid
