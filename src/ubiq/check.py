@@ -38,6 +38,8 @@ Warnings (reported, exit 0):
                               neither `scenario: true` nor a `review` (scenarios.py)
   W009 graph-block            a `<!-- ubiq:graph -->` block that differs from `ubiq graph`
                               output, or cannot be read (mermaid.py)
+  W012 related-view           a `<!-- ubiq:related -->` table that differs from `ubiq related`
+                              output, or cannot be read (related.py)
 
 A reference kind's policy (kinds.py) sets the severity of what its refs report:
 `references.id.severity: warn` keeps E004 visible without failing the build.

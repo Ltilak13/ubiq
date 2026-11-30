@@ -30,7 +30,7 @@ from pathlib import Path
 
 import yaml
 
-from . import __version__, coverage, mermaid, query, readmes, review
+from . import __version__, coverage, mermaid, query, readmes, related, review
 from .candidates import find_candidates
 from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
@@ -492,6 +492,7 @@ def _check(root: Path, cfg: Config | None = None,
     cycles = [diag for item in composition for diag in at(item.config.edges.severity.get("include"),
               [d for d in cycles if d.file in item.docs])]
     diags.extend(_graph_blocks(result))
+    diags.extend(_related_views(result))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}
     diags.extend(d for d in cycles if (d.code, d.message, d.file, d.line) not in existing)
     return diags, len(result.glossary.terms), len(result.refs)
@@ -505,6 +506,21 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
                              int(attrs["depth"]) if "depth" in attrs else None)
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(built.config.root)]
     return mermaid.check(live, select)
+
+
+def _related_lookup(built: Build, target: str, edge: str, forward: bool = False):
+    """The record `target` names and its forward or inverse lookup over `edge`."""
+    record = _resolve_one(built.glossary, target, built.layout.repositories)
+    return record, related.lookup(_composition_edges(built), edge, record, forward)
+
+
+def _related_views(built: Build) -> list[Diagnostic]:
+    """W012: marked relationship tables in this repository's live docs that differ from its records."""
+    from .schemas import edge_inverses
+    live = [p for p in built.docs if p not in built.historical and p.is_relative_to(built.config.root)]
+    return related.check(live, built.config.root,
+                         lambda target, edge, forward: _related_lookup(built, target, edge, forward),
+                         edge_inverses(built.config))
 
 
 def _reference_diagnostics(result: Build) -> tuple[list[Ref], list[Diagnostic]]:
@@ -675,6 +691,30 @@ def _select_edges(built: Build, target, kinds, callers: bool, depth):
                  or (e.name in kinds and e.name not in GRAPH_KINDS)]
     start = _resolve_one(built.glossary, target, built.layout.repositories) if target else None
     return start, walk(edges, start, callers, depth)
+
+
+def cmd_related(args) -> int:
+    from .schemas import edge_inverses
+    root = Path(args.root).resolve()
+    built = build(root)
+    errors = _assembly_errors(built.glossary, built.diagnostics)
+    if errors:
+        return _report(errors, root, args.json)
+    try:
+        record, found = _related_lookup(built, args.target, args.edge, args.forward)
+    except LookupError as exc:
+        print(json.dumps({"error": str(exc)}) if args.json else f"error: {exc}")
+        return 1
+    label = args.edge if args.forward else related.phrase(args.edge, edge_inverses(built.config))
+    if args.json:
+        print(json.dumps({"target": record.qualified, "relationship": label,
+                          "related": [{"record": (e.target if args.forward else e.source).qualified,
+                                       "file": _composition_path(e.file, built), "line": e.line}
+                                      for e in found]}, indent=2))
+    else:
+        print(f"{record.qualified} {label}:")
+        print("\n".join(related.table(found, root, args.forward)))
+    return 0
 
 
 def cmd_graph(args) -> int:
@@ -1315,6 +1355,15 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--format", choices=["text", "mermaid"], default="text",
                    help="mermaid prints a flowchart for `<!-- ubiq:graph -->` blocks")
     g.set_defaults(fn=cmd_graph)
+
+    rl = sub.add_parser("related", help="list the records that declare an edge to a record "
+                                         "(or with --forward, the records it declares)")
+    rl.add_argument("target", help="the record to look up")
+    rl.add_argument("--edge", required=True, metavar="EDGE", help="an x-ubiq-ref edge name")
+    rl.add_argument("--forward", action="store_true", help="list what the record declares, not what declares it")
+    rl.add_argument("--root", default=".")
+    rl.add_argument("--json", action="store_true")
+    rl.set_defaults(fn=cmd_related)
 
     pl = sub.add_parser("plan", help="list ubiq's features in adoption order, or the next ones to adopt")
     pl.add_argument("--root", default=".")

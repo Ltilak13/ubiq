@@ -234,6 +234,11 @@ membership. `ubiq check` reports discrepancies without editing the README.
   unknown attribute or kind, a target that names no single record, a missing closing
   marker, or no single fenced `mermaid` block between the markers. Reported at the
   block's opening fence, or at the marker when the block cannot be read.
+- `W012` related view — a `<!-- ubiq:related -->` table (see Related views) differs from
+  the `ubiq related` output for its selection, or cannot be read: an unknown or repeated
+  attribute, a missing `target` or `edge`, a target that names no single record, or a
+  missing closing marker. Reported at the opening marker. The message names the view and
+  the declarations (record and file:line) that differ.
 - `E011` include cycle — a [[shared part]] includes itself through Markdown links
   to other parts. The agent would read the same files forever.
 - `E012` part input — an include names no value, or an undeclared value, for an
@@ -418,6 +423,37 @@ regenerates it, and reports W009 when the fenced lines differ (trailing whitespa
 aside). Ubiq never rewrites the block: paste the output of the `ubiq graph` command
 the warning names. Markers inside fenced code blocks are examples and are not
 checked, and the code's severity is not configurable.
+
+### Related views
+
+A relationship has one declaration, in the source record's frontmatter. Both ends read
+it: `introduced_in: v0.14.0` on a feature is a forward lookup from the feature, and the
+inverse lookup from the release `v0.14.0` lists the feature. The inverse is a view over
+the resolved edge, not a second edge, so `ubiq graph`, `acyclic` and E014 still see one
+edge, and a real loop (`a` requires `b` requires `a`) is still E014.
+
+`ubiq related <record> --edge <edge>` lists the records whose `<edge>` field names the
+record (the inverse), with the file and line of each declaration; `--forward` lists the
+records it names instead; `--json` prints `target`, `relationship` (the schema's
+`inverse` phrase, or the edge name with `--forward`), and `related` (`record`, `file`,
+`line`). A record appears once however many names, ids or aliases reach it; the first
+declaration by file and line is kept. An unresolved target is E006 at the source file and
+the field's line, as for any `x-ubiq-ref` value.
+
+A document keeps a generated table between markers, each on its own line:
+
+~~~markdown
+<!-- ubiq:related target=v0.14.0 edge=introduced_in -->
+| Record | Declared in |
+| --- | --- |
+| feature:login | features/login.md:4 |
+<!-- /ubiq:related -->
+~~~
+
+The attributes are `target` and `edge` (required) and `forward=true`. `ubiq check`
+regenerates each table in the live documents and reports W012 when its lines differ.
+Ubiq never rewrites the table: paste the output of the `ubiq related` command the
+warning names (without its heading line). Markers inside fenced code blocks are examples.
 
 `overlap --json` returns `unit`, `min_similarity`, `count`, and `clusters`. Live
 documents with an owner split into paragraphs, or lines with `--unit line`,
@@ -717,6 +753,7 @@ names:
 | `acyclic` | optional boolean; the edge must have no cycle |
 | `single` | optional boolean; at most one value |
 | `within` | optional; the name of a top-level property whose keys are the valid values, so the values resolve inside the file, not through the glossary (see [plan records](#plan-records)) |
+| `inverse` | optional; the phrase the target uses for the relationship (`required by`, `introduces`), shown by `ubiq related`; without it the phrase is `inverse of <edge>` |
 
 `x-ubiq-ref` sits on a property whose value is a string or a list of strings, anywhere
 a schema reaches (nested properties, `patternProperties`, `items`, `allOf`, `$ref`

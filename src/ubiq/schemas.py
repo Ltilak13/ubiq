@@ -251,6 +251,19 @@ def edge_names(cfg) -> set[str]:
     return names
 
 
+def edge_inverses(cfg) -> dict[str, str]:
+    """The phrase each `x-ubiq-ref` edge's target uses for it (`inverse`), by edge name."""
+    names: dict[str, str] = {}
+    for spec in cfg.schemas:
+        try:
+            for annotation in _annotations(cfg.root, spec.schema):
+                if annotation.ref.inverse:
+                    names.setdefault(annotation.ref.edge, annotation.ref.inverse)
+        except (OSError, UnicodeError, ValueError, TypeError, KeyError, yaml.YAMLError, RecursionError):
+            continue  # an unreadable schema is E008
+    return names
+
+
 def xref_refs(cfg) -> list[Ref]:
     """A field reference for each value of an `x-ubiq-ref` property in a bound file.
 
