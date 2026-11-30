@@ -54,7 +54,7 @@ pure function that returns actions:
 | `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
 | `closed-unproved` | A tracked issue is closed while its record is not done (`met`, `shipped`, a proved step, `done`, `deferred`, `accepted`). Prove the record or reopen the issue. Drift. |
 | `close` | A record that is done still has an open issue; close it with a comment. |
-| `warn` | A record lists a number that is not an issue (a pull request, a typo). |
+| `warn` | A record lists a number that is not an issue (a pull request, a typo), or records that track one issue disagree on its priority, links, or state. On a state disagreement (one record is done, another still needs the issue open) the sync neither closes the issue nor reports `closed-unproved`; prove the open record or stop it tracking the issue. |
 | `orphan` | An open bot-authored issue has a marker whose record no longer exists. Report only. |
 | `unbacked` | An open issue has no record or trusted marker. Informational, or drift with `sync.unbacked: drift` (the message names the record kinds that could track it). |
 | `stale` | A tracked open issue with no open pull request or branch and no update for `sync.stale_after_days`. Listed on stderr, never drift. The last update of the issue stands in for the last record change. |
