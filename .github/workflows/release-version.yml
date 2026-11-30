@@ -132,11 +132,12 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               output.write(f"release=true\ntag={tag}\nexisting={'true' if exists.returncode == 0 else 'false'}\n")
           PY
+      # The version commit carries the README install pin; guides are still checked.
       - name: Check the release documentation
         if: steps.version.outputs.release == 'true' && steps.version.outputs.existing == 'false'
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
-        run: python scripts/check_release_docs.py "$RELEASE_TAG"
+        run: python scripts/check_release_docs.py --update-pin "$RELEASE_TAG"
       - name: Find an already published release
         if: steps.version.outputs.release == 'true' && steps.version.outputs.existing == 'true'
         id: published
@@ -213,8 +214,8 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           remote() { git -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"; }
           base="$(git rev-parse HEAD)"
-          if ! git diff --quiet -- pyproject.toml; then
-            git add pyproject.toml
+          if ! git diff --quiet -- pyproject.toml README.md; then
+            git diff --name-only -z -- pyproject.toml README.md | xargs -0 git add --
             git commit -m "chore(release): prepare $RELEASE_TAG"
           fi
           # The final push needs main unchanged; stop before spending CI time on a stale commit.
