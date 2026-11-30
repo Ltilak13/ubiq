@@ -10,7 +10,7 @@ from pathlib import Path
 import yaml
 
 from ubiq.cli import build
-from ubiq.records import Glossary
+from ubiq.records import Glossary, Term
 from ubiq.schemas import load_data
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,49 +40,35 @@ def series(names: list[str]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + f" and {names[-1]}"
 
 
-def plan_answer(plan: dict) -> list[str]:
-    """The plan's dependencies in words, from the same `requires` fields that draw the arrows."""
-    steps = plan["steps"]
-    local = {name: sorted(r for r in spec["requires"] if "/" not in r) for name, spec in steps.items()}
-    free = sorted(name for name, spec in steps.items() if not spec["requires"])
-    external: dict[tuple[str, ...], list[str]] = {}
-    for name in sorted(steps):
-        if steps[name]["requires"] and not local[name]:
-            external.setdefault(tuple(sorted(steps[name]["requires"])), []).append(name)
-    answer = [f"{plan['name']} has {len(steps)} step{'s' if len(steps) != 1 else ''}."]
-    if free:
-        answer.append(f"No prerequisites: {series(free)}.")
-    answer += [f"Waiting only on other plans, for {series(list(requires))}: {series(names)}."
-               for requires, names in sorted(external.items())]
-    answer += [f"{name} waits on {series(sorted(steps[name]['requires']))}."
-               for name in sorted(steps) if local[name]]
-    needed = {r for spec in steps.values() for r in spec["requires"]}
-    if last := sorted(set(steps) - needed):
-        answer.append(f"Nothing waits on {series(last)}.")
-    return answer
+@dataclass(frozen=True)
+class Node:
+    """A selected identity, label, and optional checked navigation target."""
+
+    identity: str
+    kind: str
+    key: str
+    label: str
+    alias: str
+    target: str | None = None
+    detail: str = ""
 
 
-def goal_answer(name: str, criterion: dict) -> list[str]:
-    """A criterion's assessment, tracking issues and cited evidence in words, from its record."""
-    answer = [f"{name} is {criterion['assessment']}."]
-    issues = criterion_issues(criterion)
-    if issues:
-        answer.append(f"Tracked by {series([f'issue #{issue}' for issue in issues])}.")
-    if not criterion["support"]:
-        answer.append("No evidence is recorded.")
-    answer += [f"Supported by {support['feature']}, which cites {support['check']['path']} "
-               f"{support['check']['anchor'].removeprefix('def ').rstrip('(')}."
-               for support in criterion["support"]]
-    return answer
+@dataclass(frozen=True)
+class Edge:
+    """A typed relation in its declared direction, with its source location."""
+
+    source: str
+    target: str
+    kind: str
+    provenance: str
 
 
-def issue_link(node: str, issue: int) -> str:
-    return f'  click {node} "{ISSUES}/{issue}"'
-
-
-def external_requires(steps: dict) -> list[str]:
-    """Qualified `<plan>/<step>` prerequisites that another plan defines."""
-    return sorted({r for spec in steps.values() for r in spec["requires"] if "/" in r})
+@dataclass(frozen=True)
+class View:
+    owner: str
+    kind: str
+    nodes: tuple[Node, ...]
+    edges: tuple[Edge, ...]
 
 
 def criterion_issues(criterion: dict) -> list[int]:
@@ -90,13 +76,9 @@ def criterion_issues(criterion: dict) -> list[int]:
     return sorted(set(criterion.get("issues", [])) | ({criterion["issue"]} if "issue" in criterion else set()))
 
 
-@dataclass(frozen=True)
-class Target:
-    """A diagram node that links somewhere; the diagram and the link list both render it."""
-
-    node: str
-    label: str
-    url: str
+def external_requires(steps: dict) -> list[str]:
+    """Qualified `<plan>/<step>` prerequisites that another plan defines."""
+    return sorted({r for spec in steps.values() for r in spec["requires"] if "/" in r})
 
 
 def load_preset(root: Path) -> dict:
@@ -108,12 +90,16 @@ def load_preset(root: Path) -> dict:
         raise ValueError(f"{PRESET}: cannot read preset: {error}") from None
 
 
-def record_path(glossary: Glossary, ns: str, name: str) -> Path:
-    """The file of the one `ns` record called `name`, found as `ubiq graph` and `ubiq check` find it."""
+def record(glossary: Glossary, ns: str, name: str) -> Term:
+    """Resolve a record once, retaining its canonical qualified identity."""
     found = glossary.resolve(name, ns)
     if len(found) != 1:
         raise ValueError(f"no single {ns} record named {name} ({len(found)} found)")
-    return found[0].file
+    return found[0]
+
+
+def record_path(glossary: Glossary, ns: str, name: str) -> Path:
+    return record(glossary, ns, name).file
 
 
 def relative_url(target: Path, doc: Path) -> str:
@@ -128,30 +114,51 @@ def anchor_line(root: Path, path: str, anchor: str) -> int:
     raise ValueError(f"{path}: anchor not found: {anchor}")
 
 
-def plan_nodes(plan: dict) -> dict[str, str]:
-    steps = plan["steps"]
-    nodes = {name: f"step_{index}" for index, name in enumerate(sorted(steps), 1)}
-    nodes.update({name: f"ext_{index}" for index, name in enumerate(external_requires(steps), 1)})
-    return nodes
-
-
 def step_title(name: str, step: dict) -> str:
     return name if "issue" not in step else f"{name} (#{step['issue']})"
 
 
-def plan_targets(plan: dict, glossary: Glossary, doc: Path, ns: str) -> list[Target]:
-    steps, nodes = plan["steps"], plan_nodes(plan)
+def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str) -> View:
+    """Select owner-qualified steps and declared prerequisite edges once."""
+    steps = plan["steps"]
     if not steps:
         raise ValueError(f"{plan['name']}: nothing selected; the plan has no steps")
-    targets = [Target(nodes[name], name, relative_url(record_path(glossary, ns, name.split("/")[0]), doc))
-               for name in external_requires(steps)]
-    targets += [Target(nodes[name], step_title(name, step), f"{ISSUES}/{step['issue']}")
-                for name, step in sorted(steps.items()) if "issue" in step]
-    return targets
+    owner = plan["name"]
+    nodes = []
+    qualified = {}
+    for name in external_requires(steps):
+        other, key = name.split("/", 1)
+        if other == owner:
+            qualified[name] = key
+            continue
+        term = record(glossary, ns, other)
+        if term.file.resolve() == doc.resolve():
+            qualified[name] = key
+            continue
+        ident = f"{term.qualified}/step:{key}"
+        qualified[name] = ident
+        if not any(node.identity == ident for node in nodes):
+            nodes.append(Node(ident, "external-step", name, name, f"ext_{len(nodes) + 1}",
+                              relative_url(term.file, doc)))
+    for index, (name, step) in enumerate(sorted(steps.items()), 1):
+        target = f"{ISSUES}/{step['issue']}" if "issue" in step else None
+        nodes.append(Node(f"plan:{owner}/step:{name}", "step", name, step_title(name, step),
+                          f"step_{index}", target))
+    by_key = {node.key: node for node in nodes}
+    by_identity = {node.identity: node for node in nodes}
+    edges = []
+    for name, step in sorted(steps.items()):
+        for prerequisite in sorted(step["requires"]):
+            canonical = qualified.get(prerequisite, prerequisite)
+            target = by_key.get(canonical) or by_identity.get(canonical)
+            if target is None:
+                raise ValueError(f"{name} requires undeclared step {prerequisite}")
+            edges.append(Edge(by_key[name].identity, target.identity, "requires",
+                              f"{doc}#steps/{name}/requires"))
+    return View(owner, "plan", tuple(nodes), tuple(edges))
 
 
 def select_criterion(goal: dict, criterion: str) -> dict:
-    """The preset's criterion, or an error when the record lacks it or has nothing to show."""
     selected = goal["criteria"].get(criterion)
     if selected is None:
         raise ValueError(f"{goal['name']}: criterion {criterion} not found")
@@ -160,67 +167,137 @@ def select_criterion(goal: dict, criterion: str) -> dict:
     return selected
 
 
-def goal_targets(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: str,
-                 root: Path = ROOT) -> list[Target]:
-    criterion = select_criterion(goal, criterion)
-    targets = [Target(f"issue_{issue}", f"Tracking issue #{issue}", f"{ISSUES}/{issue}")
-               for issue in criterion_issues(criterion)]
-    for index, support in enumerate(criterion["support"], 1):
+def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: str,
+                root: Path = ROOT) -> View:
+    """Select each feature once and each distinct check anchor once."""
+    selected = select_criterion(goal, criterion)
+    owner = goal["name"]
+    goal_id, criterion_id = f"goal:{owner}", f"goal:{owner}/criterion:{criterion}"
+    nodes = [Node(goal_id, "goal", owner, owner, "goal"),
+             Node(criterion_id, "criterion", criterion, f"{criterion} ({selected['assessment']})",
+                  "criterion", detail=selected["assessment"])]
+    edges = [Edge(criterion_id, goal_id, "part_of", f"{doc}#criteria/{criterion}")]
+    for issue in criterion_issues(selected):
+        ident = f"issue:{issue}"
+        node = Node(ident, "issue", str(issue), f"Tracking issue #{issue}", f"issue_{issue}", f"{ISSUES}/{issue}")
+        nodes.append(node)
+        edges.append(Edge(criterion_id, ident, "tracked_by", f"{doc}#criteria/{criterion}/issues"))
+    features, checks = {}, {}
+    for index, support in enumerate(selected["support"], 1):
         feature, check = support["feature"], support["check"]
-        line = anchor_line(root, check["path"], check["anchor"])
-        targets += [Target(f"feature_{index}", feature, relative_url(record_path(glossary, ns, feature), doc)),
-                    Target(f"check_{index}", check["path"] + "#" + check["anchor"],
-                           relative_url(root / check["path"], doc) + f"#L{line}")]
-    return targets
+        feature_record = record(glossary, ns, feature)
+        feature_id = feature_record.qualified
+        if feature_id not in features:
+            canonical = feature_record.spellings[0] if feature_record.spellings else feature_record.term
+            node = Node(feature_id, "feature", canonical, canonical, f"feature_{len(features) + 1}",
+                        relative_url(feature_record.file, doc))
+            features[feature_id] = node
+            nodes.append(node)
+        check_path = (root / check["path"]).resolve()
+        try:
+            local_path = check_path.relative_to(root.resolve()).as_posix()
+        except ValueError:
+            raise ValueError(f"{check['path']}: check target leaves repository") from None
+        check_id = f"check:{local_path}#{check['anchor']}"
+        if check_id not in checks:
+            line = anchor_line(root, check["path"], check["anchor"])
+            node = Node(check_id, "check", check["path"], check["path"] + "#" + check["anchor"],
+                        f"check_{len(checks) + 1}", relative_url(root / check["path"], doc) + f"#L{line}",
+                        check["anchor"])
+            checks[check_id] = node
+            nodes.append(node)
+        location = f"{doc}#criteria/{criterion}/support/{index - 1}"
+        edges.append(Edge(criterion_id, feature_id, "supported_by", location))
+        edges.append(Edge(feature_id, check_id, "cites", location + "/check"))
+    return View(owner, "goal", tuple(nodes), tuple(edges))
 
 
-def click_lines(targets: list[Target]) -> list[str]:
-    return [f'  click {target.node} "{target.url}"' for target in targets]
+def targets(view: View) -> list[Node]:
+    return [node for node in view.nodes if node.target is not None]
 
 
-def links(targets: list[Target]) -> list[str]:
-    return [f"- [{target.label.replace('[', chr(92) + '[').replace(']', chr(92) + ']')}]({target.url})"
-            for target in targets]
+def links(view: View) -> list[str]:
+    return [f"- [{node.label.replace('[', chr(92) + '[').replace(']', chr(92) + ']')}]({node.target})"
+            for node in targets(view)]
 
 
-def plan_lines(plan: dict, targets: list[Target]) -> list[str]:
-    steps, nodes = plan["steps"], plan_nodes(plan)
-    lines = ["flowchart LR",
-             *accessibility_lines(f"Which {plan['name']} steps wait on which?", plan_answer(plan))]
-    for name in external_requires(steps):
-        lines.append(f'  {nodes[name]}["{label(name)}"]')
-    for name, step in sorted(steps.items()):
-        lines.append(f'  {nodes[name]}["{label(step_title(name, step))}"]')
-    for name, node in nodes.items():
-        for prerequisite in sorted(steps[name]["requires"]) if name in steps else []:
-            if prerequisite not in nodes:
-                raise ValueError(f"{name} requires undeclared step {prerequisite}")
-            lines.append(f"  {nodes[prerequisite]} --> {node}")
-    return lines + click_lines(targets)
+def plan_answer(view: View) -> list[str]:
+    nodes = {node.identity: node for node in view.nodes}
+    steps = [node for node in view.nodes if node.kind == "step"]
+    dependencies = {node.identity: list({e.target: nodes[e.target] for e in view.edges
+                                        if e.kind == "requires" and e.source == node.identity}.values())
+                    for node in steps}
+    free = sorted(node.key for node in steps if not dependencies[node.identity])
+    external: dict[tuple[str, ...], list[str]] = {}
+    for node in steps:
+        prereqs = dependencies[node.identity]
+        if prereqs and all(item.kind == "external-step" for item in prereqs):
+            external.setdefault(tuple(sorted(item.key for item in prereqs)), []).append(node.key)
+    answer = [f"{view.owner} has {len(steps)} step{'s' if len(steps) != 1 else ''}."]
+    if free:
+        answer.append(f"No prerequisites: {series(free)}.")
+    answer += [f"Waiting only on other plans, for {series(list(requires))}: {series(names)}."
+               for requires, names in sorted(external.items())]
+    answer += [f"{node.key} waits on {series(sorted(item.key for item in dependencies[node.identity]))}."
+               for node in steps if any(item.kind == "step" for item in dependencies[node.identity])]
+    needed = {edge.target for edge in view.edges if edge.kind == "requires"}
+    if last := sorted(node.key for node in steps if node.identity not in needed):
+        answer.append(f"Nothing waits on {series(last)}.")
+    return answer
 
 
-def goal_lines(goal: dict, name: str, targets: list[Target]) -> list[str]:
-    criterion = select_criterion(goal, name)
-    lines = ["flowchart TD",
-             *accessibility_lines(f"Does {goal['name']} meet {name}, and what supports it?",
-                                  goal_answer(name, criterion)),
-             f'  goal["{label(goal["name"])}"]',
-             f'  criterion["{label(name)} ({label(criterion["assessment"])})"]', "  goal -->|criterion| criterion"]
-    for issue in criterion_issues(criterion):
-        lines += [f'  issue_{issue}["{label(f"Tracking issue #{issue}")}"]', f"  criterion -->|tracked by| issue_{issue}"]
-    for index, support in enumerate(criterion["support"], 1):
-        check = support["check"]
-        lines += [f'  feature_{index}["{label(support["feature"])}"]',
-                  f'  check_{index}["{label(check["path"] + "#" + check["anchor"])}"]',
-                  f"  criterion -->|supported by| feature_{index}", f"  feature_{index} -->|cites| check_{index}"]
-    return lines + click_lines(targets)
+def goal_answer(view: View) -> list[str]:
+    nodes = {node.identity: node for node in view.nodes}
+    criterion = next(node for node in view.nodes if node.kind == "criterion")
+    answer = [f"{criterion.key} is {criterion.detail}."]
+    issues = [nodes[e.target] for e in view.edges if e.source == criterion.identity and e.kind == "tracked_by"]
+    if issues:
+        answer.append(f"Tracked by {series([f'issue #{issue.key}' for issue in issues])}.")
+    supports = [e for e in view.edges if e.source == criterion.identity and e.kind == "supported_by"]
+    if not supports:
+        answer.append("No evidence is recorded.")
+    for edge in supports:
+        # Pair each declaration with its cited check by its original source location.
+        citation = next(e for e in view.edges if e.kind == "cites" and e.provenance == edge.provenance + "/check")
+        check = nodes[citation.target]
+        answer.append(f"Supported by {nodes[edge.target].key}, which cites {check.key} "
+                      f"{check.detail.removeprefix('def ').rstrip('(')}.")
+    return answer
 
 
-def render_block(path: Path, lines: list[str], targets: list[Target]) -> str:
+def diagram(view: View) -> list[str]:
+    nodes = {node.identity: node for node in view.nodes}
+    if view.kind == "plan":
+        question = f"Which {view.owner} steps wait on which?"
+        answer, direction = plan_answer(view), "LR"
+    else:
+        criterion = next(node for node in view.nodes if node.kind == "criterion")
+        question = f"Does {view.owner} meet {criterion.key}, and what supports it?"
+        answer, direction = goal_answer(view), "TD"
+    lines = [f"flowchart {direction}", *accessibility_lines(question, answer)]
+    lines.extend(f'  {node.alias}["{label(node.label)}"]' for node in view.nodes)
+    seen = set()
+    for edge in view.edges:
+        source, target = nodes[edge.source], nodes[edge.target]
+        if edge.kind == "requires":
+            line = f"  {target.alias} --> {source.alias}"
+        elif edge.kind == "part_of":
+            line = f"  {target.alias} -->|criterion| {source.alias}"
+        else:
+            relation = {"supported_by": "supported by", "tracked_by": "tracked by", "cites": "cites"}[edge.kind]
+            line = f"  {source.alias} -->|{relation}| {target.alias}"
+        if line not in seen:
+            lines.append(line)
+            seen.add(line)
+    lines.extend(f'  click {node.alias} "{node.target}"' for node in targets(view))
+    return lines
+
+
+def render_block(path: Path, view: View) -> str:
     """Return `path` with its marked block replaced by the diagram and its links."""
     text = path.read_text(encoding="utf-8")
-    navigation = ["", "**Open the records**", "", *links(targets)] if targets else []
-    replacement = "\n".join([BEGIN, "```mermaid", *lines, "```", *navigation, END])
+    navigation = ["", "**Open the records**", "", *links(view)] if targets(view) else []
+    replacement = "\n".join([BEGIN, "```mermaid", *diagram(view), "```", *navigation, END])
     result, count = BLOCK.subn(lambda _: replacement, text)
     if count != 1:
         raise ValueError(f"{path}: expected exactly one diagram block")
@@ -236,11 +313,11 @@ def generate(root: Path) -> dict[Path, str]:
     goal = record_path(glossary, goal_ns, preset["goal"]["record"])
     plan_record, goal_record = load_data(plan, frontmatter=True), load_data(goal, frontmatter=True)
     criterion = preset["goal"]["criterion"]
-    plan_view = plan_targets(plan_record, glossary, plan, plan_ns)
-    goal_view = goal_targets(goal_record, criterion, glossary, goal, preset["features"]["ns"], root)
+    plan_view = select_plan(plan_record, glossary, plan, plan_ns)
+    goal_view = select_goal(goal_record, criterion, glossary, goal, preset["features"]["ns"], root)
     return {
-        plan: render_block(plan, plan_lines(plan_record, plan_view), plan_view),
-        goal: render_block(goal, goal_lines(goal_record, criterion, goal_view), goal_view),
+        plan: render_block(plan, plan_view),
+        goal: render_block(goal, goal_view),
     }
 
 

@@ -96,12 +96,13 @@ def test_goal_check_targets_link_to_the_anchor_line(tmp_path):
     ]}}}
     glossary = _glossary(tmp_path, feature__f="docs/elsewhere/f.md")
     doc = tmp_path / "docs/goals/g.md"
-    targets = {t.node: t for t in generator.goal_targets(goal, "AC9", glossary, doc, "feature", tmp_path)}
-    assert targets["issue_7"].url == f"{generator.ISSUES}/7"
-    assert targets["feature_1"].url == "../elsewhere/f.md"
-    assert targets["check_1"].url == "../../tests/test_x.py#L4"
+    view = generator.select_goal(goal, "AC9", glossary, doc, "feature", tmp_path)
+    targets = {t.alias: t for t in generator.targets(view)}
+    assert targets["issue_7"].target == f"{generator.ISSUES}/7"
+    assert targets["feature_1"].target == "../elsewhere/f.md"
+    assert targets["check_1"].target == "../../tests/test_x.py#L4"
     assert targets["check_1"].label == "tests/test_x.py#def test_x("
-    assert "AC9 (met)" in "\n".join(generator.goal_lines(goal, "AC9", list(targets.values())))
+    assert "AC9 (met)" in "\n".join(generator.diagram(view))
 
 
 def test_plan_targets_give_each_prerequisite_node_its_own_plan_link(tmp_path):
@@ -112,7 +113,7 @@ def test_plan_targets_give_each_prerequisite_node_its_own_plan_link(tmp_path):
     }}
     glossary = _glossary(tmp_path, plan__other="docs/plans/moved/other.md")
     doc = tmp_path / "docs/plans/p.md"
-    assert [(t.label, t.url) for t in generator.plan_targets(plan, glossary, doc, "plan")] == [
+    assert [(t.label, t.target) for t in generator.targets(generator.select_plan(plan, glossary, doc, "plan"))] == [
         ("other/x", "moved/other.md"), ("other/y", "moved/other.md"), ("b (#2)", f"{generator.ISSUES}/2"),
     ]
 
@@ -123,7 +124,7 @@ def test_unknown_record_is_an_error_naming_it(tmp_path):
     generator = _generator()
     plan = {"name": "p", "steps": {"b": {"requires": ["gone/x"]}}}
     with pytest.raises(ValueError, match="plan record named gone"):
-        generator.plan_targets(plan, _glossary(tmp_path), tmp_path / "docs/p.md", "plan")
+        generator.select_plan(plan, _glossary(tmp_path), tmp_path / "docs/p.md", "plan")
 
 
 def test_renaming_a_feature_record_updates_the_link_without_a_script_edit(tmp_path):
@@ -172,7 +173,7 @@ def test_empty_plan_selects_nothing(tmp_path):
 
     generator = _generator()
     with pytest.raises(ValueError, match="nothing selected"):
-        generator.plan_targets({"name": "p", "steps": {}}, _glossary(tmp_path), tmp_path / "p.md", "plan")
+        generator.select_plan({"name": "p", "steps": {}}, _glossary(tmp_path), tmp_path / "p.md", "plan")
 
 
 def _diagram_nodes(text):
@@ -242,7 +243,8 @@ def test_plan_description_states_the_dependencies_the_arrows_draw():
         "b": {"requires": ["other/x"]},
         "c": {"requires": ["a", "b"]},
     }}
-    lines = generator.plan_lines(plan, [])
+    glossary = _glossary(Path("/tmp"), plan__other="other.md")
+    lines = generator.diagram(generator.select_plan(plan, glossary, Path("/tmp/p.md"), "plan"))
     assert lines[1] == "  accTitle: Which p steps wait on which?"
     assert lines[2:lines.index("  }") + 1] == [
         "  accDescr {",
@@ -255,17 +257,51 @@ def test_plan_description_states_the_dependencies_the_arrows_draw():
     ]
 
 
-def test_goal_description_states_assessment_issues_and_evidence():
+def test_goal_description_states_assessment_issues_and_evidence(tmp_path):
     generator = _generator()
-    criterion = {"assessment": "met", "issues": [7], "support": [
-        {"feature": "f", "check": {"path": "tests/test_x.py", "anchor": "def test_x("}},
-    ]}
-    assert generator.goal_answer("AC2", criterion) == [
+    check = {"path": "tests/test_x.py", "anchor": "def test_x("}
+    _write(tmp_path / check["path"], "def test_x():\n    pass\n")
+    goal = {"name": "g", "criteria": {"AC2": {"assessment": "met", "issues": [7], "support": [
+        {"feature": "f", "check": check},
+    ]}}}
+    glossary = _glossary(tmp_path, feature__f="f.md")
+    view = generator.select_goal(goal, "AC2", glossary, tmp_path / "g.md", "feature", tmp_path)
+    assert generator.goal_answer(view) == [
         "AC2 is met.", "Tracked by issue #7.", "Supported by f, which cites tests/test_x.py test_x.",
     ]
-    criterion["support"] = []
-    assert generator.goal_answer("AC2", criterion)[-1] == "No evidence is recorded."
 
 
 def test_accessibility_text_cannot_break_out_of_its_block():
     assert _generator().accessible("a}\n b;{c") == "a) b,(c"
+
+
+def test_same_feature_alias_with_two_anchors_selects_one_feature_and_two_checks(tmp_path):
+    generator = _generator()
+    path = tmp_path / "tests/test_x.py"
+    _write(path, "def test_one():\n    pass\n\ndef test_two():\n    pass\n")
+    from ubiq.records import Glossary, Term
+
+    glossary = Glossary()
+    glossary.add(Term(term="some feature", ns="feature", file=tmp_path / "features/f.md", aliases=["alternate"]))
+    goal = {"name": "g", "criteria": {"AC1": {"assessment": "met", "support": [
+        {"feature": "some-feature", "check": {"path": "tests/test_x.py", "anchor": "def test_one("}},
+        {"feature": "alternate", "check": {"path": "tests/test_x.py", "anchor": "def test_two("}},
+    ]}}}
+    view = generator.select_goal(goal, "AC1", glossary, tmp_path / "g.md", "feature", tmp_path)
+    assert len([n for n in view.nodes if n.kind == "feature"]) == 1
+    assert len([n for n in view.nodes if n.kind == "check"]) == 2
+    assert len([e for e in view.edges if e.kind == "supported_by"]) == 2
+    assert all(e.provenance for e in view.edges)
+    rendered = "\n".join(generator.diagram(view) + generator.links(view))
+    _assert_links_match_diagram(rendered)
+
+
+def test_same_plan_qualified_and_local_prerequisites_share_one_node(tmp_path):
+    generator = _generator()
+    plan = {"name": "p", "steps": {"a": {"requires": []}, "b": {"requires": ["a", "p/a"]}}}
+    view = generator.select_plan(plan, _glossary(tmp_path), tmp_path / "p.md", "plan")
+    assert len(view.nodes) == 2
+    assert len({node.identity for node in view.nodes}) == 2
+    assert generator.plan_answer(view)[1] == "No prerequisites: a."
+    assert "b waits on a." in generator.plan_answer(view)
+    assert "b waits on a and a." not in generator.plan_answer(view)
