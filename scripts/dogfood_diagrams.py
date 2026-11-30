@@ -212,7 +212,7 @@ def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: s
             local_path = check_path.relative_to(root.resolve()).as_posix()
         except ValueError:
             raise ValueError(f"{check['path']}: check target leaves repository") from None
-        check_id = f"check:{local_path}#{check['anchor']}"
+        check_id = f"check:{quote(local_path, safe='/')}#{check['anchor']}"
         if check_id not in checks:
             line = anchor_line(root, check["path"], check["anchor"])
             node = Node(check_id, "check", check["path"], check["path"] + "#" + check["anchor"],

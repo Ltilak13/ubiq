@@ -346,3 +346,18 @@ def test_relative_targets_escape_spaces_and_fragments(tmp_path):
     generator = _generator()
     path = tmp_path / "docs/names with # sign.md"
     assert generator.relative_url(path, tmp_path / "docs/goal.md") == "names%20with%20%23%20sign.md"
+
+
+def test_check_identity_distinguishes_hash_in_path_from_hash_in_anchor(tmp_path):
+    generator = _generator()
+    _write(tmp_path / "x#y", "z\n")
+    _write(tmp_path / "x", "y#z\n")
+    glossary = _glossary(tmp_path, feature__f="f.md")
+    goal = {"name": "g", "criteria": {"AC1": {"assessment": "met", "support": [
+        {"feature": "f", "check": {"path": "x#y", "anchor": "z"}},
+        {"feature": "f", "check": {"path": "x", "anchor": "y#z"}},
+    ]}}}
+    view = generator.select_goal(goal, "AC1", glossary, tmp_path / "g.md", "feature", tmp_path)
+    checks = [node for node in view.nodes if node.kind == "check"]
+    assert len(checks) == len({node.identity for node in checks}) == 2
+    _assert_links_match_diagram("\n".join(generator.diagram(view) + generator.links(view)))
