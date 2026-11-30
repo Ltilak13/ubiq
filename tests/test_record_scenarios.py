@@ -169,3 +169,24 @@ def test_results_read_the_record_name_tag(tmp_path):
     (tmp_path / "r.json").write_text(json.dumps({"version": 1, "results": [
         {"feature": "features/demo.feature", "line": 3, "example": {}, "outcome": "passed"}]}))
     assert load_results(tmp_path / "r.json", tmp_path, plan_tags=True) == {(FEATURE_PATH, "demo"): "passed"}
+
+
+# -- a step closes on its own proof (issue 236) ----------------------------------------
+
+def test_a_proved_step_closes_while_the_plan_stays_active():
+    record = plan_record()
+    record["steps"] = {"a": {"issue": 6, "requires": [], "status": "done", "review": REVIEW},
+                       "b": {"issue": 7, "requires": []}}
+    snapshot = [step_issue(6, "a"), step_issue(7, "b")]
+    assert actions(plan_desired(record), snapshot) == [("close", 6, "")]
+    [closing] = [a for a in plan(plan_desired(record), snapshot) if a["action"] == "close"]
+    assert "Review by Lucas" in closing["comment"]
+
+
+def test_a_merged_pull_request_alone_is_not_proof():
+    record = plan_record()
+    record["steps"] = {"a": {"issue": 6, "requires": [], "pr": [40]}}
+    found = plan(plan_desired(record), [step_issue(6, "a")], merged_pulls={40: "main"})
+    landed = [a for a in found if a["action"] == "step-landed"]
+    assert [(a["step"], a["pr"]) for a in landed] == [("a", 40)]
+    assert not [a for a in found if a["action"] == "close"]
