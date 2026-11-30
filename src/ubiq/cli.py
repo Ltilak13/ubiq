@@ -474,7 +474,7 @@ def _report(diags: list[Diagnostic], root: Path, as_json: bool,
 
 
 def _assembly_errors(glossary, extra) -> list[Diagnostic]:
-    return [*extra, *(Diagnostic("E005", message, path)
+    return [*(d for d in extra if d.is_error), *(Diagnostic("E005", message, path)
                       for path, message in glossary.invalid)]
 
 
