@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent instructions frontmatter",
+  "type": "object",
+  "required": ["name", "description", "uses"],
+  "properties": {
+    "name": {"$ref": "primitives.json#/$defs/slug"},
+    "description": {"$ref": "primitives.json#/$defs/nonBlankText"},
+    "uses": {"$ref": "primitives.json#/$defs/uniqueTextList"}
+  },
+  "additionalProperties": false
+}
