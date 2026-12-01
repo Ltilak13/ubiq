@@ -1,4 +1,4 @@
-"""The priority label: `fact_priority` plans it and one GitHub handler performs it."""
+"""The priority label: `_fact_priority` plans it and one GitHub handler performs it."""
 import urllib.error
 
 import pytest

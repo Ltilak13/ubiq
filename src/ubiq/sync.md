@@ -84,22 +84,6 @@ symbols:
       required: ["issue", "prs", "requires"]
     result: {}
     errors: false
-  criterion_met:
-    id: symbol:ubiq.sync.criterion_met
-    feature: criterion-scenarios
-    term: criterion met
-    form: bound
-    scenarios: [tests/test_criterion_scenarios.py::test_a_passing_scenario_closes_the_criterion_issue]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        goal: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[str, Any]"}
-        ac: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
-        results: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[tuple[str, str], str] | None"}
-      required: ["goal", "ac", "results"]
-    result: {"x-python-type": "bool | None"}
-    errors: false
   goal_issue_desired:
     id: symbol:ubiq.sync.goal_issue_desired
     feature: criterion-scenarios
@@ -231,21 +215,6 @@ symbols:
       required: ["plan_record"]
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: false
-  decision_comment:
-    id: symbol:ubiq.sync.decision_comment
-    feature: decision-records
-    term: decision comment
-    form: bound
-    scenarios: [tests/test_decision_records.py::test_superseded_comment_names_the_replacement_and_proposed_mirrors_nothing]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        decision: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[str, Any]"}
-        replacement: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[str, Any] | None"}
-      required: ["decision", "replacement"]
-    result: {"type": "string", "x-python-type": "str"}
-    errors: false
   decision_desired:
     id: symbol:ubiq.sync.decision_desired
     feature: decision-records
@@ -260,20 +229,6 @@ symbols:
         label_prefix: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "DEFAULT_LABEL_PREFIX"}
       required: ["decisions"]
     result: {"type": "array", "x-python-type": "list[Desired]"}
-    errors: false
-  tracked_issue_numbers:
-    id: symbol:ubiq.sync.tracked_issue_numbers
-    feature: tracking-fields
-    term: tracked issue numbers
-    form: bound
-    scenarios: [tests/test_requires_links.py::test_records_resolve_names_through_their_issue_and_pr_entries]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        cfg: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Config"}
-      required: ["cfg"]
-    result: {"type": "object", "x-python-type": "dict[str, int]"}
     errors: false
   backed_issue_numbers:
     id: symbol:ubiq.sync.backed_issue_numbers
@@ -302,21 +257,6 @@ symbols:
         records: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[str, Tracked]"}
       required: ["records"]
     result: {"type": "array", "x-python-type": "list[Stack]"}
-    errors: false
-  load_feature:
-    id: symbol:ubiq.sync.load_feature
-    feature: github-sync
-    term: load feature
-    form: bound
-    scenarios: [tests/test_feature_lifecycle.py::test_feature_without_a_summary_is_not_readable]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        path: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "Path"}
-        root: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "Path"}
-      required: ["path", "root"]
-    result: {"type": "object", "x-python-type": "dict[str, Any]"}
     errors: false
   feature_desired:
     id: symbol:ubiq.sync.feature_desired
@@ -352,102 +292,6 @@ symbols:
       required: ["cfg"]
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: {"type": "string", "enum": ["SyncError"]}
-  fact_exists:
-    id: symbol:ubiq.sync.fact_exists
-    feature: github-sync
-    term: fact exists
-    form: bound
-    scenarios: [tests/test_sync.py::test_unmet_criterion_without_issue_is_created_with_verifiable_body]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-      required: ["item", "tracked", "issues"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  fact_plan_complete:
-    id: symbol:ubiq.sync.fact_plan_complete
-    feature: plan-records
-    term: fact plan complete
-    form: bound
-    scenarios: [tests/test_plan_closes_issue.py::test_a_finished_plan_left_active_is_drift]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-      required: ["item", "tracked", "issues"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  fact_state:
-    id: symbol:ubiq.sync.fact_state
-    feature: github-sync
-    term: fact state
-    form: bound
-    scenarios: [tests/test_sync.py::test_met_criterion_closes_open_listed_and_marked_issues_only]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-      required: ["item", "tracked", "issues"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  fact_not_planned:
-    id: symbol:ubiq.sync.fact_not_planned
-    feature: github-sync
-    term: fact not planned
-    form: bound
-    scenarios: [tests/test_sync.py::test_issue_closed_not_planned_while_its_criterion_is_not_deferred_is_drift]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-      required: ["item", "tracked", "issues"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  fact_closed_unproved:
-    id: symbol:ubiq.sync.fact_closed_unproved
-    feature: github-sync
-    term: fact closed unproved
-    form: bound
-    scenarios: [tests/test_record_scenarios.py::test_an_issue_closed_by_hand_while_its_record_is_open_is_closed_unproved]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-      required: ["item", "tracked", "issues"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  fact_confirm:
-    id: symbol:ubiq.sync.fact_confirm
-    feature: github-sync
-    term: fact confirm
-    form: bound
-    scenarios: [tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-      required: ["item", "tracked", "issues"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
   confirmable:
     id: symbol:ubiq.sync.confirmable
     feature: github-sync
@@ -462,22 +306,6 @@ symbols:
         snapshot: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Issue]"}
       required: ["desired", "snapshot"]
     result: {"type": "array", "x-python-type": "list[int]"}
-    errors: false
-  fact_priority:
-    id: symbol:ubiq.sync.fact_priority
-    feature: tracking-fields
-    term: fact priority
-    form: bound
-    scenarios: [tests/test_priority_label.py::test_changing_priority_is_one_label_change_that_leaves_other_labels]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-      required: ["item", "tracked", "issues"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
   BLOCKED_BEGIN:
     id: symbol:ubiq.sync.BLOCKED_BEGIN
@@ -517,38 +345,6 @@ symbols:
         prs: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
       required: ["body", "prs"]
     result: {"type": "string", "x-python-type": "str"}
-    errors: false
-  fact_requires:
-    id: symbol:ubiq.sync.fact_requires
-    feature: tracking-fields
-    term: fact requires
-    form: bound
-    scenarios: [tests/test_requires_links.py::test_adding_a_requires_entry_links_the_blocker_by_its_numeric_id]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-      required: ["item", "tracked", "issues"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  fact_blocked_line:
-    id: symbol:ubiq.sync.fact_blocked_line
-    feature: tracking-fields
-    term: fact blocked line
-    form: bound
-    scenarios: [tests/test_requires_links.py::test_pr_entries_are_a_marked_section_and_never_a_link]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-      required: ["item", "tracked", "issues"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
   referenced_numbers:
     id: symbol:ubiq.sync.referenced_numbers
@@ -609,151 +405,6 @@ symbols:
       required: ["body"]
     result: {"type": "array", "x-python-type": "tuple[int, ...]"}
     errors: false
-  stack_of:
-    id: symbol:ubiq.sync.stack_of
-    feature: tracking-fields
-    term: stack of
-    form: bound
-    scenarios: [tests/test_pr_stacks.py::test_a_wrong_base_is_a_stack_finding_and_drift]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-      required: ["item"]
-    result: {"type": "object", "x-python-type": "Stack"}
-    errors: false
-  stack_findings:
-    id: symbol:ubiq.sync.stack_findings
-    feature: tracking-fields
-    term: stack findings
-    form: bound
-    scenarios: [tests/test_pr_stacks.py::test_a_wrong_base_is_a_stack_finding_and_drift]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        stack: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Stack"}
-        pulls: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Pull]"}
-      required: ["stack", "pulls"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  landing_findings:
-    id: symbol:ubiq.sync.landing_findings
-    feature: github-sync
-    term: landing findings
-    form: bound
-    scenarios: [tests/test_pr_evidence.py::test_landed_stacked_pull_request_leaves_its_issue_open]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        closed: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Pull]"}
-        open_pulls: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Pull]"}
-        by_number: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-        tracker: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Mapping[str, str]]"}
-      required: ["closed", "open_pulls", "by_number", "tracker"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  fact_status:
-    id: symbol:ubiq.sync.fact_status
-    feature: github-sync
-    term: fact status
-    form: bound
-    scenarios: [tests/test_pr_stacks.py::test_an_open_closing_pr_adds_the_label_and_drops_in_progress_only]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        ident: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[str, str]"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-        in_review: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "set[int]"}
-        started: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "set[int]"}
-        keep_manual: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
-      required: ["ident", "tracked", "issues", "in_review", "started"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  fact_stack:
-    id: symbol:ubiq.sync.fact_stack
-    feature: tracking-fields
-    term: fact stack
-    form: bound
-    scenarios: [tests/test_pr_stacks.py::test_a_wrong_base_is_a_stack_finding_and_drift]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-        pulls: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Pull]"}
-      required: ["item", "tracked", "issues", "pulls"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  fact_part_of:
-    id: symbol:ubiq.sync.fact_part_of
-    feature: github-sync
-    term: fact part of
-    form: bound
-    scenarios: [tests/test_part_of.py::test_tracked_issue_that_is_not_a_sub_issue_is_linked_and_it_is_drift]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-      required: ["item", "tracked", "issues"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  keyword_warnings:
-    id: symbol:ubiq.sync.keyword_warnings
-    feature: github-sync
-    term: keyword warnings
-    form: bound
-    scenarios: [tests/test_sync.py::test_a_closing_keyword_on_an_unmet_criterions_own_issue_warns]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        items: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Desired]"}
-        by_marker: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[str, list[Issue]]"}
-        pulls: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Pull]"}
-      required: ["items", "by_marker", "pulls"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  unexpected_sub_issues:
-    id: symbol:ubiq.sync.unexpected_sub_issues
-    feature: github-sync
-    term: unexpected sub issues
-    form: bound
-    scenarios: [tests/test_part_of.py::test_sub_issue_added_on_github_is_drift_and_unlinked]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        items: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[tuple[Desired, list[int]]]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-      required: ["items", "issues"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
-  fact_comment:
-    id: symbol:ubiq.sync.fact_comment
-    feature: decision-records
-    term: fact comment
-    form: bound
-    scenarios: [tests/test_decision_records.py::test_changed_record_updates_the_generated_comment_only]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
-        tracked: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[int]"}
-        issues: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, Issue]"}
-      required: ["item", "tracked", "issues"]
-    result: {"type": "array", "x-python-type": "list[Action]"}
-    errors: false
   plan:
     id: symbol:ubiq.sync.plan
     feature: github-sync
@@ -781,20 +432,6 @@ symbols:
       required: ["desired", "snapshot"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
-  derived_status:
-    id: symbol:ubiq.sync.derived_status
-    feature: github-sync
-    term: derived status
-    form: bound
-    scenarios: [tests/test_sync.py::test_ignore_derived_drops_only_the_derived_status_labels]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        action: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Action"}
-      required: ["action"]
-    result: {"type": "boolean", "x-python-type": "bool"}
-    errors: false
   drift:
     id: symbol:ubiq.sync.drift
     feature: github-sync
@@ -810,23 +447,6 @@ symbols:
       required: ["actions"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
-  urllib_transport:
-    id: symbol:ubiq.sync.urllib_transport
-    feature: github-sync
-    term: urllib transport
-    form: bound
-    scenarios: []
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        method: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
-        url: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
-        token: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
-        payload: {"x-python-kind": "positional-or-keyword", "type": ["object", "null"], "x-python-type": "dict | None", "x-python-default": "None"}
-      required: ["method", "url", "token"]
-    result: {"x-python-type": "Any"}
-    errors: {"type": "string", "enum": ["OSError", "ValueError"]}
   GitHub:
     id: symbol:ubiq.sync.GitHub
     feature: github-sync
@@ -839,7 +459,7 @@ symbols:
       properties:
         repo: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
         token: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
-        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "urllib_transport"}
+        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "_urllib_transport"}
         pause: {"x-python-kind": "positional-or-keyword", "type": "number", "x-python-type": "float", "x-python-default": "1.0"}
       required: ["repo"]
     result: {}
@@ -994,7 +614,7 @@ symbols:
       additionalProperties: false
       properties:
         args: {"x-python-kind": "positional-or-keyword"}
-        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "urllib_transport"}
+        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "_urllib_transport"}
         pause: {"x-python-kind": "positional-or-keyword", "type": "number", "x-python-type": "float", "x-python-default": "1.0"}
       required: ["args"]
     result: {"type": "integer", "x-python-type": "int"}
@@ -1040,26 +660,6 @@ A done plan closes that issue with a comment that lists each step and its proof.
 
 Build the desired issue state from the configured record files.
 
-## `fact_exists`
-
-Plan creation for an open item without a tracked issue.
-
-## `fact_plan_complete`
-
-Report a plan whose every step is proved while its status is not done.
-
-## `fact_state`
-
-Plan closure for open issues tracking a completed item.
-
-## `fact_not_planned`
-
-Warn about a criterion issue closed as not planned while its record is not deferred.
-
-## `fact_priority`
-
-Plan priority label changes for open issues.
-
 ## `plan`
 
 Compare desired and observed issue states to plan actions.
@@ -1067,10 +667,6 @@ Compare desired and observed issue states to plan actions.
 ## `drift`
 
 Select actions that would change or warn about the mirror.
-
-## `urllib_transport`
-
-Send one authenticated GitHub REST request and decode its response.
 
 ## `GitHub`
 
@@ -1100,10 +696,6 @@ A record's pull requests and the pull requests of the records it requires.
 
 What a schema-bound frontmatter record says about its tracking.
 
-## `criterion_met`
-
-Whether a criterion holds, counting its tagged scenario outcomes.
-
 ## `goal_issue_desired`
 
 The desired state of each goal's own issue, closed when every criterion holds.
@@ -1111,10 +703,6 @@ The desired state of each goal's own issue, closed when every criterion holds.
 ## `tracked_records`
 
 Each schema-bound frontmatter record with its issue, pull requests, and requires.
-
-## `tracked_issue_numbers`
-
-Normalized record name to issue, for each tracked record that has one.
 
 ## `backed_issue_numbers`
 
@@ -1124,21 +712,9 @@ Collect every issue number that a synced record names.
 
 A stack for each record that lists a pull request.
 
-## `load_feature`
-
-Read a feature record into its frontmatter plus its repository path.
-
 ## `feature_desired`
 
 One desired issue for a feature record: open while planned, closed once shipped.
-
-## `fact_closed_unproved`
-
-Report a tracked issue closed while its record is not done.
-
-## `fact_confirm`
-
-Post the "met at" comment owed to an issue that closed before the sync.
 
 ## `confirmable`
 
@@ -1156,14 +732,6 @@ Closing marker of the generated "Blocked by" section.
 
 Rewrite the generated "Blocked by" section of an issue body.
 
-## `fact_requires`
-
-An open issue is blocked by exactly the issues its record requires.
-
-## `fact_blocked_line`
-
-An open issue body holds the generated "Blocked by" section for its pull requests.
-
 ## `referenced_numbers`
 
 Issue numbers a commit message names by reference or closing keyword.
@@ -1179,42 +747,6 @@ Issue numbers a pull request body closes in the repository.
 ## `relanded_numbers`
 
 Pull request numbers a pull request body says it re-lands (`Re-lands #n`), so a stranded pull request whose work reached the trunk again is not reported.
-
-## `stack_of`
-
-The stack of a desired item.
-
-## `stack_findings`
-
-Report a pull request based elsewhere than on a required record's pull request.
-
-## `landing_findings`
-
-Report `pr-landed`, `stranded`, and `base-landed` from closed pull requests that merged into a stacked base. A pull request merged into the trunk whose body says `Re-lands #<n>` clears `stranded` for #n.
-
-## `fact_status`
-
-Keep the derived `status: in review` label while a pull request is open, and `status: in progress` while only a branch exists. An open issue no record tracks only gains a label.
-
-## `fact_stack`
-
-The stack findings for one desired item.
-
-## `fact_part_of`
-
-Each tracking issue is a sub-issue of its parent record's issue.
-
-## `keyword_warnings`
-
-Warn when a pull request closes an unmet criterion's own issue by keyword.
-
-## `unexpected_sub_issues`
-
-Sub-issues on a parent issue that no record puts there.
-
-## `derived_status`
-
-Whether a label action changes only the derived status labels.
 
 ## `GitHub.pulls`
 
@@ -1236,17 +768,9 @@ The names of the repository's branches, which mark an issue `status: in progress
 
 For each issue, the markers in comments the sync's bot wrote.
 
-## `decision_comment`
-
-The generated comment body for an accepted or superseded decision.
-
 ## `decision_desired`
 
 One desired item per decision, tracking the issue its question names.
-
-## `fact_comment`
-
-Each question issue holds exactly one generated decision comment that matches its record.
 
 ## `GitHub.comments`
 
