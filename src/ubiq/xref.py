@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 KEY = "x-ubiq-ref"
-FIELDS = ("ns", "edge", "acyclic", "single", "within")
+FIELDS = ("ns", "edge", "acyclic", "single", "within", "inverse")
 EDGE_RE = re.compile(r"[a-z][a-z0-9_]*(?:-[a-z0-9_]+)*")
 # Edge kinds that ubiq derives itself; an annotation cannot reuse their names.
 RESERVED = ("invoke", "include", "route", "reference")
@@ -32,6 +32,7 @@ class XRef:
     acyclic: bool = False
     single: bool = False
     within: str = ""  # a top-level mapping in the same file whose keys are the valid values
+    inverse: str = ""  # how the target names the relationship, e.g. "required by"
 
 
 @dataclass(frozen=True)
@@ -60,8 +61,11 @@ def parse(value: Any) -> XRef:
     within = value.get("within", "")
     if not isinstance(within, str) or (within and not within.strip()):
         raise TypeError(f"{KEY}.within: expected the name of a top-level property")
+    inverse = value.get("inverse", "")
+    if not isinstance(inverse, str) or (inverse and not inverse.strip()):
+        raise TypeError(f"{KEY}.inverse: expected the phrase the target uses, such as 'required by'")
     return XRef(value["ns"].strip(), value["edge"], value.get("acyclic", False),
-                value.get("single", False), within.strip())
+                value.get("single", False), within.strip(), inverse.strip())
 
 
 def pointer(root: Any, ref: str) -> Any:

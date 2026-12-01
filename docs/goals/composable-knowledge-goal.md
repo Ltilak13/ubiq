@@ -38,9 +38,7 @@ criteria:
     support: []
     gap: Broader composition needs implementation evidence and a recorded review.
   AC10:
-    assessment: unassessed
-    support: []
-    gap: Forward and inverse lookup checks and generated-view drift checks are pending.
+    scenario: true
     issues: [174]
   AC11:
     assessment: unassessed
