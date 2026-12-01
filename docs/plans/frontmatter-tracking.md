@@ -35,6 +35,12 @@ steps:
   base-revision-drift-check:
     issue: 171
     requires: [sync-github]
+    status: done
+    review:
+      by: Claude agent (automated review; no human has confirmed it)
+      note: "Commit a164000 runs sync-check in a worktree at the pull request's base commit, with that revision's code and records, and sync-preview prints the head's plan as pending on merge without failing. tests/test_sync.py runs those ci.yml steps: a head commit that only adds a mirrored fact to the sync code shows its label in the preview and passes the check, and an issue missing on GitHub still fails it. PR #166 merged with the fix included. CI passes on main at 4416fc4."
+      at: 4416fc476b23838c8e57f1d211ed47f021078ef5
+      date: '2026-12-01'
   priority-inheritance:
     issue: 150
     requires: [tracking-fields, plan-records, base-revision-drift-check]
