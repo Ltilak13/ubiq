@@ -322,7 +322,7 @@ the same docs as `check`, minus historical ones, and never writes. Deciding what
 becomes a record or an alias is left to the
 [maintenance skill](../skills/maintain-ubiq/SKILL.md).
 
-Use the bundled GitHub Action (`uses: Ltilak13/ubiq@main`) or the
+Use the bundled GitHub Action (`uses: Ltilak13/ubiq@v0.16.1`) or the
 [pre-commit](https://pre-commit.com) hook in `.pre-commit-hooks.yaml`; Markdown, YAML, and JSON changes trigger it.
 The [integration skill](../skills/apply-ubiq/SKILL.md) covers setup in another repo.
 The [no-code checks recipe](no-code-checks.md) combines `ubiq check` with `cue vet`,
