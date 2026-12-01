@@ -34,7 +34,7 @@ criteria:
     gap: The sync mirrors priority, native blocked-by links, sub-issues, and state from records. Plan-step `requires` are mirrored as blocked-by links too, and a hand-added link on a plan step's issue is drift. No reviewer has checked this evidence against the criterion.
     issues: [119, 121, 122, 123, 124, 150]
   AC3:
-    assessment: partial
+    assessment: met
     support:
     - feature: github-sync
       implementation:
@@ -43,7 +43,19 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_check_exits_nonzero_on_drift_and_zero_when_in_sync(
-    gap: A mirrored fact edited on GitHub is reported as drift by `--check`, on every pull request against the base revision and nightly on main. Facts the sync does not mirror (see AC2) are not compared.
+    - feature: github-sync
+      implementation:
+        path: .github/workflows/ci.yml
+        anchor: 'sync-check:'
+      check:
+        path: tests/test_sync.py
+        anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
+    gap: None remaining.
+    review:
+      by: Claude agent (automated review; no human has confirmed it)
+      note: "`--check` exits nonzero when a mirrored fact on GitHub disagrees with the records (tests/test_sync.py). Every pull request runs it in ci.yml's sync-check job with the base revision's code and records, so the pull request's own changes are pending, not drift; the test runs those workflow steps and a missing issue fails them. On main, the nightly drift job in github-sync.yml runs the same check. The criterion covers mirrored facts only; facts the sync does not mirror belong to AC2. CI passes on main at 4416fc4."
+      at: 4416fc476b23838c8e57f1d211ed47f021078ef5
+      date: '2026-12-01'
     issues: [171]
   AC4:
     assessment: partial
