@@ -5,8 +5,9 @@ from pathlib import Path
 
 from test_ubiq import make_repo
 
+from ubiq.build import build
 from ubiq.check import run_checks
-from ubiq.cli import build, main
+from ubiq.cli import main
 
 
 def test_record_scalars_stay_text(tmp_path, capsys):

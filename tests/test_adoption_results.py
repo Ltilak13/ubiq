@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ubiq.cli import build
+from ubiq.build import build
 from ubiq.records import parse_frontmatter
 from ubiq.scenarios import parse
 

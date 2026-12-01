@@ -5,7 +5,8 @@ from pathlib import Path
 
 from test_ubiq import REC_SESSION, make_repo
 
-from ubiq.cli import build, main
+from ubiq.build import build
+from ubiq.cli import main
 
 
 def check_json(root, capsys):

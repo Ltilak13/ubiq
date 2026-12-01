@@ -22,309 +22,38 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections import Counter
-from collections.abc import Callable, Sequence
 from contextlib import ExitStack
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from pathlib import Path
 
 import yaml
 
-from . import __version__, coverage, mermaid, query, readmes, related, review
+from . import __version__, coverage, mermaid, query, related, review
+from .build import (
+    ScanTrace,
+    build,
+    check,
+    close_docs,
+    display_path,
+    expand,
+    installed,
+    load_glossary,
+)
 from .candidates import find_candidates
-from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
-from .check import Diagnostic, at, restated_values, run_checks
+from .check import Diagnostic
 from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
 from .dependencies import Snapshots, validate_checkout
 from .discovery import discover, init_assets
-from .globs import Glob, GlobError, first_match
+from .globs import GlobError
 from .graph import KINDS as GRAPH_KINDS
-from .graph import (
-    Layout,
-    Repository,
-    _include_cycles,
-    across_repositories,
-    build_edges,
-    check_edges,
-    cross_edges,
-    owners,
-    walk,
-)
+from .graph import build_edges, owners
 from .kinds import KINDS
 from .overlap import find_overlap
 from .plan import cmd_plan
-from .records import (
-    ConflictingGlossary,
-    Glossary,
-    InvalidRecord,
-    assemble_glossary,
-    normalize,
-)
-from .scan import Ref, file_link_targets, scan_docs
+from .records import ConflictingGlossary, InvalidRecord, normalize
 from .schemas import assess_schemas
 from .sync import cmd_sync
-
-
-def _display_path(path: Path, root: Path) -> str:
-    return str(path.relative_to(root) if path.is_relative_to(root) else path)
-
-
-class ScanTrace:
-    """Discovery evidence collected only when requested by explain."""
-
-    def __init__(self, root: Path):
-        self.root = root
-        self.files: dict[str, dict] = {}
-        self.unmatched: list[dict] = []
-
-    def record(self, path: Path, role: str, *, pattern: str | None = None,
-               source: Path | None = None, ignored_by: str | None = None):
-        name = _display_path(path.resolve(), self.root)
-        item = self.files.setdefault(name, {
-            "file": name, "included": False, "historical": False,
-            "exists": path.is_file(), "scanned": False, "reasons": []})
-        reason = {"kind": role}
-        if pattern is not None:
-            reason["pattern"] = pattern
-        if source is not None:
-            reason["from"] = _display_path(source.resolve(), self.root)
-        if ignored_by is not None:
-            reason["ignored_by"] = ignored_by
-        else:
-            item["included"] = True
-            item["historical"] |= role == "historical"
-        if reason not in item["reasons"]:
-            item["reasons"].append(reason)
-
-    def result(self) -> dict:
-        files = sorted(self.files.values(), key=lambda item: item["file"])
-        for item in files:
-            item["reasons"].sort(key=lambda reason: json.dumps(reason, sort_keys=True))
-        return {"files": files, "unmatched": sorted(
-            self.unmatched, key=lambda item: (item["kind"], item["pattern"]))}
-
-
-def _ignored(path: Path, ignore: tuple[Glob, ...]) -> str | None:
-    rule = first_match(ignore, path)
-    return rule.pattern if rule else None
-
-
-def _expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
-            trace: ScanTrace | None = None, role: str = "docs") -> list[Path]:
-    out: set[Path] = set()
-    for glob in globs:
-        matched = False
-        # explain reports every ignored candidate, so it walks ignored directories.
-        for path in glob.walk(ignore, prune=trace is None):
-            if not path.is_file():
-                continue
-            matched = True
-            ignored = _ignored(path, ignore)
-            if trace is not None:
-                trace.record(path, role, pattern=glob.pattern, ignored_by=ignored)
-            if ignored is None:
-                out.add(path)
-        if not matched and trace is not None:
-            item = {"kind": role, "pattern": glob.pattern}
-            if item not in trace.unmatched:
-                trace.unmatched.append(item)
-    return sorted(out)
-
-
-def _close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
-                trace: ScanTrace | None = None) -> list[Path]:
-    """Follow existing in-repo links while recording all encountered reasons."""
-    seen = {path.resolve() for path in seeds}
-    queue = sorted(seen)
-    while queue:
-        path = queue.pop()
-        try:
-            linked = file_link_targets(path, root)
-        except (OSError, UnicodeError):
-            continue
-        for target in linked:
-            key = target.resolve()
-            ignored = _ignored(target, ignore)
-            if trace is not None:
-                trace.record(target, "link", source=path, ignored_by=ignored)
-            if ignored is not None or key in seen:
-                continue
-            seen.add(key)
-            queue.append(target)
-    return sorted(seen, key=str)
-
-
-@dataclass
-class Build:
-    glossary: Glossary
-    refs: list[Ref]
-    config: Config
-    diagnostics: list[Diagnostic]  # assembly errors: catalogs, unreadable files
-    docs: list[Path]               # every scanned document, resolved
-    historical: set[Path]          # the historical subset of `docs`
-    layout: Layout
-    dependencies: list[Build] = field(default_factory=list)
-
-
-def _glossary(cfg: Config, trace: ScanTrace | None = None) -> tuple[Glossary, list[Path]]:
-    """The records that the glossary rules and overlays define, and the overlay files."""
-    overlay_files = _expand(cfg.overlays, cfg.ignore, trace, "overlay")
-    sources = [
-        (path, rule.term_field, rule.ns, rule.label)
-        for rule in cfg.glossary
-        for path in _expand((rule.glob,), cfg.ignore, trace, "glossary")
-    ]
-    return assemble_glossary(cfg.root, sources, overlay_files, cfg.term_field, cfg.lenient,
-                             ref_fields=cfg.ref_fields), overlay_files
-
-
-def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None, *,
-          _loaded: dict[Path, Build] | None = None, _namespace: str | None = None,
-          configs: dict[Path, Config] | None = None) -> Build:
-    root = root.resolve()
-    loaded = {} if _loaded is None else _loaded
-    if root in loaded:
-        return loaded[root]
-    cfg = cfg or load_config(root)
-    glossary, overlay_files = _glossary(cfg, trace)
-    for term in glossary.terms:
-        term.repository = _namespace
-    result = Build(glossary, [], cfg, [], [], set(), Layout([]))
-    loaded[root] = result
-
-    def load_dependency(other: Config, name: str) -> Glossary:
-        namespace = f"{_namespace}/{name}" if _namespace else name
-        child = build(other.root, cfg=other, _loaded=loaded, _namespace=namespace, configs=configs)
-        result.dependencies.append(child)
-        return child.glossary
-
-    layout = _layout(cfg, load_dependency, configs)
-    result.layout = layout
-    for repository in layout.repositories:
-        glossary.add_external(repository.name, repository.glossary)
-
-    if trace is not None:
-        for term in glossary.terms:
-            trace.record(term.file, "record")
-        for source, overlay in glossary.overlay_sources.items():
-            trace.record(source, "overlay-source", source=overlay)
-
-    memberships, extra = readmes.declarations(cfg, glossary)
-    doc_files = _expand(cfg.docs, cfg.ignore, trace, "docs")
-    for membership in memberships:
-        doc_files.append(membership.readme)
-        if trace is not None:
-            trace.record(membership.readme, "readme", source=membership.source)
-    hist_files = _expand(cfg.historical, cfg.ignore, trace, "historical")
-    hist_set = {p.resolve() for p in hist_files}
-    # Sidecars are docs too, so their ref_fields (uses: [...]) participate.
-    for p in [*overlay_files, *hist_files]:
-        if p not in doc_files:
-            doc_files.append(p)
-    doc_files = _close_docs(root, doc_files, cfg.ignore, trace)
-    if trace is not None:
-        for path in doc_files:
-            trace.files[_display_path(path, root)]["scanned"] = True
-    refs = scan_docs(doc_files, glossary, cfg, historical=hist_set, invalid=glossary.invalid)
-
-    extra.extend(readmes.check_membership(cfg, glossary, memberships, refs, hist_set))
-    catalog = cfg.policies["catalog"]
-    for spec in cfg.catalogs:
-        if trace is not None:
-            trace.record(spec.file, "catalog")
-        if not spec.file.is_file():
-            extra.append(Diagnostic("E005", f"catalog file not found: {spec.path}", spec.file))
-            continue
-        try:
-            entry_errors: list[str] = []
-            catalog_entries = catalog_refs(spec, catalog, entry_errors)
-            extra.extend(Diagnostic("E005", msg, spec.file) for msg in entry_errors)
-            refs.extend(catalog_entries)
-            cover = _expand(spec.cover, cfg.ignore, trace, "cover")
-            extra.extend(catalog_cover_gaps(catalog_entries, spec.file, glossary,
-                                            set(cover), catalog))
-        except CatalogError as e:
-            extra.append(Diagnostic("E005", str(e), spec.file))
-
-    if cfg.schemas:
-        from .schemas import single_diagnostics, xref_refs
-        refs.extend(xref_refs(cfg))
-        from .step_refs import step_cycle_diagnostics, within_diagnostics
-        extra.extend(within_diagnostics(cfg))
-        extra.extend(step_cycle_diagnostics(cfg))
-        from .decisions import decision_diagnostics
-        extra.extend(decision_diagnostics(cfg))
-        extra.extend(single_diagnostics(cfg))
-    if cfg.sync is not None:
-        from .scenarios import diagnostics as scenario_diagnostics
-        from .schemas import load_data as _load
-        goals = []
-        for record in cfg.sync.records:
-            if record.kind != "goal":
-                continue
-            for path in sorted(record.glob.walk(cfg.ignore)):
-                try:
-                    goals.append((path, _load(path, frontmatter=True)))
-                except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
-                    continue  # E009 reports it
-        extra.extend(scenario_diagnostics(goals))
-        from .scenarios import unrouted_diagnostics
-        extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
-        from .scenarios import record_diagnostics, unproved_diagnostics
-        for kind in ("feature", "plan"):
-            records = []
-            for record in cfg.sync.records:
-                if record.kind != kind:
-                    continue
-                for path in sorted(record.glob.walk(cfg.ignore)):
-                    try:
-                        records.append((path, _load(path, frontmatter=True)))
-                    except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
-                        continue  # E009 reports it
-            extra.extend(record_diagnostics(kind, records))
-            extra.extend(unproved_diagnostics(kind, records))
-    result.refs.extend(refs)
-    result.diagnostics.extend(extra)
-    result.docs.extend(doc_files)
-    result.historical.update(hist_set)
-    if _loaded is None:
-        configurations = {id(t): item.config.edges for item in loaded.values()
-                          for t in item.glossary.terms}
-        for item in loaded.values():
-            item.layout.configurations = configurations
-    return result
-
-
-def _composition(built: Build) -> list[Build]:
-    found: dict[Path, Build] = {}
-    pending = [built]
-    while pending:
-        item = pending.pop()
-        if item.config.root not in found:
-            found[item.config.root] = item
-            pending.extend(reversed(item.dependencies))
-    return list(found.values())
-
-
-def _composition_edges(built: Build) -> list:
-    edges = []
-    for item in _composition(built):
-        layout, cfg = item.layout, item.config
-        live = [path for path in item.docs if path not in item.historical]
-        edges.extend(build_edges(item.glossary, item.refs, cfg.edges, cfg.root, layout.local))
-        edges.extend(cross_edges(live, layout, owners(item.glossary, cfg.root, layout.local)))
-    return edges
-
-
-def _composition_path(path: Path, built: Build) -> str:
-    for item in _composition(built):
-        if path.is_relative_to(item.config.root):
-            namespace = next((t.repository for t in item.glossary.terms), None)
-            relative = path.relative_to(item.config.root).as_posix()
-            return f"{namespace}/{relative}" if namespace else relative
-    return str(path)
-
 
 INIT_CONFIG = """\
 # ubiq — a linker for prose. Docs: https://github.com/Ltilak13/ubiq
@@ -452,7 +181,7 @@ def cmd_discover(args) -> int:
 
 def _diagnostics_json(diags: list[Diagnostic], root: Path) -> list[dict]:
     return [{"code": d.code, "message": d.message,
-             "file": _display_path(d.file, root), "line": d.line,
+             "file": display_path(d.file, root), "line": d.line,
              "severity": "error" if d.is_error else "warning"} for d in diags]
 
 
@@ -473,183 +202,10 @@ def _report(diags: list[Diagnostic], root: Path, as_json: bool,
     return 1 if errors else 0
 
 
-def _assembly_errors(glossary, extra) -> list[Diagnostic]:
-    return [*(d for d in extra if d.is_error), *(Diagnostic("E005", message, path)
-                      for path, message in glossary.invalid)]
-
-
 def cmd_check(args) -> int:
     root = Path(args.root).resolve()
-    diags, terms, refs = _check(root)
+    diags, terms, refs = check(root)
     return _report(diags, root, args.json, terms, refs)
-
-
-def _check(root: Path, cfg: Config | None = None,
-           configs: dict[Path, Config] | None = None) -> tuple[list[Diagnostic], int, int]:
-    """Every check diagnostic, with the term and reference counts."""
-    result = build(root, cfg=cfg, configs=configs)
-    composition = _composition(result)
-    diags = [diag for item in composition for diag in _check_build(item)]
-    cycles = _include_cycles(_composition_edges(result))
-    cycles = [diag for item in composition for diag in at(item.config.edges.severity.get("include"),
-              [d for d in cycles if d.file in item.docs])]
-    diags.extend(_graph_blocks(result))
-    diags.extend(_related_views(result))
-    existing = {(d.code, d.message, d.file, d.line) for d in diags}
-    diags.extend(d for d in cycles if (d.code, d.message, d.file, d.line) not in existing)
-    return diags, len(result.glossary.terms), len(result.refs)
-
-
-def _graph_blocks(built: Build) -> list[Diagnostic]:
-    """W009: marked mermaid blocks in this repository's live docs that differ from its graph."""
-    def select(attrs: dict[str, str]) -> tuple:
-        kinds = [k for k in attrs.get("kind", "").split(",") if k]
-        return _select_edges(built, attrs.get("target"), kinds, "callers" in attrs,
-                             int(attrs["depth"]) if "depth" in attrs else None)
-    live = [p for p in built.docs if p not in built.historical and p.is_relative_to(built.config.root)]
-    return mermaid.check(live, select)
-
-
-def _related_lookup(built: Build, target: str, edge: str, forward: bool = False):
-    """The record `target` names and its forward or inverse lookup over `edge`."""
-    record = _resolve_one(built.glossary, target, built.layout.repositories)
-    return record, related.lookup(_composition_edges(built), edge, record, forward)
-
-
-def _related_views(built: Build) -> list[Diagnostic]:
-    """W013: marked relationship tables in this repository's live docs that differ from its records."""
-    from .schemas import edge_inverses
-    live = [p for p in built.docs if p not in built.historical and p.is_relative_to(built.config.root)]
-    return related.check(live, built.config.root,
-                         lambda target, edge, forward: _related_lookup(built, target, edge, forward),
-                         edge_inverses(built.config))
-
-
-def _reference_diagnostics(result: Build) -> tuple[list[Ref], list[Diagnostic]]:
-    """The checked references and their diagnostics; `ubiq adoption` counts these warnings too."""
-    glossary, cfg = result.glossary, result.config
-    layout = result.layout
-    refs = [r for r in across_repositories(result.refs, layout,
-                                           tuple(r.glob for r in cfg.part_rules))
-            if not (r.kind == "link" and layout.covers_missing_link(r.file, r.target))]
-    skip_mentions = {path.resolve() for path in glossary.overlay_sources.values()}
-    # A consuming repository does not own dependency prose reached through links.
-    # Keep explicit references checked; only plain-mention suggestions stay local.
-    skip_mentions.update(path.resolve() for path in result.docs
-                         if not path.resolve().is_relative_to(cfg.root))
-    diags = run_checks(
-        glossary, refs, cfg.external_id_patterns,
-        skip_unlinked=skip_mentions, unlinked_except=cfg.unlinked_except, lenient=cfg.lenient)
-    diags.extend(restated_values(glossary, cfg.restated_values, cfg.lenient))
-    return refs, diags
-
-
-def _check_build(result: Build) -> list[Diagnostic]:
-    glossary, cfg = result.glossary, result.config
-    root = cfg.root
-    layout = result.layout
-    refs, diags = _reference_diagnostics(result)
-    diags = result.diagnostics + diags
-    if cfg.schemas:
-        from .schemas import check_schemas
-        diags.extend(check_schemas(cfg, glossary))
-        from .cycles import check_cycles
-        diags.extend(check_cycles(cfg, glossary))
-    if cfg.symbol_coverage:
-        from .symbols import load_symbols
-        diags.extend(load_symbols(cfg).diagnostics)
-    if cfg.support:
-        from .support_check import check_support
-        diags.extend(check_support(cfg))
-    if cfg.adoption:
-        from .adoption import measure, render, replace_block
-        path = root / cfg.adoption.get("readme", "ubiq.yaml")
-        try:
-            report = measure(result)
-            if cfg.adoption.get("readme"):
-                expected = replace_block(path.read_text(), render(report, root, cfg.adoption["readme"]))
-                if expected != path.read_text():
-                    diags.append(Diagnostic("E018", "adoption block is stale; run ubiq adoption --write", path, 1))
-            for error in report["errors"]:
-                diags.append(Diagnostic("E018", error, path, 1))
-            if cfg.adoption.get("finished"):
-                for row in report["features"]:
-                    if row["status"] not in cfg.adoption["finished"]:
-                        diags.append(Diagnostic("E018", f"{row['feature']}: {row['status']} is unfinished", path, 1))
-        except (OSError, ValueError, coverage.MeasurementError) as exc:
-            diags.append(Diagnostic("E018", f"adoption unavailable: {exc}", path, 1))
-    live = [path for path in result.docs if path not in result.historical]
-    diags.extend(check_edges(glossary, refs, cfg.edges, root, live, layout))
-    return diags
-
-
-def _installed(cfg: Config) -> list[Path]:
-    return _expand(cfg.edges.install, cfg.ignore, None, "install")
-
-
-def _layout(cfg: Config, load: Callable[[Config, str], Glossary] | None = None,
-            configs: dict[Path, Config] | None = None) -> Layout:
-    """Assemble installed files and records, using the composition loader for named dependencies."""
-    external, unread = [], []
-    names = Counter(dep.path.resolve().name for dep in cfg.edges.external)
-    for dependency in cfg.edges.external:
-        repo = dependency.path
-        name = dependency.name or repo.resolve().name
-        name = name if dependency.name or names[name] == 1 else str(repo.resolve())
-        if not repo.is_dir():
-            if dependency.name is not None:
-                if dependency.required or repo.exists():
-                    raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: checkout directory not found")
-                continue
-            unread.append((repo, "was not found"))
-            continue
-        try:
-            other = (configs or {}).get(repo.resolve()) or load_config(repo.resolve())
-            glossary = load(other, name) if load and dependency.name else _glossary(other)[0]
-            if dependency.name is not None and glossary.invalid:
-                raise InvalidConfig(f"dependency {dependency.name!r}: {glossary.invalid}")
-            files = _installed(other)
-            if dependency.revision:
-                memberships, _ = readmes.declarations(other, glossary)
-                readme_files = [membership.readme for membership in memberships]
-                docs = _close_docs(other.root, [*_expand(other.docs, other.ignore), *readme_files],
-                                   other.ignore)
-                validate_checkout(dependency, other,
-                                  [*docs, *readme_files, *files, *(t.file for t in glossary.terms),
-                                   *glossary.overlay_sources, *glossary.overlay_sources.values()])
-        except GlobError as exc:
-            if dependency.name is not None:
-                raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
-            unread.append((repo, f"cannot be scanned ({exc})"))
-            continue
-        except (InvalidConfig, ConflictingGlossary) as exc:
-            if dependency.name is not None:
-                raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
-            unread.append((repo, f"has invalid configuration ({exc})"))
-            continue
-        if not files and dependency.name is None:
-            unread.append((repo, "installs nothing (no edges.install match)"))
-        # Records take the directory name, or the full path when two repositories share it.
-        external.append(Repository(name, repo, files, glossary, dependency.name is not None,
-                                   other.edges, not (load and dependency.name)))
-    return Layout.build(_installed(cfg), external, unread)
-
-
-def _resolve_one(glossary, query: str, others: Sequence[Repository] = ()):
-    """The one record `query` names. A name defined here wins, as its directory
-    does once installed; `<repository>/<name>` names another repository's record."""
-    def find(g: Glossary, q: str) -> list:
-        ns, name = g.split(q)
-        return g.resolve(name, ns)
-    prefixed = [(r.glossary, query[len(r.name) + 1:]) for r in others
-                if query.startswith(f"{r.name}/")]
-    matches = find(*prefixed[0]) if prefixed else (
-        find(glossary, query) or [t for r in others if not r.named for t in find(r.glossary, query)])
-    matches = list({id(t): t for t in matches}.values())
-    if len(matches) != 1:
-        found = ", ".join(t.qualified for t in matches) or "no record"
-        raise LookupError(f"{query!r} must name one record ({found})")
-    return matches[0]
 
 
 def cmd_support(args) -> int:
@@ -684,26 +240,15 @@ def cmd_support(args) -> int:
     return 0
 
 
-def _select_edges(built: Build, target, kinds, callers: bool, depth):
-    """The walk's start record and the composition edges it shows."""
-    edges = _composition_edges(built)
-    if kinds:
-        # A kind selects its edges, and a field name selects the edges that field declares.
-        edges = [e for e in edges if e.kind in kinds
-                 or (e.name in kinds and e.name not in GRAPH_KINDS)]
-    start = _resolve_one(built.glossary, target, built.layout.repositories) if target else None
-    return start, walk(edges, start, callers, depth)
-
-
 def cmd_related(args) -> int:
     from .schemas import edge_inverses
     root = Path(args.root).resolve()
     built = build(root)
-    errors = _assembly_errors(built.glossary, built.diagnostics)
+    errors = built.assembly_errors()
     if errors:
         return _report(errors, root, args.json)
     try:
-        record, found = _related_lookup(built, args.target, args.edge, args.forward)
+        record, found = built.related(args.target, args.edge, args.forward)
     except LookupError as exc:
         print(json.dumps({"error": str(exc)}) if args.json else f"error: {exc}")
         return 1
@@ -711,7 +256,7 @@ def cmd_related(args) -> int:
     if args.json:
         print(json.dumps({"target": record.qualified, "relationship": label,
                           "related": [{"record": (e.target if args.forward else e.source).qualified,
-                                       "file": _composition_path(e.file, built), "line": e.line}
+                                       "file": built.composition_path(e.file), "line": e.line}
                                       for e in found]}, indent=2))
     else:
         print(f"{record.qualified} {label}:")
@@ -722,12 +267,12 @@ def cmd_related(args) -> int:
 def cmd_graph(args) -> int:
     root = Path(args.root).resolve()
     built = build(root)
-    errors = _assembly_errors(built.glossary, built.diagnostics)
+    errors = built.assembly_errors()
     if errors:
         return _report(errors, root, args.json)
     if args.kind:
         from .schemas import edge_names
-        edges = _composition_edges(built)
+        edges = built.edges()
         known = {*GRAPH_KINDS, *built.config.ref_fields, *edge_names(built.config),
                  *(e.kind for e in edges), *(e.name for e in edges if e.name)}
         unknown = sorted(set(args.kind) - known)
@@ -736,7 +281,7 @@ def cmd_graph(args) -> int:
                   f"{', '.join(sorted(known))}", file=sys.stderr)
             return 2
     try:
-        start, shown = _select_edges(built, args.target, args.kind, args.callers, args.depth)
+        start, shown = built.select_edges(args.target, args.kind, args.callers, args.depth)
     except LookupError as exc:
         print(json.dumps({"error": str(exc)}) if args.json else f"error: {exc}")
         return 1
@@ -751,11 +296,11 @@ def cmd_graph(args) -> int:
                           "view": "callers" if args.callers else "dependencies",
                           "count": len(shown), "edges": [
             {"kind": e.kind, "source": e.source.qualified, "target": e.target.qualified,
-             "file": _composition_path(e.file, built), "line": e.line} for e in shown]}, indent=2))
+             "file": built.composition_path(e.file), "line": e.line} for e in shown]}, indent=2))
     else:
         for e in shown:
             print(f"{e.source.qualified} -{e.kind}-> {e.target.qualified}"
-                  f"  {_composition_path(e.file, built)}:{e.line}")
+                  f"  {built.composition_path(e.file)}:{e.line}")
         print(f"{len(shown)} edge{'s' if len(shown) != 1 else ''}")
     return 0
 
@@ -766,8 +311,8 @@ def _side(name: str, root: Path, cfg: Config | None = None,
     built = build(root, cfg=cfg, configs=configs)
     layout = built.layout
     owner = owners(built.glossary, root, layout.local)
-    edges = _composition_edges(built)
-    composition = _composition(built)
+    edges = built.edges()
+    composition = built.composition()
     side = review.Side(name, root.resolve(), {t.qualified: t for item in composition for t in item.glossary.terms},
                        owner, edges, {}, [gap for item in composition for gap in item.layout.unread])
     for item in composition:
@@ -779,7 +324,7 @@ def _side(name: str, root: Path, cfg: Config | None = None,
                 key = f"{namespace}/{dependency.name}" if namespace else dependency.name
                 side.dependencies[key] = dependency.revision
     for item in composition:
-        for diag in _assembly_errors(item.glossary, item.diagnostics):
+        for diag in item.assembly_errors():
             side.invalid.setdefault(side.rel(diag.file), diag.message)
     return side
 
@@ -863,7 +408,7 @@ def _as_head(findings: list[dict], base_root: Path, baseline: review.Baseline,
         for temp, real in ((str(base_root), str(root)), (tree, str(baseline.toplevel))):
             f["message"] = f["message"].replace(temp, real)
             if f["file"].startswith(temp + "/"):
-                f["file"] = _display_path(Path(real + f["file"][len(temp):]), root)
+                f["file"] = display_path(Path(real + f["file"][len(temp):]), root)
         f["file"] = renamed.get(f["file"], f["file"])
     return findings
 
@@ -880,7 +425,7 @@ def cmd_compare(args) -> int:
                 cfg = snapshots.prepare(_baseline_config(base_root, root), root)
                 if snapshots.unread:
                     raise review.BaselineError("; ".join(reason for _, reason in snapshots.unread))
-                base_diags, _, _ = _check(base_root, cfg, snapshots.configs)
+                base_diags, _, _ = check(base_root, cfg, snapshots.configs)
             except (InvalidConfig, GlobError, ConflictingGlossary) as exc:
                 raise review.BaselineError(f"baseline cannot be checked: {exc}") from exc
             findings = _findings(base_diags, base_root)
@@ -890,7 +435,7 @@ def cmd_compare(args) -> int:
                     finding["message"] = finding["message"].replace(str(temporary), str(original))
             base = _as_head(findings, base_root, baseline, root, renamed)
         try:
-            head = _findings(_check(root)[0], root)
+            head = _findings(check(root)[0], root)
         except (InvalidConfig, ConflictingGlossary, GlobError) as exc:
             raise review.BaselineError(f"head cannot be checked: {exc}") from exc
     except review.BaselineError as exc:
@@ -1032,7 +577,7 @@ def _query_repositories(cfg: Config, args) -> dict:
         if root not in loaded:
             try:
                 other = cfg if root == cfg.root else load_config(root)
-                glossary, overlays = _glossary(other)
+                glossary, overlays = load_glossary(other)
                 loaded[root] = query.Corpus(other, glossary,
                                            assess_schemas(other, glossary, retain_scan_errors=True), overlays)
             except (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError) as exc:
@@ -1086,10 +631,10 @@ def _query_repositories(cfg: Config, args) -> dict:
                 raise InvalidConfig(f'dependency {dependency.name!r}: {corpus.glossary.invalid}')
             if dependency.revision is not None:
                 other = corpus.config
-                docs = _close_docs(root, [*_expand((*other.docs, *other.historical), other.ignore),
+                docs = close_docs(root, [*expand((*other.docs, *other.historical), other.ignore),
                                           *corpus.overlays], other.ignore)
                 validate_checkout(dependency, other,
-                                  [*docs, *_installed(other), *(t.file for t in corpus.glossary.terms),
+                                  [*docs, *installed(other), *(t.file for t in corpus.glossary.terms),
                                    *corpus.glossary.overlay_sources, *corpus.glossary.overlay_sources.values(),
                                    *query.declared_inputs(corpus)])
             accepted[root] = corpus
@@ -1109,7 +654,7 @@ def cmd_query(args) -> int:
         if args.repository is not None or args.all_repositories:
             report = _query_repositories(cfg, args)
         else:
-            glossary, _ = _glossary(cfg)
+            glossary, _ = load_glossary(cfg)
             report = query.select(cfg, glossary, kind=args.kind, domain=args.domain,
                                   ident=args.id, document=args.document,
                                   direction=args.direction, relation=args.relation)
@@ -1130,20 +675,20 @@ def cmd_query(args) -> int:
 def cmd_overlap(args) -> int:
     root = Path(args.root).resolve()
     built = build(root)
-    errors = _assembly_errors(built.glossary, built.diagnostics)
+    errors = built.assembly_errors()
     if errors:
         return _report(errors, root, args.json)
     docs = [path for path in built.docs if path not in built.historical]
-    installed = _installed(built.config)
-    edges = build_edges(built.glossary, built.refs, built.config.edges, root, installed)
+    install_files = installed(built.config)
+    edges = build_edges(built.glossary, built.refs, built.config.edges, root, install_files)
     parts = {t.file.resolve() for t in built.glossary.terms
              if t.ns in built.config.edges.include_ns}
     blocked_by = built.config.edges.blocked_by
-    found = find_overlap(docs, owners(built.glossary, root, installed), edges,
+    found = find_overlap(docs, owners(built.glossary, root, install_files), edges,
                          args.min_similarity, args.unit, parts=parts, blocked_by=blocked_by)
     for c in found:
         for b in c["blocks"]:
-            b["file"] = _display_path(b["file"], root)
+            b["file"] = display_path(b["file"], root)
     if args.json:
         print(json.dumps({"unit": args.unit, "min_similarity": args.min_similarity,
                           "count": len(found), "clusters": found}, indent=2))
@@ -1164,7 +709,7 @@ def cmd_explain(args) -> int:
     root = Path(args.root).resolve()
     trace = ScanTrace(root)
     built = build(root, trace)
-    diags = _assembly_errors(built.glossary, built.diagnostics)
+    diags = built.assembly_errors()
     result = trace.result()
     result["diagnostics"] = _diagnostics_json(diags, root)
     if args.json:
@@ -1190,7 +735,7 @@ def cmd_terms(args) -> int:
     root = Path(args.root).resolve()
     built = build(root)
     glossary = built.glossary
-    errors = _assembly_errors(glossary, built.diagnostics)
+    errors = built.assembly_errors()
     if errors:
         return _report(errors, root, False)
     terms = glossary.terms
@@ -1217,14 +762,14 @@ def cmd_refs(args) -> int:
     root = Path(args.root).resolve()
     built = build(root)
     glossary = built.glossary
-    errors = _assembly_errors(glossary, built.diagnostics)
+    errors = built.assembly_errors()
     if errors:
         return _report(errors, root, args.json)
     wanted = glossary.resolve(args.term) or glossary.by_id.get(args.term, [])
     wanted_ids = {id(term) for term in wanted}
     # `--kind explicit` selects wiki-links and delimiters; `--kind wiki` one of them.
     hits = sorted(
-        (ref for item in _composition(built) for ref in item.refs
+        (ref for item in built.composition() for ref in item.refs
          if (not args.kind or ref.kind in args.kind or ref.policy.name in args.kind)
          and any(id(term) in wanted_ids for term in ref.resolve(item.glossary))),
         key=lambda ref: (str(ref.file), ref.line))
@@ -1234,13 +779,13 @@ def cmd_refs(args) -> int:
             "definitions": [
                 {"term": term.term, "namespace": term.ns, "qualified": term.qualified,
                  "id": term.id, "aliases": term.aliases,
-                 "file": _display_path(term.file, root)}
+                 "file": display_path(term.file, root)}
                 for term in sorted(wanted, key=lambda term: (term.qualified, str(term.file)))],
             "references": [
                 {"kind": ref.kind, "policy": ref.policy.name,
-                 "file": _composition_path(ref.file, built),
+                 "file": built.composition_path(ref.file),
                  "line": ref.line, "raw": ref.raw, "target": ref.target,
-                 "destination": _display_path(ref.destination, root) if ref.destination else None,
+                 "destination": display_path(ref.destination, root) if ref.destination else None,
                  "historical": ref.historical} for ref in hits],
             "count": len(hits),
         }
@@ -1261,7 +806,7 @@ def cmd_refs(args) -> int:
 def cmd_candidates(args) -> int:
     root = Path(args.root).resolve()
     built = build(root)
-    errors = _assembly_errors(built.glossary, built.diagnostics)
+    errors = built.assembly_errors()
     if errors:
         return _report(errors, root, args.json)
     # Live docs only: historical docs keep retired names on purpose.
@@ -1270,12 +815,12 @@ def cmd_candidates(args) -> int:
     if args.json:
         print(json.dumps({"min_files": args.min_files, "count": len(found), "candidates": [
             {"name": c["name"], "files": c["files"], "occurrences": c["occurrences"],
-             "locations": [{"file": _display_path(path, root), "line": line}
+             "locations": [{"file": display_path(path, root), "line": line}
                            for path, line in c["locations"]]}
             for c in found]}, indent=2))
     else:
         for c in found:
-            where = ", ".join(f"{_display_path(path, root)}:{line}"
+            where = ", ".join(f"{display_path(path, root)}:{line}"
                               for path, line in c["locations"])
             files = f"{c['files']} file{'s' if c['files'] != 1 else ''}"
             uses = f"{c['occurrences']} use{'s' if c['occurrences'] != 1 else ''}"

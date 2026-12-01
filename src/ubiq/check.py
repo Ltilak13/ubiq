@@ -1,4 +1,4 @@
-"""Rules engine: glossary + refs -> diagnostics.
+"""Rules engine: glossary + refs -> diagnostics. build.py runs every rule for `ubiq check`.
 
 Errors (fail the build):
   E001 duplicate-definition   same name claimed by >1 record in one namespace
