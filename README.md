@@ -45,7 +45,8 @@ Install these skills, plus the shared `references` directory, together from the 
 
 <!-- ubiq:readme:start -->
 - **apply-ubiq**: [Wire ubiq into a repo (glossary, overlays, delimiters, catalogs, and CI) without editing files the repo already owns.](skills/apply-ubiq/SKILL.md#description)
-- **maintain-ubiq**: [Keep a ubiq-wired repo healthy by fixing failing references, linking unlinked mentions, reviewing orphans, proposing new glossary terms, and extracting repeated skill text into shared parts.](skills/maintain-ubiq/SKILL.md#description)
+- **compose-ubiq**: [Refactor repeated skill text into shared parts and declared edges, using ubiq's overlap report and composition checks as the baseline and the proof.](skills/compose-ubiq/SKILL.md#description)
+- **maintain-ubiq**: [Keep a ubiq-wired repo healthy by fixing failing references, linking unlinked mentions, reviewing orphans, proposing new glossary terms, and reporting repeated skill text for compose-ubiq.](skills/maintain-ubiq/SKILL.md#description)
 - **upgrade-ubiq**: [Upgrade ubiq pins and installed skills, resolve compatibility changes, and assess new capabilities against a repository's needs.](skills/upgrade-ubiq/SKILL.md#description)
 <!-- ubiq:readme:end -->
 
@@ -58,6 +59,8 @@ skill root, keeping their names and subdirectories. For example:
     SKILL.md
     references/
       schema-validation.md
+  compose-ubiq/
+    SKILL.md
   references/
     domain-review.md
     schema-workflow.md
@@ -70,7 +73,7 @@ skill root, keeping their names and subdirectories. For example:
       upgrade-report.md
 ```
 
-The skills link to the shared workflow in `references/`. Keep all four directories as siblings when
+The skills link to the shared workflow in `references/`. Keep all five directories as siblings when
 installing or upgrading. A standalone copy of `SKILL.md` is incomplete.
 Installing the CLI alone does not install the skills.
 
@@ -78,7 +81,8 @@ You can also give your agent this checkout and ask it to follow the linked
 instructions directly.
 
 When the project changes, use [maintain-ubiq](skills/maintain-ubiq/SKILL.md) to
-find new terms, repair references, and check the result.
+find new terms, repair references, and check the result. In a skill repository,
+[compose-ubiq](skills/compose-ubiq/SKILL.md) turns repeated text into shared parts when you ask for a refactor.
 
 Changing ubiq versions? Use [upgrade-ubiq](skills/upgrade-ubiq/SKILL.md) to update pins and skills,
 check compatibility, and assess useful new features. Maintenance routes there when versions need attention.
@@ -187,12 +191,12 @@ Keep the first setup small. Add these when your project needs them:
 | [adoption-scorecard](src/ubiq/features/adoption-scorecard.md#name) | observed | — | Observed in repository |
 | [catalogs](src/ubiq/features/catalogs.md#name) | observed | — | Observed in repository |
 | [change-review](src/ubiq/features/change-review.md#name) | observed | — | Observed in repository |
-| [composition-edges](src/ubiq/features/composition-edges.md#name) | partial | 3/5 skills with edges | Observed in repository |
+| [composition-edges](src/ubiq/features/composition-edges.md#name) | partial | 4/6 skills with edges | Observed in repository |
 | [criterion-scenarios](src/ubiq/features/criterion-scenarios.md#name) | observed | — | Observed in repository |
 | [cross-repository-composition](src/ubiq/features/cross-repository-composition.md#name) | not applicable | — | Ubiq owns its corpus and has no external reusable records; revisit when the first is needed. |
 | [decision-records](src/ubiq/features/decision-records.md#name) | observed | — | Observed in repository |
 | [feature-planning](src/ubiq/features/feature-planning.md#name) | unknown | — | No use observed |
-| [field-links](src/ubiq/features/field-links.md#name) | partial | 3/5 skill README memberships | Observed in repository |
+| [field-links](src/ubiq/features/field-links.md#name) | partial | 4/6 skill README memberships | Observed in repository |
 | [field-refs](src/ubiq/features/field-refs.md#name) | observed | — | Observed in repository |
 | [frontmatter-schemas](src/ubiq/features/frontmatter-schemas.md#name) | observed | — | Observed in repository |
 | [github-sync](src/ubiq/features/github-sync.md#name) | observed | — | Observed in repository |
@@ -212,5 +216,5 @@ Keep the first setup small. Add these when your project needs them:
 | [support-matrix](src/ubiq/features/support-matrix.md#name) | observed | — | Observed in repository |
 | [symbol-records](src/ubiq/features/symbol-records.md#name) | observed | — | Observed in repository |
 | [tracking-fields](src/ubiq/features/tracking-fields.md#name) | observed | — | Observed in repository |
-| [typed-coverage](src/ubiq/features/typed-coverage.md#name) | observed | 114/114 typed files | Observed in repository |
+| [typed-coverage](src/ubiq/features/typed-coverage.md#name) | observed | 116/116 typed files | Observed in repository |
 <!-- ubiq:adoption:end -->

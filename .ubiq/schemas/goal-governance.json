@@ -149,6 +149,10 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "skills/compose-ubiq/SKILL.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
           "source": "skills/maintain-ubiq/SKILL.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
