@@ -66,7 +66,7 @@ redesigning the model.
 
 ### 2. Set up the checks
 
-Ubiq ships three agent skills: `apply-ubiq`, `maintain-ubiq`, and [upgrade-ubiq](../skills/upgrade-ubiq/SKILL.md).
+Ubiq ships four agent skills: `apply-ubiq`, `maintain-ubiq`, [compose-ubiq](../skills/compose-ubiq/SKILL.md), and [upgrade-ubiq](../skills/upgrade-ubiq/SKILL.md).
 Follow the [skill installation instructions](../README.md#install-the-skills),
 or give your agent this checkout and ask it to follow the linked `SKILL.md`.
 
@@ -104,6 +104,8 @@ Use `maintain-ubiq` after adding concepts, renaming files, or changing how parts
 of the project interact. It compares fresh discovery with registered records,
 fixes errors, and reviews orphan terms and possible new vocabulary. Return to
 domain modeling when a change exposes conflicting meanings or boundaries.
+In a skill repository it reports repeated text; [compose-ubiq](../skills/compose-ubiq/SKILL.md)
+extracts shared parts when you ask for that refactor.
 
 The maintenance report should say what changed, what was checked, and what
 still needs a decision. Linking mentions inside existing prose is opt-in.

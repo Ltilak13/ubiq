@@ -1,6 +1,6 @@
 ---
 name: maintain-ubiq
-description: Keep a ubiq-wired repo healthy by fixing failing references, linking unlinked mentions, reviewing orphans, proposing new glossary terms, and extracting repeated skill text into shared parts.
+description: Keep a ubiq-wired repo healthy by fixing failing references, linking unlinked mentions, reviewing orphans, proposing new glossary terms, and reporting repeated skill text for compose-ubiq.
 disable-model-invocation: true
 ---
 
@@ -125,47 +125,19 @@ Propose each candidate with where it appears. Create a record only for a name us
 ## 6. Composition
 
 Use this step in a skill repository that sets `edges` in `ubiq.yaml`. Skip it in other repositories.
-Report overlap and drift in each pass. Change skill text only when the owner asked for a refactor.
+Report overlap and drift in each pass. Do not change skill text in this pass.
 
-1. Run `ubiq check --json`. Keep the result as the baseline.
-2. Run `ubiq overlap --json`. Add `--unit line` for prose with one sentence on each line.
-3. Record one decision for each cluster in a table with three columns: cluster, decision, and reason.
-   - **Extract a part** when the cluster holds one rule that must change together.
-     An example is a precondition that six skills repeat in different words.
-   - **Invoke the composite skill** when the repeated text only calls other skills.
-     If the composite blocks model invocation (W003), keep the text and record that reason.
-   - **Keep the copies** when one of these conditions is true. Record the condition.
-     - The match is coincidental.
-     - The text is one line, and an include costs one more file read.
-     - No directory that all callers install can hold the part.
-     - The author wants the repetition.
-4. Put each new part where every caller can reach it after installation.
-   Use an installed shared directory when the repository has one. Otherwise put
-   it in `parts/` inside the skill directory that owns its subject.
-   A top-level `_shared/` folder omitted from installation resolves only in the source tree (W004).
-5. Give the part a naming field. If callers use the part in different modes, list the modes in `inputs`.
-   Register its path with a glossary rule in a namespace from `edges.include.ns` (default: `part`).
-   Use the repository's schema workflow if registration needs a schema change.
-6. Replace each copy with an include link. Write the mode after the link:
-   ``Follow the [tracker setup](../setup/parts/tracker-setup.md) in `labels` mode.``
-7. Keep text that only one caller needs in that caller.
-8. Run `ubiq check`. Compare the result with the baseline.
-   The only differences must be the new part records and their include edges. Fix E002, E012, and W004.
-9. Run `ubiq overlap` again. Check that each extracted cluster is gone.
-   Run `ubiq graph <part> --callers` to see the new edges.
-10. For each W005, declare the reference in one edge field.
-    Use the invoke field (`uses`) for a dependency. Use the route field (`routes`) for `not for X; use Y` text.
-    If the reference is wrong, fix the text. Do not add an edge only to remove a warning.
+1. Run `ubiq overlap --json`. Add `--unit line` for prose with one sentence on each line.
+2. List each cluster with its files, and each W005 from the check in section 1.
+3. When the owner asks for a refactor, hand off to [compose-ubiq](../compose-ubiq/SKILL.md)
+   with the clusters and the check result. Continue at section 7 after it returns.
 
-A smaller overlap count alone does not show success. Removing shared rules also makes the count smaller.
-
-**Done when:** each cluster has a decision, and `ubiq check` matches the baseline except for the new parts and edges.
-The report lists each cluster that you kept, with its reason.
+**Done when:** the report lists the overlap clusters and W005 drift, or compose-ubiq has returned.
 
 ## 7. Re-check and report
 
 Follow the [validation procedure](../references/validate-changes.md); it uses /validate-change when installed.
 
-Run `ubiq check` again. When a previous pass revision is available, run `ubiq adoption --since <revision>` and include its change report. Report what you fixed, linked, excepted, created, and left for a human. Include schema changes, group coverage, composition decisions, and unresolved context candidates.
+Run `ubiq check` again. When a previous pass revision is available, run `ubiq adoption --since <revision>` and include its change report. Report what you fixed, linked, excepted, created, and left for a human. Include schema changes, group coverage, overlap clusters or composition decisions, and unresolved context candidates.
 
 **Done when:** `ubiq check` exits 0 and the summary lists everything not resolved.
