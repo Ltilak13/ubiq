@@ -42,6 +42,13 @@ steps:
     issue: 174
     priority: P1
     requires: [frontmatter-tracking/feature-records]
+    status: done
+    pr: 263
+    review:
+      by: Claude Code agent (automated review; no human has confirmed it)
+      note: "PR #263 merged forward and inverse relationships: x-ubiq-ref takes an inverse phrase, ubiq related lists either direction, and W012 checks related tables (tests pass on main)."
+      at: 3c54532968e89a815fed3a14ffcbc3b4b9e9e5a9
+      date: '2026-12-01'
   scoped-record-maps:
     issue: 218
     priority: P1
