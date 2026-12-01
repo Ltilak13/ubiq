@@ -385,6 +385,41 @@ def test_repository_docs_match_the_package_version():
     assert _release_docs_checker().check(current, root) == []
 
 
+def test_release_docs_check_every_pin_site(tmp_path):
+    check = _release_docs_checker().check
+    root = _docs_root(tmp_path)
+    (root / "docs" / "guide.md").write_text("Use `uses: Ltilak13/ubiq@main`.\n")
+    (root / ".pre-commit-hooks.yaml").write_text("#   - repo: https://github.com/Ltilak13/ubiq\n#     rev: v0.5.0\n")
+    (root / "skills" / "apply-ubiq").mkdir(parents=True)
+    (root / "skills" / "apply-ubiq" / "SKILL.md").write_text("Install the skills.\n")
+    assert check("1.2.3", root) == [
+        ".pre-commit-hooks.yaml: install pin v0.5.0 must be v1.2.3",
+        "docs/guide.md: install pin main must be v1.2.3",
+        "skills/apply-ubiq/SKILL.md: no install pin found",
+    ]
+
+
+def test_release_docs_update_every_pin_site(tmp_path):
+    module = _release_docs_checker()
+    root = _docs_root(tmp_path)
+    (root / "docs" / "guide.md").write_text("Use `uses: Ltilak13/ubiq@main` or `git+https://github.com/Ltilak13/ubiq@v1.0.0`.\n")
+    hooks = "repos:\n  - repo: https://github.com/Ltilak13/ubiq\n    rev: v0.5.0\n  - repo: local\n"
+    (root / ".pre-commit-hooks.yaml").write_text(hooks)
+    module.update_pin("1.3.0", root)
+    assert (root / "docs" / "guide.md").read_text() == (
+        "Use `uses: Ltilak13/ubiq@v1.3.0` or `git+https://github.com/Ltilak13/ubiq@v1.3.0`.\n")
+    assert (root / ".pre-commit-hooks.yaml").read_text() == hooks.replace("v0.5.0", "v1.3.0")
+    assert module.check("1.3.0", root) == []
+
+
+def test_release_workflow_commits_every_pinned_doc():
+    workflow = Path(__file__).resolve().parents[1] / ".github/workflows/release-version.yml"
+    steps = yaml.safe_load(workflow.read_text())["jobs"]["release"]["steps"]
+    step = next(step for step in steps if step.get("name", "").startswith("Commit and push"))
+    for name in _release_docs_checker().PINNED_DOCS:
+        assert name in step["run"], name
+
+
 def test_release_workflow_checks_documentation_for_new_tags():
     workflow = Path(__file__).resolve().parents[1] / ".github/workflows/release-version.yml"
     steps = yaml.safe_load(workflow.read_text())["jobs"]["release"]["steps"]

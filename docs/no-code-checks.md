@@ -26,7 +26,7 @@ configuration in your repository and pin its version.
 
 | Tool | Version | Install |
 | --- | --- | --- |
-| ubiq | a release tag such as `v0.13.0` | `pip install git+https://github.com/Ltilak13/ubiq@v0.13.0` |
+| ubiq | the latest release tag | `pip install git+https://github.com/Ltilak13/ubiq@v0.16.1` |
 | cue | 0.12.1 | release archive from `cue-lang/cue`, verified by checksum |
 | vale | 3.9.1 | release archive from `errata-ai/vale`, verified by checksum |
 | @cucumber/cucumber | 12.8.2 | `npm ci` from a committed `package-lock.json` |
@@ -43,7 +43,7 @@ paths to your layout.
 ```yaml
 repos:
   - repo: https://github.com/Ltilak13/ubiq
-    rev: v0.13.0
+    rev: v0.16.1
     hooks:
       - id: ubiq-check
 
@@ -106,7 +106,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: python -m pip install git+https://github.com/Ltilak13/ubiq@v0.13.0
+      - run: python -m pip install git+https://github.com/Ltilak13/ubiq@v0.16.1
       - name: Install cue and vale at pinned versions
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
