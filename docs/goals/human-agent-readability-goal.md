@@ -37,6 +37,16 @@ criteria:
     support: []
     gap: "Deferred under the work-in-progress limit in `docs/goals/README.md`: this goal is `proposed`, so no work on it is scheduled. Issue #104 is closed as not planned. To schedule it, reopen the issue, set a `priority`, and replace this gap with the specific missing evidence."
     issues: [104]
+  AC8:
+    assessment: unassessed
+    priority: P2
+    support: []
+    gap: "Markdownlint runs on Ubiq's own Markdown in CI and in the Codex and Claude Code edit hooks (#269). No review has confirmed that every disabled or relaxed rule in .markdownlint-cli2.jsonc states a reason that still holds."
+  AC9:
+    assessment: unassessed
+    priority: P2
+    support: []
+    gap: "No check proves click-through reachability. Ubiq follows Markdown links from its doc roots, but nothing reports a record that only `[[term]]` references or `ubiq.yaml` globs reach, and GitHub and Obsidian cannot open those by clicking."
 
 ---
 
@@ -58,6 +68,30 @@ structure. Both forms must preserve the same meaning, conditions, and authority.
 
 Humans also read source, and agents can consume rendered content. Evaluate the
 audience and the reading form separately instead of assigning one form to each.
+
+## The shared editing interface
+
+People and agents edit the same files, so those files are the interface between
+them. The format must be programmable: fields a schema validates, and views and
+checks that tools generate. It must also be intuitive: prose and diagrams a
+person reads and edits without tools. Markdown with frontmatter and Mermaid
+meets both today. That is the current choice, not the goal.
+
+[Editing software through Markdown](no-code-spec-goal.md#editing-software-through-markdown)
+describes the workflow; this goal judges the interface itself, with the same
+care a user interface gets.
+
+The checks run on the files people and agents edit: markdownlint for structure,
+Ubiq for links, fields, and diagram accessibility, and Vale for prose where a
+repository configures it. AC8 and AC9 are scheduled; AC1–AC7 stay deferred.
+
+| Environment | Role | Links that open on click |
+| --- | --- | --- |
+| GitHub | Canonical rendered and raw view | Relative Markdown links. `[[term]]` renders as plain text. |
+| Obsidian | Editing | Relative Markdown links. `[[x]]` resolves by file name only, so Ubiq's `[[term]]` and `[[ns:term]]` do not open. |
+
+Navigation for people uses relative Markdown links. `[[term]]` stays a checked
+vocabulary reference, not a navigation path.
 
 ## Shared outcomes
 
@@ -167,6 +201,10 @@ The goal is achieved when:
    conditions while keeping the source diff readable.
 7. AC7: Repeatable checks cover supported structural guarantees and adverse cases.
    Human and agent task results provide separate evidence of comprehension.
+8. AC8: Ubiq's Markdown passes markdownlint in CI and in the agent edit hooks,
+   and every disabled rule states its reason in the configuration.
+9. AC9: Every record is reachable from the README by clicking relative Markdown
+   links, on GitHub and in Obsidian, without relying on `[[term]]` resolution.
 
 Set numerical targets and the evaluation sample during design. Implementation
 choices remain open until the evidence identifies which changes help both
