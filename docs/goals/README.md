@@ -7,7 +7,7 @@ Ubiq helps repositories make their knowledge explicit, connected, and checkable.
 | [Explicit domain models](domain-schema-goal.md) | Concepts, identities, types, schemas, and supported formats |
 | [Composable knowledge](composable-knowledge-goal.md) | Reuse and relationships with explicit semantics |
 | [Checkable contracts and evidence](checkable-contracts-evidence-goal.md) | Validation outcomes, assessment evidence, and limits of judgment |
-| [Human and agent usability](human-agent-readability-goal.md) | Finding, understanding, navigating, and correctly using information |
+| [Human and agent usability](human-agent-readability-goal.md) | Markdown and Mermaid as the interface: finding, understanding, navigating, and correctly using information |
 | [Safe adoption and evolution](safe-adoption-evolution-goal.md) | Setup, migration, maintenance, and recovery |
 | [No-code specs](no-code-spec-goal.md) | Records that are the spec, docs, and tests, checked with no agent |
 | [Code as records](code-records-goal.md) | One rule defined as data (AC4) and change impact derived from records (AC9) |
