@@ -34,9 +34,9 @@ criteria:
     gap: None remaining.
     review:
       by: Claude Code agent (automated review; no human has confirmed it)
-      note: "Read docs/no-code-checks.md against examples/no-code-checks: the sample's .pre-commit-config.yaml is the recipe's, and the workflow runs ubiq check, cue vet, vale, npm run cucumber, then pre-commit run --all-files on the sample as a standalone repository, with no agent. The latest run of that workflow on main (160f1bf, the last commit to touch those files) succeeded at every step."
-      at: 188779d886f4ce55829d05e17e1e764b48c9c7f6
-      date: '2026-11-28'
+      note: "Re-read after the ubiq pin moved to v0.16.1 (bbc4689) and the standalone run moved into scripts/check_no_code_recipe.sh (0f3a507). The recipe and the sample's .pre-commit-config.yaml still pin the same ubiq tag and list the ubiq-check and cue-vet hooks. The script installs cue and vale by checksum, then runs ubiq check, cue vet, vale, npm run cucumber, and pre-commit run --all-files on a copy of the sample, with no agent. The no-code-checks workflow runs it, and its run on 76af783 succeeded; the cited files are unchanged since. tests/test_no_code_checks.py passes."
+      at: e80d27a56c166838f557a49dbc0cad542ace94b0
+      date: '2026-12-01'
     issues: [72]
   AC3:
     assessment: partial
@@ -77,9 +77,9 @@ criteria:
     gap: None remaining.
     review:
       by: Claude Code agent (automated review; no human has confirmed it)
-      note: "Goal criteria bind to tagged Gherkin scenarios and a missing or unknown tag is E016 (tests/test_criterion_scenarios.py); the sync meets a criterion only from passing scenario results on main (#67). Configured fences check field names (E013) and count term uses, and unconfigured fences stay unscanned (tests/test_fences.py, #66). Spec records other than goals have no scenario binding, which the criterion does not ask for."
-      at: 188779d886f4ce55829d05e17e1e764b48c9c7f6
-      date: '2026-11-28'
+      note: "Re-read after the scenario-results hardening (fa4809e, f92ffa7, 0fbd30c) and the move of fence handling into src/ubiq/markdown.py (#279). A missing or unknown tag is still E016. load_results now returns a pass only when reported cases match the declarations exactly, so a criterion closes only when its tagged scenarios all passed and stays open without a passing result (tests/test_criterion_scenarios.py). _blank_fences still collects the bodies of configured fences, where field names are checked (E013) and term uses counted; commented and unconfigured fences stay unscanned (tests/test_fences.py). The test matrix, including the Gherkin cases, passed on 76af783; the cited files are unchanged since."
+      at: e80d27a56c166838f557a49dbc0cad542ace94b0
+      date: '2026-12-01'
     issues: [66, 67]
   AC5:
     assessment: unassessed
@@ -106,9 +106,9 @@ criteria:
     gap: None remaining.
     review:
       by: Claude Code agent (automated review; no human has confirmed it)
-      note: "Every Ubiq feature is a record in src/ubiq/features (name, requires, codes, docs, summary), checked by a schema; `ubiq plan` orders them by requires and `--next` lists the ones whose requirements a repository already meets (tests/test_plan.py). The shipped records form a valid order, a missing requirement or cycle fails, and each record's codes and docs match the spec."
-      at: 188779d886f4ce55829d05e17e1e764b48c9c7f6
-      date: '2026-11-28'
+      note: "Re-read after 1fc04bf and 5e6e1e9, which changed only tests/test_plan.py: its fixture repository now copies the shared primitives schema, and a new test checks that configuring schemas alone claims only frontmatter-schemas. src/ubiq/plan.py (order, next_steps) is unchanged. The shipped feature records still form a valid order, a missing requirement or cycle fails, and each record's codes and docs match the spec. tests/test_plan.py passes, and passed in CI on 76af783."
+      at: e80d27a56c166838f557a49dbc0cad542ace94b0
+      date: '2026-12-01'
     issues: [70]
   AC7:
     assessment: unassessed
