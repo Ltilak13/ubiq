@@ -145,15 +145,31 @@ def test_span_lookups_handle_overlap_and_lines():
 
 
 def test_long_docs_scan_in_linear_time(tmp_path):
+    """Scan time grows linearly with document length; per-mention span scans made it quadratic.
+
+    The test compares two sizes instead of timing one against a fixed limit, so a slow or
+    busy runner slows both measurements alike rather than failing the test.
+    """
     recs = {f"t{i}.md": f"---\nterm: term-{i}\n---\n\nTerm {i}.\n" for i in range(50)}
-    doc = "".join(f"Line {n} uses term-{n % 50} and [a link](https://x.io/{n}).\n"
-                  for n in range(8000))
-    make_repo(tmp_path, recs, {"doc.md": doc},
-              config='glossary: ["glossary/**/*.md"]\ndocs: ["doc.md"]\n')
-    start = time.perf_counter()
-    refs = build(tmp_path).refs
-    assert time.perf_counter() - start < 3  # per-mention span scans took ~10s
+
+    def corpus(lines):
+        root = tmp_path / str(lines)
+        root.mkdir()
+        doc = "".join(f"Line {n} uses term-{n % 50} and [a link](https://x.io/{n}).\n"
+                      for n in range(lines))
+        return make_repo(root, recs, {"doc.md": doc},
+                         config='glossary: ["glossary/**/*.md"]\ndocs: ["doc.md"]\n')
+
+    small, large = corpus(2000), corpus(8000)
+    times: dict[Path, list[float]] = {small: [], large: []}
+    for _ in range(3):  # interleave the sizes and keep each one's fastest run
+        for root in (small, large):
+            start = time.perf_counter()
+            refs = build(root).refs
+            times[root].append(time.perf_counter() - start)
     assert len([r for r in refs if r.kind == "mention"]) == 8000
+    # Four times the lines: a linear scan takes about 4x as long, a quadratic one about 16x.
+    assert min(times[large]) < 8 * min(times[small])
 
 
 def test_id_patterns_skip_link_destinations_and_urls(tmp_path, capsys):
