@@ -1,6 +1,7 @@
 """Scorecards derive observations and check their managed view."""
 import json
 
+from ubiq import adoption
 from ubiq.adoption import measure, source_stamp
 from ubiq.cli import build, main
 
@@ -92,3 +93,14 @@ def test_warning_counts_match_check(tmp_path, capsys):
     report = json.loads(capsys.readouterr().out)
     row = next(row for row in report["features"] if row["feature"] == "markdown-references")
     assert row["warnings"] == {"W002": checked} == {"W002": 0}
+
+
+def test_view_shows_a_complete_scope_without_counts(tmp_path):
+    def row(name, measured, total):
+        return {"feature": name, "status": "observed", "reason": None, "observations": 1, "configured": True,
+                "warnings": {}, "scope": {"measured": measured, "total": total, "unit": "typed files"}}
+    view = adoption.render({"features": [row("typed-coverage", 117, 117), row("composition-edges", 4, 6)]},
+                           tmp_path)
+    assert "| all typed files |" in view
+    assert "| 4/6 typed files |" in view
+    assert "117" not in view
