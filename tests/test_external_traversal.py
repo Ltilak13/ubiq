@@ -5,7 +5,8 @@ import json
 import yaml
 from test_graph import CFG, repo, skill
 
-from ubiq.cli import _composition, build, main
+from ubiq.build import build
+from ubiq.cli import main
 
 
 def node(root, name, dependencies=(), uses=(), body="", fields="uses"):
@@ -46,7 +47,7 @@ def test_diamond_reuses_record_identity(tmp_path, capsys):
     node(tmp_path / "a", "local", ["b", "c"], ["b/skill:left", "c/skill:right"])
     root = tmp_path / "a"
     built = build(root)
-    assert len(_composition(built)) == 4
+    assert len(built.composition()) == 4
     assert built.glossary.resolve("b/d/skill:leaf")[0] is built.glossary.resolve("c/d/skill:leaf")[0]
     assert len(graph(root, capsys, "c/d/skill:leaf")["edges"]) == 4
 
@@ -55,7 +56,7 @@ def test_repository_and_invocation_cycles_terminate(tmp_path, capsys):
     node(tmp_path / "a", "local", ["b"], ["b/skill:other"])
     node(tmp_path / "b", "other", ["a"], ["a/skill:local"])
     root = tmp_path / "a"
-    assert len(_composition(build(root))) == 2
+    assert len(build(root).composition()) == 2
     assert len(graph(root, capsys, "skill:local")["edges"]) == 2
     assert main(["check", "--root", str(root), "--json"]) == 0
     capsys.readouterr()

@@ -4,7 +4,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from ubiq.cli import build
+from ubiq.build import build
 from ubiq.scan import _interpret_markdown, _local_path, file_link_targets
 
 FIXTURE = Path(__file__).parent / "fixtures" / "markdown-navigation"

@@ -1,7 +1,7 @@
 """Markdown behavior exercised through repository checks and traversal."""
 
+from ubiq.build import build
 from ubiq.check import run_checks
-from ubiq.cli import build
 from ubiq.scan import file_link_targets
 
 

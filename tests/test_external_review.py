@@ -7,7 +7,8 @@ import yaml
 from test_dependencies import git
 from test_external_traversal import node
 
-from ubiq.cli import _layout, main
+from ubiq.build import assemble_layout
+from ubiq.cli import main
 from ubiq.config import InvalidConfig, load_config
 
 
@@ -149,4 +150,4 @@ def test_staged_rename_cannot_hide_dirty_pinned_input(tmp_path):
     consumer, upstream = setup(tmp_path)
     git(upstream, "mv", "skills/leaf/SKILL.md", "unrelated.txt")
     with pytest.raises(InvalidConfig, match="dirty.*skills/leaf/SKILL.md"):
-        _layout(load_config(consumer))
+        assemble_layout(load_config(consumer))

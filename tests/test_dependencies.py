@@ -5,7 +5,7 @@ import subprocess
 import pytest
 import yaml
 
-from ubiq.cli import _layout
+from ubiq.build import assemble_layout
 from ubiq.config import Dependency, InvalidConfig, load_config
 from ubiq.dependencies import validate_checkout
 
@@ -42,9 +42,9 @@ def test_duplicate_names(tmp_path):
 def test_required_optional_and_legacy_absence(tmp_path):
     entry = {"name": "shared", "path": "absent", "required": True}
     with pytest.raises(InvalidConfig, match="shared.*not found"):
-        _layout(configure(tmp_path, [entry]))
-    assert not _layout(configure(tmp_path, [{**entry, "required": False}])).partial
-    assert _layout(configure(tmp_path, ["absent"])).partial
+        assemble_layout(configure(tmp_path, [entry]))
+    assert not assemble_layout(configure(tmp_path, [{**entry, "required": False}])).partial
+    assert assemble_layout(configure(tmp_path, ["absent"])).partial
 
 
 def test_optional_present_invalid_fails(tmp_path):
@@ -52,7 +52,7 @@ def test_optional_present_invalid_fails(tmp_path):
     other.mkdir()
     (other / "ubiq.yaml").write_text("glossary: 12")
     with pytest.raises(InvalidConfig, match="shared"):
-        _layout(configure(tmp_path, [{"name": "shared", "path": "shared", "required": False}]))
+        assemble_layout(configure(tmp_path, [{"name": "shared", "path": "shared", "required": False}]))
 
 
 def test_pins_and_dirty_inputs(tmp_path):
@@ -66,20 +66,20 @@ def test_pins_and_dirty_inputs(tmp_path):
     git(other, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "initial")
     sha = git(other, "rev-parse", "HEAD")
     entry = {"name": "stable", "path": "shared", "revision": sha, "required": True}
-    assert _layout(configure(tmp_path, [entry])).repositories[0].name == "stable"
+    assert assemble_layout(configure(tmp_path, [entry])).repositories[0].name == "stable"
     with pytest.raises(InvalidConfig, match="revision mismatch"):
-        _layout(configure(tmp_path, [{**entry, "revision": "0" * 40}]))
+        assemble_layout(configure(tmp_path, [{**entry, "revision": "0" * 40}]))
     record.write_text("---\nterm: changed\n---\n")
     with pytest.raises(InvalidConfig, match="dirty.*glossary/part.md"):
-        _layout(configure(tmp_path, [entry]))
+        assemble_layout(configure(tmp_path, [entry]))
     git(other, "checkout", "--", "glossary/part.md")
     (other / "glossary/new.md").write_text("---\nterm: new\n---\n")
     with pytest.raises(InvalidConfig, match="dirty.*glossary/new.md"):
-        _layout(configure(tmp_path, [entry]))
+        assemble_layout(configure(tmp_path, [entry]))
     (other / "glossary/new.md").unlink()
     (other / "unrelated.txt").write_text("unrelated")
     other.rename(tmp_path / "relocated")
-    assert _layout(configure(tmp_path, [{**entry, "path": "relocated"}])).repositories
+    assert assemble_layout(configure(tmp_path, [{**entry, "path": "relocated"}])).repositories
 
 
 @pytest.mark.parametrize("mode", ["symlink", "ignored", "subdirectory", "linked"])
@@ -109,7 +109,7 @@ def test_dirty_pin_boundary_cases(tmp_path, mode):
         record.write_text("---\nterm: changed\n---\n")
     entry = {"name": "shared", "path": str(root), "required": True, "revision": sha}
     with pytest.raises(InvalidConfig, match="dirty"):
-        _layout(configure(tmp_path, [entry]))
+        assemble_layout(configure(tmp_path, [entry]))
 
 
 def test_pinned_installed_inputs_cannot_leave_checkout(tmp_path):
@@ -123,7 +123,7 @@ def test_pinned_installed_inputs_cannot_leave_checkout(tmp_path):
     entry = {"name": "shared", "path": "shared", "required": True,
              "revision": git(other, "rev-parse", "HEAD")}
     with pytest.raises(InvalidConfig, match="leave checkout"):
-        _layout(configure(tmp_path, [entry]))
+        assemble_layout(configure(tmp_path, [entry]))
 
 
 @pytest.mark.parametrize("ignore, dirty", [([], True), (["build/**"], False)])

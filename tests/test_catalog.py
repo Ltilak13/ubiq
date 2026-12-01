@@ -2,8 +2,8 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
+from ubiq.build import build
 from ubiq.check import run_checks
-from ubiq.cli import build
 
 
 def catalog_repo(root, records, items, suffix="json"):

@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 from test_query import run
 
-from ubiq.cli import build, main
+from ubiq.build import build
+from ubiq.cli import main
 from ubiq.integrity import assess_integrity
 from ubiq.schemas import load_data
 

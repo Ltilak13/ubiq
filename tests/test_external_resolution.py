@@ -6,7 +6,8 @@ import pytest
 import yaml
 from test_graph import CFG, repo, skill
 
-from ubiq.cli import build, main
+from ubiq.build import build
+from ubiq.cli import main
 from ubiq.records import Glossary, Term
 
 

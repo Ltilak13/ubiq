@@ -7,7 +7,8 @@ from pathlib import Path
 
 from test_ubiq import make_repo
 
-from ubiq.cli import build, main
+from ubiq.build import build
+from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.graph import KINDS as EDGE_KINDS
 from ubiq.kinds import GUARANTEES, POLICIES, Context

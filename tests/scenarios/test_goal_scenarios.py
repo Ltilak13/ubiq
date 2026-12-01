@@ -150,7 +150,7 @@ def _(repo, count):
 # Self-adoption scenarios inspect this checkout, not the synthetic repositories above.
 @pytest.fixture(scope="session")
 def adoption_build():
-    from ubiq.cli import build
+    from ubiq.build import build
     return build(GOALS.parents[1])
 
 
@@ -190,10 +190,9 @@ def adoption_values(adoption_build):
 
 @then("configured composition edges connect actual skill records")
 def adoption_edges(adoption_build):
-    from ubiq.cli import _composition_edges
     assert adoption_build.config.edges.install and adoption_build.config.edges.drift_ns
     assert any(e.kind == "route" and e.source.ns == "skill" and e.target.ns == "skill"
-               for e in _composition_edges(adoption_build))
+               for e in adoption_build.edges())
 
 
 @then("configured overlays apply to actual records")
@@ -258,19 +257,19 @@ def adoption_scenarios(adoption_build):
 
 @then("a graph block is checked in a scanned document")
 def adoption_graph(adoption_build):
-    from ubiq.cli import _graph_blocks
+    from ubiq.build import check
     path = adoption_build.config.root / "docs/guide.md"
     assert path in adoption_build.docs and "<!-- ubiq:graph" in path.read_text()
-    assert not _graph_blocks(adoption_build)
+    assert not [d for d in check(adoption_build.config.root).diagnostics if d.code == "W009"]
 
 
 @then("the summary field is checked for restatement")
 def adoption_restated(adoption_build):
     from dataclasses import replace
 
-    from ubiq.cli import _check
+    from ubiq.build import check
     assert "summary" in adoption_build.config.restated_values
-    assert not [d for d in _check(adoption_build.config.root, cfg=replace(
+    assert not [d for d in check(adoption_build.config.root, cfg=replace(
         adoption_build.config, restated_values=("summary",)))[0] if d.code == "W008"]
 
 

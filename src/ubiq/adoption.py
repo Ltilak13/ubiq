@@ -7,7 +7,7 @@ import re
 import subprocess
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
@@ -15,6 +15,9 @@ from . import coverage, readmes
 from .plan import load_features
 from .scenarios import load_results, parse
 from .schemas import load_data
+
+if TYPE_CHECKING:
+    from .build import Build
 
 START = "<!-- ubiq:adoption:start -->"
 END = "<!-- ubiq:adoption:end -->"
@@ -102,7 +105,7 @@ def _configured(settings, dotted: str) -> bool:
     return True
 
 
-def measure(built, *, results: Path | None = None) -> dict:
+def measure(built: Build, *, results: Path | None = None) -> dict:
     """Measure the repository; absence of an observation is not proof of non-use."""
     cfg, root, glossary = built.config, built.config.root, built.glossary
     raw = yaml.safe_load((root / "ubiq.yaml").read_text()) if (root / "ubiq.yaml").is_file() else {}
@@ -118,8 +121,7 @@ def measure(built, *, results: Path | None = None) -> dict:
     refs = [r for r in built.refs if not (r.file == marker_path and marker_range
             and marker_range[0] <= r.line <= marker_range[1])]
     kinds = Counter(r.kind for r in refs if r.resolve(glossary))
-    from .cli import _composition_edges
-    edges = _composition_edges(built)
+    edges = built.edges()
     memberships, _ = readmes.declarations(cfg, glossary)
     skill_records = {t.file.resolve() for t in glossary.terms if t.ns == "skill" and t.file.is_relative_to(root)}
     skill_members = {m.record.resolve() for m in memberships if m.record.resolve() in skill_records}
@@ -163,8 +165,7 @@ def measure(built, *, results: Path | None = None) -> dict:
             compare += sum(bool(re.search(r"(?:\bubiq|\bpython3?\s+-m\s+ubiq\.cli)\s+compare\s+--since\b", line))
                            for command in runs(document) for line in command.splitlines()
                            if not line.lstrip().startswith("#"))
-    from .cli import _reference_diagnostics
-    warnings = Counter(d.code for d in _reference_diagnostics(built)[1])
+    warnings = Counter(d.code for d in built.reference_diagnostics())
     warning_counts = {}
     if cfg.policies["mention"].severity.value != "off":
         warning_counts["markdown-references"] = ("W002", warnings["W002"])
