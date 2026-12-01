@@ -57,6 +57,7 @@ from difflib import get_close_matches
 from pathlib import Path
 
 from .kinds import Policy, Severity
+from .markdown import interpret, mask
 from .records import (
     Glossary,
     InvalidRecord,
@@ -64,7 +65,7 @@ from .records import (
     parse_frontmatter,
     shared_fields,
 )
-from .scan import EXPLICIT_RE, Ref, _interpret_markdown, _line_index, _mask, value_of
+from .scan import EXPLICIT_RE, Ref, value_of
 
 
 @dataclass
@@ -196,10 +197,10 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
                   and v.lower() not in BOOLEANS and normalize(v) not in own}
         if not values:
             continue
-        md = _interpret_markdown(text)
-        prose = _mask(md.prose, [(s, e) for s, e, _ in md.links] + md.addresses + md.comments
-                      + [m.span() for m in EXPLICIT_RE.finditer(md.prose)])
-        line_of = _line_index(prose)
+        md = interpret(text)
+        prose = mask(md.prose, [*((s, e) for s, e, _ in md.links), *md.addresses, *md.comments,
+                                *(m.span() for m in EXPLICIT_RE.finditer(md.prose))])
+        line_of = md.line
         for f, v in values.items():
             # A number inside a longer one (100, 10.5, 10,000, 2026-10-01, 10:30)
             # is not a restatement.

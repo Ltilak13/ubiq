@@ -9,6 +9,7 @@ import yaml
 from .check import Diagnostic
 from .config import Config
 from .globs import first_match
+from .markdown import DOC_SUFFIXES
 from .records import (
     FRONTMATTER_RE,
     Glossary,
@@ -16,7 +17,7 @@ from .records import (
     parse_frontmatter,
     shared_fields,
 )
-from .scan import DOC_SUFFIXES, Ref
+from .scan import Ref
 
 
 @dataclass(frozen=True)

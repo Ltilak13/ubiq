@@ -28,15 +28,9 @@ from urllib.parse import unquote, urlsplit
 from .check import Diagnostic, at
 from .config import EdgeConfig
 from .globs import Glob
+from .markdown import Document, anchors, doc_link_path, read
 from .records import Glossary, InvalidRecord, Term, parse_frontmatter, shared_fields
-from .scan import (
-    Ref,
-    _doc_link_path,
-    _interpret_markdown,
-    _line_index,
-    _slugs,
-    field_fragment,
-)
+from .scan import Ref, field_fragment
 
 KINDS = ("invoke", "include", "route", "reference")
 # Only invocation and inclusion require the target to run.
@@ -259,18 +253,17 @@ def _part_inputs(glossary: Glossary, edges: list[Edge], cfg: EdgeConfig,
                                     "of input names to lists of values", t.file))
         elif inputs:
             declared[id(t)] = inputs
-    docs: dict[Path, tuple] = {}
+    docs: dict[Path, Document] = {}
     for e in edges:
         inputs = declared.get(id(e.target))
         if e.kind != "include" or not inputs:
             continue
         if e.file not in docs:
-            text = e.file.read_text(encoding="utf-8")
-            docs[e.file] = (text, _interpret_markdown(text).links, _line_index(text))
-        text, links, line_of = docs[e.file]
+            docs[e.file] = read(e.file)
+        text, links, line_of = docs[e.file].text, docs[e.file].links, docs[e.file].line
         target = e.target.file.resolve()
         for start, end, spec in links:
-            dest = _doc_link_path(e.file, spec)
+            dest = doc_link_path(e.file, spec)
             if line_of(start) != e.line or dest is None:
                 continue
             matches = dest.resolve() == target
@@ -388,7 +381,7 @@ class Layout:
     def covers_missing_link(self, doc: Path, spec: str) -> bool:
         """Whether W004 handles a destination missing from the source tree."""
         doc = doc.resolve()
-        home, source = self.home(doc), _doc_link_path(doc, spec)
+        home, source = self.home(doc), doc_link_path(doc, spec)
         if home is None or source is None or source.is_relative_to(home):
             return False
         landed, target = self.land(doc, home, source)
@@ -425,13 +418,12 @@ def _leaving(docs: list[Path], layout: Layout) -> Iterator[_Link]:
         home = layout.home(doc)
         if home is None:
             continue
-        text = doc.read_text(encoding="utf-8")
-        line_of = _line_index(text)
-        for start, _, spec in _interpret_markdown(text).links:
-            source = _doc_link_path(doc, spec)
+        document = read(doc)
+        for start, _, spec in document.links:
+            source = doc_link_path(doc, spec)
             if source is None or source.is_relative_to(home):
                 continue  # same file in both layouts
-            yield _Link(doc, line_of(start), spec, home, source, *layout.land(doc, home, source))
+            yield _Link(doc, document.line(start), spec, home, source, *layout.land(doc, home, source))
 
 
 def _names_field(link: _Link, landed: Path, fragment: str, in_source: bool, layout: Layout) -> bool:
@@ -474,7 +466,7 @@ def _install_layout(docs: list[Path], layout: Layout) -> list[Diagnostic]:
             continue
         fragment = unquote(urlsplit(link.spec.strip().strip("<>")).fragment)
         if (fragment and in_install and landed is not None and target is not None
-                and fragment.lower() not in _slugs(landed)
+                and fragment.lower() not in anchors(landed)
                 and not _names_field(link, landed, fragment, in_source, layout)):
             # The installed file is what the agent reads; the source path may not exist.
             caller = f"{link.home.name}/{link.doc.relative_to(link.home).as_posix()}"
@@ -521,7 +513,7 @@ def across_repositories(refs: list[Ref], layout: Layout,
         if r.kind == "markdown" and r.destination is not None and not r.destination.exists():
             doc = r.file.resolve()
             home = layout.home(doc)
-            source = _doc_link_path(doc, r.target) if home else None
+            source = doc_link_path(doc, r.target) if home else None
             if source is not None and home is not None and not source.is_relative_to(home):
                 landed, target = layout.land(doc, home, source)
                 include = any(glob.matches(r.destination) for glob in parts)

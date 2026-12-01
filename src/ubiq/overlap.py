@@ -19,13 +19,7 @@ from itertools import combinations
 from pathlib import Path
 
 from .graph import Edge, blocks_invoke
-from .scan import (
-    FRONTMATTER_RE,
-    _blank,
-    _blank_fences,
-    _doc_link_path,
-    _interpret_markdown,
-)
+from .markdown import blank, doc_link_path, interpret
 
 SHINGLE = 4
 # A short block fully inside a longer one is a restatement even when Jaccard
@@ -38,12 +32,9 @@ LINK_TARGET = re.compile(r"\]\([^)]*\)")
 
 
 def _blocks(text: str, unit: str):
-    fm = FRONTMATTER_RE.match(text)
-    if fm:
-        text = _blank(fm.group()) + text[fm.end():]
     buf: list[str] = []
     start = 0
-    for i, line in enumerate(_blank_fences(text).splitlines(), 1):
+    for i, line in enumerate(interpret(text).body.splitlines(), 1):
         if not line.strip() or line.lstrip().startswith("#"):
             if buf:
                 yield start, " ".join(buf)
@@ -65,10 +56,10 @@ def _words(block: str) -> list[str]:
 def _without_includes(path: Path, text: str, parts: AbstractSet[Path]) -> str:
     """Blank links to shared parts: an include is the call, not repeated prose,
     so callers of one part are not near-duplicates of each other."""
-    for start, end, spec in _interpret_markdown(text).links:
-        dest = _doc_link_path(path, spec)
+    for start, end, spec in interpret(text).links:
+        dest = doc_link_path(path, spec)
         if dest is not None and dest.resolve() in parts:
-            text = text[:start] + _blank(text[start:end]) + text[end:]
+            text = text[:start] + blank(text[start:end]) + text[end:]
     return text
 
 
