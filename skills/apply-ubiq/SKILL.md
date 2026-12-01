@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ubiq is a **linter, not a migrator**. It never rewrites docs. Linker metadata lives in `ubiq.yaml` and `.ubiq/`. Owned files (`SKILL.md`, `plugin.json`, published docs) stay as the repo already writes them — glob `term_field` / `ns` and overlays attach meaning without a patch.
 
-Install: `pip install ubiq` (or `pip install -e <path-to-ubiq>`). Run `python3 -m ubiq.cli` if the script is not on `PATH`.
+Install: `python -m pip install 'git+https://github.com/Ltilak13/ubiq.git@v0.16.1'` (or `pip install -e <path-to-ubiq>`). Run `python3 -m ubiq.cli` if the script is not on `PATH`.
 
 ## Schema changes
 
@@ -141,7 +141,7 @@ Fix loop: unresolved ref → add a record, an overlay alias, or (delimiter only)
 CI — GitHub Action:
 
 ```yaml
-- uses: Ltilak13/ubiq@main
+- uses: Ltilak13/ubiq@v0.16.1
 ```
 
 Or `ubiq check` in any job that already has Python. Gate merges on exit 1.
