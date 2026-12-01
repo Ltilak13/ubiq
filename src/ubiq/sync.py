@@ -29,7 +29,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 import textwrap
 import time
 import urllib.error
@@ -43,7 +42,7 @@ from typing import Any
 
 import yaml
 
-from . import xref
+from . import revision, xref
 from .config import Config, load_config
 from .markdown import HTML_COMMENT_RE, blank_code
 from .plan import PlanError, feature_status
@@ -1834,13 +1833,6 @@ def _head(root: Path, rev: str | None = None) -> str:
     return done.stdout.strip()
 
 
-def _git(root: Path, rev: str, *cmd: str) -> bytes:
-    done = subprocess.run(['git', *cmd], cwd=root, capture_output=True, check=False)
-    if done.returncode:
-        raise SyncError(f'cannot read revision {rev}: {done.stderr.decode().strip()}')
-    return done.stdout
-
-
 @contextlib.contextmanager
 def revision_root(root: Path, rev: str) -> Iterator[Path]:
     """A temporary directory holding `ubiq.yaml` and the records used by sync as they are at `rev`.
@@ -1849,32 +1841,27 @@ def revision_root(root: Path, rev: str) -> Iterator[Path]:
     (symlinks are skipped), so nothing in the revision can point outside the
     directory. The repository itself is not touched.
     """
-    with tempfile.TemporaryDirectory() as name:
-        tmp = Path(name)
-
-        def fetch(path: str) -> None:
-            target = tmp / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(_git(root, rev, 'show', f'{rev}:{path}'))
-
-        _git(root, rev, 'rev-parse', '--verify', '--quiet', f'{rev}^{{commit}}')
-        if _git(root, rev, 'ls-tree', '--name-only', rev, 'ubiq.yaml').strip():
-            fetch('ubiq.yaml')
-        cfg = load_config(tmp)
-        if cfg.sync is not None:
-            patterns = [record.glob for record in cfg.sync.records]
-            patterns.extend(pattern for spec in cfg.schemas if spec.format == 'frontmatter'
-                            for pattern in spec.files)
-            schemas = {spec.schema.partition('#')[0] for spec in cfg.schemas}
-            listing = _git(root, rev, 'ls-tree', '-r', '-z', rev).decode().split('\0')
-            entries = [entry.split('\t', 1) for entry in filter(None, listing)]
-            regular = {path for meta, path in entries if meta.startswith('100')}
-            matched = {path for path in regular if any(pattern.matches(tmp / path) for pattern in patterns)}
-            from .scenarios import feature_of
-            features = {feature_of(Path(path)).as_posix() for path in matched}
-            for path in regular & (schemas | matched | features):
-                fetch(path)
-        yield tmp
+    with contextlib.ExitStack() as stack:
+        try:
+            snapshot = stack.enter_context(revision.files(root, rev))
+            if snapshot.has('ubiq.yaml'):
+                snapshot.fetch('ubiq.yaml')
+            cfg = load_config(snapshot.root)
+            if cfg.sync is not None:
+                patterns = [record.glob for record in cfg.sync.records]
+                patterns.extend(pattern for spec in cfg.schemas if spec.format == 'frontmatter'
+                                for pattern in spec.files)
+                schemas = {spec.schema.partition('#')[0] for spec in cfg.schemas}
+                regular = snapshot.regular()
+                matched = {path for path in regular
+                           if any(pattern.matches(snapshot.root / path) for pattern in patterns)}
+                from .scenarios import feature_of
+                features = {feature_of(Path(path)).as_posix() for path in matched}
+                for path in regular & (schemas | matched | features):
+                    snapshot.fetch(path)
+        except revision.RevisionError as exc:
+            raise SyncError(str(exc)) from exc
+        yield snapshot.root
 
 
 def cmd_sync(args, transport: Transport = _urllib_transport, pause: float = 1.0) -> int:

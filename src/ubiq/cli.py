@@ -52,6 +52,7 @@ from .kinds import KINDS
 from .overlap import find_overlap
 from .plan import cmd_plan
 from .records import ConflictingGlossary, InvalidRecord, normalize
+from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schemas import assess_schemas
 from .sync import cmd_sync
 
@@ -337,7 +338,7 @@ def _baseline_config(base_root: Path, head_root: Path) -> Config:
     try:
         cfg = load_config(base_root)
     except (InvalidConfig, ConflictingGlossary) as exc:
-        raise review.BaselineError(f"baseline configuration cannot load: {exc}") from exc
+        raise RevisionError(f"baseline configuration cannot load: {exc}") from exc
     external = tuple(replace(dep, path=head_root / dep.path.relative_to(base_root))
                      if dep.path.is_relative_to(base_root) else dep for dep in cfg.edges.external)
     return replace(cfg, edges=replace(cfg.edges, external=external))
@@ -351,25 +352,25 @@ def _review_error(message: str, as_json: bool) -> int:
 def cmd_impact(args) -> int:
     root = Path(args.root).resolve()
     try:
-        baseline = review.resolve_baseline(root, args.since)
+        baseline = resolve_baseline(root, args.since)
         files = review.changed_files(baseline)
         with ExitStack() as stack:
-            base_root = stack.enter_context(review.checkout(baseline))
+            base_root = stack.enter_context(checkout(baseline))
             snapshots = Snapshots(stack)
             try:
                 cfg = snapshots.prepare(_baseline_config(base_root, root), root)
                 base = _side("baseline", base_root, cfg, snapshots.configs)
                 base.unread.extend(snapshots.unread)
             except (InvalidConfig, GlobError, ConflictingGlossary) as exc:
-                raise review.BaselineError(f"baseline cannot be built: {exc}") from exc
+                raise RevisionError(f"baseline cannot be built: {exc}") from exc
             try:
                 head = _side("head", root)
             except (InvalidConfig, ConflictingGlossary, GlobError) as exc:
-                raise review.BaselineError(f"head cannot be built: {exc}") from exc
+                raise RevisionError(f"head cannot be built: {exc}") from exc
             changes = review.classify(files, base, head)
             affected = review.affected(changes, base, head, args.depth)
             gaps = review.incomplete(base, head)
-    except review.BaselineError as exc:
+    except RevisionError as exc:
         return _review_error(str(exc), args.json)
     if args.json:
         print(json.dumps({"baseline": baseline.as_json(), "complete": not gaps,
@@ -398,7 +399,7 @@ def _findings(diags: list[Diagnostic], root: Path) -> list[dict]:
     return [coverage.finding(d, root) for d in diags]
 
 
-def _as_head(findings: list[dict], base_root: Path, baseline: review.Baseline,
+def _as_head(findings: list[dict], base_root: Path, baseline: Baseline,
              root: Path, renamed: dict[str, str]) -> list[dict]:
     """Baseline findings named as the head names them. The temporary checkout
     stands for the real repository: its root and top level (reached through
@@ -416,18 +417,18 @@ def _as_head(findings: list[dict], base_root: Path, baseline: review.Baseline,
 def cmd_compare(args) -> int:
     root = Path(args.root).resolve()
     try:
-        baseline = review.resolve_baseline(root, args.since)
+        baseline = resolve_baseline(root, args.since)
         renamed = {c.source: c.file for c in review.changed_files(baseline) if c.source}
         with ExitStack() as stack:
-            base_root = stack.enter_context(review.checkout(baseline))
+            base_root = stack.enter_context(checkout(baseline))
             snapshots = Snapshots(stack)
             try:
                 cfg = snapshots.prepare(_baseline_config(base_root, root), root)
                 if snapshots.unread:
-                    raise review.BaselineError("; ".join(reason for _, reason in snapshots.unread))
+                    raise RevisionError("; ".join(reason for _, reason in snapshots.unread))
                 base_diags, _, _ = check(base_root, cfg, snapshots.configs)
             except (InvalidConfig, GlobError, ConflictingGlossary) as exc:
-                raise review.BaselineError(f"baseline cannot be checked: {exc}") from exc
+                raise RevisionError(f"baseline cannot be checked: {exc}") from exc
             findings = _findings(base_diags, base_root)
             for finding in findings:
                 for temporary, original in snapshots.originals.items():
@@ -437,8 +438,8 @@ def cmd_compare(args) -> int:
         try:
             head = _findings(check(root)[0], root)
         except (InvalidConfig, ConflictingGlossary, GlobError) as exc:
-            raise review.BaselineError(f"head cannot be checked: {exc}") from exc
-    except review.BaselineError as exc:
+            raise RevisionError(f"head cannot be checked: {exc}") from exc
+    except RevisionError as exc:
         result = {"status": "unavailable", "reason": str(exc)}
         if args.json:
             print(json.dumps(result, indent=2))
@@ -459,10 +460,10 @@ def cmd_compare(args) -> int:
 def _coverage_baseline(root: Path, rev: str) -> tuple[dict, dict | None]:
     """(baseline summary, baseline report). The report is None when the baseline
     has no coverage section; each side uses its own configuration."""
-    baseline = review.resolve_baseline(root, rev)
+    baseline = resolve_baseline(root, rev)
     renamed = {c.source: c.file for c in review.changed_files(baseline) if c.source}
     summary = baseline.as_json()
-    with review.checkout(baseline) as base_root:
+    with checkout(baseline) as base_root:
         cfg = _baseline_config(base_root, root)
         if cfg.coverage is None:
             return {**summary, "status": "unconfigured"}, None
@@ -470,7 +471,7 @@ def _coverage_baseline(root: Path, rev: str) -> tuple[dict, dict | None]:
             built = build(base_root, cfg=replace(cfg, edges=replace(cfg.edges, external=())))
             report = coverage.measure(built.config, built.glossary, git=False, suggest=False)
         except (GlobError, ConflictingGlossary, coverage.MeasurementError) as exc:
-            raise review.BaselineError(f"baseline cannot be measured: {exc}") from exc
+            raise RevisionError(f"baseline cannot be measured: {exc}") from exc
         _as_head(report["diagnostics"], base_root, baseline, root, renamed)
         for f in report["files"]:
             f["file"] = renamed.get(f["file"], f["file"])
@@ -496,7 +497,7 @@ def cmd_coverage(args) -> int:
             code = coverage.evaluate(report, cfg.coverage, args.since)
     except (InvalidConfig, ConflictingGlossary, GlobError, coverage.MeasurementError) as exc:
         report = coverage.unavailable(f"{exc}")
-    except review.BaselineError as exc:
+    except RevisionError as exc:
         report = coverage.unavailable(f"baseline unavailable: {exc}")
     print(json.dumps(report, indent=2) if args.json
           else coverage.render(report, markdown=args.markdown))
@@ -511,13 +512,13 @@ def cmd_adoption(args) -> int:
         built = build(root, cfg=cfg)
         report = measure(built, results=Path(args.results).resolve() if args.results else None)
         if args.since:
-            baseline = review.resolve_baseline(root, args.since)
+            baseline = resolve_baseline(root, args.since)
             with ExitStack() as stack:
-                base_root = stack.enter_context(review.checkout(baseline))
+                base_root = stack.enter_context(checkout(baseline))
                 snapshots = Snapshots(stack)
                 base_cfg = snapshots.prepare(_baseline_config(base_root, root), root)
                 if snapshots.unread:
-                    raise review.BaselineError("; ".join(reason for _, reason in snapshots.unread))
+                    raise RevisionError("; ".join(reason for _, reason in snapshots.unread))
                 base = measure(build(base_root, cfg=base_cfg, configs=snapshots.configs))
             before = {r["feature"]: r for r in base["features"]}
             report["baseline"] = baseline.as_json()
@@ -555,7 +556,7 @@ def cmd_adoption(args) -> int:
             for error in report["errors"]:
                 print(f"adoption: {error}", file=sys.stderr)
         return 1 if report["errors"] else 0
-    except (InvalidConfig, ConflictingGlossary, GlobError, ValueError, OSError, review.BaselineError,
+    except (InvalidConfig, ConflictingGlossary, GlobError, ValueError, OSError, RevisionError,
             coverage.MeasurementError) as exc:
         if args.json:
             print(json.dumps({"status": "unavailable", "reason": str(exc)}))

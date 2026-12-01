@@ -9,7 +9,7 @@ from pathlib import Path
 from .config import Config
 from .coverage import _assessed, _integrity
 from .records import Glossary
-from .review import BaselineError, _git
+from .revision import RevisionError, git
 from .schemas import Binding, Target, _pointer, assess_schemas
 
 VERSION = 1
@@ -21,8 +21,8 @@ def _path(path: Path, root: Path) -> str:
 
 def _repository(root: Path) -> dict:
     try:
-        revision = _git(root, 'rev-parse', '--verify', 'HEAD').strip()
-    except (BaselineError, OSError):
+        revision = git(root, 'rev-parse', '--verify', 'HEAD').strip()
+    except (RevisionError, OSError):
         revision = None
     return {'root': str(root), 'revision': revision, 'state': 'working_tree'}
 

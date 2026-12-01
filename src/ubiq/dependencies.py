@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .config import Config, Dependency, InvalidConfig, load_config
 from .globs import Glob, first_match
-from .review import Baseline, BaselineError, _git, checkout
+from .revision import Baseline, RevisionError, checkout, git
 
 
 def _input_paths(paths: set[Path]) -> set[Path]:
@@ -52,13 +52,13 @@ def validate_checkout(dependency: Dependency, cfg: Config,
         return
     root = dependency.path.resolve()
     try:
-        actual = dependency.revision if dependency.snapshot else _git(root, "rev-parse", "HEAD").strip()
+        actual = dependency.revision if dependency.snapshot else git(root, "rev-parse", "HEAD").strip()
         if actual != dependency.revision:
             raise InvalidConfig(f"dependency {dependency.name!r} at {root}: revision mismatch; "
                                 f"expected {dependency.revision}, found {actual}")
         changed = [] if dependency.snapshot else (
-            _git(root, "diff", "--no-renames", "--relative", "--name-only", "-z", "HEAD", "--").split("\0")
-            + _git(root, "ls-files", "--others", "-z").split("\0"))
+            git(root, "diff", "--no-renames", "--relative", "--name-only", "-z", "HEAD", "--").split("\0")
+            + git(root, "ls-files", "--others", "-z").split("\0"))
         patterns = (*cfg.docs, *cfg.historical, *cfg.overlays, *cfg.edges.install,
                     *(rule.glob for rule in cfg.glossary),
                     *(pattern for spec in cfg.schemas for pattern in spec.files))
@@ -88,7 +88,7 @@ def validate_checkout(dependency: Dependency, cfg: Config,
         if dirty:
             raise InvalidConfig(f"dependency {dependency.name!r} at {root}: pinned inputs are dirty: "
                                 + ", ".join(dirty))
-    except (BaselineError, OSError, RuntimeError) as exc:
+    except (RevisionError, OSError, RuntimeError) as exc:
         raise InvalidConfig(f"dependency {dependency.name!r} at {root}: cannot verify revision ({exc})") from exc
 
 
@@ -120,8 +120,8 @@ class Snapshots:
             try:
                 key = (real, dep.revision)
                 if key not in self.roots:
-                    top = Path(_git(real, "rev-parse", "--show-toplevel").strip()).resolve()
-                    commit = _git(real, "rev-parse", "--verify", f"{dep.revision}^{{commit}}").strip()
+                    top = Path(git(real, "rev-parse", "--show-toplevel").strip()).resolve()
+                    commit = git(real, "rev-parse", "--verify", f"{dep.revision}^{{commit}}").strip()
                     prefix = real.relative_to(top).as_posix()
                     snapshot = self.stack.enter_context(checkout(Baseline(
                         dep.revision, commit, top, "" if prefix == "." else prefix)))
@@ -129,7 +129,7 @@ class Snapshots:
                     self.originals[snapshot] = real
                     self.prepare(load_config(snapshot), real)
                 declarations.append(replace(dep, path=self.roots[key], snapshot=True))
-            except (BaselineError, InvalidConfig, OSError, ValueError) as exc:
+            except (RevisionError, InvalidConfig, OSError, ValueError) as exc:
                 self.unread.append((real, f"dependency {dep.name!r} revision {dep.revision} unavailable: {exc}"))
         prepared = replace(cfg, edges=replace(cfg.edges, external=tuple(declarations)))
         self.configs[cfg.root] = prepared
