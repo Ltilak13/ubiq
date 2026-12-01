@@ -162,7 +162,7 @@ def test_build_with_named_dependency_and_native_coverage(tmp_path):
 
     import yaml
 
-    from ubiq.cli import _check
+    from ubiq.build import check
 
     root = tmp_path / 'local'
     root.mkdir()
@@ -183,5 +183,5 @@ def test_build_with_named_dependency_and_native_coverage(tmp_path):
         'edges': {'external': [{'name': 'vendor', 'path': '../dependency', 'required': True}]},
         'schemas': [{'schema': 'schema.json', 'files': ['model.json'], 'format': 'document'}],
     }))
-    diagnostics, _, _ = _check(root)
+    diagnostics, _, _ = check(root)
     assert not [d for d in diagnostics if d.is_error]

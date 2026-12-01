@@ -3,7 +3,8 @@ import json
 
 from ubiq import adoption
 from ubiq.adoption import measure, source_stamp
-from ubiq.cli import build, main
+from ubiq.build import build
+from ubiq.cli import main
 
 
 def test_opt_in_view_is_written_and_detects_stale_content(tmp_path, capsys):

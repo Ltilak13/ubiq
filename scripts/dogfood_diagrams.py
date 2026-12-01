@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 import yaml
 
-from ubiq.cli import build
+from ubiq.build import build
 from ubiq.records import Glossary, Term, normalize
 from ubiq.schemas import load_data
 

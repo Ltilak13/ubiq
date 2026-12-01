@@ -5,7 +5,8 @@ import json
 import pytest
 from test_ubiq import make_repo
 
-from ubiq.cli import build, main
+from ubiq.build import build
+from ubiq.cli import main
 from ubiq.records import frontmatter_fields
 from ubiq.scan import value_of
 

@@ -1,8 +1,9 @@
 import json
 from pathlib import Path
 
+from ubiq.build import build
 from ubiq.check import run_checks
-from ubiq.cli import build, main
+from ubiq.cli import main
 from ubiq.records import parse_record
 
 ROOT = Path(__file__).resolve().parents[1]
