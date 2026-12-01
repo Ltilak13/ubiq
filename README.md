@@ -212,5 +212,5 @@ Keep the first setup small. Add these when your project needs them:
 | [support-matrix](src/ubiq/features/support-matrix.md#name) | observed | — | Observed in repository |
 | [symbol-records](src/ubiq/features/symbol-records.md#name) | observed | — | Observed in repository |
 | [tracking-fields](src/ubiq/features/tracking-fields.md#name) | observed | — | Observed in repository |
-| [typed-coverage](src/ubiq/features/typed-coverage.md#name) | observed | 114/114 typed files | Observed in repository |
+| [typed-coverage](src/ubiq/features/typed-coverage.md#name) | observed | 117/117 typed files | Observed in repository |
 <!-- ubiq:adoption:end -->
