@@ -41,7 +41,7 @@ criteria:
     assessment: unassessed
     priority: P2
     support: []
-    gap: "Markdownlint does not run on Ubiq's own Markdown yet. This criterion is met when it runs in CI and in the agent edit hooks on main, and a review confirms that every disabled rule states its reason."
+    gap: "Markdownlint runs on Ubiq's own Markdown in CI and in the Codex and Claude Code edit hooks (#269). No review has confirmed that every disabled or relaxed rule in .markdownlint-cli2.jsonc states a reason that still holds."
   AC9:
     assessment: unassessed
     priority: P2
@@ -69,12 +69,16 @@ structure. Both forms must preserve the same meaning, conditions, and authority.
 Humans also read source, and agents can consume rendered content. Evaluate the
 audience and the reading form separately instead of assigning one form to each.
 
-## Markdown is the interface
+## The shared editing interface
 
-Markdown and Mermaid are the interface through which people and agents change
-the software. A record is read, reviewed, and edited the way a screen is used.
+People and agents edit the same files, so those files are the interface between
+them. The format must be programmable: fields a schema validates, and views and
+checks that tools generate. It must also be intuitive: prose and diagrams a
+person reads and edits without tools. Markdown with frontmatter and Mermaid
+meets both today. That is the current choice, not the goal.
+
 [Editing software through Markdown](no-code-spec-goal.md#editing-software-through-markdown)
-describes that workflow; this goal judges the interface itself, with the same
+describes the workflow; this goal judges the interface itself, with the same
 care a user interface gets.
 
 The checks run on the files people and agents edit: markdownlint for structure,
