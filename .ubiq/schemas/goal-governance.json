@@ -149,6 +149,14 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "AGENTS.md",
+          "reason": "Repository agent instructions; no domain classification claimed."
+        },
+        {
+          "source": "docs/agents/add-work.md",
+          "reason": "Repository agent instructions; no domain classification claimed."
+        },
+        {
           "source": "skills/compose-ubiq/SKILL.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },

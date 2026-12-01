@@ -1,0 +1,53 @@
+---
+name: agents
+description: How to work in the ubiq repository. Routes each kind of change to the reference that owns it and lists the checks to run before finishing.
+uses: [part:adding work, policy:fact homes policy, policy:goal evidence policy, skill:maintain-ubiq]
+---
+
+# Working in ubiq
+
+Ubiq is a linker for prose. This repository runs it on itself: goals, plans,
+features, decisions, skills, and this file are records that `ubiq check`
+validates, and GitHub issues are generated from those records.
+
+This file routes you to the reference that owns each rule. Read that reference
+before you change what it covers, and link to it instead of restating it
+([fact homes policy](docs/policies/fact-homes.md)).
+
+## Find your reference
+
+| When you | Read first |
+| --- | --- |
+| Add, schedule, or finish work: a criterion, plan step, feature, or decision | [Adding work](docs/agents/add-work.md) |
+| Assess a goal criterion or cite evidence for one | [Goal evidence policy](docs/policies/goal-evidence.md) |
+| Edit `docs/spec.md`, `src/ubiq/kinds.py`, or the survey pins | [Spec guarantees rule](.cursor/rules/ubiq-project.mdc) |
+| Edit a skill under `skills/` | [Skill links rule](.cursor/rules/skill-links.mdc) and [composable skills](docs/guide.md#composable-skills) |
+| Change a frontmatter schema | [Schema change workflow](docs/schema-workflow.md) |
+| Fix references, unlinked mentions, or glossary terms | [maintain-ubiq](skills/maintain-ubiq/SKILL.md) |
+| Touch GitHub issues, labels, or the sync | [GitHub sync](docs/github-sync.md) |
+
+## Rules that live here
+
+- Never open, close, label, or edit a GitHub issue by hand. Change the record,
+  and the sync acts on `main`.
+- Link for people with relative Markdown links. Use `[[term]]` only for
+  vocabulary that ubiq should check; GitHub and Obsidian don't open it.
+- Don't change the version or the install pins. The release workflow sets them
+  ([check_release_docs.py](scripts/check_release_docs.py)).
+- Give each pull request one change and a Conventional Commits title
+  ([check_pr_title.py](scripts/check_pr_title.py)).
+
+## Before you finish
+
+CI is the source of truth ([ci.yml](.github/workflows/ci.yml)). Locally, run:
+
+```sh
+python -m pip install -e ".[dev]"
+ruff check src tests && python -m mypy
+python -m pytest -n auto
+ubiq check
+npx markdownlint-cli2
+```
+
+The Codex and Claude Code edit hooks run markdownlint on each Markdown file you
+change ([hook script](.codex/hooks/markdownlint.sh)).

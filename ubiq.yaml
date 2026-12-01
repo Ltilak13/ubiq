@@ -6,6 +6,10 @@ glossary:
   - glob: "skills/references/*.md"
     ns: part
   - "docs/policies/*.md"
+  - "docs/agents/*.md"
+  - glob: "AGENTS.md"
+    term_field: name
+    ns: agents
   - "glossary/**/*.md"
   - glob: "skills/**/SKILL.md"
     term_field: name
@@ -23,6 +27,7 @@ glossary:
     ns: decision
 docs:
   - "README.md"
+  - "AGENTS.md"
   - "docs/**/*.md"
   - "glossary/**/*.md"
   - "skills/**/*.md"
@@ -83,7 +88,7 @@ id_patterns:
 edges:
   install: ["skills/*/SKILL.md", "skills/references/*.md"]
   route: {fields: [routes]}
-  drift: {ns: [skill]}
+  drift: {ns: [skill, agents]}
 
 # Typed contracts for each owned asset family.
 symbols:
@@ -96,7 +101,7 @@ schemas:
     files: ["docs/goals/*-goal.md"]
     format: frontmatter
   - schema: ".ubiq/schemas/glossary-record.json"
-    files: ["skills/references/*.md", "glossary/*.md", ".ubiq/glossary/*.md", "docs/policies/*.md"]
+    files: ["skills/references/*.md", "glossary/*.md", ".ubiq/glossary/*.md", "docs/policies/*.md", "docs/agents/*.md"]
     format: frontmatter
   - schema: ".ubiq/schemas/feature.json"
     files: ["src/ubiq/features/*.md"]
@@ -123,6 +128,9 @@ schemas:
   - schema: ".ubiq/schemas/cursor-rule.json"
     files: [".cursor/rules/*.mdc"]
     format: frontmatter
+  - schema: ".ubiq/schemas/agents.json"
+    files: ["AGENTS.md"]
+    format: frontmatter
   - schema: ".ubiq/schemas/support.json"
     files: [".ubiq/support/*.md"]
     format: frontmatter
@@ -139,6 +147,8 @@ coverage:
   files:
     - "docs/goals/*-goal.md"
     - "docs/policies/*.md"
+    - "docs/agents/*.md"
+    - "AGENTS.md"
     - ".ubiq/knowledge/*.yaml"
     - "**/SKILL.md"
     - "skills/references/*.md"
