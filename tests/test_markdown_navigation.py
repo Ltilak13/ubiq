@@ -5,7 +5,8 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from ubiq.cli import build
-from ubiq.scan import _interpret_markdown, _local_path, file_link_targets
+from ubiq.markdown import interpret, local_path
+from ubiq.scan import file_link_targets
 
 FIXTURE = Path(__file__).parent / "fixtures" / "markdown-navigation"
 
@@ -54,11 +55,11 @@ def corpus(tmp_path):
 
 def test_supported_navigation_matches_captured_github_destinations(tmp_path):
     source, hrefs, expected, _ = corpus(tmp_path)
-    document = _interpret_markdown(source.read_text())
+    document = interpret(source.read_text())
     visible = [(start, end, spec) for start, end, spec in document.links
                if not any(a <= start < b for a, b in document.comments)]
     assert len(visible) == len(hrefs) == 27
-    assert [_local_path(source, spec) for _, _, spec in visible] == expected
+    assert [local_path(source, spec) for _, _, spec in visible] == expected
     assert [unquote(urlsplit(spec).fragment) for _, _, spec in visible] == [
         unquote(urlsplit(href).fragment) for href in hrefs]
 

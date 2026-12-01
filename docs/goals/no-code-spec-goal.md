@@ -69,7 +69,7 @@ criteria:
         anchor: def test_a_passing_scenario_closes_the_criterion_issue(
     - feature: field-links
       implementation:
-        path: src/ubiq/scan.py
+        path: src/ubiq/markdown.py
         anchor: def _blank_fences(
       check:
         path: tests/test_fences.py

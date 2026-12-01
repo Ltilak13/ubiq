@@ -94,7 +94,7 @@ def test_delimiter_skips_bare_url_paths_and_queries(tmp_path, capsys):
 
 
 def test_address_scan_stays_linear_on_dotted_runs():
-    from ubiq.scan import URL_RE
+    from ubiq.markdown import URL_RE
     start = time.perf_counter()
     assert not list(URL_RE.finditer("a." * 20000))
     assert time.perf_counter() - start < 1  # quadratic backtracking took ~4s
@@ -136,11 +136,11 @@ def test_url_in_code_stops_at_the_closing_backtick(tmp_path, capsys):
 
 
 def test_span_lookups_handle_overlap_and_lines():
-    from ubiq.scan import _covers, _line_index
-    inside = _covers([(10, 20), (0, 100), (200, 210), (210, 215), (300, 300)])
+    from ubiq.markdown import Document, covers
+    inside = covers([(10, 20), (0, 100), (200, 210), (210, 215), (300, 300)])
     assert [p for p in (0, 50, 99, 100, 150, 205, 212, 215, 300) if inside(p)] == [
         0, 50, 99, 205, 212]
-    line_of = _line_index("a\nb\n\nc")
+    line_of = Document("a\nb\n\nc").line
     assert [line_of(p) for p in (0, 1, 2, 4, 5)] == [1, 1, 2, 3, 4]
 
 

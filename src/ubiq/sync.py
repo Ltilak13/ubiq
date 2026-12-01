@@ -45,9 +45,9 @@ import yaml
 
 from . import xref
 from .config import Config, load_config
+from .markdown import HTML_COMMENT_RE, blank_code
 from .plan import PlanError, feature_status
 from .records import DEFAULT_NS, normalize
-from .scan import HTML_COMMENT_RE, _blank_fences, _blank_inline
 from .schemas import _annotations, load_data
 
 # A criterion line and its indented continuation lines.
@@ -749,16 +749,6 @@ def _part_of_records(cfg: Config) -> list[Desired]:
 
 # -- planner: desired vs snapshot -> actions ---------------------------------------
 
-class _AnyLanguage:
-    """Collect every fenced block from `_blank_fences`, whatever its info string."""
-
-    def __contains__(self, _language: object) -> bool:
-        return True
-
-
-_ANY_LANGUAGE = _AnyLanguage()
-
-
 def _marked(snapshot: Iterable[Issue]) -> dict[str, list[Issue]]:
     index: dict[str, list[Issue]] = {}
     for issue in snapshot:
@@ -770,7 +760,7 @@ def _marked(snapshot: Iterable[Issue]) -> dict[str, list[Issue]]:
             if start:
                 raw = before.rstrip()
         fences: list[tuple[str, int, int]] = []
-        body = _blank_inline(_blank_fences(raw, _ANY_LANGUAGE, fences))
+        body = blank_code(raw, fences)
         markers = dict.fromkeys(match.group(1) for match in MARKER_RE.finditer(body))
         # Generated issue metadata follows the copied prose, even if that prose leaves
         # a fence open to the end of the body, and even if lines were added after it.
@@ -1024,7 +1014,7 @@ Pull = Mapping[str, Any]
 
 def referenced_numbers(text: str | None, repo: str = '') -> tuple[int, ...]:
     """Issue numbers a commit message names with `Refs #n` / `Part of #n` or a closing keyword."""
-    prose = _blank_inline(_blank_fences(text or ''))
+    prose = blank_code(text or '')
     return tuple(dict.fromkeys(int(m.group(2)) for regex in (REFS_RE, CLOSING_RE) for m in regex.finditer(prose)
                                if not m.group(1) or m.group(1).casefold() == repo.casefold()))
 
@@ -1036,7 +1026,7 @@ def branch_numbers(branch: str) -> tuple[int, ...]:
 
 def _body_numbers(regex: re.Pattern[str], body: str | None, repo: str) -> tuple[int, ...]:
     """Numbers `regex` names in a pull request body, outside code, comments and quotes."""
-    prose = _blank_inline(_blank_fences(body or ''))
+    prose = blank_code(body or '')
     prose = HTML_COMMENT_RE.sub('', prose)
     prose = re.sub(r'(?m)^[ \t]{0,3}>[^\n]*', '', prose)
     return tuple(dict.fromkeys(int(m.group(2)) for m in regex.finditer(prose)

@@ -22,21 +22,29 @@ from __future__ import annotations
 
 import os
 import re
-from bisect import bisect_left, bisect_right
-from collections import Counter
-from collections.abc import Container
+from bisect import bisect_right
+from collections.abc import Sequence
 from dataclasses import dataclass
-from functools import lru_cache
-from html import unescape
-from html.entities import html5
 from pathlib import Path
-from string import punctuation
 from typing import TYPE_CHECKING
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import unquote, urlsplit
 
 import yaml
 
 from .kinds import Context, Policy
+from .markdown import (
+    DOC_SUFFIXES,
+    MD_ESCAPE_RE,
+    MD_LINK_RE,
+    anchors,
+    covers,
+    doc_link_path,
+    escaped,
+    interpret,
+    local_path,
+    mask,
+    read,
+)
 from .records import (
     FRONTMATTER_RE,
     Glossary,
@@ -46,7 +54,6 @@ from .records import (
     load_vocabulary_yaml,
     normalize,
     shared_fields,
-    stamp,
 )
 
 if TYPE_CHECKING:
@@ -57,70 +64,10 @@ SKIP_FIELD_VALUES = {"", "-", "—", "na", "n/a", "none", "no", "yes"}
 
 # (?<!!) skips ![[...]] embeds/transclusions (Obsidian-style includes, not term refs)
 EXPLICIT_RE = re.compile(r"(?<!!)\[\[([^\[\]|]+?)(?:\|[^\[\]]*)?\]\]")
-FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 # GLOSSARY.md, SKILL.md, foo.json — wiki-link targets that are filenames, not terms
 FILE_EXT_RE = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,7}$")
-MD_DESTINATION = r"<[^>\n]*>|(?:\\.|[^()\s]|\([^()\n]*\))+"
-MD_TITLE = r"(?:[ \t]+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^()\n]*\)))?"
-MD_DEFINITION_RE = re.compile(
-    r"^ {0,3}\[(?P<label>(?:\\.|[^\[\]\n])+)\]:[ \t]*"
-    r"(?P<destination>" + MD_DESTINATION + r")" + MD_TITLE + r"[ \t]*$",
-    re.MULTILINE,
-)
-# Consume images and complete reference usages too, so their suffixes cannot
-# become accidental shortcut links. Nested labels are outside this grammar.
-MD_LINK_RE = re.compile(
-    r"(?P<image>!)?\[(?P<label>(?:\\.|[^\[\]\n])*)\]"
-    r"(?:\([ \t]*(?P<destination>" + MD_DESTINATION + r")" + MD_TITLE
-    + r"[ \t]*\)|\[(?P<reference>(?:\\.|[^\[\]\n])*)\])?"
-)
-MD_ESCAPE_RE = re.compile(r"\\([" + re.escape(punctuation) + r"])")
-MD_ENTITY_RE = re.compile(
-    r"&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});")
 # ATX headings start sections for unlinked-mention checks (W002).
 HEADING_RE = re.compile(r"^ {0,3}#{1,6}(?=[ \t]|$)", re.MULTILINE)
-# Raw HTML open/close tags, per the CommonMark grammar: attributes may span
-# lines and need no value (`<details open>`). "x < y" is prose: no tag name.
-HTML_TAG_RE = re.compile(
-    r"</[A-Za-z][A-Za-z0-9-]*\s*>"
-    r"|<[A-Za-z][A-Za-z0-9-]*"
-    r"(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*"
-    r"(?:\s*=\s*(?:[^\s\"'=<>`]+|'[^']*'|\"[^\"]*\"))?)*\s*/?>")
-# Bare URLs (`scheme://`, `www.`), emails, and `<scheme:...>` / `<a@b.c>`
-# autolinks: addresses, not prose mentions.
-URL_RE = re.compile(r"<[A-Za-z][A-Za-z0-9+.-]*:[^\s<>]*>|<[^\s<>@]+@[^\s<>]+>"
-                    # Lookbehinds, not `\b`: `\b` re-enters every dotted run (quadratic).
-                    r"|(?:(?<![A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]*://|\bwww\.)"
-                    r"[^\s<>()\[\]`]+"  # a closing backtick ends a URL in code
-                    # The domain ends in a letter TLD, so `tdd@2.0` is a pin, not an email.
-                    r"|(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b")
-# HTML comments are not rendered, so their words are not prose mentions.
-HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
-DOC_SUFFIXES = {".md", ".markdown"}
-
-
-def _local_path(source: Path, spec: str, root: Path | None = None) -> Path | None:
-    """Return a relative link's local destination, including missing files.
-
-    URLs, anchor-only links, and root-relative paths (`/x`) have none.
-    """
-    try:
-        destination = spec.strip().removeprefix("<").removesuffix(">")
-        url = urlsplit(MD_ESCAPE_RE.sub(r"\1", destination))
-        if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
-            return None
-        candidate = Path(os.path.abspath(source.parent / unquote(url.path)))
-        if root is not None and not candidate.is_relative_to(root.absolute()):
-            return None
-        return candidate
-    except ValueError:
-        return None
-
-
-def _doc_link_path(source: Path, spec: str, root: Path | None = None) -> Path | None:
-    """Return a local Markdown destination, including missing files."""
-    candidate = _local_path(source, spec, root)
-    return candidate if candidate and candidate.suffix.lower() in DOC_SUFFIXES else None
 
 
 def _looks_like_path(target: str) -> bool:
@@ -138,7 +85,7 @@ def resolve_doc_link(source: Path, spec: str, root: Path) -> Path | None:
 
     Missing files (a teaching-workspace `[[MISSION.md]]`) return None — not an error.
     """
-    cand = _doc_link_path(source, spec, root)
+    cand = doc_link_path(source, spec, root)
     if cand is None:
         return None
     try:
@@ -154,13 +101,13 @@ def resolve_doc_link(source: Path, spec: str, root: Path) -> Path | None:
 
 def file_link_targets(path: Path, root: Path) -> list[Path]:
     """Existing markdown files this doc points at via path wiki-links or relative md links."""
-    document = _interpret_markdown(path.read_text(encoding="utf-8"))
+    document = read(path)
     found: list[Path] = []
     seen: set[Path] = set()
     specs: list[str] = []
     for m in EXPLICIT_RE.finditer(document.prose):
         target = m.group(1).strip()
-        if not _escaped(document.prose, m.start()) and _looks_like_path(target):
+        if not escaped(document.prose, m.start()) and _looks_like_path(target):
             specs.append(target)
     specs.extend(destination for _, _, destination in document.links)
     for spec in specs:
@@ -258,7 +205,7 @@ def field_fragment(file: Path, fragment: str, glossary: Glossary | None = None,
         fields = shared_fields(file, glossary, lenient)
     except InvalidRecord:
         return False
-    return bool(fields) and fragment.lower() not in _slugs(file)
+    return bool(fields) and fragment.lower() not in anchors(file)
 
 
 def value_of(glossary: Glossary, ref: Ref, lenient: bool = False) -> str:
@@ -301,207 +248,7 @@ def label_text(label: str) -> str:
     return " ".join(text.split())
 
 
-def _blank(text: str) -> str:
-    """Keep source offsets and line numbers while hiding syntax."""
-    return "".join(c if c == "\n" else " " for c in text)
-
-
-def _mask(text: str, spans: list[tuple[int, int]]) -> str:
-    parts: list[str] = []
-    end = 0
-    for start, stop in sorted(spans):
-        if start < end:
-            continue
-        parts.extend((text[end:start], _blank(text[start:stop])))
-        end = stop
-    parts.append(text[end:])
-    return "".join(parts)
-
-
-def _escaped(text: str, pos: int) -> bool:
-    start = pos
-    while start and text[start - 1] == "\\":
-        start -= 1
-    return (pos - start) % 2 == 1
-
-
-def _blank_fences(text: str, languages: Container[str] = (),
-                  blocks: list[tuple[str, int, int]] | None = None) -> str:
-    """Mask fences and optionally collect the body offsets of selected languages."""
-    fence = ""
-    language = ""
-    offset = start = 0
-    lines: list[str] = []
-    for line in text.splitlines(keepends=True):
-        match = FENCE_RE.match(line.rstrip("\r\n"))
-        if fence:
-            lines.append(_blank(line))
-            if (match and match[1][0] == fence[0] and len(match[1]) >= len(fence)
-                    and not match[2].strip()):
-                if blocks is not None and language in languages:
-                    blocks.append((language, start, offset))
-                fence = ""
-        elif match and not (match[1][0] == "`" and "`" in match[2]):
-            fence = match[1]
-            if blocks is not None:
-                tokens = match[2].split(maxsplit=1)
-                language = tokens[0] if tokens else ""
-                start = offset + len(line)
-            lines.append(_blank(line))
-        else:
-            lines.append(line)
-        offset += len(line)
-    if fence and blocks is not None and language in languages:
-        blocks.append((language, start, offset))
-    return "".join(lines)
-
-
-def _blank_inline(text: str) -> str:
-    return _mask(text, _inline_spans(text))
-
-
-def _inline_spans(text: str) -> list[tuple[int, int]]:
-    """Inline code spans, backticks included: matching runs, unescaped openers."""
-    ticks = list(re.finditer(r"`+", text))
-    spans: list[tuple[int, int]] = []
-    following: dict[str, int] = {}
-    closers: dict[int, int] = {}
-    for index in range(len(ticks) - 1, -1, -1):
-        marker = ticks[index].group()
-        if marker in following:
-            closers[index] = following[marker]
-        following[marker] = index
-    i = 0
-    while i < len(ticks):
-        opener = ticks[i]
-        if _escaped(text, opener.start()):
-            i += 1
-            continue
-        closer = closers.get(i)
-        if closer is None:
-            i += 1
-        else:
-            spans.append((opener.start(), ticks[closer].end()))
-            i = closer + 1
-    return spans
-
-
-def inline_code(text: str) -> list[tuple[int, str]]:
-    """(line, content) of each inline code span outside frontmatter and fences."""
-    fm = FRONTMATTER_RE.match(text)
-    if fm:
-        text = _blank(fm.group()) + text[fm.end():]
-    text = _blank_fences(text)
-    line_of = _line_index(text)
-    out = []
-    for start, end in _inline_spans(text):
-        span = text[start:end]
-        ticks = len(span) - len(span.lstrip("`"))
-        out.append((line_of(start), span[ticks:len(span) - ticks]))
-    return out
-
-
-# One-line **strong** or __strong__ text; ***both*** is strong too. `__` that
-# touches a word character on the outside is literal (snake__case__).
-BOLD_RE = re.compile(r"\*\*(?!\s)([^*\n]+?)(?<!\s)\*\*"
-                     r"|(?<!\w)__(?!\s)([^_\n]+?)(?<!\s)__(?!\w)")
-
-
-def bold_spans(text: str) -> list[tuple[int, str]]:
-    """(line, content) of each bold span in prose: outside frontmatter, fences,
-    reference definitions, and inline code."""
-    prose = _interpret_markdown(text).prose
-    line_of = _line_index(prose)
-    return [(line_of(m.start()), m[1] or m[2]) for m in BOLD_RE.finditer(prose)
-            if not _escaped(prose, m.start())]
-
-
-def _reference_label(label: str) -> str:
-    return " ".join(MD_ESCAPE_RE.sub(r"\1", label).split()).casefold()
-
-
-@dataclass
-class _Markdown:
-    prose: str
-    delimiters: str
-    # Original source offsets plus normalized URL destinations.
-    links: list[tuple[int, int, str]]
-    # Spans that hold addresses, not prose: link and image destinations, bare
-    # URLs and emails, and HTML tags (`(/setup.md)`, `?next=/home`,
-    # `href="/install"`). Neither delimiters nor mentions match inside them.
-    addresses: list[tuple[int, int]]
-    # HTML comments: not rendered, so no mentions. Delimiters still match there.
-    comments: list[tuple[int, int]]
-
-
-def _interpret_markdown(text: str, languages: Container[str] = (),
-                        blocks: list[tuple[str, int, int]] | None = None) -> _Markdown:
-    """Interpret the supported Markdown subset once for both scan consumers."""
-    fm = FRONTMATTER_RE.match(text)
-    if fm:
-        text = _blank(fm.group()) + text[fm.end():]
-    fenced = _blank_fences(text, languages, blocks)
-    outside_inline = _blank_inline(fenced)
-    definitions: dict[str, str] = {}
-    definition_spans: list[tuple[int, int]] = []
-    for m in MD_DEFINITION_RE.finditer(fenced):
-        if outside_inline[m.start("label") - 1] != "[":
-            continue
-        definitions.setdefault(_reference_label(m['label']), m['destination'])
-        definition_spans.append(m.span())
-    delimiters = _mask(fenced, definition_spans)
-    prose = _blank_inline(delimiters)
-    links: list[tuple[int, int, str]] = []
-    destinations: list[tuple[int, int]] = []
-    for m in MD_LINK_RE.finditer(prose):
-        if m["destination"] is not None:
-            destinations.append(m.span("destination"))
-        start = m.start()
-        if m["image"] and _escaped(prose, start):
-            start += 1  # An escaped exclamation mark is prose, not an image.
-        elif m["image"] or _escaped(prose, start):
-            continue
-        if start and prose[start - 1] == "[":
-            continue
-        destination = m['destination']
-        if destination is None:
-            label = m['reference'] if m['reference'] else m['label']
-            destination = definitions.get(_reference_label(label))
-        if destination is not None:
-            if destination.startswith("<") and destination.endswith(">"):
-                destination = destination[1:-1]
-            # Decode complete entities once. html.unescape alone also consumes
-            # unterminated entities and valid prefixes of unknown entity names.
-            destination = MD_ENTITY_RE.sub(
-                lambda m: unescape(m[0]) if m[0].startswith("&#")
-                else html5.get(m[0][1:], m[0]), destination)
-            # Preserve decoded brackets and whitespace as URL data. Consumers
-            # must not mistake them for source delimiters or discard controls.
-            destination = quote(MD_ESCAPE_RE.sub(r"\1", destination), safe="/:?#[]@!$&'()*+,;=%")
-            links.append((start, m.end(), destination))
-    # Found in `delimiters`, which keeps inline code, because delimiters match
-    # there; comments in `prose`, so a code span such as `<!--` opens none.
-    addresses = (destinations + [m.span() for m in URL_RE.finditer(delimiters)]
-                 + [m.span() for m in HTML_TAG_RE.finditer(delimiters)])
-    comments = [m.span() for m in HTML_COMMENT_RE.finditer(prose)]
-    if blocks:
-        # Locate openers in prose so a comment marker inside real code cannot
-        # hide a later block. Look for its closer in the source since the
-        # fences may have masked a closer inside a commented-out example.
-        comment_spans = []
-        end = 0
-        for opener in re.finditer("<!--", prose):
-            if opener.start() >= end:
-                closer = text.find("-->", opener.end())
-                end = len(text) if closer == -1 else closer + 3
-                comment_spans.append((opener.start(), end))
-        in_comment = _covers(comment_spans)
-        blocks[:] = [block for block in blocks
-                     if not in_comment(text.rfind("\n", 0, block[1] - 1) + 1)]
-    return _Markdown(prose, delimiters, links, addresses, comments)
-
-
-def _readme_sections(text: str, comments: list[tuple[int, int]]) -> list[tuple[int, int]]:
+def _readme_sections(text: str, comments: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
     """Pairs of standalone README markers, outside frontmatter, code, and other comments."""
     sections: list[tuple[int, int]] = []
     opened: int | None = None
@@ -520,80 +267,6 @@ def _readme_sections(text: str, comments: list[tuple[int, int]]) -> list[tuple[i
             sections.append((opened, start))
             opened = None
     return sections
-
-
-# `<a id="x">` and `<a name="x">` anchors, which a fragment may name like a heading.
-HTML_ANCHOR_RE = re.compile(r"<[A-Za-z][^>]*?\s(?:id|name)\s*=\s*[\"']?([^\"'\s>]+)")
-SETEXT_RE = re.compile(r" {0,3}(?:=+|-+)[ \t]*$")
-# Block quote and list markers may open the line before an ATX heading.
-BLOCK_PREFIX = r" {0,3}(?:(?:>|[-+*]|\d{1,9}[.)])[ \t]+ {0,3})*"
-ATX_RE = re.compile(BLOCK_PREFIX + r"#{1,6}(?:[ \t]+(.*?))?[ \t]*#*[ \t]*$")
-CONTAINER_RE = re.compile(r" {0,3}(?:>|[-+*][ \t]|\d{1,9}[.)][ \t])")
-EMPHASIS_RE = re.compile(r"(?<![\w*])(\*{1,3}|_{1,3})(?=\S)(.+?)(?<=\S)\1(?![\w*])")
-
-
-def _slugs(path: Path) -> frozenset[str]:
-    """GitHub-style anchors for the ATX and setext headings of a Markdown file,
-    plus the HTML `id`/`name` anchors in its prose. Cached per file version."""
-    return _cached_slugs(path, stamp(path))
-
-
-def _slug(heading: str) -> str:
-    """The GitHub anchor for heading text, without the duplicate suffix."""
-    text = re.sub(r"<[^>]*>", "", unescape(heading))
-    text = re.sub(r"!?\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])?", r"\1", text)
-    text = EMPHASIS_RE.sub(r"\2", text).strip().lower()
-    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
-
-
-@lru_cache(maxsize=4096)
-def _cached_slugs(path: Path, version) -> frozenset[str]:
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
-        return frozenset()
-    document = _interpret_markdown(text)
-    # Comments and code are not rendered as anchors.
-    slugs = {a.lower() for a in HTML_ANCHOR_RE.findall(_mask(document.prose, document.comments))}
-    fm = FRONTMATTER_RE.match(text)
-    if fm:
-        text = _blank(fm.group()) + text[fm.end():]
-    seen: Counter[str] = Counter()
-    paragraph: list[str] = []
-    for line in _blank_fences(text).splitlines():
-        m = ATX_RE.match(line)
-        heading = (m.group(1) or "") if m else None
-        if heading is None and paragraph and SETEXT_RE.match(line):
-            heading = " ".join(paragraph)
-        if heading is not None or not line.strip() or CONTAINER_RE.match(line):
-            paragraph = []
-        else:
-            paragraph.append(line.strip())
-        if heading is None:
-            continue
-        slug = _slug(heading)
-        slugs.add(f"{slug}-{seen[slug]}" if seen[slug] else slug)
-        seen[slug] += 1
-    return frozenset(slugs)
-
-
-def _line_index(text: str):
-    """Return pos -> one-based line number. Masked copies keep every newline."""
-    newlines = [m.start() for m in re.finditer("\n", text)]
-    return lambda pos: bisect_left(newlines, pos) + 1
-
-
-def _covers(spans: list[tuple[int, int]]):
-    """Return pos -> whether any half-open span holds pos. Spans may overlap."""
-    starts: list[int] = []
-    ends: list[int] = []
-    for start, end in sorted(spans):
-        if ends and start <= ends[-1]:
-            ends[-1] = max(ends[-1], end)
-        else:
-            starts.append(start)
-            ends.append(end)
-    return lambda pos: (i := bisect_right(starts, pos) - 1) >= 0 and pos < ends[i]
 
 
 def _field_refs(fm_text: str, path: Path, ref_fields: tuple[str, ...],
@@ -651,9 +324,9 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
             # A record's own parse error is already reported once.
             reported = {(p.resolve(), msg) for p, msg in invalid}
             invalid += [(path, msg) for msg in errors if (path.resolve(), msg) not in reported]
-    blocks: list[tuple[str, int, int]] = []
-    document = _interpret_markdown(text, cfg.fences, blocks if cfg.fences else None)
-    line_of = _line_index(document.prose)
+    document = interpret(text)
+    blocks = document.blocks(cfg.fences) if cfg.fences else []
+    line_of = document.line
 
     def view(policy: Policy, claimed: list[tuple[int, int]]):
         """The text a kind searches, and whether a match start is admitted.
@@ -665,16 +338,16 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
         source = document.delimiters if Context.INLINE_CODE in policy.scans else document.prose
         blocked = [*([] if Context.ADDRESS in policy.scans else document.addresses),
                    *([] if Context.COMMENT in policy.scans else document.comments)]
-        covered = _covers(blocked)
-        return _mask(source, claimed), lambda pos: not covered(pos)
+        covered = covers(blocked)
+        return mask(source, claimed), lambda pos: not covered(pos)
 
     markdown, link = policies["markdown"], policies["link"]
     _, admits = view(markdown, [])
     _, link_admits = view(link, [])
     value = policies["value"]
     _, value_admits = view(value, [])
-    readme_entry = _covers(_readme_sections(text, document.comments))
-    in_comment = _covers(document.comments)
+    readme_entry = covers(_readme_sections(text, document.comments))
+    in_comment = covers(document.comments)
     link_spans: list[tuple[int, int]] = []
     for start, end, spec in document.links:
         try:
@@ -685,7 +358,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
         if fragment and value_admits(start) and not (url.scheme or url.netloc or url.query):
             # A heading wins over a same-named field; in a file with
             # frontmatter, a fragment naming neither is a misspelled field.
-            file = path if not url.path else _doc_link_path(path, spec, cfg.root)
+            file = path if not url.path else doc_link_path(path, spec, cfg.root)
             if (file is not None and file.is_file()
                     and field_fragment(file, fragment, glossary, cfg.lenient)):
                 found = MD_LINK_RE.match(document.delimiters, start)
@@ -693,7 +366,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
                 refs.append(Ref(value, text[start:end], "", None, path, line_of(start),
                                 target=label, field=fragment, destination=file.resolve(),
                                 readme_entry=readme_entry(start) and not in_comment(start)))
-        destination = _doc_link_path(path, spec, cfg.root)
+        destination = doc_link_path(path, spec, cfg.root)
         if destination is not None and (
                 destination.resolve() in glossary.by_file
                 or any(rule.glob.matches(destination) for rule in cfg.glossary)):
@@ -702,7 +375,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
                                 target=spec, destination=destination.resolve()))
                 link_spans.append((start, end))
             continue
-        local = _local_path(path, spec, cfg.root)
+        local = local_path(path, spec, cfg.root)
         if (local is not None and link_admits(start) and not local.exists()
                 and local.resolve().is_relative_to(cfg.root.resolve())):
             refs.append(Ref(link, text[start:end], "", None, path, line_of(start),
@@ -711,7 +384,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
     wiki = policies["wiki"]
     source, admits = view(wiki, link_spans)
     for m in EXPLICIT_RE.finditer(source):
-        if _escaped(source, m.start()) or not admits(m.start()):
+        if escaped(source, m.start()) or not admits(m.start()):
             continue
         target = m.group(1).strip()
         ns, name = glossary.split(target)
@@ -762,11 +435,11 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
     if mention_re is not None:
         source, admits = view(mention, link_spans)
         explicit_spans = [(m.start(), m.end()) for m in EXPLICIT_RE.finditer(source)]
-        claimed = _covers(explicit_spans + delim_spans + link_spans)
+        claimed = covers(explicit_spans + delim_spans + link_spans)
         # Labels of other links stay mentions (they still count as use) but
         # are linked.
         vocabulary = set(link_spans)
-        in_label = _covers([(a, b) for a, b, _ in document.links if (a, b) not in vocabulary])
+        in_label = covers([(a, b) for a, b, _ in document.links if (a, b) not in vocabulary])
         for m in mention_re.finditer(source):
             if claimed(m.start()) or not admits(m.start()):
                 continue

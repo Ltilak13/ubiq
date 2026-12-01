@@ -13,8 +13,8 @@ from difflib import get_close_matches
 from pathlib import Path
 from typing import cast
 
+from .markdown import interpret
 from .records import Glossary, normalize
-from .scan import bold_spans, inline_code
 
 # A whole code span that is a hyphenated lowercase identifier: `ready-for-agent`.
 # Paths, flags, and single words are too noisy to report.
@@ -45,12 +45,12 @@ class Shape(enum.Flag):
 
 
 def _code(text: str) -> list[tuple[int, str]]:
-    return [(line, name) for line, code in inline_code(text)
+    return [(line, name) for line, code in interpret(text).inline_code()
             if IDENTIFIER_RE.fullmatch(name := code.strip())]
 
 
 def _bold(text: str) -> list[tuple[int, str]]:
-    return [(line, name) for line, span in bold_spans(text)
+    return [(line, name) for line, span in interpret(text).bold()
             if BOLD_NAME_RE.fullmatch(name := span.rstrip(":."))]
 
 
