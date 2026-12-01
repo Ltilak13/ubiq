@@ -88,6 +88,9 @@ criteria:
   AC28:
     scenario: true
     adopts: mermaid-accessibility
+  AC29:
+    scenario: true
+    adopts: step-pr-drift
 ---
 
 # Goal: proven self-adoption

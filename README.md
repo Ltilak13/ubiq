@@ -208,6 +208,7 @@ Keep the first setup small. Add these when your project needs them:
 | [query](src/ubiq/features/query.md#name) | observed | — | Observed in repository |
 | [record-graphs](src/ubiq/features/record-graphs.md#name) | observed | — | Observed in repository |
 | [restated-values](src/ubiq/features/restated-values.md#name) | observed | 0 W008 warnings | Observed in repository |
+| [step-pr-drift](src/ubiq/features/step-pr-drift.md#name) | unknown | — | No use observed |
 | [support-matrix](src/ubiq/features/support-matrix.md#name) | observed | — | Observed in repository |
 | [symbol-records](src/ubiq/features/symbol-records.md#name) | observed | — | Observed in repository |
 | [tracking-fields](src/ubiq/features/tracking-fields.md#name) | observed | — | Observed in repository |

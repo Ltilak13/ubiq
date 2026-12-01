@@ -1,7 +1,7 @@
 """Pull request and branch evidence: step-pr, pr-landed, stranded, base-landed."""
 import urllib.error
 
-from ubiq.sync import Desired, GitHub, plan
+from ubiq.sync import Desired, GitHub, plan, relanded_numbers
 
 ISSUE = {'number': 21, 'state': 'open', 'body': '', 'labels': [], 'user': {'login': 'x'}}
 
@@ -52,6 +52,22 @@ def test_merge_into_a_landed_branch_is_stranded_and_open_pull_request_on_it_fail
     assert not kinds(plan([], [], elsewhere, closed_pulls=pulls), 'base-landed')
 
 
+def test_a_stranded_pull_request_that_a_trunk_pull_request_relands_is_not_reported():
+    stranded = [closed(60, 'main', 'feat-x', trunk=True), closed(61, 'feat-x', 'feat-y', reachable=False)]
+    relanded = [*stranded, {**closed(63, 'main', 'feat-z', trunk=True), 'relands': (61,)}]
+    assert not kinds(plan([], [], closed_pulls=relanded), 'stranded')
+    unmerged = [*stranded, {**closed(63, 'main', 'feat-z', merged=False, trunk=True), 'relands': (61,)}]
+    assert [a['pr'] for a in kinds(plan([], [], closed_pulls=unmerged), 'stranded')] == [61]
+    elsewhere = [*stranded, {**closed(63, 'other', 'feat-z'), 'relands': (61,)}]
+    assert [a['pr'] for a in kinds(plan([], [], closed_pulls=elsewhere), 'stranded')] == [61]
+
+
+def test_relanded_numbers_reads_the_body_outside_code_and_quotes():
+    body = 'Re-lands #233 and relands o/r#7.\n\n> Re-lands #8\n\n`Re-lands #9` and o/other#10 re-lands #11'
+    assert relanded_numbers(body, 'o/r') == (233, 7, 11)
+    assert relanded_numbers('Re-lands other/repo#5', 'o/r') == ()
+
+
 def test_closed_pulls_reads_reachability_from_the_compare_status():
     def pull(n, base, merged):
         return {'number': n, 'head': {'ref': f'h{n}', 'sha': f's{n}'},
@@ -67,4 +83,4 @@ def test_closed_pulls_reads_reachability_from_the_compare_status():
                 pull(4, 'main', True), pull(5, 'stack', False)]
     found = {p['number']: p for p in GitHub('o/r', 't', transport, 0).closed_pulls(pages=1)}
     assert [found[n].get('reachable') for n in (1, 2, 3, 4, 5)] == [True, False, False, None, None]
-    assert found[4]['trunk'] and found[1]['closes'] == (21,)
+    assert found[4]['trunk'] and found[1]['closes'] == (21,) and found[1]['relands'] == ()

@@ -337,6 +337,20 @@ def adoption_scorecard(adoption_build):
     assert not report["errors"]
 
 
+@then("the sync checks this repository's plan step branches for unlisted pull requests")
+def adoption_step_pr(adoption_build):
+    from ubiq.sync import desired_from_config, plan
+    steps = [d for d in desired_from_config(adoption_build.config) if d.kind == 'plan-step' and d.branch and d.prs]
+    assert steps
+    step = steps[0]
+    listed = [{'number': n, 'head': step.branch, 'base': 'main', 'closes': ()} for n in step.prs]
+    unlisted = {'number': max(step.prs) + 100000, 'head': step.branch, 'base': 'main', 'closes': ()}
+    found = [a for a in plan([step], [], closed_pulls=listed) if a['action'] == 'step-pr']
+    assert not found
+    found = [a for a in plan([step], [], closed_pulls=[*listed, unlisted]) if a['action'] == 'step-pr']
+    assert [a['pr'] for a in found] == [unlisted['number']]
+
+
 @then("the graph output and the repository's Mermaid blocks carry accessible titles")
 def adoption_mermaid(adoption_build, capsys):
     root = adoption_build.config.root

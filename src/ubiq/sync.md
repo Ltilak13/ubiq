@@ -594,6 +594,21 @@ symbols:
       required: ["body"]
     result: {"type": "array", "x-python-type": "tuple[int, ...]"}
     errors: false
+  relanded_numbers:
+    id: symbol:ubiq.sync.relanded_numbers
+    feature: step-pr-drift
+    term: relanded numbers
+    form: bound
+    scenarios: [tests/test_pr_evidence.py::test_relanded_numbers_reads_the_body_outside_code_and_quotes]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        body: {"x-python-kind": "positional-or-keyword", "x-python-type": "str | None"}
+        repo: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+      required: ["body"]
+    result: {"type": "array", "x-python-type": "tuple[int, ...]"}
+    errors: false
   stack_of:
     id: symbol:ubiq.sync.stack_of
     feature: tracking-fields
@@ -1161,6 +1176,10 @@ Issue numbers a branch name carries as `issue-<n>`.
 
 Issue numbers a pull request body closes in the repository.
 
+## `relanded_numbers`
+
+Pull request numbers a pull request body says it re-lands (`Re-lands #n`), so a stranded pull request whose work reached the trunk again is not reported.
+
 ## `stack_of`
 
 The stack of a desired item.
@@ -1171,7 +1190,7 @@ Report a pull request based elsewhere than on a required record's pull request.
 
 ## `landing_findings`
 
-Report `pr-landed`, `stranded`, and `base-landed` from closed pull requests that merged into a stacked base.
+Report `pr-landed`, `stranded`, and `base-landed` from closed pull requests that merged into a stacked base. A pull request merged into the trunk whose body says `Re-lands #<n>` clears `stranded` for #n.
 
 ## `fact_status`
 
