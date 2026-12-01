@@ -30,6 +30,13 @@ steps:
   release-quick-start:
     issue: 216
     requires: []
+    pr: 232
+    status: done
+    review:
+      by: Claude agent (automated review; no human has confirmed it)
+      note: "PR #232 reconciled the quick start, query guide, and inventory walkthrough with the release, and added scripts/check_release_docs.py, which release-version.yml runs before tagging: every install pin must equal the release tag, and the checked guides must not call a feature unreleased. tests/test_release_version.py covers a stale pin and an unreleased claim, and the v0.16.0 and v0.16.1 release runs passed the check. The documented `ubiq query --root examples/inventory --id REQ-RELEASE --outgoing --relation verified_by` resolves to the acceptance record on main."
+      at: 4416fc476b23838c8e57f1d211ed47f021078ef5
+      date: '2026-12-01'
   diagram-accessibility:
     issue: 224
     requires: []
