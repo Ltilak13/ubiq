@@ -2,27 +2,13 @@
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "Edit|Write|apply_patch",
+        "matcher": "apply_patch|Edit|Write",
         "hooks": [
           {
             "type": "command",
-            "command": "\".agents/skills/impeccable/scripts/impeccable\" hook",
-            "commandWindows": "cmd /c if exist \".agents\\skills\\impeccable\\scripts\\impeccable.cmd\" \".agents\\skills\\impeccable\\scripts\\impeccable.cmd\" hook",
-            "timeout": 5,
-            "statusMessage": "Checking UI changes"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\".agents/skills/impeccable/scripts/impeccable\" hook",
-            "commandWindows": "cmd /c if exist \".agents\\skills\\impeccable\\scripts\\impeccable.cmd\" \".agents\\skills\\impeccable\\scripts\\impeccable.cmd\" hook",
+            "command": "\"$(git rev-parse --show-toplevel)/.codex/hooks/markdownlint.sh\"",
             "timeout": 30,
-            "statusMessage": "Design deep pass"
+            "statusMessage": "Linting Markdown"
           }
         ]
       }
