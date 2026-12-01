@@ -1,0 +1,62 @@
+{
+  "config": {
+    "default": true,
+    // MD012: three places use two blank lines as a section gap; allow two, still flag longer runs
+    "MD012": { "maximum": 2 },
+    // MD013: lines are wrapped by sentence, not by width, and some sentences run past 1,400 characters; 1,500 keeps only the runaway-line check
+    "MD013": { "line_length": 1500, "code_block_line_length": 1500, "heading_line_length": 1500 },
+    // MD033: <details> and <summary> are used as collapsible sections in the goal and plan docs
+    "MD033": { "allowed_elements": ["details", "summary"] },
+    // MD041: record files open with front matter that names the record (term:, name:) instead of an H1
+    "MD041": { "front_matter_title": "^\\s*(term|name|title)\\s*[:=]" }
+  },
+  "globs": ["**/*.md"],
+  "ignores": [
+    "**/node_modules/**",
+    "tests/fixtures/**",
+    ".git/**",
+    "build/**",
+    "dist/**",
+    ".venv/**"
+  ],
+  "overrides": [
+    {
+      "filter": [".ubiq/overlays/*.md"],
+      "combine": "merge",
+      "config": {
+        "MD041": false // overlays are fragments merged into a skill and have no title of their own
+      }
+    },
+    {
+      "filter": ["docs/github-sync.md"],
+      "combine": "merge",
+      "config": {
+        "MD018": false, // a wrapped line starts with an issue reference such as #145, which is text, not a heading
+        "MD038": false  // `status: ` keeps its trailing space because the code span is the literal field prefix
+      }
+    },
+    {
+      "filter": ["docs/spec.md"],
+      "combine": "merge",
+      "config": {
+        "MD038": false, // `, ` keeps its trailing space because it is the literal list separator
+        "MD048": false, // ~~~ fences hold ``` examples that a backtick fence would close early
+        "MD060": false  // the tables pair padded cells with a tight delimiter row; reformatting them is a separate change
+      }
+    },
+    {
+      "filter": ["docs/goals/no-code-spec-goal.md", "docs/plans/no-code-dogfood.md"],
+      "combine": "merge",
+      "config": {
+        "MD036": false // a bold "Open the records" line is a lead-in above a record list, not a section heading
+      }
+    },
+    {
+      "filter": ["src/ubiq/sync.md"],
+      "combine": "merge",
+      "config": {
+        "MD025": false // the symbol record carries a second H1 for its module; restructuring it is a separate change
+      }
+    }
+  ]
+}
