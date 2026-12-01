@@ -2,25 +2,21 @@
 
 The baseline is the committed tree at `git merge-base <rev> HEAD`. The head is
 the working tree, including untracked files. See "Change review" in docs/spec.md.
+revision.py resolves the baseline and checks it out.
 """
 
 from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 import tempfile
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .graph import DEPENDS, Edge
 from .records import Term
-
-
-class BaselineError(RuntimeError):
-    """The baseline cannot be built: no git work tree, an unknown rev, or bad config."""
+from .revision import Baseline, git
 
 
 @dataclass(frozen=True)
@@ -56,79 +52,6 @@ class Side:
         return str(p.relative_to(self.root)) if p.is_relative_to(self.root) else str(p)
 
 
-def _git(cwd: Path, *args: str, env: dict | None = None, data: bool = False):
-    proc = subprocess.run(["git", *args], check=False, cwd=cwd, capture_output=True, env=env)
-    if proc.returncode:
-        message = proc.stderr.decode(errors="replace").strip().splitlines()
-        raise BaselineError(message[-1] if message else f"git {args[0]} failed")
-    return proc.stdout if data else proc.stdout.decode()
-
-
-@dataclass(frozen=True)
-class Baseline:
-    rev: str
-    commit: str
-    toplevel: Path
-    prefix: str  # root relative to the repository top level, "" at the top
-
-    def as_json(self) -> dict:
-        return {"rev": self.rev, "commit": self.commit}
-
-
-def resolve_baseline(root: Path, rev: str) -> Baseline:
-    try:
-        top = Path(_git(root, "rev-parse", "--show-toplevel").strip()).resolve()
-    except (BaselineError, OSError) as exc:
-        raise BaselineError(f"{root} is not inside a git work tree ({exc})") from exc
-    try:
-        if rev.startswith("-"):  # never let a rev read as an option
-            raise BaselineError(rev)
-        commit = _git(root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}").strip()
-    except BaselineError:
-        raise BaselineError(f"'{rev}' names no commit") from None
-    commit = _git(root, "merge-base", commit, "HEAD").strip()
-    try:
-        prefix = root.resolve().relative_to(top).as_posix()
-    except ValueError:
-        raise BaselineError(f"{root} is not inside git work tree {top}") from None
-    return Baseline(rev, commit, top, "" if prefix == "." else prefix)
-
-
-@contextmanager
-def checkout(baseline: Baseline) -> Iterator[Path]:
-    """The baseline tree in a temporary directory; yields the root inside it."""
-    tmp = Path(tempfile.mkdtemp(prefix="ubiq-baseline-"))
-    try:
-        # A throwaway index and checkout-index write the tree the way a checkout
-        # would: smudge and eol filters apply, export attributes do not.
-        tree = tmp / "tree"
-        env = {**os.environ, "GIT_INDEX_FILE": str(tmp / "index")}
-        _git(baseline.toplevel, "read-tree", baseline.commit, env=env)
-        _git(baseline.toplevel, "checkout-index", "--all", "--force",
-             f"--prefix={tree}/", env=env)
-        _retarget_outside_links(tree, baseline.toplevel)
-        root = tree / baseline.prefix if baseline.prefix else tree
-        root.mkdir(parents=True, exist_ok=True)
-        yield root.resolve()
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
-def _retarget_outside_links(tree: Path, toplevel: Path) -> None:
-    """Point committed relative symlinks that leave the repository at the place
-    they reach from the real checkout. Links inside the repository keep reading
-    the baseline tree; paths outside it are read in their current state."""
-    for dirpath, dirnames, filenames in os.walk(tree):
-        for name in [*dirnames, *filenames]:
-            link = Path(dirpath) / name
-            if not link.is_symlink() or os.path.isabs(target := os.readlink(link)):
-                continue
-            real = Path(os.path.normpath(toplevel / link.parent.relative_to(tree) / target))
-            if not real.is_relative_to(toplevel):
-                link.unlink()
-                link.symlink_to(real)
-
-
 _STATUS = {"A": "added", "C": "added", "M": "modified", "T": "modified",
            "D": "deleted", "R": "renamed"}
 
@@ -140,7 +63,7 @@ def changed_files(baseline: Baseline) -> list[ChangedFile]:
     the real index is never written.
     """
     top = baseline.toplevel
-    index = Path(_git(top, "rev-parse", "--git-path", "index").strip())
+    index = Path(git(top, "rev-parse", "--git-path", "index").strip())
     index = index if index.is_absolute() else top / index
     with tempfile.TemporaryDirectory(prefix="ubiq-index-") as tmp:
         scratch = Path(tmp) / "index"
@@ -149,8 +72,8 @@ def changed_files(baseline: Baseline) -> list[ChangedFile]:
             # to find racily clean files (same-size edits within the stat tick).
             shutil.copy2(index, scratch)
         env = {**os.environ, "GIT_INDEX_FILE": str(scratch)}
-        _git(top, "add", "-A", "--", ".", env=env)
-        out = _git(top, "diff", "--cached", "-M", "--name-status", "-z",
+        git(top, "add", "-A", "--", ".", env=env)
+        out = git(top, "diff", "--cached", "-M", "--name-status", "-z",
                    "--no-ext-diff", baseline.commit, env=env)
     fields = out.split("\0")
     prefix = f"{baseline.prefix}/" if baseline.prefix else ""
