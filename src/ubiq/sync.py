@@ -1014,6 +1014,8 @@ IN_PROGRESS = STATUS_PREFIX + 'in progress'
 CLOSING_RE = re.compile(r'\b(?:close[sd]?|fix(?:e[sd]?)?|resolve[sd]?)\b:?[ \t]+(?:([\w.-]+/[\w.-]+))?#(\d+)',
                         re.IGNORECASE)
 
+# `Re-lands #12`: a pull request that brings a stranded pull request's work to the trunk.
+RELANDS_RE = re.compile(r'\bre-?lands?\b:?[ \t]+(?:([\w.-]+/[\w.-]+))?#(\d+)', re.IGNORECASE)
 REFS_RE = re.compile(r'\b(?:refs?|references|part[ \t]+of)\b:?[ \t]+(?:([\w.-]+/[\w.-]+))?#(\d+)', re.IGNORECASE)
 BRANCH_ISSUE_RE = re.compile(r'(?:^|[/_-])issue-(\d+)(?=$|[/_-])', re.IGNORECASE)
 
@@ -1032,13 +1034,23 @@ def branch_numbers(branch: str) -> tuple[int, ...]:
     return tuple(dict.fromkeys(int(n) for n in BRANCH_ISSUE_RE.findall(branch)))
 
 
-def closing_numbers(body: str | None, repo: str = '') -> tuple[int, ...]:
-    """Issue numbers that a pull request body closes in `repo` (a bare `#n` or `repo#n`)."""
+def _body_numbers(regex: re.Pattern[str], body: str | None, repo: str) -> tuple[int, ...]:
+    """Numbers `regex` names in a pull request body, outside code, comments and quotes."""
     prose = _blank_inline(_blank_fences(body or ''))
     prose = HTML_COMMENT_RE.sub('', prose)
     prose = re.sub(r'(?m)^[ \t]{0,3}>[^\n]*', '', prose)
-    return tuple(dict.fromkeys(int(m.group(2)) for m in CLOSING_RE.finditer(prose)
+    return tuple(dict.fromkeys(int(m.group(2)) for m in regex.finditer(prose)
                                if not m.group(1) or m.group(1).casefold() == repo.casefold()))
+
+
+def closing_numbers(body: str | None, repo: str = '') -> tuple[int, ...]:
+    """Issue numbers that a pull request body closes in `repo` (a bare `#n` or `repo#n`)."""
+    return _body_numbers(CLOSING_RE, body, repo)
+
+
+def relanded_numbers(body: str | None, repo: str = '') -> tuple[int, ...]:
+    """Pull request numbers that a pull request body says it re-lands (`Re-lands #n`)."""
+    return _body_numbers(RELANDS_RE, body, repo)
 
 
 def stack_of(item: Desired) -> Stack:
@@ -1072,10 +1084,12 @@ def landing_findings(closed: Sequence[Pull], open_pulls: Mapping[int, Pull], by_
     `pr-landed`: a merged stacked pull request, reachable from the trunk, said it closes an
     issue that is still open (GitHub only acts on a closing keyword for the default branch).
     `stranded`: a pull request merged into a branch that had already landed, so its head is
-    not on the trunk. `base-landed`: an open pull request still based on a landed branch.
+    not on the trunk, unless a pull request merged into the trunk says `Re-lands #<n>` for it.
+    `base-landed`: an open pull request still based on a landed branch.
     Report only: the record stays the source, so the fix is to prove the record or retarget.
     """
     landed = {p['head'] for p in closed if p.get('merged') and p.get('trunk')}
+    relanded = {n for p in closed if p.get('merged') and p.get('trunk') for n in p.get('relands', ())}
     found: list[Action] = []
     for pull in closed:
         if not pull.get('merged') or pull.get('trunk'):
@@ -1085,7 +1099,7 @@ def landing_findings(closed: Sequence[Pull], open_pulls: Mapping[int, Pull], by_
                        'reason': 'pull request closed this issue on a stacked base and its commits reached the trunk; '
                                  'prove the record or add one'}
                       for n in pull.get('closes', ()) if by_number.get(n, {}).get('state') == 'open']
-        elif pull.get('reachable') is False and pull['base'] in landed:
+        elif pull.get('reachable') is False and pull['base'] in landed and pull['number'] not in relanded:
             found.append({'action': 'stranded', 'pr': pull['number'], 'base': pull['base'], 'commit': pull.get('sha', ''),
                           'reason': 'pull request merged into a branch that had already landed; its commits are not on the trunk'})
     found += [{'action': 'base-landed', 'pr': n, 'base': pull['base'],
@@ -1570,7 +1584,8 @@ class GitHub:
                 found.append({'number': pull['number'], 'head': pull['head']['ref'], 'sha': pull['head'].get('sha', ''),
                               'base': base, 'default': default, 'trunk': base == default,
                               'merged': bool(pull.get('merged_at')),
-                              'closes': closing_numbers(pull.get('body'), self.repo)})
+                              'closes': closing_numbers(pull.get('body'), self.repo),
+                              'relands': relanded_numbers(pull.get('body'), self.repo)})
             if len(batch) < 100:
                 break
         landed = {p['head'] for p in found if p['merged'] and p['trunk']}

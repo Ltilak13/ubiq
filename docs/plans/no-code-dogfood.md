@@ -24,6 +24,7 @@ steps:
       at: 7840c658c2fd0d7fcfd3004490b0e5053292939a
       date: '2026-11-30'
     branch: claude/amazing-knuth-c905vh-scenarios
+    pr: 187
     base: claude/amazing-knuth-c905vh
   restate-criteria:
     issue: 186
