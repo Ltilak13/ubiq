@@ -249,7 +249,14 @@ def render(report: dict, root: Path, readme: str = "README.md") -> str:
             revision = report.get("source", {}).get("feature_revision") or "main"
             target = f"https://github.com/Ltilak13/ubiq/blob/{revision}/src/ubiq/features/{name}.md#name"
         scope = row["scope"]
-        value = f"{scope['measured']}/{scope['total']} {scope['unit']}" if scope else "—"
+        if scope and scope["total"] and scope["measured"] == scope["total"]:
+            # A complete scope reads the same however many records it covers, so adding a
+            # record does not change the view; --json keeps the counts.
+            value = f"all {scope['unit']}"
+        elif scope:
+            value = f"{scope['measured']}/{scope['total']} {scope['unit']}"
+        else:
+            value = "—"
         if row["warnings"] and not scope:
             value = ", ".join(f"{count} {code} warnings" for code, count in row["warnings"].items())
         reason = (row["reason"] or ("Observed in repository" if row["observations"] else
