@@ -27,7 +27,7 @@ criteria:
     - feature: plan-records
       implementation:
         path: src/ubiq/sync.py
-        anchor: def fact_requires(
+        anchor: def _fact_requires(
       check:
         path: tests/test_plan_records.py
         anchor: def test_a_hand_added_blocked_by_link_on_a_step_is_drift(
@@ -51,7 +51,7 @@ criteria:
     - feature: tracking-fields
       implementation:
         path: src/ubiq/sync.py
-        anchor: def stack_findings(
+        anchor: def _stack_findings(
       check:
         path: tests/test_pr_stacks.py
         anchor: def test_a_wrong_base_is_a_stack_finding_and_drift(

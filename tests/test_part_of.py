@@ -1,4 +1,4 @@
-"""`part_of`: `single` in `ubiq check`, and sub-issues in the sync (`fact_part_of`)."""
+"""`part_of`: `single` in `ubiq check`, and sub-issues in the sync (`_fact_part_of`)."""
 import json
 import urllib.error
 from types import SimpleNamespace

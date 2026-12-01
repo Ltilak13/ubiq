@@ -73,7 +73,7 @@ command stay as they are.
 ## Priority
 
 A criterion's `priority` (`P1`, `P2`, or `P3`, one of the [[tracking field]]s) is
-mirrored as the label `<label_prefix>Pn`, for example `priority: P1`. The `fact_priority`
+mirrored as the label `<label_prefix>Pn`, for example `priority: P1`. The `_fact_priority`
 function in `FACTS` plans it, and one `GitHub` handler performs it.
 
 - An open issue that tracks the criterion carries exactly that label. A missing label
@@ -98,7 +98,7 @@ function in `FACTS` plans it, and one `GitHub` handler performs it.
 A plan's `priority`, and a goal's top-level `priority`, is the default for the items it
 contains. A step or criterion without its own `priority` takes its container's; an
 explicit value on the item wins. The resolved value (`resolve_priority` in
-`src/ubiq/sync.py`) goes through the same `fact_priority` as any other priority, so the
+`src/ubiq/sync.py`) goes through the same `_fact_priority` as any other priority, so the
 dry run shows each resulting change as a `label` or `create` action.
 
 - Adding `priority` to a plan or goal that already tracks issues relabels every
@@ -125,7 +125,7 @@ A criterion is `part_of` one record, and the sync makes the criterion's issues
 sub-issues of that record's issue. By default a criterion is part of its own goal.
 An explicit `part_of` names the parent instead. A schema-bound record with an
 `issue` can also declare `part_of` to link that issue to its parent.
-`ubiq check` rejects more than one name for a field annotated with `single` (E009). `fact_part_of` in `FACTS` plans it, and two `GitHub`
+`ubiq check` rejects more than one name for a field annotated with `single` (E009). `_fact_part_of` in `FACTS` plans it, and two `GitHub`
 handlers perform it.
 
 - **The goal's issue.** A goal gets its own issue through a goal-level `issue` field
@@ -280,7 +280,7 @@ native GitHub blocked-by link on the criterion's open issue. An entry `"pr: <n>"
 cannot be a link, because GitHub rejects a pull request as a blocker ("Target issue may
 only be an issue"), so it becomes text.
 
-- `fact_requires` plans `link` (POST `issues/{n}/dependencies/blocked_by` with the
+- `_fact_requires` plans `link` (POST `issues/{n}/dependencies/blocked_by` with the
   blocker's numeric `issue_id`) for each missing link and `unlink` (DELETE
   `.../blocked_by/{issue_id}`) for each extra one. Both are drift, so adding or removing
   a `requires` entry is one action in the dry run, and a link added by hand is reported
@@ -288,7 +288,7 @@ only be an issue"), so it becomes text.
 - The snapshot reads an issue's links (GET `.../blocked_by`) only when its
   `issue_dependencies_summary.total_blocked_by` is above zero (`blocked_by` counts open
   blockers only, so it would hide a link to a closed issue).
-- `fact_blocked_line` plans a `body` action that writes one line, `Blocked by: #12, #15
+- `_fact_blocked_line` plans a `body` action that writes one line, `Blocked by: #12, #15
   (pull requests, generated from requires)`, between `<!-- ubiq-blocked-by:begin -->` and
   `<!-- ubiq-blocked-by:end -->`. The section is appended when missing, replaced in
   place when it differs, and removed when no `pr:` entry remains. Text outside the
@@ -446,7 +446,7 @@ comment on the issue its `question` names, and closes that issue.
 
 - An `accepted` or `superseded` decision gets exactly one generated comment, which starts
   with `<!-- ubiq-decision: <name> -->` and ends with `<!-- /ubiq-decision: <name> -->`
-  (`fact_comment` in `FACTS`; the `decision-comment` and `decision-comment-update` handlers).
+  (`_fact_comment` in `FACTS`; the `decision-comment` and `decision-comment-update` handlers).
   Editing the record changes the comment in place with
   `PATCH /repos/{owner}/{repo}/issues/comments/{id}`, so `--check` reports an edited record
   or an edited comment as drift.
