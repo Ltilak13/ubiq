@@ -40,8 +40,14 @@ steps:
     requires: [readme-membership]
   relationship-navigation:
     issue: 174
-    priority: P1
     requires: [frontmatter-tracking/feature-records]
+    pr: 263
+    status: done
+    review:
+      by: Claude Code agent (automated review; no human has confirmed it)
+      note: "PR #263 navigates one declared relationship both ways with fixture feature and release records (`introduced_in`; `ubiq related` in src/ubiq/related.py) and checks lookup separately from view drift (W012). tests/test_related.py and the six @AC10 scenarios pass on main."
+      at: 3c54532968e89a815fed3a14ffcbc3b4b9e9e5a9
+      date: '2026-12-01'
   scoped-record-maps:
     issue: 218
     priority: P1
