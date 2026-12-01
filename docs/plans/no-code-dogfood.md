@@ -32,6 +32,13 @@ steps:
   release-adoption-smoke-test:
     issue: 163
     requires: [frontmatter-tracking/feature-records]
+    pr: 169
+    status: done
+    review:
+      by: Claude agent (automated review; no human has confirmed it)
+      note: "PR #169 added scripts/smoke_release_wheel.py, which release-version.yml runs before publishing. It installs the exact wheel into a fresh virtual environment, runs the installed CLI in a new repository outside the checkout, checks that `ubiq plan --next` skips adopted features and holds back unmet prerequisites from a glossary-only start, adopts one feature and checks that the plan advances, and fails if the wheel omits a bundled feature record. The v0.16.0 and v0.16.1 release runs passed that step."
+      at: 4416fc476b23838c8e57f1d211ed47f021078ef5
+      date: '2026-12-01'
   readme-membership:
     issue: 65
     requires: [frontmatter-tracking/feature-records]
