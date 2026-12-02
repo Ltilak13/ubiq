@@ -34,7 +34,6 @@ criteria:
     gap: The sync mirrors priority, native blocked-by links, sub-issues, and state from records. Plan-step `requires` are mirrored as blocked-by links too, and a hand-added link on a plan step's issue is drift. No reviewer has checked this evidence against the criterion.
     issues: [119, 121, 122, 123, 124, 150]
   AC3:
-    assessment: met
     support:
     - feature: github-sync
       implementation:
@@ -50,13 +49,11 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
-    gap: None remaining.
-    review:
-      by: Claude agent (automated review; no human has confirmed it)
-      note: "`--check` exits nonzero when a mirrored fact on GitHub disagrees with the records (tests/test_sync.py). Every pull request runs it in ci.yml's sync-check job with the base revision's code and records, so the pull request's own changes are pending, not drift; the test runs those workflow steps and a missing issue fails them. On main, the nightly drift job in github-sync.yml runs the same check. The criterion covers mirrored facts only; facts the sync does not mirror belong to AC2. CI passes on main at 4416fc4."
-      at: 4416fc476b23838c8e57f1d211ed47f021078ef5
-      date: '2026-12-01'
     issues: [171]
+    checks:
+      - tests/test_sync.py::test_check_exits_nonzero_on_drift_and_zero_when_in_sync
+      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+      - tests/test_sync.py::test_main_is_checked_for_drift_every_night_and_drift_fails_the_run
   AC4:
     assessment: partial
     support:
@@ -81,6 +78,12 @@ criteria:
         anchor: def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(
     gap: Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. Every open issue now has a record (the plan steps for #221, #224, and #234–#242 were added with this change), and the hand-added blocked-by links on #59, #65, and #67 are `requires` entries. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it.
     issues: [127]
+  AC6:
+    checks:
+      - tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
+      - tests/test_proof.py::test_a_review_cannot_stand_in_for_cited_tests
+      - tests/test_proof_check.py::test_a_cited_test_that_does_not_exist_is_e020
+      - tests/test_proof_check.py::test_a_review_alone_must_say_why_no_test_can_prove_it
 ---
 
 # Goal: work tracking from frontmatter
@@ -109,3 +112,4 @@ The goal is achieved when:
 3. AC3: A mirrored fact edited on GitHub is reported as drift on every pull request and on main.
 4. AC4: A pull request that implements a record is stacked on the pull request of each record it requires, and a mismatch is reported.
 5. AC5: Every open issue is backed by a record, or the dry run lists it as unbacked, and `ubiq sync github --check` passes on main.
+6. AC6: Every record the sync closes is proved by tests or scenarios that CI runs, or by a review that says why no test can prove it, and `ubiq check` fails on a cited test that does not exist.

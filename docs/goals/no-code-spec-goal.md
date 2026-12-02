@@ -37,6 +37,7 @@ criteria:
       note: "Re-read after the ubiq pin moved to v0.16.1 (bbc4689) and the standalone run moved into scripts/check_no_code_recipe.sh (0f3a507). The recipe and the sample's .pre-commit-config.yaml still pin the same ubiq tag and list the ubiq-check and cue-vet hooks. The script installs cue and vale by checksum, then runs ubiq check, cue vet, vale, npm run cucumber, and pre-commit run --all-files on a copy of the sample, with no agent. The no-code-checks workflow runs it, and its run on 76af783 succeeded; the cited files are unchanged since. tests/test_no_code_checks.py passes."
       at: e80d27a56c166838f557a49dbc0cad542ace94b0
       date: '2026-12-01'
+      untestable: "The recipe runs cue, vale, and npm, which the pytest run does not install. The no-code-checks workflow runs scripts/check_no_code_recipe.sh on every push, and a release requires its receipt; a person confirms the recipe and the sample still match."
     issues: [72]
   AC3:
     assessment: partial
@@ -58,7 +59,6 @@ criteria:
     gap: Restated-value warnings (PR #60) and checked field links that fail when stale (PR #61) are merged. A field link cannot yet declare its own field (#63 is open), which the criterion requires.
     issues: [63, 65]
   AC4:
-    assessment: met
     support:
     - feature: criterion-scenarios
       implementation:
@@ -74,20 +74,20 @@ criteria:
       check:
         path: tests/test_fences.py
         anchor: def test_configured_fences_check_field_names_and_count_term_uses(
-    gap: None remaining.
-    review:
-      by: Claude Code agent (automated review; no human has confirmed it)
-      note: "Re-read after the scenario-results hardening (fa4809e, f92ffa7, 0fbd30c) and the move of fence handling into src/ubiq/markdown.py (#279). A missing or unknown tag is still E016. load_results now returns a pass only when reported cases match the declarations exactly, so a criterion closes only when its tagged scenarios all passed and stays open without a passing result (tests/test_criterion_scenarios.py). _blank_fences still collects the bodies of configured fences, where field names are checked (E013) and term uses counted; commented and unconfigured fences stay unscanned (tests/test_fences.py). The test matrix, including the Gherkin cases, passed on 76af783; the cited files are unchanged since."
-      at: e80d27a56c166838f557a49dbc0cad542ace94b0
-      date: '2026-12-01'
     issues: [66, 67]
+    checks:
+      - tests/test_criterion_scenarios.py::test_a_bound_criterion_without_a_scenario_is_e016
+      - tests/test_criterion_scenarios.py::test_results_must_cover_all_declared_cases
+      - tests/test_criterion_scenarios.py::test_a_passing_scenario_closes_the_criterion_issue
+      - tests/test_criterion_scenarios.py::test_without_a_passing_result_the_criterion_stays_open
+      - tests/test_fences.py::test_configured_fences_check_field_names_and_count_term_uses
+      - tests/test_fences.py::test_commented_fences_do_not_report_fields_or_count_terms
   AC5:
     assessment: unassessed
     support: []
     gap: No controlled vocabulary record type or Vale rule export exists (#68).
     issues: [68]
   AC6:
-    assessment: met
     support:
     - feature: feature-planning
       implementation:
@@ -103,13 +103,11 @@ criteria:
       check:
         path: tests/test_plan.py
         anchor: def test_plan_next_for_a_repo_using_some_features(
-    gap: None remaining.
-    review:
-      by: Claude Code agent (automated review; no human has confirmed it)
-      note: "Re-read after 1fc04bf and 5e6e1e9, which changed only tests/test_plan.py: its fixture repository now copies the shared primitives schema, and a new test checks that configuring schemas alone claims only frontmatter-schemas. src/ubiq/plan.py (order, next_steps) is unchanged. The shipped feature records still form a valid order, a missing requirement or cycle fails, and each record's codes and docs match the spec. tests/test_plan.py passes, and passed in CI on 76af783."
-      at: e80d27a56c166838f557a49dbc0cad542ace94b0
-      date: '2026-12-01'
     issues: [70]
+    checks:
+      - tests/test_plan.py::test_shipped_features_form_a_valid_order
+      - tests/test_plan.py::test_plan_next_for_a_repo_using_some_features
+      - tests/test_plan.py::test_shipped_feature_codes_match_the_spec
   AC7:
     assessment: unassessed
     support: []
@@ -207,20 +205,20 @@ The goal is achieved when:
 <summary>AC6 evidence diagram</summary>
 
 The view shows what AC6 tracks and what evidence its record cites. The issue
-link tracks the work. The criterion's assessment records whether it holds.
+link tracks the work. The criterion's cited tests decide whether it holds.
 
 <!-- ubiq:dogfood-diagram -->
 ```mermaid
 flowchart TD
   accTitle: Does no-code-spec-goal meet AC6, and what supports it?
   accDescr {
-    AC6 is met.
+    AC6 is checked by cited tests.
     Tracked by issue #70.
     Supported by feature-planning, which cites tests/test_plan.py test_shipped_features_form_a_valid_order.
     Supported by feature-planning, which cites tests/test_plan.py test_plan_next_for_a_repo_using_some_features.
   }
   goal["no-code-spec-goal"]
-  criterion["AC6 (met)"]
+  criterion["AC6 (checked by cited tests)"]
   issue_70["Tracking issue #35;70"]
   feature_1["feature-planning"]
   check_1["tests/test_plan.py#35;def test_shipped_features_form_a_valid_order("]

@@ -185,9 +185,10 @@ def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: s
     matches = glossary.resolve(owner, goal_ns)
     goal_id = matches[0].qualified if len(matches) == 1 else f"{normalize(goal_ns)}:{normalize(owner)}"
     criterion_id = f"{goal_id}/criterion:{criterion}"
+    # A criterion that cites tests stores no assessment: its tests decide whether it holds.
+    state = selected.get("assessment") or ("checked by cited tests" if selected.get("checks") else "unassessed")
     nodes = [Node(goal_id, "goal", owner, owner, "goal"),
-             Node(criterion_id, "criterion", criterion, f"{criterion} ({selected['assessment']})",
-                  "criterion", detail=selected["assessment"])]
+             Node(criterion_id, "criterion", criterion, f"{criterion} ({state})", "criterion", detail=state)]
     edges = [Edge(criterion_id, goal_id, "part_of", f"{doc}#criteria/{criterion}")]
     for issue in criterion_issues(selected):
         ident = f"issue:{issue}"

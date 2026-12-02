@@ -21,32 +21,27 @@ steps:
     issue: 153
     requires: []
     pr: 164
-    status: done
-    review:
-      by: Claude Code agent (automated review; no human has confirmed it)
-      note: "PR #164 merged the support matrix as records: Python versions and per-feature requirements are records, and support_check reports a view that disagrees with them as E017 (tests/test_support.py passes on main)."
-      at: 7840c658c2fd0d7fcfd3004490b0e5053292939a
-      date: '2026-11-30'
+    checks:
+      - tests/test_support.py::test_this_repository_has_no_support_drift
+      - tests/test_support.py::test_no_matching_records_is_drift_not_a_pass
+      - tests/test_support.py::test_ubiq_check_reports_drift_as_e013
   release-quick-start:
     issue: 216
     requires: []
     pr: 232
-    status: done
-    review:
-      by: Claude agent (automated review; no human has confirmed it)
-      note: "PR #232 reconciled the quick start, query guide, and inventory walkthrough with the release, and added scripts/check_release_docs.py, which release-version.yml runs before tagging: every install pin must equal the release tag, and the checked guides must not call a feature unreleased. tests/test_release_version.py covers a stale pin and an unreleased claim, and the v0.16.0 and v0.16.1 release runs passed the check. The documented `ubiq query --root examples/inventory --id REQ-RELEASE --outgoing --relation verified_by` resolves to the acceptance record on main."
-      at: 4416fc476b23838c8e57f1d211ed47f021078ef5
-      date: '2026-12-01'
+    checks:
+      - tests/test_release_version.py::test_release_docs_reject_stale_pin
+      - tests/test_release_version.py::test_release_docs_reject_unreleased_claims
+      - tests/test_release_version.py::test_repository_docs_match_the_package_version
+      - tests/test_release_version.py::test_the_documented_relationship_query_resolves_to_the_acceptance_record
   diagram-accessibility:
     issue: 224
     requires: []
     pr: 254
-    status: done
-    review:
-      by: Claude agent (automated review; no human has confirmed it)
-      note: "PR #254 emits accTitle and accDescr from `ubiq graph --format mermaid` and the dogfood generator, and gives every Mermaid block in the repository both lines. The mermaid-accessibility feature tracks the same issue and is proved by its three scenarios in src/ubiq/features/mermaid-accessibility.feature, which tests/scenarios/test_feature_scenarios.py binds; tests/test_mermaid_accessibility.py fails on a block missing either line."
-      at: aa1213bc38f6113aea0ad35bf345935b3652a13f
-      date: '2026-12-01'
+    checks:
+      - tests/test_mermaid_accessibility.py::test_repository_mermaid_blocks_have_accessible_title_and_description
+      - tests/test_mermaid.py::test_title_names_callers_and_empty_selection_says_so
+      - tests/test_dogfood_diagrams.py::test_accessibility_text_cannot_break_out_of_its_block
 ---
 
 # Checked views of repository facts

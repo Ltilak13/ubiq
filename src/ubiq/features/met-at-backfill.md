@@ -9,11 +9,12 @@ summary: Record "met at" on the issue of a met criterion that GitHub closed befo
 issue: 190
 priority: P2
 pr: 191
-review:
-  by: Claude agent (automated review; no human has confirmed it)
-  note: "PR #191 gives a met criterion's issue that closed before the sync one 'met at' comment, reading only the bot's comments; counts `Refs #n` and `issue-<n>` branches as implementing pull requests; and warns, failing `--check`, when a pull request closes an unmet criterion's own issue by keyword. tests/test_sync.py covers the backfill, the evidence, and the warning. The named criterion issues got their comments on main (#79 has 'composable-knowledge-goal AC1 is met at 4af1d5e'). CI passes on main."
-  at: aa1213bc38f6113aea0ad35bf345935b3652a13f
-  date: '2026-12-01'
+checks:
+  - tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
+  - tests/test_sync.py::test_proof_comments_are_paginated_and_only_bot_comments_count
+  - tests/test_sync.py::test_commit_messages_and_branch_names_name_issues
+  - tests/test_sync.py::test_refs_mark_an_issue_in_review_without_a_closing_keyword
+  - tests/test_sync.py::test_a_closing_keyword_on_an_unmet_criterions_own_issue_warns
 ---
 
 Tracked by #190. The sync posts the comment once for an issue that closed first, and finds

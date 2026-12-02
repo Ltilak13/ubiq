@@ -35,12 +35,8 @@ steps:
   base-revision-drift-check:
     issue: 171
     requires: [sync-github]
-    status: done
-    review:
-      by: Claude agent (automated review; no human has confirmed it)
-      note: "Commit a164000 runs sync-check in a worktree at the pull request's base commit, with that revision's code and records, and sync-preview prints the head's plan as pending on merge without failing. tests/test_sync.py runs those ci.yml steps: a head commit that only adds a mirrored fact to the sync code shows its label in the preview and passes the check, and an issue missing on GitHub still fails it. PR #166 merged with the fix included. CI passes on main at 4416fc4."
-      at: 4416fc476b23838c8e57f1d211ed47f021078ef5
-      date: '2026-12-01'
+    checks:
+      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
   priority-inheritance:
     issue: 150
     requires: [tracking-fields, plan-records, base-revision-drift-check]
@@ -124,34 +120,29 @@ steps:
     priority: P1
     requires: []
     pr: 253
-    status: done
-    review:
-      by: Claude agent (automated review; no human has confirmed it)
-      note: "PR #253 lets a feature or plan step set `scenario: true`: the sync ships or closes it only when every tagged scenario passes on main, a failing one keeps the issue open or opens a regression, `ubiq check` reports E016 for a missing or stray tag and W011 for a shipped or done record with neither scenarios nor a review, and docs/github-sync.md and docs/features.md document both routes. tests/test_record_scenarios.py covers each acceptance criterion. CI passes on main."
-      at: aa1213bc38f6113aea0ad35bf345935b3652a13f
-      date: '2026-12-01'
+    checks:
+      - tests/test_record_scenarios.py::test_a_feature_ships_when_its_scenarios_pass_on_main
+      - tests/test_record_scenarios.py::test_one_failing_scenario_keeps_the_issue_open
+      - tests/test_record_scenarios.py::test_a_scenario_feature_without_a_scenario_is_e016
+      - tests/test_record_scenarios.py::test_a_plan_step_closes_on_its_own_scenarios
+      - tests/test_record_scenarios.py::test_a_hand_shipped_feature_needs_a_review
   step-proof-closing:
     issue: 236
     priority: P1
     requires: [step-proof]
     pr: [247, 255]
-    status: done
-    review:
-      by: Claude agent (automated review; no human has confirmed it)
-      note: "PRs #247 and #255 close a proved step's issue with a comment naming its proof while the plan stays active, and report `step-landed`, not a close, when a listed pull request merged without proof (test_a_proved_step_closes_while_the_plan_stays_active and test_a_merged_pull_request_alone_is_not_proof in tests/test_record_scenarios.py). This repository's sync now closes steps on their own reviews. CI passes on main."
-      at: aa1213bc38f6113aea0ad35bf345935b3652a13f
-      date: '2026-12-01'
+    checks:
+      - tests/test_record_scenarios.py::test_a_proved_step_closes_while_the_plan_stays_active
+      - tests/test_record_scenarios.py::test_a_merged_pull_request_alone_is_not_proof
   plan-issue-closing:
     issue: 238
     priority: P3
     requires: [step-proof-closing]
     pr: 258
-    status: done
-    review:
-      by: Claude agent (automated review; no human has confirmed it)
-      note: "PR #258 closes a done plan's own issue with a comment listing each step and its proof, reports an active plan whose steps are all proved as `plan-complete` drift, and makes `ubiq check` report E019 for a done plan with an unproved step. tests/test_plan_closes_issue.py covers the three acceptance criteria. CI passes on main."
-      at: aa1213bc38f6113aea0ad35bf345935b3652a13f
-      date: '2026-12-01'
+    checks:
+      - tests/test_plan_closes_issue.py::test_a_done_plan_closes_its_issue_with_each_step_and_its_proof
+      - tests/test_plan_closes_issue.py::test_a_finished_plan_left_active_is_drift
+      - tests/test_plan_closes_issue.py::test_a_done_plan_with_an_unproved_step_is_an_error
   proposed-plan-mirroring:
     issue: 237
     priority: P2
@@ -165,23 +156,16 @@ steps:
     priority: P2
     requires: []
     pr: 260
-    status: done
-    review:
-      by: Claude Code agent (automated review; no human has confirmed it)
-      note: "PR #260 landed `pr-landed`: a merged stacked pull request whose head reached the trunk and that said it closes a still-open issue is reported with the issue, pull request and record (`landing_findings` in src/ubiq/sync.py; tests/test_pr_evidence.py passes on main)."
-      at: 6dca28878d1b1d99da88862fc9a0942d913a1aba
-      date: '2026-11-30'
+    checks:
+      - tests/test_pr_evidence.py::test_landed_stacked_pull_request_leaves_its_issue_open
   landed-base-check:
     issue: 240
     priority: P2
     requires: []
     pr: 260
-    status: done
-    review:
-      by: Claude Code agent (automated review; no human has confirmed it)
-      note: "PR #260 landed `stranded` (a pull request merged into an already-landed branch, head not on the trunk) and `base-landed` (an open pull request based on a landed branch; in a PR check only its own base counts), both failing sync-check (tests/test_pr_evidence.py passes on main)."
-      at: 6dca28878d1b1d99da88862fc9a0942d913a1aba
-      date: '2026-11-30'
+    checks:
+      - tests/test_pr_evidence.py::test_merge_into_a_landed_branch_is_stranded_and_open_pull_request_on_it_fails
+      - tests/test_pr_evidence.py::test_a_stranded_pull_request_that_a_trunk_pull_request_relands_is_not_reported
   closed-without-proof:
     issue: 241
     priority: P2
@@ -190,6 +174,12 @@ steps:
     issue: 242
     priority: P2
     requires: []
+  cited-tests:
+    requires: [step-proof-closing]
+    checks:
+      - tests/test_proof.py::test_a_plan_step_closes_on_its_own_cited_tests
+      - tests/test_proof_check.py::test_the_results_file_holds_every_test_outcome
+      - tests/test_proof_check.py::test_the_runner_runs_the_tests_that_records_cite
 ---
 
 # Plan: frontmatter tracking
@@ -206,8 +196,11 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
 - A step whose requirements live on different branches (`sync-github`) is based
   on one and merges the other in. Its pull request shows the merged commits
   until that branch reaches `main`.
-- An open pull request puts the step in review. Passing tagged scenarios or a
-  recorded review prove the step is done.
+- An open pull request puts the step in review. The tests it cites in `checks:`
+  or its tagged scenarios prove it done when they pass on `main`. A recorded review
+  stands in only where no test can, and says why in `untestable`.
+- `cited-tests` lets every record cite the tests that prove it, so a review no longer
+  closes work that a test can check ([cited tests](../github-sync.md#cited-tests)).
 
 ## Status of this record
 
