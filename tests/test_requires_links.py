@@ -193,6 +193,16 @@ def test_sync_check_reports_the_missing_link_end_to_end(tmp_path, monkeypatch, c
     assert {a["action"] for a in json.loads(capsys.readouterr().out)} == {"link", "body"}
 
 
+def test_a_required_marker_on_an_open_issue_and_a_not_planned_duplicate_links_only_the_open_one():
+    from dataclasses import replace
+    [item] = goal_desired(goal(AC1=unmet()), numbers=NUMBERS)
+    item = replace(item, requires_markers=("ubiq-goal: demo-goal AC2",))
+    snapshot = [blocked(7), {**issue(20, marker="AC2"), "id": 1020},
+                {**issue(21, "closed", "AC2"), "id": 1021, "state_reason": "not_planned"}]
+    links = [(a["issue"], a["blocked_by"]) for a in plan([item], snapshot) if a["action"] == "link"]
+    assert links == [(7, 20)]
+
+
 def test_revision_root_keeps_schema_bound_blockers(tmp_path):
     write_records(tmp_path)
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)

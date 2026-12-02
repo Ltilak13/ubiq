@@ -1,5 +1,6 @@
 """`part_of`: `single` in `ubiq check`, and sub-issues in the sync (`_fact_part_of`)."""
 import json
+import re
 import urllib.error
 from types import SimpleNamespace
 
@@ -158,6 +159,16 @@ def test_snapshot_reads_the_sub_issues_of_each_parent_with_paging():
     assert [c[1] for c in fake.calls].count("/1/sub_issues?per_page=100&page=1") == 1
 
 
+def test_snapshot_fetches_a_sub_issue_the_lagging_list_omits():
+    fake = Fake({("GET", "?state=all&per_page=100&page=1"): [{"number": 1, "id": 11}],
+                 ("GET", "/1/sub_issues?per_page=100&page=1"): [{"number": 310}, {"number": 1}],
+                 ("GET", "/310"): {"number": 310, "id": 1310, "body": "text\n<!-- ubiq-plan: x a -->"}})
+    issues = GitHub("o/r", "t", fake, 0).snapshot([1])
+    assert {i["number"]: i.get("body") for i in issues} == {
+        1: None, 310: "text\n<!-- ubiq-plan: x a -->"}
+    assert [i["id"] for i in issues if i["number"] == 310] == [1310]
+
+
 def test_link_posts_the_numeric_id_and_replaces_another_parent():
     fake = Fake()
     done = []
@@ -177,6 +188,38 @@ def test_unlink_deletes_with_a_body_and_ignores_a_missing_sub_issue():
     def gone(method, url, token, payload=None):
         raise urllib.error.HTTPError(url, 404, "gone", None, None)
     GitHub("o/r", "t", gone, 0).apply([link], [])
+
+
+def test_sub_issue_missing_from_the_snapshot_warns_and_is_never_unlinked():
+    items = desired({"demo-goal": two_goals()["demo-goal"]})
+    existing = [gh(1, sub=[5, 99]), gh(2, sub=[]), gh(5, marker="AC1"), gh(6, marker="AC2")]
+    actions = plan(items, existing)
+    assert not [a for a in actions if a["action"] == "unlink"]
+    assert all(a.get("sub_issue_id", 0) is not None for a in actions)
+    [warn] = [a for a in actions if a["action"] == "warn" and a["issue"] == 99]
+    assert warn["parent"] == 1 and "#99" in warn["reason"]
+
+
+def test_two_open_issues_with_one_marker_track_both_warn_and_create_nothing():
+    items = desired({"demo-goal": {**goal(AC1=unmet()), "issue": 1}})
+    existing = [gh(1, sub=[5, 25]), gh(5, marker="AC1"), gh(25, marker="AC1")]
+    actions = plan(items, existing)
+    assert not [a for a in actions if a["action"] == "create"]
+    [warn] = [a for a in actions if a["action"] == "warn" and "AC1" in a.get("reason", "")]
+    assert warn["issues"] == [5, 25] and "#5" in warn["reason"] and "#25" in warn["reason"]
+
+
+def test_closed_not_planned_duplicates_beside_an_open_issue_are_unlinked_with_ids():
+    # The incident: #5 is the open issue; #25..#39 are duplicates closed as not_planned under parent #1.
+    items = desired({"demo-goal": {**goal(AC1=unmet()), "issue": 1}})
+    dupes = list(range(25, 40))
+    duplicates = [{**gh(n, "closed", "AC1"), "state_reason": "not_planned"} for n in dupes]
+    actions = plan(items, [gh(1, sub=[5, *dupes]), gh(5, marker="AC1"), *duplicates])
+    unlinks = [a for a in actions if a["action"] == "unlink"]
+    assert [(a["issue"], a["parent"], a["sub_issue_id"]) for a in unlinks] == [(n, 1, 1000 + n) for n in dupes]
+    assert all(a["sub_issue_id"] is not None for a in unlinks)
+    assert not [a for a in actions if a["action"] in ("create", "closed-unproved", "close", "link")]
+    assert not [a for a in actions if a["action"] == "warn" and "AC1" in a.get("reason", "")]
 
 
 def test_create_then_attach_in_one_apply():
@@ -240,6 +283,38 @@ def test_apply_converges_and_a_hand_added_sub_issue_is_drift(tmp_path, monkeypat
     args.check, args.apply = False, True
     assert cmd_sync(args, hub, 0) == 0
     assert hub.parents == {5: 1}
+
+
+class Lagging(Hub):
+    """`Hub`, but the issue list omits the `lag` issues while the sub_issues API still lists them."""
+
+    def __init__(self, issues, parents, lag):
+        super().__init__(issues, parents)
+        self.lag = set(lag)
+
+    def __call__(self, method, url, token, payload=None):
+        tail = url.split("/issues", 1)[-1]
+        if method == "GET" and tail.startswith("?state=all"):
+            return [i for n, i in self.issues.items() if n not in self.lag]
+        if method == "GET" and re.fullmatch(r"/\d+", tail):
+            return self.issues[int(tail[1:])]
+        return super().__call__(method, url, token, payload)
+
+
+def test_incident_replay_lagging_list_creates_and_unlinks_nothing(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    root = write_repo(tmp_path)
+    text = (root / "goals/demo-goal.md").read_text().replace("status: proposed", "status: proposed\nissue: 1")
+    (root / "goals/demo-goal.md").write_text(text)
+    hub = Lagging([gh(1), gh(5, marker="AC1")], {5: 1}, lag=[5])
+    args = SimpleNamespace(root=str(root), repo=None, apply=False, check=True, dry_run=False)
+    assert cmd_sync(args, hub, 0) == 0
+    assert json.loads(capsys.readouterr().out) == []
+    args.check, args.apply = False, True
+    assert cmd_sync(args, hub, 0) == 0
+    assert cmd_sync(args, hub, 0) == 0
+    capsys.readouterr()
+    assert hub.parents == {5: 1} and set(hub.issues) == {1, 5}
 
 
 def test_config_reads_the_goal_issue_and_part_of(tmp_path):
