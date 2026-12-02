@@ -40,6 +40,13 @@ steps:
   diagram-accessibility:
     issue: 224
     requires: []
+    pr: 254
+    status: done
+    review:
+      by: Claude agent (automated review; no human has confirmed it)
+      note: "PR #254 emits accTitle and accDescr from `ubiq graph --format mermaid` and the dogfood generator, and gives every Mermaid block in the repository both lines. The mermaid-accessibility feature tracks the same issue and is proved by its three scenarios in src/ubiq/features/mermaid-accessibility.feature, which tests/scenarios/test_feature_scenarios.py binds; tests/test_mermaid_accessibility.py fails on a block missing either line."
+      at: aa1213bc38f6113aea0ad35bf345935b3652a13f
+      date: '2026-12-01'
 ---
 
 # Checked views of repository facts
