@@ -11,7 +11,7 @@ criteria:
     assessment: unassessed
     priority: P2
     support: []
-    gap: "apply-ubiq starts with domain review, contexts, and schemas before the first passing check, and upgrade-ubiq runs its full procedure for every version change."
+    gap: "apply-ubiq starts with domain review, contexts, and schemas before the first passing check, and maintain-ubiq runs its full upgrade procedure for every version change."
   AC3:
     assessment: unassessed
     priority: P2
@@ -64,7 +64,7 @@ The goal is achieved when:
    install lists derive from globs. Adding a skill to this repository touches at
    most two files.
 2. AC2: apply-ubiq reaches a passing check, with `ubiq compare` in CI, before any
-   domain modeling, and upgrade-ubiq handles a patch or minor upgrade in a short
+   domain modeling, and maintain-ubiq handles a patch or minor upgrade in a short
    path that keeps its full procedure for major upgrades.
 3. AC3: The core linker installs from PyPI with only its parsing dependencies, and
    Gherkin scenario checks install as an extra.
