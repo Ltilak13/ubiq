@@ -574,7 +574,7 @@ Feature: Frontmatter tracking
         | feature               | line | outcome |
         | features/demo.feature | 3    | passed  |
         | features/demo.feature | 6    | failed  |
-      Then the feature regression issue names the failed scenarios
+      Then the regression issue refers to the feature and its tagged scenarios
 
   @step-proof
   Rule: A scenario binding or a review supports completion
@@ -637,6 +637,6 @@ Feature: Frontmatter tracking
         ---
         """
       When I run "ubiq check --json"
-      Then it warns with "review" in:
+      Then it warns with "prove it with tagged scenarios or add a review" in:
         | code | file             |
         | W011 | features/demo.md |

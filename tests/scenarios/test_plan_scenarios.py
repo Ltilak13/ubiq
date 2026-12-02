@@ -327,8 +327,8 @@ def _(repo):
     assert all(text in close["comment"] for text in (PROOF_SHA, "@demo", "features/demo.feature"))
 
 
-@then("the feature regression issue names the failed scenarios")
+@then("the regression issue refers to the feature and its tagged scenarios")
 def _(repo):
     [create] = [action for action in repo["actions"] if action["action"] == "create"]
-    assert create["title"].startswith("Regression: ")
+    assert create["feature"] == "demo" and create["title"].startswith("Regression: ")
     assert "@demo" in create["body"] and "features/demo.feature" in create["body"]
