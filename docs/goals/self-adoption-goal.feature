@@ -115,3 +115,7 @@ Feature: Proven self-adoption
   @AC29
   Scenario: step-pr-drift
     Then the sync checks this repository's plan step branches for unlisted pull requests
+
+  @AC30
+  Scenario: met-at-backfill
+    Then the sync gives a met criterion of this repository whose issue closed first one met-at comment

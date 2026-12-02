@@ -501,3 +501,18 @@ def _(repo, capsys):
 def _(repo, capsys):
     regenerate(repo, capsys)
     assert w012(repo, capsys) == []
+
+
+@then("the sync gives a met criterion of this repository whose issue closed first one met-at comment")
+def adoption_met_at(adoption_build):
+    from ubiq.sync import desired_from_config, plan
+    met = [d for d in desired_from_config(adoption_build.config)
+           if d.kind == 'goal' and d.state == 'closed' and d.listed and 'met` at' in d.close_comment]
+    assert met
+    item = met[0]
+    number = item.listed[0]
+    closed = {'number': number, 'state': 'closed', 'body': 'x', 'user': {'login': 'someone'}, 'bot_markers': set()}
+    [comment] = [a for a in plan([item], [closed]) if a['action'] == 'comment']
+    assert comment['issue'] == number and 'met` at' in comment['comment']
+    marker = comment['comment'].rsplit('<!-- ', 1)[1].split(' -->', 1)[0]
+    assert not [a for a in plan([item], [{**closed, 'bot_markers': {marker}}]) if a['action'] == 'comment']

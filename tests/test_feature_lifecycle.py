@@ -238,12 +238,11 @@ def test_bundled_feature_status_matches_implementation():
     assert by_name["restated-values"].status == "shipped" and by_name["restated-values"].codes == ("W008",)
     assert by_name["field-links"].status == "shipped" and by_name["field-links"].codes == ("E013",)
     shipped = {f.name for f in order(by_name.values())}
-    assert "met-at-backfill" not in shipped
-    assert {"restated-values", "field-links"} <= shipped
+    assert {"restated-values", "field-links", "met-at-backfill"} <= shipped
 
 
 def test_every_shipped_record_is_synced_as_a_feature():
     desired = desired_from_config(load_config(ROOT))
     open_ = {d.ident["feature"] for d in desired if d.kind == "feature" and d.state == "open"}
     # A `scenario: true` record ships only on passing scenario results, and none are given here.
-    assert open_ == {"met-at-backfill", "mermaid-accessibility"}
+    assert open_ == {"mermaid-accessibility"}

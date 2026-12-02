@@ -91,6 +91,9 @@ criteria:
   AC29:
     scenario: true
     adopts: step-pr-drift
+  AC30:
+    scenario: true
+    adopts: met-at-backfill
 ---
 
 # Goal: proven self-adoption
