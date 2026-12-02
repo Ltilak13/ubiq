@@ -31,6 +31,10 @@ are scanned for mentions and resolved refs. Unresolved vocabulary links,
 
 A glossary glob may set `ns` and `term_field` for every file it matches, so existing
 frontmatter (`name:`) can be a record without adding fields to those files.
+A glob may set `term_from: stem` instead of `term_field`, for files with no name field
+(such as `commands/web3-audit.md`): each file is a record named after its file name
+without the extension, in the glob's `ns`. Setting both is E008, as is any other
+`term_from` value. Aliases, `id`, and `ref_fields` still come from frontmatter or an overlay.
 `only_known: true` on a [[delimiter]] matches a token only if it is already a
 glossary name.
 

@@ -486,6 +486,10 @@ edges:
   drift: {ns: [skill]}                            # W005 when references and edges disagree
 ```
 
+A glob with no name field can name its records from the file name instead:
+`{glob: "commands/*.md", term_from: stem, ns: command}` makes `commands/web3-audit.md`
+the term `web3-audit`. Use `term_from` or `term_field` on a rule, not both.
+
 `uses` declares invoke edges, `routes` declares route edges, and a link to a
 `part:` record is an include edge. `references` declares informational relationships
 for examples, comparisons, and caller descriptions. These targets must resolve,

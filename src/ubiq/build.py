@@ -144,7 +144,7 @@ def load_glossary(cfg: Config, trace: ScanTrace | None = None) -> tuple[Glossary
     """The records that the glossary rules and overlays define, and the overlay files."""
     overlay_files = expand(cfg.overlays, cfg.ignore, trace, "overlay")
     sources = [
-        (path, rule.term_field, rule.ns, rule.label)
+        (path, rule.term_field, rule.ns, rule.label, rule.term_from)
         for rule in cfg.glossary
         for path in expand((rule.glob,), cfg.ignore, trace, "glossary")
     ]

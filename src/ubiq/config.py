@@ -133,6 +133,7 @@ class GlossaryRule:
     term_field: tuple[str, ...]
     ns: str | None
     label: str  # names the rule in E008 conflicts: "glossary[0] (glossary/*.md)"
+    term_from: str | None = None  # "stem": the record's name is the file name without extension
 
 
 @dataclass(frozen=True)
@@ -597,8 +598,13 @@ def load_config(root: Path) -> Config:
             entry = {"glob": entry}
         if not isinstance(entry, dict):
             raise InvalidConfig(f"{field}: expected a glob string or mapping")
-        _known(entry, field, ("glob", "term_field", "ns"))
+        _known(entry, field, ("glob", "term_field", "term_from", "ns"))
         pattern = _string(entry.get("glob"), f"{field}.glob")
+        term_from = entry.get("term_from")
+        if term_from is not None and term_from != "stem":
+            raise InvalidConfig(f"{field}.term_from: expected stem")
+        if term_from is not None and entry.get("term_field") is not None:
+            raise InvalidConfig(f"{field} ({pattern}): term_from and term_field cannot both be set")
         term_field = _strings(entry.get("term_field", cfg["term_field"]),
                               f"{field}.term_field", scalar=True)
         if not term_field:
@@ -606,7 +612,7 @@ def load_config(root: Path) -> Config:
         if entry.get("ns") is not None:
             _string(entry["ns"], f"{field}.ns")
         rules.append(GlossaryRule(Glob.parse(pattern, root), tuple(term_field),
-                                  entry.get("ns"), f"{field} ({pattern})"))
+                                  entry.get("ns"), f"{field} ({pattern})", term_from))
 
     catalogs: list[CatalogSpec] = []
     for i, spec in enumerate(cfg["catalogs"]):
