@@ -80,6 +80,44 @@ prove unchanged behavior. Conflicting judgments require an explicit resolution.
 Define parent completion rules before aggregating subgoal assessments. A motivation
 link or a completed child cannot establish that the parent's constraints are satisfied.
 
+## Strength of guarantees
+
+Keep different kinds of checks distinguishable. The following categories
+describe what a result establishes, not a single score or a mandatory ladder.
+
+| Check | Establishes within its scope |
+| --- | --- |
+| Reference resolution | An identity resolves to an allowed target. |
+| Structural conformance | A value satisfies its declared schema. |
+| Relationship integrity | Declared edges satisfy graph constraints. |
+| Behavioral verification | A specified check or scenario passed for its inputs and conditions. |
+| Semantic assessment | A reviewer judged a claim against stated evidence. |
+| Formal proof | A formal checker accepted a proof of a specified proposition under stated assumptions. |
+
+The Curry-Howard correspondence relates propositions to types and proofs to
+terms of those types in suitable formal systems. For example, see
+[Lean's propositions and proofs](https://lean-lang.org/theorem_proving_in_lean4/find/?domain=Verso.Genre.Manual.section&name=propositional-logic).
+This does not make a prose claim a formal proposition, a passing test a
+universal proof, or a schema validator a theorem prover. The strength of a
+result depends on the actual contract, checker, assumptions, and coverage.
+
+Explore delegating structural checks to JSON Schema or CUE, program types to
+language compilers, runtime checks to tools such as Zod, behavioral contracts
+to scenario and test runners, graph constraints to suitable graph checkers,
+and formal propositions to a proof assistant such as Lean. Ubiq should
+connect a claim to the contract, artifact, verifier, result, scope, and
+provenance rather than recast heterogeneous results as equivalent proofs.
+
+A reproducible external result should record the checked artifact revision,
+contract or proposition identity, checker and version, relevant inputs and
+assumptions, and outcome. Distinguish a failed check from an unavailable or
+unsupported check. A proof of the wrong specification does not establish
+the desired behavior. Retain human judgment for questions that have not
+been made checkable or formalized.
+
+These are design considerations for stronger verification, not a claim of
+current integration or a change to this goal's deferred criteria.
+
 ## Existing obligations and evidence
 
 [Domain model AC4–AC5](domain-schema-goal.md#acceptance-evidence) retain the requirements

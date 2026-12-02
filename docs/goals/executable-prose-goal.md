@@ -48,6 +48,35 @@ Spec Kit writes a spec, a plan, and tasks for each feature. Specs help only whil
 they stay true. A preset registers them as records, so a task that names a removed
 requirement or an undefined term fails the check on the pull request that caused it.
 
+## Workflow contracts
+
+Apply the [typed transformation model](composable-knowledge-goal.md#typed-transformations)
+to skills and workflows. A skill's prose and implementation are artifacts
+with a declared callable contract. A skill invocation is a separate record
+of an execution with its inputs, outputs, effects, outcome, and evidence,
+where those facts are modeled. A composition is not simply a list of links:
+inclusion, routing, and invocation retain their distinct semantics.
+
+Explore checking a workflow before executing it: whether required artifacts
+are available, whether a producer's output contract satisfies its consumer,
+whether declared dependencies can be ordered, and whether a substitute
+satisfies the same behavioral contract. Independent branches may be scheduled
+in parallel only when their dependencies and effects permit it.
+
+Agent invocations can fail, mutate state, and produce nondeterministic results.
+Modeling them as effectful transformations does not turn them into pure total
+functions or prove their output correct. Validate outputs and retain execution
+evidence according to the
+[verification boundary](checkable-contracts-evidence-goal.md#strength-of-guarantees).
+
+Ubiq can check the declared workflow graph and contracts without becoming an
+agent runtime or memory store. Consumer repositories retain ownership of
+their skills, memory, scheduling, and execution; they can import Ubiq's
+definitions and checks instead of maintaining duplicate definitions.
+
+This extends the design direction of executable prose. It does not add a
+criterion, claim workflow execution is supported, or schedule a new runtime.
+
 ## Acceptance evidence
 
 The goal is achieved when:
