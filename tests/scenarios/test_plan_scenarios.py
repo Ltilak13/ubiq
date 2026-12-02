@@ -169,8 +169,12 @@ def run(repo, call):
 
 @when("I preview the sync")
 def _(repo, monkeypatch):
+    preview(repo, monkeypatch)
+
+
+def preview(repo, monkeypatch, results=None):
     monkeypatch.setenv("GITHUB_TOKEN", "scenario-token")
-    args = SimpleNamespace(root=str(repo["root"]), repo=None, apply=False, check=False, dry_run=True)
+    args = SimpleNamespace(root=str(repo["root"]), repo=None, apply=False, check=False, dry_run=True, results=results)
     run(repo, lambda: cmd_sync(args, repo["github"], 0))
     assert repo["status"] == 0, repo["err"]
     repo["actions"] = json.loads(repo["out"])
@@ -301,3 +305,30 @@ def _(repo, text, datatable):
     for row in rows(datatable):
         assert any(d["code"] == row["code"] and d["file"] == row["file"] and text in d["message"]
                    for d in found), found
+
+
+# -- scenario proof -----------------------------------------------------------------
+
+PROOF_SHA = "a" * 40
+
+
+@when("I preview the sync with these scenario results:")
+def _(repo, monkeypatch, datatable):
+    monkeypatch.setenv("GITHUB_SHA", PROOF_SHA)
+    report = [{"feature": row["feature"], "line": int(row["line"]), "outcome": row["outcome"]}
+              for row in rows(datatable)]
+    write(repo, "results.json", json.dumps({"version": 1, "results": report}))
+    preview(repo, monkeypatch, str(repo["root"] / "results.json"))
+
+
+@then("the feature close comment names the commit and tagged scenarios")
+def _(repo):
+    [close] = [action for action in repo["actions"] if action["action"] == "close"]
+    assert all(text in close["comment"] for text in (PROOF_SHA, "@demo", "features/demo.feature"))
+
+
+@then("the feature regression issue names the failed scenarios")
+def _(repo):
+    [create] = [action for action in repo["actions"] if action["action"] == "create"]
+    assert create["title"].startswith("Regression: ")
+    assert "@demo" in create["body"] and "features/demo.feature" in create["body"]

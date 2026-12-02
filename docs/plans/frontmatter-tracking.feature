@@ -517,3 +517,126 @@ Feature: Frontmatter tracking
       | action   | issue |
       | unbacked | 50    |
     And the preview plans no "unbacked" action for issue 51
+
+  @step-proof
+  Rule: Passing cases prove a feature and a later failure reports a regression
+
+    Background:
+      Given the file "features/demo.md":
+        """
+        ---
+        name: demo
+        summary: Demo feature
+        status: planned
+        scenario: true
+        issue: 5
+        ---
+        """
+      And the file "features/demo.feature":
+        """
+        Feature: Demo
+          @demo
+          Scenario: First acceptance case
+            Given a prerequisite
+          @demo
+          Scenario: Second acceptance case
+            Given another prerequisite
+        """
+
+    Scenario: A feature ships when all its cases pass
+      Given GitHub has these issues:
+        | issue |
+        | 5     |
+      When I preview the sync with these scenario results:
+        | feature               | line | outcome |
+        | features/demo.feature | 3    | passed  |
+        | features/demo.feature | 6    | passed  |
+      Then the preview plans:
+        | action | issue |
+        | close  | 5     |
+      And the feature close comment names the commit and tagged scenarios
+
+    Scenario: One failed case keeps the feature issue open
+      Given GitHub has these issues:
+        | issue |
+        | 5     |
+      When I preview the sync with these scenario results:
+        | feature               | line | outcome |
+        | features/demo.feature | 3    | passed  |
+        | features/demo.feature | 6    | failed  |
+      Then the preview plans no "close" action for issue 5
+
+    Scenario: A later failure opens a regression issue
+      Given GitHub has these issues:
+        | issue | state  |
+        | 5     | closed |
+      When I preview the sync with these scenario results:
+        | feature               | line | outcome |
+        | features/demo.feature | 3    | passed  |
+        | features/demo.feature | 6    | failed  |
+      Then the feature regression issue names the failed scenarios
+
+  @step-proof
+  Rule: A scenario binding or a review supports completion
+
+    Scenario: A scenario-bound record needs a matching scenario
+      Given the file "features/demo.md":
+        """
+        ---
+        name: demo
+        summary: Demo feature
+        status: planned
+        scenario: true
+        ---
+        """
+      When I run "ubiq check --json"
+      Then it fails with:
+        | code | file             |
+        | E016 | features/demo.md |
+
+    Scenario: A plan step closes independently when its cases pass
+      Given the file "plans/rollout.md":
+        """
+        ---
+        name: rollout
+        status: active
+        trunk: main
+        issue: 4
+        steps:
+          first: {issue: 6, scenario: true, requires: []}
+          second: {issue: 7, requires: []}
+        ---
+        """
+      And the file "plans/rollout.feature":
+        """
+        Feature: Rollout
+          @first
+          Scenario: The first step works
+            Given a prerequisite
+        """
+      And GitHub has these issues:
+        | issue |
+        | 4     |
+        | 6     |
+        | 7     |
+      When I preview the sync with these scenario results:
+        | feature               | line | outcome |
+        | plans/rollout.feature | 3    | passed  |
+      Then the preview plans:
+        | action | issue |
+        | close  | 6     |
+      And the preview plans no "close" action for issue 7
+
+    Scenario: A hand-shipped feature needs a review
+      Given the file "features/demo.md":
+        """
+        ---
+        name: demo
+        summary: Demo feature
+        status: shipped
+        ---
+        """
+      When I run "ubiq check --json"
+      Then it warns with "review" in:
+        | code | file             |
+        | W011 | features/demo.md |
