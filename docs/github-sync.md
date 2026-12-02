@@ -148,6 +148,15 @@ handlers perform it.
 - **`warn`.** A parent `issue` that is not an issue in the repository.
 - **Reading.** The snapshot reads `GET repos/{o}/{r}/issues/{parent}/sub_issues` for each
   parent issue, so the token needs `issues: read`, as before.
+- **Lagging list.** The issue list (`state=all`) can omit issues created minutes earlier,
+  while a parent's `sub_issues` already lists them. The snapshot then reads each such
+  sub-issue with `GET repos/{o}/{r}/issues/{n}` and adds it, so its markers and id are
+  known. A sub-issue that is not in this repository (404) is left out, and an unexpected
+  sub-issue that is still missing has no id, so it is a `warn`, never an `unlink`.
+- **Duplicates.** When two or more open issues carry one record's marker, the record tracks
+  all of them, no `create` is planned, and a `warn` names them. Close the duplicates by hand.
+  A closed duplicate closed as `not_planned` is not tracked while an open issue carries
+  the marker, so it is neither linked nor reported as closed-unproved.
 
 ## Pull requests
 
