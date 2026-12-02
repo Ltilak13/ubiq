@@ -1,9 +1,13 @@
 import json
+import re
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from ubiq.build import build
 from ubiq.check import run_checks
+from ubiq.config import InvalidConfig, load_config
 
 
 def catalog_repo(root, records, items, suffix="json"):
@@ -109,3 +113,53 @@ def test_unreadable_catalog_is_diagnostic(tmp_path):
         diags = errors(tmp_path)
     assert len(diags) == 1 and diags[0].code == "E005"
     assert "catalog permission denied" in diags[0].message
+
+
+def items_repo(root, manifest, items):
+    glossary = root / "glossary"
+    glossary.mkdir()
+    (glossary / "s.md").write_text("---\nterm: session\nid: T1\n---\nDefinition.\n")
+    (root / "catalog.json").write_text(json.dumps(manifest))
+    (root / "ubiq.yaml").write_text(
+        'glossary: ["glossary/*.md"]\ndocs: []\ncatalogs:\n'
+        f'  - file: catalog.json\n    items: "{items}"\n')
+
+
+def test_jsonpath_items_select_values_from_object_arrays(tmp_path):
+    items_repo(tmp_path, {"plugins": [{"name": "T1"}, {"version": "1"}]}, "plugins[*].name")
+    assert errors(tmp_path) == []
+
+
+def test_jsonpath_items_accept_root_prefix(tmp_path):
+    items_repo(tmp_path, {"capabilities": {"skills": [{"id": "T1", "path": "p"}]}},
+               "$.capabilities.skills[*].id")
+    assert errors(tmp_path) == []
+
+
+def test_jsonpath_items_unresolved_value_is_e006(tmp_path):
+    items_repo(tmp_path, {"plugins": [{"name": "nope"}]}, "plugins[*].name")
+    assert [d.code for d in errors(tmp_path)] == ["E006"]
+
+
+def test_jsonpath_items_non_string_value_names_catalog_and_path(tmp_path):
+    items_repo(tmp_path, {"plugins": [{"name": {"x": 1}}]}, "plugins[*].name")
+    diags = errors(tmp_path)
+    assert [d.code for d in diags] == ["E005"]
+    assert "catalog.json" in diags[0].message and "plugins[*].name" in diags[0].message
+
+
+def test_jsonpath_items_must_select_an_array(tmp_path):
+    items_repo(tmp_path, {"plugins": {}}, "plugins[*].name")
+    diags = errors(tmp_path)
+    assert [d.code for d in diags] == ["E005"]
+    assert "plugins[*].name" in diags[0].message
+
+
+@pytest.mark.parametrize("items", [
+    "plugins[?@.name]", "plugins[0:2].name", "plugins[0].name", "$..name",
+    "plugins[*]..name", "plugins['name']", "$", "a..b",
+])
+def test_unsupported_items_syntax_is_config_error(tmp_path, items):
+    items_repo(tmp_path, {"plugins": []}, items)
+    with pytest.raises(InvalidConfig, match=re.escape(f"catalogs[0].items: '{items}'")):
+        load_config(tmp_path)

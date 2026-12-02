@@ -471,6 +471,26 @@ def _string(value, field: str) -> str:
     return value
 
 
+# A plain key (today's form, with dots for nesting) or a JSONPath subset: dotted
+# member names, each optionally followed by [*], with an optional leading $.
+# Every JSONPath accepted here is valid RFC 9535, so a full library can replace it.
+_PLAIN_ITEMS = re.compile(r"[^\s.\[\]$*'\"?@()]+(?:\.[^\s.\[\]$*'\"?@()]+)*")
+_PATH_ITEMS = re.compile(
+    r"(?:\$\.)?[A-Za-z_][A-Za-z0-9_]*(?:\[\*\])?(?:\.[A-Za-z_][A-Za-z0-9_]*(?:\[\*\])?)*")
+
+
+def parse_items(text: str) -> tuple[tuple[str, bool], ...] | None:
+    """Segments (key, wildcard) of a JSONPath `items` value, or None for a plain
+    key. Raises ValueError for any other syntax."""
+    if _PLAIN_ITEMS.fullmatch(text):
+        return None
+    if not _PATH_ITEMS.fullmatch(text):
+        raise ValueError(text)
+    body = text.removeprefix("$.")
+    return tuple((seg[:-3], True) if seg.endswith("[*]") else (seg, False)
+                 for seg in body.split("."))
+
+
 def _known(mapping: dict, field: str, allowed) -> None:
     """E008 for a key the schema does not define, with a likely-typo hint."""
     unknown = sorted(str(key) for key in mapping if key not in allowed)
@@ -616,6 +636,12 @@ def load_config(root: Path) -> Config:
         _known(spec, field, ("file", "items", "term", "cover"))
         file = _string(spec.get("file"), f"{field}.file")
         items = _string(spec.get("items") or "skills", f"{field}.items")
+        try:
+            parse_items(items)
+        except ValueError:
+            raise InvalidConfig(
+                f"{field}.items: '{items}' is not a supported path for {file}; use dotted "
+                "keys with [*], such as plugins[*].name or $.capabilities.skills[*].id") from None
         term = spec.get("term") or "basename"
         if term not in ("basename", "name", "literal"):
             raise InvalidConfig(f"{field}.term: expected basename, name, or literal")

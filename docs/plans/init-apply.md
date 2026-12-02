@@ -31,6 +31,13 @@ steps:
     requires: [term-from-stem]
   catalog-jsonpath:
     requires: []
+    issue: 312
+    branch: catalog-jsonpath
+    base: main
+    checks:
+      - tests/test_catalog.py::test_jsonpath_items_select_values_from_object_arrays
+      - tests/test_catalog.py::test_jsonpath_items_accept_root_prefix
+      - tests/test_catalog.py::test_unsupported_items_syntax_is_config_error
   delimiter-default-ns:
     requires: [delimiter-qualified-refs]
   overlay-heading-source:
