@@ -231,6 +231,18 @@ def test_init_gives_a_root_level_skill_its_own_rule(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)['errors'] == 0
 
 
+def test_init_limits_root_skill_docs_to_the_skills_own_files(tmp_path, capsys):
+    write(tmp_path, 'SKILL.md', '---\nname: solo\n---\nBody.')
+    _skill(tmp_path, 'review', 'review')
+    write(tmp_path, 'review/references/notes.md', 'Notes.')
+    write(tmp_path, 'notes/unrelated.md', 'Not a skill.')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    docs = _starter(tmp_path)['docs']
+    assert 'SKILL.md' in docs and 'review/**/*.md' in docs
+    assert '**/*.md' not in docs and 'notes/**/*.md' not in docs
+
+
 def test_init_docs_list_only_guides_and_folders_that_exist(tmp_path, capsys):
     write(tmp_path, 'README.md', '# Project\n')
     _skill(tmp_path, 'skills/review', 'review')

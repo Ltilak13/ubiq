@@ -220,8 +220,13 @@ def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
             {'file': catalog_path, 'items': family, 'term': 'literal', 'cover': covers[family]}
             for family in FAMILIES if covers[family]
         ]
-    skill_docs = [('**/*.md' if root_dir == '.' else escape(root_dir) + '/**/*.md')
-                  for root_dir in sorted({skill_root(s) for s in skills})]
+    # A skill at the repository top level scans only its own file or folder, never the whole tree.
+    skill_docs = [escape(root_dir) + '/**/*.md'
+                  for root_dir in sorted({skill_root(s) for s in skills} - {'.'})]
+    for source in skills:
+        if skill_root(source) == '.':
+            folder = PurePosixPath(source).parent.as_posix()
+            skill_docs.append('SKILL.md' if folder == '.' else escape(folder) + '/**/*.md')
     config['docs'] = list(dict.fromkeys([*config['docs'], *(escape(path) for path in report['glossaries']),
                                          *skill_docs]))
     if report['groups'] or report['contexts'] or report['glossaries'] or report['schemas']:

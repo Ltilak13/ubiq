@@ -144,7 +144,9 @@ def cmd_init(args) -> int:
     print(f"wrote {cfg.relative_to(root)} and glossary metadata")
     if report['contexts']:
         print("review .ubiq/discovery.json: directory groups are candidate contexts, not confirmed domain boundaries")
-    print(_scan_line(root))
+    built = build(root)
+    print(_scan_text(sum(path.suffix == ".md" for path in built.docs),
+                     len(markdown_files(root, built.config.ignore))))
     print("next: `ubiq check` — then add one record per term your docs rely on")
     return 0
 
@@ -205,19 +207,16 @@ def _report(diags: list[Diagnostic], root: Path, as_json: bool,
     return 1 if errors else 0
 
 
-def _scan_line(root: Path) -> str:
-    """Scanned documents out of the Markdown files the config does not ignore."""
-    scanned = sum(path.suffix == ".md" for path in build(root).docs)
-    total = len(markdown_files(root, load_config(root).ignore))
+def _scan_text(scanned: int, total: int) -> str:
     return f"scanned {scanned} of {total} Markdown files"
 
 
 def cmd_check(args) -> int:
     root = Path(args.root).resolve()
-    diags, terms, refs = check(root)
+    result = check(root)
     # JSON stays a single document on stdout, so the scan line goes to stderr there.
-    print(_scan_line(root), file=sys.stderr if args.json else sys.stdout)
-    return _report(diags, root, args.json, terms, refs)
+    print(_scan_text(result.scanned, result.markdown), file=sys.stderr if args.json else sys.stdout)
+    return _report(result.diagnostics, root, args.json, result.terms, result.refs)
 
 
 def cmd_support(args) -> int:
@@ -437,7 +436,7 @@ def cmd_compare(args) -> int:
                 cfg = snapshots.prepare(_baseline_config(base_root, root), root)
                 if snapshots.unread:
                     raise RevisionError("; ".join(reason for _, reason in snapshots.unread))
-                base_diags, _, _ = check(base_root, cfg, snapshots.configs)
+                base_diags = check(base_root, cfg, snapshots.configs).diagnostics
             except (InvalidConfig, GlobError, ConflictingGlossary) as exc:
                 raise RevisionError(f"baseline cannot be checked: {exc}") from exc
             findings = _findings(base_diags, base_root)
@@ -447,7 +446,7 @@ def cmd_compare(args) -> int:
                     finding["message"] = finding["message"].replace(str(temporary), str(original))
             base = _as_head(findings, base_root, baseline, root, renamed)
         try:
-            head = _findings(check(root)[0], root)
+            head = _findings(check(root).diagnostics, root)
         except (InvalidConfig, ConflictingGlossary, GlobError) as exc:
             raise RevisionError(f"head cannot be checked: {exc}") from exc
     except RevisionError as exc:
