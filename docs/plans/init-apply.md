@@ -32,6 +32,7 @@ steps:
   catalog-jsonpath:
     requires: []
     issue: 312
+    pr: 346
     branch: catalog-jsonpath
     base: main
     checks:
