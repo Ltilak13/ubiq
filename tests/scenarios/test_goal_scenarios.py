@@ -507,3 +507,37 @@ def _(repo, capsys):
 def _(repo, capsys):
     regenerate(repo, capsys)
     assert w012(repo, capsys) == []
+
+
+@then("the sync gives a met criterion of this repository whose issue closed first one met-at comment")
+def adoption_met_at(adoption_build):
+    from ubiq.proof import CHECKS, all_cited
+    from ubiq.sync import desired_from_config, plan, tracked_kinds_and_records
+
+    config = adoption_build.config
+    results = {(CHECKS, node): 'passed' for node in all_cited(tracked_kinds_and_records(config))}
+    met = [d for d in desired_from_config(config, results=results)
+           if d.kind == 'goal' and d.state == 'closed' and d.listed and 'met` at' in d.close_comment]
+    assert met
+    item = met[0]
+    number = item.listed[0]
+    closed = {'number': number, 'state': 'closed', 'body': 'x', 'user': {'login': 'someone'}, 'bot_markers': set()}
+    [comment] = [a for a in plan([item], [closed]) if a['action'] == 'comment']
+    assert comment['issue'] == number and 'met` at' in comment['comment']
+    marker = comment['comment'].rsplit('<!-- ', 1)[1].split(' -->', 1)[0]
+    assert not [a for a in plan([item], [{**closed, 'bot_markers': {marker}}]) if a['action'] == 'comment']
+
+
+@then("this repository's records cite tests that exist, and the scenario run includes every one")
+def adoption_cited_tests(adoption_build):
+    import importlib.util
+
+    from ubiq.proof import all_cited, defined
+    from ubiq.sync import tracked_kinds_and_records
+    root = adoption_build.config.root
+    cited = all_cited(tracked_kinds_and_records(adoption_build.config))
+    assert cited and [node for node in cited if defined(root, node)] == []
+    spec = importlib.util.spec_from_file_location("run_sync_scenarios", root / "scripts/run_sync_scenarios.py")
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    assert runner.cited_checks(root) == cited

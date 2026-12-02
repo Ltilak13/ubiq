@@ -808,6 +808,28 @@ def test_scenario_runner_rejects_execution_errors_but_accepts_scenario_failures(
     assert run(1, {'results': [{'outcome': 'failed'}], 'execution_error': True}, '<failure/>') != 0
 
 
+def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(tmp_path):
+    """The `on main` half of work-tracking AC3: a scheduled job checks main and fails on drift."""
+    workflow = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())
+    triggers = workflow[True] if True in workflow else workflow['on']  # YAML 1.1 reads `on` as true
+    assert triggers['schedule'] and triggers['schedule'][0]['cron']
+    drift_job = workflow['jobs']['drift']
+    assert drift_job['if'] == "github.event_name == 'schedule'"
+    assert drift_job['steps'][0]['with']['ref'] == 'main'
+    script = next(s['run'] for s in drift_job['steps'] if s.get('name') == 'Report drift between main and GitHub')
+    assert 'ubiq sync github --check' in script
+    ubiq = tmp_path / 'ubiq'
+    ubiq.write_text('#!/usr/bin/env bash\nprintf \'[{"action": "close"}]\\n\'\nexit "$DRIFT_STATUS"\n')
+    ubiq.chmod(0o755)
+    env = {**os.environ, 'PATH': f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+           'RUNNER_TEMP': str(tmp_path), 'GITHUB_STEP_SUMMARY': str(tmp_path / 'summary'), 'FENCE': '```'}
+    for status in ('1', '0'):
+        done = subprocess.run(['bash', '-eo', 'pipefail', '-c', script], cwd=ROOT,
+                              env={**env, 'DRIFT_STATUS': status}, text=True, capture_output=True, check=False)
+        assert done.returncode == int(status), done.stderr
+    assert '"action": "close"' in (tmp_path / 'summary').read_text()
+
+
 @pytest.mark.parametrize('job, step_name', [('apply', 'Create and close issues'),
                                             ('drift', 'Report drift between main and GitHub')])
 def test_sync_uses_checkout_sha(tmp_path, job, step_name):

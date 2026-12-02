@@ -25,6 +25,7 @@ from gherkin.errors import CompositeParserException
 from gherkin.parser import Parser
 
 from .check import Diagnostic
+from .proof import CHECKS, executable
 
 TAG_RE = re.compile(r"@(AC[1-9][0-9]*)(?![\w-])")
 PLAN_TAG_RE = re.compile(r"^@([a-z0-9]+(?:-[a-z0-9]+)*)$")
@@ -114,10 +115,13 @@ def _bound_diagnostics(path: Path, want: list[str], known: set[str], noun: str,
 
 
 def unproved_diagnostics(kind: str, records: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
-    """W011 for a feature set to `shipped`, or a plan step set to `done`, with no scenario and no review.
+    """W011 for a feature set to `shipped`, or a plan step set to `done`, with no proof declared.
 
-    E019 for a `done` plan with a step that sync cannot call proved: no `scenario: true`, and
-    not `status: done` with a `review`. It replaces W011 for that step.
+    Executable proof is tagged scenarios (`scenario: true`) or cited tests (`checks:`).
+    E019 for a `done` plan with a step that sync cannot call proved: no executable proof,
+    and not `status: done` with a `review`. It replaces W011 for that step.
+    W014 for a record proved by a review alone whose review does not say why no test can
+    prove it (`review.untestable`).
     """
     found: list[Diagnostic] = []
     for path, data in records:
@@ -125,13 +129,13 @@ def unproved_diagnostics(kind: str, records: Iterable[tuple[Path, Mapping[str, A
             continue
         if kind == "plan" and data.get("status") == "done" and isinstance(data.get("steps"), Mapping):
             found += [Diagnostic("E019", f"plan {data.get('name', path.stem)} is done but step {name} has no proof; "
-                                         f"tag scenarios (scenario: true) or set status: done with a review "
-                                         f"(by, note, at, date)", path, 1)
+                                         f"cite tests (checks:), tag scenarios (scenario: true), or set "
+                                         f"status: done with a review (by, note, at, date)", path, 1)
                       for name, spec in data["steps"].items()
-                      if isinstance(spec, Mapping) and spec.get("scenario") is not True
+                      if isinstance(spec, Mapping) and not executable(spec)
                       and not (spec.get("status") == "done" and spec.get("review"))]
             data = {**data, "steps": {n: sp for n, sp in data["steps"].items()
-                                      if not (isinstance(sp, Mapping) and sp.get("scenario") is not True
+                                      if not (isinstance(sp, Mapping) and not executable(sp)
                                               and not (sp.get("status") == "done" and sp.get("review")))}}
         if kind == "feature":
             claims = [(f"feature {data.get('name', path.stem)}", data)] if data.get("status") == "shipped" else []
@@ -140,11 +144,30 @@ def unproved_diagnostics(kind: str, records: Iterable[tuple[Path, Mapping[str, A
             claims = [(f"step {name}", spec) for name, spec in steps.items()
                       if isinstance(spec, Mapping) and spec.get("status") == "done"] if isinstance(steps, Mapping) else []
         state = "shipped" if kind == "feature" else "done"
-        found += [Diagnostic("W011", f"{label} is {state} with neither scenario: true nor a review; "
-                                     f"prove it with tagged scenarios or add a review (by, note, at, date)",
+        found += [Diagnostic("W011", f"{label} is {state} with no proof; cite tests (checks:), tag "
+                                     f"scenarios (scenario: true), or add a review (by, note, at, date)",
                              path, 1)
-                  for label, spec in claims if spec.get("scenario") is not True and not spec.get("review")]
+                  for label, spec in claims if not executable(spec) and not spec.get("review")]
+        found += _judged(path, [(label, spec) for label, spec in claims if not executable(spec)])
     return found
+
+
+def judged_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
+    """W014 for a goal criterion met by a review alone that does not say why no test can prove it."""
+    found: list[Diagnostic] = []
+    for path, data in goals:
+        criteria = data.get("criteria") if isinstance(data, Mapping) else None
+        if isinstance(criteria, Mapping):
+            found += _judged(path, [(f"criterion {ac}", c) for ac, c in criteria.items()
+                                    if isinstance(c, Mapping) and not executable(c) and c.get("assessment") == "met"])
+    return found
+
+
+def _judged(path: Path, claims: list[tuple[str, Any]]) -> list[Diagnostic]:
+    return [Diagnostic("W014", f"{label} is proved by a review alone; cite the tests that prove it (checks:) "
+                               f"or say why no test can (review.untestable)", path, 1)
+            for label, spec in claims
+            if isinstance(spec.get("review"), Mapping) and not spec["review"].get("untestable")]
 
 
 def unrouted_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]], create: str = "always") -> list[Diagnostic]:
@@ -161,14 +184,14 @@ def unrouted_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]], create
             continue
         for ac, c in criteria.items():
             routed = (isinstance(c, Mapping)
-                      and (c.get("scenario") is True or "assessed_in" in c or c.get("assessment") in ("met", "deferred")
+                      and (executable(c) or "assessed_in" in c or c.get("assessment") in ("met", "deferred")
                            or (c.get("assessment") == "partial" and c.get("gap"))))
             if routed or not isinstance(c, Mapping):
                 continue
             if create == "always" or c.get("issue") or c.get("issues") or c.get("priority") or data.get("priority"):
                 found.append(Diagnostic(
                     "W012", f"goal {data.get('name', path.stem)} criterion {ac} has an issue but no route to proof; "
-                            f"set scenario: true, assess it (met, deferred, or partial with a gap), "
+                            f"cite tests (checks:), set scenario: true, assess it (met, deferred, or partial with a gap), "
                             f"or point assessed_in at the criterion that does", path, 1))
     return found
 
@@ -251,6 +274,9 @@ def load_results(path: Path, root: Path, declaration_root: Path | None = None, *
 
     Incomplete, duplicate, unknown, or non-passing results never establish a pass.
     Features with no recorded results remain unassessed.
+
+    Cited tests (`checks` in the file) are keyed `(proof.CHECKS, node id)`. A run with an
+    execution error keeps their failures and drops their passes, as for scenarios.
     """
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, Mapping) or data.get("version") != RESULTS_VERSION:
@@ -309,4 +335,16 @@ def load_results(path: Path, root: Path, declaration_root: Path | None = None, *
                 outcomes[(rel, label)] = "failed"
             elif not invalid and len(present) == len(wanted) and all(row.get("outcome") == "passed" for row in present):
                 outcomes[(rel, label)] = "passed"
+    checks = data.get("checks", [])
+    if not isinstance(checks, list):
+        raise TypeError(f"{path}: checks must be a list")
+    broken = data.get("execution_error", False) is not False
+    for row in checks:
+        if not isinstance(row, Mapping) or not isinstance(row.get("test"), str):
+            continue
+        result = row.get("outcome")
+        if result == "failed" or (result in ("passed", "skipped", "error") and not broken):
+            outcomes[(CHECKS, row["test"])] = result
+        elif result == "passed":
+            outcomes[(CHECKS, row["test"])] = "error"
     return outcomes

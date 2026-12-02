@@ -637,6 +637,6 @@ Feature: Frontmatter tracking
         ---
         """
       When I run "ubiq check --json"
-      Then it warns with "prove it with tagged scenarios or add a review" in:
+      Then it warns with "cite tests (checks:), tag scenarios (scenario: true), or add a review" in:
         | code | file             |
         | W011 | features/demo.md |

@@ -9,7 +9,7 @@ from ubiq.markdown import doc_link_path, read
 def test_installed_skill_documentation_links(tmp_path):
     source = Path(__file__).resolve().parents[1] / "skills"
     installed = tmp_path / "installed"
-    for name in ("apply-ubiq", "compose-ubiq", "maintain-ubiq", "upgrade-ubiq", "references"):
+    for name in ("apply-ubiq", "compose-ubiq", "maintain-ubiq", "track-work", "upgrade-ubiq", "references"):
         shutil.copytree(source / name, installed / name)
 
     for document in installed.rglob("*.md"):

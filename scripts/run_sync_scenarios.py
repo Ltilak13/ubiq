@@ -1,4 +1,8 @@
-"""Run this checkout's scenarios and reject execution errors before GitHub sync."""
+"""Run this checkout's scenarios and cited tests, and reject execution errors before GitHub sync.
+
+Records prove themselves with tagged scenarios (tests/scenarios) and with the tests they cite in
+`checks:` (ubiq.proof). Both run in one pytest session so one results file holds every proof.
+"""
 from __future__ import annotations
 
 import json
@@ -8,13 +12,26 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 
+def cited_checks(root: Path) -> list[str]:
+    """Every test that the synced records cite, so the run includes it."""
+    from ubiq.config import load_config
+    from ubiq.proof import all_cited
+    from ubiq.sync import tracked_kinds_and_records
+
+    cfg = load_config(root)
+    if cfg.sync is None:
+        return []
+    return all_cited(tracked_kinds_and_records(cfg))
+
+
 def main() -> int:
     results = Path(sys.argv[1])
+    checks = cited_checks(Path.cwd())
     junit = results.with_suffix('.xml')
     results.unlink(missing_ok=True)
     junit.unlink(missing_ok=True)
     status = subprocess.run(
-        [sys.executable, '-m', 'pytest', 'tests/scenarios', '-q', '-p', 'ubiq.pytest_plugin',
+        [sys.executable, '-m', 'pytest', 'tests/scenarios', *checks, '-q', '-p', 'ubiq.pytest_plugin',
          '--ubiq-results', str(results), '--junitxml', str(junit)], check=False,
     ).returncode
     try:
@@ -27,7 +44,8 @@ def main() -> int:
             failure.get('message', '').partition(':')[0].endswith('StepDefinitionNotFoundError')
             for failure in failures
         )
-        failed_scenarios = sum(item.get('outcome') == 'failed' for item in report['results'])
+        failed_scenarios = (sum(item.get('outcome') == 'failed' for item in report['results'])
+                            + sum(item.get('outcome') == 'failed' for item in report.get('checks', [])))
         valid = (status in (0, 1) and not errors and not missing_step and not report.get('execution_error', False)
                  and len(failures) == failed_scenarios
                  and ((status == 0 and not failures) or (status == 1 and failures)))

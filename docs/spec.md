@@ -204,6 +204,10 @@ membership. `ubiq check` reports discrepancies without editing the README.
   or a scenario there is tagged with a label that names no such criterion. A feature record
   or plan step with `scenario: true` is checked the same way, tagged with its name. See
   [criterion scenarios](github-sync.md#criterion-scenarios).
+- `E020` missing check — a goal criterion, plan step, or feature record cites a test in
+  `checks:` that names no test function or method in the repository: the file is missing,
+  the name is not defined there, or the value is not a `path.py::test` node id. Reported at
+  the line that cites it. See [cited tests](github-sync.md#cited-tests).
 - `W001` orphan term — a [[term]] defined but never used outside its own record. Warning,
   not error: new terms are born orphaned.
 - `W002` unlinked mention — a section mentions a [[term]] but no wiki-link, delimiter,
@@ -251,14 +255,16 @@ membership. `ubiq check` reports discrepancies without editing the README.
   because a nested field (a goal criterion's `requires`) has a source that is not a
   record of the namespace. A `within` annotation (plan step `requires`) is checked per
   file and the message gives each step's line.
-- `E019` unproved plan step — a plan with `status: done` has a step with neither `scenario: true`
-  nor `status: done` with a `review`. The sync closes the plan's issue with a comment that
+- `E019` unproved plan step — a plan with `status: done` has a step with no executable
+  proof (`checks:` or `scenario: true`) and not `status: done` with a `review`. The sync closes the plan's issue with a comment that
   lists each step and its proof, so each step needs one.
 - `E018` adoption scorecard — the configured view is stale or its optional policy fails.
 - `E017` support drift — a view disagrees with the support records (see Support matrix).
 - `W010` support end of life — a support record is `supported` after its end-of-life date.
 - `W011` unproved record — a feature with `status: shipped`, or a plan step with `status: done`,
-  has neither `scenario: true` nor a `review`.
+  has no proof: no `checks:`, no `scenario: true`, and no `review`.
+- `W014` judged record — a goal criterion met, a plan step done, or a feature shipped by a
+  `review` alone, whose review does not say why no test can prove it (`untestable`).
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves

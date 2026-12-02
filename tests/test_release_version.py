@@ -453,3 +453,19 @@ def test_release_commits_the_readme_pin_with_the_version(tmp_path):
         assert result.returncode == 0, result.stderr
     tagged = _git(remote, 'rev-parse', 'refs/tags/v0.7.4^{commit}')
     assert _git(remote, 'show', f'{tagged}:README.md') == "pip install 'ubiq.git@v0.7.4'"
+
+
+def test_the_documented_relationship_query_resolves_to_the_acceptance_record(capsys):
+    """The query guide's release example runs as written (issue 216): a stale claim cannot pass."""
+    import shlex
+
+    from ubiq.cli import main
+
+    root = Path(__file__).resolve().parents[1]
+    [line] = [line.strip() for line in (root / "docs/query.md").read_text().splitlines()
+              if line.strip().startswith("ubiq query") and "REQ-RELEASE" in line and "verified_by" in line]
+    args = shlex.split(line)[1:]
+    args[args.index("--root") + 1] = str(root / args[args.index("--root") + 1])
+    assert main(args) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("query: ok (1 records)") and "#/acceptance/" in out

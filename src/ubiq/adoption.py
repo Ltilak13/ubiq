@@ -174,11 +174,14 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     term_namespaces = Counter(term.ns for term in glossary.terms)
     scenario_files = sum(bool(parse(path.read_text())) for path in (root / "docs/goals").glob("*.feature"))
     sync_records = []
+    cited = []
     if cfg.sync:
-        from .sync import desired_from_config
+        from .proof import all_cited
+        from .sync import desired_from_config, tracked_kinds_and_records
         sync_records = desired_from_config(cfg)
+        cited = all_cited(tracked_kinds_and_records(cfg))
     observations = {
-        "criterion-scenarios": scenario_files,
+        "criterion-scenarios": scenario_files, "cited-tests": len(cited),
         "github-sync": len(sync_records),
         "decision-records": term_namespaces["decision"], "plan-records": term_namespaces["plan"],
         "tracking-fields": sum(bool(record.listed) for record in sync_records),

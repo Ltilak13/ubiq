@@ -273,6 +273,18 @@ def test_goal_description_states_assessment_issues_and_evidence(tmp_path):
     ]
 
 
+
+def test_a_criterion_that_cites_tests_is_described_as_checked_by_them(tmp_path):
+    generator = _generator()
+    check = {"path": "tests/test_x.py", "anchor": "def test_x("}
+    _write(tmp_path / check["path"], "def test_x():\n    pass\n")
+    goal = {"name": "g", "criteria": {"AC2": {"checks": ["tests/test_x.py::test_x"], "issues": [7], "support": [
+        {"feature": "f", "check": check},
+    ]}}}
+    glossary = _glossary(tmp_path, feature__f="f.md")
+    view = generator.select_goal(goal, "AC2", glossary, tmp_path / "g.md", "feature", tmp_path)
+    assert generator.goal_answer(view)[0] == "AC2 is checked by cited tests."
+
 def test_accessibility_text_cannot_break_out_of_its_block():
     assert _generator().accessible("a}\n b;{c") == "a) b,(c"
 
@@ -379,3 +391,4 @@ def test_preview_lists_each_view_and_writes_nothing_without_write(tmp_path):
     written = subprocess.run([*command, "--write"], capture_output=True, text=True, check=False)
     assert written.returncode == 0 and plan.read_text() != before
     assert subprocess.run(command, capture_output=True, text=True, check=False).stdout.count("edges, current)") == 2
+

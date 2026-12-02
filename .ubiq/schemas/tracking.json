@@ -17,16 +17,24 @@
       "$ref": "primitives.json#/$defs/uniqueTextList"
     },
     "review": {
-      "description": "A person's check that a record holds when scenarios cannot prove it.",
+      "description": "A person's check that a record holds when no test or scenario can prove it.",
       "type": "object",
       "required": ["by", "note", "at", "date"],
       "properties": {
         "by": {"$ref": "primitives.json#/$defs/nonBlankText"},
         "note": {"$ref": "primitives.json#/$defs/nonBlankText"},
         "at": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
-        "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+        "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+        "untestable": {"description": "Why no test or scenario can prove the record. A review without it is reported as W014.", "$ref": "primitives.json#/$defs/nonBlankText"}
       },
       "additionalProperties": false
+    },
+    "checks": {
+      "description": "Pytest node ids (path.py::test or path.py::Class::test) whose passing run on main proves the record, as tagged scenarios do. ubiq check reports E020 for one that names no test.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[^\\s:]+\\.py(::[A-Za-z_][A-Za-z0-9_]*){1,2}$"}
     },
     "pr": {
       "description": "The implementing pull request, or a list of them.",

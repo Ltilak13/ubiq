@@ -37,11 +37,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # The no-code recipe (no-code-spec AC2) needs Node; the cited tests run it.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - run: python -m pip install -e '.[dev]'
       # A criterion with `scenario: true` is met when its tagged scenarios pass on
       # this commit. A failing scenario must not stop the sync: it opens a regression.
       - name: Run goal scenarios
         shell: bash
+        env:
+          UBIQ_RUN_RECIPE: "1"
         run: |
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
       # Every run syncs every record. The sync is idempotent, so a run that the
@@ -76,9 +82,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # The no-code recipe (no-code-spec AC2) needs Node; the cited tests run it.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - run: python -m pip install -e '.[dev]'
       - name: Run goal scenarios
         shell: bash
+        env:
+          UBIQ_RUN_RECIPE: "1"
         run: |
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
       - name: Report drift between main and GitHub

@@ -9,6 +9,10 @@ hook (declared optional, so pytest without pytest-bdd accepts the plugin) and
 imports nothing from pytest-bdd. Each result names the feature file, the scenario,
 its criterion labels (`@AC1` tags), and the outcome; a scenario outline contributes
 one result per example.
+
+Every other test it runs goes under `checks`, by node id and outcome, so a record that
+cites tests in `checks:` is proved by the same run (`ubiq.proof`). A test skipped or
+broken in setup or teardown is recorded as `skipped` or `error`, never as a pass.
 """
 from __future__ import annotations
 
@@ -21,6 +25,7 @@ import pytest
 from .scenarios import RESULTS_VERSION, TAG_RE
 
 _RESULTS = pytest.StashKey[list]()
+_CHECKS = pytest.StashKey[dict]()
 _SCENARIO = pytest.StashKey[dict]()
 _ERROR = pytest.StashKey[bool]()
 _STEP_ERROR = pytest.StashKey[bool]()
@@ -34,6 +39,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 def pytest_configure(config: pytest.Config) -> None:
     config.stash[_RESULTS] = []
+    config.stash[_CHECKS] = {}
     config.stash[_ERROR] = False
 
 
@@ -81,6 +87,15 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo) -> Any:
     if report.when != "call" and report.failed:
         item.config.stash[_ERROR] = True
     scenario = item.stash.get(_SCENARIO, None)
+    if scenario is None:
+        checks = item.config.stash[_CHECKS]
+        if report.skipped:
+            checks[item.nodeid] = "skipped"
+        elif report.failed:
+            checks[item.nodeid] = "failed" if report.when == "call" else "error"
+        elif report.when == "call":
+            checks.setdefault(item.nodeid, "passed")
+        return
     if scenario is not None:
         # "failed" is reserved for a scenario that ran and failed; a broken
         # harness (missing step, teardown error) is recorded as "error" so it
@@ -107,5 +122,7 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         Path(target).write_text(json.dumps(
             {"version": RESULTS_VERSION, "execution_error": session.config.stash[_ERROR] or exitstatus not in (0, 1),
              "results": session.config.stash[_RESULTS],
+             "checks": [{"test": test, "outcome": outcome}
+                        for test, outcome in session.config.stash[_CHECKS].items()],
              "source": {"sha256": source_stamp(root, Path(target))}}, indent=2) + "\n",
             encoding="utf-8")

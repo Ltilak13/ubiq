@@ -8,24 +8,20 @@ steps:
   fence-field-checks:
     issue: 66
     requires: [frontmatter-tracking/feature-records]
-    status: done
-    review:
-      by: Claude Code agent (automated review; no human has confirmed it)
-      note: "PR #168 merged configured fence checks: field names inside configured fenced blocks are E013, term uses are counted, and unconfigured fences stay unscanned (tests/test_fences.py passes on main)."
-      at: 7840c658c2fd0d7fcfd3004490b0e5053292939a
-      date: '2026-11-30'
+    checks:
+      - tests/test_fences.py::test_configured_fences_check_field_names_and_count_term_uses
+      - tests/test_fences.py::test_commented_fences_do_not_report_fields_or_count_terms
   criterion-scenarios:
     issue: 67
     requires: [fence-field-checks, frontmatter-tracking/feature-records]
-    status: done
-    review:
-      by: Claude Code agent (automated review; no human has confirmed it)
-      note: "Commit 8329575 landed criterion scenarios: goal criteria bind to tagged Gherkin scenarios, a missing or unknown tag is E016, and the sync meets a criterion only from passing scenario results on main (tests/test_criterion_scenarios.py passes on main)."
-      at: 7840c658c2fd0d7fcfd3004490b0e5053292939a
-      date: '2026-11-30'
     branch: claude/amazing-knuth-c905vh-scenarios
     pr: 187
     base: claude/amazing-knuth-c905vh
+    checks:
+      - tests/test_criterion_scenarios.py::test_a_bound_criterion_without_a_scenario_is_e016
+      - tests/test_criterion_scenarios.py::test_a_tag_that_names_no_bound_criterion_is_e016_at_the_scenario
+      - tests/test_criterion_scenarios.py::test_a_passing_scenario_closes_the_criterion_issue
+      - tests/test_criterion_scenarios.py::test_without_a_passing_result_the_criterion_stays_open
   restate-criteria:
     issue: 186
     requires: [criterion-scenarios]
@@ -33,12 +29,11 @@ steps:
     issue: 163
     requires: [frontmatter-tracking/feature-records]
     pr: 169
-    status: done
-    review:
-      by: Claude agent (automated review; no human has confirmed it)
-      note: "PR #169 added scripts/smoke_release_wheel.py, which release-version.yml runs before publishing. It installs the exact wheel into a fresh virtual environment, runs the installed CLI in a new repository outside the checkout, checks that `ubiq plan --next` skips adopted features and holds back unmet prerequisites from a glossary-only start, adopts one feature and checks that the plan advances, and fails if the wheel omits a bundled feature record. The v0.16.0 and v0.16.1 release runs passed that step."
-      at: 4416fc476b23838c8e57f1d211ed47f021078ef5
-      date: '2026-12-01'
+    checks:
+      - tests/test_smoke_release_wheel.py::test_next_steps_skip_adopted_features_and_hold_back_unmet_prerequisites
+      - tests/test_smoke_release_wheel.py::test_a_wheel_missing_a_feature_record_fails_before_publishing
+      - tests/test_smoke_release_wheel.py::test_one_adoption_step_advances_the_next_steps
+      - tests/test_smoke_release_wheel.py::test_a_regressed_recommendation_fails_the_release
   readme-membership:
     issue: 65
     requires: [frontmatter-tracking/feature-records]
@@ -49,12 +44,9 @@ steps:
     issue: 174
     requires: [frontmatter-tracking/feature-records]
     pr: 263
-    status: done
-    review:
-      by: Claude Code agent (automated review; no human has confirmed it)
-      note: "PR #263 navigates one declared relationship both ways with fixture feature and release records (`introduced_in`; `ubiq related` in src/ubiq/related.py) and checks lookup separately from view drift (W012). tests/test_related.py and the six @AC10 scenarios pass on main."
-      at: 3c54532968e89a815fed3a14ffcbc3b4b9e9e5a9
-      date: '2026-12-01'
+    checks:
+      - tests/test_related.py::test_forward_and_inverse_lookup_and_moving_the_feature
+      - tests/test_related.py::test_a_stale_view_names_the_view_and_declaration_and_passes_after_regeneration
   scoped-record-maps:
     issue: 218
     priority: P1
@@ -62,12 +54,10 @@ steps:
   map-link-targets:
     issue: 221
     requires: [scoped-record-maps]
-    status: done
-    review:
-      by: Claude Code agent (automated review; no human has confirmed it)
-      note: "PR #225 (stacked on #220) landed one resolved target list per view: the Mermaid click lines and the Markdown link list render from the same targets, check links resolve to `#L<n>`, and prerequisite nodes link to their plan (tests/test_dogfood_diagrams.py passes on main). #264 closed the issue."
-      at: f465d5bf5da2c96ff295d5d13087807bd7e6b8eb
-      date: '2026-11-30'
+    checks:
+      - tests/test_dogfood_diagrams.py::test_pilot_map_links_are_the_diagram_click_targets
+      - tests/test_dogfood_diagrams.py::test_goal_check_targets_link_to_the_anchor_line
+      - tests/test_dogfood_diagrams.py::test_plan_targets_give_each_prerequisite_node_its_own_plan_link
   candidate-scope-review:
     issue: 219
     priority: P1

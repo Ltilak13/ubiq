@@ -10,6 +10,7 @@ from test_sync import READ, Fake
 from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.plan import BUNDLED, PlanError, load_features, order
+from ubiq.schemas import load_data
 from ubiq.sync import (
     GitHub,
     SyncError,
@@ -238,12 +239,15 @@ def test_bundled_feature_status_matches_implementation():
     assert by_name["restated-values"].status == "shipped" and by_name["restated-values"].codes == ("W008",)
     assert by_name["field-links"].status == "shipped" and by_name["field-links"].codes == ("E013",)
     shipped = {f.name for f in order(by_name.values())}
-    assert "met-at-backfill" not in shipped
-    assert {"restated-values", "field-links"} <= shipped
+    assert {"restated-values", "field-links", "met-at-backfill"} <= shipped
 
 
 def test_every_shipped_record_is_synced_as_a_feature():
     desired = desired_from_config(load_config(ROOT))
     open_ = {d.ident["feature"] for d in desired if d.kind == "feature" and d.state == "open"}
-    # A `scenario: true` record ships only on passing scenario results, and none are given here.
-    assert open_ == {"met-at-backfill", "mermaid-accessibility"}
+    # A record with executable proof (scenarios or cited tests) ships only on passing results,
+    # and none are given here; every other record is shipped by its status.
+    from ubiq.proof import executable
+    proved_by_run = {f.name for f in load_features(BUNDLED)
+                     if executable(load_data(BUNDLED / f"{f.name}.md", frontmatter=True))}
+    assert open_ == proved_by_run and {"mermaid-accessibility", "cited-tests"} <= open_

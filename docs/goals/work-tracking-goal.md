@@ -34,7 +34,6 @@ criteria:
     gap: The sync mirrors priority, native blocked-by links, sub-issues, and state from records. Plan-step `requires` are mirrored as blocked-by links too, and a hand-added link on a plan step's issue is drift. No reviewer has checked this evidence against the criterion.
     issues: [119, 121, 122, 123, 124, 150]
   AC3:
-    assessment: met
     support:
     - feature: github-sync
       implementation:
@@ -50,13 +49,11 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
-    gap: None remaining.
-    review:
-      by: Claude agent (automated review; no human has confirmed it)
-      note: "`--check` exits nonzero when a mirrored fact on GitHub disagrees with the records (tests/test_sync.py). Every pull request runs it in ci.yml's sync-check job with the base revision's code and records, so the pull request's own changes are pending, not drift; the test runs those workflow steps and a missing issue fails them. On main, the nightly drift job in github-sync.yml runs the same check. The criterion covers mirrored facts only; facts the sync does not mirror belong to AC2. CI passes on main at 4416fc4."
-      at: 4416fc476b23838c8e57f1d211ed47f021078ef5
-      date: '2026-12-01'
     issues: [171]
+    checks:
+      - tests/test_sync.py::test_check_exits_nonzero_on_drift_and_zero_when_in_sync
+      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+      - tests/test_sync.py::test_main_is_checked_for_drift_every_night_and_drift_fails_the_run
   AC4:
     assessment: partial
     support:
@@ -86,6 +83,12 @@ criteria:
     priority: P2
     support: []
     gap: "On 2026-12-01, the sync check on #267 failed on two issues for criteria that #270 had just added, because the apply run on main had not created them yet. The check reports every difference from the base revision as drift, including differences an in-progress apply run is about to resolve."
+  AC7:
+    checks:
+      - tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
+      - tests/test_proof.py::test_a_review_cannot_stand_in_for_cited_tests
+      - tests/test_proof_check.py::test_a_cited_test_that_does_not_exist_is_e020
+      - tests/test_proof_check.py::test_a_review_alone_must_say_why_no_test_can_prove_it
 ---
 
 # Goal: work tracking from frontmatter
@@ -97,7 +100,7 @@ says it becomes a goal record so that it tracks itself. The
 GitHub issues are a checked mirror.
 
 This record is `proposed`; #127 asks for it. AC1–AC5 carry no `priority`, so the sync
-opens no issue for them, and AC6 is scheduled. See [GitHub sync](../github-sync.md) for
+opens no issue for them; AC6 is scheduled, and AC7 is proved by the tests it cites. See [GitHub sync](../github-sync.md) for
 the mirror.
 
 ## Objective
@@ -115,3 +118,4 @@ The goal is achieved when:
 4. AC4: A pull request that implements a record is stacked on the pull request of each record it requires, and a mismatch is reported.
 5. AC5: Every open issue is backed by a record, or the dry run lists it as unbacked, and `ubiq sync github --check` passes on main.
 6. AC6: When a merge adds or changes records whose issues the apply run on `main` has not reached yet, a pull request's sync check reports those differences as pending instead of drift, and passes once that apply run completes.
+7. AC7: Every record the sync closes is proved by tests or scenarios that CI runs, or by a review that says why no test can prove it, and `ubiq check` fails on a cited test that does not exist.
