@@ -95,7 +95,7 @@ until AC4 is `met` and a decision record promotes one of them back to a
 criterion. Their old labels (AC1–AC3 and AC5–AC8) are retired, not reused.
 
 - Symbol records (#155): Every public symbol in Ubiq's source has a record that declares its contract as JSON Schema and names its form (interpreted, generated, or bound), and `ubiq check` reports a public symbol with no record, a record with no symbol, and a signature that differs from its contract.
-- Code vocabulary (#68, #141): A controlled vocabulary maps one to one onto code symbols and Gherkin step phrases. Each code term names exactly one symbol, each public symbol name uses approved terms, and each step definition matches one step phrase.
+- Code vocabulary (#68, #141): A controlled vocabulary maps one to one onto code symbols and Gherkin step phrases. Each code term names exactly one symbol, each public symbol name uses approved terms, and each step definition matches one step phrase. The [ubiquitous meaning goal](ubiquitous-meaning-goal.md) narrows the first step to links found through a symbol index, with code left in its source files.
 - Gherkin behavior tests (#66, #67, #143): All behavior tests at public seams are Gherkin scenarios bound to records and run in CI with no agent.
 - Generated code (#142): Generated code (types from schemas, CLI parsers from command records) is kept current by `ubiq check`, and a stale generated file is reported with its location.
 - Rename sync (#134): Renaming a term in its record carries the rename to prose, step phrases, and code symbols through `ubiq sync`, and a dry run shows every edit first.

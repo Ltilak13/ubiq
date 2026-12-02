@@ -47,6 +47,16 @@ criteria:
     priority: P2
     support: []
     gap: "No check proves click-through reachability. Ubiq follows Markdown links from its doc roots, but nothing reports a record that only `[[term]]` references or `ubiq.yaml` globs reach, and GitHub and Obsidian cannot open those by clicking."
+  AC10:
+    assessment: unassessed
+    priority: P3
+    support: []
+    gap: "The adoption view renders a complete scope without counts (#274), so adding a typed file no longer changes it. No check covers other generated views in hand-edited files, such as the README skill list and feature sections (#173)."
+  AC11:
+    assessment: unassessed
+    priority: P3
+    support: []
+    gap: "Ubiq has no editor integration. A reader sees `[[term]]` as plain text and finds its record by searching."
 
 ---
 
@@ -205,6 +215,12 @@ The goal is achieved when:
    and every disabled rule states its reason in the configuration.
 9. AC9: Every record is reachable from the README by clicking relative Markdown
    links, on GitHub and in Obsidian, without relying on `[[term]]` resolution.
+10. AC10: A generated view inside a hand-edited file changes only when the records
+    it renders change, so parallel pull requests that add unrelated records do not
+    conflict in it.
+11. AC11: In an editor, hovering a `[[term]]` or a record link shows the record's
+    description, and go to definition opens the record, through a language server
+    that Ubiq provides.
 
 Set numerical targets and the evaluation sample during design. Implementation
 choices remain open until the evidence identifies which changes help both

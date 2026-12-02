@@ -12,22 +12,22 @@ Ubiq helps repositories make their knowledge explicit, connected, and checkable.
 | [No-code specs](no-code-spec-goal.md) | Records that are the spec, docs, and tests, checked with no agent |
 | [Code as records](code-records-goal.md) | One rule defined as data (AC4) and change impact derived from records (AC9) |
 | [Work tracking](work-tracking-goal.md) | Issues, priority, order, and pull requests as frontmatter facts that GitHub mirrors |
+| [Adoption in minutes](quick-adoption-goal.md) | The cost of starting and of each later record: derived registrations, fast paths, light installs |
+| [Executable prose](executable-prose-goal.md) | Agent context and spec-driven development artifacts as one checked graph |
+| [Ubiquitous meaning](ubiquitous-meaning-goal.md) | Terms linked to the code that implements them, and definitions compared by content |
 
-## Adding goals and limiting work in progress
+The last three goals set the direction: adoption that costs minutes, a linker for
+the prose that agents execute, and meaning that carries from terms into code.
 
-New goals are paused until at least one criterion is met by its scenarios passing on `main`,
-and the goal or feature starter (#111) has been tried outside this repository. Until then:
+## Limiting work in progress
 
-- Add a criterion to an existing goal instead of a new goal, and write it as a
-  scenario when it can be one.
+- Add a criterion to the goal that owns its outcome, and write it as a scenario
+  when it can be one. Add a goal when no goal owns the outcome.
 - Keep at most one plan `active` per goal, and at most five open implementation pull
   requests at a time. Close or merge a pull request that has had no activity for two
   days, with a comment that says which.
 - Move a speculative outcome to the goal's Exploration section and the wayfinder map,
   not to its criteria.
-
-The one exception is [work tracking](work-tracking-goal.md), which #127 requires so that
-the tracking spec (#118) tracks itself. It stays `proposed` and sets no priority.
 
 ## Organization and dependencies
 
