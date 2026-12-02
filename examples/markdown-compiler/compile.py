@@ -8,8 +8,8 @@ ubiq package, and its grammar covers only the patterns that inventory.md uses.
 
 Usage:
     python compile.py MODULE.md            report diagnostics
-    python compile.py MODULE.md --write    also write build/ and the generated section
-    python compile.py MODULE.md --check    also fail when build/ or the generated section is stale
+    python compile.py MODULE.md --write    also write generated/ and the generated section
+    python compile.py MODULE.md --check    also fail when generated/ or the generated section is stale
     python compile.py MODULE.md --run      also run the scenarios and rule checks on the Python model
 """
 
@@ -1208,14 +1208,14 @@ def main() -> int:
         m.compile()
         schema, symbols = m.json_schema(), m.symbols()
     if mode:
-        build = a.module.parent / "build"
+        out_dir = a.module.parent / "generated"
         notes: list[str] = []
         outputs = {
-            build / f"{m.name}.feature": m.feature(),
-            build / f"{m.name}.schema.json": json.dumps(schema, indent=2) + "\n",
-            build / f"{m.name}.symbols.json": json.dumps(symbols, indent=2) + "\n",
-            build / f"{pascal(m.name)}.lean": m.lean(),
-            build / f"{m.name}_model.py": m.python(),
+            out_dir / f"{m.name}.feature": m.feature(),
+            out_dir / f"{m.name}.schema.json": json.dumps(schema, indent=2) + "\n",
+            out_dir / f"{m.name}.symbols.json": json.dumps(symbols, indent=2) + "\n",
+            out_dir / f"{pascal(m.name)}.lean": m.lean(),
+            out_dir / f"{m.name}_model.py": m.python(),
             a.module: m.with_definitions(),
         }
         for path, text in outputs.items():
