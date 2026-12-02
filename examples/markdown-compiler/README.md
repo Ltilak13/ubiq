@@ -13,13 +13,13 @@ that [inventory.md](inventory.md) uses. It is not part of the ubiq package.
 | --- | --- |
 | [inventory.md](inventory.md) | The source: one module record |
 | [compile.py](compile.py) | The prototype compiler |
-| [build/inventory.feature](build/inventory.feature) | Generated scenarios for a Gherkin runner |
-| [build/inventory.schema.json](build/inventory.schema.json) | Generated types as JSON Schema 2020-12 |
-| [build/inventory.symbols.json](build/inventory.symbols.json) | Generated function contracts, in the shape of ubiq symbol records |
-| [build/inventory_model.py](build/inventory_model.py) | Generated Python model of the procedures |
-| [build/Inventory.lean](build/Inventory.lean) | Generated Lean 4: types, procedures, rules as theorems, and scenarios as checks |
+| [generated/inventory.feature](generated/inventory.feature) | Generated scenarios for a Gherkin runner |
+| [generated/inventory.schema.json](generated/inventory.schema.json) | Generated types as JSON Schema 2020-12 |
+| [generated/inventory.symbols.json](generated/inventory.symbols.json) | Generated function contracts, in the shape of ubiq symbol records |
+| [generated/inventory_model.py](generated/inventory_model.py) | Generated Python model of the procedures |
+| [generated/Inventory.lean](generated/Inventory.lean) | Generated Lean 4: types, procedures, rules as theorems, and scenarios as checks |
 
-Do not edit the files in `build/` or the Definitions section of the record.
+Do not edit the files in `generated/` or the Definitions section of the record.
 `compile.py --write` writes them.
 
 ## Run it
@@ -31,13 +31,13 @@ From this directory:
 python compile.py inventory.md --check --run
 ```
 
-The command reports diagnostics, checks that `build/` is current, runs the
+The command reports diagnostics, checks that `generated/` is current, runs the
 scenarios on the generated Python model, and checks the rules for every
 sequence of up to three actions. The arguments come from the literals in the
 record. Use `--depth` to change the length.
 
 To check the Lean file, install Lean 4 with [elan](https://github.com/leanprover/elan)
-and run `lean build/Inventory.lean`. Expect `sorry` warnings for the open
+and run `lean generated/Inventory.lean`. Expect `sorry` warnings for the open
 proof obligations. The session that wrote this file could not install Lean, so
 it has not compiled the file yet.
 
