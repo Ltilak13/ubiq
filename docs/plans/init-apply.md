@@ -17,6 +17,9 @@ steps:
     pr: 305
   init-family-globs:
     requires: []
+    branch: init-family-globs
+    base: main
+    pr: 309
   init-no-invented-inventory:
     requires: []
   term-from-stem:
