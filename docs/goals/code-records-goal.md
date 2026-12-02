@@ -25,11 +25,21 @@ The [[plan:feature-interactions]] plan tracks implementation of AC9.
 
 ## Objective
 
-Everything is a schema or data. Types, contracts, functions, commands, and
-scripts are schemas. Records (goals, features, plans, symbols, diagnostics,
-decisions) and rules are data that a schema checks. Relationships are schema
-annotations. The only thing that is neither is a function body, and it is held
-to its schema and scenarios.
+Everything in Ubiq's modeled domain can be described as a type or a typed
+value. The distinction between a schema and data is relative to the level
+of description, not a partition of artifacts into disjoint categories.
+
+A contract describes a callable unit; the function, command, or script that
+implements it is a typed value, not the schema itself. A function body is an
+implementation of its contract. It can also be represented as data, such as
+an abstract syntax tree, but need not be moved into a record. Records and
+rules remain data checked by schemas; relationships have declared types and
+semantics.
+
+The [type and value model](domain-schema-goal.md#types-values-and-schemas)
+defines how schemas themselves fit this account. The implementation contract
+remains the canonical description of the callable seam, not a claim that
+the body is correct by construction.
 
 Every unit of code is defined by a record. Frontmatter holds what a unit is:
 its name, signature, vocabulary term, rules, and the scenarios that test it.
@@ -86,6 +96,48 @@ The goal is achieved when:
 2. AC9: Feature interactions are derived from shared symbols, configuration keys, diagnostic codes, and record kinds; every pull request reports the features it involves and breaks; and collisions between open pull requests are reported. Only semantic conflicts are declared.
 
 ## Exploration
+
+### Type-theoretic architecture
+
+Use the type and value model to guide future designs before adding new record
+kinds, checks, or engines. A function of type A to B is a value of that type;
+applying it to an admissible A produces a B in the pure, total case. Contracts
+for real programs also describe failure, effects, and any required state.
+A signature alone does not establish the implementation's behavior.
+
+[Lean's type system](https://lean-lang.org/doc/reference/latest/The-Type-System/)
+shows how dependent types and proofs can share a formal foundation. Its scope
+is much stronger than Ubiq's current structural checks. Ubiq need not become
+a programming language or theorem prover. Its distinctive responsibility is
+to resolve identities, connect contracts to artifacts across tools and
+formats, and retain the provenance and limits of each check.
+
+Consider the compiler analogy as a sequence of independently useful stages:
+parse records, link identities, check types and relationships, check declared
+constraints, and connect claims to verification results. The original linker
+remains useful without the later stages. Prefer an existing checker for each
+stage when it can express the contract and return reproducible results.
+
+Keep these questions open on the existing wayfinder map before expanding
+implementation scope:
+
+- Which parts of the existing JSON Schema symbol contract can model typed
+  values and transformations without a new contract language?
+- Which constraints can already be expressed in JSON Schema or CUE, and which
+  require graph inference or a language-specific checker?
+- Can a typed workflow reject incompatible composition without running agents?
+- What would a minimal external proof or verification adapter need to record?
+- Where would a more expressive type system impose costs without useful checks?
+
+Use a small existing diagnostic and a small skill composition as candidate
+experiments. Compare expressive power, failure reporting, compatibility,
+maintenance cost, and the strength of guarantees before choosing an engine.
+The [composition goal](composable-knowledge-goal.md#typed-transformations)
+and [evidence goal](checkable-contracts-evidence-goal.md#strength-of-guarantees)
+own the corresponding semantics and verification boundary.
+
+These are architectural exploration questions, not additional acceptance
+criteria, scheduled work, or a commitment to adopt Lean or any new language.
 
 On 2026-11-28 the goal was narrowed to AC4 and AC9. These two prove the pattern
 on one rule and on change impact, which other repositories can use without
