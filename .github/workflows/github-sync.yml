@@ -50,8 +50,9 @@ jobs:
           UBIQ_RUN_RECIPE: "1"
         run: |
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
-      # Every run syncs every record. The sync is idempotent, so a run that the
-      # concurrency group cancels loses nothing: the next run covers it.
+      # Every run syncs every record. A run that the concurrency group cancels is
+      # covered by the next run, but only once GitHub's issue list has caught up: a
+      # record with no parent issue can be created twice while the list lags.
       - name: Create and close issues
         shell: bash
         env:
