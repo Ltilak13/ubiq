@@ -27,6 +27,16 @@ steps:
     branch: term-from-stem
     base: main
     pr: 308
+    checks:
+      - tests/test_term_from_stem.py::test_stem_names_a_record_without_a_name_field
+      - tests/test_term_from_stem.py::test_stem_record_takes_the_rule_namespace
+      - tests/test_term_from_stem.py::test_term_from_with_term_field_is_e008_naming_the_rule
+      - tests/test_term_from_stem.py::test_unknown_term_from_value_is_e008
+      - tests/test_term_from_stem.py::test_frontmatter_aliases_and_overlay_aliases_apply_to_stem_records
+      - tests/test_term_from_stem.py::test_ref_fields_in_stem_record_frontmatter_are_checked
+      - tests/test_term_from_stem.py::test_colliding_stems_in_one_namespace_are_e001
+      - tests/test_term_from_stem.py::test_same_stem_in_different_namespaces_does_not_collide
+      - tests/test_term_from_stem.py::test_stem_rule_and_plain_rule_on_one_file_conflict_as_e008
   commands-family:
     requires: [term-from-stem]
   catalog-jsonpath:
