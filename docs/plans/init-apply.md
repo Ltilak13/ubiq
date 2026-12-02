@@ -1,0 +1,148 @@
+---
+name: init-apply
+status: active
+issue: 306
+priority: P2
+trunk: main
+steps:
+  delimiter-qualified-refs:
+    requires: []
+    branch: fix-delimiter-qualified-refs
+    base: main
+    pr: 304
+  double-colon-split:
+    requires: []
+    branch: fix-split-double-colon
+    base: main
+    pr: 305
+  init-family-globs:
+    requires: []
+    branch: init-family-globs
+    base: main
+    pr: 309
+  init-no-invented-inventory:
+    requires: []
+  term-from-stem:
+    requires: []
+    branch: term-from-stem
+    base: main
+    pr: 308
+  commands-family:
+    requires: [term-from-stem]
+  catalog-jsonpath:
+    requires: []
+  delimiter-default-ns:
+    requires: [delimiter-qualified-refs]
+  overlay-heading-source:
+    requires: []
+  apply-thin:
+    requires: [init-family-globs, init-no-invented-inventory, commands-family, catalog-jsonpath]
+  fold-upgrade:
+    requires: []
+  skill-references:
+    requires: [apply-thin, fold-upgrade]
+  trial-rerun:
+    requires: [skill-references, delimiter-default-ns, double-colon-split]
+  unlinked-mention-false-positives:
+    requires: []
+  path-term-names:
+    requires: []
+  rejected-candidates:
+    requires: []
+  adoption-since-noise:
+    requires: []
+  overlap-own-records:
+    requires: []
+  plan-missing-field-diagnostic:
+    requires: []
+---
+
+# Plan: init and apply
+
+This plan sequences the fixes found by running apply-ubiq and maintain-ubiq on the
+five trending skills repositories of 2026-12-02: Claude-BugHunter, superpowers,
+diagram-design, last30days-skill, and stitch-skills. The
+[adoption in minutes goal](../goals/quick-adoption-goal.md) owns the outcome (AC1,
+AC2, and AC5). The trials are the repeated setup steps that the `starter` step of the
+[no-code dogfood plan](no-code-dogfood.md) (#111) asks for to scope an initializer.
+
+Each step's pull request adds the tests that prove it to the step's `checks:` before
+the work, as [track-work](../../skills/track-work/SKILL.md) describes.
+
+## What the trials found
+
+`ubiq init` and apply-ubiq do the same work. The skill repeats the discovery and the
+starter configuration, and every trial rewrote what `init` wrote:
+
+- All five: `init` wrote one glossary rule and one `cover:` path per file (15 to 173
+  lines), and its `docs:` named files that do not exist and left out the skill
+  folders. The first check passed after scanning a fraction of each repository (264 of
+  3,342 references in Claude-BugHunter).
+- Four of five: catalogs read only string arrays, so no real plugin manifest could be
+  one, and the `assets.json` that `init` writes counted as a use of every asset, so
+  W001 never fired.
+- Two of five: `init` wrote 135 and 173 script sidecars, most for library modules,
+  and none of them did any work.
+
+## Decisions
+
+Lucas decided these on 2026-12-02:
+
+- `ubiq init` does every inference that a path can carry. apply-ubiq runs it, reviews
+  its proposals, and makes the judgment calls: domain contexts, unlinked-mention
+  exceptions, catalogs from real manifests, and CI. `INIT_CONFIG` is the only copy of
+  the starter configuration.
+- Two lifecycle skills: apply-ubiq adopts, and maintain-ubiq keeps the repository
+  healthy. upgrade-ubiq folds into maintain-ubiq and is deleted, with no stub.
+  compose-ubiq and track-work stay as task skills.
+- A rule that both skills use lives once, in `skills/references/`.
+- Coverage and schema setup are out of scope; apply-ubiq says that coverage needs
+  schemas.
+- A one-skill-to-many-harnesses "copy of" relation waits until catalogs read object
+  arrays.
+
+## Steps
+
+- `delimiter-qualified-refs` (#304): `/ns:name` resolves within `ns`.
+- `double-colon-split` (#305): `ns::name` stays one name.
+- `init-family-globs`: one glob per family and source root, `docs:` roots that exist
+  (including each family's Markdown), `historical:` only for files that exist, the `/`
+  delimiter with `only_known: true` when skills or commands exist, and a "scanned N of
+  M Markdown files" line from `init` and `check`.
+- `init-no-invented-inventory`: `init` writes no `assets.json` and no script or hook
+  sidecars. They stay as proposals in `discovery.json`.
+- `term-from-stem`: a glossary rule option, `term_from: stem`, that names a record after
+  its file.
+- `commands-family`: `discover` and `init` add `commands/*.md` as a family with
+  namespace `command`. `discover` stops filing `tests/` files as hooks, counts
+  extensionless executables under `scripts/`, and adds `CONCEPTS.md` as a `docs:` root.
+- `catalog-jsonpath`: a catalog's `items` takes a JSONPath such as `plugins[*].name`,
+  following [decision 0005](../decisions/0005-jsonpath-selection.md).
+- `delimiter-default-ns`: a delimiter's `ns` names the namespace that an unqualified
+  `/x` means, so a command and a skill with one name do not report E003.
+- `overlay-heading-source`: an overlay `source:` can name a heading
+  (`CONCEPTS.md#discovery`), so a section of an owned document can be a record.
+- `apply-thin`: apply-ubiq becomes run `init`, review, decide, and add CI. It offers
+  unlinked-mention warnings only when the owner wants links in their prose, and it
+  states the counts the trials measured (38 to 1,731) instead of "hundreds".
+- `fold-upgrade`: maintain-ubiq takes upgrade-ubiq's pin steps as its first step and
+  ends by recommending features from `ubiq plan --next`, the `ubiq adoption`
+  scorecard, and the paths `discover` found that no record covers. A retired name that
+  appears only as invocation syntax becomes historical, not an alias. upgrade-ubiq is
+  deleted.
+- `skill-references`: compose-ubiq moves the rules that apply-ubiq and maintain-ubiq
+  share into `skills/references/`, with `ubiq overlap` before and after as evidence.
+- `trial-rerun`: fixtures shaped like the five trial layouts reach a first `init` and
+  `check` that scan every skill and command with no hand edits, and the five trials
+  run again.
+- `unlinked-mention-false-positives`: W002 skips path tokens, HTML `<code>`, and image
+  link destinations.
+- `path-term-names`: a term named after a path keeps its underscores.
+- `rejected-candidates`: `ubiq candidates` stops proposing a name that the owner
+  rejected.
+- `adoption-since-noise`: `ubiq adoption --since` lists only features whose status
+  changed, including configuration changes such as turning on W002.
+- `overlap-own-records`: `ubiq overlap` does not cluster ubiq's own templated records
+  and overlays.
+- `plan-missing-field-diagnostic`: a plan without a required field, such as `issue`,
+  gets a diagnostic from `ubiq check` instead of a `SyncError` traceback.
