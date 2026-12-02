@@ -8,6 +8,8 @@ from test_ubiq import make_repo
 from ubiq.build import build
 from ubiq.check import run_checks
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.scan import scan_file
 
 
 def test_record_scalars_stay_text(tmp_path, capsys):
@@ -211,3 +213,77 @@ def test_init_creates_a_missing_root(tmp_path, capsys):
     assert main(["init", "--root", str(root)]) == 0
     assert (root / "ubiq.yaml").is_file()
     assert main(["check", "--root", str(root)]) == 0
+
+
+QUALIFIED_CFG = """
+glossary:
+  - glob: "glossary/skill-*.md"
+    term_field: name
+    ns: skill
+  - glob: "glossary/part-*.md"
+    term_field: name
+    ns: part
+docs: ["doc.md"]
+delimiters: ["/"]
+"""
+QUALIFIED_RECS = {
+    "skill-tdd.md": "---\nname: tdd\n---\n\nThe loop.\n",
+    "skill-part.md": "---\nname: part\n---\n\nA skill that shares a name with a namespace.\n",
+    "part-foo.md": "---\nname: foo\n---\n\nA part.\n",
+}
+
+
+def delimiter_refs(root):
+    refs = scan_file(root / "doc.md", build(root).glossary, load_config(root))
+    return [(r.ns, r.name) for r in refs if r.policy.name == "delimiter"]
+
+
+def test_qualified_delimiter_resolves_within_its_namespace(tmp_path):
+    make_repo(tmp_path, QUALIFIED_RECS, {"doc.md": "Run /skill:tdd then /part:foo.\n"},
+              config=QUALIFIED_CFG)
+    assert main(["check", "--root", str(tmp_path)]) == 0
+    assert delimiter_refs(tmp_path) == [("skill", "tdd"), ("part", "foo")]
+
+
+def test_qualified_delimiter_does_not_fall_back_to_a_same_named_term(tmp_path, capsys):
+    # `part` names a skill here, so `/part:...` must not resolve to it.
+    make_repo(tmp_path, QUALIFIED_RECS, {"doc.md": "Run /part:missing.\n"},
+              config=QUALIFIED_CFG)
+    assert main(["check", "--root", str(tmp_path)]) == 1
+    assert "/part:missing" in capsys.readouterr().out
+    (tmp_path / "doc.md").write_text("Run /part:tdd.\n")
+    assert main(["check", "--root", str(tmp_path)]) == 1
+
+
+def test_unqualified_delimiter_is_unchanged(tmp_path):
+    make_repo(tmp_path, QUALIFIED_RECS, {"doc.md": "Run /tdd and /part.\n"},
+              config=QUALIFIED_CFG)
+    assert main(["check", "--root", str(tmp_path)]) == 0
+    assert delimiter_refs(tmp_path) == [(None, "tdd"), (None, "part")]
+
+
+def test_colon_after_an_unknown_namespace_keeps_the_old_reading(tmp_path, capsys):
+    make_repo(tmp_path, QUALIFIED_RECS, {"doc.md": "Run /ghost:tdd.\n"},
+              config=QUALIFIED_CFG)
+    assert main(["check", "--root", str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert "/ghost" in out and "ghost:tdd" not in out
+    # `tdd` is a term, not a namespace: `/tdd:x` still means the term `tdd`.
+    (tmp_path / "doc.md").write_text("Run /tdd:x.\n")
+    assert main(["check", "--root", str(tmp_path)]) == 0
+
+
+def test_only_known_checks_the_qualified_name(tmp_path):
+    cfg = QUALIFIED_CFG.replace('delimiters: ["/"]',
+                                'delimiters:\n  - pattern: "/"\n    only_known: true')
+    make_repo(tmp_path, QUALIFIED_RECS, {"doc.md": "Run /skill:tdd and /part:tdd.\n"},
+              config=cfg)
+    assert main(["check", "--root", str(tmp_path)]) == 0
+    assert delimiter_refs(tmp_path) == [("skill", "tdd")]
+
+
+def test_except_applies_to_the_name_of_a_qualified_delimiter(tmp_path):
+    cfg = QUALIFIED_CFG.replace('delimiters: ["/"]',
+                                'delimiters:\n  - pattern: "/"\n    except: [tdd]')
+    make_repo(tmp_path, QUALIFIED_RECS, {"doc.md": "Run /skill:tdd.\n"}, config=cfg)
+    assert main(["check", "--root", str(tmp_path)]) == 0
