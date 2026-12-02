@@ -356,7 +356,13 @@ def adoption_mermaid(adoption_build, capsys):
     assert main(["graph", "--format", "mermaid", "--root", str(root)]) == 0
     first, title, description = capsys.readouterr().out.splitlines()[:3]
     assert first == "flowchart LR" and title.strip().startswith("accTitle:") and description.strip().startswith("accDescr")
-    assert "accTitle" in (root / "tests/test_mermaid_accessibility.py").read_text()
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mermaid_scanner", root / "tests/test_mermaid_accessibility.py")
+    scanner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(scanner)
+    blocks = [body for path in scanner._markdown_files()
+              for _, body in scanner.mermaid_blocks(path.read_text(encoding="utf-8"))]
+    assert blocks and not [key for body in blocks for key in scanner.missing_lines(body)]
 
 
 # -- AC10: relationships navigable both ways ----------------------------------------------
