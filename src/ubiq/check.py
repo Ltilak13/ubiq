@@ -19,10 +19,12 @@ Errors (fail the build):
   E014 edge-cycle             records loop through an `acyclic` x-ubiq-ref edge (cycles.py)
   E015 readme-membership      invalid README target or membership declaration/link mismatch
   E018 adoption-scorecard    a configured scorecard is stale or its policy fails
-  E019 plan-unproved-step    a `done` plan has a step with neither `scenario: true` nor
-                              `status: done` with a `review` (scenarios.py)
+  E019 plan-unproved-step    a `done` plan has a step with no executable proof (`checks:`,
+                              `scenario: true`) and not `status: done` with a `review` (scenarios.py)
   E016 criterion-scenario     a `scenario: true` criterion, feature or plan step has no
                               tagged scenario, or a tag names no such record (scenarios.py)
+  E020 missing-check          a criterion, feature or plan step cites a test in `checks:` that
+                              names no test function in the repository (proof.py)
 
 Warnings (reported, exit 0):
   W001 orphan-term            defined but never referenced or mentioned outside its own record
@@ -34,8 +36,10 @@ Warnings (reported, exit 0):
   W006 coverage-scope         a coverage pattern or exclusion matches nothing (coverage.py)
   W007 broken-link            a relative link to a missing file that is not a record
   W008 restated-value         a record's prose repeats a `restated_values` field's value
-  W011 unproved-record        a feature set to `shipped` or a plan step set to `done` with
-                              neither `scenario: true` nor a `review` (scenarios.py)
+  W011 unproved-record        a feature set to `shipped` or a plan step set to `done` with no
+                              proof: no `checks:`, no `scenario: true`, and no `review` (scenarios.py)
+  W014 judged-record          a criterion, feature or plan step proved by a review alone whose
+                              review does not say why no test can prove it (scenarios.py)
   W012 unrouted-criterion     a goal criterion with an issue and no scenario, assessment, or gap
                               that routes it to proof (scenarios.py)
   W009 graph-block           a `<!-- ubiq:graph -->` block that differs from `ubiq graph`

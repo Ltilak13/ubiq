@@ -114,7 +114,7 @@ its steps mirror nothing. A plan with no `priority` leaves its issue's labels al
 A plan with `status: done` closes its own `issue` with a comment that lists each step and
 its proof (the passing scenarios, or the review), or `no proof`. A step is proved as in
 [plan behavior](#plan-behavior). `ubiq check` reports E019 for a `done` plan with a step that
-has neither `scenario: true` nor `status: done` with a `review`. A plan that is not `done`
+has no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review`. A plan that is not `done`
 while every step is proved is `plan-complete` drift naming the plan; set its status to `done`
 so its issue closes. A plan with no steps proved, or a `proposed` plan whose steps are not
 proved, is not drift. The sync never reopens the issue.
@@ -374,10 +374,46 @@ Scenario: A part registered by configuration alone is a checked reference
   any other criterion is `met`, and an `assessed_in` criterion holds when the one it
   names does. Nothing creates the goal issue.
 
-Each sync workflow runs `tests/scenarios` in the checkout it evaluates and passes its
-results to the sync command. A scenario failure can open a regression; collection,
+Each sync workflow runs `tests/scenarios` and every [cited test](#cited-tests) in the
+checkout it evaluates and passes its results to the sync command. A scenario failure can open a regression; collection,
 setup, or other execution errors stop the sync instead. The approval that matters is
 the review of the scenario text in the pull request that adds it.
+
+## Cited tests
+
+A goal criterion, a plan step, or a feature record can be proved by the tests it cites in
+`checks:`, pytest node ids such as `tests/test_sync.py::test_drift`. They work like tagged
+scenarios, with a test function as the unit of proof instead of a Gherkin case:
+
+```yaml
+criteria:
+  AC3:
+    checks:
+      - tests/test_sync.py::test_check_exits_nonzero_on_drift_and_zero_when_in_sync
+      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+```
+
+- The record is met, done, or shipped exactly when every cited test passed on `main`.
+  A node id covers each of its parametrized cases. A test that was not run, was skipped,
+  or errored withholds the pass; a failure after the issue closed opens a `Regression:`
+  issue. A criterion that cites tests stores no `assessment`, `support`, `gap`, or
+  `review`, as a scenario criterion does.
+- A record can declare both `scenario: true` and `checks:`; then both must pass. A record
+  with executable proof is never closed by a `review` instead.
+- `ubiq check` reports E020 for a cited test that names no test function or method in the
+  repository, at the line that cites it, so a renamed test fails the pull request that
+  renames it.
+- The pytest plugin records the outcome of every test it runs beside the scenario
+  outcomes, and `scripts/run_sync_scenarios.py` adds every cited test to the scenario run,
+  so one results file holds every proof.
+
+Write the proof first. Each acceptance criterion of an issue becomes a cited test or a
+tagged scenario before the work starts; it fails until the work lands, and its passing run
+on `main` closes the issue. A criterion that no test can decide is rewritten until one can:
+"CI checks drift nightly" becomes a test that runs the workflow's own job. Only what stays
+a matter of judgment keeps a `review`, and the review says why in `untestable`. `ubiq
+check` reports W014 for a record proved by a review alone without that reason. The
+[track-work skill](../skills/track-work/SKILL.md) walks through it.
 
 ## Plan behavior
 
@@ -388,12 +424,12 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   a step with no `issue`, no `pr`, and no issue with its marker. A step that names a `pr` and no `issue` is
   tracked by that pull request and gets no issue.
 - An active or done plan closes each step's issue when that step has proof, without
-  waiting for the other steps or the plan's own `done`. Set
-  `scenario: true` and tag the step's cases `@<step>` in the `.feature` file beside
-  the plan. Bind the cases under `tests/scenarios` for the sync workflow to run
-  them. With `--results`, every tagged case must pass. For manual proof, set
-  the step's `status: done` and give its `review` the reviewer's `by`, `note`, `at`
-  (the reviewed commit), and `date`. The sync comments on any tracked issue
+  waiting for the other steps or the plan's own `done`. Cite the tests that prove it
+  in `checks:` ([cited tests](#cited-tests)), or set `scenario: true` and tag the step's
+  cases `@<step>` in the `.feature` file beside the plan, bound under `tests/scenarios`.
+  With `--results`, every cited test and tagged case must pass. Only a step that no test
+  can prove keeps manual proof: `status: done` and a `review` with the reviewer's `by`,
+  `note`, `at` (the reviewed commit), `date`, and why it is `untestable`. The sync comments on any tracked issue
   that lacks the proof comment, including one already closed. An exact copy of
   the proof counts, including a comment posted with a personal token.
 - Each unproved step with a listed PR merged into the plan's `trunk` reports
@@ -427,17 +463,18 @@ one issue per feature, with the same actions as goals.
   records and closes only issues they name.
 - Nothing is reopened: setting a shipped feature back to `planned` leaves a closed
   issue closed.
-- A feature can be proved instead of marked. Set `scenario: true` and tag its cases
-  `@<name>` in `<record>.feature` beside the record (`src/ubiq/features/<name>.feature`).
-  With `--results`, the issue closes with a comment naming the commit and the scenarios
-  exactly when every tagged case passed on `main`; `status` does not decide it. Without
+- A feature can be proved instead of marked. Cite its tests in `checks:`
+  ([cited tests](#cited-tests)), or set `scenario: true` and tag its cases `@<name>` in
+  `<record>.feature` beside the record (`src/ubiq/features/<name>.feature`), bound by
+  `tests/scenarios/test_feature_scenarios.py`. With `--results`, the issue closes with a
+  comment naming the commit and the proof exactly when all of it passed on `main`;
+  `status` does not decide it. Without
   results, or with one case failed, the issue stays open, and a failure after the issue
   closed opens a `Regression:` issue ([criterion scenarios](#criterion-scenarios)).
-- A feature that scenarios cannot prove keeps the hand route, `status: shipped`, and adds a
-  `review` with `by`, `note`, `at` (the reviewed commit) and `date`. The close comment
-  quotes it. `ubiq check` reports W011 for `status: shipped` with neither `scenario: true`
-  nor a `review`. Write each acceptance checkbox of the issue as one scenario before the
-  work starts; one that cannot be a scenario goes in the `review` note, with the reason.
+- A feature that no test can prove keeps the hand route, `status: shipped`, and adds a
+  `review` with `by`, `note`, `at` (the reviewed commit), `date`, and why it is
+  `untestable`. The close comment quotes it. `ubiq check` reports W011 for `status:
+  shipped` with no proof, and W014 for a review without `untestable`.
 
 ## Decision behavior
 

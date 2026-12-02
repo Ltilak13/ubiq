@@ -32,6 +32,7 @@
       "const": true,
       "description": "True when scenarios tagged with this feature's name in <feature>.feature prove it: the feature ships when every one passes on main."
     },
+    "checks": {"$ref": "tracking.json#/properties/checks"},
     "review": {"$ref": "tracking.json#/properties/review"},
     "issue": {"$ref": "tracking.json#/properties/issue"},
     "priority": {"$ref": "tracking.json#/properties/priority"},

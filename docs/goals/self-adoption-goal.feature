@@ -119,3 +119,7 @@ Feature: Proven self-adoption
   @AC30
   Scenario: met-at-backfill
     Then the sync gives a met criterion of this repository whose issue closed first one met-at comment
+
+  @AC31
+  Scenario: cited-tests
+    Then this repository's records cite tests that exist, and the scenario run includes every one

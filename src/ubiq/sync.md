@@ -165,6 +165,20 @@ symbols:
       required: ["cfg"]
     result: {"type": "object", "x-python-type": "dict[str, Tracked]"}
     errors: false
+  tracked_kinds_and_records:
+    id: symbol:ubiq.sync.tracked_kinds_and_records
+    feature: cited-tests
+    term: tracked kinds and records
+    form: bound
+    scenarios: [tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        cfg: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Config"}
+      required: ["cfg"]
+    result: {"type": "array", "x-python-type": "list[tuple[str, dict[str, Any]]]"}
+    errors: {"type": "string", "enum": ["SyncError"]}
   load_plan:
     id: symbol:ubiq.sync.load_plan
     feature: plan-records

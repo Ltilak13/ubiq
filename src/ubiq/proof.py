@@ -1,0 +1,139 @@
+"""Executable proof for tracked records: the tests a record cites in `checks:`.
+
+A goal criterion, a plan step, or a feature record can list `checks:`, pytest node ids
+such as `tests/test_sync.py::test_drift` or `tests/test_x.py::TestCase::test_y`. Like
+tagged scenarios (`scenario: true`), the cited tests prove the record: it is met,
+done, or shipped exactly when every proof it declares passed in the results of a run
+on `main`. A record that declares no executable proof falls back to a person's
+`review`, which says why it cannot be tested (`review.untestable`).
+
+The pytest plugin (`ubiq.pytest_plugin`) records the outcome of every test it runs
+beside the scenario outcomes, and `scripts/run_sync_scenarios.py` runs the tests
+that records cite. `ubiq check` reports E020 for a cited test that does not exist,
+so a typo or a renamed test fails before it can withhold a proof.
+"""
+from __future__ import annotations
+
+import ast
+import re
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+from .check import Diagnostic
+
+CHECK_RE = re.compile(r"^(?P<path>[^\s:]+\.py)(?P<names>(?:::[A-Za-z_][A-Za-z0-9_]*){1,2})$")
+# Results key namespace for cited tests: (CHECKS, node id) -> outcome.
+CHECKS = "::checks"
+
+
+def cited(spec: Any) -> tuple[str, ...]:
+    """The node ids a record cites, in order, or () when it cites none."""
+    if not isinstance(spec, Mapping):
+        return ()
+    value = spec.get("checks")
+    if not isinstance(value, list):
+        return ()
+    return tuple(item for item in value if isinstance(item, str))
+
+
+def executable(spec: Any) -> bool:
+    """Whether a record declares a proof that a run decides: tagged scenarios or cited tests."""
+    return isinstance(spec, Mapping) and (spec.get("scenario") is True or bool(cited(spec)))
+
+
+def outcome(results: Mapping[tuple[str, str], str] | None, ids: Sequence[str]) -> str | None:
+    """`passed` when every cited test passed, `failed` when one failed, else None.
+
+    A node id covers its parametrized cases (`test_x[a]`, `test_x[b]`): all of them must
+    pass. A test that was not run, was skipped, or errored withholds a pass without
+    counting as a failure.
+    """
+    if not ids or results is None:
+        return None
+    verdicts = []
+    for node in ids:
+        rows = [value for (space, test), value in results.items()
+                if space == CHECKS and (test == node or test.startswith(node + "["))]
+        if "failed" in rows:
+            return "failed"
+        verdicts.append(bool(rows) and all(value == "passed" for value in rows))
+    return "passed" if all(verdicts) else None
+
+
+def describe(ids: Sequence[str], sha: str = "") -> str:
+    """The proof text a closing comment quotes for cited tests."""
+    names = ", ".join(f"`{node}`" for node in ids)
+    return f"Every cited test passed at {sha or 'the merged commit'}: {names}."
+
+
+def defined(root: Path, node: str) -> str:
+    """Why a node id names no test under `root`, or '' when it does."""
+    match = CHECK_RE.match(node)
+    if not match:
+        return "is not a pytest node id (path.py::test or path.py::Class::test)"
+    path = (root / match["path"]).resolve()
+    try:
+        path.relative_to(root.resolve())
+    except ValueError:
+        return "is outside the repository"
+    if not path.is_file():
+        return f"names {match['path']}, which does not exist"
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    except (OSError, SyntaxError, UnicodeError) as exc:
+        return f"names {match['path']}, which cannot be parsed ({exc.__class__.__name__})"
+    names = match["names"].split("::")[1:]
+    scope: list[ast.stmt] = tree.body
+    for depth, name in enumerate(names):
+        last = depth == len(names) - 1
+        kinds = (ast.FunctionDef, ast.AsyncFunctionDef) if last else (ast.ClassDef,)
+        found = next((node for node in scope if isinstance(node, kinds) and node.name == name), None)
+        if found is None:
+            what = "test function" if last else "test class"
+            return f"names no {what} {name} in {match['path']}"
+        if not last:
+            scope = found.body
+    return ""
+
+
+def records(kind: str, data: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[str, Any]]]:
+    """(label, spec) for each part of a record file that can cite tests."""
+    if kind == "goal":
+        criteria = data.get("criteria")
+        if isinstance(criteria, Mapping):
+            yield from ((f"criterion {ac}", spec) for ac, spec in criteria.items() if isinstance(spec, Mapping))
+    elif kind == "plan":
+        steps = data.get("steps")
+        if isinstance(steps, Mapping):
+            yield from ((f"step {name}", spec) for name, spec in steps.items() if isinstance(spec, Mapping))
+    elif kind == "feature":
+        yield f"feature {data.get('name', '')}", data
+
+
+def diagnostics(root: Path, kind: str, files: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
+    """E020 for each cited test that names no test function in this repository."""
+    found: list[Diagnostic] = []
+    for path, data in files:
+        if not isinstance(data, Mapping):
+            continue
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeError):
+            lines = []
+        for label, spec in records(kind, data):
+            for node in cited(spec):
+                reason = defined(root, node)
+                if reason:
+                    line = next((number for number, text in enumerate(lines, 1) if node in text), 1)
+                    found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}", path, line))
+    return found
+
+
+def all_cited(files: Iterable[tuple[str, Mapping[str, Any]]]) -> list[str]:
+    """Every node id cited by (kind, record) pairs, once each, in order: what a run must include."""
+    seen: dict[str, None] = {}
+    for kind, data in files:
+        for _, spec in records(kind, data):
+            seen.update(dict.fromkeys(cited(spec)))
+    return list(seen)

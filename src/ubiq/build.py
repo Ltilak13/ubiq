@@ -398,8 +398,11 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
                 except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
                     continue  # E009 reports it
         extra.extend(scenario_diagnostics(goals))
-        from .scenarios import unrouted_diagnostics
+        from .scenarios import judged_diagnostics, unrouted_diagnostics
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
+        extra.extend(judged_diagnostics(goals))
+        from .proof import diagnostics as proof_diagnostics
+        extra.extend(proof_diagnostics(cfg.root, "goal", goals))
         from .scenarios import record_diagnostics, unproved_diagnostics
         for kind in ("feature", "plan"):
             records = []
@@ -413,6 +416,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
                         continue  # E009 reports it
             extra.extend(record_diagnostics(kind, records))
             extra.extend(unproved_diagnostics(kind, records))
+            extra.extend(proof_diagnostics(cfg.root, kind, records))
     result.refs.extend(refs)
     result.diagnostics.extend(extra)
     result.docs.extend(doc_files)

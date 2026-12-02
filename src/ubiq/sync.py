@@ -42,7 +42,7 @@ from typing import Any
 
 import yaml
 
-from . import revision, xref
+from . import proof, revision, xref
 from .config import Config, load_config
 from .markdown import HTML_COMMENT_RE, blank_code
 from .plan import PlanError, feature_status
@@ -177,6 +177,21 @@ def _scenario_body(goal: Mapping[str, Any], ac: str, feature: str, marker: str, 
             f"<!-- {marker} -->\n")
 
 
+def _checks_body(goal: Mapping[str, Any], ac: str, criterion: Mapping[str, Any], marker: str,
+                 failed: bool) -> str:
+    tests = proof.cited(criterion)
+    state = "## Regression\n\nA cited test failed on `main`.\n\n" if failed else ''
+    listed = '\n'.join(f"- `{node}`" for node in tests)
+    return (f"Criterion from `{goal['path']}`:\n\n"
+            f"> {goal['text'].get(ac, ac)}\n\n{state}"
+            f"## Acceptance\n\nThese tests accept this criterion:\n\n{listed}\n\n"
+            "It is met when all of them pass on `main`; nobody marks it by hand.\n\n"
+            "## Verify\n\n```sh\nubiq check\n"
+            f"python3 -m pytest {' '.join(tests)}\n```\n\n"
+            "When the tests pass on `main`, the sync closes this issue.\n\n"
+            f"<!-- {marker} -->\n")
+
+
 def _criterion_met(goal: Mapping[str, Any], ac: str,
                   results: Mapping[tuple[str, str], str] | None) -> bool | None:
     """Whether a criterion holds: True, False, or None when nothing can say yet.
@@ -185,11 +200,38 @@ def _criterion_met(goal: Mapping[str, Any], ac: str,
     results its state is unknown. Any other criterion holds when its assessment is `met`.
     """
     criterion = goal['criteria'][ac]
-    if criterion.get('scenario') is True:
+    if proof.executable(criterion):
         if results is None:
             return None
-        return results.get((_feature_path(goal), ac)) == 'passed'
+        return _executable_outcome(criterion, _feature_path(goal), ac, results) == 'passed'
     return criterion.get('assessment') == 'met'
+
+
+def _executable_outcome(spec: Mapping[str, Any], feature: str, tag: str,
+                        results: Mapping[tuple[str, str], str] | None) -> str | None:
+    """The outcome of every executable proof a record declares, taken together.
+
+    Each declared proof must pass: tagged scenarios (`scenario: true`) and cited tests
+    (`checks:`). One failure fails the record; anything not yet run withholds a pass.
+    """
+    outcomes = []
+    if spec.get('scenario') is True:
+        outcomes.append((results or {}).get((feature, tag)))
+    if proof.cited(spec):
+        outcomes.append(proof.outcome(results, proof.cited(spec)))
+    if 'failed' in outcomes:
+        return 'failed'
+    return 'passed' if outcomes and all(o == 'passed' for o in outcomes) else None
+
+
+def _executable_text(spec: Mapping[str, Any], feature: str, tag: str, sha: str) -> str:
+    """What proved a record whose executable proof passed, for its closing comment."""
+    parts = []
+    if spec.get('scenario') is True:
+        parts.append(f"Every scenario tagged `@{tag}` in `{feature}` passed at {sha or 'the merged commit'}.")
+    if proof.cited(spec):
+        parts.append(proof.describe(proof.cited(spec), sha))
+    return ' '.join(parts)
 
 
 def _feature_path(goal: Mapping[str, Any]) -> str:
@@ -276,17 +318,21 @@ def goal_desired(goal: Mapping[str, Any], sha: str = '',
             continue
         marker = _record_marker('goal', goal['name'], ac)
         title = goal['text'].get(ac, ac).split(': ', 1)[-1]
-        bound = criterion.get('scenario') is True
+        bound = proof.executable(criterion)
         met = _criterion_met(goal, ac, results) is True
-        failed = bound and results is not None and results.get((_feature_path(goal), ac)) == 'failed'
+        failed = bound and results is not None and _executable_outcome(criterion, _feature_path(goal), ac, results) == 'failed'
         comment = ''
         deferred = criterion.get('assessment') == 'deferred'
         if deferred:
             comment = (f"Goal `{goal['name']}` {ac} is `deferred` at {sha or 'the merged commit'}: "
                        f"{criterion['gap']}\n\n" + CLOSED_MARKER.format(name=goal['name'], ac=ac))
-        elif met and bound:
+        elif met and criterion.get('scenario') is True and not proof.cited(criterion):
             comment = (f"Goal `{goal['name']}` {ac} is `met` at {sha or 'the merged commit'}: every "
                        f"scenario tagged `@{ac}` in `{_feature_path(goal)}` passed.\n\n"
+                       + CLOSED_MARKER.format(name=goal['name'], ac=ac))
+        elif met and bound:
+            comment = (f"Goal `{goal['name']}` {ac} is `met` at {sha or 'the merged commit'}. "
+                       f"{_executable_text(criterion, _feature_path(goal), ac, sha)}\n\n"
                        + CLOSED_MARKER.format(name=goal['name'], ac=ac))
         elif met:
             review = criterion['review']
@@ -297,7 +343,8 @@ def goal_desired(goal: Mapping[str, Any], sha: str = '',
         items.append(Desired(
             kind='goal', ident={'goal': goal['name'], 'criterion': ac}, marker=marker,
             title=textwrap.shorten(f"{goal['name']} {ac}: {title}", 200),
-            body=(_scenario_body(goal, ac, _feature_path(goal), marker, failed) if bound
+            body=(_scenario_body(goal, ac, _feature_path(goal), marker, failed) if criterion.get('scenario') is True
+                  else _checks_body(goal, ac, criterion, marker, failed) if bound
                   else _goal_body(goal, ac, criterion, marker)),
             state='closed' if met or deferred else 'open', regression=failed,
             # A deferred issue the owner already closed keeps its own words: no comment is added.
@@ -404,11 +451,18 @@ def _review_text(spec: Mapping[str, Any]) -> str:
 
 def _step_proof(plan_record: Mapping[str, Any], name: str, sha: str = '',
                 results: Mapping[tuple[str, str], str] | None = None) -> str:
-    """How a plan step is proved: its tagged scenarios passed, or it is done with a review. Else ''."""
+    """How a plan step is proved, or '' while it is not.
+
+    A step that declares executable proof (tagged scenarios, cited tests) is proved when all
+    of it passed; a review cannot stand in for it. Any other step is proved by
+    `status: done` with a review.
+    """
     spec = plan_record['steps'][name]
     feature = _feature_path(plan_record)
-    if spec.get('scenario') is True and (results or {}).get((feature, name)) == 'passed':
-        return f"Every scenario tagged `@{name}` in `{feature}` passed at {sha or 'the merged commit'}."
+    if proof.executable(spec):
+        if _executable_outcome(spec, feature, name, results) != 'passed':
+            return ''
+        return _executable_text(spec, feature, name, sha)
     return _step_review(spec)
 
 
@@ -451,8 +505,8 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
         trunk = plan_record.get('trunk', '')
         comment = _step_proof(plan_record, name, sha, results)
         state = 'closed' if comment else 'open'
-        failed = (spec.get('scenario') is True and not comment
-                  and (results or {}).get((feature, name)) == 'failed')
+        failed = (proof.executable(spec) and not comment
+                  and _executable_outcome(spec, feature, name, results) == 'failed')
         if name not in tracked:
             # A PR-only step contributes landing drift without reconciling issues.
             items.append(Desired('plan-step', ident, '', '', '', state, creates=False, prs=prs, trunk=trunk))
@@ -492,7 +546,7 @@ def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAU
     name = plan_record['name']
     proofs = {step: _step_proof(plan_record, step, sha, results) for step in plan_record['steps']}
     done = plan_record['status'] == 'done'
-    lines = '\n'.join(f"- `{step}`: {proof or 'no proof'}" for step, proof in proofs.items())
+    lines = '\n'.join(f"- `{step}`: {text or 'no proof'}" for step, text in proofs.items())
     return [Desired(kind='plan', ident={'plan': name}, marker='',
                     title='', body='', state='closed' if done else 'open', listed=(plan_record['issue'],),
                     close_comment=(f"Plan `{name}` is done. Its steps:\n\n{lines}\n\n"
@@ -610,23 +664,28 @@ def feature_desired(feature: Mapping[str, Any], sha: str = '',
     except PlanError as exc:
         raise SyncError(f"{feature['path']}: {exc}") from exc
     where = _feature_path(feature)
-    bound = feature.get('scenario') is True
-    outcome = (results or {}).get((where, name)) if bound else None
+    bound = proof.executable(feature)
+    outcome = _executable_outcome(feature, where, name, results) if bound else None
     shipped = outcome == 'passed' if bound else status_shipped
-    if bound:
-        proof = f"every scenario tagged `@{name}` in `{where}` passed"
+    if bound and feature.get('scenario') is True and not proof.cited(feature):
+        proved = f"every scenario tagged `@{name}` in `{where}` passed"
+    elif bound:
+        proved = _executable_text(feature, where, name, sha).rstrip('.')
     else:
-        proof = _review_text(feature) if shipped else ''
+        proved = _review_text(feature) if shipped else ''
     requires = ', '.join(f"`{r}`" for r in feature.get('requires') or []) or 'none'
     body = (f"Feature `{name}`, planned in `{feature['path']}`.\n\n{feature['summary']}\n\n"
             f"Specified in `{feature.get('docs', '')}`. Requires: {requires}.\n\n"
             + (f"The scenarios tagged `@{name}` in `{where}` prove it. It ships when all of them "
-               "pass on `main`; nobody marks it by hand.\n\n" if bound else
+               "pass on `main`; nobody marks it by hand.\n\n" if feature.get('scenario') is True and not proof.cited(feature) else
+               "The tests it cites in `checks:` prove it"
+               + (f", with the scenarios tagged `@{name}` in `{where}`" if feature.get('scenario') is True else "")
+               + ". It ships when all of them pass on `main`; nobody marks it by hand.\n\n" if bound else
                "When the feature ships, set `status: shipped` in the record. The merge closes "
                "this issue.\n\n")
             + f"<!-- {marker} -->\n")
     comment = (f"Feature `{name}` is `shipped` at {sha or 'the merged commit'}"
-               + (f": {proof}." if proof else ".") + f"\n\n<!-- ubiq-feature-closed: {name} -->")
+               + (f": {proved}." if proved else ".") + f"\n\n<!-- ubiq-feature-closed: {name} -->")
     return [Desired(
         kind='feature', ident={'feature': name}, marker=marker,
         title=textwrap.shorten(f"{name}: {feature['summary']}", 200), body=body,
@@ -634,7 +693,7 @@ def feature_desired(feature: Mapping[str, Any], sha: str = '',
         listed=(feature['issue'],) if 'issue' in feature else (),
         close_comment=comment if shipped else '', priority=feature.get('priority', ''),
         label_prefix=label_prefix, regression=outcome == 'failed',
-        confirm_closed=bool(proof) and shipped)]
+        confirm_closed=bool(proved) and shipped)]
 
 
 def desired_from_config(cfg: Config, sha: str = '',
@@ -795,6 +854,13 @@ class _Records:
     def named_tags(self) -> bool:
         """Whether scenario results may tag a record or step name."""
         return any(kind.named_tags and self.configured(kind) for kind in _KINDS)
+
+
+def tracked_kinds_and_records(cfg: Config) -> list[tuple[str, dict[str, Any]]]:
+    """(kind, record) for each goal, plan, and feature record that `sync.records` selects."""
+    records = _Records(cfg)
+    return [(kind.name, record) for kind in _KINDS if kind.name in ('goal', 'plan', 'feature')
+            for record in records.of(kind)]
 
 
 def _part_of_records(cfg: Config) -> list[Desired]:

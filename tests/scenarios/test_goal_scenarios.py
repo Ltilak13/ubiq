@@ -522,3 +522,18 @@ def adoption_met_at(adoption_build):
     assert comment['issue'] == number and 'met` at' in comment['comment']
     marker = comment['comment'].rsplit('<!-- ', 1)[1].split(' -->', 1)[0]
     assert not [a for a in plan([item], [{**closed, 'bot_markers': {marker}}]) if a['action'] == 'comment']
+
+
+@then("this repository's records cite tests that exist, and the scenario run includes every one")
+def adoption_cited_tests(adoption_build):
+    import importlib.util
+
+    from ubiq.proof import all_cited, defined
+    from ubiq.sync import tracked_kinds_and_records
+    root = adoption_build.config.root
+    cited = all_cited(tracked_kinds_and_records(adoption_build.config))
+    assert cited and [node for node in cited if defined(root, node)] == []
+    spec = importlib.util.spec_from_file_location("run_sync_scenarios", root / "scripts/run_sync_scenarios.py")
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    assert runner.cited_checks(root) == cited

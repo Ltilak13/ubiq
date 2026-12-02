@@ -12,7 +12,7 @@ per feature in [`src/ubiq/features/`](../src/ubiq/features/), checked by
 - `status`: `shipped` (the default when absent) or `planned`. See [Planned features](#planned-features).
 - `issue`, `priority`, `pr`: optional [tracking fields](spec.md#tracking-fields-and-x-ubiq-ref).
 
-The records: [catalogs](../src/ubiq/features/catalogs.md), [composition-edges](../src/ubiq/features/composition-edges.md), [criterion-scenarios](../src/ubiq/features/criterion-scenarios.md), [cross-repository-composition](../src/ubiq/features/cross-repository-composition.md), [decision-records](../src/ubiq/features/decision-records.md), [feature-planning](../src/ubiq/features/feature-planning.md), [field-links](../src/ubiq/features/field-links.md), [field-refs](../src/ubiq/features/field-refs.md), [frontmatter-schemas](../src/ubiq/features/frontmatter-schemas.md), [github-sync](../src/ubiq/features/github-sync.md), [glossary](../src/ubiq/features/glossary.md), [graph-blocks](../src/ubiq/features/graph-blocks.md), [id-references](../src/ubiq/features/id-references.md), [markdown-references](../src/ubiq/features/markdown-references.md), [met-at-backfill](../src/ubiq/features/met-at-backfill.md), [no-code-checks](../src/ubiq/features/no-code-checks.md), [overlap](../src/ubiq/features/overlap.md), [overlays](../src/ubiq/features/overlays.md), [plan-records](../src/ubiq/features/plan-records.md), [query](../src/ubiq/features/query.md), [record-graphs](../src/ubiq/features/record-graphs.md), [step-pr-drift](../src/ubiq/features/step-pr-drift.md), [support-matrix](../src/ubiq/features/support-matrix.md), [tracking-fields](../src/ubiq/features/tracking-fields.md), [typed-coverage](../src/ubiq/features/typed-coverage.md).
+The records: [catalogs](../src/ubiq/features/catalogs.md), [composition-edges](../src/ubiq/features/composition-edges.md), [criterion-scenarios](../src/ubiq/features/criterion-scenarios.md), [cited-tests](../src/ubiq/features/cited-tests.md), [cross-repository-composition](../src/ubiq/features/cross-repository-composition.md), [decision-records](../src/ubiq/features/decision-records.md), [feature-planning](../src/ubiq/features/feature-planning.md), [field-links](../src/ubiq/features/field-links.md), [field-refs](../src/ubiq/features/field-refs.md), [frontmatter-schemas](../src/ubiq/features/frontmatter-schemas.md), [github-sync](../src/ubiq/features/github-sync.md), [glossary](../src/ubiq/features/glossary.md), [graph-blocks](../src/ubiq/features/graph-blocks.md), [id-references](../src/ubiq/features/id-references.md), [markdown-references](../src/ubiq/features/markdown-references.md), [met-at-backfill](../src/ubiq/features/met-at-backfill.md), [no-code-checks](../src/ubiq/features/no-code-checks.md), [overlap](../src/ubiq/features/overlap.md), [overlays](../src/ubiq/features/overlays.md), [plan-records](../src/ubiq/features/plan-records.md), [query](../src/ubiq/features/query.md), [record-graphs](../src/ubiq/features/record-graphs.md), [step-pr-drift](../src/ubiq/features/step-pr-drift.md), [support-matrix](../src/ubiq/features/support-matrix.md), [tracking-fields](../src/ubiq/features/tracking-fields.md), [typed-coverage](../src/ubiq/features/typed-coverage.md).
 
 
 ## Adoption checks
@@ -63,7 +63,8 @@ records can `requires` it and so the work has an issue, but nobody can adopt it 
   until the feature's own section lands.
 - With a `kind: feature` entry under `sync.records`, [`ubiq sync github`](github-sync.md#feature-records)
   gives a planned feature without `issue` an issue, and closes the issue of a
-  shipped feature. Setting `status: shipped` is the whole release step, with a `review`
-  record (`by`, `note`, `at`, `date`) to say who checked it. Or set `scenario: true` and
-  tag cases `@<name>` in `<record>.feature`: the issue then closes when they pass on
-  `main`. `ubiq check` reports W011 for `status: shipped` with neither.
+  shipped feature. Prove it: cite the tests that prove it in `checks:`, or set
+  `scenario: true` and tag cases `@<name>` in `<record>.feature`. The issue then closes
+  when they pass on `main` ([cited tests](github-sync.md#cited-tests)). Only a feature that
+  no test can prove ships by `status: shipped` with a `review` (`by`, `note`, `at`, `date`,
+  and why it is `untestable`). `ubiq check` reports W011 for `status: shipped` with no proof.
