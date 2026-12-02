@@ -10,11 +10,24 @@ steps:
     branch: fix-delimiter-qualified-refs
     base: main
     pr: 304
+    checks:
+      - tests/test_regressions.py::test_delimiter_skips_link_destinations_and_html_attributes
+      - tests/test_regressions.py::test_delimiter_skips_bare_url_paths_and_queries
+      - tests/test_regressions.py::test_comments_hide_mentions_but_not_delimiters
+      - tests/test_regressions.py::test_qualified_delimiter_resolves_within_its_namespace
+      - tests/test_regressions.py::test_qualified_delimiter_does_not_fall_back_to_a_same_named_term
+      - tests/test_regressions.py::test_unqualified_delimiter_is_unchanged
+      - tests/test_regressions.py::test_only_known_checks_the_qualified_name
+      - tests/test_regressions.py::test_except_applies_to_the_name_of_a_qualified_delimiter
   double-colon-split:
     requires: []
     branch: fix-split-double-colon
     base: main
     pr: 305
+    checks:
+      - tests/test_external_resolution.py::test_double_colon_is_one_name_even_when_its_prefix_is_a_namespace
+      - tests/test_external_resolution.py::test_single_colon_still_qualifies_and_ratio_terms_still_resolve
+      - tests/test_kinds.py::test_double_colon_names_resolve_while_single_colon_qualifies
   init-family-globs:
     requires: []
     branch: init-family-globs
