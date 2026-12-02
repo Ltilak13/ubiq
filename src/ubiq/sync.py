@@ -931,6 +931,17 @@ def _marked(snapshot: Iterable[Issue]) -> dict[str, list[Issue]]:
     return index
 
 
+def _tracking_marked(issues: Sequence[Issue]) -> list[int]:
+    """The numbers of the issues that carry a record's marker and that the record tracks.
+
+    A closed `not_planned` duplicate is not tracked while an open issue carries the same
+    marker: the open one is the record's issue, and the duplicate was closed on purpose.
+    """
+    any_open = any(i.get('state') == 'open' for i in issues)
+    return [i['number'] for i in issues
+            if not (any_open and i.get('state') == 'closed' and i.get('state_reason') == 'not_planned')]
+
+
 def _fact_exists(item: Desired, tracked: Sequence[int], issues: Mapping[int, Issue]) -> list[Action]:
     """An open record needs an issue; create one when none tracks it."""
     if item.state != 'open' or not item.creates:
@@ -1337,14 +1348,21 @@ def _unexpected_sub_issues(items: Sequence[tuple[Desired, list[int]]], issues: M
     """Sub-issues on a parent issue that no record puts there: added by hand on GitHub.
 
     An issue that a record moves to another parent is not unexpected: its `link` replaces the old parent.
+    An unexpected sub-issue missing from the snapshot has no id to unlink by, so it only `warn`s.
     """
     expected = {n for item, tracked in items if item.parent_issue for n in tracked}
     found: list[Action] = []
     for parent in sorted({d.parent_issue for d, _ in items if d.parent_issue in issues}):
         for n in issues[parent].get('sub_issues') or ():
-            if n not in expected:
+            if n in expected:
+                continue
+            if issues.get(n, {}).get('id') is None:
+                found.append({'action': 'warn', 'issue': n, 'parent': parent,
+                              'reason': f'sub-issue #{n} of #{parent} is not in the issue snapshot, so it '
+                                        'cannot be unlinked; no record puts it there'})
+            else:
                 found.append({'action': 'unlink', 'issue': n, 'parent': parent,
-                              'sub_issue_id': issues.get(n, {}).get('id'),
+                              'sub_issue_id': issues[n]['id'],
                               'reason': 'sub-issue is not part_of the parent record'})
     return found
 
@@ -1443,7 +1461,7 @@ def _resolve_requires(item: Desired, by_marker: Mapping[str, list[Issue]]) -> tu
     is a `warn`, and that item's links are left alone until it does."""
     if not item.requires_markers:
         return item, []
-    found = {m: [i['number'] for i in by_marker.get(m, [])] for m in item.requires_markers}
+    found = {m: _tracking_marked(by_marker.get(m, [])) for m in item.requires_markers}
     missing = [m for m, numbers in found.items() if not numbers]
     if missing:
         reason = f"required step has no issue yet ({', '.join(missing)}); links left alone"
@@ -1497,7 +1515,7 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     for item in desired:
         item, warns = _resolve_requires(item, by_marker)
         unresolved += warns
-        marked = [i['number'] for i in by_marker.get(item.marker, [])]
+        marked = _tracking_marked(by_marker.get(item.marker, []))
         tracked = list(dict.fromkeys([*item.listed, *marked]))
         items.append((item, tracked))
         if any(pr in open_pulls for pr in item.prs):
@@ -1517,6 +1535,11 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
                     for n in item.listed if n not in by_number]
         found = [a for fact in FACTS
                  for a in fact(item, [n for n in tracked if n not in skip[fact]] if fact in skip else tracked, by_number)]
+        open_marked = [i['number'] for i in by_marker.get(item.marker, []) if i.get('state') == 'open'] if item.marker else []
+        if len(open_marked) > 1:
+            found.append({'action': 'warn', **item.ident, 'issues': open_marked,
+                          'reason': f"open issues {', '.join(f'#{n}' for n in open_marked)} all carry the marker "
+                                    f"{item.marker}; the record tracks all of them, so close the duplicates"})
         for fact, (_, claim) in CLAIMS.items():
             if claim(item) is not None:
                 skip[fact].update(tracked)  # the first record's say is the only one acted on
@@ -1646,7 +1669,23 @@ class GitHub:
         for parent in dict.fromkeys(parents):
             if parent in by_number:
                 by_number[parent]['sub_issues'] = self._sub_issues(parent)
+        # The list lags behind issues created minutes ago. Read each sub-issue it omits directly,
+        # so that its body (markers) and id are known.
+        for n in dict.fromkeys(n for i in list(by_number.values()) for n in i.get('sub_issues', ())):
+            if n not in by_number and (fetched := self._issue(n)) is not None:
+                by_number[n] = fetched
+                issues.append(fetched)
         return issues
+
+    def _issue(self, number: int) -> dict | None:
+        """One issue, or None when it is not in this repository (a sub-issue may live elsewhere)."""
+        try:
+            issue = self._call('GET', f'{self.base}/{number}')
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return None
+            raise
+        return self._with_links(issue)
 
     def _sub_issues(self, parent: int) -> list[int]:
         found: list[int] = []
