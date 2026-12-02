@@ -56,6 +56,7 @@ steps:
   plan-missing-field-diagnostic:
     issue: 324
     branch: plan-missing-field-diagnostic
+    pr: 341
     base: main
     requires: []
     checks:
