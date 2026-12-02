@@ -21,6 +21,9 @@ steps:
     requires: []
   term-from-stem:
     requires: []
+    branch: term-from-stem
+    base: main
+    pr: 308
   commands-family:
     requires: [term-from-stem]
   catalog-jsonpath:
