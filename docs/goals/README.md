@@ -19,6 +19,19 @@ Ubiq helps repositories make their knowledge explicit, connected, and checkable.
 The last three goals set the direction: adoption that costs minutes, a linker for
 the prose that agents execute, and meaning that carries from terms into code.
 
+## Architectural direction
+
+Use the [type and value model](domain-schema-goal.md#types-values-and-schemas)
+as the foundation for new designs. The
+[code-as-records exploration](code-records-goal.md#type-theoretic-architecture)
+relates it to type theory and the boundaries of Ubiq as a checker.
+Consider these foundations before choosing new primitives, expanding schemas,
+or committing to implementation mechanisms. Reuse existing records and
+specialized verification tools where they satisfy the intended contract.
+
+The direction informs future design across goals; it does not promote the
+exploration questions to criteria or change the current work-in-progress limit.
+
 ## Limiting work in progress
 
 - Add a criterion to the goal that owns its outcome, and write it as a scenario
