@@ -123,14 +123,35 @@ steps:
     issue: 234
     priority: P1
     requires: []
+    pr: 253
+    status: done
+    review:
+      by: Claude agent (automated review; no human has confirmed it)
+      note: "PR #253 lets a feature or plan step set `scenario: true`: the sync ships or closes it only when every tagged scenario passes on main, a failing one keeps the issue open or opens a regression, `ubiq check` reports E016 for a missing or stray tag and W011 for a shipped or done record with neither scenarios nor a review, and docs/github-sync.md and docs/features.md document both routes. tests/test_record_scenarios.py covers each acceptance criterion. CI passes on main."
+      at: aa1213bc38f6113aea0ad35bf345935b3652a13f
+      date: '2026-12-01'
   step-proof-closing:
     issue: 236
     priority: P1
     requires: [step-proof]
+    pr: [247, 255]
+    status: done
+    review:
+      by: Claude agent (automated review; no human has confirmed it)
+      note: "PRs #247 and #255 close a proved step's issue with a comment naming its proof while the plan stays active, and report `step-landed`, not a close, when a listed pull request merged without proof (test_a_proved_step_closes_while_the_plan_stays_active and test_a_merged_pull_request_alone_is_not_proof in tests/test_record_scenarios.py). This repository's sync now closes steps on their own reviews. CI passes on main."
+      at: aa1213bc38f6113aea0ad35bf345935b3652a13f
+      date: '2026-12-01'
   plan-issue-closing:
     issue: 238
     priority: P3
     requires: [step-proof-closing]
+    pr: 258
+    status: done
+    review:
+      by: Claude agent (automated review; no human has confirmed it)
+      note: "PR #258 closes a done plan's own issue with a comment listing each step and its proof, reports an active plan whose steps are all proved as `plan-complete` drift, and makes `ubiq check` report E019 for a done plan with an unproved step. tests/test_plan_closes_issue.py covers the three acceptance criteria. CI passes on main."
+      at: aa1213bc38f6113aea0ad35bf345935b3652a13f
+      date: '2026-12-01'
   proposed-plan-mirroring:
     issue: 237
     priority: P2
