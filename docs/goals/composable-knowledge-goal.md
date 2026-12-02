@@ -100,6 +100,44 @@ completing all children automatically completes the parent.
 The [domain model goal](domain-schema-goal.md) owns identities, types, and format support.
 A file extension does not determine whether a record can participate in composition.
 
+## Typed transformations
+
+The [type and value model](domain-schema-goal.md#types-values-and-schemas)
+applies to relationships and callable artifacts as well as ordinary records.
+An edge declaration names the permitted source and target types, its meaning,
+and applicable constraints such as cardinality and acyclicity. A relationship
+instance connects particular records. A typed association does not by itself
+imply execution, causation, or proof.
+
+A transformation has an input contract and an output contract. In the pure
+case, if one transformation maps A to B and another maps B to C, their
+composition maps A to C. In practice, compatibility requires that the first
+output satisfy the next input contract, not merely that the names match.
+For effectful procedures, account for state, failure, side effects,
+preconditions, and postconditions as well.
+
+For example, a conceptual workflow can refine an idea into a requirement,
+design from a requirement, implement a design, and verify an implementation.
+Each stage consumes and produces artifacts that have contracts. A composed
+workflow can itself expose a contract without repeating the contracts of its
+constituents. Skills are one possible implementation of these transformations;
+[executable prose](executable-prose-goal.md#workflow-contracts) owns their
+application to agents.
+
+Explore static checks of input and output compatibility, missing inputs,
+incompatible substitutions, and graph-wide invariants. Contract compatibility
+can inform dependency discovery and parallel execution, but it cannot alone
+prove that two steps are independent or that an alternative preserves behavior.
+Use declared effects and constraints to distinguish safe composition from
+merely compatible shapes.
+
+Compare existing schema-declared edges and graph checks with
+[SHACL](https://www.w3.org/TR/shacl/) for graph constraints and Datalog-style
+rules for declarative inference. Prefer extending existing mechanisms or
+delegating to established tools over inventing new semantics for every
+relationship. These are exploration directions, not new built-in edge kinds
+or acceptance criteria.
+
 ## Vocabulary
 
 A skill reuses other logic in one of three ways:
