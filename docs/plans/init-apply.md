@@ -153,8 +153,10 @@ Lucas decided these on 2026-12-02:
   changed, including configuration changes such as turning on W002.
 - `overlap-own-records`: `ubiq overlap` does not cluster ubiq's own templated records
   and overlays.
-- `sync-check-pr-drift`: the pull request `sync-check` fails only on drift that the
-  pull request adds. Drift that is already on `main` is a warning, so one fix does not
-  turn every open pull request red, and a sync fix can pass its own check.
+- `sync-check-pr-drift`: the pull request `sync-check` runs the sync dry run on the
+  base and on the pull request's head, and compares the two. It fails only on drift
+  that the head adds. It reports drift that the head removes as fixed by the pull
+  request, and drift in both as already on `main`, without failing. So drift on `main`
+  does not turn every open pull request red, and a fix can pass its own check.
 - `plan-missing-field-diagnostic`: a plan without a required field, such as `issue`,
   gets a diagnostic from `ubiq check` instead of a `SyncError` traceback.
