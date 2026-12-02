@@ -1461,7 +1461,7 @@ def _resolve_requires(item: Desired, by_marker: Mapping[str, list[Issue]]) -> tu
     is a `warn`, and that item's links are left alone until it does."""
     if not item.requires_markers:
         return item, []
-    found = {m: [i['number'] for i in by_marker.get(m, [])] for m in item.requires_markers}
+    found = {m: _tracking_marked(by_marker.get(m, [])) for m in item.requires_markers}
     missing = [m for m, numbers in found.items() if not numbers]
     if missing:
         reason = f"required step has no issue yet ({', '.join(missing)}); links left alone"
