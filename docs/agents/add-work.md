@@ -19,8 +19,9 @@ record and run `ubiq check`.
 | A capability of ubiq | A feature | `src/ubiq/features/*.md` |
 | An answer to an open question | A decision | `docs/decisions/` |
 
-Don't add a goal. New goals are paused, and so is work past the limit on open
-pull requests ([adding goals](../goals/README.md#adding-goals-and-limiting-work-in-progress)).
+Add a criterion to the goal that owns its outcome. Add a goal only when no goal
+owns it, and stay within the
+[work-in-progress limits](../goals/README.md#limiting-work-in-progress).
 
 ## Add it
 
