@@ -12,8 +12,8 @@ that prove it before the work starts, and let the sync close the issue when they
 
 ## Rules of this repository
 
-- Don't add a goal. New goals are paused, and so is work past the limit on open pull
-  requests ([adding goals](../goals/README.md#adding-goals-and-limiting-work-in-progress)).
+- Add a criterion to the goal that owns its outcome. Add a goal only when no goal owns
+  it, and stay within the [work-in-progress limits](../goals/README.md#limiting-work-in-progress).
 - Prove a record with `checks:` or tagged scenarios. A `review` stands in only where no test
   can decide the criterion, and its `untestable` says why
   ([cited tests](../github-sync.md#cited-tests)).

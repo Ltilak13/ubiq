@@ -79,6 +79,11 @@ criteria:
     gap: Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. Every open issue now has a record (the plan steps for #221, #224, and #234–#242 were added with this change), and the hand-added blocked-by links on #59, #65, and #67 are `requires` entries. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it.
     issues: [127]
   AC6:
+    assessment: unassessed
+    priority: P2
+    support: []
+    gap: "On 2026-12-01, the sync check on #267 failed on two issues for criteria that #270 had just added, because the apply run on main had not created them yet. The check reports every difference from the base revision as drift, including differences an in-progress apply run is about to resolve."
+  AC7:
     checks:
       - tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
       - tests/test_proof.py::test_a_review_cannot_stand_in_for_cited_tests
@@ -94,9 +99,9 @@ says it becomes a goal record so that it tracks itself. The
 (its issue, priority, order, parent, and pull requests) live in frontmatter, and
 GitHub issues are a checked mirror.
 
-This record is `proposed` because the [goals README](README.md#adding-goals-and-limiting-work-in-progress)
-pauses new goals; #127 asks for this record, and the criteria carry no `priority`, so the sync opens
-no issue for them. See [GitHub sync](../github-sync.md) for the mirror.
+This record is `proposed`; #127 asks for it. AC1–AC5 carry no `priority`, so the sync
+opens no issue for them; AC6 is scheduled, and AC7 is proved by the tests it cites. See [GitHub sync](../github-sync.md) for
+the mirror.
 
 ## Objective
 
@@ -112,4 +117,5 @@ The goal is achieved when:
 3. AC3: A mirrored fact edited on GitHub is reported as drift on every pull request and on main.
 4. AC4: A pull request that implements a record is stacked on the pull request of each record it requires, and a mismatch is reported.
 5. AC5: Every open issue is backed by a record, or the dry run lists it as unbacked, and `ubiq sync github --check` passes on main.
-6. AC6: Every record the sync closes is proved by tests or scenarios that CI runs, or by a review that says why no test can prove it, and `ubiq check` fails on a cited test that does not exist.
+6. AC6: When a merge adds or changes records whose issues the apply run on `main` has not reached yet, a pull request's sync check reports those differences as pending instead of drift, and passes once that apply run completes.
+7. AC7: Every record the sync closes is proved by tests or scenarios that CI runs, or by a review that says why no test can prove it, and `ubiq check` fails on a cited test that does not exist.

@@ -5,7 +5,7 @@ criteria:
   AC1:
     assessment: unassessed
     support: []
-    gap: Criterion needs implementation evidence and a recorded review.
+    gap: "Candidate evidence: a private agent-configuration repository adopted Ubiq incrementally through v0.16.1, with a CI gate, 25 glossary records, and 72 overlays. No review yet records whether its observed facts stay separate from uncertain classifications."
   AC2:
     assessment: unassessed
     support: []
