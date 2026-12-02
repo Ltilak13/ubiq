@@ -163,3 +163,10 @@ def test_unsupported_items_syntax_is_config_error(tmp_path, items):
     items_repo(tmp_path, {"plugins": []}, items)
     with pytest.raises(InvalidConfig, match=re.escape(f"catalogs[0].items: '{items}'")):
         load_config(tmp_path)
+
+
+def test_jsonpath_items_selecting_nothing_is_e005(tmp_path):
+    items_repo(tmp_path, {"plugins": [{"name": "T1"}]}, "plugins[*].nmae")
+    diags = errors(tmp_path)
+    assert [d.code for d in diags] == ["E005"]
+    assert "plugins[*].nmae selected no values" in diags[0].message

@@ -76,6 +76,8 @@ def _items(spec: CatalogSpec) -> tuple[list, bool]:
             else:
                 raise CatalogError(f"catalog '{spec.items}' is not an array")
         nodes = picked
+    if not nodes:
+        raise CatalogError(f"{spec.items} selected no values")
     return nodes, True
 
 
