@@ -42,6 +42,7 @@ steps:
     issue: 316
     branch: fold-upgrade
     base: main
+    pr: 342
     checks: [tests/test_skill_install.py::test_bundled_skills_are_four_and_upgrade_is_folded]
   skill-references:
     requires: [apply-thin, fold-upgrade]
