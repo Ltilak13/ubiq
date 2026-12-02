@@ -231,7 +231,9 @@ Use discovery during maintenance to find new files that have no record yet.
   definition. Labels ignore case and repeated whitespace; the first definition wins.
 - Wiki-links such as `[[session]]` and `[[game:session]]` resolve by name, alias,
   or record ID. Qualify a name when multiple namespaces define it.
-- Configured delimiters support slash-commands such as `/tdd`. With
+- Configured delimiters support slash-commands such as `/tdd`. Qualify a name
+  with a known namespace as `/skill:tdd`; it resolves only within that namespace.
+  A colon after a word that is not a namespace is not part of the reference. With
   `only_known: true`, unknown names, including typos, are ignored.
 - Configured ID patterns and frontmatter reference fields must resolve too.
   Plain mentions are indexed for search and never fail the check.
