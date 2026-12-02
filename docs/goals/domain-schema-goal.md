@@ -101,6 +101,37 @@ Mixed-format acceptance belongs to AC9. Equivalent records in supported formats
 must preserve identity, relevant facts, relationship meaning, and validation outcomes.
 This requirement does not claim that arbitrary text formats are supported today.
 
+## Types, values, and schemas
+
+Treat a type as a description of admissible values. A schema is a concrete
+representation of some structural or semantic constraints on those values.
+A record is a value that can be checked against its declared schema. A schema
+document is itself a value governed by a meta-schema. This is already visible
+in the binding for schema documents in [ubiq.yaml](../../ubiq.yaml).
+
+For example, an ADR is a value of an ADR record type. Its schema document is
+a value checked by a meta-schema. The ADR may also declare constraints on
+implementations, but conformance to an ADR is a different relationship from
+being an instance of its record type. Identity, type membership, and semantic
+relationships must not be conflated.
+
+In a formal type system, types may themselves inhabit higher-level types.
+[Lean's universes](https://lean-lang.org/doc/reference/latest/The-Type-System/Universes/)
+illustrate how that hierarchy can avoid unrestricted self-reference.
+[CUE](https://cuelang.org/docs/tour/basics/types-are-values/) illustrates a
+different approach in which constraints and concrete values share a value
+model. Neither example implies that a JSON Schema document is already a
+dependent type or that Ubiq needs an unbounded hierarchy of meta-schemas.
+
+Prefer modeling an artifact with existing types, schema composition, and
+declared relationships before introducing a new primitive. Keep the
+meta-model small and explicit; a value may satisfy multiple compatible
+schemas, and its storage format does not determine its type. A type describes
+possible values, not necessarily a unique domain identity.
+
+This is a design foundation for new schema proposals, not a requirement to
+migrate all existing artifacts or replace the current schema standard.
+
 ## Discover domains and responsibilities
 
 Use file structure as an initial clue. Inspect file contents, existing glossaries,
