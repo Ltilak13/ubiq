@@ -129,6 +129,7 @@ class Delimiter:
     regex: re.Pattern
     except_names: frozenset[str]
     only_known: bool = False
+    qualified: re.Pattern | None = None  # matches `ns:name` in the same wrapper
 
 
 def compile_delimiter(spec: str | dict) -> Delimiter:
@@ -153,17 +154,16 @@ def compile_delimiter(spec: str | dict) -> Delimiter:
     # Not a URL (`//host`, `/tmp/foo`), relative path (`./file.md`), or HTML
     # close tag (`</picture>`). Slash-commands sit after whitespace, backticks,
     # or markdown punctuation.
-    regex = re.compile(
-        r"(?<![A-Za-z0-9/.<>])"
-        + re.escape(prefix)
-        + r"(" + TERM_TOKEN + r")"
-        + re.escape(suffix)
-        + r"(?![A-Za-z0-9_/-])"
-    )
+    head = r"(?<![A-Za-z0-9/.<>])" + re.escape(prefix)
+    tail = re.escape(suffix) + r"(?![A-Za-z0-9_/-])"
+    regex = re.compile(head + r"(" + TERM_TOKEN + r")" + tail)
+    # `/ns:name`: only a known namespace qualifies; see `scan_file`.
+    qualified = re.compile(head + r"(" + TERM_TOKEN + r":" + TERM_TOKEN + r")" + tail)
     return Delimiter(
         regex,
         frozenset(normalize(str(x)) for x in except_raw),
         only_known,
+        qualified,
     )
 
 
@@ -402,15 +402,22 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
         for m in delim.regex.finditer(source):
             if not admits(m.start()):
                 continue
-            raw_term = m.group(1)
-            name = normalize(raw_term)
+            # `/ns:name` is qualified only when `ns` is a namespace here; otherwise
+            # the colon is not ours and `/ns` is read as before.
+            raw, end, target = m.group(0), m.end(), m.group(1)
+            ns, name = None, normalize(target)
+            if delim.qualified is not None and (q := delim.qualified.match(source, m.start())):
+                qns, qname = glossary.split(q.group(1))
+                if qns is not None:
+                    raw, end, target = q.group(0), q.end(), q.group(1)
+                    ns, name = qns, normalize(qname)
             if name in delim.except_names:
                 continue
-            if delim.only_known and name not in glossary.by_name:
+            if delim.only_known and not glossary.resolve(name, ns):
                 continue
-            refs.append(Ref(delimiter, m.group(0), name, None, path,
-                            line_of(m.start()), target=raw_term))
-            delim_spans.append((m.start(), m.end()))
+            refs.append(Ref(delimiter, raw, name, ns, path,
+                            line_of(m.start()), target=target))
+            delim_spans.append((m.start(), end))
 
     # A ticket URL (`https://tracker/UB-9`) is an address, not an id reference.
     id_policy = policies["id"]
