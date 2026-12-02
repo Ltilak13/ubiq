@@ -138,9 +138,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # The no-code recipe (no-code-spec AC2) needs Node; the cited tests run it.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - run: python -m pip install -e '.[dev]'
       - name: Run goal scenarios
         shell: bash
+        env:
+          UBIQ_RUN_RECIPE: "1"
         run: |
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
       - name: Preview what merging will change
@@ -174,6 +180,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # The no-code recipe (no-code-spec AC2) needs Node; the cited tests run it.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Prepare the base worktree
         shell: bash
         env:
@@ -188,6 +198,8 @@ jobs:
       - name: Run base goal scenarios
         shell: bash
         working-directory: ${{ runner.temp }}/ubiq-sync-base
+        env:
+          UBIQ_RUN_RECIPE: "1"
         run: |
           rm -f "$RUNNER_TEMP/results.json"
           export PYTHONPATH="$PWD/src"

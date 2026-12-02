@@ -15,7 +15,6 @@ criteria:
     gap: Diagrams (#59), values and contracts (schema bindings), and relationships have a home and a named check. Behavior has no `.feature.md` home inside a record yet (goal scenarios sit in a `<goal>.feature` file beside the goal), and the rationale check (Vale) runs only on the sample repository, not on Ubiq's own prose. No review has judged the whole criterion.
     issues: [59]
   AC2:
-    assessment: met
     support:
     - feature: no-code-checks
       implementation:
@@ -31,14 +30,12 @@ criteria:
       check:
         path: scripts/check_no_code_recipe.sh
         anchor: npm run cucumber
-    gap: None remaining.
-    review:
-      by: Claude Code agent (automated review; no human has confirmed it)
-      note: "Re-read after the ubiq pin moved to v0.16.1 (bbc4689) and the standalone run moved into scripts/check_no_code_recipe.sh (0f3a507). The recipe and the sample's .pre-commit-config.yaml still pin the same ubiq tag and list the ubiq-check and cue-vet hooks. The script installs cue and vale by checksum, then runs ubiq check, cue vet, vale, npm run cucumber, and pre-commit run --all-files on a copy of the sample, with no agent. The no-code-checks workflow runs it, and its run on 76af783 succeeded; the cited files are unchanged since. tests/test_no_code_checks.py passes."
-      at: e80d27a56c166838f557a49dbc0cad542ace94b0
-      date: '2026-12-01'
-      untestable: "The recipe runs cue, vale, and npm, which the pytest run does not install. The no-code-checks workflow runs scripts/check_no_code_recipe.sh on every push, and a release requires its receipt; a person confirms the recipe and the sample still match."
     issues: [72]
+    checks:
+      - tests/test_no_code_checks.py::test_the_no_code_recipe_passes_with_no_agent
+      - tests/test_no_code_checks.py::test_the_sample_runs_every_check_in_pre_commit
+      - tests/test_no_code_checks.py::test_ci_runs_the_recipe_on_every_push_and_pull_request
+      - tests/test_no_code_checks.py::test_sample_passes_ubiq_check
   AC3:
     assessment: partial
     support:
