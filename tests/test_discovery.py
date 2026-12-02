@@ -1,6 +1,7 @@
 """Repository layout discovery and non-destructive grouped initialization."""
 
 import json
+import re
 
 import yaml
 
@@ -168,3 +169,105 @@ def test_init_escapes_literal_paths_in_glossary_and_coverage_globs(tmp_path, cap
     path.write_text(json.dumps(catalog))
     assert main(['check', '--root', str(tmp_path), '--json']) == 1
     assert any(d['code'] == 'E007' for d in json.loads(capsys.readouterr().out)['diagnostics'])
+
+
+def _skill(root, path, name):
+    write(root, f'{path}/SKILL.md', f'---\nname: {name}\n---\nBody.')
+
+
+def _starter(root):
+    return yaml.safe_load((root / 'ubiq.yaml').read_text())
+
+
+def test_init_registers_one_glob_for_a_flat_skill_root(tmp_path, capsys):
+    for i in range(15):
+        _skill(tmp_path, f'skills/skill-{i:02d}', f'skill-{i:02d}')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    config = _starter(tmp_path)
+    assert [r for r in config['glossary'] if isinstance(r, dict)] == [
+        {'glob': 'skills/*/SKILL.md', 'term_field': ['name'], 'ns': 'skill'}]
+    catalog = json.loads((tmp_path / '.ubiq/catalogs/assets.json').read_text())
+    assert len(catalog['skills']) == 15
+    skills = next(c for c in config['catalogs'] if c['items'] == 'skills')
+    assert skills['cover'] == ['skills/*/SKILL.md']
+
+
+def test_init_uses_a_recursive_glob_when_skill_depths_vary(tmp_path, capsys):
+    _skill(tmp_path, 'skills/alpha', 'alpha')
+    _skill(tmp_path, 'skills/group/beta', 'beta')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    globs = [r['glob'] if isinstance(r, dict) else r for r in _starter(tmp_path)['glossary']]
+    assert 'skills/**/SKILL.md' in globs
+    assert 'skills/*/SKILL.md' not in globs
+
+
+def test_init_gives_each_skill_root_its_own_rule_without_double_registration(tmp_path, capsys):
+    _skill(tmp_path, 'skills/review', 'review')
+    _skill(tmp_path, 'plugins/p/skills/lint', 'lint')
+    _skill(tmp_path, 'plugins/p/skills/fmt', 'fmt')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    config = _starter(tmp_path)
+    globs = [r['glob'] for r in config['glossary'] if isinstance(r, dict)]
+    assert sorted(globs) == ['plugins/p/skills/*/SKILL.md', 'skills/*/SKILL.md']
+    catalog = json.loads((tmp_path / '.ubiq/catalogs/assets.json').read_text())
+    assert sorted(catalog['skills']) == ['skill:fmt', 'skill:lint', 'skill:review']
+    assert main(['check', '--root', str(tmp_path), '--json']) == 0
+    assert json.loads(capsys.readouterr().out)['errors'] == 0
+
+
+def test_init_gives_a_root_level_skill_its_own_rule(tmp_path, capsys):
+    _skill(tmp_path, '.', 'solo')
+    _skill(tmp_path, 'skills/review', 'review')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    globs = [r['glob'] for r in _starter(tmp_path)['glossary'] if isinstance(r, dict)]
+    assert 'SKILL.md' in globs and 'skills/*/SKILL.md' in globs
+    catalog = json.loads((tmp_path / '.ubiq/catalogs/assets.json').read_text())
+    assert sorted(catalog['skills']) == ['skill:review', 'skill:solo']
+    assert main(['check', '--root', str(tmp_path), '--json']) == 0
+    assert json.loads(capsys.readouterr().out)['errors'] == 0
+
+
+def test_init_docs_list_only_guides_and_folders_that_exist(tmp_path, capsys):
+    write(tmp_path, 'README.md', '# Project\n')
+    _skill(tmp_path, 'skills/review', 'review')
+    write(tmp_path, 'skills/review/references/notes.md', 'Notes.')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    config = _starter(tmp_path)
+    assert config['docs'] == ['README.md', '.ubiq/**/*.md', 'skills/**/*.md']
+    assert 'historical' not in config
+
+
+def test_init_writes_historical_only_for_changelogs_that_exist(tmp_path, capsys):
+    write(tmp_path, 'RELEASE-NOTES.md', '# Notes\n')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert _starter(tmp_path)['historical'] == ['RELEASE-NOTES.md']
+
+
+def test_init_sets_slash_delimiter_when_skills_exist(tmp_path, capsys):
+    _skill(tmp_path, 'skills/review', 'review')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert _starter(tmp_path)['delimiters'] == [{'pattern': '/', 'only_known': True}]
+
+
+def test_init_and_check_scan_every_skill_file(tmp_path, capsys):
+    write(tmp_path, 'README.md', 'See [[review]].\n')
+    _skill(tmp_path, 'skills/review', 'review')
+    write(tmp_path, 'skills/review/references/notes.md', 'Notes.')
+    _skill(tmp_path, 'plugins/p/skills/lint', 'lint')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    init_out = capsys.readouterr().out
+    assert re.search(r'scanned (\d+) of (\d+) Markdown files', init_out)
+    assert main(['check', '--root', str(tmp_path)]) == 0
+    text = capsys.readouterr().out
+    scanned = re.search(r'scanned (\d+) of (\d+) Markdown files', text)
+    assert scanned and scanned.group(1) == scanned.group(2)
+    assert main(['check', '--root', str(tmp_path), '--json']) == 0
+    assert set(json.loads(capsys.readouterr().out)) == {
+        'terms', 'refs', 'errors', 'warnings', 'diagnostics'}

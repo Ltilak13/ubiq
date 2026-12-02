@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 from glob import escape
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import yaml
 
@@ -120,12 +120,71 @@ def discover(root: Path) -> dict:
             'glossaries': sorted(glossaries)}
 
 
+ROOT_GUIDES = ('README.md', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'CONTEXT.md')
+HISTORY_FILES = ('CHANGELOG.md', 'RELEASE-NOTES.md')
+
+
+def starter_sources(root: Path) -> tuple[list[str], list[str]]:
+    """The `docs:` and `historical:` globs for a new config, limited to what exists.
+
+    `.ubiq/` is always listed because init writes its glossary record there.
+    """
+    def is_file(name: str) -> bool:
+        return (root / name).is_file() and not (root / name).is_symlink()
+
+    def is_dir(name: str) -> bool:
+        return (root / name).is_dir() and not (root / name).is_symlink()
+
+    docs = [name for name in ROOT_GUIDES if is_file(name)]
+    docs.append('.ubiq/**/*.md')
+    docs.extend(f'{name}/**/*.md' for name in ('docs', '.agents') if is_dir(name))
+    return docs, [name for name in HISTORY_FILES if is_file(name)]
+
+
+def skill_root(source: str) -> str:
+    """The directory that holds a skill: up to its first `skills` segment, else its grandparent."""
+    parts = PurePosixPath(source).parts[:-2]
+    if 'skills' in parts:
+        return '/'.join(parts[:parts.index('skills') + 1])
+    return '/'.join(parts) or '.'
+
+
+def skill_rules(root: Path, skills: list[str]) -> list[tuple[str, list[str]]]:
+    """One glob per skill root that matches exactly that root's skills, with those skills.
+
+    A glob that also matches a skill outside its root, or misses one, is not used; those
+    skills keep one rule each.
+    """
+    by_root: dict[str, list[str]] = {}
+    for source in skills:
+        by_root.setdefault(skill_root(source), []).append(source)
+    rules = []
+    for directory, sources in sorted(by_root.items()):
+        prefix = '' if directory == '.' else escape(directory) + '/'
+        depths = {len(PurePosixPath(source).parts) for source in sources}
+        candidates = ([prefix + '*/SKILL.md'] if len(depths) == 1 else []) + [prefix + '**/SKILL.md']
+        for glob in candidates:
+            matched = {s for s in skills if Glob.parse(glob, root).matches(root / s)}
+            if matched == set(sources):
+                rules.append((glob, sources))
+                break
+    return rules
+
+
 def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
     """Prepare linker files without writing or editing source files."""
     writes: dict[Path, str] = {}
     catalog: dict[str, list[str]] = {kind: [] for kind in FAMILIES}
     covers: dict[str, list[str]] = {kind: [] for kind in FAMILIES}
     schemas = {source: schema for schema in report['schemas'] for source in schema['files']}
+    skills = [source for group in report['groups'].values() for source in group.get('skills', [])]
+    globbed: dict[str, str] = {}
+    for glob, members in skill_rules(root, skills):
+        terms = {tuple([schemas[s]['term_field']] if schemas[s]['term_field'] else ['name', 'term'])
+                 for s in members}
+        if len(terms) == 1:
+            config['glossary'].append({'glob': glob, 'term_field': list(terms.pop()), 'ns': 'skill'})
+            globbed.update(dict.fromkeys(members, glob))
     for group in report['groups'].values():
         for family, sources in group.items():
             ns = family[:-1]
@@ -136,7 +195,8 @@ def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
                     record = parse_record(root / source, tuple(fields), default_ns=ns)
                     if record is None:
                         raise InvalidRecord(f'{source}: a skill needs name or term frontmatter')
-                    config['glossary'].append({'glob': escape(source), 'term_field': fields, 'ns': ns})
+                    if source not in globbed:
+                        config['glossary'].append({'glob': escape(source), 'term_field': fields, 'ns': ns})
                     qualified = f'{record.ns}:{record.term}'
                 else:
                     # The full relative path is stable when another group adds the same filename.
@@ -148,7 +208,11 @@ def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
                     writes[overlay] = '---\n' + yaml.safe_dump(metadata, sort_keys=False) + '---\n'
                     qualified = record.qualified
                 catalog[family].append(qualified)
-                covers[family].append(escape(source))
+                if source not in globbed:
+                    covers[family].append(escape(source))
+    covers['skills'].extend(dict.fromkeys(globbed.values()))
+    if skills:
+        config['delimiters'] = [{'pattern': '/', 'only_known': True}]
     if any(catalog.values()):
         catalog_path = '.ubiq/catalogs/assets.json'
         writes[root / catalog_path] = json.dumps(catalog, indent=2) + '\n'
@@ -156,7 +220,25 @@ def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
             {'file': catalog_path, 'items': family, 'term': 'literal', 'cover': covers[family]}
             for family in FAMILIES if covers[family]
         ]
-    config['docs'] = list(dict.fromkeys([*config['docs'], *(escape(path) for path in report['glossaries'])]))
+    skill_docs = [('**/*.md' if root_dir == '.' else escape(root_dir) + '/**/*.md')
+                  for root_dir in sorted({skill_root(s) for s in skills})]
+    config['docs'] = list(dict.fromkeys([*config['docs'], *(escape(path) for path in report['glossaries']),
+                                         *skill_docs]))
     if report['groups'] or report['contexts'] or report['glossaries'] or report['schemas']:
         writes[root / '.ubiq/discovery.json'] = json.dumps(report, indent=2) + '\n'
     return writes
+
+
+def markdown_files(root: Path, ignore: tuple[Glob, ...]) -> list[Path]:
+    """Every Markdown file under root that the configured ignore patterns do not exclude."""
+    found: list[Path] = []
+    for directory, dirs, files in os.walk(root, followlinks=False):
+        parent = Path(directory)
+        dirs[:] = sorted(d for d in dirs if not (parent / d).is_symlink()
+                         and not any(g.covers_dir(parent / d) for g in ignore))
+        for filename in files:
+            path = parent / filename
+            if (path.suffix == '.md' and path.is_file() and not path.is_symlink()
+                    and not first_match(ignore, path)):
+                found.append(path)
+    return found

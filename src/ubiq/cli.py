@@ -44,7 +44,7 @@ from .check import Diagnostic
 from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
 from .dependencies import Snapshots, validate_checkout
-from .discovery import discover, init_assets
+from .discovery import discover, init_assets, markdown_files, starter_sources
 from .globs import GlobError
 from .graph import KINDS as GRAPH_KINDS
 from .graph import build_edges, owners
@@ -61,16 +61,6 @@ INIT_CONFIG = """\
 # Consuming repos keep linker files under .ubiq/ so they don't clutter the tree.
 glossary:
   - ".ubiq/glossary/**/*.md"
-docs:
-  - "README.md"
-  - "AGENTS.md"
-  - "CLAUDE.md"
-  - "CONTEXT.md"
-  - ".agents/**/*.md"
-  - ".ubiq/**/*.md"
-  - "docs/**/*.md"
-historical:
-  - "CHANGELOG.md"
 # Patterns start at the repo root; `**/` also ignores nested copies.
 ignore:
   - "**/.git/**"
@@ -124,6 +114,9 @@ def cmd_init(args) -> int:
         root.mkdir(parents=True, exist_ok=True)
         report = discover(root)
         config = yaml.safe_load(INIT_CONFIG)
+        config['docs'], historical = starter_sources(root)
+        if historical:
+            config['historical'] = historical
         writes = init_assets(root, report, config)
         for path in writes:
             if path.exists() or path.is_symlink():
@@ -138,8 +131,10 @@ def cmd_init(args) -> int:
             return 1
         if not example.exists():
             writes[example] = INIT_RECORD
-        writes[cfg] = (yaml.safe_dump(config, sort_keys=False) if report['groups'] or report['glossaries']
-                       else INIT_CONFIG)
+        if report['groups'] or report['glossaries']:
+            writes[cfg] = yaml.safe_dump(config, sort_keys=False)
+        else:
+            writes[cfg] = _starter_text({key: config[key] for key in ('docs', 'historical') if key in config})
         for path, content in writes.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
@@ -149,8 +144,15 @@ def cmd_init(args) -> int:
     print(f"wrote {cfg.relative_to(root)} and glossary metadata")
     if report['contexts']:
         print("review .ubiq/discovery.json: directory groups are candidate contexts, not confirmed domain boundaries")
+    print(_scan_line(root))
     print("next: `ubiq check` — then add one record per term your docs rely on")
     return 0
+
+
+def _starter_text(sources: dict) -> str:
+    """The starter template with its `docs:` and `historical:` entries filled in."""
+    head, tail = INIT_CONFIG.split("# Patterns start at the repo root", 1)
+    return head + yaml.safe_dump(sources, sort_keys=False) + "# Patterns start at the repo root" + tail
 
 
 def cmd_discover(args) -> int:
@@ -203,9 +205,18 @@ def _report(diags: list[Diagnostic], root: Path, as_json: bool,
     return 1 if errors else 0
 
 
+def _scan_line(root: Path) -> str:
+    """Scanned documents out of the Markdown files the config does not ignore."""
+    scanned = sum(path.suffix == ".md" for path in build(root).docs)
+    total = len(markdown_files(root, load_config(root).ignore))
+    return f"scanned {scanned} of {total} Markdown files"
+
+
 def cmd_check(args) -> int:
     root = Path(args.root).resolve()
     diags, terms, refs = check(root)
+    # JSON stays a single document on stdout, so the scan line goes to stderr there.
+    print(_scan_line(root), file=sys.stderr if args.json else sys.stdout)
     return _report(diags, root, args.json, terms, refs)
 
 
