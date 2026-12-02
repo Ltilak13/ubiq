@@ -145,7 +145,7 @@ def test_a_hand_shipped_feature_needs_a_review(tmp_path, capsys):
     repo(tmp_path)
     (tmp_path / "features/demo.md").write_text("---\nname: demo\nstatus: shipped\nsummary: A demo.\n---\n")
     [(name, message)] = codes(tmp_path, capsys, "W011")
-    assert name == "demo.md" and "scenario: true nor a review" in message
+    assert name == "demo.md" and "cite tests (checks:), tag scenarios (scenario: true), or add a review" in message
 
 
 def test_a_done_step_needs_scenarios_or_a_review(tmp_path, capsys):

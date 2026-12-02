@@ -77,6 +77,8 @@ def test_a_criterion_met_by_a_review_alone_is_w014(tmp_path, capsys):
 
 def test_the_results_file_holds_every_test_outcome(tmp_path):
     (tmp_path / "test_demo.py").write_text("""
+import pytest
+
 
 def test_pass():
     pass

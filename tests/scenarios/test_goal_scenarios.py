@@ -511,8 +511,12 @@ def _(repo, capsys):
 
 @then("the sync gives a met criterion of this repository whose issue closed first one met-at comment")
 def adoption_met_at(adoption_build):
-    from ubiq.sync import desired_from_config, plan
-    met = [d for d in desired_from_config(adoption_build.config)
+    from ubiq.proof import CHECKS, all_cited
+    from ubiq.sync import desired_from_config, plan, tracked_kinds_and_records
+
+    config = adoption_build.config
+    results = {(CHECKS, node): 'passed' for node in all_cited(tracked_kinds_and_records(config))}
+    met = [d for d in desired_from_config(config, results=results)
            if d.kind == 'goal' and d.state == 'closed' and d.listed and 'met` at' in d.close_comment]
     assert met
     item = met[0]

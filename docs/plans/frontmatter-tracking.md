@@ -116,6 +116,7 @@ steps:
     base: claude/loving-planck-3uzfaq-criteria-backfill
     pr: 196
   step-proof:
+    scenario: true
     issue: 234
     priority: P1
     requires: []
