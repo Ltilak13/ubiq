@@ -269,11 +269,14 @@ class Glossary:
 
     def split(self, target: str) -> tuple[str | None, str]:
         """`ns:name` when `ns` is a namespace here; otherwise the colon is part
-        of the name, so a term such as `ratio:2` stays linkable."""
+        of the name, so a term such as `ratio:2` stays linkable. `::` is never a
+        separator, so `stitch::x` stays one unqualified name."""
         ns, _, name = target.partition(":")
-        if name and normalize(ns) in self.namespaces:
+        if not name or name.startswith(":"):
+            return None, target
+        if normalize(ns) in self.namespaces:
             return normalize(ns), name
-        if name and "/" in ns and normalize(target) not in self.by_name:
+        if "/" in ns and normalize(target) not in self.by_name:
             return ns, name
         return None, target
 

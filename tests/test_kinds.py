@@ -194,6 +194,16 @@ def test_colons_are_part_of_a_name_unless_the_prefix_is_a_namespace(tmp_path, ca
         "unresolved reference [[nope:session]] — no defining record. Did you mean [[session]]?"]
 
 
+def test_double_colon_names_resolve_while_single_colon_qualifies(tmp_path, capsys):
+    recs = {"r.md": "---\nterm: 'stitch::x'\n---\n\nDouble.\n",
+            "g.md": "---\nterm: y\nns: stitch\n---\n\nSingle.\n"}
+    doc = "[[stitch::x]] and [[stitch:y]].\n"
+    make_repo(tmp_path, recs, {"doc.md": doc}, 'glossary: ["glossary/*.md"]\ndocs: ["doc.md"]\n')
+    status, result = check_json(tmp_path, capsys)
+    assert status == 0
+    assert [d for d in result["diagnostics"] if d["code"] == "E002"] == []
+
+
 def test_ambiguity_reports_e003_only_when_qualifying_helps(tmp_path, capsys):
     dupe = {"a.md": REC.replace("id: UB-1\n", ""), "b.md": REC.replace("id: UB-1\n", "")}
     make_repo(tmp_path, dupe, {"doc.md": "[[session]]\n"},
