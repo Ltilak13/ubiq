@@ -22,6 +22,54 @@ This is the stage after linking. Ubiq resolves names today. A compiler also
 checks how the names combine: which noun a verb takes, which value a field
 holds, and which step follows which.
 
+## Direction
+
+A design review with the maintainer on 2026-12-03 agreed on the points below.
+They are a direction, not decisions. Each point that changes a recorded
+decision or policy is a step of the
+[code-records-decisions plan](../plans/code-records-decisions.md), and its own
+pull request argues it.
+
+### Aim and position
+
+- The aim is Markdown that a compiler with no model checks, and that generates code where the logic is small and pure. Agents can draft the English. Only the compiler decides what the English means.
+- Most production code stays hand-written, and its record checks it. A module can have a generated pure core inside a thin hand-written shell that declares its effects.
+- For hand-written code, ubiq complements spec-driven tools such as Spec Kit and Kiro, which put a model between the spec and the code. For generated code, ubiq runs its own pipeline with no model.
+
+### The record
+
+- One Markdown file holds one module. People and agents edit only its English. Ubiq writes the frontmatter of a module record from the English: a pre-commit hook writes it, and CI checks it. No bot commits.
+- Declarations are in the English and in the frontmatter. Procedures, rules, and scenarios are only in the English. Generated files are read-only.
+- A technical constraint, such as a regular expression, is a named rule in a small core ruleset module, as simple as the edge types. The English uses the rule by name: "A label is a slug."
+- A module defines its terms in English. A term that another module uses moves to its own record. The pull request is the review.
+- A grammar module is a set of pattern records. A pattern is a sentence template that expands to existing English, so it needs no change to the compiler. A module imports a grammar with a Markdown link. Patterns are private unless the registry exports them. Two patterns that match one sentence are an error (C005).
+- Core has a small quantified rule form: "each", "no", and "at most one". The rule shapes of the prototype become patterns that expand into it. The form grows toward a fragment of [Attempto Controlled English](https://en.wikipedia.org/wiki/Attempto_Controlled_English), one construct at a time, when Lean and Hypothesis can both check the construct.
+- Procedures are total by default. A loop is "For each …", "Repeat while …. The X decreases each time.", or "Repeat at most N times …". Running out of repeats is a declared error. A procedure that says "This procedure may not end." gives up proofs, and only tests check it.
+- "The reservation's item" means "the item of the reservation", one level deep. Pronouns stay an error, except "it succeeds" and "it fails with", until the Attempto research proposes a rule.
+- Mermaid diagrams of a module are generated, with a link to each record.
+
+### Depth and evidence
+
+- Each function has a `form`: `bound`, the default, is hand-written and checked. `interpreted` makes the procedure a reference model. `generated` makes the procedure shipped code.
+- Existing code moves up these forms one function at a time. Ubiq drafts a bound record from the symbol index. Each step must pass the checks of the step before it, so the model and the old code agree before generated code replaces the old code.
+- A module compiles to a signature class and a lawful class that extends it. A proof is an instance of the lawful class. A module that adds actions must prove its rules again.
+- Lean is optional and runs only for modules that use it. `checks:` can cite a Lean theorem, and the Lean adapter is an optional extra.
+- Hand-written code connects through one adapter for each module. The compiler generates every step definition.
+
+### Architecture
+
+- Ubiq core parses and checks the whole record, with [Lark](https://github.com/lark-parser/lark) and [inflect](https://pypi.org/project/inflect/). `ubiq export ir` writes the compiled form as JSON with a JSON Schema. The meaning-identity hash of the [ubiquitous meaning goal](../goals/ubiquitous-meaning-goal.md#meaning-identity) is its version.
+- The generator stays in this example until the format of the compiled form is decided. Then it moves to its own repository and imports ubiq's schemas. It uses [Hypothesis](https://hypothesis.readthedocs.io/) with `hypothesis-jsonschema`, [LinkML](https://linkml.io/linkml/generators/index.html), and Lean.
+- Python is the first target for generated code. TypeScript is first a target for bound code.
+- Lean uses `Int`. A range is a subtype, and the guard before a "decrease" discharges its proof obligation. Profiles for the quirks of each target language come last.
+- Modules are pure first and declare `effects: []`. Effects and program types, such as web, device, and service, come last.
+
+### Assumed, not discussed
+
+- There is no editor plugin yet. Diagnostics are JSON that agents and editors can read.
+- [EARS](https://en.wikipedia.org/wiki/Easy_Approach_to_Requirements_Syntax) sentences, which Kiro uses, would be a grammar module.
+- A command that turns an edit to a diagram into English is parked.
+
 ## What the prototype shows
 
 [compile.py](../../examples/markdown-compiler/compile.py) is a throwaway
@@ -216,8 +264,9 @@ replace the hand-written patterns later, at the cost of one more toolchain.
 [Gauge](https://docs.gauge.org/writing-specifications) and Cucumber's
 [Markdown with Gherkin](https://github.com/cucumber/gherkin/blob/main/MARKDOWN_WITH_GHERKIN.md)
 already run Markdown as tests, but neither types the words or generates the
-code. Start with a fixed pattern list per section, and revisit GF when the
-patterns stop fitting.
+code. Start with a [Lark](https://github.com/lark-parser/lark) grammar, whose
+Earley parser reports every reading of an ambiguous sentence, and revisit GF
+for a second natural language.
 
 ## The single file
 
@@ -243,10 +292,11 @@ type per file where it needs to.
 | Behavior | `## Scenarios` | Headings and bullet steps, as in Markdown with Gherkin |
 | Rationale | `## Rationale` and other sections | Prose that the compiler does not read |
 
-Frontmatter is the source for declarations, and English is their view. This
-keeps one home for each fact. Authoring can still start in English. The grammar
-works in both directions, so a later `--propose` mode can read "A reservation
-is an allocation." and write the frontmatter. The prototype does not do this.
+In the prototype, the frontmatter is the source for declarations, and the
+Definitions section is a generated view. The [direction](#the-record) reverses
+this for module records: the English is the source, and ubiq writes the
+frontmatter. The grammar then only has to parse. Printing English from
+frontmatter or code helps adoption later.
 
 The Markdown with Gherkin parser exists only in JavaScript, and ubiq runs
 scenarios with pytest-bdd ([decision 0002](../decisions/0002-gherkin-binding.md)).
@@ -403,8 +453,9 @@ A transpiler alone does not give three things:
 
 | Record | It says | This design | Needs |
 | --- | --- | --- | --- |
-| [Decision 0002](../decisions/0002-gherkin-binding.md) | Record-owned step phrases are deferred until literal phrases prove too weak. | The record owns each phrase, because the phrase is the function's notation. pytest-bdd still runs the generated `.feature` file. | A decision that supersedes that outcome |
-| [Code as records](../goals/code-records-goal.md#scope) | No algorithm bodies in frontmatter. A record does not contain a programming language. | Bodies stay out of frontmatter. The procedure grammar is a small language, but it is total: no recursion, and no loop except over a finite list. | A decision on where interpreted ends and bound begins |
+| [Decision 0002](../decisions/0002-gherkin-binding.md) | Record-owned step phrases are deferred until literal phrases prove too weak. | The record owns each phrase, because the phrase is the function's notation. pytest-bdd still runs the generated `.feature` file. | The `record-owned-phrases` step |
+| [Code as records](../goals/code-records-goal.md#scope) | No algorithm bodies in frontmatter. A record does not contain a programming language. | Bodies stay out of frontmatter. Procedures are total by default: a loop goes over a finite list, has a decreasing measure, or has a limit on repeats. A procedure gives up proofs only when it says so. | The `function-forms` and `total-procedures` steps |
+| [Fact homes policy](../policies/fact-homes.md) | Values and contracts live in frontmatter, checked by a schema binding. | In a module record, the English is the source of contracts, and ubiq writes the frontmatter as a derived section. A schema binding still checks it. | The `english-source` step |
 | [Decision 0003](../decisions/0003-symbol-records.md) | Contracts are JSON Schema. The Python signature is a view. | Kept. Lean is one more view. The compiler writes symbol records that pass the symbol schema. | Nothing |
 | [Inventory example](../../examples/inventory/README.md) | There is no English-to-code compiler. | This is one, for a narrow grammar, in a separate example. | Nothing |
 
@@ -421,34 +472,30 @@ A transpiler alone does not give three things:
 
 ## Plan
 
-Each phase is useful alone and maps to records that already exist. Nothing here
-becomes a criterion until a decision record promotes it.
+Three tracks can run at the same time, after the plans that are active now.
+Nothing here becomes a criterion until a decision record promotes it.
 
-1. **Decide.** Record three decisions: record-owned phrases (superseding part of decision 0002), the boundary of the interpreted procedure language, and the IR format. The first is the `record-owned-phrases` step of the [code-records-decisions plan](../plans/code-records-decisions.md).
-2. **Lexicon.** Give glossary terms a part of speech, and check that compiled text uses only declared words. This is [no-code specs AC5](../goals/no-code-spec-goal.md#acceptance-evidence) (#68) and the code vocabulary question (#141).
-3. **Phrases.** Store step phrases on symbol records. `ubiq check` reports unmatched steps, ambiguous steps, and arguments that do not fit, extending the checks of decision 0002.
-4. **Behavior in the record.** Generate `.feature` files from record scenarios, with a freshness check. This is no-code specs AC1, AC7 (#69), and AC8.
-5. **Types.** Lower the JSON Schema subset to Lean structures, with an optional CI job that builds them. This is the generated form of code as records (#142).
-6. **Procedures and rules.** Rebuild the [inventory application](../../examples/inventory/README.md) from one module record, and run the generated property tests on its TypeScript service. This is no-code specs AC10 (#213).
-7. **Evidence.** Record Lean results as evidence with the checker, its version, the proposition, and the outcome, following the [strength of guarantees](../goals/checkable-contracts-evidence-goal.md#strength-of-guarantees).
+- **A. Decisions, then phrases.** The steps of the [code-records-decisions plan](../plans/code-records-decisions.md) argue each change to a recorded decision or policy. `record-owned-phrases` comes first. Then `ubiq check` matches each scenario step to one declared phrase and generates `.feature` files: [no-code specs](../goals/no-code-spec-goal.md#acceptance-evidence) AC1, AC7 (#69), and AC8.
+- **B. Words.** Give glossary terms a part of speech: no-code specs AC5 (#68) and the code vocabulary question (#141).
+- **C. Prototype.** Use `Int` with range obligations, state the rule about labels, replace the bounded search with Hypothesis, and run the generated tests on the TypeScript service of the [inventory example](../../examples/inventory/README.md): no-code specs AC10 (#213).
+
+After the `compiled-form` step, the generator moves to its own repository.
+Generated Python, Lean results as evidence under the
+[strength of guarantees](../goals/checkable-contracts-evidence-goal.md#strength-of-guarantees),
+effects, and target profiles follow, in that order.
 
 ## What still needs work
 
-In order of the risk to the design:
+The direction settles the questions of approach. This work remains:
 
-1. **Decisions.** Record-owned phrases, the boundary of interpreted procedures, and the IR format.
-2. **Arithmetic.** Define each IR operation once. "Decrease" must carry a range obligation on every target.
-3. **Invariants.** State "each label names at most one reservation" as a rule, and prove the conservation theorems from it. A proof attempt finds such invariants, and a bounded check does not.
-4. **Grammar.** Hand-written patterns or a GF grammar. Decide how a project adds a pattern, and make each parse error name the STE rule.
-5. **Bound functions.** Bind a hand-written implementation to a signature, then run the generated scenarios and property tests on it.
-6. **Effects.** Input and output, time, randomness, and calls to other modules. The [executable prose goal](../goals/executable-prose-goal.md#workflow-contracts) owns the question for skills.
-7. **Data.** Variants that carry data (a tagged `oneOf`), optional values, nested maps, and loops other than "each".
-8. **Words.** Morphology ("1 units" parses today), a rule for pronouns, and a part of speech in the glossary (#68, #141).
-9. **Modules.** Imports with `uses`, and modules that add actions to another module.
-10. **Rules.** A fixed catalog of rule shapes, as in the prototype, or quantified sentences, as in Attempto.
-11. **Authoring.** A `--propose` mode that writes frontmatter from English, and an editor that completes phrases, shows definitions, and reports diagnostics as a writer types.
-12. **Scale.** The bounded check grows with the number of actions and literals. Property tests with generators from the schemas reach further.
-13. **Lean in CI.** An optional job or a required one, given the size of the toolchain.
+1. **Arithmetic.** Lower `Int` with range subtypes, and discharge each "decrease" with its guard.
+2. **Invariants.** State "each label names at most one reservation" as a rule, and prove the conservation theorems from it. A proof attempt finds such invariants, and a bounded check does not.
+3. **Grammar.** Port the patterns to Lark, add the quantified rule form, and make each parse error name the STE rule that the sentence breaks.
+4. **Bound functions.** Generate the adapter protocol and the step definitions, and run them on a hand-written implementation.
+5. **Data.** Variants that carry data (a tagged `oneOf`), optional values, and nested maps.
+6. **Modules.** Imports with `uses`, and a module that adds actions to another module.
+7. **Effects.** Input and output, time, randomness, and calls to other modules. The [executable prose goal](../goals/executable-prose-goal.md#workflow-contracts) owns the question for skills.
+8. **Printing.** Draft English from frontmatter or code, for adoption.
 
 ## Sources
 
@@ -456,6 +503,7 @@ In order of the risk to the design:
 - Cucumber, [Markdown with Gherkin](https://github.com/cucumber/gherkin/blob/main/MARKDOWN_WITH_GHERKIN.md). Supported only by the JavaScript parser.
 - [Gauge: writing specifications](https://docs.gauge.org/writing-specifications). Markdown specs whose bullet points are steps.
 - [Attempto Controlled English](https://en.wikipedia.org/wiki/Attempto_Controlled_English) and its parser APE.
+- [Spec Kit](https://github.github.com/spec-kit/), [Kiro specs](https://kiro.dev/docs/specs/), and [Understanding spec-driven development](https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html) (Böckeler).
 - [leanblueprint](https://github.com/PatrickMassot/leanblueprint). Informal statements linked to Lean declarations.
 - [The Lean type system](https://lean-lang.org/doc/reference/latest/The-Type-System/) and [universes](https://lean-lang.org/doc/reference/latest/The-Type-System/Universes/).
 - [ASD-STE100](https://www.asd-ste100.org/). Simplified Technical English, Issue 9.
