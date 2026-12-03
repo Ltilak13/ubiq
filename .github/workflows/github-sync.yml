@@ -1,7 +1,7 @@
 name: github-sync
 # Mirrors records to GitHub issues (`ubiq sync github`). It reads records and
 # writes only to issues; it never commits or opens pull requests. Pull requests
-# are checked by the `sync-check` job in ci.yml, against the base branch.
+# are checked by the `sync-check` job in ci.yml, which compares them with the base.
 on:
   push:
     branches: [main]
