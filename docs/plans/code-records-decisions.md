@@ -31,6 +31,8 @@ steps:
     requires: []
   attempto-research:
     requires: []
+  pronoun-references:
+    requires: []
 ---
 
 # Open questions for code as records
@@ -49,4 +51,5 @@ decision record, or for research a research document, answers its question:
 - `compiled-form`: Does ubiq core parse the whole record and export the compiled form as JSON with a JSON Schema, versioned by the meaning-identity hash? The generator moves to its own repository after this step.
 - `total-procedures`: Are procedures total by default, with three loop patterns and an opt-in for a procedure that may not end?
 - `grammar-modules`: Are sentence patterns records that expand to existing English, imported by a link and private unless exported, with rule shapes as patterns over a small quantified rule form?
-- `attempto-research`: Which constructs of Attempto Controlled English can both Lean and Hypothesis check, and can its interpretation rules give a safe rule for pronouns?
+- `attempto-research`: Which constructs of Attempto Controlled English can both Lean and Hypothesis check?
+- `pronoun-references`: Pronouns are an error until this step ends. Can a pronoun be a link to the value that it names, which a pre-commit hook adds when one value fits? Or does the interpretation rule of Attempto, which the `attempto-research` step reads, work better?
