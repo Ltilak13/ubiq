@@ -627,6 +627,20 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
     assert step(head_evidence['run'], root, env).returncode == 0
     result = step(compare['run'], root, env)
     assert result.returncode == 0 and json.loads(result.stdout) == [], result
+    # Another pull request can merge between the base and head reads. The last step reads
+    # the base again, so drift that the base shares does not fail this pull request.
+    raced = {**env, 'ISSUE_SNAPSHOT': json.dumps([issue(5, marker='AC1', state='closed', reason='not_planned')])}
+    result = step(compare['run'], root, raced)
+    assert result.returncode == 0 and 'already on the base' in result.stderr, result
+    assert 'Reading the base drift again' in result.stderr, result
+    # The second read only refreshes the baseline: drift the base still lacks fails, and so does a crash.
+    base_read = runner_temp / 'base-drift.sh'
+    crash = f'( {base_read.read_text().strip()} )\nexit 2\n'  # prints the full drift, then fails
+    for read_again, code in (("echo '[]'\n", 1), (crash, 1)):
+        (runner_temp / 'base-drift.json').write_text('[]')
+        base_read.write_text(read_again)
+        result = step(compare['run'], root, raced)
+        assert result.returncode == code and 'Reading the base drift again' in result.stderr, result
     # Drift on the base is recorded, not failed: the head shares it.
     drifted = {**env, 'ISSUE_SNAPSHOT': '[]'}
     result = step(check['run'], base_tree, drifted)

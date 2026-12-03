@@ -286,7 +286,9 @@ replaces it once a pull request opens.
   the pull request adds and `--apply` cannot fix, such as `step-landed`, `stack`, or
   `plan-complete`. Differences that `--apply` fixes are pending on merge. It lists
   differences that the pull request removes, and ones already on the base, without
-  failing. The scheduled drift job still fails on every difference.
+  failing. When the pull request check fails, the job reads the base again and compares
+  once more, because another pull request can merge and change GitHub between the two
+  reads. The scheduled drift job still fails on every difference.
 
 ## Requires
 

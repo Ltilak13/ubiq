@@ -219,7 +219,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          rm -f "$RUNNER_TEMP/base-drift.json"
+          rm -f "$RUNNER_TEMP/base-drift.json" "$RUNNER_TEMP/base-drift.sh"
           if [[ ! -f src/ubiq/sync.py ]]; then
             echo "skipped: the base revision does not mirror GitHub issues"
             exit 0
@@ -241,8 +241,15 @@ jobs:
           if [[ -f "$RUNNER_TEMP/results.json" ]]; then
             extra+=(--results "$RUNNER_TEMP/results.json")
           fi
+          # The last step runs this command again if GitHub changes during the job.
+          {
+            printf 'cd %q && GITHUB_SHA=%q PYTHONPATH=%q exec python -m ubiq.cli sync github --check --ref HEAD' \
+              "$PWD" "$GITHUB_SHA" "$PYTHONPATH"
+            for arg in "${extra[@]}"; do printf ' %q' "$arg"; done
+            echo
+          } > "$RUNNER_TEMP/base-drift.sh"
           status=0
-          python -m ubiq.cli sync github --check --ref HEAD "${extra[@]}" > "$RUNNER_TEMP/base-drift.json" || status=$?
+          bash "$RUNNER_TEMP/base-drift.sh" > "$RUNNER_TEMP/base-drift.json" || status=$?
           cat "$RUNNER_TEMP/base-drift.json"
           # 1 with a list is drift, which the last step compares. A crash also exits 1,
           # but prints nothing.
@@ -259,8 +266,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          python -m ubiq.cli sync github --check --ignore-derived \
-            --results "$RUNNER_TEMP/head-results.json" --baseline "$RUNNER_TEMP/base-drift.json"
+          compare() {
+            python -m ubiq.cli sync github --check --ignore-derived \
+              --results "$RUNNER_TEMP/head-results.json" --baseline "$RUNNER_TEMP/base-drift.json"
+          }
+          compare && exit 0
+          [[ -f "$RUNNER_TEMP/base-drift.sh" ]] || exit 1
+          # Another pull request can merge after the base read, so the head sees GitHub
+          # changes that the base drift misses. Read the base again and compare once more.
+          echo "Reading the base drift again: GitHub can change during this job." >&2
+          status=0
+          bash "$RUNNER_TEMP/base-drift.sh" > "$RUNNER_TEMP/base-drift.json" || status=$?
+          # 1 with a list is drift. Anything else is a crash.
+          [[ $status -eq 0 || ($status -eq 1 && -s "$RUNNER_TEMP/base-drift.json") ]] || exit 1
+          compare
 
   package:
     runs-on: ubuntu-latest
