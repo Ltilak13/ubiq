@@ -66,7 +66,7 @@ redesigning the model.
 
 ### 2. Set up the checks
 
-Ubiq ships five agent skills: `apply-ubiq`, `maintain-ubiq`, [compose-ubiq](../skills/compose-ubiq/SKILL.md), [track-work](../skills/track-work/SKILL.md), and [upgrade-ubiq](../skills/upgrade-ubiq/SKILL.md).
+Ubiq ships four agent skills: `apply-ubiq`, [maintain-ubiq](../skills/maintain-ubiq/SKILL.md), [compose-ubiq](../skills/compose-ubiq/SKILL.md), and [track-work](../skills/track-work/SKILL.md).
 Follow the [skill installation instructions](../README.md#install-the-skills),
 or give your agent this checkout and ask it to follow the linked `SKILL.md`.
 
@@ -95,7 +95,7 @@ The optional `validate-change` companion skill can coordinate repository checks
 for schema and migration changes. Without it, run those checks directly. The
 required validation is the same either way.
 
-For version changes, use [upgrade-ubiq](../skills/upgrade-ubiq/SKILL.md) to reconcile CLI, CI, and skill revisions.
+For version changes, use [maintain-ubiq](../skills/maintain-ubiq/SKILL.md) section 0 to reconcile CLI, CI, and skill revisions.
 It reviews compatibility and relevant new capabilities before maintenance continues.
 
 When ubiq mirrors your issues from records, use [track-work](../skills/track-work/SKILL.md)
