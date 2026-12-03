@@ -143,19 +143,25 @@ def _aliases(meta: dict, label: str = "aliases") -> list[str]:
 
 
 def parse_record(path: Path, term_fields: tuple[str, ...] = ("term",),
-                 lenient: bool = False, default_ns: str | None = None) -> Term | None:
+                 lenient: bool = False, default_ns: str | None = None,
+                 term_from: str | None = None) -> Term | None:
     """Parse a glossary record. Returns None if no term field is present.
 
     `term_fields` lets existing repos keep their schema: e.g. ("name", "title")
     treats `name:` (falling back to `title:`) as the term.
+    `term_from="stem"` names the record after its file name instead, so every file
+    is a record and `term_fields` is unused.
     `default_ns` is used when the file itself has no `ns:` (glob-level overlay).
     """
     meta, body = parse_frontmatter(path, lenient)
-    # A null field reads as absent; any other value must be a nonempty string.
-    field_name = next((f for f in term_fields if meta.get(f) is not None), None)
-    if field_name is None:
-        return None
-    term = _name(meta[field_name], field_name)
+    if term_from == "stem":
+        term = _name(path.stem, "file name")
+    else:
+        # A null field reads as absent; any other value must be a nonempty string.
+        field_name = next((f for f in term_fields if meta.get(f) is not None), None)
+        if field_name is None:
+            return None
+        term = _name(meta[field_name], field_name)
     aliases = _aliases(meta)
     # An empty `ns:` loads as null, which reads as absent.
     ns = _optional_name(meta, "ns") or default_ns or DEFAULT_NS
@@ -296,7 +302,8 @@ class ConflictingGlossary(ValueError):
     """One source was selected by incompatible glossary rules."""
 
 
-def assemble_glossary(root: Path, sources: list[tuple[Path, tuple[str, ...], str | None, str]],
+def assemble_glossary(root: Path,
+                      sources: list[tuple[Path, tuple[str, ...], str | None, str, str | None]],
                       overlay_paths: list[Path], term_fields: tuple[str, ...],
                       lenient: bool = False, *, ref_fields: tuple[str, ...] = ()) -> Glossary:
     """Build one glossary from discovered sources and sidecar records."""
@@ -329,27 +336,27 @@ def assemble_glossary(root: Path, sources: list[tuple[Path, tuple[str, ...], str
 
     glossary.overlay_sources = {source: path for source, (path, _) in overlays.items()}
 
-    selected: dict[Path, tuple[tuple[str, ...], str, str]] = {}
-    for path, fields, ns, rule in sources:
+    selected: dict[Path, tuple[tuple[str, ...], str, str | None, str]] = {}
+    for path, fields, ns, rule, term_from in sources:
         source = path.resolve()
-        settings = (fields, normalize(ns or DEFAULT_NS))
+        settings = (fields, normalize(ns or DEFAULT_NS), term_from)
         previous = selected.get(source)
         if previous:
-            if previous[:2] != settings:
+            if previous[:3] != settings:
                 raise ConflictingGlossary(
-                    f"conflicting glossary rules for {source}: {previous[2]} and {rule}")
+                    f"conflicting glossary rules for {source}: {previous[3]} and {rule}")
             continue
         selected[source] = (*settings, rule)
 
     for source, (path, meta) in overlays.items():
         selected.setdefault(source, (term_fields, normalize(str(meta.get("ns") or DEFAULT_NS)),
-                                     f"overlay {path}"))
+                                     None, f"overlay {path}"))
 
-    for source, (fields, ns, _) in selected.items():
+    for source, (fields, ns, term_from, _) in selected.items():
         try:
             if source in overlays and not source.is_file():
                 raise InvalidRecord(f"overlay source: '{source}' does not exist")
-            term = parse_record(source, fields, lenient, default_ns=ns)
+            term = parse_record(source, fields, lenient, default_ns=ns, term_from=term_from)
             if source in overlays:
                 _, meta = overlays[source]
                 if term is None and meta.get("term") is not None:
