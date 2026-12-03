@@ -431,3 +431,30 @@ def test_load_plan_reads_frontmatter_and_rejects_unreadable(tmp_path):
     (tmp_path / "bad.md").write_text("---\nname: bad\n---\n")
     with pytest.raises(SyncError):
         load_plan(tmp_path / "bad.md", tmp_path)
+
+
+# -- a plan without its required issue ---------------------------------------------
+
+
+def test_plan_without_issue_is_a_schema_diagnostic_not_a_crash(tmp_path, capsys):
+    repo(tmp_path, PLAN.replace("issue: 10\n", ""))
+    status, found = check(tmp_path, capsys)
+    [error] = [d for d in found if d["severity"] == "error"]
+    assert status == 1 and error["code"] == "E009" and "'issue'" in error["message"]
+
+
+def test_plan_without_issue_under_sync_config_is_a_schema_diagnostic_not_a_crash(tmp_path, capsys):
+    repo(tmp_path, PLAN.replace("issue: 10\n", ""))
+    config = (tmp_path / "ubiq.yaml").read_text()
+    (tmp_path / "ubiq.yaml").write_text(config + 'sync:\n  repo: o/r\n  records:\n    - {glob: "plans/*.md", kind: plan}\n'
+                                        "adoption:\n  readme: README.md\n")
+    status, found = check(tmp_path, capsys)
+    assert status == 1 and any(d["code"] == "E009" and "'issue'" in d["message"] for d in found)
+
+
+def test_sync_names_the_file_and_missing_field_of_a_plan_without_issue(tmp_path, capsys):
+    cfg = sync_repo(tmp_path, ("demo", plan_text("demo", 10, "  first:\n    issue: 11\n    requires: []\n")
+                               .replace("issue: 10\n", "")))
+    assert cmd_sync(flags(cfg.root), Fake({}), 0) == 2
+    [line] = capsys.readouterr().err.splitlines()
+    assert line.endswith("plans/demo.md: not a readable plan (missing field 'issue')")
