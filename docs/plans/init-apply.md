@@ -27,6 +27,16 @@ steps:
     branch: init-family-globs
     base: main
     pr: 309
+    checks:
+      - tests/test_discovery.py::test_init_registers_one_glob_for_a_flat_skill_root
+      - tests/test_discovery.py::test_init_uses_a_recursive_glob_when_skill_depths_vary
+      - tests/test_discovery.py::test_init_gives_each_skill_root_its_own_rule_without_double_registration
+      - tests/test_discovery.py::test_init_gives_a_root_level_skill_its_own_rule
+      - tests/test_discovery.py::test_init_limits_root_skill_docs_to_the_skills_own_files
+      - tests/test_discovery.py::test_init_docs_list_only_guides_and_folders_that_exist
+      - tests/test_discovery.py::test_init_writes_historical_only_for_changelogs_that_exist
+      - tests/test_discovery.py::test_init_sets_slash_delimiter_when_skills_exist
+      - tests/test_discovery.py::test_init_and_check_scan_every_skill_file
   init-no-invented-inventory:
     requires: []
   term-from-stem:
@@ -34,10 +44,29 @@ steps:
     branch: term-from-stem
     base: main
     pr: 308
+    checks:
+      - tests/test_term_from_stem.py::test_stem_names_a_record_without_a_name_field
+      - tests/test_term_from_stem.py::test_stem_record_takes_the_rule_namespace
+      - tests/test_term_from_stem.py::test_term_from_with_term_field_is_e008_naming_the_rule
+      - tests/test_term_from_stem.py::test_unknown_term_from_value_is_e008
+      - tests/test_term_from_stem.py::test_frontmatter_aliases_and_overlay_aliases_apply_to_stem_records
+      - tests/test_term_from_stem.py::test_ref_fields_in_stem_record_frontmatter_are_checked
+      - tests/test_term_from_stem.py::test_colliding_stems_in_one_namespace_are_e001
+      - tests/test_term_from_stem.py::test_same_stem_in_different_namespaces_does_not_collide
+      - tests/test_term_from_stem.py::test_stem_rule_and_plain_rule_on_one_file_conflict_as_e008
   commands-family:
     requires: [term-from-stem]
   catalog-jsonpath:
     requires: []
+    issue: 312
+    pr: 346
+    branch: catalog-jsonpath
+    base: main
+    checks:
+      - tests/test_catalog.py::test_jsonpath_items_select_values_from_object_arrays
+      - tests/test_catalog.py::test_jsonpath_items_accept_root_prefix
+      - tests/test_catalog.py::test_unsupported_items_syntax_is_config_error
+      - tests/test_catalog.py::test_jsonpath_items_selecting_nothing_is_e005
   delimiter-default-ns:
     requires: [delimiter-qualified-refs]
   overlay-heading-source:
