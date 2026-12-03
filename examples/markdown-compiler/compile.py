@@ -900,7 +900,7 @@ class Module:
     def lean(self) -> str:
         st = pascal(self.state)
         o = [f"-- {HEADER.format(src=self.path.name)}",
-             "-- This session could not install Lean, so this file is not compiled yet. Check it with `lean Inventory.lean`.",
+             f"-- Check it with `lean {pascal(self.name)}.lean`. Each `sorry` is a proof that no one has written yet.",
              f"namespace {pascal(self.name)}", ""]
         for t, entry in self.types.items():
             k, s = self.kind(t), entry["schema"]
@@ -963,6 +963,17 @@ class Module:
         o += self.lean_rules(st) + self.lean_scenarios(st) + [f"end {pascal(self.name)}"]
         return "\n".join(o) + "\n"
 
+    def proof(self, theorem: str) -> list[str]:
+        """Return the tactic block for a theorem: a hand-written proof if one exists, else sorry.
+
+        The rule sentence owns the statement, and proofs/<theorem>.tactics owns the proof. The
+        compiler splices the proof under the statement, so a changed rule breaks a stale proof.
+        """
+        path = self.path.parent / "proofs" / f"{theorem}.tactics"
+        if path.exists():
+            return [f"  {line}" if line else "" for line in path.read_text().rstrip().splitlines()]
+        return ["  sorry -- open proof obligation"]
+
     def lean_rules(self, st: str) -> list[str]:
         o = []
         for line, sentence, r in self.rule_ir:
@@ -978,18 +989,20 @@ class Module:
                 binders = "".join(f" ({camel(p)} : {pascal(t)})" for p, t in ps)
                 call = f"{camel(r[1])} s" + "".join(f" {camel(p)}" for p, _ in ps)
                 call2 = f"{camel(r[1])} s'" + "".join(f" {camel(p)}" for p, _ in ps)
-                o += [f"theorem {snake(r[1])}_again_keeps_{snake(self.state)} {{s s' : {st}}}{binders}",
-                      f"    (hs : Reachable s) (h : {call} = Except.ok s') : {call2} = Except.ok s' := by",
-                      "  sorry -- open proof obligation", ""]
+                name = f"{snake(r[1])}_again_keeps_{snake(self.state)}"
+                o += [f"theorem {name} {{s s' : {st}}}{binders} :",
+                      f"    Reachable s → {call} = Except.ok s' → {call2} = Except.ok s' := by",
+                      *self.proof(name), ""]
             elif r[0] == "conserve":
                 _, acts, q, t = r
                 for a in acts:
                     ps = list(self.functions[a].get("params", {}).items())
                     binders = "".join(f" ({camel(p)} : {pascal(ty)})" for p, ty in ps)
                     call = f"{camel(a)} s" + "".join(f" {camel(p)}" for p, _ in ps)
-                    o += [f"theorem {snake(a)}_keeps_{snake(q)} {{s s' : {st}}}{binders} (each : {pascal(t)})",
-                          f"    (hs : Reachable s) (h : {call} = Except.ok s') : {camel(q)} s' each = {camel(q)} s each := by",
-                          "  sorry -- open proof obligation", ""]
+                    name = f"{snake(a)}_keeps_{snake(q)}"
+                    o += [f"theorem {name} {{s s' : {st}}}{binders} (each : {pascal(t)}) :",
+                          f"    Reachable s → {call} = Except.ok s' → {camel(q)} s' each = {camel(q)} s each := by",
+                          *self.proof(name), ""]
         return o
 
     def lean_scenarios(self, st: str) -> list[str]:

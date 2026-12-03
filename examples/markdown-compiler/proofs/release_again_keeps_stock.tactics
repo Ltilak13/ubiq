@@ -1,0 +1,25 @@
+-- Reachability is not needed: a second release keeps every stock, reachable or not.
+intro _ h
+unfold release at h ⊢
+cases hf : s.reservations.find? (fun (x : Reservation) => x.label == label) with
+| none => simp [hf] at h
+| some r =>
+  simp only [hf] at h
+  by_cases hr : r.status == Status.released
+  · -- The reservation was released already, so the first release changed nothing.
+    simp [hr, pure, Except.pure] at h
+    subst h
+    simp [hf, hr, pure, Except.pure]
+  · -- The first release marked the reservation. The second release finds it marked and stops.
+    simp [hr, pure, Except.pure] at h
+    subst h
+    have hl := List.find?_some hf
+    simp at hl
+    subst hl
+    have hp : ((fun (x : Reservation) => x.label == r.label) ∘
+        (fun (x : Reservation) => if x.label = r.label then
+          ({ toAllocation := x.toAllocation, label := x.label, status := Status.released } : Reservation) else x)) =
+        (fun (x : Reservation) => x.label == r.label) := by
+      funext x; simp only [Function.comp]; split <;> rfl
+    simp only [List.find?_map, hp, hf]
+    simp [pure, Except.pure]
