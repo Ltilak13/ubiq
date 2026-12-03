@@ -18,4 +18,7 @@ pytest-bdd keeps one test runner. It silently lets the last of two identical
 phrases win, so Ubiq's duplicate check is required. A `conftest.py` hook adds
 the scenario name to JUnit output for `ubiq verify` (#67).
 
+Amended by [decision 0007](0007-record-owned-phrases.md): record-owned step phrases
+are no longer deferred. The other outcomes here stand.
+
 Findings: [gherkin-step-binding.md](https://github.com/Ltilak13/ubiq/blob/claude/ecstatic-mendel-nkgz6t-research-gherkin-binding/docs/research/gherkin-step-binding.md).
