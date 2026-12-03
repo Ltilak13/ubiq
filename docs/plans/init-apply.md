@@ -68,6 +68,12 @@ steps:
     requires: []
   sync-check-pr-drift:
     requires: []
+    branch: sync-check-pr-drift
+    base: main
+    pr: 348
+    checks:
+      - tests/test_sync.py::test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix
+      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
   plan-missing-field-diagnostic:
     issue: 324
     branch: plan-missing-field-diagnostic
@@ -166,10 +172,11 @@ Lucas decided these on 2026-12-02:
   changed, including configuration changes such as turning on W002.
 - `overlap-own-records`: `ubiq overlap` does not cluster ubiq's own templated records
   and overlays.
-- `sync-check-pr-drift`: the pull request `sync-check` runs the sync dry run on the
+- `sync-check-pr-drift` (#348): the pull request `sync-check` runs the sync dry run on the
   base and on the pull request's head, and compares the two. It fails only on drift
-  that the head adds. It reports drift that the head removes as fixed by the pull
-  request, and drift in both as already on `main`, without failing. So drift on `main`
-  does not turn every open pull request red, and a fix can pass its own check.
+  that the head adds and `--apply` cannot fix, because the rest is pending on merge.
+  It reports drift that the head removes as fixed by the pull request, and drift in
+  both as already on `main`, without failing. So drift on `main` does not turn every
+  open pull request red, and a fix can pass its own check.
 - `plan-missing-field-diagnostic`: a plan without a required field, such as `issue`,
   gets a diagnostic from `ubiq check` instead of a `SyncError` traceback.

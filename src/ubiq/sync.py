@@ -1626,6 +1626,27 @@ def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Actio
             and not (ignore_derived and (_derived_status(a) or a['action'] == 'comment'))]
 
 
+# What `--apply` cannot fix: a person has to change a record or a pull request. An
+# `unbacked` action is also one when the settings make it drift.
+REPORT_ONLY = ('warn', 'stack', 'orphan', 'step-landed', 'plan-complete', 'closed-unproved', 'pr-landed',
+               'stranded', 'base-landed', 'step-pr')
+
+
+def _report_only(action: Action) -> bool:
+    return action['action'] in REPORT_ONLY or bool(action['action'] == 'unbacked' and action.get('drift'))
+
+
+def _compare_drift(base: Sequence[Action], head: Sequence[Action]) -> list[Action]:
+    """The drift a pull request has to fix: what only its head has and `--apply` cannot fix.
+    The rest of the head's own drift is pending on merge."""
+    def identity(action: Action) -> Action:
+        # Adding the record that `pr-landed` asks for names it; the finding is the same.
+        return {k: v for k, v in action.items() if k != 'record' or action['action'] != 'pr-landed'}
+
+    known = [identity(a) for a in base]
+    return [a for a in head if _report_only(a) and identity(a) not in known]
+
+
 # -- GitHub REST adapter -----------------------------------------------------------
 
 Transport = Callable[[str, str, str, 'dict | None'], Any]
@@ -2022,6 +2043,14 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         print(f'skipped: --check needs GITHUB_TOKEN to read {repo}; the mirror was not compared',
               file=sys.stderr)
         return 0
+    baseline = None
+    if getattr(args, 'baseline', None):
+        try:
+            text = Path(args.baseline).read_text()
+            baseline = json.loads(text) if text.strip() else []  # a skipped base check prints nothing
+        except (OSError, ValueError) as exc:
+            print(f'error: --baseline: {exc}', file=sys.stderr)
+            return 2
     github = GitHub(repo, token, transport, pause)
     try:
         tracked = tracked_records(cfg)
@@ -2060,6 +2089,12 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         mine = os.environ.get('GITHUB_BASE_REF')
         actions = [a for a in actions if not (a['action'] == 'base-landed' and mine and a['base'] != mine)]
         found = drift(actions, getattr(args, 'ignore_derived', False))
+        if baseline is not None:
+            for label, listed in (('fixed by this change', [a for a in baseline if a not in found]),
+                                  ('already on the base', [a for a in found if a in baseline])):
+                if listed:
+                    print(f'{label}: {json.dumps(listed)}', file=sys.stderr)
+            found = _compare_drift(baseline, found)
         _dump(found)
         if found:
             print(f'drift: {len(found)} difference(s) between the records and {repo}', file=sys.stderr)
@@ -2071,8 +2106,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         return 0
     _report_unbacked(actions)
     _report_stale(actions)
-    warnings = [a for a in actions if a['action'] in ('warn', 'stack', 'orphan', 'step-landed', 'plan-complete', 'closed-unproved', 'pr-landed', 'stranded', 'base-landed', 'step-pr')
-                or (a['action'] == 'unbacked' and a.get('drift'))]
+    warnings = [a for a in actions if _report_only(a)]
     done: list[Action] = []
     try:
         github.apply(actions, done)
