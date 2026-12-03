@@ -69,7 +69,14 @@ steps:
   sync-check-pr-drift:
     requires: []
   plan-missing-field-diagnostic:
+    issue: 324
+    branch: plan-missing-field-diagnostic
+    pr: 341
+    base: main
     requires: []
+    checks:
+      - tests/test_plan_records.py::test_plan_without_issue_is_a_schema_diagnostic_not_a_crash
+      - tests/test_plan_records.py::test_sync_names_the_file_and_missing_field_of_a_plan_without_issue
 ---
 
 # Plan: init and apply
