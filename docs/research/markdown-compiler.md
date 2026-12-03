@@ -1,9 +1,11 @@
 # Markdown as source code
 
 Status: exploration. This document proposes a design and reports one prototype.
-It adds no goal criterion and schedules no work. The open questions stay with the
+It adds no goal criterion. The open questions stay with the
 [code-as-records exploration](../goals/code-records-goal.md#exploration), and the
-prototype is the [Markdown compiler example](../../examples/markdown-compiler/README.md).
+first of them is the `record-owned-phrases` step of the
+[code-records-decisions plan](../plans/code-records-decisions.md). The prototype
+is the [Markdown compiler example](../../examples/markdown-compiler/README.md).
 
 ## The claim
 
@@ -33,21 +35,28 @@ these files with no model and no network:
 | `inventory.schema.json` | The JSON Schema 2020-12 meta-schema. The record's instances validate against it. |
 | `inventory.symbols.json` | Ubiq's own [symbol record schema](../../.ubiq/schemas/symbol.json) |
 | `inventory_model.py` | All six scenarios pass on it. The rules hold for every sequence of up to three actions, which reaches 2,189 distinct stocks. |
-| `Inventory.lean` | Not compiled. This session could not install Lean. |
+| `Inventory.lean` | Lean 4.36.0. All six scenarios pass as `native_decide` checks. One of the three theorems is proved, and the two conservation theorems end in `sorry`. |
 
 Each change below is a one-line edit to the Markdown. Nothing else changes.
 
 | Edit to the record | What reports it |
 | --- | --- |
-| Delete "If the reservation is released, stop." | The repeat-release scenario fails. Two rules fail with a three-step counterexample. |
+| Delete "If the reservation is released, stop." | The repeat-release scenario fails. Two rules fail with a three-step counterexample. In Lean, the release proof and the repeat-release check fail. |
 | The same edit, and delete the repeat-release scenario | Every remaining scenario passes. The same two rules still fail. |
-| Delete the insufficient-stock guard | C011 (a declared error that no step raises), one scenario, and the schema check on a reachable stock with −1 units |
+| Delete the insufficient-stock guard | C011 (a declared error that no step raises), one scenario, and the schema check on a reachable stock with −1 units. Lean reaches 0 units, not −1. |
 | Lower the minimum of `quantity` to 0 | C014: "The quantity of a reservation is never zero" no longer holds by type |
 | Write "avalable", "After a release", or "I cancel", or expect 3 units where another scenario expects 2 | C001 with a suggestion, C002, C004 with the nearest phrase, and C007 |
 
 The second row is the case that
 [no-code specs AC10](../goals/no-code-spec-goal.md#acceptance-evidence) asks for:
 a rewrite that passes every example and breaks an invariant.
+
+### What Lean found
+
+Lean found two problems that the Python checks alone did not show:
+
+- **An unstated invariant.** The conservation rule needs a fact that no rule states: each label names at most one reservation. On a stock with two active reservations under one label, `release` marks both and gives back one quantity. The total units of the item go from 3 to 1. No sequence of actions makes that stock, so the bounded check never visits it. A proof by induction over `Reachable` needs the fact as a lemma, so the record should state it as a rule.
+- **Two meanings of subtraction.** Lean's `Nat` subtraction stops at 0, and a Python `int` goes below 0. With the guard deleted, Python reaches −1 units, and the schema check fails. Lean reaches 0 units, and "never negative" still holds by type, because the type hides the fault. The IR must define "decrease" once: the result must stay in its type, as a precondition that the compiler checks or a theorem that it emits.
 
 ## One model, several notations
 
@@ -152,6 +161,52 @@ its listed groups to redistribute the dictionary. The design uses STE's
 structural rules, which a linter can check, and the project's own terms, which
 STE allows. A team that holds the dictionary can load it as one more lexicon.
 
+### Basic English
+
+[Basic English](https://en.wikipedia.org/wiki/Basic_English) has 850 words:
+600 things, 150 qualities, and 100 operations. Its only verbs are 18 operators,
+such as put, get, and make. It makes other verbs from an operator and a
+particle: "put together", "get up".
+
+Basic English can lint the prose that the compiler does not read, such as
+`means` entries and the Rationale. It cannot be the language of the compiled
+sections:
+
+- A compiled word is a term of the record. No general word list can say what `reserve` means. Its signature does.
+- A compiled verb names one function. Basic English replaces most verbs with phrasal verbs, and STE Rule 9.3 forbids phrasal verbs because their parts do not predict their meaning.
+- The step verbs (increase, decrease, set, mark, return, fail, stop) are not among its 18 verbs.
+
+The sources disagree on who holds the copyright to its word list, so check the
+terms before a tool ships the list.
+
+### Which STE rules the compiler needs
+
+STE has 53 writing rules in 9 sections. The compiler needs the rules that leave
+one reading. Most of them hold because a sentence outside the patterns does not
+parse. The other rules are style, and the compiler gives a warning or nothing.
+
+| STE rule | In the compiler | Why |
+| --- | --- | --- |
+| One meaning and one part of speech for each word | Error: C001, C002 | A word names one node of the IR |
+| A verb for an action, not a noun | Error: C003 | "Make a reservation" names no function. "Reserve" does. |
+| No phrasal verbs | Error: C001 | "Give back" is two words for one function |
+| One instruction in each sentence | Error: C003 | One step compiles to one statement |
+| Condition first | Error: C003 | "If …, …" is the only conditional pattern |
+| Active voice and imperative steps | Error: C003 | A step starts with its verb. The function is the actor. |
+| No omitted words | Error: C003 | An omitted noun binds no value |
+| Simple tenses | Error: C003 | A rule is in the present tense. The IR has no past. |
+| Articles before nouns | Error: C003 | "the" binds a value, "a" means some, and "each" means every |
+| Pronouns, which STE allows | Error, except "it succeeds" and "it fails with" | A pronoun needs a resolution rule. That rule is an open question. |
+| Noun clusters of three words or fewer | Nothing | A declared term is one entry, whatever its length |
+| 20 words for a step, 25 for a rule | Warning: C017 | Reading needs it. Parsing does not. |
+| No semicolons | Warning: C018 | No pattern contains one |
+| Lists for sequences | Built in | Procedures and scenarios are lists |
+
+So the compiler needs STE's rules, but it does not need a separate rule book.
+The grammar is the rule book. A parse error should name the STE rule that the
+sentence breaks, so that a writer learns the rule from the error. The prototype
+does not do this yet.
+
 ### Why not an existing controlled language
 
 [Attempto Controlled English](https://en.wikipedia.org/wiki/Attempto_Controlled_English)
@@ -222,7 +277,7 @@ else, it reports which backend enforces each constraint:
 - **Interfaces.** A module's signatures become a Lean `class`. The reference model and each real implementation are its instances.
 - **Modules.** The existing `uses` field imports another module's words. A namespace is a ubiq namespace and a Lean namespace. Registries, as in decision 0003, decide which words are public.
 - **Universes.** A value has a type, and a type has the module schema as its type. Ubiq needs no more than these three levels, as the [domain model goal](../goals/domain-schema-goal.md#types-values-and-schemas) says.
-- **Reachable states.** The generated `Reachable` predicate holds for the stocks that some sequence of actions makes. Theorems must quantify over reachable states. Conservation is false for an arbitrary stock with two reservations under one label. It is true for every reachable stock, because the duplicate guard prevents that stock.
+- **Reachable states.** The generated `Reachable` predicate holds for the stocks that some sequence of actions makes. Theorems quantify over reachable states, because some rules are false for other stocks ([what Lean found](#what-lean-found)).
 
 ## The compiler
 
@@ -286,6 +341,64 @@ unassessed criterion, and a proof closes it.
 for mathematics: it links informal statements to Lean declarations and builds a
 dependency graph of them.
 
+The rule sentence owns the statement, and a proof file owns the proof. The
+prototype reads `proofs/<theorem>.tactics` and puts it under the theorem that
+the rule generates. A change to the rule or to a procedure changes the
+statement, and Lean then rejects the old proof. The
+[release proof](../../examples/markdown-compiler/proofs/release_again_keeps_stock.tactics)
+has 25 lines and does not use `Reachable`: a second release keeps every stock.
+
+## Targets
+
+### Programming languages
+
+The IR has records, sum types, a state type, failure, and total functions over
+lists and maps. A target needs these, or an encoding of them.
+
+| Target | Types | Procedures | Rules | Scenarios |
+| --- | --- | --- | --- | --- |
+| Lean 4 (prototype) | Structures, inductives, subtypes | Functions in `Except` | Theorems | `native_decide` checks |
+| Python (prototype) | Dataclasses | Functions that raise | Bounded check | The model, and pytest-bdd for the `.feature` |
+| JSON Schema (prototype) | `$defs` | — | Bounds | — |
+| TypeScript | Interfaces and unions, with Zod at run time | Functions | fast-check | Cucumber-JS |
+| Rust | `struct`, `enum` | Functions that return `Result` | proptest | cucumber-rs |
+| Kotlin, Java, C# | Records or data classes, sealed types | Methods | jqwik, FsCheck | Cucumber-JVM, Reqnroll |
+| Go | Structs. A sum type needs an interface or a tag. | Functions that return an error | rapid | godog |
+| SQL DDL, Protobuf | Tables or messages | — | `CHECK` constraints | — |
+
+Rust and Go have no structure inheritance. There, `extends` becomes an embedded
+parent (Go) or a parent field (Rust). Lean does the same internally, which is
+why `r.toAllocation` exists.
+
+### Natural languages
+
+The record's English is one concrete syntax. Another natural language needs its
+own patterns and a translated lexicon: a word for each term, and a template for
+each phrase whose slots can move. GF's resource grammars would supply the
+morphology. Several languages can print one record, but only one of them is the
+source, by the [fact homes policy](../policies/fact-homes.md).
+
+## Adding a target or a pattern
+
+A new target is mostly one more transpiler. A new kind of sentence is not.
+
+| Change | Work |
+| --- | --- |
+| A target language | One emitter: a case for each IR node, a small runtime (map get and put), and step bindings for its test runner. The prototype's Python emitter has 86 lines. Its Lean emitter has 208, with rules and scenarios. |
+| A sentence pattern with an existing meaning | One pattern, and no backend changes, as a Lean macro expands to syntax that exists |
+| An IR node | One case in every emitter, and new proofs. This is the cost that grows with targets times nodes, so keep the IR small. |
+| A natural language | Patterns and a translated lexicon |
+| A module that adds actions to another module | A language feature, not an emitter (below) |
+
+The front end costs more than any emitter. The prototype's lexicon, parser,
+name resolution, and checks have 343 lines.
+
+A transpiler alone does not give three things:
+
+- **One meaning on every target.** Lean's `Nat` subtraction stops at 0, and Python's does not. The IR must define each operation once, and each emitter must keep that definition.
+- **Proofs.** A proof is written against one backend's code.
+- **Safe extension.** A module that adds an action to another module's `Action` type can break that module's rules, because the rules hold for every action. The new module must check them again. Type `extends` has no such problem: it adds fields, and the parent's functions still take the parent value.
+
 ## Where this departs from recorded decisions
 
 | Record | It says | This design | Needs |
@@ -302,7 +415,8 @@ dependency graph of them.
 - The prototype has no English morphology. Phrases are literal templates, so "1 units" parses.
 - Somebody has to write the proofs. A proof of the wrong rule says nothing about the intent.
 - The generated scenarios use `native_decide`, which trusts Lean's compiler. `decide` would use the kernel, at a cost in speed.
-- The prototype's Lean file is not compiled yet.
+- A tactic proof depends on the shape of the generated code. A change to an emitter can break a proof while the rule still holds.
+- The Lean toolchain is large. The Linux archive for Lean 4.36.0 is 947 MB, and it unpacks to 3.3 GB.
 - The model has state and failure, and nothing else. Time, input and output, randomness, and concurrency need declared effects, as the [typed transformations](../goals/composable-knowledge-goal.md#typed-transformations) section says.
 
 ## Plan
@@ -310,7 +424,7 @@ dependency graph of them.
 Each phase is useful alone and maps to records that already exist. Nothing here
 becomes a criterion until a decision record promotes it.
 
-1. **Decide.** Record three decisions: record-owned phrases (superseding part of decision 0002), the boundary of the interpreted procedure language, and the IR format.
+1. **Decide.** Record three decisions: record-owned phrases (superseding part of decision 0002), the boundary of the interpreted procedure language, and the IR format. The first is the `record-owned-phrases` step of the [code-records-decisions plan](../plans/code-records-decisions.md).
 2. **Lexicon.** Give glossary terms a part of speech, and check that compiled text uses only declared words. This is [no-code specs AC5](../goals/no-code-spec-goal.md#acceptance-evidence) (#68) and the code vocabulary question (#141).
 3. **Phrases.** Store step phrases on symbol records. `ubiq check` reports unmatched steps, ambiguous steps, and arguments that do not fit, extending the checks of decision 0002.
 4. **Behavior in the record.** Generate `.feature` files from record scenarios, with a freshness check. This is no-code specs AC1, AC7 (#69), and AC8.
@@ -318,15 +432,23 @@ becomes a criterion until a decision record promotes it.
 6. **Procedures and rules.** Rebuild the [inventory application](../../examples/inventory/README.md) from one module record, and run the generated property tests on its TypeScript service. This is no-code specs AC10 (#213).
 7. **Evidence.** Record Lean results as evidence with the checker, its version, the proposition, and the outcome, following the [strength of guarantees](../goals/checkable-contracts-evidence-goal.md#strength-of-guarantees).
 
-## Open questions
+## What still needs work
 
-- Hand-written patterns or a GF grammar: at what point does the pattern list cost more than GF?
-- Morphology: plurals and verb agreement, or literal templates only?
-- Rules: a fixed catalog of rule shapes, as in the prototype, or quantified sentences as in Attempto?
-- Effects: how a procedure declares input and output, time, or a call to another module.
-- Lean in CI: an optional backend or a required one, given the toolchain size.
-- Pronouns: allow "its" with a fixed resolution rule, or keep the ban?
-- Skills: can a skill be a module, with its steps as effectful procedures? The [executable prose goal](../goals/executable-prose-goal.md#workflow-contracts) owns that question.
+In order of the risk to the design:
+
+1. **Decisions.** Record-owned phrases, the boundary of interpreted procedures, and the IR format.
+2. **Arithmetic.** Define each IR operation once. "Decrease" must carry a range obligation on every target.
+3. **Invariants.** State "each label names at most one reservation" as a rule, and prove the conservation theorems from it. A proof attempt finds such invariants, and a bounded check does not.
+4. **Grammar.** Hand-written patterns or a GF grammar. Decide how a project adds a pattern, and make each parse error name the STE rule.
+5. **Bound functions.** Bind a hand-written implementation to a signature, then run the generated scenarios and property tests on it.
+6. **Effects.** Input and output, time, randomness, and calls to other modules. The [executable prose goal](../goals/executable-prose-goal.md#workflow-contracts) owns the question for skills.
+7. **Data.** Variants that carry data (a tagged `oneOf`), optional values, nested maps, and loops other than "each".
+8. **Words.** Morphology ("1 units" parses today), a rule for pronouns, and a part of speech in the glossary (#68, #141).
+9. **Modules.** Imports with `uses`, and modules that add actions to another module.
+10. **Rules.** A fixed catalog of rule shapes, as in the prototype, or quantified sentences, as in Attempto.
+11. **Authoring.** A `--propose` mode that writes frontmatter from English, and an editor that completes phrases, shows definitions, and reports diagnostics as a writer types.
+12. **Scale.** The bounded check grows with the number of actions and literals. Property tests with generators from the schemas reach further.
+13. **Lean in CI.** An optional job or a required one, given the size of the toolchain.
 
 ## Sources
 
@@ -337,3 +459,5 @@ becomes a criterion until a decision record promotes it.
 - [leanblueprint](https://github.com/PatrickMassot/leanblueprint). Informal statements linked to Lean declarations.
 - [The Lean type system](https://lean-lang.org/doc/reference/latest/The-Type-System/) and [universes](https://lean-lang.org/doc/reference/latest/The-Type-System/Universes/).
 - [ASD-STE100](https://www.asd-ste100.org/). Simplified Technical English, Issue 9.
+- [Basic English](https://en.wikipedia.org/wiki/Basic_English) and [Britannica on Basic English](https://www.britannica.com/topic/Basic-English-artificial-language).
+- [Lean 4 releases](https://release.lean-lang.org/). The source of the toolchain that compiled the prototype's output.

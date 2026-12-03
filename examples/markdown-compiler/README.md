@@ -18,6 +18,7 @@ that [inventory.md](inventory.md) uses. It is not part of the ubiq package.
 | [generated/inventory.symbols.json](generated/inventory.symbols.json) | Generated function contracts, in the shape of ubiq symbol records |
 | [generated/inventory_model.py](generated/inventory_model.py) | Generated Python model of the procedures |
 | [generated/Inventory.lean](generated/Inventory.lean) | Generated Lean 4: types, procedures, rules as theorems, and scenarios as checks |
+| [proofs/](proofs/) | Hand-written Lean proofs. `compile.py` puts each one under the theorem that its rule generates. |
 
 Do not edit the files in `generated/` or the Definitions section of the record.
 `compile.py --write` writes them.
@@ -37,9 +38,17 @@ sequence of up to three actions. The arguments come from the literals in the
 record. Use `--depth` to change the length.
 
 To check the Lean file, install Lean 4 with [elan](https://github.com/leanprover/elan)
-and run `lean generated/Inventory.lean`. Expect `sorry` warnings for the open
-proof obligations. The session that wrote this file could not install Lean, so
-it has not compiled the file yet.
+or from the [Lean releases](https://release.lean-lang.org/), and run:
+
+```sh
+lean generated/Inventory.lean
+```
+
+Lean 4.36.0 accepts the file. It checks the six scenarios with `native_decide`
+and proves the release rule with
+[proofs/release_again_keeps_stock.tactics](proofs/release_again_keeps_stock.tactics).
+It warns `declaration uses 'sorry'` for the two conservation theorems, which have
+no proof yet.
 
 ## Break it
 
@@ -59,6 +68,10 @@ python compile.py /tmp/m2.md --run
 sed '/fail with insufficient stock./d' inventory.md > /tmp/m3.md
 python compile.py /tmp/m3.md --run
 
+# The first fault in Lean: the release proof and the repeat-release check fail.
+mkdir -p /tmp/m1 && cp -r proofs /tmp/m1/ && cp /tmp/m1.md /tmp/m1/inventory.md
+python compile.py /tmp/m1/inventory.md --write && lean /tmp/m1/generated/Inventory.lean
+
 # A weaker type: the rule "never zero" no longer holds by type (C014).
 sed 's/schema: {type: integer, minimum: 1}/schema: {type: integer, minimum: 0}/' inventory.md > /tmp/m4.md
 python compile.py /tmp/m4.md
@@ -68,5 +81,6 @@ python compile.py /tmp/m4.md
 
 - It runs no scenario against a hand-written service. The
   [inventory example](../inventory/README.md) does that with Cucumber.
-- It proves no theorem. The theorems end in `sorry`.
+- It proves one of three theorems. The two conservation theorems need a rule that the record does not state yet: each label names at most one reservation.
+- Its arithmetic differs between targets. Lean's `Nat` subtraction stops at 0, and Python's goes below 0.
 - It has no English morphology. Step phrases are literal templates.
