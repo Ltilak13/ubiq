@@ -45,7 +45,7 @@ pull request argues it.
 - A grammar module is a set of pattern records. A pattern is a sentence template that expands to existing English, so it needs no change to the compiler. A module imports a grammar with a Markdown link. Patterns are private unless the registry exports them. Two patterns that match one sentence are an error (C005).
 - Core has a small quantified rule form: "each", "no", and "at most one". The rule shapes of the prototype become patterns that expand into it. The form grows toward a fragment of [Attempto Controlled English](https://en.wikipedia.org/wiki/Attempto_Controlled_English), one construct at a time, when Lean and Hypothesis can both check the construct.
 - Procedures are total by default. A loop is "For each …", "Repeat while …. The X decreases each time.", or "Repeat at most N times …". Running out of repeats is a declared error. A procedure that says "This procedure may not end." gives up proofs, and only tests check it.
-- "The reservation's item" means "the item of the reservation", one level deep. Pronouns stay an error, except "it succeeds" and "it fails with", until the Attempto research proposes a rule.
+- "The reservation's item" means "the item of the reservation", one level deep. Pronouns stay an error, except "it succeeds" and "it fails with". The `pronoun-references` step compares two ways to allow them: a pronoun written as a link to the value that it names, or the interpretation rule of Attempto.
 - Mermaid diagrams of a module are generated, with a link to each record.
 
 ### Depth and evidence
