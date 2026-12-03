@@ -27,6 +27,16 @@ steps:
     branch: init-family-globs
     base: main
     pr: 309
+    checks:
+      - tests/test_discovery.py::test_init_registers_one_glob_for_a_flat_skill_root
+      - tests/test_discovery.py::test_init_uses_a_recursive_glob_when_skill_depths_vary
+      - tests/test_discovery.py::test_init_gives_each_skill_root_its_own_rule_without_double_registration
+      - tests/test_discovery.py::test_init_gives_a_root_level_skill_its_own_rule
+      - tests/test_discovery.py::test_init_limits_root_skill_docs_to_the_skills_own_files
+      - tests/test_discovery.py::test_init_docs_list_only_guides_and_folders_that_exist
+      - tests/test_discovery.py::test_init_writes_historical_only_for_changelogs_that_exist
+      - tests/test_discovery.py::test_init_sets_slash_delimiter_when_skills_exist
+      - tests/test_discovery.py::test_init_and_check_scan_every_skill_file
   init-no-invented-inventory:
     requires: []
   term-from-stem:

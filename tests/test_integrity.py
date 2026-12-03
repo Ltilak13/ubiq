@@ -183,5 +183,5 @@ def test_build_with_named_dependency_and_native_coverage(tmp_path):
         'edges': {'external': [{'name': 'vendor', 'path': '../dependency', 'required': True}]},
         'schemas': [{'schema': 'schema.json', 'files': ['model.json'], 'format': 'document'}],
     }))
-    diagnostics, _, _ = check(root)
+    diagnostics = check(root).diagnostics
     assert not [d for d in diagnostics if d.is_error]
