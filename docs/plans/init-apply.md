@@ -10,6 +10,13 @@ steps:
     branch: fix-delimiter-qualified-refs
     base: main
     pr: 304
+    checks:
+      - tests/test_regressions.py::test_qualified_delimiter_resolves_within_its_namespace
+      - tests/test_regressions.py::test_qualified_delimiter_does_not_fall_back_to_a_same_named_term
+      - tests/test_regressions.py::test_unqualified_delimiter_is_unchanged
+      - tests/test_regressions.py::test_colon_after_an_unknown_namespace_keeps_the_old_reading
+      - tests/test_regressions.py::test_only_known_checks_the_qualified_name
+      - tests/test_regressions.py::test_except_applies_to_the_name_of_a_qualified_delimiter
   double-colon-split:
     requires: []
     branch: fix-split-double-colon
