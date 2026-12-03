@@ -517,9 +517,9 @@ def test_pull_request_that_meets_a_criterion_is_pending_not_drift(tmp_path, monk
 def test_pull_request_workflow_checks_base_code_and_previews_head_code(tmp_path):
     workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
     preview = workflow['sync-preview']
-    prepare, evidence, check = workflow['sync-check']['steps'][-3:]
+    prepare, evidence, check, head_evidence, compare = workflow['sync-check']['steps'][-5:]
     assert preview['steps'][0]['with']['ref'] == '${{ github.event.pull_request.head.sha }}'
-    assert prepare['env']['BASE_SHA'] == '${{ github.event.pull_request.base.sha }}'
+    assert 'HEAD^1' in prepare['run']
 
     root = tmp_path / 'repo'
     root.mkdir()
@@ -547,6 +547,7 @@ def extra_label(item, tracked, issues):
 FACTS = (*FACTS, extra_label)
 """)
     git('commit', '-qam', 'add a mirrored fact')
+    assert git('rev-parse', 'HEAD^1') == base_sha
 
     stubs = tmp_path / 'stubs'
     stubs.mkdir()
@@ -567,8 +568,8 @@ urllib.request.urlopen = snapshot
     python = stubs / 'python'
     python.write_text("""#!/usr/bin/env bash
 if [[ "$1" == *"run_sync_scenarios.py" ]]; then
-  printf '{"version": 1, "results": []}' > "$RUNNER_TEMP/results.json"
-  printf '<testsuites><testsuite><testcase /></testsuite></testsuites>' > "$RUNNER_TEMP/results.xml"
+  printf '{"version": 1, "results": []}' > "$2"
+  printf '<testsuites><testsuite><testcase /></testsuite></testsuites>' > "${2%.json}.xml"
   printf '%s\n' "$PWD" >> "$SCENARIO_LOG"
   exit 0
 fi
@@ -613,7 +614,7 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
     assert [(action['action'], action['issue']) for action in pending] == [('label', 5)]
 
     base_tree = runner_temp / 'ubiq-sync-base'
-    env.update(BASE_SHA=base_sha, RUNNER_TEMP=str(runner_temp))
+    env.update(RUNNER_TEMP=str(runner_temp))
     prepared = step(prepare['run'], root, env)
     assert prepared.returncode == 0, prepared.stderr
     assert install_log.read_text().splitlines() == [str(base_tree)]
@@ -622,12 +623,24 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
     result = step(check['run'], base_tree, env)
     assert scenario_log.read_text().splitlines() == [str(root), str(base_tree)]
     assert result.returncode == 0 and json.loads(result.stdout) == [], result
-    result = step(check['run'], base_tree, {**env, 'ISSUE_SNAPSHOT': '[]'})
-    assert result.returncode == 1 and json.loads(result.stdout)[0]['action'] == 'create', result
+    # The head adds a label, which a sync applies on merge, so the pull request passes.
+    assert step(head_evidence['run'], root, env).returncode == 0
+    result = step(compare['run'], root, env)
+    assert result.returncode == 0 and json.loads(result.stdout) == [], result
+    # Drift on the base is recorded, not failed: the head shares it.
+    drifted = {**env, 'ISSUE_SNAPSHOT': '[]'}
+    result = step(check['run'], base_tree, drifted)
+    assert result.returncode == 0 and json.loads(result.stdout)[0]['action'] == 'create', result
+    result = step(compare['run'], root, drifted)
+    assert result.returncode == 0 and 'already on the base' in result.stderr, result
+    crashed = step(check['run'], base_tree, {**drifted, 'ISSUE_SNAPSHOT': 'not json'})
+    assert crashed.returncode != 0, crashed
 
     runner_temp = tmp_path / 'before-sync'
     runner_temp.mkdir()
-    env.update(BASE_SHA=before_sync, RUNNER_TEMP=str(runner_temp))
+    git('checkout', '-q', '--detach', before_sync)
+    git('commit', '-q', '--allow-empty', '-m', 'head on a base without a mirror')
+    env.update(RUNNER_TEMP=str(runner_temp))
     prepared = step(prepare['run'], root, env)
     assert prepared.returncode == 0, prepared.stderr
     assert step(evidence['run'], runner_temp / 'ubiq-sync-base', env).returncode == 0
@@ -682,6 +695,37 @@ def test_sync_create_setting_is_validated(tmp_path):
     (tmp_path / 'ubiq.yaml').write_text(f'sync:\n  repo: o/r\n  create: sometimes\n  records:\n{RECORDS}')
     with pytest.raises(InvalidConfig, match='sync.create'):
         load_config(tmp_path)
+
+
+def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path, issues='    issues: [7]\n')
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    baseline = tmp_path / 'base.json'
+
+    def check(before):
+        baseline.write_text(before)
+        code = cmd_sync(flags(root, check=True, baseline=str(baseline)), Fake({READ: []}), 0)
+        return code, capsys.readouterr()
+
+    # A skipped base check prints nothing. The new warning fails; the pending create does not.
+    code, out = check('')
+    new = json.loads(out.out)
+    assert code == 1 and {a['action'] for a in new} == {'warn'}
+    code, out = check(out.out)
+    assert code == 0 and json.loads(out.out) == [] and 'already on the base' in out.err
+    code, out = check(json.dumps([{'action': 'step-landed', 'pr': 1}]))
+    assert code == 1 and 'fixed by this change' in out.err
+    assert check('not json')[0] == 2
+
+
+def test_baseline_matches_pr_landed_after_a_record_names_its_issue(tmp_path, monkeypatch, capsys):
+    before = {'action': 'pr-landed', 'issue': 7, 'pr': 9, 'record': None}
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    monkeypatch.setattr('ubiq.sync.plan', lambda *args, **kwargs: [{**before, 'record': {'feature': 'x'}}])
+    baseline = tmp_path / 'base.json'
+    baseline.write_text(json.dumps([before]))
+    assert cmd_sync(flags(write_repo(tmp_path), check=True, baseline=str(baseline)), Fake({READ: []}), 0) == 0
+    assert json.loads(capsys.readouterr().out) == []
 
 
 def test_ignore_derived_drops_only_the_derived_status_labels():
