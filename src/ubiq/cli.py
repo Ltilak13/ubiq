@@ -956,6 +956,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="with --check, do not count what waits only for the next sync of main: "
                          "the derived `status: in review`/`status: in progress` labels and "
                          "\"met at\" comments owed to issues closed by keyword")
+    gh.add_argument("--baseline", metavar="FILE",
+                    help="with --check, the output of the base revision's --check: exit 1 only for new "
+                         "differences that --apply cannot fix")
     gh.add_argument("--repo", metavar="OWNER/NAME",
                     help="issue repository (default: sync.repo, then $GITHUB_REPOSITORY)")
     gh.add_argument("--results", metavar="FILE",
