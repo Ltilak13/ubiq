@@ -10,16 +10,40 @@ steps:
     branch: fix-delimiter-qualified-refs
     base: main
     pr: 304
+    checks:
+      - tests/test_regressions.py::test_qualified_delimiter_resolves_within_its_namespace
+      - tests/test_regressions.py::test_qualified_delimiter_does_not_fall_back_to_a_same_named_term
+      - tests/test_regressions.py::test_unqualified_delimiter_is_unchanged
+      - tests/test_regressions.py::test_delimiter_skips_link_destinations_and_html_attributes
+      - tests/test_regressions.py::test_delimiter_skips_bare_url_paths_and_queries
+      - tests/test_regressions.py::test_comments_hide_mentions_but_not_delimiters
+      - tests/test_regressions.py::test_colon_after_an_unknown_namespace_keeps_the_old_reading
+      - tests/test_regressions.py::test_only_known_checks_the_qualified_name
+      - tests/test_regressions.py::test_except_applies_to_the_name_of_a_qualified_delimiter
   double-colon-split:
     requires: []
     branch: fix-split-double-colon
     base: main
     pr: 305
+    checks:
+      - tests/test_external_resolution.py::test_double_colon_is_one_name_even_when_its_prefix_is_a_namespace
+      - tests/test_external_resolution.py::test_single_colon_still_qualifies_and_ratio_terms_still_resolve
+      - tests/test_kinds.py::test_double_colon_names_resolve_while_single_colon_qualifies
   init-family-globs:
     requires: []
     branch: init-family-globs
     base: main
     pr: 309
+    checks:
+      - tests/test_discovery.py::test_init_registers_one_glob_for_a_flat_skill_root
+      - tests/test_discovery.py::test_init_uses_a_recursive_glob_when_skill_depths_vary
+      - tests/test_discovery.py::test_init_gives_each_skill_root_its_own_rule_without_double_registration
+      - tests/test_discovery.py::test_init_gives_a_root_level_skill_its_own_rule
+      - tests/test_discovery.py::test_init_limits_root_skill_docs_to_the_skills_own_files
+      - tests/test_discovery.py::test_init_docs_list_only_guides_and_folders_that_exist
+      - tests/test_discovery.py::test_init_writes_historical_only_for_changelogs_that_exist
+      - tests/test_discovery.py::test_init_sets_slash_delimiter_when_skills_exist
+      - tests/test_discovery.py::test_init_and_check_scan_every_skill_file
   init-no-invented-inventory:
     requires: []
   term-from-stem:
@@ -27,10 +51,29 @@ steps:
     branch: term-from-stem
     base: main
     pr: 308
+    checks:
+      - tests/test_term_from_stem.py::test_stem_names_a_record_without_a_name_field
+      - tests/test_term_from_stem.py::test_stem_record_takes_the_rule_namespace
+      - tests/test_term_from_stem.py::test_term_from_with_term_field_is_e008_naming_the_rule
+      - tests/test_term_from_stem.py::test_unknown_term_from_value_is_e008
+      - tests/test_term_from_stem.py::test_frontmatter_aliases_and_overlay_aliases_apply_to_stem_records
+      - tests/test_term_from_stem.py::test_ref_fields_in_stem_record_frontmatter_are_checked
+      - tests/test_term_from_stem.py::test_colliding_stems_in_one_namespace_are_e001
+      - tests/test_term_from_stem.py::test_same_stem_in_different_namespaces_does_not_collide
+      - tests/test_term_from_stem.py::test_stem_rule_and_plain_rule_on_one_file_conflict_as_e008
   commands-family:
     requires: [term-from-stem]
   catalog-jsonpath:
     requires: []
+    issue: 312
+    pr: 346
+    branch: catalog-jsonpath
+    base: main
+    checks:
+      - tests/test_catalog.py::test_jsonpath_items_select_values_from_object_arrays
+      - tests/test_catalog.py::test_jsonpath_items_accept_root_prefix
+      - tests/test_catalog.py::test_unsupported_items_syntax_is_config_error
+      - tests/test_catalog.py::test_jsonpath_items_selecting_nothing_is_e005
   delimiter-default-ns:
     requires: [delimiter-qualified-refs]
   overlay-heading-source:
@@ -39,6 +82,11 @@ steps:
     requires: [init-family-globs, init-no-invented-inventory, commands-family, catalog-jsonpath]
   fold-upgrade:
     requires: []
+    issue: 316
+    branch: fold-upgrade
+    base: main
+    pr: 342
+    checks: [tests/test_skill_install.py::test_bundled_skills_are_four_and_upgrade_is_folded]
   skill-references:
     requires: [apply-thin, fold-upgrade]
   trial-rerun:
@@ -55,8 +103,21 @@ steps:
     requires: []
   sync-check-pr-drift:
     requires: []
+    branch: sync-check-pr-drift
+    base: main
+    pr: 348
+    checks:
+      - tests/test_sync.py::test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix
+      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
   plan-missing-field-diagnostic:
+    issue: 324
+    branch: plan-missing-field-diagnostic
+    pr: 341
+    base: main
     requires: []
+    checks:
+      - tests/test_plan_records.py::test_plan_without_issue_is_a_schema_diagnostic_not_a_crash
+      - tests/test_plan_records.py::test_sync_names_the_file_and_missing_field_of_a_plan_without_issue
 ---
 
 # Plan: init and apply
@@ -146,10 +207,11 @@ Lucas decided these on 2026-12-02:
   changed, including configuration changes such as turning on W002.
 - `overlap-own-records`: `ubiq overlap` does not cluster ubiq's own templated records
   and overlays.
-- `sync-check-pr-drift`: the pull request `sync-check` runs the sync dry run on the
+- `sync-check-pr-drift` (#348): the pull request `sync-check` runs the sync dry run on the
   base and on the pull request's head, and compares the two. It fails only on drift
-  that the head adds. It reports drift that the head removes as fixed by the pull
-  request, and drift in both as already on `main`, without failing. So drift on `main`
-  does not turn every open pull request red, and a fix can pass its own check.
+  that the head adds and `--apply` cannot fix, because the rest is pending on merge.
+  It reports drift that the head removes as fixed by the pull request, and drift in
+  both as already on `main`, without failing. So drift on `main` does not turn every
+  open pull request red, and a fix can pass its own check.
 - `plan-missing-field-diagnostic`: a plan without a required field, such as `issue`,
   gets a diagnostic from `ubiq check` instead of a `SyncError` traceback.

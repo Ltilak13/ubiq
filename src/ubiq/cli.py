@@ -44,7 +44,7 @@ from .check import Diagnostic
 from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
 from .dependencies import Snapshots, validate_checkout
-from .discovery import discover, init_assets
+from .discovery import discover, init_assets, markdown_files, starter_sources
 from .globs import GlobError
 from .graph import KINDS as GRAPH_KINDS
 from .graph import build_edges, owners
@@ -61,16 +61,6 @@ INIT_CONFIG = """\
 # Consuming repos keep linker files under .ubiq/ so they don't clutter the tree.
 glossary:
   - ".ubiq/glossary/**/*.md"
-docs:
-  - "README.md"
-  - "AGENTS.md"
-  - "CLAUDE.md"
-  - "CONTEXT.md"
-  - ".agents/**/*.md"
-  - ".ubiq/**/*.md"
-  - "docs/**/*.md"
-historical:
-  - "CHANGELOG.md"
 # Patterns start at the repo root; `**/` also ignores nested copies.
 ignore:
   - "**/.git/**"
@@ -124,6 +114,9 @@ def cmd_init(args) -> int:
         root.mkdir(parents=True, exist_ok=True)
         report = discover(root)
         config = yaml.safe_load(INIT_CONFIG)
+        config['docs'], historical = starter_sources(root)
+        if historical:
+            config['historical'] = historical
         writes = init_assets(root, report, config)
         for path in writes:
             if path.exists() or path.is_symlink():
@@ -138,8 +131,10 @@ def cmd_init(args) -> int:
             return 1
         if not example.exists():
             writes[example] = INIT_RECORD
-        writes[cfg] = (yaml.safe_dump(config, sort_keys=False) if report['groups'] or report['glossaries']
-                       else INIT_CONFIG)
+        if report['groups'] or report['glossaries']:
+            writes[cfg] = yaml.safe_dump(config, sort_keys=False)
+        else:
+            writes[cfg] = _starter_text({key: config[key] for key in ('docs', 'historical') if key in config})
         for path, content in writes.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
@@ -149,8 +144,17 @@ def cmd_init(args) -> int:
     print(f"wrote {cfg.relative_to(root)} and glossary metadata")
     if report['contexts']:
         print("review .ubiq/discovery.json: directory groups are candidate contexts, not confirmed domain boundaries")
+    built = build(root)
+    print(_scan_text(sum(path.suffix == ".md" for path in built.docs),
+                     len(markdown_files(root, built.config.ignore))))
     print("next: `ubiq check` — then add one record per term your docs rely on")
     return 0
+
+
+def _starter_text(sources: dict) -> str:
+    """The starter template with its `docs:` and `historical:` entries filled in."""
+    head, tail = INIT_CONFIG.split("# Patterns start at the repo root", 1)
+    return head + yaml.safe_dump(sources, sort_keys=False) + "# Patterns start at the repo root" + tail
 
 
 def cmd_discover(args) -> int:
@@ -203,10 +207,16 @@ def _report(diags: list[Diagnostic], root: Path, as_json: bool,
     return 1 if errors else 0
 
 
+def _scan_text(scanned: int, total: int) -> str:
+    return f"scanned {scanned} of {total} Markdown files"
+
+
 def cmd_check(args) -> int:
     root = Path(args.root).resolve()
-    diags, terms, refs = check(root)
-    return _report(diags, root, args.json, terms, refs)
+    result = check(root)
+    # JSON stays a single document on stdout, so the scan line goes to stderr there.
+    print(_scan_text(result.scanned, result.markdown), file=sys.stderr if args.json else sys.stdout)
+    return _report(result.diagnostics, root, args.json, result.terms, result.refs)
 
 
 def cmd_support(args) -> int:
@@ -426,7 +436,7 @@ def cmd_compare(args) -> int:
                 cfg = snapshots.prepare(_baseline_config(base_root, root), root)
                 if snapshots.unread:
                     raise RevisionError("; ".join(reason for _, reason in snapshots.unread))
-                base_diags, _, _ = check(base_root, cfg, snapshots.configs)
+                base_diags = check(base_root, cfg, snapshots.configs).diagnostics
             except (InvalidConfig, GlobError, ConflictingGlossary) as exc:
                 raise RevisionError(f"baseline cannot be checked: {exc}") from exc
             findings = _findings(base_diags, base_root)
@@ -436,7 +446,7 @@ def cmd_compare(args) -> int:
                     finding["message"] = finding["message"].replace(str(temporary), str(original))
             base = _as_head(findings, base_root, baseline, root, renamed)
         try:
-            head = _findings(check(root)[0], root)
+            head = _findings(check(root).diagnostics, root)
         except (InvalidConfig, ConflictingGlossary, GlobError) as exc:
             raise RevisionError(f"head cannot be checked: {exc}") from exc
     except RevisionError as exc:
@@ -946,6 +956,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="with --check, do not count what waits only for the next sync of main: "
                          "the derived `status: in review`/`status: in progress` labels and "
                          "\"met at\" comments owed to issues closed by keyword")
+    gh.add_argument("--baseline", metavar="FILE",
+                    help="with --check, the output of the base revision's --check: exit 1 only for new "
+                         "differences that --apply cannot fix")
     gh.add_argument("--repo", metavar="OWNER/NAME",
                     help="issue repository (default: sync.repo, then $GITHUB_REPOSITORY)")
     gh.add_argument("--results", metavar="FILE",

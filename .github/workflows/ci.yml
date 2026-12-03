@@ -163,7 +163,8 @@ jobs:
             echo "$FENCE"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-  # Compare GitHub's issues with the base revision's code and records.
+  # Compare GitHub's issues with the base revision and with the pull request. Only
+  # a difference that the pull request adds and a sync cannot fix fails.
   sync-check:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -175,7 +176,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # the PR merge commit includes the event's base revision
+          fetch-depth: 0  # the base is the first parent of the PR merge commit
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -186,13 +187,12 @@ jobs:
           node-version: "22"
       - name: Prepare the base worktree
         shell: bash
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           BASE_TREE="$RUNNER_TEMP/ubiq-sync-base"
-          git worktree add --detach "$BASE_TREE" "$BASE_SHA"
+          # The event's base SHA can lag the merge commit when main has moved.
+          git worktree add --detach "$BASE_TREE" HEAD^1
           cd "$BASE_TREE"
-          if [[ -f src/ubiq/sync.py || -f scripts/goal_issues.py ]]; then
+          if [[ -f src/ubiq/sync.py ]]; then
             python -m pip install -e '.[dev]'
           fi
       - name: Run base goal scenarios
@@ -213,14 +213,14 @@ jobs:
             fi
             python "$runner" "$RUNNER_TEMP/results.json"
           fi
-      - name: Check that GitHub issues match the base revision
+      - name: Read the drift of the base revision
         shell: bash
         working-directory: ${{ runner.temp }}/ubiq-sync-base
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if [[ ! -f src/ubiq/sync.py && ! -f scripts/goal_issues.py ]]; then
+          rm -f "$RUNNER_TEMP/base-drift.json" "$RUNNER_TEMP/base-drift.sh"
+          if [[ ! -f src/ubiq/sync.py ]]; then
             echo "skipped: the base revision does not mirror GitHub issues"
             exit 0
           fi
@@ -228,28 +228,58 @@ jobs:
             echo "skipped: the drift check needs GITHUB_TOKEN to read issues"
             exit 0
           fi
-          export GITHUB_SHA="$BASE_SHA"
+          GITHUB_SHA="$(git rev-parse HEAD)"
+          export GITHUB_SHA
           export PYTHONPATH="$PWD/src"
-          if [[ -f src/ubiq/sync.py ]]; then
-            # HEAD is the base checkout. It can also have no configured mirror.
-            # The derived in-review labels follow open pull requests, so this pull
-            # request's own opening can change them before github-sync applies.
-            extra=()
-            if python -m ubiq.cli sync github --help | grep -q -- --ignore-derived; then
-              extra=(--ignore-derived)
-            fi
-            if [[ -f "$RUNNER_TEMP/results.json" ]]; then
-              extra+=(--results "$RUNNER_TEMP/results.json")
-            fi
-            python -m ubiq.cli sync github --check --ref HEAD "${extra[@]}"
-          else
-            DRIFT=$(python scripts/goal_issues.py --dry-run | jq -e 'map(select(.action != "noop"))')
-            printf '%s\n' "$DRIFT"
-            if [[ "$DRIFT" != "[]" ]]; then
-              echo "drift: GitHub issues differ from the base revision" >&2
-              exit 1
-            fi
+          # HEAD is the base checkout. It can also have no configured mirror.
+          # The derived in-review labels follow open pull requests, so this pull
+          # request's own opening can change them before github-sync applies.
+          extra=()
+          if python -m ubiq.cli sync github --help | grep -q -- --ignore-derived; then
+            extra=(--ignore-derived)
           fi
+          if [[ -f "$RUNNER_TEMP/results.json" ]]; then
+            extra+=(--results "$RUNNER_TEMP/results.json")
+          fi
+          # The last step runs this command again if GitHub changes during the job.
+          {
+            printf 'cd %q && GITHUB_SHA=%q PYTHONPATH=%q exec python -m ubiq.cli sync github --check --ref HEAD' \
+              "$PWD" "$GITHUB_SHA" "$PYTHONPATH"
+            for arg in "${extra[@]}"; do printf ' %q' "$arg"; done
+            echo
+          } > "$RUNNER_TEMP/base-drift.sh"
+          status=0
+          bash "$RUNNER_TEMP/base-drift.sh" > "$RUNNER_TEMP/base-drift.json" || status=$?
+          cat "$RUNNER_TEMP/base-drift.json"
+          # 1 with a list is drift, which the last step compares. A crash also exits 1,
+          # but prints nothing.
+          [[ $status -eq 0 || ($status -eq 1 && -s "$RUNNER_TEMP/base-drift.json") ]]
+      - name: Run pull request goal scenarios
+        shell: bash
+        env:
+          UBIQ_RUN_RECIPE: "1"
+        run: |
+          python -m pip install -e '.[dev]'
+          python scripts/run_sync_scenarios.py "$RUNNER_TEMP/head-results.json"
+      - name: Fail on drift that the pull request adds
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          compare() {
+            python -m ubiq.cli sync github --check --ignore-derived \
+              --results "$RUNNER_TEMP/head-results.json" --baseline "$RUNNER_TEMP/base-drift.json"
+          }
+          compare && exit 0
+          [[ -f "$RUNNER_TEMP/base-drift.sh" ]] || exit 1
+          # Another pull request can merge after the base read, so the head sees GitHub
+          # changes that the base drift misses. Read the base again and compare once more.
+          echo "Reading the base drift again: GitHub can change during this job." >&2
+          status=0
+          bash "$RUNNER_TEMP/base-drift.sh" > "$RUNNER_TEMP/base-drift.json" || status=$?
+          # 1 with a list is drift. Anything else is a crash.
+          [[ $status -eq 0 || ($status -eq 1 && -s "$RUNNER_TEMP/base-drift.json") ]] || exit 1
+          compare
 
   package:
     runs-on: ubuntu-latest
