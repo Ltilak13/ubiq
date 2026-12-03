@@ -417,7 +417,9 @@ def load_plan(path: Path, root: Path) -> dict[str, Any]:
                 'status': data['status'], 'issue': data['issue'], 'steps': data['steps'],
                 'trunk': data.get('trunk', ''),
                 'priority': data.get('priority', '')}
-    except (ValueError, KeyError, OSError) as exc:
+    except KeyError as exc:
+        raise SyncError(f"{path}: not a readable plan (missing field {exc.args[0]!r})") from exc
+    except (ValueError, OSError) as exc:
         raise SyncError(f"{path}: not a readable plan ({exc})") from exc
 
 
