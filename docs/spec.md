@@ -25,7 +25,12 @@ is sidecar frontmatter linked to a source file the linter does not own. A [[cata
 is an inventory (not a second glossary): entries must resolve, and optional `cover`
 globs require every matching record to be listed. Catalog entries resolve by ID
 before name; coverage credits only a uniquely resolved record. An ambiguous entry
-can produce E003 and leave its candidate records uncovered (E007). Docs listed under `historical`
+can produce E003 and leave its candidate records uncovered (E007). `items` names the array of entries:
+a plain key such as `skills`, or a JSONPath subset of dotted member names with `[*]` and an optional
+leading `$.`, such as `plugins[*].name` or `$.capabilities.skills[*].id`. Each selected value must be a
+string, or E005 names the catalog and path. Filters, slices, indexes, `..`, and quoted names are config
+errors. The subset is valid RFC 9535; the library choice in
+[decision 0005](decisions/0005-jsonpath-selection.md) applies if full JSONPath is needed. Docs listed under `historical`
 are scanned for mentions and resolved refs. Unresolved vocabulary links,
 `[[old]]`, and `/old-name` do not fail the build.
 
