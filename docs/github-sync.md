@@ -28,6 +28,7 @@ ubiq sync github --check     # exit 1 when GitHub differs from the records
 ubiq sync github --repo o/n  # override sync.repo
 ubiq sync github --check --ref origin/main  # read the records as they are at a revision
 ubiq sync github --check --ignore-derived   # do not count the derived status labels
+ubiq sync github --check --baseline base.json  # fail only on what is new since base.json
 ```
 
 A dry run needs only read access. It reads public repositories without a token.
@@ -280,6 +281,14 @@ replaces it once a pull request opens.
   The flag also skips a "met at" comment still owed to an issue that GitHub closed by
   keyword, which waits only for the next sync of `main`. The scheduled drift job
   counts both.
+- Pull request CI (`sync-check`) runs `--check` on the base revision, then on the pull
+  request with `--baseline` set to the base's output. It fails only on a difference that
+  the pull request adds and `--apply` cannot fix, such as `step-landed`, `stack`, or
+  `plan-complete`. Differences that `--apply` fixes are pending on merge. It lists
+  differences that the pull request removes, and ones already on the base, without
+  failing. When the pull request check fails, the job reads the base again and compares
+  once more, because another pull request can merge and change GitHub between the two
+  reads. The scheduled drift job still fails on every difference.
 
 ## Requires
 
@@ -524,11 +533,10 @@ read-only `git show`) and writes only to GitHub issues and their generated comme
 
 ## Drift and pending changes
 
-Drift is GitHub disagreeing with the plan produced by the base revision's code
-and records. On a pull request, CI runs the drift check in a separate worktree
-at the event's base commit. If the base uses the older goal-issue script, CI
-checks its dry-run plan for drift. A base revision without an issue mirror
-skips the check. When the base supports scenario results, CI runs its scenarios in
+Drift is GitHub disagreeing with the plan produced by a revision's code and
+records. On a pull request, CI reads the drift of the base (the merge commit's
+first parent, in a separate worktree) and of the merge commit, and compares them.
+A base revision without an issue mirror has no drift to compare with. When the base supports scenario results, CI runs its scenarios in
 the base worktree and supplies those results to the check. A historical base without
 the runner uses the workflow checkout’s runner as a compatibility shim; its tests and
 package still come from the base. A configured historical base that supports results

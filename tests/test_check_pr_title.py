@@ -20,7 +20,7 @@ _spec.loader.exec_module(check_pr_title)
     "feat(sync): add retries",
     "feat!: drop Python 3.9",
     "fix(cli)!: rename the --strict flag",
-    "docs(skills/upgrade-ubiq): describe pins",
+    "docs(skills/maintain-ubiq): describe pins",
     "chore(release,ci): bump to 0.8.0",
     "test(goals): Cover uppercase descriptions",
     "revert: feat(sync): add retries",
