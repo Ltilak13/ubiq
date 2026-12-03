@@ -463,6 +463,7 @@ def _adoption_rule(item: Build) -> list[Diagnostic]:
         return []
     from . import coverage
     from .adoption import measure, render, replace_block
+    from .sync import SyncError
     diags: list[Diagnostic] = []
     path = cfg.root / cfg.adoption.get("readme", "ubiq.yaml")
     try:
@@ -477,7 +478,7 @@ def _adoption_rule(item: Build) -> list[Diagnostic]:
             for row in report["features"]:
                 if row["status"] not in cfg.adoption["finished"]:
                     diags.append(Diagnostic("E018", f"{row['feature']}: {row['status']} is unfinished", path, 1))
-    except (OSError, ValueError, coverage.MeasurementError) as exc:
+    except (OSError, ValueError, coverage.MeasurementError, SyncError) as exc:
         diags.append(Diagnostic("E018", f"adoption unavailable: {exc}", path, 1))
     return diags
 
