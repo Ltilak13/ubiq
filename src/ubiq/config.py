@@ -133,6 +133,7 @@ class GlossaryRule:
     term_field: tuple[str, ...]
     ns: str | None
     label: str  # names the rule in E008 conflicts: "glossary[0] (glossary/*.md)"
+    term_from: str | None = None  # "stem": the record's name is the file name without extension
 
 
 @dataclass(frozen=True)
@@ -471,6 +472,26 @@ def _string(value, field: str) -> str:
     return value
 
 
+# A plain key (today's form, with dots for nesting) or a JSONPath subset: dotted
+# member names, each optionally followed by [*], with an optional leading $.
+# Every JSONPath accepted here is valid RFC 9535, so a full library can replace it.
+_PLAIN_ITEMS = re.compile(r"[^\s.\[\]$*'\"?@()]+(?:\.[^\s.\[\]$*'\"?@()]+)*")
+_PATH_ITEMS = re.compile(
+    r"(?:\$\.)?[A-Za-z_][A-Za-z0-9_]*(?:\[\*\])?(?:\.[A-Za-z_][A-Za-z0-9_]*(?:\[\*\])?)*")
+
+
+def parse_items(text: str) -> tuple[tuple[str, bool], ...] | None:
+    """Segments (key, wildcard) of a JSONPath `items` value, or None for a plain
+    key. Raises ValueError for any other syntax."""
+    if _PLAIN_ITEMS.fullmatch(text):
+        return None
+    if not _PATH_ITEMS.fullmatch(text):
+        raise ValueError(text)
+    body = text.removeprefix("$.")
+    return tuple((seg[:-3], True) if seg.endswith("[*]") else (seg, False)
+                 for seg in body.split("."))
+
+
 def _known(mapping: dict, field: str, allowed) -> None:
     """E008 for a key the schema does not define, with a likely-typo hint."""
     unknown = sorted(str(key) for key in mapping if key not in allowed)
@@ -597,8 +618,13 @@ def load_config(root: Path) -> Config:
             entry = {"glob": entry}
         if not isinstance(entry, dict):
             raise InvalidConfig(f"{field}: expected a glob string or mapping")
-        _known(entry, field, ("glob", "term_field", "ns"))
+        _known(entry, field, ("glob", "term_field", "term_from", "ns"))
         pattern = _string(entry.get("glob"), f"{field}.glob")
+        term_from = entry.get("term_from")
+        if term_from is not None and term_from != "stem":
+            raise InvalidConfig(f"{field}.term_from: expected stem")
+        if term_from is not None and entry.get("term_field") is not None:
+            raise InvalidConfig(f"{field} ({pattern}): term_from and term_field cannot both be set")
         term_field = _strings(entry.get("term_field", cfg["term_field"]),
                               f"{field}.term_field", scalar=True)
         if not term_field:
@@ -606,7 +632,7 @@ def load_config(root: Path) -> Config:
         if entry.get("ns") is not None:
             _string(entry["ns"], f"{field}.ns")
         rules.append(GlossaryRule(Glob.parse(pattern, root), tuple(term_field),
-                                  entry.get("ns"), f"{field} ({pattern})"))
+                                  entry.get("ns"), f"{field} ({pattern})", term_from))
 
     catalogs: list[CatalogSpec] = []
     for i, spec in enumerate(cfg["catalogs"]):
@@ -616,6 +642,12 @@ def load_config(root: Path) -> Config:
         _known(spec, field, ("file", "items", "term", "cover"))
         file = _string(spec.get("file"), f"{field}.file")
         items = _string(spec.get("items") or "skills", f"{field}.items")
+        try:
+            parse_items(items)
+        except ValueError:
+            raise InvalidConfig(
+                f"{field}.items: '{items}' is not a supported path for {file}; use dotted "
+                "keys with [*], such as plugins[*].name or $.capabilities.skills[*].id") from None
         term = spec.get("term") or "basename"
         if term not in ("basename", "name", "literal"):
             raise InvalidConfig(f"{field}.term: expected basename, name, or literal")

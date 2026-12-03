@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 import yaml
 
 from .check import Diagnostic, reported
+from .config import parse_items
 from .kinds import Policy
 from .records import Glossary, load_vocabulary_yaml, normalize
 from .scan import Ref
@@ -52,11 +53,32 @@ def _term_of(item, mode: str) -> str:
     return s
 
 
-def _items(spec: CatalogSpec) -> list:
-    items = _dotted(_load(spec.file), spec.items)
-    if not isinstance(items, list):
-        raise CatalogError(f"catalog '{spec.items}' is not an array")
-    return items
+def _items(spec: CatalogSpec) -> tuple[list, bool]:
+    """The selected entries, and whether `items` was a JSONPath (strict strings)."""
+    data = _load(spec.file)
+    segments = parse_items(spec.items)
+    if segments is None:
+        items = _dotted(data, spec.items)
+        if not isinstance(items, list):
+            raise CatalogError(f"catalog '{spec.items}' is not an array")
+        return items, False
+    nodes = [data]
+    for key, wild in segments:
+        picked = []
+        for node in nodes:
+            if not isinstance(node, dict) or key not in node:
+                continue
+            value = node[key]
+            if not wild:
+                picked.append(value)
+            elif isinstance(value, list):
+                picked.extend(value)
+            else:
+                raise CatalogError(f"catalog '{spec.items}' is not an array")
+        nodes = picked
+    if not nodes:
+        raise CatalogError(f"{spec.items} selected no values")
+    return nodes, True
 
 
 def catalog_refs(spec: CatalogSpec, policy: Policy,
@@ -64,9 +86,15 @@ def catalog_refs(spec: CatalogSpec, policy: Policy,
     """Each inventory value is a catalog ref that must resolve (E006).
     Entries that cannot name a term are appended to `errors` (E005)."""
     refs: list[Ref] = []
-    for i, item in enumerate(_items(spec)):
+    items, jsonpath = _items(spec)
+    for i, item in enumerate(items):
+        if jsonpath:
+            if not isinstance(item, str):
+                if errors is not None:
+                    errors.append(f"{spec.path} items '{spec.items}': selected value is not a string")
+                continue
         # bool is an int: a JSON `true` is not a term.
-        if not isinstance(item, (str, int)) or isinstance(item, bool):
+        elif not isinstance(item, (str, int)) or isinstance(item, bool):
             if errors is not None:
                 errors.append(f"{spec.items}[{i}]: expected a string or number")
             continue

@@ -186,6 +186,11 @@ recognizable skills, rules, scripts, and hooks in separate arrays under
 `.ubiq/catalogs/assets.json`. Existing naming fields stay in their source files.
 Assets without a naming field get sidecar records whose paths mirror the source tree.
 Initialization preserves source files and refuses to overwrite existing configuration or metadata paths.
+Skills get one glossary rule per skill root, with a glob such as `skills/*/SKILL.md`
+(`skills/**/SKILL.md` when depths vary), and a `/` delimiter. `docs:` lists only the
+guide files and folders that exist. `init` and `check` print `scanned N of M Markdown files`,
+where M counts the Markdown files that the configured `ignore` patterns do not exclude;
+a large gap means some Markdown is outside `docs:`.
 
 The current schema proposals describe naming-field mappings and available metadata.
 Opt-in [native schema validation](schema-validation.md) checks typed frontmatter,
@@ -487,6 +492,10 @@ edges:
   external: [../upstream-skills]                  # another repository installed into the same root
   drift: {ns: [skill]}                            # W005 when references and edges disagree
 ```
+
+A glob with no name field can name its records from the file name instead:
+`{glob: "commands/*.md", term_from: stem, ns: command}` makes `commands/web3-audit.md`
+the term `web3-audit`. Use `term_from` or `term_field` on a rule, not both.
 
 `uses` declares invoke edges, `routes` declares route edges, and a link to a
 `part:` record is an include edge. `references` declares informational relationships
