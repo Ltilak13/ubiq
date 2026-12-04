@@ -19,6 +19,13 @@ steps:
   record-owned-phrases:
     priority: P2
     requires: []
+    status: done
+    review:
+      by: Lucas decided
+      note: Decision 0007 answers the question. A record owns the step phrase of each function.
+      at: e27aea28a805002b037ba6966e4d9c3181af61cc
+      date: 2026-12-03
+      untestable: The question is a design choice, and no test can decide it. The decision record is the proof.
   english-source:
     requires: []
   function-forms:
