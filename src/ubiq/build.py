@@ -50,6 +50,10 @@ def display_path(path: Path, root: Path) -> str:
     return str(path.relative_to(root) if path.is_relative_to(root) else path)
 
 
+class UnknownEdgeKind(LookupError):
+    """A graph selection requested an undeclared edge kind or field."""
+
+
 class ScanTrace:
     """Discovery evidence collected only when requested by explain."""
 
@@ -249,6 +253,13 @@ class Build:
         """The walk's start record and the composition edges it shows."""
         edges = self.edges()
         if kinds:
+            from .schemas import edge_names
+            known = {*GRAPH_KINDS, *self.config.ref_fields, *edge_names(self.config),
+                     *(e.kind for e in edges), *(e.name for e in edges if e.name)}
+            unknown = sorted(set(kinds) - known)
+            if unknown:
+                raise UnknownEdgeKind(f"unknown edge kind {', '.join(unknown)}; expected one of "
+                                      f"{', '.join(sorted(known))}")
             # A kind selects its edges, and a field name selects the edges that field declares.
             edges = [e for e in edges if e.kind in kinds
                      or (e.name in kinds and e.name not in GRAPH_KINDS)]

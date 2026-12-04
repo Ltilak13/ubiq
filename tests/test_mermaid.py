@@ -2,7 +2,7 @@
 
 import json
 
-from test_graph import part, repo, skill
+from test_graph import CFG, part, repo, skill
 
 from ubiq.cli import main
 
@@ -85,7 +85,7 @@ def test_invalid_markers_warn_and_fenced_examples_are_skipped(tmp_path, capsys):
     example = "~~~markdown\n" + BLOCK.format(attrs="target=ship", body="stale") + "~~~\n"
     graph_repo(tmp_path, example)
     assert w008(tmp_path, capsys) == []
-    for attrs, text in [("target=nope", "no record"), ("kind=bogus", "unknown kind"),
+    for attrs, text in [("target=nope", "no record"), ("kind=bogus", "unknown edge kind"),
                         ("color=red", "unknown attribute")]:
         (tmp_path / NOTES).write_text(BLOCK.format(attrs=attrs, body="x"))
         found = w008(tmp_path, capsys)
@@ -114,3 +114,23 @@ def test_quoted_record_name_uses_mermaid_entities(tmp_path, capsys):
     status, lines = mermaid_out(tmp_path, capsys, "--kind", "include")
     assert status == 0
     assert '  check_out["part:check#34;out"]' in lines
+
+
+def test_priority_classes_use_effective_fields_and_sanitized_ids(tmp_path, capsys):
+    repo(tmp_path, {
+        "skills/ship/SKILL.md": skill("ship", uses=["end", "other", "added"]),
+        "skills/end/SKILL.md": part("end", "x", "priority: P1\n"),
+        "skills/other/SKILL.md": part("other", "x", "priority: [invalid]\n"),
+        "skills/added/SKILL.md": "---\npriority: P3\n---\n",
+        "overlays/added.md": "---\nsource: skills/added/SKILL.md\nterm: added\n---\n",
+        "overlays/end.md": "---\nsource: skills/end/SKILL.md\npriority: P2\n---\n",
+    }, cfg=CFG + 'overlays: ["overlays/*.md"]\n')
+    status, lines = mermaid_out(tmp_path, capsys)
+    assert status == 0
+    assert lines[2].endswith(" Priorities: skill:added (P3), skill:end (P2).")
+    assert [line for line in lines if line.startswith("  class")] == [
+        "  classDef priorityP2 stroke-width:2px",
+        "  classDef priorityP3 stroke-width:1px",
+        "  class added priorityP3",
+        "  class skill_end priorityP2",
+    ]
