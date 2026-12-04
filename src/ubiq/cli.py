@@ -31,6 +31,7 @@ import yaml
 from . import __version__, coverage, mermaid, query, related, review
 from .build import (
     ScanTrace,
+    UnknownEdgeKind,
     build,
     check,
     close_docs,
@@ -46,7 +47,6 @@ from .decisions import cmd_decisions
 from .dependencies import Snapshots, validate_checkout
 from .discovery import discover, init_assets, markdown_files, starter_sources
 from .globs import GlobError
-from .graph import KINDS as GRAPH_KINDS
 from .graph import build_edges, owners
 from .kinds import KINDS
 from .overlap import find_overlap
@@ -281,18 +281,11 @@ def cmd_graph(args) -> int:
     errors = built.assembly_errors()
     if errors:
         return _report(errors, root, args.json)
-    if args.kind:
-        from .schemas import edge_names
-        edges = built.edges()
-        known = {*GRAPH_KINDS, *built.config.ref_fields, *edge_names(built.config),
-                 *(e.kind for e in edges), *(e.name for e in edges if e.name)}
-        unknown = sorted(set(args.kind) - known)
-        if unknown:
-            print(f"error: unknown edge kind {', '.join(unknown)}; expected one of "
-                  f"{', '.join(sorted(known))}", file=sys.stderr)
-            return 2
     try:
         start, shown = built.select_edges(args.target, args.kind, args.callers, args.depth)
+    except UnknownEdgeKind as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     except LookupError as exc:
         print(json.dumps({"error": str(exc)}) if args.json else f"error: {exc}")
         return 1

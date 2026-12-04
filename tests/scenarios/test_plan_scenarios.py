@@ -332,3 +332,78 @@ def _(repo):
     [create] = [action for action in repo["actions"] if action["action"] == "create"]
     assert create["feature"] == "demo" and create["title"].startswith("Regression: ")
     assert "@demo" in create["body"] and "features/demo.feature" in create["body"]
+
+
+# -- typed Mermaid blocks ------------------------------------------------------------
+
+
+@given("a tracking record with two requirements and a separate parent")
+def _(repo):
+    from test_tracking import GOOD
+    from test_tracking import repo as tracking_repo
+
+    root = repo["root"]
+    tracking_repo(root, GOOD.replace("criteria:", "part_of: parent\ncriteria:"),
+                  features=("alpha", "beta", "parent"))
+    for name, priority in (("alpha", "P1"), ("beta", "P3")):
+        write(repo, f"f/{name}.md", f"---\nname: {name}\npriority: {priority}\n---\n")
+
+
+def requires_graph(repo):
+    run(repo, lambda: main(["graph", "--kind", "requires", "--format", "mermaid",
+                            "--root", str(repo["root"])]))
+    assert repo["status"] == 0, repo["err"]
+    return repo["out"]
+
+
+@when("I publish the requires graph in a marked block")
+def _(repo):
+    generated = requires_graph(repo)
+    repo["published"] = generated
+    with (repo["root"] / "g/work.md").open("a") as record:
+        record.write(f"\n<!-- ubiq:graph kind=requires -->\n```mermaid\n{generated}```\n<!-- /ubiq:graph -->\n")
+
+
+@then("the block contains exactly the two dependency arrows")
+def _(repo):
+    arrows = [line.strip() for line in repo["published"].splitlines() if "-->" in line]
+    assert arrows == ["work --> alpha", "work --> beta"]
+
+
+@then("the checker accepts the published block")
+def _(repo):
+    run(repo, lambda: main(["check", "--json", "--root", str(repo["root"])]))
+    assert repo["status"] == 0, repo["out"]
+    assert not [d for d in json.loads(repo["out"])["diagnostics"] if d["code"] == "W009"]
+
+
+@when("the record adds its parent as a third requirement")
+def _(repo):
+    path = repo["root"] / "g/work.md"
+    path.write_text(path.read_text().replace("[alpha, beta]", "[alpha, beta, parent]"))
+
+
+@then("a second generation gives identical output")
+def _(repo):
+    assert requires_graph(repo) == repo["published"]
+
+
+@then("the dependency nodes have their declared priority classes")
+def _(repo):
+    classes = [line.strip() for line in repo["published"].splitlines() if line.strip().startswith("class ")]
+    assert classes == ["class alpha priorityP1", "class beta priorityP3"]
+
+
+@given("the frontmatter tracking pilot repository")
+def _(repo):
+    repo["root"] = PLANS.parents[1]
+
+
+@then("the pilot plan contains a current requires block")
+def _(repo):
+    from ubiq.mermaid import parse
+
+    plan = PLANS / "frontmatter-tracking.md"
+    assert any(block.attrs.get("kind") == "requires" for block in parse(plan.read_text()))
+    diagnostics = json.loads(repo["out"])["diagnostics"]
+    assert not [d for d in diagnostics if d["code"] == "W009" and d["file"] == str(plan.relative_to(repo["root"]))]
