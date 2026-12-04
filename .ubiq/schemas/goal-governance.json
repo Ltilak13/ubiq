@@ -389,6 +389,10 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "docs/decisions/0016-gherkin-migration-order.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
           "source": "src/ubiq/features/decision-records.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
