@@ -417,6 +417,13 @@ After `flowchart LR`, an `accTitle` line names the selection (`Dependencies of
 describe the diagram. An empty selection prints `flowchart LR` and the two lines,
 with `accDescr: No edges selected.`
 
+A selected record with a frontmatter `priority` of `P1`, `P2`, or `P3` gets the
+Mermaid class `priorityP1`, `priorityP2`, or `priorityP3`, respectively. The
+classes set border widths of 4, 2, and 1 pixels. The accessible description
+lists each styled record and its priority in qualified-name order. Other values leave the node
+unstyled. Each node represents the whole record and uses its effective frontmatter,
+including overlays. Nested criteria and plan steps are not separate graph nodes.
+
 A Markdown document keeps a generated diagram between markers, each on its own
 line:
 
@@ -433,7 +440,7 @@ flowchart LR
 
 The opening marker takes the `graph` selections as `name=value` attributes, all
 optional: `target` (a record, resolved as for `graph`), `kind` (one or more of the
-edge kinds, comma-separated), `depth` (a positive integer), and `callers=true`.
+edge kinds or declaring field names, comma-separated), `depth` (a positive integer), and `callers=true`.
 `ubiq check` reads the marked block in every live document of the repository,
 regenerates it, and reports W009 when the fenced lines differ (trailing whitespace
 aside). Ubiq never rewrites the block: paste the output of the `ubiq graph` command
