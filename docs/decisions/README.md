@@ -33,6 +33,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:pronoun-references]] | #137 | proposed | 2026-12-04 |
 | [[decision:identifier-vocabulary]] | #141 | proposed | 2026-12-04 |
 | [[decision:skill-procedures]] | #151 | proposed | 2026-12-04 |
+| [[decision:gherkin-migration-order]] | #143 | proposed | 2026-12-04 |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq decisions --write`, and
