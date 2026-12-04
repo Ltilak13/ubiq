@@ -31,7 +31,7 @@ from .records import Term
 _OPEN = re.compile(r"^\s*<!--\s*ubiq:graph(?P<attrs>(?:\s[^>]*?)?)\s*-->\s*$")
 _CLOSE = re.compile(r"^\s*<!--\s*/ubiq:graph\s*-->\s*$")
 _FENCE = re.compile(r"^\s{0,3}(?P<mark>`{3,}|~{3,})\s*(?P<info>[^`]*)$")
-_ATTRS = ("target", "kind", "depth", "callers")
+_ATTRS = ("target", "kind", "depth", "callers", "view")
 _UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
 _LABEL_SPECIAL = re.compile(r'[#"&<>\r\n]')
 
@@ -133,6 +133,8 @@ def _attrs(raw: str) -> tuple[dict[str, str], str]:
         if key in attrs:
             return attrs, f"attribute {key!r} given twice"
         attrs[key] = value
+    if "view" in attrs and attrs != {"view": "schema"}:
+        return attrs, "view=schema must be the only selection"
     if "depth" in attrs and not (attrs["depth"].isdigit() and int(attrs["depth"]) > 0):
         return attrs, "depth must be a positive integer"
     if attrs.get("callers", "true") != "true":
@@ -193,6 +195,8 @@ def _read_block(lines: list[str], start: int, marker: Marker) -> int:
 
 def command(attrs: dict[str, str]) -> str:
     """The `ubiq graph` invocation that prints a marker's expected block."""
+    if attrs.get("view") == "schema":
+        return "ubiq schema-diagram"
     parts = ["ubiq graph"]
     if "target" in attrs:
         parts.append(shlex.quote(attrs["target"]))
@@ -205,11 +209,10 @@ def command(attrs: dict[str, str]) -> str:
 
 
 def check(docs: list[Path],
-          select: Callable[[dict[str, str]], tuple[Term | None, list[Edge]]]) -> list[Diagnostic]:
+          generate: Callable[[dict[str, str]], list[str]]) -> list[Diagnostic]:
     """W009 for each marked block that is unreadable or differs from the generated one.
 
-    `select` returns the start record and the edges a marker's attributes pick, or
-    raises LookupError.
+    `generate` returns the lines selected by the marker, or raises LookupError.
     """
     diags: list[Diagnostic] = []
     for path in docs:
@@ -226,8 +229,7 @@ def check(docs: list[Path],
                 diags.append(Diagnostic("W009", f"graph marker: {marker.problem}", path, marker.line))
                 continue
             try:
-                start, edges = select(marker.attrs)
-                expected = render(edges, start, "callers" in marker.attrs)
+                expected = generate(marker.attrs)
             except LookupError as exc:
                 diags.append(Diagnostic("W009", f"graph marker: {exc}", path, marker.line))
                 continue

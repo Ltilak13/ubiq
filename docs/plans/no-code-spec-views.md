@@ -17,6 +17,9 @@ steps:
   generate-schema-diagrams:
     issue: 130
     requires: []
+    checks:
+      - tests/test_schema_diagram.py::test_bound_types_fields_and_associations
+      - tests/test_schema_diagram.py::test_marked_schema_drift
   diagnostic-table:
     issue: 144
     priority: P3
