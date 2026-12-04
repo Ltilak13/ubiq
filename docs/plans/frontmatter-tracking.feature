@@ -444,6 +444,37 @@ Feature: Frontmatter tracking
       | stack  | top    | 32 | main |
     And the labels of issue 12 change by adding "status: in review"
 
+  @schema-edge-diagrams
+  Scenario: A marked block selects only the requires relationship
+    Given a tracking record with two requirements and a separate parent
+    When I publish the requires graph in a marked block
+    Then the block contains exactly the two dependency arrows
+    And the checker accepts the published block
+
+  @schema-edge-diagrams
+  Scenario: A new requirement makes the published block stale
+    Given a tracking record with two requirements and a separate parent
+    When I publish the requires graph in a marked block
+    Then the checker accepts the published block
+    When the record adds its parent as a third requirement
+    And I run "ubiq check --json"
+    Then it warns with "ubiq graph --kind requires --format mermaid" in:
+      | code | file      |
+      | W009 | g/work.md |
+
+  @schema-edge-diagrams
+  Scenario: Regenerating the block preserves each priority class
+    Given a tracking record with two requirements and a separate parent
+    When I publish the requires graph in a marked block
+    Then a second generation gives identical output
+    And the dependency nodes have their declared priority classes
+
+  @schema-edge-diagrams
+  Scenario: The pilot plan publishes a current typed graph
+    Given the frontmatter tracking pilot repository
+    When I run "ubiq check --json"
+    Then the pilot plan contains a current requires block
+
   @mermaid-blocks
   Scenario: A marked Mermaid block that differs from the records' graph warns with the command that regenerates it
     Given the file "ubiq.yaml":
