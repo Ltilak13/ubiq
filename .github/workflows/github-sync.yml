@@ -25,7 +25,12 @@ jobs:
       (github.event_name != 'schedule' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency: goal-issues  # share the legacy workflow's lock during rollout
+    # Pull request runs get a group per pull request, so a newer run for one pull request
+    # supersedes its older run without cancelling another pull request's run. Pushes and
+    # manual runs share `goal-issues`, so a pull request run never cancels a push to main.
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && format('github-sync-pr-{0}', github.event.pull_request.number) || 'goal-issues' }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     permissions:
       contents: read
       issues: write
