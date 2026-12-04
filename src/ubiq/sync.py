@@ -1650,6 +1650,7 @@ def _compare_drift(base: Sequence[Action], head: Sequence[Action]) -> list[Actio
 # -- GitHub REST adapter -----------------------------------------------------------
 
 Transport = Callable[[str, str, str, 'dict | None'], Any]
+RATE_LIMIT_ATTEMPTS = 4
 
 
 def _urllib_transport(method: str, url: str, token: str, payload: dict | None = None) -> Any:
@@ -1658,8 +1659,21 @@ def _urllib_transport(method: str, url: str, token: str, payload: dict | None = 
         headers['Authorization'] = f'Bearer {token}'
     data = None if payload is None else json.dumps(payload).encode()
     request = urllib.request.Request(url, data=data, method=method, headers=headers)
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return json.loads(response.read() or b'null')
+    for attempt in range(RATE_LIMIT_ATTEMPTS):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.loads(response.read() or b'null')
+        except urllib.error.HTTPError as exc:
+            # GitHub answers a secondary rate limit with 403 (or 429) and says so in the body.
+            # Retry those after the advised wait; raise everything else with the body attached.
+            detail = exc.read().decode(errors='replace')[:300]
+            limited = exc.code == 429 or (exc.code == 403 and 'rate limit' in detail.lower())
+            if not limited or attempt == RATE_LIMIT_ATTEMPTS - 1:
+                raise urllib.error.HTTPError(url, exc.code, f'{exc.msg}: {detail}', exc.headers,
+                                             None) from None
+            wait = exc.headers.get('Retry-After', '')
+            time.sleep(min(float(wait) if wait.isdigit() else 60.0 * (attempt + 1), 120.0))
+    raise AssertionError('unreachable')
 
 
 class GitHub:
