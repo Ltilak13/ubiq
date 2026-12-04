@@ -24,6 +24,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:feature-interactions]] | #156 | accepted | 2026-11-27 |
 | [[decision:jsonpath-selection]] | #154 | accepted | 2026-11-27 |
 | [[decision:record-map-placement]] | #218 | accepted | 2026-11-30 |
+| [[decision:record-owned-phrases]] | #137 | accepted | 2026-12-03 |
 | [[decision:total-procedures]] | #137 | proposed | 2026-12-04 |
 <!-- ubiq-decisions:end -->
 
