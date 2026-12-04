@@ -281,6 +281,23 @@ def adoption_query(adoption_build):
     assert all(r["conformance"] == "valid" and r["evidence_status"] == "fresh" for r in report["results"])
 
 
+@then("a record-graph query returns a resolved neighbor and declared edge")
+def adoption_record_graph(adoption_build, capsys):
+    """Exercise the user-facing relationship query over Ubiq's graph model."""
+    assert main(["query", "--root", str(adoption_build.config.root),
+                 "--id", "ubiq:goal-evidence-policy", "--outgoing",
+                 "--relation", "governs", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["status"] == "ok" and report["complete"]
+    neighbor, = report["results"]
+    assert neighbor["record"]["id"] == "ubiq:domain-schema-goal"
+    edge, = report["relationships"]
+    assert edge["record"]["kind"] == "governs"
+    assert edge["resolution"] == "resolved"
+    assert edge["evidence_status"] == "fresh"
+    assert edge["endpoints"]["to"]["identity"]["id"] == "ubiq:domain-schema-goal"
+
+
 @then("the configured support matrix has actual records")
 def adoption_support(adoption_build):
     from ubiq.support_check import check_support, load_entries
@@ -307,8 +324,14 @@ def adoption_coverage(adoption_build):
 
 @then("the overlap command reports actual record pairs")
 def adoption_overlap(adoption_build, capsys):
-    assert main(["overlap", "--root", str(adoption_build.config.root)]) == 0
-    capsys.readouterr()
+    assert main(["overlap", "--root", str(adoption_build.config.root), "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["unit"] == "paragraph"
+    assert report["count"] == len(report["clusters"])
+    for cluster in report["clusters"]:
+        assert len(cluster["records"]) >= 2
+        assert all((adoption_build.config.root / block["file"]).is_file()
+                   and block["line"] >= 1 for block in cluster["blocks"])
     assert "ubiq overlap" in (adoption_build.config.root / ".github/workflows/ci.yml").read_text()
 
 
