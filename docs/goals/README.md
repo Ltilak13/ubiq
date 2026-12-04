@@ -28,6 +28,8 @@ relates it to type theory and the boundaries of Ubiq as a checker.
 Consider these foundations before choosing new primitives, expanding schemas,
 or committing to implementation mechanisms. Reuse existing records and
 specialized verification tools where they satisfy the intended contract.
+The [[plan:simplification]] plan gives each responsibility that several modules
+implement today one owner.
 
 The direction informs future design across goals; it does not promote the
 exploration questions to criteria or change the current work-in-progress limit.
