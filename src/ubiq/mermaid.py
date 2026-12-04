@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .check import Diagnostic
-from .graph import KINDS, Edge
+from .graph import Edge
 from .records import Term
 
 _OPEN = re.compile(r"^\s*<!--\s*ubiq:graph(?P<attrs>(?:\s[^>]*?)?)\s*-->\s*$")
@@ -36,9 +36,11 @@ _UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
 _LABEL_SPECIAL = re.compile(r'[#"&<>\r\n]')
 
 
-def _node_ids(edges: list[Edge]) -> tuple[dict[str, str], list[str]]:
+_PRIORITY_WIDTHS = {"P1": 4, "P2": 2, "P3": 1}
+
+
+def _node_ids(terms: dict[str, Term]) -> tuple[dict[str, str], list[str]]:
     """A Mermaid id per record, plus the records whose id differs from their name."""
-    terms = {t.qualified: t for e in edges for t in (e.source, e.target)}
     ids: dict[str, str] = {}
     taken: set[str] = set()
     for qualified in sorted(terms):
@@ -62,7 +64,8 @@ def _label(name: str) -> str:
     return _LABEL_SPECIAL.sub(lambda match: f"#{ord(match[0])};", name)
 
 
-def _accessible(unique: list[tuple[str, str, str]], start: Term | None, callers: bool) -> list[str]:
+def _accessible(unique: list[tuple[str, str, str]], start: Term | None, callers: bool,
+                priorities: dict[str, str]) -> list[str]:
     """`accTitle` and `accDescr` lines naming the selection and summarizing what it shows."""
     if start is None:
         title = "Composition graph"
@@ -76,6 +79,8 @@ def _accessible(unique: list[tuple[str, str, str]], start: Term | None, callers:
         description = f"{records} records joined by {len(unique)} {named} {edges}."
     else:
         description = "No edges selected."
+    if priorities:
+        description += " Priorities: " + ", ".join(f"{q} ({p})" for q, p in priorities.items()) + "."
     return [f"  accTitle: {_single_line(title)}", f"  accDescr: {_single_line(description)}"]
 
 
@@ -89,14 +94,20 @@ def render(edges: list[Edge], start: Term | None = None, callers: bool = False) 
     `accTitle` names the selection from `start` and `callers`; `accDescr` counts its
     records and edges. The edge kind labels an arrow only when the selection mixes kinds.
     """
-    ids, labelled = _node_ids(edges)
+    terms = {t.qualified: t for e in edges for t in (e.source, e.target)}
+    ids, labelled = _node_ids(terms)
     unique = sorted({(e.source.qualified, e.target.qualified, e.kind) for e in edges})
     mixed = len({kind for _, _, kind in unique}) > 1
-    lines = ["flowchart LR", *_accessible(unique, start, callers)]
+    priorities = {q: terms[q].priority for q in sorted(terms) if terms[q].priority in _PRIORITY_WIDTHS}
+    lines = ["flowchart LR", *_accessible(unique, start, callers, priorities)]
     lines += [f'  {ids[q]}["{_label(q)}"]' for q in labelled]
     for source, target, kind in unique:
         arrow = f"-->|{kind}|" if mixed else "-->"
         lines.append(f"  {ids[source]} {arrow} {ids[target]}")
+    for priority in sorted(set(priorities.values())):
+        lines.append(f"  classDef priority{priority} stroke-width:{_PRIORITY_WIDTHS[priority]}px")
+    for q, priority in priorities.items():
+        lines.append(f"  class {ids[q]} priority{priority}")
     return lines
 
 
@@ -122,9 +133,6 @@ def _attrs(raw: str) -> tuple[dict[str, str], str]:
         if key in attrs:
             return attrs, f"attribute {key!r} given twice"
         attrs[key] = value
-    for kind in attrs.get("kind", "").split(","):
-        if kind and kind not in KINDS:
-            return attrs, f"unknown kind {kind!r} (use {', '.join(KINDS)})"
     if "depth" in attrs and not (attrs["depth"].isdigit() and int(attrs["depth"]) > 0):
         return attrs, "depth must be a positive integer"
     if attrs.get("callers", "true") != "true":
@@ -188,7 +196,7 @@ def command(attrs: dict[str, str]) -> str:
     parts = ["ubiq graph"]
     if "target" in attrs:
         parts.append(shlex.quote(attrs["target"]))
-    parts += [f"--kind {k}" for k in attrs.get("kind", "").split(",") if k]
+    parts += [f"--kind {shlex.quote(k)}" for k in attrs.get("kind", "").split(",") if k]
     if "depth" in attrs:
         parts.append(f"--depth {attrs['depth']}")
     if "callers" in attrs:

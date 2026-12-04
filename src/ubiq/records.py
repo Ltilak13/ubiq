@@ -65,6 +65,9 @@ class Term:
     # Set on another repository's records (edges.external): that repository's name.
     repository: str | None = None
 
+    # Optional tracking priority on the record represented by this graph node.
+    priority: str = ""
+
     @property
     def qualified(self) -> str:
         here = f"{self.ns}:{self.term}"
@@ -142,6 +145,13 @@ def _aliases(meta: dict, label: str = "aliases") -> list[str]:
     return [_name(a, label) for a in aliases]
 
 
+def _tracking_priority(meta: dict, fallback: str = "") -> str:
+    value = meta.get("priority")
+    if value is None:
+        return fallback
+    return value if isinstance(value, str) else ""
+
+
 def parse_record(path: Path, term_fields: tuple[str, ...] = ("term",),
                  lenient: bool = False, default_ns: str | None = None,
                  term_from: str | None = None) -> Term | None:
@@ -173,6 +183,7 @@ def parse_record(path: Path, term_fields: tuple[str, ...] = ("term",),
         id=_optional_name(meta, "id"),
         definition=body.strip(),
         spellings=[term, *aliases],
+        priority=_tracking_priority(meta),
     )
 
 
@@ -191,7 +202,8 @@ def overlay_onto(term: Term, meta: dict) -> Term:
         spellings = [written, *term.spellings[1:]]
     spellings += extra
     return Term(term=term_name, ns=ns, file=term.file, aliases=aliases,
-                id=id_, definition=term.definition, spellings=spellings)
+                id=id_, definition=term.definition, spellings=spellings,
+                priority=_tracking_priority(meta, term.priority))
 
 
 def stamp(path: Path) -> tuple[int, int] | None:
@@ -364,7 +376,9 @@ def assemble_glossary(root: Path,
                 _, meta = overlays[source]
                 if term is None and meta.get("term") is not None:
                     written = _name(meta["term"], "overlay term")
-                    term = Term(normalize(written), ns, source, spellings=[written])
+                    source_fields = shared_fields(source, lenient=lenient)
+                    term = Term(normalize(written), ns, source, spellings=[written],
+                                priority=_tracking_priority(source_fields))
                 if term is None:
                     if (any(field in meta for field in ref_fields)
                             and not any(field in meta for field in ("term", "ns", "aliases", "id"))):
