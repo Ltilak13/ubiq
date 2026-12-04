@@ -1,0 +1,10 @@
+{
+  "name": "decisions",
+  "help": "print or write the generated list of decision records",
+  "handler": "cmd_decisions",
+  "arguments": [
+    {"flags": ["--root"], "default": "."},
+    {"flags": ["--write"], "action": "store_true",
+     "help": "rewrite the block in the decisions README"}
+  ]
+}
