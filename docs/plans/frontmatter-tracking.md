@@ -83,6 +83,7 @@ steps:
     base: claude/ecstatic-mendel-nkgz6t-requires-links
     pr: 162
   schema-edge-diagrams:
+    scenario: true
     issue: 126
     priority: P2
     requires: [tracking-fields, mermaid-blocks]
@@ -202,6 +203,25 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   stands in only where no test can, and says why in `untestable`.
 - `cited-tests` lets every record cite the tests that prove it, so a review no longer
   closes work that a test can check ([cited tests](../github-sync.md#cited-tests)).
+
+## Which features does step PR drift require?
+
+<!-- ubiq:graph target=feature:step-pr-drift kind=requires depth=1 -->
+
+```mermaid
+flowchart LR
+  accTitle: Dependencies of feature:step pr drift
+  accDescr: 3 records joined by 2 requires edges. Priorities: feature:step pr drift (P2).
+  github_sync["feature:github sync"]
+  plan_records["feature:plan records"]
+  step_pr_drift["feature:step pr drift"]
+  step_pr_drift --> github_sync
+  step_pr_drift --> plan_records
+  classDef priorityP2 stroke-width:2px
+  class step_pr_drift priorityP2
+```
+
+<!-- /ubiq:graph -->
 
 ## Status of this record
 
