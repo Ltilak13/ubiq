@@ -5,6 +5,10 @@ name: github-sync
 on:
   push:
     branches: [main]
+  # Same-repository pull requests only: they get a write token without an Actions policy.
+  # Fork pull requests get a read-only token, so they get no label update.
+  pull_request:
+    types: [opened, reopened, edited, synchronize, closed, ready_for_review, converted_to_draft]
   workflow_dispatch:
   schedule:
     - cron: "17 5 * * *"
@@ -16,7 +20,9 @@ jobs:
   # No `paths:` filter: GitHub cannot read `sync.records` from ubiq.yaml, and
   # planning with nothing to do is cheap and idempotent.
   apply:
-    if: github.event_name != 'schedule' && github.ref == 'refs/heads/main'
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name != 'schedule' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency: goal-issues  # share the legacy workflow's lock during rollout
@@ -98,6 +104,6 @@ jobs:
           status=0
           GITHUB_SHA="$(git rev-parse HEAD)"
           export GITHUB_SHA
-          ubiq sync github --check --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/drift.json" || status=$?
+          ubiq sync github --check --ignore-derived --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/drift.json" || status=$?
           { echo "Drift between \`main\` and GitHub issues:"; echo "${FENCE}json"; cat "$RUNNER_TEMP/drift.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$status"

@@ -266,16 +266,20 @@ closes. (When a pull request puts such an issue in review, `in progress` gives w
 stored in a record. It is part of the same `label` action as `status: in review`, which
 replaces it once a pull request opens.
 
-- Pushing a branch or opening a pull request triggers no workflow. The label appears at the next sync: a push to `main` or a manual run. Until then the daily `--check` reports it as drift.
+- Pushing a branch triggers no workflow. The label appears at the next sync: a pull request
+  event, a push to `main`, or a manual run.
 - A `status: in review` label always wins; the two are never both present. Every other
   `status: ` label (`blocked`, `ready`, and so on) is left alone.
 - Both labels apply to all issues in the repository. A draft pull request counts. On a tracked issue, a hand-added or hand-removed label is drift that `--apply` restores.
 - The label name is fixed (`STATUS_PREFIX` in `src/ubiq/sync.py`) and is independent of
   `sync.label_prefix`.
-- The `github-sync` workflow does not run on pull requests, so the label waits for a push
-  to `main` or a manual run. Pull request CI ignores it (`--ignore-derived`).
+- The `github-sync` workflow runs on pull request events (opened, reopened, edited,
+  synchronized, closed, ready for review, converted to draft) for pull requests from this
+  repository, with the default branch checked out, so the label follows pull requests.
+  Fork pull requests get a read-only token and no label update until a push to `main`.
 - Pull request CI runs `--check --ignore-derived`: the label is the one fact that a
-  pull request's own opening changes, so the check skips it until the next sync of `main`.
+  pull request's own opening changes, so the check skips it. The scheduled drift job also
+  passes `--ignore-derived`, so a label that lags a pull request is not drift.
   The flag also skips a "met at" comment still owed to an issue that GitHub closed by
   keyword, which waits only for the next sync of `main`. The scheduled drift job
   counts both.
@@ -551,10 +555,10 @@ request can change review labels between pushes to `main`. Use the manual
 
 ## Workflow
 
-`.github/workflows/github-sync.yml` runs `--apply` on every push to `main` and on
-manual dispatch. It has no `paths:` filter, because GitHub path filters cannot
+`.github/workflows/github-sync.yml` runs `--apply` on every push to `main`, on manual
+dispatch, and on pull request events from this repository. It has no `paths:` filter, because GitHub path filters cannot
 read `sync.records` from `ubiq.yaml`, and a plan with nothing to do is cheap. A
-daily schedule runs `--check` against `main`, reports edits made on GitHub in
+daily schedule runs `--check --ignore-derived` against `main`, reports edits made on GitHub in
 the step summary, and may fail the run; it never applies. The apply and scheduled
 check run scenarios from their own checkout. Apply names that checkout commit in
 closure comments, including for pull request events where the event SHA can differ.
