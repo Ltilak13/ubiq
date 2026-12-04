@@ -266,18 +266,16 @@ closes. (When a pull request puts such an issue in review, `in progress` gives w
 stored in a record. It is part of the same `label` action as `status: in review`, which
 replaces it once a pull request opens.
 
-- Pushing a branch triggers no workflow. The label appears at the next sync: a pull request
-  opening, a push to `main`, or a manual run. Until then the daily `--check` reports it as drift.
+- Pushing a branch or opening a pull request triggers no workflow. The label appears at the next sync: a push to `main` or a manual run. Until then the daily `--check` reports it as drift.
 - A `status: in review` label always wins; the two are never both present. Every other
   `status: ` label (`blocked`, `ready`, and so on) is left alone.
 - Both labels apply to all issues in the repository. A draft pull request counts. On a tracked issue, a hand-added or hand-removed label is drift that `--apply` restores.
 - The label name is fixed (`STATUS_PREFIX` in `src/ubiq/sync.py`) and is independent of
   `sync.label_prefix`.
-- The `github-sync` workflow also runs when a pull request opens, reopens, is edited,
-  or closes (`pull_request_target`, always with the default branch checked out), so the
-  label follows pull requests without waiting for a push to `main`.
+- The `github-sync` workflow does not run on pull requests, so the label waits for a push
+  to `main` or a manual run. Pull request CI ignores it (`--ignore-derived`).
 - Pull request CI runs `--check --ignore-derived`: the label is the one fact that a
-  pull request's own opening changes, so it can lag that check by a few seconds.
+  pull request's own opening changes, so the check skips it until the next sync of `main`.
   The flag also skips a "met at" comment still owed to an issue that GitHub closed by
   keyword, which waits only for the next sync of `main`. The scheduled drift job
   counts both.
