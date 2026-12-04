@@ -25,6 +25,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:jsonpath-selection]] | #154 | accepted | 2026-11-27 |
 | [[decision:record-map-placement]] | #218 | accepted | 2026-11-30 |
 | [[decision:record-owned-phrases]] | #137 | accepted | 2026-12-03 |
+| [[decision:english-source]] | #137 | proposed | 2026-12-04 |
 | [[decision:compiled-form]] | #137 | proposed | 2026-12-04 |
 | [[decision:grammar-modules]] | #137 | proposed | 2026-12-04 |
 | [[decision:pronoun-references]] | #137 | proposed | 2026-12-04 |
