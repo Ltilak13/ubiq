@@ -365,6 +365,10 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "docs/decisions/0010-total-procedures.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
           "source": "docs/decisions/0008-english-source.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
