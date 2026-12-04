@@ -15,9 +15,10 @@ outcome:
 # Choose a form for each function
 
 The [markdown compiler design](../research/markdown-compiler.md#depth-and-evidence)
-gives each function a form. Today every symbol record is `bound`, and the
-symbol schema already allows the three values, so no schema change is needed
-to start.
+gives each function a form. Today every symbol record is `bound`. The
+[symbol schema](../../.ubiq/schemas/symbol.json) already allows the three
+values, but it requires `form`, so letting a function omit it and default to
+`bound` is a later schema change.
 
 ## What changes
 
