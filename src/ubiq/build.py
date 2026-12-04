@@ -512,11 +512,26 @@ def _live_docs(built: Build) -> list[Path]:
 
 def _graph_blocks(built: Build) -> list[Diagnostic]:
     """W009: marked mermaid blocks in this repository's live docs that differ from its graph."""
-    def select(attrs: dict[str, str]) -> tuple:
+    from functools import cache
+
+    from .schema_diagram import render as render_schema
+
+    @cache
+    def schema_lines() -> list[str]:
+        try:
+            return render_schema(built.config)
+        except InvalidConfig as exc:
+            raise LookupError(str(exc)) from exc
+
+    def generate(attrs: dict[str, str]) -> list[str]:
+        if attrs.get("view") == "schema":
+            return schema_lines()
         kinds = [k for k in attrs.get("kind", "").split(",") if k]
-        return built.select_edges(attrs.get("target"), kinds, "callers" in attrs,
-                                  int(attrs["depth"]) if "depth" in attrs else None)
-    return mermaid.check(_live_docs(built), select)
+        callers = "callers" in attrs
+        depth = int(attrs["depth"]) if "depth" in attrs else None
+        start, edges = built.select_edges(attrs.get("target"), kinds, callers, depth)
+        return mermaid.render(edges, start, callers)
+    return mermaid.check(_live_docs(built), generate)
 
 
 def _related_views(built: Build) -> list[Diagnostic]:

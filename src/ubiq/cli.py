@@ -275,6 +275,13 @@ def cmd_related(args) -> int:
     return 0
 
 
+def cmd_schema_diagram(args) -> int:
+    from .schema_diagram import render
+
+    print("\n".join(render(load_config(Path(args.root).resolve()))))
+    return 0
+
+
 def cmd_graph(args) -> int:
     root = Path(args.root).resolve()
     built = build(root)
@@ -892,6 +899,10 @@ def main(argv: list[str] | None = None) -> int:
     k.add_argument("--min-files", type=_positive, default=2,
                    help="report names used in at least this many docs (default 2)")
     k.set_defaults(fn=cmd_candidates)
+
+    sd = sub.add_parser("schema-diagram", help="print a Mermaid class diagram of the bound schemas")
+    sd.add_argument("--root", default=".")
+    sd.set_defaults(fn=cmd_schema_diagram)
 
     g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference")
     g.add_argument("target", nargs="?", help="start from this record (default: all edges)")

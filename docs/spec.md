@@ -405,6 +405,27 @@ here defines resolves in `edges.external` repositories, and `<repository>/<name>
 names a record there directly. `--callers` from such a record lists the records
 here that include it, then their callers.
 
+### Schema class diagrams
+
+Run `ubiq schema-diagram` to see which fields and relationships the bound
+schemas declare. It prints a Mermaid `classDiagram` with one class per distinct
+schema location in `schemas:`, even if no records exist yet. Classes list
+top-level properties, including those supplied by references and applicators.
+The class name comes from the schema file stem or the final component of a
+bound fragment. When names repeat, the labels include their full locations.
+Special characters in names are percent-encoded for Mermaid.
+
+Each distinct [[x-ubiq-ref]] edge from a schema to a namespace produces a
+labeled association. A namespace maps to the schema bindings that share a file
+pattern with its glossary rule. Where none match, the renderer looks for a
+schema of that name without an explicit namespace. When a namespace has no unique binding, it gets its own
+labeled endpoint. A `within` reference points to the named collection inside
+its own record. Types, fields, and associations are sorted.
+
+To check a published copy, put the generated Mermaid fence between
+`<!-- ubiq:graph view=schema -->` and `<!-- /ubiq:graph -->` on separate lines.
+`ubiq check` reports W009 when the copy differs from the schema diagram.
+
 ### Mermaid blocks
 
 `graph --format mermaid` prints the selected edges as a Mermaid `flowchart LR`
