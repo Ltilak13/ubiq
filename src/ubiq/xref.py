@@ -14,6 +14,8 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from referencing.jsonschema import DRAFT202012
+
 KEY = "x-ubiq-ref"
 FIELDS = ("ns", "edge", "acyclic", "single", "within", "inverse")
 EDGE_RE = re.compile(r"[a-z][a-z0-9_]*(?:-[a-z0-9_]+)*")
@@ -75,43 +77,56 @@ def pointer(root: Any, ref: str) -> Any:
     return node
 
 
-def collect(schema: Any, root: Any = None) -> list[Annotation]:
-    """Every `x-ubiq-ref` in `schema`, with the instance path it applies to.
-
-    Follows same-document `$ref`s and the applicators that add properties at the
-    same position (`allOf`, `anyOf`, `oneOf`, `if`, `then`, `else`). `root` is the
-    document that `$ref`s point into (default: `schema`).
-    """
-    found: dict[tuple[tuple[Step, ...], XRef], Annotation] = {}
+def positions(schema: Any, root: Any = None, *, resolver=None) -> Iterator[tuple[tuple[Step, ...], dict]]:
+    """Schema objects and their instance paths, following references and applicators."""
     document = schema if root is None else root
 
-    def walk(node: Any, steps: tuple[Step, ...], active: frozenset[str]) -> None:
+    def walk(node: Any, steps: tuple[Step, ...], active: frozenset, scope):
         if not isinstance(node, dict):
             return
-        ref = node.get("$ref")
-        if isinstance(ref, str) and ref.startswith("#") and ref not in active:
-            try:
-                target = pointer(document, ref)
-            except (KeyError, IndexError, TypeError):
-                target = None  # an unresolvable $ref is E008 from the validator
-            walk(target, steps, active | {ref})
-        if KEY in node:
-            xref = parse(node[KEY])
-            found.setdefault((steps, xref), Annotation(steps, xref))
+        for key in ("$ref", "$dynamicRef") if scope is not None else ("$ref",):
+            ref = node.get(key)
+            if isinstance(ref, str) and ref.startswith("#"):
+                if scope is not None:
+                    link = scope.lookup(ref)
+                    if id(link.contents) not in active:
+                        yield from walk(link.contents, steps, active | {id(link.contents)}, link.resolver)
+                elif ref not in active:
+                    try:
+                        target = pointer(document, ref)
+                    except (KeyError, IndexError, TypeError):
+                        continue  # an unresolvable $ref is E008 from the validator
+                    yield from walk(target, steps, active | {ref}, None)
+        yield steps, node
+
+        def child(sub, path):
+            child_scope = scope.in_subresource(DRAFT202012.create_resource(sub)) if scope is not None else None
+            yield from walk(sub, path, active, child_scope)
+
         for keyword in ("allOf", "anyOf", "oneOf"):
             subs = node.get(keyword)
             for sub in subs if isinstance(subs, list) else []:
-                walk(sub, steps, active)
+                yield from child(sub, steps)
         for keyword in ("if", "then", "else"):
-            walk(node.get(keyword), steps, active)
+            if keyword in node:
+                yield from child(node[keyword], steps)
         for name, sub in (node.get("properties") or {}).items():
-            walk(sub, (*steps, ("key", name)), active)
+            yield from child(sub, (*steps, ("key", name)))
         for pattern, sub in (node.get("patternProperties") or {}).items():
-            walk(sub, (*steps, ("pattern", pattern)), active)
+            yield from child(sub, (*steps, ("pattern", pattern)))
         if isinstance(node.get("items"), dict):
-            walk(node["items"], (*steps, ("items", "")), active)
+            yield from child(node["items"], (*steps, ("items", "")))
 
-    walk(schema, (), frozenset())
+    yield from walk(schema, (), frozenset(), resolver)
+
+
+def collect(schema: Any, root: Any = None) -> list[Annotation]:
+    """Every reference annotation and its instance path, including referenced schemas."""
+    found: dict[tuple[tuple[Step, ...], XRef], Annotation] = {}
+    for steps, node in positions(schema, root):
+        if KEY in node:
+            ref = parse(node[KEY])
+            found.setdefault((steps, ref), Annotation(steps, ref))
     return list(found.values())
 
 

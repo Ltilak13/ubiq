@@ -205,7 +205,8 @@ def validate_schema(schema):
     return resolver, locations
 
 
-def _validator(root: Path, location: str):
+def bound_schema(root: Path, location: str):
+    """The selected schema, its reference resolver and validator for a configured location."""
     filename, separator, fragment = location.partition("#")
     path = root / filename
     schema = load_schema(root, path)
@@ -215,12 +216,18 @@ def _validator(root: Path, location: str):
     if separator:
         # Resolve eagerly so missing fragments fail even with an empty target set.
         reference = "#" + fragment
-        resolved = resolver.lookup(reference).contents
+        result = resolver.lookup(reference)
+        resolved, resolver = result.contents, result.resolver
         if id(resolved) not in locations:
             raise ValueError("schema fragment must select a declared schema location")
         Draft202012Validator.check_schema(resolved)
         selected = resolved
         validator = validator.evolve(schema={"$ref": reference})
+    return selected, resolver, validator
+
+
+def _validator(root: Path, location: str):
+    selected, _, validator = bound_schema(root, location)
     return selected, validator
 
 
