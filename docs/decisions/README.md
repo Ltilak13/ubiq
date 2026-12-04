@@ -24,6 +24,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:feature-interactions]] | #156 | accepted | 2026-11-27 |
 | [[decision:jsonpath-selection]] | #154 | accepted | 2026-11-27 |
 | [[decision:record-map-placement]] | #218 | accepted | 2026-11-30 |
+| [[decision:grammar-modules]] | #137 | proposed | 2026-12-04 |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq decisions --write`, and
