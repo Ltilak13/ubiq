@@ -361,6 +361,10 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "docs/decisions/0014-identifier-vocabulary.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
           "source": "docs/decisions/0010-total-procedures.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },

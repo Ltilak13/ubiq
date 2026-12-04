@@ -30,6 +30,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:compiled-form]] | #137 | proposed | 2026-12-04 |
 | [[decision:grammar-modules]] | #137 | proposed | 2026-12-04 |
 | [[decision:pronoun-references]] | #137 | proposed | 2026-12-04 |
+| [[decision:identifier-vocabulary]] | #141 | proposed | 2026-12-04 |
 | [[decision:skill-procedures]] | #151 | proposed | 2026-12-04 |
 <!-- ubiq-decisions:end -->
 
