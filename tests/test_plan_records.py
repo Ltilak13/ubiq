@@ -60,7 +60,7 @@ def test_repository_plans_are_in_the_glossary_namespace_and_sync_records():
     cfg = load_config(ROOT)
     assert any(r.kind == "plan" for r in cfg.sync.records)
     mirrored = {d.ident["plan"] for d in desired_from_config(cfg) if d.kind == "plan-step"}
-    active = {"frontmatter-tracking", "init-apply", "code-records-decisions"}
+    active = {"frontmatter-tracking", "init-apply", "code-records-decisions", "simplification"}
     assert active <= mirrored and not any(
         d.creates for d in desired_from_config(cfg) if d.kind == "plan-step" and d.ident["plan"] not in active)
 
