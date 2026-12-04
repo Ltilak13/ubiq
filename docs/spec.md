@@ -253,6 +253,9 @@ membership. `ubiq check` reports discrepancies without editing the README.
   attribute, a missing `target` or `edge`, a target that names no single record, or a
   missing closing marker. Reported at the opening marker. The message names the view and
   the declarations (record and file:line) that differ.
+- `W015` authored diagram — an opted-in Mermaid diagram contains an unresolved node,
+  an unsupported statement, or an arrow that disagrees with the records.
+  See [Checking authored diagrams](#checking-authored-diagrams).
 - `E011` include cycle — a [[shared part]] includes itself through Markdown links
   to other parts. The agent would read the same files forever.
 - `E012` part input — an include names no value, or an undeclared value, for an
@@ -446,6 +449,44 @@ regenerates it, and reports W009 when the fenced lines differ (trailing whitespa
 aside). Ubiq never rewrites the block: paste the output of the `ubiq graph` command
 the warning names. Markers inside fenced code blocks are examples and are not
 checked, and the code's severity is not configurable.
+
+### Checking authored diagrams
+
+Put the Mermaid comment `%% ubiq:check` inside a fenced `mermaid` diagram to check
+its assertions as written. For example, this flowchart asserts a dependency:
+
+````markdown
+```mermaid
+flowchart LR
+  %% ubiq:check
+  accTitle: Graph block dependencies
+  accDescr: Graph blocks require composition edges.
+  blocks["feature:graph blocks"] -->|requires| edges["feature:composition edges"]
+```
+````
+
+Use one statement per line. A node ID starts with a letter or underscore and may
+contain letters, digits, underscores and hyphens. Ubiq resolves its label, or its
+ID when unlabeled, using the same names, qualified names and aliases as `ubiq graph`.
+Declare a node before or after its arrows.
+
+| Diagram | Node declarations | Directed arrows |
+| --- | --- | --- |
+| `flowchart` (LR, RL, TD, TB or BT) | `a` or `a["label"]`, including on an arrow | `a --> b` or `a -->\|kind\| b` |
+| `classDiagram` | `class a` or `class a["label"]` | `a --> b` or `a --> b : kind` |
+| `stateDiagram`, `stateDiagram-v2` | `state "label" as a` | `a --> b` or `a --> b : kind` |
+
+An arrow label names an edge kind, including one declared by a schema.
+An unlabeled arrow requires exactly one matching kind in that direction.
+State start and end markers (`[*]`) are drawing conventions; only the record
+at the other end is checked. Blank lines, Mermaid comments, and single-line
+`accTitle:` and `accDescr:` statements are allowed.
+
+Use `%% ubiq:check complete` to also require every recorded edge between the
+records visible in the diagram. Edges to records outside the diagram stay out of
+scope. W015 points to the offending statement, or to the marker for missing
+arrows. Unsupported statements in a checked diagram also receive W015.
+Unmarked Mermaid diagrams keep their existing behavior.
 
 ### Related views
 
