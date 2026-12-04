@@ -9,9 +9,9 @@ steps:
     priority: P1
     requires: []
   schema-file-walk:
-    requires: [load-data-errors]
+    requires: []
   record-kind-readers:
-    requires: [schema-file-walk]
+    requires: []
   marked-blocks:
     requires: []
   dependency-loader:
@@ -27,6 +27,8 @@ steps:
 # Simplify ubiq's internals
 
 An architecture review found the same responsibilities implemented in several modules. Each step gives one responsibility one owner, and the first step fixes a crash found during the review. No step carries `checks:`, `status`, or `review` yet, because a step cites the tests that prove it in the pull request that starts its work, so no step is proved, and closed, before the work lands. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
+
+`schema-file-walk` starts after `load-data-errors`, and `record-kind-readers` starts after `schema-file-walk`. Their `requires` stay empty until the sync opens the step issues, because a `requires` on a step that has no issue yet is drift.
 
 - `load-data-errors`: [schemas.py](../../src/ubiq/schemas.py) `load_data` can raise five kinds of error, and its callers catch twelve different sets of them. The tuple `cycles.READ_ERRORS` and the tuple `decisions.LOAD_ERRORS` are the same, and each is defined separately. The review found a crash: with `sync` and `adoption` configured, a schema-bound frontmatter file with invalid YAML or a non-string key stops `ubiq check` with a traceback instead of reporting E009, because `tracked_records` in [sync.py](../../src/ubiq/sync.py) catches only `ValueError` and `OSError`, and the adoption rule in [build.py](../../src/ubiq/build.py) does not catch the rest. Make `load_data` raise one error type, and have each caller catch that type. A regression test shows E009 and no crash for this case.
 - `schema-file-walk`: The loop that walks a schema binding's files and parses their frontmatter lives in `assess_schemas` in [schemas.py](../../src/ubiq/schemas.py), and seven copies repeat it: two in [step_refs.py](../../src/ubiq/step_refs.py), one in [cycles.py](../../src/ubiq/cycles.py), `xref_refs` and `single_diagnostics` in schemas.py, and `tracked_records` and `_part_of_records` in sync.py. One `ubiq check` of this repository parses each goal and plan file about 16 times with two YAML loaders. Add one helper that yields each schema-bound file with its data, frontmatter text, and annotations, and make the seven copies use it.
