@@ -10,6 +10,13 @@ own file, how derived copies stay current, and when a diagram belongs in a doc.
 This policy governs the [no-code spec goal](../goals/no-code-spec-goal.md)
 and applies its rule.
 
+Proposed amendment: [decision 0008](../decisions/0008-english-source.md) proposes
+that, for module records, the English is the only edited source and ubiq writes
+the frontmatter from it. Under that proposal the frontmatter is a derived
+section, a pre-commit hook writes it instead of failing on a stale copy, and
+the schema binding still checks it. This policy stands as written until that
+decision is accepted.
+
 ## Where a fact lives
 
 | Fact | Home |
