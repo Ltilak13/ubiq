@@ -42,7 +42,9 @@ def main() -> int:
     parser.add_argument("results", type=Path)
     parser.add_argument("--recipe-receipt", type=Path, required=True)
     args = parser.parse_args()
-    rows, errors = report(ROOT, args.results, args.recipe_receipt.is_file())
+    receipt = args.recipe_receipt
+    recipe_passed = receipt.is_file() and receipt.read_bytes() == b"passed\n"
+    rows, errors = report(ROOT, args.results, recipe_passed)
     print(json.dumps({"features": rows, "errors": errors}, indent=2))
     return bool(errors)
 
