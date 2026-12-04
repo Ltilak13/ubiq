@@ -285,6 +285,10 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "docs/plans/simplification.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
           "source": "src/ubiq/features/plan-records.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
@@ -358,6 +362,10 @@
         },
         {
           "source": "docs/decisions/0010-total-procedures.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
+          "source": "docs/decisions/0012-grammar-modules.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {

@@ -27,6 +27,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:record-owned-phrases]] | #137 | accepted | 2026-12-03 |
 | [[decision:total-procedures]] | #137 | proposed | 2026-12-04 |
 | [[decision:compiled-form]] | #137 | proposed | 2026-12-04 |
+| [[decision:grammar-modules]] | #137 | proposed | 2026-12-04 |
 | [[decision:pronoun-references]] | #137 | proposed | 2026-12-04 |
 <!-- ubiq-decisions:end -->
 
