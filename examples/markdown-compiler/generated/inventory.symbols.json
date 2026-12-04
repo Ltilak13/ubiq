@@ -1,0 +1,181 @@
+{
+  "symbols": {
+    "supply": {
+      "id": "symbol:inventory.supply",
+      "term": "supply",
+      "form": "interpreted",
+      "feature": "inventory",
+      "scenarios": [
+        "Reserve and release",
+        "Release the same label again",
+        "Reject a duplicate label"
+      ],
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "units": {
+            "$ref": "inventory.schema.json#/$defs/Count"
+          },
+          "item": {
+            "$ref": "inventory.schema.json#/$defs/Item"
+          }
+        },
+        "required": [
+          "units",
+          "item"
+        ]
+      },
+      "result": {
+        "$ref": "inventory.schema.json#/$defs/Stock"
+      },
+      "errors": false
+    },
+    "reserve": {
+      "id": "symbol:inventory.reserve",
+      "term": "reserve",
+      "form": "interpreted",
+      "feature": "inventory",
+      "scenarios": [
+        "Reserve and release",
+        "Release the same label again",
+        "Reject a quantity above the available units",
+        "Reject an unknown item",
+        "Reject a duplicate label"
+      ],
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "quantity": {
+            "$ref": "inventory.schema.json#/$defs/Quantity"
+          },
+          "item": {
+            "$ref": "inventory.schema.json#/$defs/Item"
+          },
+          "label": {
+            "$ref": "inventory.schema.json#/$defs/Label"
+          }
+        },
+        "required": [
+          "quantity",
+          "item",
+          "label"
+        ]
+      },
+      "result": {
+        "$ref": "inventory.schema.json#/$defs/Stock"
+      },
+      "errors": {
+        "type": "string",
+        "enum": [
+          "unknown item",
+          "duplicate reservation",
+          "insufficient stock"
+        ]
+      }
+    },
+    "release": {
+      "id": "symbol:inventory.release",
+      "term": "release",
+      "form": "interpreted",
+      "feature": "inventory",
+      "scenarios": [
+        "Reserve and release",
+        "Release the same label again",
+        "Reject an unknown reservation"
+      ],
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "$ref": "inventory.schema.json#/$defs/Label"
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "result": {
+        "$ref": "inventory.schema.json#/$defs/Stock"
+      },
+      "errors": {
+        "type": "string",
+        "enum": [
+          "unknown reservation"
+        ]
+      }
+    },
+    "available_units": {
+      "id": "symbol:inventory.available_units",
+      "term": "available units",
+      "form": "interpreted",
+      "feature": "inventory",
+      "scenarios": [
+        "Reserve and release",
+        "Release the same label again",
+        "Reject a quantity above the available units",
+        "Reject a duplicate label"
+      ],
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "$ref": "inventory.schema.json#/$defs/Item"
+          }
+        },
+        "required": [
+          "item"
+        ]
+      },
+      "result": {
+        "$ref": "inventory.schema.json#/$defs/Count"
+      },
+      "errors": false
+    },
+    "total_units": {
+      "id": "symbol:inventory.total_units",
+      "term": "total units",
+      "form": "interpreted",
+      "feature": "inventory",
+      "scenarios": [],
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "$ref": "inventory.schema.json#/$defs/Item"
+          }
+        },
+        "required": [
+          "item"
+        ]
+      },
+      "result": {
+        "$ref": "inventory.schema.json#/$defs/Count"
+      },
+      "errors": false
+    },
+    "reservation_count": {
+      "id": "symbol:inventory.reservation_count",
+      "term": "reservation count",
+      "form": "interpreted",
+      "feature": "inventory",
+      "scenarios": [
+        "Release the same label again"
+      ],
+      "params": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      },
+      "result": {
+        "$ref": "inventory.schema.json#/$defs/Count"
+      },
+      "errors": false
+    }
+  }
+}
