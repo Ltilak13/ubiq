@@ -38,7 +38,7 @@ docs:
   - "src/ubiq/readmes.md"
 overlays:
   - ".ubiq/overlays/*.md"
-ref_fields: [uses, requires, routes]
+ref_fields: [uses, routes]
 # A broken relative link fails the build (W007 is a warning by default).
 references:
   link: {severity: error}
