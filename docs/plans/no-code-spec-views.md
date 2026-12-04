@@ -7,6 +7,10 @@ steps:
   check-authored-diagrams:
     issue: 128
     requires: []
+    checks:
+      - tests/test_authored_mermaid.py::test_supported_diagrams_resolve_labels_and_arrows
+      - tests/test_authored_mermaid.py::test_wrong_direction_and_unknown_record_have_source_lines
+      - tests/test_authored_mermaid.py::test_complete_reports_missing_typed_edge_between_visible_records
   generate-record-diagrams:
     issue: 129
     requires: []
