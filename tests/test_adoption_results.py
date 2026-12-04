@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -91,3 +92,20 @@ def test_duplicate_criterion_yaml_is_rejected(adoption_input):
     goal.write_text(goal.read_text().replace("  AC2:\n", "  AC1:\n", 1))
     with pytest.raises(ValueError):
         checker.inventory(root)
+
+
+@pytest.mark.parametrize(("receipt_bytes", "expected"), [
+    (None, 1), (b"", 1), (b"failed\n", 1), (b"passed\n", 0),
+])
+def test_report_requires_the_recipes_success_receipt(adoption_input, monkeypatch, capsys,
+                                                    receipt_bytes, expected):
+    root, _, results, _ = adoption_input
+    receipt = root / "recipe-receipt"
+    if receipt_bytes is not None:
+        receipt.write_bytes(receipt_bytes)
+    monkeypatch.setattr(checker, "ROOT", root)
+    monkeypatch.setattr(checker, "GOAL", root / "docs/goals/self-adoption-goal.md")
+    monkeypatch.setattr(sys, "argv", ["check_self_adoption", str(results), "--recipe-receipt", str(receipt)])
+    assert checker.main() == expected
+    report = json.loads(capsys.readouterr().out)
+    assert ("no-code recipe has not passed" in report["errors"]) == bool(expected)

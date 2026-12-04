@@ -82,7 +82,7 @@ Feature: Proven self-adoption
 
   @AC21
   Scenario: record-graphs
-    Then the goal query returns valid fresh results
+    Then a record-graph query returns a resolved neighbor and declared edge
 
   @AC22
   Scenario: restated-values

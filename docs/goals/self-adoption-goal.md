@@ -1,6 +1,6 @@
 ---
 name: self-adoption-goal
-status: active
+status: done
 criteria:
   AC1:
     scenario: true
@@ -102,3 +102,5 @@ criteria:
 # Goal: proven self-adoption
 
 Every shipped feature is exercised by this repository or has an explicit, checked scope exemption. Each criterion identifies one feature; its tagged scenario proves the observed use. The release additionally executes the no-code recipe on its selected source.
+
+The [adoption report](../../.ubiq/knowledge/feature-adoption.md) explains how each release checks new shipped features and the scope exemption.
