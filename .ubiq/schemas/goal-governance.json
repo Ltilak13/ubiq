@@ -181,10 +181,6 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
-          "source": "skills/upgrade-ubiq/SKILL.md",
-          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
-        },
-        {
           "source": "src/ubiq/features/catalogs.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },

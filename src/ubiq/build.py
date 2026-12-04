@@ -27,6 +27,7 @@ from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
 from .config import Config, InvalidConfig, load_config
 from .dependencies import validate_checkout
+from .discovery import markdown_files
 from .globs import Glob, GlobError, first_match
 from .graph import KINDS as GRAPH_KINDS
 from .graph import (
@@ -144,7 +145,7 @@ def load_glossary(cfg: Config, trace: ScanTrace | None = None) -> tuple[Glossary
     """The records that the glossary rules and overlays define, and the overlay files."""
     overlay_files = expand(cfg.overlays, cfg.ignore, trace, "overlay")
     sources = [
-        (path, rule.term_field, rule.ns, rule.label)
+        (path, rule.term_field, rule.ns, rule.label, rule.term_from)
         for rule in cfg.glossary
         for path in expand((rule.glob,), cfg.ignore, trace, "glossary")
     ]
@@ -463,6 +464,7 @@ def _adoption_rule(item: Build) -> list[Diagnostic]:
         return []
     from . import coverage
     from .adoption import measure, render, replace_block
+    from .sync import SyncError
     diags: list[Diagnostic] = []
     path = cfg.root / cfg.adoption.get("readme", "ubiq.yaml")
     try:
@@ -477,7 +479,7 @@ def _adoption_rule(item: Build) -> list[Diagnostic]:
             for row in report["features"]:
                 if row["status"] not in cfg.adoption["finished"]:
                     diags.append(Diagnostic("E018", f"{row['feature']}: {row['status']} is unfinished", path, 1))
-    except (OSError, ValueError, coverage.MeasurementError) as exc:
+    except (OSError, ValueError, coverage.MeasurementError, SyncError) as exc:
         diags.append(Diagnostic("E018", f"adoption unavailable: {exc}", path, 1))
     return diags
 
@@ -516,6 +518,8 @@ class Checked(NamedTuple):
     diagnostics: list[Diagnostic]
     terms: int
     refs: int
+    scanned: int = 0    # Markdown documents in the top-level build's `docs`
+    markdown: int = 0   # Markdown files under the root that `ignore` does not exclude
 
 
 def check(root: Path, cfg: Config | None = None,
@@ -532,4 +536,6 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(_related_views(result))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}
     diags.extend(d for d in cycles if (d.code, d.message, d.file, d.line) not in existing)
-    return Checked(diags, len(result.glossary.terms), len(result.refs))
+    scanned = sum(path.suffix == ".md" for path in result.docs)
+    markdown = len(markdown_files(result.config.root, result.config.ignore))
+    return Checked(diags, len(result.glossary.terms), len(result.refs), scanned, markdown)

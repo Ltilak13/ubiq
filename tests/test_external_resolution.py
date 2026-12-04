@@ -75,3 +75,26 @@ def test_dependency_names_are_exact_and_local_slash_names_keep_working(tmp_path)
     assert glossary.resolve("foo/bar:baz") == [literal]
     glossary.add(namespaced)
     assert glossary.resolve("foo/bar:baz") == [namespaced]
+
+
+def test_double_colon_is_one_name_even_when_its_prefix_is_a_namespace(tmp_path):
+    glossary = Glossary()
+    namespace_term = Term("x", "stitch", tmp_path / "namespace.md")
+    record = Term("stitch::x", "core", tmp_path / "record.md")
+    alias = Term("ship-it", "core", tmp_path / "alias.md", aliases=["stitch::y"])
+    for term in (namespace_term, record, alias):
+        glossary.add(term)
+    assert glossary.resolve("stitch::x") == [record]
+    assert glossary.resolve("stitch::y") == [alias]
+    assert glossary.resolve("stitch:x") == [namespace_term]
+
+
+def test_single_colon_still_qualifies_and_ratio_terms_still_resolve(tmp_path):
+    glossary = Glossary()
+    qualified = Term("x", "stitch", tmp_path / "qualified.md")
+    ratio = Term("ratio:2", "core", tmp_path / "ratio.md")
+    glossary.add(qualified)
+    glossary.add(ratio)
+    assert glossary.resolve("stitch:x") == [qualified]
+    assert glossary.resolve("stitch:missing") == []
+    assert glossary.resolve("ratio:2") == [ratio]
