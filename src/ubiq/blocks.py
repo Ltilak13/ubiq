@@ -61,7 +61,7 @@ class Marker:
     keys: tuple[str, ...]           # the attributes the opening marker takes
     flags: tuple[str, ...] = ()     # attributes whose only value is `true`
     required: tuple[str, ...] = ()
-    validate: Callable[[dict[str, str]], str] | None = None  # another problem with the attributes
+    validate: Callable[[dict[str, str]], str] | None = None  # another problem, checked before flags
 
     @cached_property
     def _open(self) -> re.Pattern[str]:
@@ -89,11 +89,14 @@ class Marker:
             if key in attrs:
                 return attrs, f"attribute {key!r} given twice"
             attrs[key] = value
+        # `validate` comes first so that graph markers keep the problem they reported before.
+        if self.validate and (problem := self.validate(attrs)):
+            return attrs, problem
         if (flag := next((k for k in self.flags if attrs.get(k, "true") != "true"), None)):
             return attrs, f"{flag} takes only the value true"
         if (missing := next((k for k in self.required if k not in attrs), None)):
             return attrs, f"missing attribute {missing}="
-        return attrs, self.validate(attrs) if self.validate else ""
+        return attrs, ""
 
     def find(self, docs: Iterable[Path]) -> Iterator[tuple[Path, Block]]:
         """Each block in the Markdown files among `docs`. An unreadable file has none."""
