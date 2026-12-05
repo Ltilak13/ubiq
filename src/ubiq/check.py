@@ -63,6 +63,7 @@ from pathlib import Path
 
 from .kinds import Policy, Severity
 from .markdown import interpret, mask
+from .paths import display_path
 from .records import (
     Glossary,
     InvalidRecord,
@@ -103,8 +104,7 @@ class Diagnostic:
 
     def as_json(self, root: Path) -> dict:
         """The JSON form of a diagnostic in every report; a file inside `root` is relative to it."""
-        file = self.file.relative_to(root) if self.file.is_relative_to(root) else self.file
-        return {"code": self.code, "message": self.message, "file": file.as_posix(),
+        return {"code": self.code, "message": self.message, "file": display_path(self.file, root),
                 "line": self.line, "severity": self.label}
 
 
