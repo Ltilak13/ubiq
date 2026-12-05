@@ -25,11 +25,10 @@ import yaml
 from . import authored_mermaid, mermaid, readmes, related, spec_kit
 from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
-from .config import Config, InvalidConfig, load_config
+from .config import EDGE_KINDS, Config, InvalidConfig, load_config
 from .dependencies import validate_checkout
 from .discovery import markdown_files
 from .globs import Glob, GlobError, first_match
-from .graph import KINDS as GRAPH_KINDS
 from .graph import (
     Edge,
     Layout,
@@ -254,7 +253,7 @@ class Build:
         edges = self.edges()
         if kinds:
             from .schemas import edge_names
-            known = {*GRAPH_KINDS, *self.config.ref_fields, *edge_names(self.config),
+            known = {*EDGE_KINDS, *self.config.ref_fields, *edge_names(self.config),
                      *(e.kind for e in edges), *(e.name for e in edges if e.name)}
             unknown = sorted(set(kinds) - known)
             if unknown:
@@ -262,7 +261,7 @@ class Build:
                                       f"{', '.join(sorted(known))}")
             # A kind selects its edges, and a field name selects the edges that field declares.
             edges = [e for e in edges if e.kind in kinds
-                     or (e.name in kinds and e.name not in GRAPH_KINDS)]
+                     or (e.name in kinds and e.name not in EDGE_KINDS)]
         start = self.resolve(target) if target else None
         return start, walk(edges, start, callers, depth)
 
