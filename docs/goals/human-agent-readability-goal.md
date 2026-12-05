@@ -58,7 +58,7 @@ criteria:
       check:
         path: tests/test_adoption.py
         anchor: def test_view_is_stable_across_counts_warnings_and_revision(
-    gap: "The adoption view prints no counts, warning totals, or pinned revisions (#274), so it changes only when a feature's status changes. No check covers other generated views in hand-edited files, such as the README skill list and feature sections (#173). No reviewer has judged the whole criterion."
+    gap: "The adoption view prints no counts, warning totals, or pinned revisions (#274, #419), so it changes only when a feature's status changes. No check covers other generated views in hand-edited files, such as the README skill list and feature sections (#173). No reviewer has judged the whole criterion."
   AC11:
     assessment: unassessed
     priority: P3
