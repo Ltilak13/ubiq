@@ -595,9 +595,9 @@ def _query_repositories(cfg: Config, args) -> dict:
         if root not in loaded:
             try:
                 other = cfg if root == cfg.root else load_config(root)
-                glossary, overlays = load_glossary(other)
+                glossary, _ = load_glossary(other)
                 loaded[root] = query.Corpus(other, glossary,
-                                           assess_schemas(other, glossary, retain_scan_errors=True), overlays)
+                                           assess_schemas(other, glossary, retain_scan_errors=True))
             except (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError) as exc:
                 load_errors[root] = str(exc)
                 raise
