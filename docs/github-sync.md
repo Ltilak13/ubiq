@@ -505,7 +505,7 @@ one issue per feature, with the same actions as goals.
 A `decision` record (see [decision records](spec.md#decision-records)) is mirrored as one
 comment on the issue its `question` names, and closes that issue.
 
-- An `accepted` or `superseded` decision gets exactly one generated comment, which starts
+- An `accepted`, `superseded`, or `rejected` decision gets exactly one generated comment, which starts
   with `<!-- ubiq-decision: <name> -->` and ends with `<!-- /ubiq-decision: <name> -->`
   (`_fact_comment` in `FACTS`; the `decision-comment` and `decision-comment-update` handlers).
   Editing the record changes the comment in place with
@@ -517,7 +517,9 @@ comment on the issue its `question` names, and closes that issue.
   with a personal token has no bot author, so run `--apply` from the workflow.
 - A `superseded` decision's comment says `superseded by <name>` with the replacement's
   question and date, taken from the record whose `supersedes` names it.
-- An `accepted` or `superseded` decision closes its question issue if it is open, unless the
+- A `rejected` decision's comment says `rejected by <name>` the same way, taken from the
+  accepted record whose `rejects` names it.
+- An `accepted`, `superseded`, or `rejected` decision closes its question issue if it is open, unless the
   record sets `closes: false` (default `true`), for a `question` that is a tracking issue with
   other work under it; the comment is still posted. The sync
   never reopens an issue, and a `proposed` decision mirrors nothing.

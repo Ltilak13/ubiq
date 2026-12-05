@@ -943,15 +943,18 @@ frontmatter holds the facts and the body the rationale. The fields are listed in
 | --- | --- |
 | `name` | the decision's name (lowercase words joined by `-`) |
 | `question` | the number of the issue the decision answers (required, at least 1) |
-| `status` | `proposed`, `accepted`, or `superseded` |
+| `status` | `proposed`, `accepted`, `superseded`, or `rejected` |
 | `decided`, `by` | the date (`YYYY-MM-DD`) and who decided |
 | `options`, `outcome` | the options considered; what was decided |
 | `closes` | optional boolean, default `true`; `false` keeps the question issue open (a tracking issue) while its comment is still posted |
 | `supersedes` | optional name of the decision this one replaces; `x-ubiq-ref` (`ns: decision`, edge `supersedes`), so an unknown name is E006 |
+| `rejects` | optional name of the `rejected` decision this one turns down; `x-ubiq-ref` (`ns: decision`, edge `rejects`, `inverse: rejected by`), so an unknown name is E006 |
 
 Beyond the schema, `ubiq check` reports E009 when a decision with `status: superseded` is
 named by no other decision, when `supersedes` names a decision that is not `superseded`, or
-when two decisions supersede the same one. It also reports E009 when the generated list
+when two decisions supersede the same one. It reports E009, at the line of the field, when
+`rejects` names a decision whose status is not `rejected`, and when a `rejected` decision is
+named by no `accepted` decision or by more than one. It also reports E009 when the generated list
 between `<!-- ubiq-decisions:start -->` and `<!-- ubiq-decisions:end -->` in
 `docs/decisions/README.md` differs from the records; `ubiq decisions --write` rewrites it,
 and `ubiq decisions` prints it. `question` is a number, so offline `ubiq check` verifies

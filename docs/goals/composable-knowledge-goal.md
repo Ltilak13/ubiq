@@ -50,6 +50,14 @@ criteria:
     support: []
     gap: An installed field link can report W004 when its external target exists only in the installed layout.
     issues: [215]
+  AC13:
+    checks:
+      - tests/test_decision_records.py::test_rejects_must_name_a_decision
+      - tests/test_decision_records.py::test_rejects_target_must_have_status_rejected
+      - tests/test_decision_records.py::test_rejected_decision_needs_an_accepted_rejecting_decision
+      - tests/test_decision_records.py::test_rejected_decision_named_by_two_decisions_fails
+      - tests/test_decision_records.py::test_rejection_pair_passes_and_related_shows_both_sides
+      - tests/test_decision_records.py::test_rejected_comment_names_the_rejecting_decision_and_the_question_closes
 ---
 
 # Goal: composable knowledge
@@ -400,6 +408,7 @@ The goal is achieved when:
 10. AC10: A declared relationship is navigable from both records with its inverse named correctly. Tests verify both lookups, a moved relationship, and an unresolved target. A separate check catches a stale generated view.
 11. AC11: When two named dependencies install a directory with the same name, moving either checkout preserves the resolution or the ambiguity diagnostic. The result identifies the chosen owner or both conflicting owners.
 12. AC12: A field link to an externally installed skill resolves against the installed record. A matching field and value pass, and a stale value, missing field, or missing heading produces a diagnostic that identifies the caller and target.
+13. AC13: A relationship that two records must agree on is checked from both sides. A decision's `rejects` names a decision whose status is `rejected`, and a `rejected` decision is named by exactly one accepted decision. Tests cover a missing target, a target that is not rejected, a rejected decision that nobody names or two name, a valid pair that `ubiq related` shows from both records, and a rejected decision whose question the sync closes with a comment naming the rejecting decision.
 
 Criteria 1, 2, 4, and 6 are accepted by the scenarios tagged with their labels in
 [composable-knowledge-goal.feature](composable-knowledge-goal.feature). Each one is
