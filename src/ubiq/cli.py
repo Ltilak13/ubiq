@@ -35,7 +35,6 @@ from .build import (
     build,
     check,
     close_docs,
-    display_path,
     expand,
     installed,
     load_glossary,
@@ -50,6 +49,7 @@ from .globs import GlobError
 from .graph import build_edges, owners
 from .kinds import KINDS
 from .overlap import find_overlap
+from .paths import display_path
 from .plan import cmd_plan
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
