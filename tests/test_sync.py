@@ -12,6 +12,7 @@ import yaml
 
 from ubiq.cli import main
 from ubiq.config import InvalidConfig, load_config
+from ubiq.schemas import RecordFile, record_files
 from ubiq.sync import (
     GitHub,
     SyncError,
@@ -269,20 +270,20 @@ def test_wrapped_criterion_is_read_whole(tmp_path):
     path.write_text('---\nname: demo-goal\nstatus: proposed\ncriteria:\n  AC1:\n'
                     '    assessment: unassessed\n    support: []\n    gap: g\n---\n\n'
                     '1. AC1: First line\n   continues here.\n2. AC2: Next.\n')
-    assert load_goal(path, tmp_path)['text']['AC1'] == '1. AC1: First line continues here.'
+    assert load_goal(RecordFile.read('goal', path, tmp_path))['text']['AC1'] == '1. AC1: First line continues here.'
 
 
 def test_unreadable_goal_is_a_sync_error(tmp_path):
-    path = tmp_path / 'broken-goal.md'
-    path.write_text('no frontmatter\n')
-    with pytest.raises(SyncError, match='broken-goal.md'):
-        load_goal(path, tmp_path)
+    (tmp_path / 'ubiq.yaml').write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "*-goal.md", kind: goal}\n')
+    (tmp_path / 'broken-goal.md').write_text('no frontmatter\n')
+    with pytest.raises(SyncError, match='broken-goal.md: not a readable goal'):
+        desired_from_config(load_config(tmp_path))
 
 
 def test_this_repository_creates_only_for_untracked_criteria():
     actions = plan(desired_from_config(load_config(ROOT)), [])
     created = {(a['goal'], a['criterion']) for a in actions if a['action'] == 'create' and 'goal' in a}
-    loaded = [load_goal(p, ROOT) for p in sorted((ROOT / 'docs/goals').glob('*-goal.md'))]
+    loaded = [load_goal(file) for file in record_files(load_config(ROOT), 'goal')]
     untracked = {(g['name'], ac) for g in loaded for ac, c in g['criteria'].items()
                  if c.get('assessment') not in ('met', 'deferred') and not c.get('issues') and 'assessed_in' not in c
                  and (c.get('priority') or g['priority'])}

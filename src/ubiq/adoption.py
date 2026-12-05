@@ -14,7 +14,7 @@ import yaml
 from . import coverage, readmes
 from .plan import load_features
 from .scenarios import load_results, parse
-from .schemas import load_data
+from .schemas import read_frontmatter
 
 if TYPE_CHECKING:
     from .build import Build
@@ -52,7 +52,7 @@ def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
 
 def criterion_inventory(root: Path, goal: Path, shipped: set[str]) -> tuple[dict, list[str]]:
     """Validate the one-to-one relation between shipped features and criteria."""
-    criteria = load_data(goal, frontmatter=True).get("criteria")
+    criteria = read_frontmatter(goal)[0].get("criteria")
     if not isinstance(criteria, dict) or any(not isinstance(c, dict) for c in criteria.values()):
         raise ValueError(f"{goal}: expected a mapping of criteria")
     names = [c["adopts"] for c in criteria.values() if isinstance(c.get("adopts"), str)]
