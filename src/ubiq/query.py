@@ -288,7 +288,6 @@ class Corpus:
     config: Config
     glossary: Glossary
     bindings: list[Binding]
-    overlays: list[Path]
 
 
 def declared_inputs(root: Path, bindings: list[Binding]) -> list[Path]:
