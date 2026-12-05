@@ -8,7 +8,6 @@ from importlib.util import resolve_name
 from pathlib import Path
 from typing import Any
 
-import yaml
 from jsonschema.exceptions import SchemaError
 from referencing.exceptions import Unresolvable
 
@@ -17,7 +16,7 @@ from .check import Diagnostic
 from .config import Config
 from .globs import Glob, GlobError, first_match
 from .records import FRONTMATTER_RE
-from .schemas import load_data, validate_schema
+from .schemas import LoadError, load_data, validate_schema
 
 _MODULE_METADATA = frozenset({
     "__annotations__", "__builtins__", "__cached__", "__class__", "__dict__", "__doc__",
@@ -260,7 +259,7 @@ def _read_module(cfg: Config, path: Path, definitions: dict[str, _Definition],
             raise TypeError("symbols must be a mapping")
         match = FRONTMATTER_RE.match(sidecar.read_text(encoding="utf-8"))
         frontmatter = match.group(1) if match else ""
-    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError, RuntimeError) as exc:
+    except (LoadError, OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
         diagnostics.append(Diagnostic("E009", f"Cannot read symbol records for {_display(path, cfg.root)}: {exc}",
                                       sidecar))
         return set(), []
@@ -478,7 +477,7 @@ def _check_orphan_records(cfg: Config, diagnostics: list[Diagnostic]) -> None:
             continue
         try:
             data = load_data(sidecar, frontmatter=True)
-        except (OSError, ValueError, TypeError, yaml.YAMLError, RecursionError):
+        except LoadError:
             continue  # only a recognizable symbol sidecar is in scope here
         if "symbols" in data:
             diagnostics.append(Diagnostic("E010", f"Symbol sidecar has no module at "

@@ -47,7 +47,7 @@ from .config import Config, load_config
 from .markdown import HTML_COMMENT_RE, blank_code
 from .plan import PlanError, feature_status
 from .records import DEFAULT_NS, normalize
-from .schemas import _annotations, load_data
+from .schemas import LoadError, _annotations, load_data
 
 # A criterion line and its indented continuation lines.
 CRITERION_RE = re.compile(r'^\d+\. (AC\d+): .+(?:\n[ \t]+\S.*)*', re.MULTILINE)
@@ -284,7 +284,7 @@ def load_goal(path: Path, root: Path) -> dict[str, Any]:
                 for m in CRITERION_RE.finditer(path.read_text(encoding='utf-8'))}
         return {'name': data['name'], 'path': path.relative_to(Path(root).resolve()).as_posix(),
                 'criteria': data['criteria'], 'text': text, 'issue': data.get('issue', 0), 'priority': data.get('priority', '')}
-    except (ValueError, KeyError, OSError) as exc:
+    except (LoadError, KeyError, OSError, ValueError) as exc:
         raise SyncError(f"{path}: not a readable goal ({exc})") from exc
 
 
@@ -395,7 +395,7 @@ def tracked_records(cfg: Config) -> dict[str, Tracked]:
             for path in sorted(pattern.walk(cfg.ignore)):
                 try:
                     data = load_data(path, frontmatter=True)
-                except (ValueError, OSError):
+                except LoadError:
                     continue
                 if not isinstance(data, dict) or not isinstance(data.get('name'), str):
                     continue
@@ -419,7 +419,7 @@ def load_plan(path: Path, root: Path) -> dict[str, Any]:
                 'priority': data.get('priority', '')}
     except KeyError as exc:
         raise SyncError(f"{path}: not a readable plan (missing field {exc.args[0]!r})") from exc
-    except (ValueError, OSError) as exc:
+    except (LoadError, ValueError) as exc:
         raise SyncError(f"{path}: not a readable plan ({exc})") from exc
 
 
@@ -625,7 +625,7 @@ def backed_issue_numbers(cfg: Config) -> set[int]:
         for path in sorted(record.glob.walk(cfg.ignore)):
             try:
                 walk(load_data(path, frontmatter=True))
-            except (ValueError, OSError, yaml.YAMLError):
+            except LoadError:
                 continue  # Schema validation reports unreadable records.
     return found
 
@@ -647,7 +647,7 @@ def _load_feature(path: Path, root: Path) -> dict[str, Any]:
             raise KeyError(', '.join(missing))
         data['path'] = path.relative_to(Path(root).resolve()).as_posix()
         return data
-    except (ValueError, KeyError, OSError) as exc:
+    except (LoadError, KeyError, ValueError) as exc:
         raise SyncError(f"{path}: not a readable feature ({exc})") from exc
 
 
@@ -885,7 +885,7 @@ def _part_of_records(cfg: Config) -> list[Desired]:
     for path, parent_namespaces in sorted(by_path.items()):
         try:
             data = load_data(path, frontmatter=True)
-        except (OSError, ValueError, yaml.YAMLError):
+        except LoadError:
             continue  # Schema validation reports unreadable records.
         if not isinstance(data, dict):
             continue
