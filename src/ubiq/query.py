@@ -291,10 +291,10 @@ class Corpus:
     overlays: list[Path]
 
 
-def declared_inputs(corpus: Corpus) -> list[Path]:
+def declared_inputs(root: Path, bindings: list[Binding]) -> list[Path]:
     """Collect every declared source and snapshot before applying query filters."""
     paths: set[Path] = set()
-    for binding in corpus.bindings:
+    for binding in bindings:
         spec = binding.extension
         if spec is None:
             continue
@@ -311,7 +311,7 @@ def declared_inputs(corpus: Corpus) -> list[Path]:
                         continue
                     source = record.get('source') if name in spec['collections'] else None
                     if isinstance(source, str) and source.strip():
-                        paths.add(corpus.config.root / source)
+                        paths.add(root / source)
                     snapshots = record.get('evidence', [])
                     if isinstance(snapshots, dict):
                         snapshots = [snapshots]
@@ -319,7 +319,7 @@ def declared_inputs(corpus: Corpus) -> list[Path]:
                         for snapshot in snapshots:
                             path = snapshot.get('path') if isinstance(snapshot, dict) else None
                             if isinstance(path, str) and path.strip():
-                                paths.add(corpus.config.root / path)
+                                paths.add(root / path)
     # validate_checkout retains these lexical paths and also checks resolved targets.
     return sorted(paths)
 
