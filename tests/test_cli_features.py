@@ -14,6 +14,34 @@ def check_json(root, capsys):
     return status, json.loads(capsys.readouterr().out)
 
 
+def test_spec_kit_tracks_feature_local_requirements_and_terms(tmp_path, capsys):
+    def write(feature, file, text):
+        path = tmp_path / "specs" / feature / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return path
+
+    first = write("001-export", "spec.md", "- **FR-001**: Export a report.\n")
+    write("001-export", "plan.md", "Implement FR-001.\n")
+    write("001-export", "tasks.md", "Test FR-001.\n")
+    assert main(["init", "--preset", "spec-kit", "--root", str(tmp_path)]) == 0
+    capsys.readouterr()
+    # A second feature is discovered after initialization and can reuse FR-001.
+    write("002-share", "spec.md", "- **FR-001**: Share a report.\n")
+    assert check_json(tmp_path, capsys)[0] == 0
+    first.write_text("An old requirement was called FR-001.\n")
+    write("001-export", "tasks.md", "Test FR-001 and [[missing term]].\n")
+    for remove_spec in (False, True):
+        if remove_spec:
+            first.unlink()
+        status, report = check_json(tmp_path, capsys)
+        assert status == 1
+        errors = {(d["file"], d["code"], d["line"]) for d in report["diagnostics"] if d["severity"] == "error"}
+        assert errors == {("specs/001-export/plan.md", "E006", 1),
+                          ("specs/001-export/tasks.md", "E006", 1),
+                          ("specs/001-export/tasks.md", "E002", 1)}
+
+
 def test_config_errors_are_diagnostics(tmp_path, capsys):
     configs = [
         "[glossary, docs]", "false", "0", "glossary: [", "docs: README.md",

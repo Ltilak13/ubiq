@@ -118,6 +118,9 @@ def cmd_init(args) -> int:
         if historical:
             config['historical'] = historical
         writes = init_assets(root, report, config)
+        if args.preset == 'spec-kit':
+            config['spec_kit'] = True
+            config['docs'].append('specs/**/*.md')
         if args.preset == 'agent-config':
             config['agent_imports'] = True
             config['references'] = {'link': {'severity': 'error'}}
@@ -867,7 +870,7 @@ def main(argv: list[str] | None = None) -> int:
 
     i = sub.add_parser("init", help="infer asset schemas and scaffold grouped glossary metadata")
     i.add_argument("--root", default=".")
-    i.add_argument("--preset", choices=["agent-config"], default=None)
+    i.add_argument("--preset", choices=["agent-config", "spec-kit"], default=None)
     i.set_defaults(fn=cmd_init)
 
     d = sub.add_parser("discover", help="group assets and propose contexts from repository structure")
