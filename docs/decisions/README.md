@@ -47,10 +47,11 @@ work.
 | --- | --- |
 | `name` | Stable identifier, matching the file name without its number |
 | `question` | The issue the decision answers |
-| `status` | `proposed`, `accepted`, or `superseded`. An accepted decision is settled direction: later work follows it or explicitly supersedes it. Accepting schedules no work. Work starts only when a goal criterion or plan step picks it up |
+| `status` | `proposed`, `accepted`, `superseded`, or `rejected`. An accepted decision is settled direction: later work follows it or explicitly supersedes it. Accepting schedules no work. Work starts only when a goal criterion or plan step picks it up |
 | `decided` | Date accepted |
 | `by` | Who decided |
 | `options` | The options considered |
 | `outcome` | What was decided, as short statements |
 | `supersedes` | The decision this one replaces, if any |
+| `rejects` | The `rejected` decision this one turns down in favor of its own option, if any. `ubiq related` shows it as `rejected by` from the other record. A `rejected` decision is named by exactly one `accepted` decision's `rejects` |
 | `closes` | Optional, default `true`. Set `false` when `question` is a tracking issue that must stay open: the sync still posts the comment but does not close the issue |

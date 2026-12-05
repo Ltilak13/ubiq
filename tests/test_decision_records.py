@@ -199,7 +199,7 @@ def test_index_names_the_rejecting_decision():
 
 
 def test_rejected_comment_names_the_rejecting_decision_and_the_question_closes():
-    old, new = decision_desired([rec("old", 5, "rejected"), rec("new", 6, rejects="old")])
+    old, _new = decision_desired([rec("old", 5, "rejected"), rec("new", 6, rejects="old")])
     assert "rejected by `new` (answers #6, decided 2026-11-27)" in old.comment
     first, second = plan([old], [with_comments(5, [])])
     assert (first["action"], second["action"]) == ("close", "decision-comment")
