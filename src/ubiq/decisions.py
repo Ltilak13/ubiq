@@ -23,18 +23,15 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from . import xref
 from .check import Diagnostic
 from .globs import GlobError
 from .records import FRONTMATTER_RE
-from .schemas import load_data
+from .schemas import LoadError, load_data
 
 INDEX_START = "<!-- ubiq-decisions:start -->"
 INDEX_END = "<!-- ubiq-decisions:end -->"
 BLOCK_RE = re.compile(re.escape(INDEX_START) + r".*?" + re.escape(INDEX_END), re.DOTALL)
-LOAD_ERRORS = (OSError, UnicodeError, ValueError, TypeError, KeyError, yaml.YAMLError, RecursionError)
 
 
 def decision_paths(cfg) -> list[Path]:
@@ -63,7 +60,7 @@ def load_decisions(cfg) -> list[dict[str, Any]]:
                           "supersedes": data.get("supersedes", ""), "rejects": data.get("rejects", ""),
                           "closes": data.get("closes", True),
                           "path": path.relative_to(cfg.root).as_posix(), "file": path})
-        except LOAD_ERRORS:
+        except (LoadError, KeyError, TypeError):
             continue
     return found
 

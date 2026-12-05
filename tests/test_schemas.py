@@ -2,7 +2,10 @@
 
 import json
 
+import pytest
+
 from ubiq.cli import main
+from ubiq.schemas import LoadError, load_data
 
 
 def run(root, capsys):
@@ -185,3 +188,22 @@ def test_finite_recursive_schema_remains_supported(tmp_path, capsys):
     setup(tmp_path, schema, '{"name":"root","children":[{"name":"leaf"}]}')
     code, result = run(tmp_path, capsys)
     assert code == 0, result
+
+
+@pytest.mark.parametrize("name,content,frontmatter", [
+    ("missing.md", None, True),  # OSError
+    ("latin1.md", b"---\nname: caf\xe9\n---\n", True),  # UnicodeDecodeError
+    ("no-frontmatter.md", b"name: a\n", True),  # ValueError
+    ("list.md", b"---\n- a\n---\n", True),  # ValueError
+    ("invalid.md", b"---\nname: [unclosed\n---\n", True),  # yaml.YAMLError
+    ("int-key.md", b"---\n1: a\n---\n", True),  # TypeError
+    ("duplicate.yaml", b"a: 1\na: 2\n", False),  # ValueError
+    ("invalid.json", b"{", False),  # json.JSONDecodeError
+    ("deep.yaml", b"[" * 2000 + b"]" * 2000, False),  # RecursionError
+])
+def test_load_data_raises_one_error_type(tmp_path, name, content, frontmatter):
+    path = tmp_path / name
+    if content is not None:
+        path.write_bytes(content)
+    with pytest.raises(LoadError):
+        load_data(path, frontmatter=frontmatter)

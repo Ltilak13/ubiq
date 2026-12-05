@@ -21,7 +21,7 @@ from . import xref
 from .check import Diagnostic
 from .globs import GlobError
 from .records import FRONTMATTER_RE
-from .schemas import _annotations, load_data
+from .schemas import LoadError, _annotations, load_data
 
 
 def within_diagnostics(cfg) -> list[Diagnostic]:
@@ -46,7 +46,7 @@ def within_diagnostics(cfg) -> list[Diagnostic]:
             try:
                 data = load_data(path, frontmatter=True)
                 match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
+            except (LoadError, OSError):
                 continue  # E005 and E009 report it
             loaded.append((path, data, match.group(1) if match else ""))
         for path, data, text in loaded:
@@ -98,7 +98,7 @@ def step_cycle_diagnostics(cfg) -> list[Diagnostic]:
             try:
                 data = load_data(path, frontmatter=True)
                 match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
+            except (LoadError, OSError):
                 continue  # E005 and E009 report it
             text = match.group(1) if match else ""
             for annotation in annotations:

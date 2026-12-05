@@ -12,7 +12,7 @@ import yaml
 
 from ubiq.build import build
 from ubiq.records import Glossary, Term, normalize
-from ubiq.schemas import load_data
+from ubiq.schemas import LoadError, load_data
 
 ROOT = Path(__file__).resolve().parents[1]
 PRESET = "scripts/dogfood_diagrams.yaml"
@@ -141,7 +141,7 @@ def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str) -> View:
         try:
             external_plan = load_data(term.file, frontmatter=True)
             external_steps = external_plan["steps"]
-        except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError) as exc:
+        except (LoadError, KeyError) as exc:
             raise ValueError(f"{name}: cannot read prerequisite plan: {exc}") from exc
         if not isinstance(external_steps, dict) or key not in external_steps:
             raise ValueError(f"{name}: prerequisite step not found in {term.file}")
