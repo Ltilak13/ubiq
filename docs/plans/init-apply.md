@@ -102,6 +102,7 @@ steps:
   overlap-own-records:
     requires: []
   sync-check-pr-drift:
+    issue: 344
     requires: []
     branch: sync-check-pr-drift
     base: main
