@@ -25,8 +25,10 @@ from typing import Any
 
 import yaml
 
+from . import xref
 from .check import Diagnostic
 from .globs import GlobError
+from .records import FRONTMATTER_RE
 from .schemas import load_data
 
 INDEX_START = "<!-- ubiq-decisions:start -->"
@@ -76,15 +78,13 @@ def rejecters(decisions: Sequence[Mapping[str, Any]]) -> dict[str, str]:
     return {d["rejects"]: d["name"] for d in decisions if d.get("rejects") and d["status"] == "accepted"}
 
 
-def field_line(path: Path, field: str) -> int:
-    """The 1-based line of `field:` in the file's frontmatter, or 0."""
+def _field_line(path: Path, field: str) -> int:
+    """The file line of `field:` in the file's frontmatter (`xref.line_of`), or 0."""
     try:
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if line.startswith(f"{field}:"):
-                return number
+        match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError):
-        pass
-    return 0
+        return 0
+    return xref.line_of(match.group(1), (field,)) if match else 0
 
 
 def index_block(decisions: Sequence[Mapping[str, Any]]) -> str:
@@ -162,7 +162,7 @@ def _rejection_diagnostics(decisions: Sequence[Mapping[str, Any]],
         target = d["rejects"]
         if not target:
             continue
-        line = field_line(d["file"], "rejects")
+        line = _field_line(d["file"], "rejects")
         if target == d["name"]:
             found.append(Diagnostic("E009", "a decision cannot reject itself", d["file"], line))
         elif target in by_name and by_name[target]["status"] != "rejected":
@@ -174,7 +174,7 @@ def _rejection_diagnostics(decisions: Sequence[Mapping[str, Any]],
         if d["status"] != "rejected":
             continue
         claimers = claimed.get(d["name"], [])
-        line = field_line(d["file"], "status")
+        line = _field_line(d["file"], "status")
         if not claimers:
             found.append(Diagnostic("E009", "status is rejected but no accepted decision rejects it",
                                     d["file"], line))
