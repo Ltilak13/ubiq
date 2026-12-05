@@ -258,9 +258,11 @@ class Dependency:
     snapshot: bool = False  # internal: files were extracted from revision by review
 
 
-# The edge kinds that ubiq derives itself (graph.py). Each one has an `edges` section,
-# and an `x-ubiq-ref` annotation cannot reuse its name (xref.py).
-EDGE_KINDS = ("invoke", "route", "reference", "include")
+# The edge kinds that ubiq derives itself (graph.py), each with the settings its `edges`
+# section accepts besides severity. An `x-ubiq-ref` annotation cannot reuse a kind's name (xref.py).
+_EDGE_SETTINGS = {"invoke": ("fields", "blocked_by"), "route": ("fields",),
+                  "reference": ("fields",), "include": ("ns", "inputs")}
+EDGE_KINDS = tuple(_EDGE_SETTINGS)
 # The kinds a frontmatter field can declare. A Markdown link declares an include.
 _FIELD_KINDS = tuple(kind for kind in EDGE_KINDS if kind != "include")
 
@@ -290,9 +292,8 @@ def _edges(raw, ref_fields: tuple[str, ...], root: Path) -> EdgeConfig:
     if not isinstance(raw, dict):
         raise InvalidConfig("edges: expected a mapping")
     _known(raw, "edges", (*EDGE_KINDS, "install", "external", "drift"))
-    sections = {kind: _section(raw, kind, (*settings, "severity")) for kind, settings in (
-        ("invoke", ("fields", "blocked_by")), ("route", ("fields",)),
-        ("reference", ("fields",)), ("include", ("ns", "inputs")))}
+    sections = {kind: _section(raw, kind, (*settings, "severity"))
+                for kind, settings in _EDGE_SETTINGS.items()}
     drift = _section(raw, "drift", ("ns",))
     severity = {kind: _severity(section["severity"], f"edges.{kind}.severity")
                 for kind, section in sections.items() if section.get("severity") is not None}
