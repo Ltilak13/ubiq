@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
 from difflib import get_close_matches
+from glob import escape
 from pathlib import Path
 
 import yaml
@@ -124,6 +125,9 @@ DEFAULT_CONFIG: dict = {
     # document holding the generated support table; `features` optionally globs
     # feature records whose `runtime` and `extra` fields are checked.
     "support": None,
+    "agent_imports": False,
+    # Enable checks for GitHub Spec Kit's specs/<feature> artifacts.
+    "spec_kit": False,
 }
 
 
@@ -236,6 +240,8 @@ class Config:
     sync: SyncSpec | None = None
     symbol_coverage: tuple[Glob, ...] = ()
     support: SupportSpec | None = None
+    agent_imports: bool = False
+    spec_kit: bool = False
 
     @property
     def part_rules(self) -> tuple[GlossaryRule, ...]:
@@ -591,6 +597,11 @@ def load_config(root: Path) -> Config:
         _known(user, "", DEFAULT_CONFIG)
         cfg.update({k: v for k, v in user.items() if v is not None})
 
+    if not isinstance(cfg["agent_imports"], bool):
+        raise InvalidConfig("agent_imports: expected true or false")
+    if not isinstance(cfg["spec_kit"], bool):
+        raise InvalidConfig("spec_kit: expected true or false")
+
     for key in ("docs", "ignore", "id_patterns", "ref_fields", "external_id_patterns",
                 "unlinked_except", "restated_values"):
         cfg[key] = _strings(cfg[key], key)
@@ -633,6 +644,21 @@ def load_config(root: Path) -> Config:
             _string(entry["ns"], f"{field}.ns")
         rules.append(GlossaryRule(Glob.parse(pattern, root), tuple(term_field),
                                   entry.get("ns"), f"{field} ({pattern})", term_from))
+
+    # Spec Kit feature artifacts are records even though they have no Ubiq
+    # frontmatter. Derive one namespaced stem rule per feature so ``spec`` in
+    # feature A cannot collide with ``spec`` in feature B. This is evaluated
+    # on every load, allowing a newly-created feature to work immediately.
+    if cfg["spec_kit"]:
+        ignored = tuple(Glob.parse(pattern, root) for pattern in cfg["ignore"])
+        for name in ("spec", "plan", "tasks"):
+            selector = Glob.parse(f"specs/*/{name}.md", root)
+            for path in sorted(selector.walk(ignored)):
+                if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
+                    continue
+                pattern = escape(path.relative_to(root).as_posix())
+                rules.append(GlossaryRule(Glob.parse(pattern, root), (), path.parent.name,
+                                          f"spec_kit ({pattern})", "stem"))
 
     catalogs: list[CatalogSpec] = []
     for i, spec in enumerate(cfg["catalogs"]):
@@ -740,6 +766,8 @@ def load_config(root: Path) -> Config:
         sync=_sync(cfg["sync"], root),
         symbol_coverage=globs(symbol_coverage),
         support=_support(cfg["support"], root),
+        agent_imports=cfg["agent_imports"],
+        spec_kit=cfg["spec_kit"],
     )
     broken = broken_guarantees(config)
     if broken:

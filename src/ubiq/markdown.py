@@ -61,7 +61,7 @@ URL_RE = re.compile(r"<[A-Za-z][A-Za-z0-9+.-]*:[^\s<>]*>|<[^\s<>@]+@[^\s<>]+>"
                     r"|(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b")
 # HTML comments are not rendered, so their words are not prose mentions.
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
-DOC_SUFFIXES = {".md", ".markdown"}
+DOC_SUFFIXES = {".md", ".markdown", ".mdc"}
 # `<a id="x">` and `<a name="x">` anchors, which a fragment may name like a heading.
 HTML_ANCHOR_RE = re.compile(r"<[A-Za-z][^>]*?\s(?:id|name)\s*=\s*[\"']?([^\"'\s>]+)")
 SETEXT_RE = re.compile(r" {0,3}(?:=+|-+)[ \t]*$")

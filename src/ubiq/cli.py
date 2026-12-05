@@ -118,6 +118,15 @@ def cmd_init(args) -> int:
         if historical:
             config['historical'] = historical
         writes = init_assets(root, report, config)
+        if args.preset == 'spec-kit':
+            config['spec_kit'] = True
+            config['docs'].append('specs/**/*.md')
+        if args.preset == 'agent-config':
+            config['agent_imports'] = True
+            config['references'] = {'link': {'severity': 'error'}}
+            config['docs'] = list(dict.fromkeys([*config['docs'], 'AGENTS.md', 'CLAUDE.md',
+                '.claude/**/*.md', '.cursor/rules/**/*.mdc', '.agents/**/*.md', 'skills/**/*.md',
+                'memory/**/*.md']))
         for path in writes:
             if path.exists() or path.is_symlink():
                 print(f"{path} already exists — not touching it", file=sys.stderr)
@@ -131,7 +140,7 @@ def cmd_init(args) -> int:
             return 1
         if not example.exists():
             writes[example] = INIT_RECORD
-        if report['groups'] or report['glossaries']:
+        if args.preset or report['groups'] or report['glossaries']:
             writes[cfg] = yaml.safe_dump(config, sort_keys=False)
         else:
             writes[cfg] = _starter_text({key: config[key] for key in ('docs', 'historical') if key in config})
@@ -145,7 +154,7 @@ def cmd_init(args) -> int:
     if report['contexts']:
         print("review .ubiq/discovery.json: directory groups are candidate contexts, not confirmed domain boundaries")
     built = build(root)
-    print(_scan_text(sum(path.suffix == ".md" for path in built.docs),
+    print(_scan_text(sum(path.suffix in {".md", ".mdc"} for path in built.docs),
                      len(markdown_files(root, built.config.ignore))))
     print("next: `ubiq check` — then add one record per term your docs rely on")
     return 0
@@ -643,7 +652,7 @@ def _query_repositories(cfg: Config, args) -> dict:
             if dependency.revision is not None:
                 other = corpus.config
                 docs = close_docs(root, [*expand((*other.docs, *other.historical), other.ignore),
-                                          *corpus.overlays], other.ignore)
+                                          *corpus.overlays], other.ignore, agent_imports=other.agent_imports)
                 validate_checkout(dependency, other,
                                   [*docs, *installed(other), *(t.file for t in corpus.glossary.terms),
                                    *corpus.glossary.overlay_sources, *corpus.glossary.overlay_sources.values(),
@@ -861,6 +870,7 @@ def main(argv: list[str] | None = None) -> int:
 
     i = sub.add_parser("init", help="infer asset schemas and scaffold grouped glossary metadata")
     i.add_argument("--root", default=".")
+    i.add_argument("--preset", choices=["agent-config", "spec-kit"], default=None)
     i.set_defaults(fn=cmd_init)
 
     d = sub.add_parser("discover", help="group assets and propose contexts from repository structure")

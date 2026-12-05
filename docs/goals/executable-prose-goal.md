@@ -1,28 +1,25 @@
 ---
 name: executable-prose-goal
-status: proposed
+status: done
 criteria:
   AC1:
-    assessment: unassessed
     priority: P2
-    support: []
-    gap: "This repository's AGENTS.md is a checked record (#272), but no preset sets up an agent-configuration repository, and nothing checks that each harness's entry file reaches the same records."
+    checks:
+      - tests/test_agent_config_preset.py::test_agent_config_checks_each_reachable_source
+      - tests/test_agent_config_preset.py::test_agent_imports_skip_code_comments_and_ordinary_repos
   AC2:
-    assessment: unassessed
     priority: P2
-    support: []
-    gap: "Spec Kit artifacts (spec.md, plan.md, and tasks.md) are not records, and nothing reports a plan or task that names a requirement or term that no longer exists."
+    checks:
+      - tests/test_cli_features.py::test_spec_kit_tracks_feature_local_requirements_and_terms
   AC3:
-    assessment: unassessed
     priority: P3
-    support: []
-    gap: "No comparison with agent-configuration linkers or spec-driven toolkits is recorded, so Ubiq's distinct findings are claimed, not shown."
+    checks:
+      - tests/test_executable_prose_comparison.py::test_same_repositories_reproduce_comparison
 ---
 
 # Goal: executable prose
 
-This goal defines outcomes and acceptance evidence. It does not claim that Ubiq
-supports these outcomes today.
+The [preset comparison](../research/executable-prose-comparison.md) records the findings and provides the commands to reproduce them.
 
 ## Objective
 

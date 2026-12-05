@@ -243,7 +243,7 @@ def markdown_files(root: Path, ignore: tuple[Glob, ...]) -> list[Path]:
                          and not any(g.covers_dir(parent / d) for g in ignore))
         for filename in files:
             path = parent / filename
-            if (path.suffix == '.md' and path.is_file() and not path.is_symlink()
+            if (path.suffix in {'.md', '.mdc'} and path.is_file() and not path.is_symlink()
                     and not first_match(ignore, path)):
                 found.append(path)
     return found

@@ -79,6 +79,14 @@ For a manual setup, follow the [quick start](#quick-start-with-the-cli) below.
 `ubiq init` creates a starting configuration. Review its discoveries before
 treating them as your domain model.
 
+For a repository created with [GitHub Spec Kit](https://github.com/github/spec-kit),
+use `ubiq init --preset spec-kit`. The preset scans `specs/**/*.md` (including
+each feature's `spec.md`, `plan.md`, and `tasks.md`) and enables the Spec Kit
+freshness check. Declare a requirement in its spec as a list item such as
+`- **FR-001**: Export a report.` A plan or task that references an `FR-###` or `NFR-###` absent
+from that feature's spec fails `ubiq check`; explicit `[[term]]` links use the
+same glossary resolution as the rest of the repository.
+
 ### 3. Validate as you work
 
 Run `ubiq check` locally and in CI. A passing check means the configured
@@ -535,3 +543,15 @@ flowchart LR
   apply_ubiq -->|invoke| validate_change
 ```
 <!-- /ubiq:graph -->
+
+## Agent configuration repositories
+
+Run `ubiq init --preset agent-config` in an existing repository, then run
+`ubiq check`. The preset scans AGENTS.md, CLAUDE.md, Cursor rules, skills and
+memory. It follows in-repository Markdown links and relative Markdown imports
+such as `@AGENTS.md` or `@docs/conventions.md`. A missing target is an error
+at the line that imports it. Code samples and HTML comments are skipped.
+
+For an existing Ubiq configuration, enable `agent_imports: true`, include
+the harness entry files in `docs`, and set `references.link.severity` to
+`error` to make missing targets fail the check.
