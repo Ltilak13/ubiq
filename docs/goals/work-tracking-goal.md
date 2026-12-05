@@ -103,6 +103,16 @@ criteria:
       - tests/test_proof.py::test_a_review_cannot_stand_in_for_cited_tests
       - tests/test_proof_check.py::test_a_cited_test_that_does_not_exist_is_e020
       - tests/test_proof_check.py::test_a_review_alone_must_say_why_no_test_can_prove_it
+  AC8:
+    checks:
+      - tests/test_advances.py::test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet
+      - tests/test_advances.py::test_needs_attention_is_silent_when_the_criterion_is_held
+      - tests/test_advances.py::test_needs_attention_is_silent_while_the_step_is_unproved
+      - tests/test_advances.py::test_check_does_not_count_needs_attention_as_drift
+      - tests/test_advances.py::test_the_baseline_comparison_does_not_count_needs_attention
+      - tests/test_advances.py::test_apply_does_not_exit_one_for_needs_attention
+      - tests/test_advances.py::test_a_missing_goal_is_e006_at_the_goal_field
+      - tests/test_advances.py::test_a_missing_criterion_is_e006_at_the_entry
 ---
 
 # Goal: work tracking from frontmatter
@@ -114,7 +124,7 @@ says it becomes a goal record so that it tracks itself. The
 GitHub issues are a checked mirror.
 
 This record is `proposed`; #127 asks for it. AC1–AC5 carry no `priority`, so the sync
-opens no issue for them; AC6 is scheduled, and AC7 is proved by the tests it cites. See [GitHub sync](../github-sync.md) for
+opens no issue for them; AC6 is scheduled, and AC7 and AC8 are proved by the tests they cite. See [GitHub sync](../github-sync.md) for
 the mirror. Step `sync-check-pr-drift` of the [init-apply plan](../plans/init-apply.md) built part of AC6; the
 criterion's `gap` names what remains.
 
@@ -134,3 +144,4 @@ The goal is achieved when:
 5. AC5: Every open issue is backed by a record, or the dry run lists it as unbacked, and `ubiq sync github --check` passes on main.
 6. AC6: When a merge adds or changes records whose issues the apply run on `main` has not reached yet, a pull request's sync check reports those differences as pending instead of drift, and passes once that apply run completes.
 7. AC7: Every record the sync closes is proved by tests or scenarios that CI runs, or by a review that says why no test can prove it, and `ubiq check` fails on a cited test that does not exist.
+8. AC8: A plan step can name the goal criteria it advances, and `ubiq check` rejects a goal or criterion that does not exist; when such a step is proved while a criterion it names is neither met nor deferred, the sync reports `needs-attention` with the step, the criterion, and the step's proof, and the report is never drift.
