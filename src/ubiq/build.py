@@ -22,7 +22,7 @@ from typing import NamedTuple
 
 import yaml
 
-from . import authored_mermaid, mermaid, readmes, related, spec_kit
+from . import authored_mermaid, mermaid, query, readmes, related, spec_kit
 from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
 from .config import Config, InvalidConfig, load_config
@@ -44,6 +44,7 @@ from .graph import (
 )
 from .records import ConflictingGlossary, Glossary, Term, assemble_glossary
 from .scan import Ref, file_link_targets, scan_docs
+from .schemas import Binding, assess_schemas
 
 
 def display_path(path: Path, root: Path) -> str:
@@ -272,6 +273,24 @@ class Build:
         return record, related.lookup(self.edges(), edge, record, forward)
 
 
+def pinned_inputs(cfg: Config, glossary: Glossary, bindings: list[Binding] | None = None) -> list[Path]:
+    """The files that `ubiq check` and `ubiq query` read from a dependency checkout.
+
+    `validate_checkout` adds the files that the dependency's globs match. This lists the
+    rest: the files that its docs, historical docs, overlays, and README membership files
+    link to, its installed files, record and overlay files, and the sources and evidence
+    that its schema targets declare. Pass `bindings` to reuse an assessment of its schemas.
+    """
+    readme_files = [membership.readme for membership in readmes.declarations(cfg, glossary)[0]]
+    seeds = [*expand((*cfg.docs, *cfg.historical, *cfg.overlays), cfg.ignore), *readme_files]
+    docs = close_docs(cfg.root, seeds, cfg.ignore, agent_imports=cfg.agent_imports)
+    if bindings is None:
+        bindings = assess_schemas(cfg, glossary, retain_scan_errors=True)
+    return [*docs, *readme_files, *installed(cfg), *(t.file for t in glossary.terms),
+            *glossary.overlay_sources, *glossary.overlay_sources.values(),
+            *query.declared_inputs(cfg.root, bindings)]
+
+
 def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None = None,
                     configs: dict[Path, Config] | None = None) -> Layout:
     """Assemble installed files and records, using the composition loader for named dependencies."""
@@ -295,13 +314,7 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
                 raise InvalidConfig(f"dependency {dependency.name!r}: {glossary.invalid}")
             files = installed(other)
             if dependency.revision:
-                memberships, _ = readmes.declarations(other, glossary)
-                readme_files = [membership.readme for membership in memberships]
-                docs = close_docs(other.root, [*expand(other.docs, other.ignore), *readme_files],
-                                  other.ignore, agent_imports=other.agent_imports)
-                validate_checkout(dependency, other,
-                                  [*docs, *readme_files, *files, *(t.file for t in glossary.terms),
-                                   *glossary.overlay_sources, *glossary.overlay_sources.values()])
+                validate_checkout(dependency, other, pinned_inputs(other, glossary))
         except GlobError as exc:
             if dependency.name is not None:
                 raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
