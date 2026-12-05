@@ -9,7 +9,7 @@ steps:
     priority: P1
     requires: []
     branch: claude/simplification-load-data-errors
-    base: main
+    base: claude/simplification-plan
     pr: 402
     checks:
       - tests/test_adoption.py::test_unreadable_schema_bound_record_is_e009_not_a_crash
