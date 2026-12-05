@@ -14,6 +14,17 @@ steps:
     requires: []
   marked-blocks:
     requires: []
+    checks:
+      - tests/test_blocks.py::test_markers_inside_fenced_code_are_examples
+      - tests/test_blocks.py::test_graph_and_related_markers_keep_their_spellings
+      - tests/test_blocks.py::test_attribute_problems_make_a_block_unreadable
+      - tests/test_blocks.py::test_a_block_needs_its_own_closing_marker
+      - tests/test_blocks.py::test_check_reports_unreadable_unselectable_and_stale_blocks
+      - tests/test_blocks.py::test_replace_rewrites_only_the_lines_between_the_markers
+      - tests/test_mermaid.py::test_matching_block_is_clean_and_stale_block_warns_with_line
+      - tests/test_mermaid.py::test_invalid_markers_warn_and_fenced_examples_are_skipped
+      - tests/test_related.py::test_a_stale_view_names_the_view_and_declaration_and_passes_after_regeneration
+      - tests/test_related.py::test_an_unreadable_view_is_reported
   dependency-loader:
     requires: []
   diagnostic-shape:
