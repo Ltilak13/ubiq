@@ -8,6 +8,11 @@ steps:
   load-data-errors:
     priority: P1
     requires: []
+    branch: claude/simplification-load-data-errors
+    base: main
+    checks:
+      - tests/test_adoption.py::test_unreadable_schema_bound_record_is_e009_not_a_crash
+      - tests/test_schemas.py::test_load_data_raises_one_error_type
   schema-file-walk:
     requires: []
   record-kind-readers:
@@ -26,7 +31,7 @@ steps:
 
 # Simplify ubiq's internals
 
-An architecture review found the same responsibilities implemented in several modules. Each step gives one responsibility one owner, and the first step fixes a crash found during the review. No step carries `checks:`, `status`, or `review` yet, because a step cites the tests that prove it in the pull request that starts its work, so no step is proved, and closed, before the work lands. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
+An architecture review found the same responsibilities implemented in several modules. Each step gives one responsibility one owner, and the first step fixes a crash found during the review. A step carries no `checks:`, `status`, or `review` until the pull request that starts its work cites the tests that prove it, so no step is proved, and closed, before the work lands. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
 
 `schema-file-walk` starts after `load-data-errors`, and `record-kind-readers` starts after `schema-file-walk`. Their `requires` stay empty until the sync opens the step issues, because a `requires` on a step that has no issue yet is drift.
 
