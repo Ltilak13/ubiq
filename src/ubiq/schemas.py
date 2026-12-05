@@ -561,23 +561,39 @@ def assess_schemas(cfg, glossary, *, retain_scan_errors: bool = False) -> list[B
     return bindings
 
 
-def check_schemas(cfg, glossary, bindings: list[Binding] | None = None):
-    """Return E008 schema/config errors and E009 target conformance errors."""
+# Fields a schema diagnostic adds to its `ubiq query` JSON: an E005's pattern, or an
+# E010 finding's category, kind, and records.
+Details = dict[str, Any]
+
+
+def binding_diagnostics(cfg, binding: Binding) -> list[tuple[Diagnostic, Details]]:
+    """The binding's own diagnostics: E008 when its schema cannot load, otherwise E005
+    for each file pattern that cannot be scanned and E009 for each that matched nothing."""
+    if binding.error is not None:
+        return [(Diagnostic("E008", f"schema {binding.spec.schema}: {binding.error}",
+                            cfg.root / "ubiq.yaml"), {})]
+    return [*((Diagnostic("E005", f"cannot scan schema pattern {pattern}: {error}",
+                          Path(error.filename) if error.filename else cfg.root),
+               {"pattern": pattern}) for pattern, error in binding.scan_errors),
+            *((Diagnostic("E009", f"schema target pattern matched no files: {pattern}",
+                          cfg.root / "ubiq.yaml"), {}) for pattern in binding.unmatched)]
+
+
+def target_diagnostics(target: Target) -> list[tuple[Diagnostic, Details]]:
+    """E009 for each way a selected file fails its schema, and E010 for each integrity finding."""
+    return [*((Diagnostic("E009", message, target.path), {}) for message in target.errors),
+            *((Diagnostic("E010", f.message, target.path),
+               {"category": f.category, "kind": f.kind, "records": list(f.records)})
+              for f in target.integrity or [])]
+
+
+def check_schemas(cfg, glossary, bindings: list[Binding] | None = None) -> list[Diagnostic]:
+    """The diagnostics of each binding and of each file it selects (E005, E008, E009, E010)."""
     diagnostics = []
     for binding in assess_schemas(cfg, glossary) if bindings is None else bindings:
-        if binding.error is not None:
-            diagnostics.append(Diagnostic("E008", f"schema {binding.spec.schema}: {binding.error}",
-                                          cfg.root / "ubiq.yaml"))
-            continue
-        diagnostics.extend(Diagnostic("E005", f"cannot scan schema pattern {pattern}: {error}",
-                                      Path(error.filename) if error.filename else cfg.root)
-                           for pattern, error in binding.scan_errors)
-        diagnostics.extend(Diagnostic("E009", f"schema target pattern matched no files: {pattern}",
-                                      cfg.root / "ubiq.yaml") for pattern in binding.unmatched)
-        for target in binding.targets:
-            diagnostics.extend(Diagnostic("E009", message, target.path) for message in target.errors)
-            diagnostics.extend(Diagnostic("E010", f.message, target.path)
-                               for f in target.integrity or [])
+        found = binding_diagnostics(cfg, binding)
+        found += [item for target in binding.targets for item in target_diagnostics(target)]
+        diagnostics += [diagnostic for diagnostic, _ in found]
     return diagnostics
 
 

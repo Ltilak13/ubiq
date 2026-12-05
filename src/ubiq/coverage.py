@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from dataclasses import replace
 from fractions import Fraction
 from math import floor
 from pathlib import Path
@@ -35,10 +36,9 @@ def unavailable(reason: str, guidance: str | None = None) -> dict:
 
 
 def finding(d: Diagnostic, root: Path) -> dict:
-    """A diagnostic keyed for comparison: a path outside the root is resolved, so
+    """A diagnostic keyed for comparison: its JSON form with the path resolved, so
     `root/../other` names the same file from either side."""
-    return {"code": d.code, "severity": d.severity, "file": _display(root / d.file, root),
-            "line": d.line, "message": d.message}
+    return replace(d, file=(root / d.file).resolve()).as_json(root)
 
 
 def _display(path: Path, root: Path) -> str:
