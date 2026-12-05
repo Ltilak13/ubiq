@@ -69,6 +69,14 @@ steps:
     requires: []
   remaining-readers:
     requires: []
+    branch: claude/simplification-remaining-readers
+    base: claude/simplification-record-kind-readers
+    pr: 408
+    checks:
+      - tests/test_support.py::test_support_and_feature_records_share_the_schema_walk_parse
+      - tests/test_symbols.py::test_a_check_parses_each_symbol_sidecar_once
+      - tests/test_symbols.py::test_a_sidecar_without_symbols_names_the_module_and_the_missing_key
+      - tests/test_symbols.py::test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error
   record-index:
     requires: []
   module-map:
