@@ -22,6 +22,9 @@ steps:
     requires: []
   build-namespace:
     requires: []
+    checks:
+      - tests/test_external_traversal.py::test_dependency_without_records_keeps_its_namespace
+      - tests/test_external_review.py::test_transitive_pin_upgrade_reaches_local_caller
 ---
 
 # Simplify ubiq's internals
