@@ -9,6 +9,7 @@ from pathlib import Path
 from .check import Diagnostic
 from .config import Config
 from .coverage import _assessed, _integrity
+from .paths import display_path
 from .records import Glossary
 from .revision import RevisionError, git
 from .schemas import (
@@ -22,10 +23,6 @@ from .schemas import (
 )
 
 VERSION = 1
-
-
-def _path(path: Path, root: Path) -> str:
-    return path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
 
 
 def _repository(root: Path) -> dict:
@@ -46,7 +43,7 @@ def unavailable(root: Path, message: str) -> dict:
 
 def _diagnostic(d: Diagnostic, details: Details, binding: Binding, root: Path) -> dict:
     """A schema diagnostic as query output names it: by file and binding, with its details."""
-    return {'code': d.code, 'file': _path(d.file, root), 'binding': binding.index,
+    return {'code': d.code, 'file': display_path(d.file, root), 'binding': binding.index,
             **details, 'message': d.message}
 
 
@@ -213,12 +210,12 @@ def select(cfg: Config, glossary: Glossary, *, kind: str | None = None,
             complete = False
         diagnostics += [_diagnostic(d, details, binding, cfg.root) for d, details in found]
         for target in binding.targets:
-            file = _path(target.path, cfg.root)
+            file = display_path(target.path, cfg.root)
             assessments.setdefault(file, []).append((binding, target))
         if binding.extension is None:
             continue
         for target in binding.targets:
-            file = _path(target.path, cfg.root)
+            file = display_path(target.path, cfg.root)
             documents.add(file)
             if not target.loaded or not isinstance(target.data, dict):
                 continue

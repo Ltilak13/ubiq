@@ -15,6 +15,7 @@ from . import xref
 from .check import Diagnostic
 from .config import Config
 from .globs import Glob, GlobError, first_match
+from .paths import display_path
 from .schemas import LoadError, read_frontmatter, validate_schema
 
 _MODULE_METADATA = frozenset({
@@ -176,7 +177,7 @@ def _definitions(tree: ast.Module) -> dict[str, _Definition]:
 
 
 def _display(path: Path, root: Path, line: int = 0) -> str:
-    relative = path.relative_to(root).as_posix()
+    relative = display_path(path, root)
     return f"{relative}:{line}" if line else relative
 
 
