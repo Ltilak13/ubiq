@@ -79,10 +79,24 @@ criteria:
     gap: Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. Every open issue now has a record (the plan steps for #221, #224, and #234–#242 were added with this change), and the hand-added blocked-by links on #59, #65, and #67 are `requires` entries. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it.
     issues: [127]
   AC6:
-    assessment: unassessed
+    assessment: partial
     priority: P2
-    support: []
-    gap: "On 2026-12-01, the sync check on #267 failed on two issues for criteria that #270 had just added, because the apply run on main had not created them yet. The check reports every difference from the base revision as drift, including differences an in-progress apply run is about to resolve."
+    support:
+    - feature: github-sync
+      implementation:
+        path: src/ubiq/sync.py
+        anchor: def _compare_drift(
+      check:
+        path: tests/test_sync.py
+        anchor: def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(
+    - feature: github-sync
+      implementation:
+        path: .github/workflows/ci.yml
+        anchor: 'name: Fail on drift that the pull request adds'
+      check:
+        path: tests/test_sync.py
+        anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
+    gap: "Pull request #348 (step `sync-check-pr-drift` of the init-apply plan) covers the case that opened this issue: on 2026-12-01 the sync check on #267 failed on the issues for criteria that #270 had just added. `sync-check` now compares the merge commit with its base and fails only on a difference that the pull request adds and `--apply` cannot fix, so a `create` that the apply run on main has not reached no longer fails a pull request, and the check passes once that run creates the issue. Two parts remain. The check does not report these differences as pending: it lists them on stderr as `already on the base`, the words it also uses for a fact edited by hand on GitHub, or as `fixed by this change` when the apply run finishes between its two reads. And a difference that `--apply` cannot fix still fails when it exists only because the apply run has not reached a record: a plan step whose `requires` names a step with no issue yet is a `warn`, so the sync check of the simplification plan's pull request (#374) failed on two such warnings, and the plan left every step's `requires` empty until the sync opened the step issues. No reviewer has checked this evidence against the criterion."
   AC7:
     checks:
       - tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
@@ -101,7 +115,8 @@ GitHub issues are a checked mirror.
 
 This record is `proposed`; #127 asks for it. AC1–AC5 carry no `priority`, so the sync
 opens no issue for them; AC6 is scheduled, and AC7 is proved by the tests it cites. See [GitHub sync](../github-sync.md) for
-the mirror.
+the mirror. Step `sync-check-pr-drift` of the [init-apply plan](../plans/init-apply.md) built part of AC6; the
+criterion's `gap` names what remains.
 
 ## Objective
 
