@@ -16,6 +16,8 @@ steps:
     requires: []
   dependency-loader:
     requires: []
+    checks:
+      - tests/test_dependencies.py::test_dirty_pinned_input_fails_check_and_query
   diagnostic-shape:
     requires: []
   edge-field-kinds:

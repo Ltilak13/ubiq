@@ -35,11 +35,10 @@ from .build import (
     UnknownEdgeKind,
     build,
     check,
-    close_docs,
     display_path,
-    expand,
     installed,
     load_glossary,
+    pinned_inputs,
 )
 from .candidates import find_candidates
 from .check import Diagnostic
@@ -649,13 +648,8 @@ def _query_repositories(cfg: Config, args) -> dict:
             if corpus.glossary.invalid:
                 raise InvalidConfig(f'dependency {dependency.name!r}: {corpus.glossary.invalid}')
             if dependency.revision is not None:
-                other = corpus.config
-                docs = close_docs(root, [*expand((*other.docs, *other.historical), other.ignore),
-                                          *corpus.overlays], other.ignore, agent_imports=other.agent_imports)
-                validate_checkout(dependency, other,
-                                  [*docs, *installed(other), *(t.file for t in corpus.glossary.terms),
-                                   *corpus.glossary.overlay_sources, *corpus.glossary.overlay_sources.values(),
-                                   *query.declared_inputs(corpus)])
+                validate_checkout(dependency, corpus.config,
+                                  pinned_inputs(corpus.config, corpus.glossary, corpus.bindings))
             accepted[root] = corpus
         except (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError) as exc:
             unavailable(entry, str(exc))
