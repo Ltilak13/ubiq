@@ -54,6 +54,11 @@ steps:
   annotation-errors:
     priority: P1
     requires: []
+    branch: claude/simplification-annotation-errors
+    base: claude/simplification-schema-file-walk
+    pr: 407
+    checks:
+      - tests/test_schemas.py::test_non_mapping_properties_is_a_schema_error_not_a_crash
   schema-cache:
     requires: []
   remaining-readers:
