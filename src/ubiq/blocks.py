@@ -74,7 +74,7 @@ class Marker:
     def parse(self, text: str) -> list[Block]:
         """Every block outside fenced code, in document order."""
         return _scan(text, self._open, self._close, lambda m: self._attrs(m["attrs"]),
-                     f"<!-- /ubiq:{self.name} -->")
+                     f"<!-- /ubiq:{self.name} -->", skip_fences=False)
 
     def _attrs(self, raw: str) -> tuple[dict[str, str], str]:
         attrs: dict[str, str] = {}
@@ -139,8 +139,12 @@ class Marker:
 
 def _scan(text: str, opening: re.Pattern[str], closing: re.Pattern[str],
           read_open: Callable[[re.Match[str]], tuple[dict[str, str], str]],
-          closing_text: str) -> list[Block]:
-    """The blocks that `opening` and `closing` mark outside fenced code, in document order."""
+          closing_text: str, *, skip_fences: bool) -> list[Block]:
+    """The blocks that `opening` and `closing` mark outside fenced code, in document order.
+
+    With `skip_fences`, markers in fenced code inside a block are examples too. Without it,
+    the first closing marker ends the block, as graph and related blocks always did.
+    """
     lines = text.splitlines()
     found: list[Block] = []
     fence = ""
@@ -156,15 +160,35 @@ def _scan(text: str, opening: re.Pattern[str], closing: re.Pattern[str],
             attrs, problem = read_open(match)
             block = Block(i + 1, attrs, problem)
             found.append(block)
-            end = next((j for j in range(i + 1, len(lines))
-                        if closing.match(lines[j]) or opening.match(lines[j])), None)
-            if end is None or opening.match(lines[end]):
+            end = _closing(lines, i, opening, closing, skip_fences)
+            if end is None:
                 block.problem = block.problem or f"no closing {closing_text} marker"
             else:
                 block.body, block.end = lines[i + 1:end], end + 1
                 i = end
         i += 1
     return found
+
+
+def _closing(lines: list[str], start: int, opening: re.Pattern[str], closing: re.Pattern[str],
+             skip_fences: bool) -> int | None:
+    """The index of the line that closes the block opened on line `start`, or None.
+
+    None when another opening marker or the end of the text comes first.
+    """
+    fence = ""
+    for j in range(start + 1, len(lines)):
+        line = lines[j]
+        if fence:
+            if closes(line, fence):
+                fence = ""
+        elif skip_fences and (m := FENCE.match(line)):
+            fence = m["mark"]
+        elif closing.match(line):
+            return j
+        elif opening.match(line):
+            return None
+    return None
 
 
 @dataclass(frozen=True)
@@ -197,7 +221,7 @@ class Pair:
 
     def parse(self, text: str) -> list[Block]:
         """Every pair outside fenced code, in document order."""
-        return _scan(text, self._open, self._close, lambda _m: ({}, ""), self.end)
+        return _scan(text, self._open, self._close, lambda _m: ({}, ""), self.end, skip_fences=True)
 
 
 def replace(text: str, block: Block, lines: list[str]) -> str:
