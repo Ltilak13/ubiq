@@ -20,7 +20,7 @@ This goal defines outcomes and acceptance evidence. It does not claim that Ubiq
 supports these outcomes today. It extends the [no-code specs goal](no-code-spec-goal.md)
 from specs and tests to the code itself.
 
-The [[plan:code-records-decisions]] plan tracks the open design questions.
+The [[plan:code-records-decisions]] plan records the answers to its design questions.
 The [[plan:feature-interactions]] plan tracks implementation of AC9.
 
 ## Objective
@@ -50,7 +50,7 @@ A record defines its code in one of three forms:
 
 | Form | The record holds | The code |
 | --- | --- | --- |
-| Interpreted | The whole behavior as data, such as a check's pattern, scope, code, severity, and message | None per unit. A generic engine runs the record. |
+| Interpreted | The whole behavior as data or a procedure, such as a check's pattern, scope, code, severity, and message | None per unit when the engine's run ships. When code is generated, the run is the model that code must match. |
 | Generated | A contract, such as a schema or a command's arguments and exit codes | Generated from the record and kept current by `ubiq check` |
 | Bound | The name, signature, term, and scenarios | A small hand-written function, checked against the record |
 
