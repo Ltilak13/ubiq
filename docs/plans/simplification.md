@@ -60,7 +60,7 @@ steps:
 
 # Simplify ubiq's internals
 
-An architecture review found the same responsibilities implemented in several modules. Each step gives one responsibility one owner, and the first step fixes a crash found during the review. A step carries no `checks:`, `status`, or `review` until the pull request that starts its work cites the tests that prove it, so no step is proved, and closed, before the work lands. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
+An architecture review found the same responsibilities implemented in several modules. Each step gives one responsibility one owner, and the first step fixes a crash found during the review. A step gets `checks:`, `status`, and `review` in the pull request that starts its work, which cites the tests that prove it, so no step is proved, and closed, before the work lands. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
 
 `schema-file-walk` starts after `load-data-errors`, and `record-kind-readers` starts after `schema-file-walk`. Their step issues are open, so the pull requests for those two steps set `requires` to name the step before each. `file-helpers`, `glossary-module`, `dependency-load`, `display-path`, `annotation-errors`, `schema-cache`, `remaining-readers`, `record-index`, `module-map`, `bot-markers`, `unreferenced-symbols`, and `schema-table` have no issue yet, so their `requires` stay empty until the sync opens them, because a `requires` on a step that has no issue yet is drift.
 
