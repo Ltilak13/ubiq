@@ -61,6 +61,12 @@ steps:
     requires: []
   display-path:
     requires: []
+    branch: claude/simplification-display-path
+    base: claude/simplification-diagnostic-shape
+    pr: 409
+    checks:
+      - tests/test_display_path.py::test_display_path_pins_current_output
+      - tests/test_display_path.py::test_symbol_location_adds_line_only_when_given
   annotation-errors:
     priority: P1
     requires: []
