@@ -341,6 +341,94 @@ def schema_files(cfg, where: Callable[[xref.Annotation], bool] | None = None) ->
             yield SchemaFile(spec, path, data, text, annotations)
 
 
+def read_frontmatter(path: Path) -> tuple[dict[str, Any], str]:
+    """A Markdown file's frontmatter mapping and block, read as `schema_files` reads them.
+
+    Each distinct text is parsed once, so the mapping is shared: do not change it.
+    Raises `LoadError`.
+    """
+    return _read(path, frontmatter=True)
+
+
+class RecordError(ValueError):
+    """A file that `sync.records` selects that cannot be read as its record kind."""
+
+
+_TYPE_NAMES: dict[type, str] = {str: "string", list: "list", dict: "mapping"}
+
+
+@dataclass(frozen=True)
+class RecordFile:
+    """One readable file of a record kind (`goal`, `plan`, `feature`, `decision`).
+
+    `data` is its frontmatter mapping, shared with `schema_files` and every other
+    reader of the same text, so do not change it. `relative` is its path from the
+    repository root, as records show it.
+    """
+    kind: str
+    path: Path
+    relative: str
+    data: dict[str, Any]
+
+    @classmethod
+    def read(cls, kind: str, path: Path, root: Path) -> RecordFile:
+        """Read `path` as a `kind` record of the repository at `root`; raises `RecordError`."""
+        try:
+            data, _ = read_frontmatter(path)
+            relative = Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
+        except ValueError as exc:  # a LoadError, or a path outside the repository
+            raise RecordError(f"{path}: not a readable {kind} ({exc})") from exc
+        return cls(kind, Path(path), relative, data)
+
+    def error(self, reason: str) -> RecordError:
+        """The error every record kind raises for this file."""
+        return RecordError(f"{self.path}: not a readable {self.kind} ({reason})")
+
+    def require(self, name: str, expected: type | None = None) -> Any:
+        """The value of field `name`; raises `RecordError` when it is missing or not of `expected` type."""
+        if name not in self.data:
+            raise self.error(f"missing field {name!r}")
+        value = self.data[name]
+        if expected is not None and not isinstance(value, expected):
+            raise self.error(f"field {name!r} is not a {_TYPE_NAMES.get(expected, expected.__name__)}")
+        return value
+
+
+def record_paths(cfg, kind: str, *, skip_unreadable: bool = False) -> list[Path]:
+    """The files that `sync.records` selects as `kind`, in path order.
+
+    A pattern that cannot be scanned raises `RecordError`, or with `skip_unreadable` adds no files.
+    """
+    if cfg.sync is None:
+        return []
+    paths: set[Path] = set()
+    for record in cfg.sync.records:
+        if record.kind != kind:
+            continue
+        try:
+            paths.update(record.glob.walk(cfg.ignore))
+        except GlobError as exc:
+            if not skip_unreadable:
+                raise RecordError(f"cannot scan {record.glob.pattern} for {kind} records: {exc}") from exc
+    return sorted(paths)
+
+
+def record_files(cfg, kind: str, *, skip_unreadable: bool = False) -> Iterator[RecordFile]:
+    """Each file that `sync.records` selects as `kind`, in path order, read as `schema_files` reads it.
+
+    A file or pattern that cannot be read raises `RecordError`. With `skip_unreadable` it
+    is skipped instead, for `ubiq check`, which reports it from its schema binding (E005, E009).
+    """
+    for path in record_paths(cfg, kind, skip_unreadable=skip_unreadable):
+        try:
+            file = RecordFile.read(kind, path, cfg.root)
+        except RecordError:
+            if skip_unreadable:
+                continue
+            raise
+        yield file
+
+
 def edge_names(cfg) -> set[str]:
     """The edge and field names that bound schemas declare with `x-ubiq-ref`."""
     names: set[str] = set()
