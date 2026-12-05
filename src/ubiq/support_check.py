@@ -20,6 +20,7 @@ from pathlib import Path
 
 import yaml
 
+from .blocks import Block, Marker, replace
 from .check import Diagnostic
 from .config import Config, SupportSpec
 from .schemas import LoadError, read_frontmatter
@@ -27,6 +28,7 @@ from .support import parse_specifier, satisfies
 
 BEGIN = "<!-- ubiq:support-table -->"
 END = "<!-- /ubiq:support-table -->"
+TABLE = Marker("support-table", "E017", "support table", ())
 LIVE = ("supported", "deprecated")
 
 
@@ -251,27 +253,34 @@ def _check_features(cfg: Config, spec: SupportSpec) -> list[Diagnostic]:
     return diags
 
 
-def render_table(entries: list[Entry]) -> str:
-    """The marked support table block, newest version first."""
+def table_rows(entries: list[Entry]) -> list[str]:
+    """The lines between the markers: a header, a separator, and one row per record, newest first."""
     rows = ["| Runtime | Version | Status | End of life | Reason |",
             "| --- | --- | --- | --- | --- |"]
     for e in sorted(entries, key=lambda e: (e.runtime, e.key), reverse=True):
         rows.append(f"| {e.runtime.capitalize()} | {e.version} | {e.status} | {e.eol} | "
                     f"{e.reason.replace('|', chr(92) + '|')} |")
-    return "\n".join([BEGIN, *rows, END])
+    return rows
 
 
-def _block(text: str) -> re.Match | None:
-    return re.search(re.escape(BEGIN) + r".*?" + re.escape(END), text, re.DOTALL)
+def render_table(entries: list[Entry]) -> str:
+    """The marked support table block, newest version first."""
+    return "\n".join([BEGIN, *table_rows(entries), END])
+
+
+def _table(text: str) -> Block | None:
+    """The first support table block in `text` that `blocks` can read, or None."""
+    found = TABLE.parse(text)
+    return found[0] if found and not found[0].problem else None
 
 
 def write_table(path: Path, entries: list[Entry]) -> bool:
     """Refresh (or fail to find) the marked block. True when the file changed."""
     text = path.read_text(encoding="utf-8")
-    match = _block(text)
-    if match is None:
+    block = _table(text)
+    if block is None:
         raise ValueError(f"{path} has no {BEGIN} ... {END} block")
-    new = text[:match.start()] + render_table(entries) + text[match.end():]
+    new = replace(text, block, table_rows(entries))
     if new == text:
         return False
     path.write_text(new, encoding="utf-8")
@@ -286,11 +295,11 @@ def _check_table(cfg: Config, spec: SupportSpec, entries: list[Entry]) -> list[D
     text = _read(path, spec.table, diags, cfg)
     if text is None:
         return diags
-    match = _block(text)
-    if match is None:
+    block = _table(text)
+    if block is None:
         return [_diag("E017", f"{spec.table} has no support table block; add {BEGIN} and {END} "
                       "and run `ubiq support --write`", path)]
-    if match.group(0) != render_table(entries):
+    if block.body != table_rows(entries):
         return [_diag("E017", "support table is out of date with the support records; "
                       "run `ubiq support --write`", path)]
     return []
