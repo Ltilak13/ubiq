@@ -295,8 +295,8 @@ def _part_inputs(glossary: Glossary, edges: list[Edge], cfg: EdgeConfig,
 class Repository:
     """An `edges.external` repository: its installed record files and its records.
 
-    Its records are named `<name>/<ns>:<term>`, so they never collide with
-    records here. Only its glossary is read, not its documents or edges.
+    `load_glossary` names its records `<namespace>/<ns>:<term>`, so they never
+    collide with records here. Only its glossary is read, not its documents or edges.
     """
     name: str
     root: Path
@@ -304,12 +304,6 @@ class Repository:
     glossary: Glossary
     named: bool = False
     config: EdgeConfig | None = None
-    qualify: bool = True
-
-    def __post_init__(self):
-        if self.qualify:
-            for t in self.glossary.terms:
-                t.repository = self.name
 
 
 @dataclass

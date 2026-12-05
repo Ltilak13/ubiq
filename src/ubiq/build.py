@@ -145,16 +145,23 @@ def installed(cfg: Config) -> list[Path]:
     return expand(cfg.edges.install, cfg.ignore, None, "install")
 
 
-def load_glossary(cfg: Config, trace: ScanTrace | None = None) -> tuple[Glossary, list[Path]]:
-    """The records that the glossary rules and overlays define, and the overlay files."""
+def load_glossary(cfg: Config, trace: ScanTrace | None = None,
+                  namespace: str | None = None) -> tuple[Glossary, list[Path]]:
+    """The records that the glossary rules and overlays define, and the overlay files.
+
+    Each record takes `namespace`, the name another repository gives this one.
+    """
     overlay_files = expand(cfg.overlays, cfg.ignore, trace, "overlay")
     sources = [
         (path, rule.term_field, rule.ns, rule.label, rule.term_from)
         for rule in cfg.glossary
         for path in expand((rule.glob,), cfg.ignore, trace, "glossary")
     ]
-    return assemble_glossary(cfg.root, sources, overlay_files, cfg.term_field, cfg.lenient,
-                             ref_fields=cfg.ref_fields), overlay_files
+    glossary = assemble_glossary(cfg.root, sources, overlay_files, cfg.term_field, cfg.lenient,
+                                 ref_fields=cfg.ref_fields)
+    for term in glossary.terms:
+        term.repository = namespace
+    return glossary, overlay_files
 
 
 @dataclass
@@ -167,6 +174,7 @@ class Build:
     historical: set[Path]          # the historical subset of `docs`
     layout: Layout
     dependencies: list[Build] = field(default_factory=list)
+    namespace: str | None = None   # `b/c` for dependency `c` of dependency `b`; None at the top
     _edges: list[Edge] | None = field(default=None, init=False, repr=False, compare=False)
 
     def composition(self) -> list[Build]:
@@ -199,9 +207,8 @@ class Build:
         """`path` as `<namespace>/<relative path>` within the composition."""
         for item in self.composition():
             if path.is_relative_to(item.config.root):
-                namespace = next((t.repository for t in item.glossary.terms), None)
                 relative = path.relative_to(item.config.root).as_posix()
-                return f"{namespace}/{relative}" if namespace else relative
+                return f"{item.namespace}/{relative}" if item.namespace else relative
         return str(path)
 
     def assembly_errors(self) -> list[Diagnostic]:
@@ -290,7 +297,7 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
             continue
         try:
             other = (configs or {}).get(repo.resolve()) or load_config(repo.resolve())
-            glossary = load(other, name) if load and dependency.name else load_glossary(other)[0]
+            glossary = load(other, name) if load and dependency.name else load_glossary(other, namespace=name)[0]
             if dependency.name is not None and glossary.invalid:
                 raise InvalidConfig(f"dependency {dependency.name!r}: {glossary.invalid}")
             files = installed(other)
@@ -316,7 +323,7 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
             unread.append((repo, "installs nothing (no edges.install match)"))
         # Records take the directory name, or the full path when two repositories share it.
         external.append(Repository(name, repo, files, glossary, dependency.name is not None,
-                                   other.edges, not (load and dependency.name)))
+                                   other.edges))
     return Layout.build(installed(cfg), external, unread)
 
 
@@ -328,10 +335,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     if root in loaded:
         return loaded[root]
     cfg = cfg or load_config(root)
-    glossary, overlay_files = load_glossary(cfg, trace)
-    for term in glossary.terms:
-        term.repository = _namespace
-    result = Build(glossary, [], cfg, [], [], set(), Layout([]))
+    glossary, overlay_files = load_glossary(cfg, trace, _namespace)
+    result = Build(glossary, [], cfg, [], [], set(), Layout([]), namespace=_namespace)
     loaded[root] = result
 
     def load_dependency(other: Config, name: str) -> Glossary:
