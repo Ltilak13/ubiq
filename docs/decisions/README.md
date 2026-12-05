@@ -53,5 +53,5 @@ work.
 | `options` | The options considered |
 | `outcome` | What was decided, as short statements |
 | `supersedes` | The decision this one replaces, if any |
-| `rejects` | The `rejected` decision this one turns down in favor of its own option, if any. `ubiq related` shows it as `rejected by` from the other record. A `rejected` decision is named by exactly one `accepted` decision's `rejects` |
+| `rejects` | The `rejected` decision this one turns down in favor of its own option, if any ([checks](../spec.md#decision-records)) |
 | `closes` | Optional, default `true`. Set `false` when `question` is a tracking issue that must stay open: the sync still posts the comment but does not close the issue |
