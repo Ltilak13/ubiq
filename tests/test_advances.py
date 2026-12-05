@@ -88,6 +88,10 @@ def test_passing_checks_hold_a_criterion_and_a_failing_one_does_not(tmp_path, to
     assert action["criterion"] == "AC1"
 
 
+def test_needs_attention_is_silent_while_the_criterion_has_no_results(tmp_path, token, capsys):
+    assert attention(write_repo(tmp_path, CITED, REVIEWED), capsys) == []
+
+
 def test_needs_attention_counts_a_step_proved_by_passing_results(tmp_path, token, capsys):
     [action] = attention(write_repo(tmp_path, step=CHECKED), capsys, results=results_file(tmp_path, "passed"))
     assert TEST in action["proof"]

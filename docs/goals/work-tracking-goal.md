@@ -108,6 +108,7 @@ criteria:
       - tests/test_advances.py::test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet
       - tests/test_advances.py::test_needs_attention_is_silent_when_the_criterion_is_held
       - tests/test_advances.py::test_needs_attention_is_silent_while_the_step_is_unproved
+      - tests/test_advances.py::test_needs_attention_is_silent_while_the_criterion_has_no_results
       - tests/test_advances.py::test_check_does_not_count_needs_attention_as_drift
       - tests/test_advances.py::test_the_baseline_comparison_does_not_count_needs_attention
       - tests/test_advances.py::test_apply_does_not_exit_one_for_needs_attention
