@@ -29,11 +29,6 @@ INDEX_END = "<!-- ubiq-decisions:end -->"
 BLOCK_RE = re.compile(re.escape(INDEX_START) + r".*?" + re.escape(INDEX_END), re.DOTALL)
 
 
-def decision_paths(cfg) -> list[Path]:
-    """The files that `sync.records` selects as `decision` records."""
-    return record_paths(cfg, "decision", skip_unreadable=True)
-
-
 def decision_record(file: RecordFile) -> dict[str, Any]:
     """A decision record's fields, its repository path, and its file; raises `RecordError`."""
     return {"name": file.require("name", str), "question": file.require("question"),
@@ -73,7 +68,7 @@ def index_block(decisions: Sequence[Mapping[str, Any]]) -> str:
 
 def index_path(cfg) -> Path:
     """The README beside the decision records, which holds the generated block."""
-    paths = decision_paths(cfg)
+    paths = record_paths(cfg, "decision", skip_unreadable=True)
     return (paths[0].parent if paths else cfg.root / "docs/decisions") / "README.md"
 
 
