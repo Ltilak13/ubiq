@@ -592,7 +592,6 @@ def test_unresolved_reference_suggests_within_namespace(tmp_path):
     assert "Did you mean [[game:session]]?" in next(x.message for x in d if x.code == "E002")
 
 
-
 def test_a_diagnostic_severity_is_the_policy_severity_type():
     from ubiq.check import Diagnostic, at
     from ubiq.kinds import Severity
