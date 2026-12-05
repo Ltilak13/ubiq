@@ -1,7 +1,6 @@
 ---
 name: pronoun-references
 question: 137
-closes: false
 status: accepted
 decided: 2026-12-05
 by: Lucas accepted it in the 2026-12-05 design review

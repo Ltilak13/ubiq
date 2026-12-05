@@ -10,7 +10,6 @@ outcome:
   - Keep parser, scanner, resolver, schema, and engine edge cases in Python; their tests are implementation-level regression coverage rather than user-facing specifications.
   - A new user-visible behavior prefers a tagged Gherkin scenario. A test cited in `checks:` is also proof. The end goal is a scenario for every user-visible behavior. A new parser or internal invariant gets a focused Python test.
   - pytest-bdd remains the runner and the Python suite remains required; migration does not delete equivalent regression coverage.
-closes: false
 ---
 
 # Order for migrating tests to Gherkin

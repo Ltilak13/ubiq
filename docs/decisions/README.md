@@ -27,12 +27,12 @@ earlier record's `status` becomes `superseded`.
 | [[decision:record-owned-phrases]] | #137 | accepted | 2026-12-03 |
 | [[decision:english-source]] | #137 | accepted | 2026-12-05 |
 | [[decision:function-forms]] | #137 | accepted | 2026-12-05 |
-| [[decision:total-procedures]] | #137 | proposed | 2026-12-04 |
-| [[decision:compiled-form]] | #137 | proposed | 2026-12-04 |
-| [[decision:grammar-modules]] | #137 | proposed | 2026-12-04 |
+| [[decision:total-procedures]] | #137 | accepted | 2026-12-05 |
+| [[decision:compiled-form]] | #137 | accepted | 2026-12-05 |
+| [[decision:grammar-modules]] | #137 | accepted | 2026-12-05 |
 | [[decision:pronoun-references]] | #137 | accepted | 2026-12-05 |
 | [[decision:identifier-vocabulary]] | #141 | accepted | 2026-12-05 |
-| [[decision:skill-procedures]] | #151 | proposed | 2026-12-04 |
+| [[decision:skill-procedures]] | #151 | accepted | 2026-12-05 |
 | [[decision:gherkin-migration-order]] | #143 | accepted | 2026-12-05 |
 <!-- ubiq-decisions:end -->
 

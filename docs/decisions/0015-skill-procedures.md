@@ -1,10 +1,9 @@
 ---
 name: skill-procedures
 question: 151
-closes: false
-status: proposed
-decided: 2026-12-04
-by: Proposed from the 2026-12-03 design review
+status: accepted
+decided: 2026-12-05
+by: Lucas accepted it in the 2026-12-05 design review
 options: [a mirror overlay under .ubiq/overlays for each script's contract, a sidecar beside each script, extra keys in SKILL.md frontmatter]
 outcome:
   - Script contracts live in the mirror overlay under `.ubiq/overlays/`, where `ubiq init` already places them. No sidecar goes beside a script, and SKILL.md frontmatter keeps only the keys that agent harnesses read.
