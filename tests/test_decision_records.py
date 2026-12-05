@@ -183,7 +183,7 @@ def test_rejection_pair_passes_and_related_shows_both_sides(tmp_path, capsys):
                     "0002-beta.md": text("beta", extra="rejects: alpha\n")})
     status, found = check(tmp_path, capsys)
     assert status == 0 and found == []
-    assert "| rejected |" in (tmp_path / "d/README.md").read_text()
+    assert "rejected by [[decision:beta]]" in (tmp_path / "d/README.md").read_text()
     assert main(["related", "decision:alpha", "--edge", "rejects", "--root", str(tmp_path), "--json"]) == 0
     back = json.loads(capsys.readouterr().out)
     assert back["relationship"] == "rejected by" and [r["record"] for r in back["related"]] == ["decision:beta"]
