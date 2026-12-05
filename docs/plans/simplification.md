@@ -18,6 +18,10 @@ steps:
     requires: []
   diagnostic-shape:
     requires: []
+    checks:
+      - tests/test_ubiq.py::test_a_diagnostic_severity_is_the_policy_severity_type
+      - tests/test_review.py::test_compare_and_check_report_a_diagnostic_in_one_json_form
+      - tests/test_query.py::test_query_reports_the_schema_diagnostics_that_check_reports
   edge-field-kinds:
     requires: []
   build-namespace:

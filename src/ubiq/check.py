@@ -79,20 +79,33 @@ class Diagnostic:
     message: str
     file: Path
     line: int = 0
-    severity: str = ""  # "error" or "warning"; defaults from the code's letter
+    # ERROR or WARN, the type reference policies use; unset takes the code letter's default.
+    severity: Severity | None = None
 
     def __post_init__(self):
-        self.severity = self.severity or ("error" if self.code.startswith("E") else "warning")
+        if self.severity is None:
+            self.severity = Severity.ERROR if self.code.startswith("E") else Severity.WARN
 
     @property
     def is_error(self) -> bool:
-        return self.severity == "error"
+        return self.severity is Severity.ERROR
+
+    @property
+    def label(self) -> str:
+        """The severity as reports name it: `error` or `warning`."""
+        return "error" if self.is_error else "warning"
 
     def render(self) -> str:
         loc = f"{self.file}:{self.line}" if self.line else str(self.file)
         # Configuration can move a code off its letter's default; say so next to it.
-        note = f" ({self.severity})" if self.is_error != self.code.startswith("E") else ""
+        note = f" ({self.label})" if self.is_error != self.code.startswith("E") else ""
         return f"{loc}: {self.code}{note} {self.message}"
+
+    def as_json(self, root: Path) -> dict:
+        """The JSON form of a diagnostic in every report; a file inside `root` is relative to it."""
+        file = self.file.relative_to(root) if self.file.is_relative_to(root) else self.file
+        return {"code": self.code, "message": self.message, "file": file.as_posix(),
+                "line": self.line, "severity": self.label}
 
 
 def at(severity: Severity | None, diags: list[Diagnostic]) -> list[Diagnostic]:
@@ -101,8 +114,7 @@ def at(severity: Severity | None, diags: list[Diagnostic]) -> list[Diagnostic]:
         return diags
     if severity is Severity.OFF:
         return []
-    level = "error" if severity is Severity.ERROR else "warning"
-    return [replace(d, severity=level) for d in diags]
+    return [replace(d, severity=severity) for d in diags]
 
 
 def reported(policy: Policy, code: str, message: str, file: Path,
