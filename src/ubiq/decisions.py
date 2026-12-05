@@ -22,8 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from .check import Diagnostic
-from .globs import GlobError
-from .schemas import LoadError, load_data
+from .schemas import RecordError, RecordFile, record_files, record_paths
 
 INDEX_START = "<!-- ubiq-decisions:start -->"
 INDEX_END = "<!-- ubiq-decisions:end -->"
@@ -32,30 +31,26 @@ BLOCK_RE = re.compile(re.escape(INDEX_START) + r".*?" + re.escape(INDEX_END), re
 
 def decision_paths(cfg) -> list[Path]:
     """The files that `sync.records` selects as `decision` records."""
-    if cfg.sync is None:
-        return []
-    paths: set[Path] = set()
-    for record in cfg.sync.records:
-        if record.kind == "decision":
-            try:
-                paths.update(record.glob.walk(cfg.ignore))
-            except GlobError:
-                continue
-    return sorted(paths)
+    return record_paths(cfg, "decision", skip_unreadable=True)
+
+
+def decision_record(file: RecordFile) -> dict[str, Any]:
+    """A decision record's fields, its repository path, and its file; raises `RecordError`."""
+    return {"name": file.require("name", str), "question": file.require("question"),
+            "status": file.require("status", str), "decided": str(file.require("decided")),
+            "by": file.require("by"), "options": list(file.require("options", list)),
+            "outcome": list(file.require("outcome", list)),
+            "supersedes": file.data.get("supersedes", ""), "closes": file.data.get("closes", True),
+            "path": file.relative, "file": file.path}
 
 
 def load_decisions(cfg) -> list[dict[str, Any]]:
     """Readable decision records in file order. Unreadable or malformed ones are skipped (E005/E009 report them)."""
     found = []
-    for path in decision_paths(cfg):
+    for file in record_files(cfg, "decision", skip_unreadable=True):
         try:
-            data = load_data(path, frontmatter=True)
-            found.append({"name": data["name"], "question": data["question"], "status": data["status"],
-                          "decided": str(data["decided"]), "by": data["by"],
-                          "options": list(data["options"]), "outcome": list(data["outcome"]),
-                          "supersedes": data.get("supersedes", ""), "closes": data.get("closes", True),
-                          "path": path.relative_to(cfg.root).as_posix(), "file": path})
-        except (LoadError, KeyError, TypeError):
+            found.append(decision_record(file))
+        except RecordError:
             continue
     return found
 

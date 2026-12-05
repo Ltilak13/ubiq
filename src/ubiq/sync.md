@@ -125,11 +125,10 @@ symbols:
       type: object
       additionalProperties: false
       properties:
-        path: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "Path"}
-        root: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "Path"}
-      required: ["path", "root"]
+        file: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "RecordFile"}
+      required: ["file"]
     result: {"type": "object", "x-python-type": "dict[str, Any]"}
-    errors: {"type": "string", "enum": ["SyncError"]}
+    errors: {"type": "string", "enum": ["RecordError"]}
   goal_desired:
     id: symbol:ubiq.sync.goal_desired
     feature: github-sync
@@ -189,11 +188,10 @@ symbols:
       type: object
       additionalProperties: false
       properties:
-        path: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "Path"}
-        root: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "Path"}
-      required: ["path", "root"]
+        file: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "RecordFile"}
+      required: ["file"]
     result: {"type": "object", "x-python-type": "dict[str, Any]"}
-    errors: {"type": "string", "enum": ["SyncError"]}
+    errors: {"type": "string", "enum": ["RecordError"]}
   plan_desired:
     id: symbol:ubiq.sync.plan_desired
     feature: plan-records

@@ -397,17 +397,12 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(single_diagnostics(cfg))
     if cfg.sync is not None:
         from .scenarios import diagnostics as scenario_diagnostics
-        from .schemas import LoadError
-        from .schemas import load_data as _load
-        goals = []
-        for record in cfg.sync.records:
-            if record.kind != "goal":
-                continue
-            for path in sorted(record.glob.walk(cfg.ignore)):
-                try:
-                    goals.append((path, _load(path, frontmatter=True)))
-                except LoadError:
-                    continue  # E009 reports it
+        from .schemas import record_files
+
+        def records_of(kind: str) -> list[tuple[Path, dict]]:
+            # Unreadable records are skipped: their schema binding reports them (E009).
+            return [(file.path, file.data) for file in record_files(cfg, kind, skip_unreadable=True)]
+        goals = records_of("goal")
         extra.extend(scenario_diagnostics(goals))
         from .scenarios import judged_diagnostics, unrouted_diagnostics
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
@@ -416,15 +411,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(proof_diagnostics(cfg.root, "goal", goals))
         from .scenarios import record_diagnostics, unproved_diagnostics
         for kind in ("feature", "plan"):
-            records = []
-            for record in cfg.sync.records:
-                if record.kind != kind:
-                    continue
-                for path in sorted(record.glob.walk(cfg.ignore)):
-                    try:
-                        records.append((path, _load(path, frontmatter=True)))
-                    except LoadError:
-                        continue  # E009 reports it
+            records = records_of(kind)
             extra.extend(record_diagnostics(kind, records))
             extra.extend(unproved_diagnostics(kind, records))
             extra.extend(proof_diagnostics(cfg.root, kind, records))
