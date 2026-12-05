@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import re
+import time
+from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
@@ -174,6 +177,33 @@ def _pointer(parts):
     return "/" + "/".join(str(p).replace("~", "~0").replace("/", "~1") for p in parts)
 
 
+_SETTLED_NS = 2_000_000_000  # a file edited more recently than this may change without its stamp changing
+_PARSED_MAX = 64  # parsed schema files kept; more than any repository declares
+_parsed: OrderedDict[tuple[str, int, int, int], Any] = OrderedDict()
+
+
+def _schema_data(path: Path):
+    """`load_data(path)`, parsed once while the file is unchanged.
+
+    The key is the file's resolved path, size, inode and modification time, so an edit between
+    two checks in one process parses again. A file modified within the last two seconds is not
+    kept, because a second edit could land in the same timestamp tick with the same size.
+    The result is shared: callers must copy what they return, as `load_schema` does.
+    """
+    path = Path(path).resolve()
+    stat = path.stat()
+    key = (str(path), stat.st_size, stat.st_ino, stat.st_mtime_ns)
+    if key in _parsed:
+        _parsed.move_to_end(key)
+        return _parsed[key]
+    value = load_data(path)
+    if time.time_ns() - stat.st_mtime_ns > _SETTLED_NS:
+        _parsed[key] = value
+        while len(_parsed) > _PARSED_MAX:
+            _parsed.popitem(last=False)
+    return value
+
+
 BUNDLED = "ubiq-file:"  # prefix of the $defs keys under which load_schema inlines files
 
 
@@ -188,7 +218,7 @@ def load_schema(root: Path, path: Path):
     stays as written, which the validator rejects (E008).
     """
     root = Path(root).resolve()
-    schema = load_data(path)
+    schema = _schema_data(path)
     files: dict[str, Any] = {}
 
     def key_of(base: Path, target: str) -> str:
@@ -198,7 +228,7 @@ def load_schema(root: Path, path: Path):
         name = resolved.relative_to(root).as_posix()
         if name not in files:
             files[name] = None  # reserve the key first, so a reference cycle ends
-            files[name] = rewrite(load_data(resolved), resolved, f"/$defs/{_escape(BUNDLED + name)}")
+            files[name] = rewrite(_schema_data(resolved), resolved, f"/$defs/{_escape(BUNDLED + name)}")
         return name
 
     def rewrite(node: Any, base: Path, prefix: str) -> Any:
@@ -220,7 +250,7 @@ def load_schema(root: Path, path: Path):
 
     path = Path(path).resolve()
     if not isinstance(schema, dict):
-        return schema
+        return copy.deepcopy(schema)
     bundled = rewrite(schema, path, "")
     if files:
         bundled.setdefault("$defs", {}).update({BUNDLED + name: value for name, value in files.items()})
