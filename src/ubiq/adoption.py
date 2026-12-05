@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 import yaml
 
 from . import coverage, readmes
+from .blocks import Pair, replace
 from .plan import load_features
 from .scenarios import load_results, parse
 from .schemas import load_data
@@ -19,8 +20,7 @@ from .schemas import load_data
 if TYPE_CHECKING:
     from .build import Build
 
-START = "<!-- ubiq:adoption:start -->"
-END = "<!-- ubiq:adoption:end -->"
+SECTION = Pair("ubiq:adoption")
 
 
 def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
@@ -236,10 +236,9 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
 
 
 def _block_range(path: Path) -> tuple[int, int] | None:
-    text = path.read_text().splitlines()
-    starts = [i for i, item in enumerate(text, 1) if item.strip() == START]
-    ends = [i for i, item in enumerate(text, 1) if item.strip() == END]
-    return (starts[0], ends[0]) if len(starts) == len(ends) == 1 else None
+    """The opening and closing marker lines of the one readable section in `path`, or None."""
+    found = SECTION.parse(path.read_text())
+    return (found[0].line, found[0].end) if len(found) == 1 and not found[0].problem else None
 
 
 def render(report: dict, root: Path, readme: str = "README.md") -> str:
@@ -270,7 +269,7 @@ def render(report: dict, root: Path, readme: str = "README.md") -> str:
 
 
 def replace_block(text: str, content: str) -> str:
-    if text.count(START) != 1 or text.count(END) != 1 or text.index(START) > text.index(END):
+    found = SECTION.parse(text)
+    if len(found) != 1 or found[0].problem:
         raise ValueError("expected exactly one ordered adoption marker pair")
-    start, end = text.index(START) + len(START), text.index(END)
-    return text[:start] + "\n" + content + "\n" + text[end:]
+    return replace(text, found[0], content.split("\n"))
