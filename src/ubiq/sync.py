@@ -45,7 +45,7 @@ from .config import Config, load_config
 from .markdown import HTML_COMMENT_RE, blank_code
 from .plan import PlanError, feature_status
 from .records import DEFAULT_NS, normalize
-from .schemas import LoadError, load_data, schema_files
+from .schemas import RecordError, RecordFile, record_files, schema_files
 
 # A criterion line and its indented continuation lines.
 CRITERION_RE = re.compile(r'^\d+\. (AC\d+): .+(?:\n[ \t]+\S.*)*', re.MULTILINE)
@@ -273,17 +273,15 @@ def resolve_priority(item: Mapping[str, Any], container: Mapping[str, Any]) -> s
     return item.get('priority') or container.get('priority') or ''
 
 
-def load_goal(path: Path, root: Path) -> dict[str, Any]:
-    """Read a goal file into its name, repository path, criteria, and criterion lines."""
-    path = Path(path).resolve()
+def load_goal(file: RecordFile) -> dict[str, Any]:
+    """A goal record's name, repository path, criteria, and criterion lines."""
     try:
-        data = load_data(path, frontmatter=True)
-        text = {m.group(1): ' '.join(m.group(0).split())
-                for m in CRITERION_RE.finditer(path.read_text(encoding='utf-8'))}
-        return {'name': data['name'], 'path': path.relative_to(Path(root).resolve()).as_posix(),
-                'criteria': data['criteria'], 'text': text, 'issue': data.get('issue', 0), 'priority': data.get('priority', '')}
-    except (LoadError, KeyError, OSError, ValueError) as exc:
-        raise SyncError(f"{path}: not a readable goal ({exc})") from exc
+        body = file.path.read_text(encoding='utf-8')  # the criterion lines follow the frontmatter
+    except (OSError, ValueError) as exc:
+        raise file.error(str(exc)) from exc
+    text = {m.group(1): ' '.join(m.group(0).split()) for m in CRITERION_RE.finditer(body)}
+    return {'name': file.require('name', str), 'path': file.relative, 'criteria': file.require('criteria', dict),
+            'text': text, 'issue': file.data.get('issue', 0), 'priority': file.data.get('priority', '')}
 
 
 def goal_desired(goal: Mapping[str, Any], sha: str = '',
@@ -399,19 +397,11 @@ def tracked_records(cfg: Config) -> dict[str, Tracked]:
     return found
 
 
-def load_plan(path: Path, root: Path) -> dict[str, Any]:
-    """Read a plan file into its name, repository path, status, issue, and steps."""
-    path = Path(path).resolve()
-    try:
-        data = load_data(path, frontmatter=True)
-        return {'name': data['name'], 'path': path.relative_to(Path(root).resolve()).as_posix(),
-                'status': data['status'], 'issue': data['issue'], 'steps': data['steps'],
-                'trunk': data.get('trunk', ''),
-                'priority': data.get('priority', '')}
-    except KeyError as exc:
-        raise SyncError(f"{path}: not a readable plan (missing field {exc.args[0]!r})") from exc
-    except (LoadError, ValueError) as exc:
-        raise SyncError(f"{path}: not a readable plan ({exc})") from exc
+def load_plan(file: RecordFile) -> dict[str, Any]:
+    """A plan record's name, repository path, status, issue, and steps."""
+    return {'name': file.require('name', str), 'path': file.relative, 'status': file.require('status'),
+            'issue': file.require('issue'), 'steps': file.require('steps', dict),
+            'trunk': file.data.get('trunk', ''), 'priority': file.data.get('priority', '')}
 
 
 def _step_body(plan_record: Mapping[str, Any], step: str, spec: Mapping[str, Any], marker: str) -> str:
@@ -612,12 +602,9 @@ def backed_issue_numbers(cfg: Config) -> set[int]:
             found.add(value)
 
     assert cfg.sync is not None
-    for record in cfg.sync.records:
-        for path in sorted(record.glob.walk(cfg.ignore)):
-            try:
-                walk(load_data(path, frontmatter=True))
-            except LoadError:
-                continue  # Schema validation reports unreadable records.
+    for kind in dict.fromkeys(record.kind for record in cfg.sync.records):
+        for file in record_files(cfg, kind, skip_unreadable=True):  # E009 reports the rest
+            walk(file.data)
     return found
 
 
@@ -628,18 +615,11 @@ def record_stacks(records: Mapping[str, Tracked]) -> list[Stack]:
             for name, t in records.items() if t.prs]
 
 
-def _load_feature(path: Path, root: Path) -> dict[str, Any]:
-    """Read a feature record into its frontmatter plus its repository path."""
-    path = Path(path).resolve()
-    try:
-        data = dict(load_data(path, frontmatter=True))
-        missing = [k for k in ('name', 'summary') if not isinstance(data.get(k), str)]
-        if missing:
-            raise KeyError(', '.join(missing))
-        data['path'] = path.relative_to(Path(root).resolve()).as_posix()
-        return data
-    except (LoadError, KeyError, ValueError) as exc:
-        raise SyncError(f"{path}: not a readable feature ({exc})") from exc
+def _load_feature(file: RecordFile) -> dict[str, Any]:
+    """A feature record's frontmatter plus its repository path."""
+    file.require('name', str)
+    file.require('summary', str)
+    return {**file.data, 'path': file.relative}
 
 
 def feature_desired(feature: Mapping[str, Any], sha: str = '',
@@ -723,12 +703,14 @@ class _Kind:
     named_tags = False
 
     def load(self, cfg: Config) -> list[dict[str, Any]]:
-        """Its records in `sync.records` order. An unreadable record is a SyncError."""
-        assert cfg.sync is not None
-        return [self.read(path, cfg.root) for record in cfg.sync.records if record.kind == self.name
-                for path in sorted(record.glob.walk(cfg.ignore))]
+        """Its records in path order. A record that cannot be read as this kind is a SyncError."""
+        try:
+            return [self.read(file) for file in record_files(cfg, self.name)]
+        except RecordError as exc:
+            raise SyncError(str(exc)) from exc
 
-    def read(self, path: Path, root: Path) -> dict[str, Any]:
+    def read(self, file: RecordFile) -> dict[str, Any]:
+        """One record of this kind; raises RecordError, as `file.require` does."""
         raise NotImplementedError
 
     def desired(self, records: list[dict[str, Any]], context: _Context) -> list[Desired]:
@@ -742,9 +724,9 @@ class _Kind:
 class _Decisions(_Kind):
     name = 'decision'
 
-    def load(self, cfg: Config) -> list[dict[str, Any]]:
-        from .decisions import load_decisions
-        return load_decisions(cfg)  # skips unreadable records; E005 and E009 report them
+    def read(self, file: RecordFile) -> dict[str, Any]:
+        from .decisions import decision_record
+        return decision_record(file)
 
     def desired(self, records: list[dict[str, Any]], context: _Context) -> list[Desired]:
         return decision_desired(records, context.label_prefix)
@@ -753,8 +735,8 @@ class _Decisions(_Kind):
 class _Goals(_Kind):
     name = 'goal'
 
-    def read(self, path: Path, root: Path) -> dict[str, Any]:
-        return load_goal(path, root)
+    def read(self, file: RecordFile) -> dict[str, Any]:
+        return load_goal(file)
 
     def desired(self, records: list[dict[str, Any]], context: _Context) -> list[Desired]:
         goal_issues = {g['name']: g['issue'] for g in records}
@@ -774,8 +756,8 @@ class _Plans(_Kind):
     name = 'plan'
     named_tags = True
 
-    def read(self, path: Path, root: Path) -> dict[str, Any]:
-        return load_plan(path, root)
+    def read(self, file: RecordFile) -> dict[str, Any]:
+        return load_plan(file)
 
     def desired(self, records: list[dict[str, Any]], context: _Context) -> list[Desired]:
         names = [p['name'] for p in records]
@@ -800,8 +782,8 @@ class _Features(_Kind):
     name = 'feature'
     named_tags = True
 
-    def read(self, path: Path, root: Path) -> dict[str, Any]:
-        return _load_feature(path, root)
+    def read(self, file: RecordFile) -> dict[str, Any]:
+        return _load_feature(file)
 
     def desired(self, records: list[dict[str, Any]], context: _Context) -> list[Desired]:
         return [item for feature in records
