@@ -22,7 +22,7 @@ import yaml
 
 from .check import Diagnostic
 from .config import Config, SupportSpec
-from .schemas import LoadError, load_data
+from .schemas import LoadError, read_frontmatter
 from .support import parse_specifier, satisfies
 
 BEGIN = "<!-- ubiq:support-table -->"
@@ -57,7 +57,7 @@ def load_entries(cfg: Config, spec: SupportSpec) -> tuple[list[Entry], list[Diag
         if not path.is_file():
             continue
         try:
-            data = load_data(path, frontmatter=True)
+            data, _ = read_frontmatter(path)
         except LoadError as exc:
             diags.append(Diagnostic("E005", f"cannot read support record: {exc}", path))
             continue
@@ -232,7 +232,7 @@ def _check_features(cfg: Config, spec: SupportSpec) -> list[Diagnostic]:
             if not path.is_file():
                 continue
             try:
-                data = load_data(path, frontmatter=True)
+                data, _ = read_frontmatter(path)
             except LoadError:
                 continue  # parse errors belong to the record's own schema and E005
             runtime = data.get("runtime")

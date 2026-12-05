@@ -105,20 +105,18 @@ def load_data(path: Path, *, frontmatter: bool = False):
 
     Every failure, from reading the file to checking its values, raises `LoadError`.
     """
-    try:
-        return _parse(path.read_text(encoding="utf-8"), frontmatter, _is_json(path, frontmatter))[0]
-    except _LOAD_FAILURES as exc:
-        raise LoadError(str(exc)) from exc
+    return _read(path, frontmatter=frontmatter, cached=False)[0]
 
 
-def _read(path: Path, *, frontmatter: bool) -> tuple[Any, str]:
+def _read(path: Path, *, frontmatter: bool, cached: bool = True) -> tuple[Any, str]:
     """What `load_data` returns, and the text it parsed: the frontmatter block in frontmatter mode.
 
-    Each distinct text is parsed once, however many rules read the file, so callers
-    share the returned value and must not change it.
+    When `cached`, each distinct text is parsed once, however many rules read the file,
+    so callers share the returned value and must not change it.
     """
+    parse = _parse_once if cached else _parse
     try:
-        return _parse_once(path.read_text(encoding="utf-8"), frontmatter, _is_json(path, frontmatter))
+        return parse(path.read_text(encoding="utf-8"), frontmatter, _is_json(path, frontmatter))
     except _LOAD_FAILURES as exc:
         raise LoadError(str(exc)) from exc
 

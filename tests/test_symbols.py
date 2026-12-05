@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from ubiq import schemas
 from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.symbols import load_symbols
@@ -337,6 +338,38 @@ def test_covered_symlink_cannot_point_outside_the_repository(repository, tmp_pat
     [finding] = [found for found in findings if found["code"] == "E010"]
     assert finding["file"] == "src/demo/api.py"
     assert "resolves outside the repository" in finding["message"]
+
+
+def test_a_check_parses_each_symbol_sidecar_once(repository, capsys, monkeypatch):
+    block = (repository / "src/demo/api.md").read_text().split("---\n")[1]
+    parsed: list[str] = []
+    parse = schemas._parse
+
+    def counting_parse(text, frontmatter, is_json):
+        parsed.append(text)
+        return parse(text, frontmatter, is_json)
+
+    monkeypatch.setattr(schemas, "_parse", counting_parse)
+    schemas._parse_once.cache_clear()
+    status, findings = run_check(repository, capsys)
+    assert status == 0, findings
+    assert sum(block in text for text in parsed) == 1
+
+
+def test_a_sidecar_without_symbols_names_the_module_and_the_missing_key(repository, capsys):
+    (repository / "src/demo/api.md").write_text("---\nother: 1\n---\n")
+    _, findings = run_check(repository, capsys)
+    assert any(found["code"] == "E009" and found["file"] == "src/demo/api.md"
+               and found["message"] == "Cannot read symbol records for src/demo/api.py: 'symbols'"
+               for found in findings)
+
+
+def test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error(repository, capsys):
+    (repository / "src/demo/api.md").write_text("---\nsymbols: [unclosed\n---\n")
+    _, findings = run_check(repository, capsys)
+    assert any(found["code"] == "E009" and found["file"] == "src/demo/api.md"
+               and found["message"].startswith("Cannot read symbol records for src/demo/api.py: ")
+               for found in findings)
 
 
 def test_shipped_contracts_resolve_and_their_test_references_exist():
