@@ -1,14 +1,14 @@
 ---
 name: gherkin-migration-order
 question: 143
-status: proposed
-decided: 2026-12-04
-by: Proposed by Codex for maintainer review
+status: accepted
+decided: 2026-12-05
+by: Lucas accepted it in the 2026-12-05 design review
 options: [migrate every test module, migrate record-level behavior first, keep the existing pytest suite]
 outcome:
   - Migrate record-level and workflow behavior first, in this order, starting with record scenarios, plan records and lifecycle, criterion scenarios, then the no-code dogfood scenarios.
   - Keep parser, scanner, resolver, schema, and engine edge cases in Python; their tests are implementation-level regression coverage rather than user-facing specifications.
-  - A new user-visible contract gets a tagged Gherkin scenario before or with its implementation. A new parser or internal invariant gets a focused Python test.
+  - A new user-visible behavior prefers a tagged Gherkin scenario. A test cited in `checks:` is also proof. The end goal is a scenario for every user-visible behavior. A new parser or internal invariant gets a focused Python test.
   - pytest-bdd remains the runner and the Python suite remains required; migration does not delete equivalent regression coverage.
 closes: false
 ---
@@ -37,7 +37,8 @@ Parser and engine edge cases stay in Python: `test_markdown.py`,
 graph traversal tests, and tests whose purpose is an exact diagnostic shape.
 These tests still run in CI. A record can cite their pytest node IDs as evidence.
 
-Every new behavior that a repository author can invoke or observe must add a
-tagged Gherkin scenario. New syntax, parser recovery, or internal data
+A new behavior that a repository author can invoke or observe should prefer a
+tagged Gherkin scenario. A test cited in `checks:` is also proof. The end goal
+is a scenario for every user-visible behavior. New syntax, parser recovery, or internal data
 structure invariants add focused Python tests instead; neither category is a
 reason to remove the other.
