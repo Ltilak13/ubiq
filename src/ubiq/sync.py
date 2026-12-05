@@ -40,14 +40,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from . import proof, revision, xref
 from .config import Config, load_config
 from .markdown import HTML_COMMENT_RE, blank_code
 from .plan import PlanError, feature_status
 from .records import DEFAULT_NS, normalize
-from .schemas import LoadError, _annotations, load_data
+from .schemas import LoadError, load_data, schema_files
 
 # A criterion line and its indented continuation lines.
 CRITERION_RE = re.compile(r'^\d+\. (AC\d+): .+(?:\n[ \t]+\S.*)*', re.MULTILINE)
@@ -388,23 +386,16 @@ def _required_prs(item: Mapping[str, Any], pulls: Mapping[str, tuple[int, ...]])
 def tracked_records(cfg: Config) -> dict[str, Tracked]:
     """Normalized record name -> its tracking fields, for each schema-bound frontmatter record."""
     found: dict[str, Tracked] = {}
-    for spec in cfg.schemas:
-        if spec.format != 'frontmatter':
+    for file in schema_files(cfg):
+        data = file.data
+        if not isinstance(data.get('name'), str):
             continue
-        for pattern in spec.files:
-            for path in sorted(pattern.walk(cfg.ignore)):
-                try:
-                    data = load_data(path, frontmatter=True)
-                except LoadError:
-                    continue
-                if not isinstance(data, dict) or not isinstance(data.get('name'), str):
-                    continue
-                number = data.get('issue')
-                prs, requires = data.get('pr'), data.get('requires')
-                found.setdefault(normalize(data['name']), Tracked(
-                    number if isinstance(number, int) and not isinstance(number, bool) else None,
-                    xref.pr_numbers(prs),
-                    tuple(v for v in requires if isinstance(v, str)) if isinstance(requires, list) else ()))
+        number = data.get('issue')
+        prs, requires = data.get('pr'), data.get('requires')
+        found.setdefault(normalize(data['name']), Tracked(
+            number if isinstance(number, int) and not isinstance(number, bool) else None,
+            xref.pr_numbers(prs),
+            tuple(v for v in requires if isinstance(v, str)) if isinstance(requires, list) else ()))
     return found
 
 
@@ -868,25 +859,12 @@ def tracked_kinds_and_records(cfg: Config) -> list[tuple[str, dict[str, Any]]]:
 def _part_of_records(cfg: Config) -> list[Desired]:
     record_issues: dict[tuple[str, str], set[int]] = {}
     children: set[tuple[str, int, str, str]] = set()
-    by_path: dict[Path, set[str]] = {}
-    for spec in cfg.schemas:
-        if spec.format != 'frontmatter':
-            continue
-        try:
-            namespaces = {a.ref.ns for a in _annotations(cfg.root, spec.schema)
-                          if a.ref.edge == 'part_of' and a.steps == (('key', 'part_of'),)}
-        except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError, RecursionError):
-            namespaces = set()
-        for pattern in spec.files:
-            for path in pattern.walk(cfg.ignore):
-                by_path.setdefault(path, set()).update(namespaces)
-    for path, parent_namespaces in sorted(by_path.items()):
-        try:
-            data = load_data(path, frontmatter=True)
-        except LoadError:
-            continue  # Schema validation reports unreadable records.
-        if not isinstance(data, dict):
-            continue
+    by_path: dict[Path, tuple[dict[str, Any], set[str]]] = {}
+    for file in schema_files(cfg):
+        namespaces = {a.ref.ns for a in file.annotations
+                      if a.ref.edge == 'part_of' and a.steps == (('key', 'part_of'),)}
+        by_path.setdefault(file.path, (file.data, set()))[1].update(namespaces)
+    for path, (data, parent_namespaces) in sorted(by_path.items(), key=lambda item: item[0]):
         name, number = data.get('name'), data.get('issue')
         if not isinstance(name, str) or type(number) is not int or number < 1:
             continue
