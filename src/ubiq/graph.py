@@ -304,12 +304,6 @@ class Repository:
     glossary: Glossary
     named: bool = False
     config: EdgeConfig | None = None
-    qualify: bool = True
-
-    def __post_init__(self):
-        if self.qualify:
-            for t in self.glossary.terms:
-                t.repository = self.name
 
 
 @dataclass
