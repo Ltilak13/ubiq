@@ -1,12 +1,9 @@
-"""One check reads each schema file once, and still sees a schema edited between checks."""
+"""One check parses each schema file once, and still sees a schema edited between checks."""
 import json
-import os
-import time
 from pathlib import Path
 
+import ubiq.schemas
 from ubiq.cli import main
-
-LONG_AGO = time.time() - 3600
 
 
 def schema(name):
@@ -14,7 +11,7 @@ def schema(name):
             "properties": {"name": {"$ref": "shared.json#/$defs/word"}}, "required": ["name"]}
 
 
-def repo(root, settled=True):
+def repo(root):
     (root / "shared.json").write_text(json.dumps({"$defs": {"word": {"type": "string", "pattern": "^[a-z]+$"}}}))
     for kind in ("a", "b"):
         (root / f"{kind}.json").write_text(json.dumps(schema(kind)))
@@ -25,9 +22,6 @@ def repo(root, settled=True):
         '  - {glob: "b/*.md", term_field: name, ns: b}\ndocs: ["a/*.md", "b/*.md"]\n'
         'schemas:\n  - {schema: a.json, files: ["a/*.md"], format: frontmatter}\n'
         '  - {schema: b.json, files: ["b/*.md"], format: frontmatter}\n')
-    if settled:  # a file written a moment ago can't be trusted by its timestamp alone
-        for name in ("shared.json", "a.json", "b.json"):
-            os.utime(root / name, (LONG_AGO, LONG_AGO))
 
 
 def check(root, capsys):
@@ -35,21 +29,21 @@ def check(root, capsys):
     return status, json.loads(capsys.readouterr().out)
 
 
-def reads_of(monkeypatch, name):
-    reads = []
-    original = Path.read_text
+def parses_of(monkeypatch, name):
+    parsed = []
+    original = ubiq.schemas._parse
 
-    def counting(self, *args, **kwargs):
-        reads.append(self.name)
-        return original(self, *args, **kwargs)
+    def counting(text, path, **kwargs):
+        parsed.append(Path(path).name)
+        return original(text, path, **kwargs)
 
-    monkeypatch.setattr(Path, "read_text", counting)
-    return lambda: reads.count(name)
+    monkeypatch.setattr(ubiq.schemas, "_parse", counting)
+    return lambda: parsed.count(name)
 
 
-def test_a_check_reads_each_schema_file_once(tmp_path, capsys, monkeypatch):
+def test_a_check_parses_each_schema_file_once(tmp_path, capsys, monkeypatch):
     repo(tmp_path)
-    count = reads_of(monkeypatch, "shared.json")
+    count = parses_of(monkeypatch, "shared.json")
     status, report = check(tmp_path, capsys)
     assert status == 0, report
     assert count() == 1
@@ -64,8 +58,8 @@ def test_an_edited_schema_is_read_again_by_the_next_check(tmp_path, capsys):
     assert status == 1, report
 
 
-def test_a_same_size_edit_made_just_after_a_check_is_still_seen(tmp_path, capsys):
-    repo(tmp_path, settled=False)
+def test_a_same_size_edit_made_right_after_a_check_is_still_seen(tmp_path, capsys):
+    repo(tmp_path)
     assert check(tmp_path, capsys)[0] == 0
     (tmp_path / "shared.json").write_text(json.dumps(
         {"$defs": {"word": {"type": "string", "pattern": "^[0-9]+$"}}}))

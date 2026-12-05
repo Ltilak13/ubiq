@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import re
-import time
 from collections import OrderedDict
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -96,7 +96,11 @@ def _json_value(value, active=None):
 
 def load_data(path: Path, *, frontmatter: bool = False):
     """Read strict JSON-compatible YAML/JSON, or a Markdown frontmatter mapping."""
-    text = path.read_text(encoding="utf-8")
+    return _parse(path.read_text(encoding="utf-8"), path, frontmatter=frontmatter)
+
+
+def _parse(text: str, path: Path, *, frontmatter: bool = False):
+    """The value `load_data` reads from `text`, the contents of `path`."""
     if frontmatter:
         match = FRONTMATTER_RE.match(text)
         if match is None:
@@ -141,30 +145,27 @@ def _pointer(parts):
     return "/" + "/".join(str(p).replace("~", "~0").replace("/", "~1") for p in parts)
 
 
-_SETTLED_NS = 2_000_000_000  # a file edited more recently than this may change without its stamp changing
 _PARSED_MAX = 64  # parsed schema files kept; more than any repository declares
-_parsed: OrderedDict[tuple[str, int, int, int], Any] = OrderedDict()
+_parsed: OrderedDict[tuple[str, str], Any] = OrderedDict()
 
 
 def _schema_data(path: Path):
-    """`load_data(path)`, parsed once while the file is unchanged.
+    """`load_data(path)`, parsed once per distinct content.
 
-    The key is the file's resolved path, size, inode and modification time, so an edit between
-    two checks in one process parses again. A file modified within the last two seconds is not
-    kept, because a second edit could land in the same timestamp tick with the same size.
-    The result is shared: callers must copy what they return, as `load_schema` does.
+    The file is read on every call. The key is its resolved path and a SHA-256 of the text just
+    read, so any change to the contents is a miss and no timestamp is trusted. The result is
+    shared: callers must copy what they return, as `load_schema` does.
     """
     path = Path(path).resolve()
-    stat = path.stat()
-    key = (str(path), stat.st_size, stat.st_ino, stat.st_mtime_ns)
+    text = path.read_text(encoding="utf-8")
+    key = (str(path), hashlib.sha256(text.encode("utf-8")).hexdigest())
     if key in _parsed:
         _parsed.move_to_end(key)
         return _parsed[key]
-    value = load_data(path)
-    if time.time_ns() - stat.st_mtime_ns > _SETTLED_NS:
-        _parsed[key] = value
-        while len(_parsed) > _PARSED_MAX:
-            _parsed.popitem(last=False)
+    value = _parse(text, path)
+    _parsed[key] = value
+    while len(_parsed) > _PARSED_MAX:
+        _parsed.popitem(last=False)
     return value
 
 
