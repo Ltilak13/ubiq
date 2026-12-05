@@ -15,8 +15,7 @@ from . import xref
 from .check import Diagnostic
 from .config import Config
 from .globs import Glob, GlobError, first_match
-from .records import FRONTMATTER_RE
-from .schemas import LoadError, load_data, validate_schema
+from .schemas import LoadError, read_frontmatter, validate_schema
 
 _MODULE_METADATA = frozenset({
     "__annotations__", "__builtins__", "__cached__", "__class__", "__dict__", "__doc__",
@@ -254,11 +253,10 @@ def _read_module(cfg: Config, path: Path, definitions: dict[str, _Definition],
     try:
         if not sidecar.resolve().is_relative_to(cfg.root):
             raise ValueError("symbol sidecar resolves outside the repository")
-        symbols = load_data(sidecar, frontmatter=True)["symbols"]
+        data, frontmatter = read_frontmatter(sidecar)
+        symbols = data["symbols"]
         if not isinstance(symbols, dict):
             raise TypeError("symbols must be a mapping")
-        match = FRONTMATTER_RE.match(sidecar.read_text(encoding="utf-8"))
-        frontmatter = match.group(1) if match else ""
     except (LoadError, OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
         diagnostics.append(Diagnostic("E009", f"Cannot read symbol records for {_display(path, cfg.root)}: {exc}",
                                       sidecar))
@@ -476,7 +474,7 @@ def _check_orphan_records(cfg: Config, diagnostics: list[Diagnostic]) -> None:
         if first_match(cfg.symbol_coverage, source) is None or source.is_file():
             continue
         try:
-            data = load_data(sidecar, frontmatter=True)
+            data, _ = read_frontmatter(sidecar)
         except LoadError:
             continue  # only a recognizable symbol sidecar is in scope here
         if "symbols" in data:
