@@ -102,6 +102,14 @@ def test_bad_schemas_and_refs_fail_closed_without_network(tmp_path, capsys):
     assert code == 1 and result["diagnostics"][0]["code"] == "E008", result
 
 
+def test_non_mapping_properties_is_a_schema_error_not_a_crash(tmp_path, capsys):
+    for properties in ([], "abc", ["a"]):
+        setup(tmp_path, {"type": "object", "properties": properties}, '{}')
+        code, result = run(tmp_path, capsys)
+        assert code == 1 and result["diagnostics"][0]["code"] == "E008", (properties, result)
+        assert "properties" in result["diagnostics"][0]["message"], (properties, result)
+
+
 def test_missing_targets_and_invalid_bindings_fail_closed(tmp_path, capsys):
     setup(tmp_path, {"type": "object"}, '{}')
     (tmp_path / "record.yaml").unlink()
