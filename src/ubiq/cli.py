@@ -30,6 +30,7 @@ import yaml
 
 from . import __version__, coverage, mermaid, query, related, review
 from .build import (
+    Build,
     ScanTrace,
     UnknownEdgeKind,
     build,
@@ -325,23 +326,21 @@ def cmd_graph(args) -> int:
     return 0
 
 
-def _side(name: str, root: Path, cfg: Config | None = None,
-          configs: dict[Path, Config] | None = None) -> review.Side:
+def _side(name: str, built: Build) -> review.Side:
     """One side of a change review: its records, dependency edges, and gaps."""
-    built = build(root, cfg=cfg, configs=configs)
+    root = built.config.root.resolve()
     layout = built.layout
     owner = owners(built.glossary, root, layout.local)
     edges = built.edges()
     composition = built.composition()
-    side = review.Side(name, root.resolve(), {t.qualified: t for item in composition for t in item.glossary.terms},
+    side = review.Side(name, root, {t.qualified: t for item in composition for t in item.glossary.terms},
                        owner, edges, {}, [gap for item in composition for gap in item.layout.unread])
     for item in composition:
-        namespace = next((t.repository for t in item.glossary.terms), None)
-        if namespace:
-            side.locations[item.config.root] = namespace
+        if item.namespace:
+            side.locations[item.config.root] = item.namespace
         for dependency in item.config.edges.external:
             if dependency.name:
-                key = f"{namespace}/{dependency.name}" if namespace else dependency.name
+                key = f"{item.namespace}/{dependency.name}" if item.namespace else dependency.name
                 side.dependencies[key] = dependency.revision
     for item in composition:
         for diag in item.assembly_errors():
@@ -378,12 +377,12 @@ def cmd_impact(args) -> int:
             snapshots = Snapshots(stack)
             try:
                 cfg = snapshots.prepare(_baseline_config(base_root, root), root)
-                base = _side("baseline", base_root, cfg, snapshots.configs)
+                base = _side("baseline", build(base_root, cfg=cfg, configs=snapshots.configs))
                 base.unread.extend(snapshots.unread)
             except (InvalidConfig, GlobError, ConflictingGlossary) as exc:
                 raise RevisionError(f"baseline cannot be built: {exc}") from exc
             try:
-                head = _side("head", root)
+                head = _side("head", build(root))
             except (InvalidConfig, ConflictingGlossary, GlobError) as exc:
                 raise RevisionError(f"head cannot be built: {exc}") from exc
             changes = review.classify(files, base, head)

@@ -6,7 +6,7 @@ import yaml
 from test_graph import CFG, repo, skill
 
 from ubiq.build import build
-from ubiq.cli import main
+from ubiq.cli import _side, main
 
 
 def node(root, name, dependencies=(), uses=(), body="", fields="uses"):
@@ -17,6 +17,21 @@ def node(root, name, dependencies=(), uses=(), body="", fields="uses"):
         {"name": dep, "path": "../" + dep, "required": True} for dep in dependencies]
     repo(root, {f"skills/{name}/SKILL.md": skill(name, body, uses).replace("uses:", fields + ":")},
          yaml.safe_dump(config))
+
+
+def test_dependency_without_records_keeps_its_namespace(tmp_path):
+    node(tmp_path / "c", "leaf")
+    middle = tmp_path / "b"
+    node(middle, "middle", ["c"])
+    (middle / "skills/middle/SKILL.md").unlink()
+    (middle / "skills/notes.md").write_text("Notes without a record.\n")
+    node(tmp_path / "a", "local", ["b"])
+    built = build(tmp_path / "a")
+    assert [item.namespace for item in built.composition()] == [None, "b", "b/c"]
+    assert built.composition_path(middle / "skills/notes.md") == "b/skills/notes.md"
+    side = _side("head", built)
+    assert side.rel(middle / "skills/notes.md") == "b/skills/notes.md"
+    assert side.dependencies == {"b": None, "b/c": None}
 
 
 def graph(root, capsys, target):
