@@ -18,6 +18,7 @@ steps:
     requires: [load-data-errors]
     branch: claude/simplification-schema-file-walk
     base: claude/simplification-load-data-errors
+    pr: 404
     checks:
       - tests/test_schemas.py::test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annotations
       - tests/test_schemas.py::test_check_and_sync_parse_each_bound_file_once
