@@ -99,3 +99,12 @@ def test_replace_rewrites_only_the_lines_between_the_markers():
     [unclosed] = DEMO.parse("<!-- ubiq:demo target=a -->\n")
     with pytest.raises(ValueError, match="no closing marker"):
         replace("<!-- ubiq:demo target=a -->\n", unclosed, ["x"])
+
+
+@pytest.mark.parametrize("attrs, problem", [
+    ("view=schema callers=false", "view=schema must be the only selection"),
+    ("depth=0 callers=no", "depth must be a positive integer"),
+])
+def test_graph_markers_report_the_selection_problem_before_the_callers_flag(attrs, problem):
+    [block] = GRAPH.parse(f"<!-- ubiq:graph {attrs} -->\n<!-- /ubiq:graph -->\n")
+    assert block.problem == problem
