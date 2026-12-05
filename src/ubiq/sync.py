@@ -2020,10 +2020,13 @@ def _report_unbacked(actions: Sequence[Action]) -> None:
 
 def _attention(plans: Sequence[Mapping[str, Any]], goals: Sequence[Mapping[str, Any]], sha: str,
                results: Mapping[tuple[str, str], str] | None) -> list[Action]:
-    """`needs-attention` for each proved step whose advanced criterion is neither met nor deferred."""
+    """`needs-attention` for each proved step whose advanced criterion is neither met nor deferred.
+
+    A criterion that nothing can decide yet (`_criterion_met` is None: its tests or scenarios
+    have no results) is not reported, since it may be met."""
     from .advances import needs_attention
     return needs_attention(plans, goals, lambda p, step: _step_proof(p, step, sha, results),
-                           lambda g, ac: (_criterion_met(g, ac, results) is True
+                           lambda g, ac: (_criterion_met(g, ac, results) is not False
                                           or g['criteria'][ac].get('assessment') == 'deferred'))
 
 

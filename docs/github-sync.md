@@ -471,6 +471,7 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   [Priority inheritance](#priority-inheritance)).
 - A proved step that lists `advances` entries ([plan records](spec.md#plan-records)) for a
   criterion that is neither met nor deferred gets a `needs-attention` action and a stderr line.
+  A criterion proved by tests or scenarios that have no results yet is not reported.
   It is not drift, so `--check`, `--baseline`, and `--apply` do not fail on it.
 
 ## Feature records
