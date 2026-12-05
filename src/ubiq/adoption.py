@@ -13,6 +13,7 @@ import yaml
 
 from . import coverage, readmes
 from .blocks import Pair, replace
+from .mermaid import GRAPH
 from .plan import load_features
 from .scenarios import load_results, parse
 from .schemas import read_frontmatter
@@ -143,8 +144,9 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     corpus_count = len(query["results"]) if query["complete"] else 0
     local_terms = {id(term) for term in glossary.terms}
     external_refs = sum(any(id(term) not in local_terms for term in ref.resolve(glossary)) for ref in refs)
-    graph_blocks = sum("<!-- ubiq:graph" in path.read_text(encoding="utf-8") for path in built.docs
-                       if path.is_file() and path.suffix == ".md")
+    # One count per Markdown file that holds a graph block, as before; GRAPH skips fenced examples.
+    graph_files = {path for path, _ in GRAPH.find(p for p in built.docs
+                                                  if p.is_file() and p.suffix == ".md")}
     workflow = root / ".github/workflows"
     compare = 0
     if workflow.is_dir():
@@ -186,7 +188,7 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
         "decision-records": term_namespaces["decision"], "plan-records": term_namespaces["plan"],
         "tracking-fields": sum(bool(record.listed) for record in sync_records),
         "adoption-scorecard": int(bool(marker_range)),
-        "query": corpus_count, "record-graphs": corpus_count, "graph-blocks": graph_blocks,
+        "query": corpus_count, "record-graphs": corpus_count, "graph-blocks": len(graph_files),
         "cross-repository-composition": external_refs + len(built.dependencies), "change-review": compare,
         "glossary": len(glossary.terms), "catalogs": kinds["catalog"],
         "field-refs": kinds["field"], "id-references": kinds["id"],

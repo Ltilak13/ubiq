@@ -8,7 +8,8 @@ from test_field_values import check
 from test_ubiq import make_repo
 
 from ubiq import cli
-from ubiq.adoption import replace_block
+from ubiq.adoption import measure, replace_block
+from ubiq.build import build
 from ubiq.config import load_config
 from ubiq.decisions import index_block, render_index
 from ubiq.support_check import check_support
@@ -53,6 +54,17 @@ def test_adoption_section_bytes_are_replaced_between_its_markers():
             assert str(exc) == "expected exactly one ordered adoption marker pair"
         else:
             raise AssertionError(f"accepted {bad!r}")
+
+
+def test_adoption_graph_blocks_count_each_file_that_has_one(tmp_path):
+    (tmp_path / "ubiq.yaml").write_text('glossary: []\ndocs: ["a.md", "b.md", "c.md"]\n')
+    graph = "<!-- ubiq:graph target=x -->\n```mermaid\nflowchart LR\n```\n<!-- /ubiq:graph -->\n"
+    (tmp_path / "a.md").write_text("# A\n\n" + graph + "\n" + graph)
+    (tmp_path / "b.md").write_text("# B\n\n" + graph)
+    (tmp_path / "c.md").write_text("# C\n")
+    report = measure(build(tmp_path))
+    [row] = [r for r in report["features"] if r["feature"] == "graph-blocks"]
+    assert row["observations"] == 2
 
 
 def test_readme_sections_accept_indented_standalone_markers_outside_comments(tmp_path, capsys):
