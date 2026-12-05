@@ -158,14 +158,14 @@ def test_rejected_decision_needs_an_accepted_rejecting_decision(tmp_path, capsys
     repo(tmp_path, {"0001-alpha.md": text("alpha", status="rejected")})
     status, found = check(tmp_path, capsys)
     [d] = found
-    assert status == 1 and d["code"] == "E009" and "no accepted decision rejects it" in d["message"]
+    assert status == 1 and d["code"] == "E009" and "no accepted or superseded decision rejects it" in d["message"]
     assert d["file"].endswith("0001-alpha.md") and d["line"] == 4
     # A proposed decision does not stand in for an accepted one.
     repo_dir = tmp_path / "d"
     (repo_dir / "0002-beta.md").write_text(text("beta", status="proposed", extra="rejects: alpha\n"))
     main(["decisions", "--root", str(tmp_path), "--write"])
     status, found = check(tmp_path, capsys)
-    assert status == 1 and any("no accepted decision rejects it" in d["message"] for d in found)
+    assert status == 1 and any("no accepted or superseded decision rejects it" in d["message"] for d in found)
 
 
 def test_rejected_decision_named_by_two_decisions_fails(tmp_path, capsys):
@@ -191,6 +191,18 @@ def test_rejection_pair_passes_and_related_shows_both_sides(tmp_path, capsys):
                  "--json"]) == 0
     forward = json.loads(capsys.readouterr().out)
     assert forward["relationship"] == "rejects" and [r["record"] for r in forward["related"]] == ["decision:alpha"]
+
+
+def test_a_superseded_rejecter_still_rejects(tmp_path, capsys):
+    repo(tmp_path, {"0001-alpha.md": text("alpha", status="rejected"),
+                    "0002-beta.md": text("beta", status="superseded", extra="rejects: alpha\n"),
+                    "0003-gamma.md": text("gamma", question="6", extra="supersedes: beta\n")})
+    status, found = check(tmp_path, capsys)
+    assert status == 0 and found == []
+    assert "rejected by [[decision:beta]]" in (tmp_path / "d/README.md").read_text()
+    old = decision_desired([rec("alpha", 5, "rejected"), rec("beta", 6, "superseded", rejects="alpha"),
+                            rec("gamma", 7, supersedes="beta")])[0]
+    assert "rejected by `beta` (answers #6, decided 2026-11-27)" in old.comment
 
 
 def test_index_names_the_rejecting_decision():

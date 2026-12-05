@@ -579,9 +579,10 @@ def decision_desired(decisions: Sequence[Mapping[str, Any]],
 
     An `accepted`, `superseded`, or `rejected` decision is `closed` (so its question issue closes, never
     reopens) unless the record sets `closes: false`, and carries a generated comment; a `proposed` decision mirrors nothing. A
-    superseded decision's comment names the decision that replaced it, and a rejected one's the accepted decision that rejects it.
+    superseded decision's comment names the decision that replaced it, and a rejected one's the accepted or superseded decision that rejects it.
     """
-    replaced_by = {d['rejects']: d for d in decisions if d.get('rejects') and d['status'] == 'accepted'}
+    from .decisions import REJECTER_STATUSES
+    replaced_by = {d['rejects']: d for d in decisions if d.get('rejects') and d['status'] in REJECTER_STATUSES}
     replaced_by.update({d['supersedes']: d for d in decisions if d.get('supersedes')})
     items = []
     for d in decisions:

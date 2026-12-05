@@ -7,7 +7,7 @@ cannot see across files, and generates the list of decisions that the map shows 
 
 - A `superseded` decision is named by exactly one other decision's `supersedes`, and a
   decision that supersedes another one is not itself `proposed`.
-- A `rejected` decision is named by exactly one `accepted` decision's `rejects`, and a
+- A `rejected` decision is named by exactly one `accepted` or `superseded` decision's `rejects`, and a
   `rejects` target has status `rejected` (E009; a missing target is E006).
 - The index block between `INDEX_START` and `INDEX_END` in the decisions README equals
   what the records generate. `ubiq decisions --write` rewrites it; `ubiq check` reports
@@ -73,9 +73,14 @@ def replacements(decisions: Sequence[Mapping[str, Any]]) -> dict[str, str]:
     return {d["supersedes"]: d["name"] for d in decisions if d["supersedes"]}
 
 
+# A decision that rejects another keeps rejecting it after a later decision supersedes it.
+REJECTER_STATUSES = ("accepted", "superseded")
+
+
 def rejecters(decisions: Sequence[Mapping[str, Any]]) -> dict[str, str]:
-    """Decision name -> the name of the accepted decision that rejects it."""
-    return {d["rejects"]: d["name"] for d in decisions if d.get("rejects") and d["status"] == "accepted"}
+    """Decision name -> the name of the accepted or superseded decision that rejects it."""
+    return {d["rejects"]: d["name"] for d in decisions
+            if d.get("rejects") and d["status"] in REJECTER_STATUSES}
 
 
 def _field_line(path: Path, field: str) -> int:
@@ -168,7 +173,7 @@ def _rejection_diagnostics(decisions: Sequence[Mapping[str, Any]],
         elif target in by_name and by_name[target]["status"] != "rejected":
             found.append(Diagnostic("E009", f"rejects '{target}', whose status is "
                                             f"'{by_name[target]['status']}', not 'rejected'", d["file"], line))
-        if d["status"] == "accepted":
+        if d["status"] in REJECTER_STATUSES:
             claimed.setdefault(target, []).append(d["name"])
     for d in decisions:
         if d["status"] != "rejected":
@@ -176,7 +181,7 @@ def _rejection_diagnostics(decisions: Sequence[Mapping[str, Any]],
         claimers = claimed.get(d["name"], [])
         line = _field_line(d["file"], "status")
         if not claimers:
-            found.append(Diagnostic("E009", "status is rejected but no accepted decision rejects it",
+            found.append(Diagnostic("E009", "status is rejected but no accepted or superseded decision rejects it",
                                     d["file"], line))
         elif len(claimers) > 1:
             found.append(Diagnostic("E009", f"decision '{d['name']}' is rejected by more than one decision: "

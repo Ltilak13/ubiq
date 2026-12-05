@@ -954,7 +954,9 @@ Beyond the schema, `ubiq check` reports E009 when a decision with `status: super
 named by no other decision, when `supersedes` names a decision that is not `superseded`, or
 when two decisions supersede the same one. It reports E009, at the line of the field, when
 `rejects` names a decision whose status is not `rejected`, and when a `rejected` decision is
-named by no `accepted` decision or by more than one. It also reports E009 when the generated list
+named by no `accepted` or `superseded` decision, or by more than one. A decision that
+rejects another keeps rejecting it after a later decision supersedes it. It also reports
+E009 when the generated list
 between `<!-- ubiq-decisions:start -->` and `<!-- ubiq-decisions:end -->` in
 `docs/decisions/README.md` differs from the records; `ubiq decisions --write` rewrites it,
 and `ubiq decisions` prints it. `question` is a number, so offline `ubiq check` verifies

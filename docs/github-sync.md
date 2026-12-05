@@ -520,7 +520,7 @@ comment on the issue its `question` names, and closes that issue.
 - A `superseded` decision's comment says `superseded by <name>` with the replacement's
   question and date, taken from the record whose `supersedes` names it.
 - A `rejected` decision's comment says `rejected by <name>` the same way, taken from the
-  accepted record whose `rejects` names it.
+  accepted or superseded record whose `rejects` names it.
 - An `accepted`, `superseded`, or `rejected` decision closes its question issue if it is open, unless the
   record sets `closes: false` (default `true`), for a `question` that is a tracking issue with
   other work under it; the comment is still posted. The sync
