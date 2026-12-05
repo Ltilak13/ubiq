@@ -16,8 +16,8 @@ from pathlib import Path
 
 from .check import Diagnostic
 from .config import Config, CoverageSpec
+from .files import display_path
 from .integrity import Finding
-from .paths import display_path
 from .records import Glossary, InvalidRecord
 from .review import compare_findings
 from .schemas import Binding, Target, assess_schemas, check_schemas

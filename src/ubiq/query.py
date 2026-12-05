@@ -9,7 +9,7 @@ from pathlib import Path
 from .check import Diagnostic
 from .config import Config
 from .coverage import _assessed, _integrity
-from .paths import display_path
+from .files import display_path
 from .records import Glossary
 from .revision import RevisionError, git
 from .schemas import (

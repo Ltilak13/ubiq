@@ -12,7 +12,7 @@ import pytest
 
 from ubiq import build, symbols
 from ubiq.check import Diagnostic
-from ubiq.paths import display_path
+from ubiq.files import display_path
 
 
 def _cases(tmp_path: Path):

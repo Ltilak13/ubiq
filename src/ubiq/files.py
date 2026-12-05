@@ -1,4 +1,7 @@
-"""How reports name a file: relative to the repository root when it is inside it."""
+"""File and path helpers that the rules and commands share.
+
+`display_path` names a file relative to the repository root when it is inside it.
+"""
 
 from pathlib import Path
 

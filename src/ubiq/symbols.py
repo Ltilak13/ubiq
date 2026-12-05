@@ -14,8 +14,8 @@ from referencing.exceptions import Unresolvable
 from . import xref
 from .check import Diagnostic
 from .config import Config
+from .files import display_path
 from .globs import Glob, GlobError, first_match
-from .paths import display_path
 from .schemas import LoadError, read_frontmatter, validate_schema
 
 _MODULE_METADATA = frozenset({
