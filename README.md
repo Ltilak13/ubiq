@@ -190,12 +190,12 @@ Keep the first setup small. Add these when your project needs them:
 | [catalogs](src/ubiq/features/catalogs.md#name) | observed | — | Observed in repository |
 | [change-review](src/ubiq/features/change-review.md#name) | observed | — | Observed in repository |
 | [cited-tests](src/ubiq/features/cited-tests.md#name) | observed | — | Observed in repository |
-| [composition-edges](src/ubiq/features/composition-edges.md#name) | partial | 4/6 skills with edges | Observed in repository |
+| [composition-edges](src/ubiq/features/composition-edges.md#name) | partial | some skills with edges | Observed in repository |
 | [criterion-scenarios](src/ubiq/features/criterion-scenarios.md#name) | observed | — | Observed in repository |
 | [cross-repository-composition](src/ubiq/features/cross-repository-composition.md#name) | not applicable | — | Ubiq owns its corpus and has no external reusable records; revisit when the first is needed. |
 | [decision-records](src/ubiq/features/decision-records.md#name) | observed | — | Observed in repository |
 | [feature-planning](src/ubiq/features/feature-planning.md#name) | unknown | — | No use observed |
-| [field-links](src/ubiq/features/field-links.md#name) | partial | 4/6 skill README memberships | Observed in repository |
+| [field-links](src/ubiq/features/field-links.md#name) | partial | some skill README memberships | Observed in repository |
 | [field-refs](src/ubiq/features/field-refs.md#name) | observed | — | Observed in repository |
 | [frontmatter-schemas](src/ubiq/features/frontmatter-schemas.md#name) | observed | — | Observed in repository |
 | [github-sync](src/ubiq/features/github-sync.md#name) | observed | — | Observed in repository |
@@ -211,7 +211,7 @@ Keep the first setup small. Add these when your project needs them:
 | [plan-records](src/ubiq/features/plan-records.md#name) | observed | — | Observed in repository |
 | [query](src/ubiq/features/query.md#name) | observed | — | Observed in repository |
 | [record-graphs](src/ubiq/features/record-graphs.md#name) | observed | — | Observed in repository |
-| [restated-values](src/ubiq/features/restated-values.md#name) | observed | 0 W008 warnings | Observed in repository |
+| [restated-values](src/ubiq/features/restated-values.md#name) | observed | — | Observed in repository |
 | [step-pr-drift](src/ubiq/features/step-pr-drift.md#name) | unknown | — | No use observed |
 | [support-matrix](src/ubiq/features/support-matrix.md#name) | observed | — | Observed in repository |
 | [symbol-records](src/ubiq/features/symbol-records.md#name) | observed | — | Observed in repository |
