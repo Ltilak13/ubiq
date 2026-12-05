@@ -1,15 +1,17 @@
-"""Pins how the five copies of "relative to root when inside it, else as given" answer.
+"""Pins the output of every "relative to root when inside it, else as given" call site.
 
-Each copy is checked against the same paths so the shared helper can replace them
-without changing any output. The cases are the ones where the copies disagree:
-lexical `..`, a symlinked file inside root, and a symlinked root.
+The expected strings were recorded from the separate copies that the shared
+`display_path` replaced, so the refactor is checked against the old output. The cases
+are the ones where those copies disagreed: lexical `..`, a symlink inside root, and a
+symlinked root.
 """
 
 from pathlib import Path
 
 import pytest
-from ubiq import build, coverage, query, symbols
+from ubiq import build, symbols
 from ubiq.check import Diagnostic
+from ubiq.paths import display_path
 
 
 def _cases(tmp_path: Path):
@@ -61,9 +63,9 @@ def _via(func: str, path: Path, root: Path) -> str:
     if func == "build":
         return build.display_path(path, root)
     if func == "query":
-        return query._path(path, root)
+        return display_path(path, root)
     if func == "coverage":
-        return coverage._display(path, root)
+        return display_path(path, root, resolve=True)
     if func == "symbols":
         return symbols._display(path, root)
     if func == "diagnostic":

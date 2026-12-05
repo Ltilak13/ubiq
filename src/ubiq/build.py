@@ -42,12 +42,9 @@ from .graph import (
     owners,
     walk,
 )
+from .paths import display_path
 from .records import ConflictingGlossary, Glossary, Term, assemble_glossary
 from .scan import Ref, file_link_targets, scan_docs
-
-
-def display_path(path: Path, root: Path) -> str:
-    return str(path.relative_to(root) if path.is_relative_to(root) else path)
 
 
 class UnknownEdgeKind(LookupError):

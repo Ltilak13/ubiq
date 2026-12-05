@@ -17,6 +17,7 @@ from pathlib import Path
 from .check import Diagnostic
 from .config import Config, CoverageSpec
 from .integrity import Finding
+from .paths import display_path
 from .records import Glossary, InvalidRecord
 from .review import compare_findings
 from .schemas import Binding, Target, assess_schemas, check_schemas
@@ -39,11 +40,6 @@ def finding(d: Diagnostic, root: Path) -> dict:
     """A diagnostic keyed for comparison: its JSON form with the path resolved, so
     `root/../other` names the same file from either side."""
     return replace(d, file=(root / d.file).resolve()).as_json(root)
-
-
-def _display(path: Path, root: Path) -> str:
-    real = path.resolve()
-    return real.relative_to(root).as_posix() if real.is_relative_to(root) else str(real)
 
 
 def git_ignored(root: Path, files: list[str]) -> set[str]:
@@ -147,7 +143,7 @@ def _typing(cfg: Config, bindings: list[Binding], eligible: set[str]):
             # x-ubiq shape failures are nonconformance too: the graph contract is part of the schema.
             shape = any(f.category == "shape" for f in t.integrity or [])
             conformance = "invalid" if t.errors or shape else "valid"
-            data_file = _display(t.path, root)
+            data_file = display_path(t.path, root, resolve=True)
             findings = _assessed(t, b)
             if (rel := local(t.path)) is not None:
                 via.setdefault(rel, []).append({"kind": "schema", "binding": label,
