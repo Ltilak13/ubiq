@@ -7,6 +7,7 @@ import pytest
 
 from ubiq import xref
 from ubiq.cli import main
+from ubiq.config import EDGE_KINDS
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = ROOT / ".ubiq/schemas"
@@ -27,6 +28,12 @@ def test_annotation_shape_and_defaults():
 def test_bad_annotation_is_rejected(value):
     with pytest.raises((ValueError, TypeError)):
         xref.parse(value)
+
+
+@pytest.mark.parametrize("kind", EDGE_KINDS)
+def test_annotation_cannot_reuse_a_built_in_edge_kind(kind):
+    with pytest.raises(ValueError, match="built-in edge kind"):
+        xref.parse({"ns": "feature", "edge": kind})
 
 
 def test_annotations_follow_refs_patterns_and_items():

@@ -9,8 +9,7 @@ from test_ubiq import make_repo
 
 from ubiq.build import build
 from ubiq.cli import main
-from ubiq.config import load_config
-from ubiq.graph import KINDS as EDGE_KINDS
+from ubiq.config import EDGE_KINDS, load_config
 from ubiq.kinds import GUARANTEES, POLICIES, Context
 from ubiq.scan import scan_file
 

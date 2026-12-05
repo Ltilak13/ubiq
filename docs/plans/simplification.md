@@ -20,6 +20,10 @@ steps:
     requires: []
   edge-field-kinds:
     requires: []
+    checks:
+      - tests/test_graph.py::test_edge_fields_map_each_field_to_its_kind
+      - tests/test_graph.py::test_an_edge_field_declares_one_kind
+      - tests/test_tracking.py::test_annotation_cannot_reuse_a_built_in_edge_kind
   build-namespace:
     requires: []
     checks:

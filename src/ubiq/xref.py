@@ -16,11 +16,11 @@ from typing import Any
 
 from referencing.jsonschema import DRAFT202012
 
+from .config import EDGE_KINDS
+
 KEY = "x-ubiq-ref"
 FIELDS = ("ns", "edge", "acyclic", "single", "within", "inverse")
 EDGE_RE = re.compile(r"[a-z][a-z0-9_]*(?:-[a-z0-9_]+)*")
-# Edge kinds that ubiq derives itself; an annotation cannot reuse their names.
-RESERVED = ("invoke", "include", "route", "reference")
 
 # One step from a schema position to a value: an object key, any key that matches
 # a `patternProperties` pattern, or each item of an array.
@@ -55,7 +55,7 @@ def parse(value: Any) -> XRef:
             raise ValueError(f"{KEY}.{name}: expected a non-empty string")
     if not EDGE_RE.fullmatch(value["edge"]):
         raise ValueError(f"{KEY}.edge: {value['edge']!r} must be lowercase words joined by - or _")
-    if value["edge"] in RESERVED:
+    if value["edge"] in EDGE_KINDS:
         raise ValueError(f"{KEY}.edge: {value['edge']!r} is a built-in edge kind")
     for name in ("acyclic", "single"):
         if not isinstance(value.get(name, False), bool):
