@@ -193,12 +193,6 @@ def cmd_discover(args) -> int:
     return 0
 
 
-def _diagnostics_json(diags: list[Diagnostic], root: Path) -> list[dict]:
-    return [{"code": d.code, "message": d.message,
-             "file": display_path(d.file, root), "line": d.line,
-             "severity": "error" if d.is_error else "warning"} for d in diags]
-
-
 def _report(diags: list[Diagnostic], root: Path, as_json: bool,
             terms: int = 0, refs: int = 0) -> int:
     errors = sum(d.is_error for d in diags)
@@ -206,7 +200,7 @@ def _report(diags: list[Diagnostic], root: Path, as_json: bool,
         print(json.dumps({
             "terms": terms, "refs": refs, "errors": errors,
             "warnings": len(diags) - errors,
-            "diagnostics": _diagnostics_json(diags, root),
+            "diagnostics": [d.as_json(root) for d in diags],
         }, indent=2))
     else:
         for diag in diags:
@@ -724,7 +718,7 @@ def cmd_explain(args) -> int:
     built = build(root, trace)
     diags = built.assembly_errors()
     result = trace.result()
-    result["diagnostics"] = _diagnostics_json(diags, root)
+    result["diagnostics"] = [d.as_json(root) for d in diags]
     if args.json:
         print(json.dumps(result, indent=2))
     else:

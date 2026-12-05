@@ -252,3 +252,29 @@ def test_scan_error_retains_available_records(tmp_path, capsys, monkeypatch, sco
     assert all(item['metadata']['file'] == 'model.json' for item in result['results'])
     assert any(d['code'] == 'E005' and d['file'] == 'denied'
                and 'Permission denied' in d['message'] for d in result['diagnostics'])
+
+
+def test_query_reports_the_schema_diagnostics_that_check_reports(tmp_path, capsys):
+    data, _, config = setup(tmp_path)
+    data['scripts'].append(copy.deepcopy(data['scripts'][0]))
+    save(tmp_path, data)
+    (tmp_path / 'model-bad.json').write_text('{')
+    (tmp_path / 'strict.json').write_text(json.dumps({'required': ['absent']}))
+    config['schemas'][0]['files'].append('none*.json')
+    config['schemas'] += [{'schema': 'strict.json', 'files': ['model.json', 'nothing*.md']},
+                          {'schema': 'absent.json', 'files': ['model.json']}]
+    (tmp_path / 'ubiq.yaml').write_text(yaml.safe_dump(config))
+    code, result = run(tmp_path, capsys)
+    assert main(['check', '--root', str(tmp_path), '--json']) == 1
+    checked = {(d['code'], d['file'], d['message'])
+               for d in json.loads(capsys.readouterr().out)['diagnostics']}
+    found = [(d['code'], d['file'], d['binding'], d['message']) for d in result['diagnostics']]
+    assert code == 1 and sorted(c for c, *_ in found) == [
+        'E008', 'E009', 'E009', 'E009', 'E010', 'E010']
+    assert {(c, f, m) for c, f, _, m in found} <= checked
+    # A binding without collections selects no query input, so its empty pattern stays out.
+    assert ('E009', 'ubiq.yaml', 'schema target pattern matched no files: nothing*.md') in checked
+    assert not any(m.endswith('nothing*.md') for *_, m in found)
+    duplicate = next(d for d in result['diagnostics'] if d['code'] == 'E010')
+    assert duplicate.keys() == {'code', 'file', 'binding', 'category', 'kind', 'records', 'message'}
+    assert (duplicate['category'], duplicate['kind'], duplicate['records']) == ('graph', 'duplicate', ['s'])
