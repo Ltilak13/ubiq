@@ -31,6 +31,10 @@ specialized verification tools where they satisfy the intended contract.
 The [[plan:simplification]] plan gives each responsibility that several modules
 implement today one owner.
 
+Store each relationship once, in the record that owns it. Ubiq derives the
+inverse and checks the relationship from both ends
+([composable knowledge AC13](composable-knowledge-goal.md#acceptance-evidence)).
+
 The direction informs future design across goals; it does not promote the
 exploration questions to criteria or change the current work-in-progress limit.
 

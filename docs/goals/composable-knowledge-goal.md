@@ -58,6 +58,9 @@ criteria:
       - tests/test_decision_records.py::test_rejected_decision_named_by_two_decisions_fails
       - tests/test_decision_records.py::test_rejection_pair_passes_and_related_shows_both_sides
       - tests/test_decision_records.py::test_rejected_comment_names_the_rejecting_decision_and_the_question_closes
+      - tests/test_advances.py::test_a_missing_goal_is_e006_at_the_goal_field
+      - tests/test_advances.py::test_a_missing_criterion_is_e006_at_the_entry
+      - tests/test_advances.py::test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet
 ---
 
 # Goal: composable knowledge
@@ -408,7 +411,7 @@ The goal is achieved when:
 10. AC10: A declared relationship is navigable from both records with its inverse named correctly. Tests verify both lookups, a moved relationship, and an unresolved target. A separate check catches a stale generated view.
 11. AC11: When two named dependencies install a directory with the same name, moving either checkout preserves the resolution or the ambiguity diagnostic. The result identifies the chosen owner or both conflicting owners.
 12. AC12: A field link to an externally installed skill resolves against the installed record. A matching field and value pass, and a stale value, missing field, or missing heading produces a diagnostic that identifies the caller and target.
-13. AC13: A relationship that two records must agree on is checked from both sides. A decision's `rejects` names a decision whose status is `rejected`, and a `rejected` decision is named by exactly one accepted decision. Tests cover a missing target, a target that is not rejected, a rejected decision that nobody names or two name, a valid pair that `ubiq related` shows from both records, and a rejected decision whose question the sync closes with a comment naming the rejecting decision.
+13. AC13: When the two ends of a relationship constrain each other, Ubiq checks the relationship from both ends, as [AC10](#acceptance-evidence) makes it navigable from both ends. A link whose target is missing or in the wrong state fails `ubiq check`. A state on one end that the other end has not caught up with is reported as needing attention and fails nothing. Decision `rejects` and plan-step `advances` are the first relationships checked this way. Tests cover a missing target, a target in the wrong state, a rejected decision that nobody names or two name, a valid pair that `ubiq related` shows from both records, a rejected decision whose question the sync closes with a comment naming the rejecting decision, a missing goal or criterion for an `advances` entry, and a proved step that leaves its criterion unmet.
 
 Criteria 1, 2, 4, and 6 are accepted by the scenarios tagged with their labels in
 [composable-knowledge-goal.feature](composable-knowledge-goal.feature). Each one is
