@@ -91,8 +91,22 @@ def _json_value(value, active=None):
     active.remove(id(value))
 
 
+class LoadError(ValueError):
+    """A data file that `load_data` cannot read or parse as JSON-compatible data."""
+
+
 def load_data(path: Path, *, frontmatter: bool = False):
-    """Read strict JSON-compatible YAML/JSON, or a Markdown frontmatter mapping."""
+    """Read strict JSON-compatible YAML/JSON, or a Markdown frontmatter mapping.
+
+    Every failure, from reading the file to checking its values, raises `LoadError`.
+    """
+    try:
+        return _load_data(path, frontmatter)
+    except (OSError, ValueError, TypeError, yaml.YAMLError, RecursionError) as exc:
+        raise LoadError(str(exc)) from exc
+
+
+def _load_data(path: Path, frontmatter: bool):
     text = path.read_text(encoding="utf-8")
     if frontmatter:
         match = FRONTMATTER_RE.match(text)
@@ -300,7 +314,7 @@ def xref_refs(cfg) -> list[Ref]:
             try:
                 data = load_data(path, frontmatter=True)
                 match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
+            except (LoadError, OSError):
                 continue
             text = match.group(1) if match else ""
             for annotation in found:
@@ -345,7 +359,7 @@ def single_diagnostics(cfg) -> list[Diagnostic]:
             try:
                 data = load_data(path, frontmatter=True)
                 match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
+            except (LoadError, OSError):
                 continue
             text = match.group(1) if match else ""
             for annotation in found:
@@ -423,7 +437,7 @@ def assess_schemas(cfg, glossary, *, retain_scan_errors: bool = False) -> list[B
                 if not target.errors and binding.extension is not None:
                     target.integrity = assess_integrity(target.data, binding.extension,
                                                         cfg.root, glossary)
-            except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, Unresolvable, RecursionError) as exc:
+            except (LoadError, OSError, ValueError, TypeError, Unresolvable, RecursionError) as exc:
                 target.errors = [f"schema validation failed: {exc}"]
     return bindings
 
