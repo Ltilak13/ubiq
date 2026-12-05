@@ -365,3 +365,17 @@ def test_compare_maps_in_repo_links_from_a_subdirectory_root(tmp_path, capsys):
     code, out = compare(repo / "docs", capsys)
     assert code == 0 and out["counts"] == {"new": 0, "resolved": 0, "unchanged": 2}
     assert "ubiq-baseline" not in json.dumps(out)
+
+
+def test_compare_and_check_report_a_diagnostic_in_one_json_form(tmp_path, capsys):
+    """`compare` keys its findings for matching, but writes each the way `check --json` does."""
+    config = GHOSTS_CONFIG + "id_patterns: ['T-\\d+']\nreferences: {id: {severity: warn}}\n"
+    root = ghosts_repo(tmp_path, "Uses [[tdd]].\n", config)
+    (root / "doc.md").write_text("Uses [[tdd]] and T-7.\n\n[[ghost]]\n")
+    _, compared = compare(root, capsys)
+    _, checked = run_json(capsys, "check", "--root", str(root))
+    reported = sorted(checked["diagnostics"], key=lambda d: d["line"])
+    assert [f["code"] for f in compared["new"]] == ["E004", "E002"]
+    assert compared["new"] == reported
+    assert [list(f) for f in compared["new"]] == [list(d) for d in reported]
+    assert [f["severity"] for f in compared["new"]] == ["warning", "error"]
