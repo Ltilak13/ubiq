@@ -3,10 +3,10 @@ name: executable-prose-goal
 status: proposed
 criteria:
   AC1:
-    assessment: unassessed
     priority: P2
-    support: []
-    gap: "This repository's AGENTS.md is a checked record (#272), but no preset sets up an agent-configuration repository, and nothing checks that each harness's entry file reaches the same records."
+    checks:
+      - tests/test_agent_config_preset.py::test_agent_config_checks_each_reachable_source
+      - tests/test_agent_config_preset.py::test_agent_imports_skip_code_comments_and_ordinary_repos
   AC2:
     assessment: unassessed
     priority: P2

@@ -124,6 +124,7 @@ DEFAULT_CONFIG: dict = {
     # document holding the generated support table; `features` optionally globs
     # feature records whose `runtime` and `extra` fields are checked.
     "support": None,
+    "agent_imports": False,
 }
 
 
@@ -236,6 +237,7 @@ class Config:
     sync: SyncSpec | None = None
     symbol_coverage: tuple[Glob, ...] = ()
     support: SupportSpec | None = None
+    agent_imports: bool = False
 
     @property
     def part_rules(self) -> tuple[GlossaryRule, ...]:
@@ -591,6 +593,9 @@ def load_config(root: Path) -> Config:
         _known(user, "", DEFAULT_CONFIG)
         cfg.update({k: v for k, v in user.items() if v is not None})
 
+    if not isinstance(cfg["agent_imports"], bool):
+        raise InvalidConfig("agent_imports: expected true or false")
+
     for key in ("docs", "ignore", "id_patterns", "ref_fields", "external_id_patterns",
                 "unlinked_except", "restated_values"):
         cfg[key] = _strings(cfg[key], key)
@@ -740,6 +745,7 @@ def load_config(root: Path) -> Config:
         sync=_sync(cfg["sync"], root),
         symbol_coverage=globs(symbol_coverage),
         support=_support(cfg["support"], root),
+        agent_imports=cfg["agent_imports"],
     )
     broken = broken_guarantees(config)
     if broken:

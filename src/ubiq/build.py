@@ -118,14 +118,14 @@ def expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
 
 
 def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
-               trace: ScanTrace | None = None) -> list[Path]:
+               trace: ScanTrace | None = None, *, agent_imports: bool = False) -> list[Path]:
     """Follow existing in-repo links while recording all encountered reasons."""
     seen = {path.resolve() for path in seeds}
     queue = sorted(seen)
     while queue:
         path = queue.pop()
         try:
-            linked = file_link_targets(path, root)
+            linked = file_link_targets(path, root, agent_imports=agent_imports)
         except (OSError, UnicodeError):
             continue
         for target in linked:
@@ -298,7 +298,7 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
                 memberships, _ = readmes.declarations(other, glossary)
                 readme_files = [membership.readme for membership in memberships]
                 docs = close_docs(other.root, [*expand(other.docs, other.ignore), *readme_files],
-                                  other.ignore)
+                                  other.ignore, agent_imports=other.agent_imports)
                 validate_checkout(dependency, other,
                                   [*docs, *readme_files, *files, *(t.file for t in glossary.terms),
                                    *glossary.overlay_sources, *glossary.overlay_sources.values()])
@@ -363,7 +363,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     for p in [*overlay_files, *hist_files]:
         if p not in doc_files:
             doc_files.append(p)
-    doc_files = close_docs(root, doc_files, cfg.ignore, trace)
+    doc_files = close_docs(root, doc_files, cfg.ignore, trace, agent_imports=cfg.agent_imports)
     if trace is not None:
         for path in doc_files:
             trace.files[display_path(path, root)]["scanned"] = True
@@ -563,6 +563,6 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges()))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}
     diags.extend(d for d in cycles if (d.code, d.message, d.file, d.line) not in existing)
-    scanned = sum(path.suffix == ".md" for path in result.docs)
+    scanned = sum(path.suffix in {".md", ".mdc"} for path in result.docs)
     markdown = len(markdown_files(result.config.root, result.config.ignore))
     return Checked(diags, len(result.glossary.terms), len(result.refs), scanned, markdown)

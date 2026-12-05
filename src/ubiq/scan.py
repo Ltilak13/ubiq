@@ -64,6 +64,12 @@ SKIP_FIELD_VALUES = {"", "-", "—", "na", "n/a", "none", "no", "yes"}
 
 # (?<!!) skips ![[...]] embeds/transclusions (Obsidian-style includes, not term refs)
 EXPLICIT_RE = re.compile(r"(?<!!)\[\[([^\[\]|]+?)(?:\|[^\[\]]*)?\]\]")
+# Agent harnesses commonly spell a relative import as ``@path/to/file.md``.
+# This is matched against the interpreted prose view, so fenced examples are
+# excluded along with the other Markdown syntax.
+AGENT_IMPORT_RE = re.compile(
+    r"(?<![\w@])@(?P<path>(?:[\w.-]+/)*[\w.-]+\.(?:markdown|mdc?))(?=$|[\s.,;:!?()])"
+)
 # GLOSSARY.md, SKILL.md, foo.json — wiki-link targets that are filenames, not terms
 FILE_EXT_RE = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,7}$")
 # ATX headings start sections for unlinked-mention checks (W002).
@@ -99,7 +105,13 @@ def resolve_doc_link(source: Path, spec: str, root: Path) -> Path | None:
         return None
 
 
-def file_link_targets(path: Path, root: Path) -> list[Path]:
+def _agent_imports(document):
+    hidden = covers([*document.comments, *document.addresses])
+    return (match for match in AGENT_IMPORT_RE.finditer(document.prose)
+            if not hidden(match.start()) and not escaped(document.prose, match.start()))
+
+
+def file_link_targets(path: Path, root: Path, *, agent_imports: bool = False) -> list[Path]:
     """Existing markdown files this doc points at via path wiki-links or relative md links."""
     document = read(path)
     found: list[Path] = []
@@ -110,6 +122,8 @@ def file_link_targets(path: Path, root: Path) -> list[Path]:
         if not escaped(document.prose, m.start()) and _looks_like_path(target):
             specs.append(target)
     specs.extend(destination for _, _, destination in document.links)
+    if agent_imports:
+        specs.extend(m.group("path") for m in _agent_imports(document))
     for spec in specs:
         hit = resolve_doc_link(path, spec, root)
         if hit and hit not in seen:
@@ -380,6 +394,14 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
                 and local.resolve().is_relative_to(cfg.root.resolve())):
             refs.append(Ref(link, text[start:end], "", None, path, line_of(start),
                             target=spec, destination=local))
+
+    if cfg.agent_imports:
+        for match in _agent_imports(document):
+            spec = match.group("path")
+            local = local_path(path, spec, cfg.root)
+            if local is not None and not local.is_file() and local.resolve().is_relative_to(cfg.root.resolve()):
+                refs.append(Ref(link, match.group(), "", None, path, line_of(match.start()),
+                                target=spec, destination=local))
 
     wiki = policies["wiki"]
     source, admits = view(wiki, link_spans)
