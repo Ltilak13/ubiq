@@ -9,6 +9,7 @@ symlinked root.
 from pathlib import Path
 
 import pytest
+
 from ubiq import build, symbols
 from ubiq.check import Diagnostic
 from ubiq.paths import display_path
