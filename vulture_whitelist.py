@@ -14,7 +14,7 @@ require  # support.py: documented for users, `from ubiq.support import require`
 skip_reason  # support.py: reads the `runtime` pytest marker; tests/test_support.py drives it
 
 # Unused on main but in the area of open PRs, so whitelisted rather than deleted.
-GitHub.bot_markers  # sync.py: no caller in src; tests set 'bot_markers' on issue dicts. Candidate for removal.
+GitHub.bot_markers  # sync.py: no caller in src; only tests/test_sync.py calls it. Candidate for removal.
 
 # Kept for a reason the call graph cannot see.
 sidecar_version  # records.py _read_fields: part of the lru_cache key, so a changed sidecar is re-read
