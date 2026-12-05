@@ -10,6 +10,15 @@ quoted as in a shell. Markers inside fenced code blocks are examples, not blocks
 
 A `Marker` describes one kind of block: its name, its attributes, and the warning that
 `ubiq check` reports when a block cannot be read or differs from the records.
+
+A `Pair` is the other style, with no attributes and the names `:start` and `:end`:
+
+    <!-- ubiq:readme:start -->
+    - [Runs the audit.](skills/closeout/SKILL.md#summary)
+    <!-- ubiq:readme:end -->
+
+`parse` returns a `Block` for each marker in both styles, and `replace` rewrites the lines
+between one block's markers.
 """
 
 from __future__ import annotations
@@ -20,8 +29,10 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from .check import Diagnostic
+if TYPE_CHECKING:
+    from .check import Diagnostic
 
 FENCE = re.compile(r"^\s{0,3}(?P<mark>`{3,}|~{3,})\s*(?P<info>[^`]*)$")
 
@@ -62,29 +73,8 @@ class Marker:
 
     def parse(self, text: str) -> list[Block]:
         """Every block outside fenced code, in document order."""
-        lines = text.splitlines()
-        found: list[Block] = []
-        fence = ""
-        i = 0
-        while i < len(lines):
-            line = lines[i]
-            if fence:
-                if closes(line, fence):
-                    fence = ""
-            elif (m := FENCE.match(line)):
-                fence = m["mark"]
-            elif (opening := self._open.match(line)):
-                block = Block(i + 1, *self._attrs(opening["attrs"]))
-                found.append(block)
-                end = next((j for j in range(i + 1, len(lines))
-                            if self._close.match(lines[j]) or self._open.match(lines[j])), None)
-                if end is None or self._open.match(lines[end]):
-                    block.problem = block.problem or f"no closing <!-- /ubiq:{self.name} --> marker"
-                else:
-                    block.body, block.end = lines[i + 1:end], end + 1
-                    i = end
-            i += 1
-        return found
+        return _scan(text, self._open, self._close, lambda m: self._attrs(m["attrs"]),
+                     f"<!-- /ubiq:{self.name} -->")
 
     def _attrs(self, raw: str) -> tuple[dict[str, str], str]:
         attrs: dict[str, str] = {}
@@ -126,6 +116,9 @@ class Marker:
         to report, or None when the block is current. It raises LookupError when the
         attributes select nothing.
         """
+        # Imported here: `check` imports `scan`, and `scan` imports this module.
+        from .check import Diagnostic
+
         diags: list[Diagnostic] = []
         for path, block in self.find(docs):
             if block.problem:
@@ -139,6 +132,69 @@ class Marker:
             if found:
                 diags.append(Diagnostic(self.code, found[0], path, found[1]))
         return diags
+
+
+def _scan(text: str, opening: re.Pattern[str], closing: re.Pattern[str],
+          read_open: Callable[[re.Match[str]], tuple[dict[str, str], str]],
+          closing_text: str) -> list[Block]:
+    """The blocks that `opening` and `closing` mark outside fenced code, in document order."""
+    lines = text.splitlines()
+    found: list[Block] = []
+    fence = ""
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if fence:
+            if closes(line, fence):
+                fence = ""
+        elif (m := FENCE.match(line)):
+            fence = m["mark"]
+        elif (match := opening.match(line)):
+            attrs, problem = read_open(match)
+            block = Block(i + 1, attrs, problem)
+            found.append(block)
+            end = next((j for j in range(i + 1, len(lines))
+                        if closing.match(lines[j]) or opening.match(lines[j])), None)
+            if end is None or opening.match(lines[end]):
+                block.problem = block.problem or f"no closing {closing_text} marker"
+            else:
+                block.body, block.end = lines[i + 1:end], end + 1
+                i = end
+        i += 1
+    return found
+
+
+@dataclass(frozen=True)
+class Pair:
+    """A `<!-- ubiq:<name>:start -->` ... `<!-- ubiq:<name>:end -->` pair with no attributes.
+
+    `name` is the text before `:start`, such as `ubiq:readme` or `ubiq-decisions`. Each
+    marker stands on its own line, and markers inside fenced code are examples.
+    """
+
+    name: str
+
+    @cached_property
+    def _open(self) -> re.Pattern[str]:
+        return re.compile(rf"^\s*<!--\s*{re.escape(self.name)}:start\s*-->\s*$")
+
+    @cached_property
+    def _close(self) -> re.Pattern[str]:
+        return re.compile(rf"^\s*<!--\s*{re.escape(self.name)}:end\s*-->\s*$")
+
+    @property
+    def start(self) -> str:
+        """The opening marker as generators write it."""
+        return f"<!-- {self.name}:start -->"
+
+    @property
+    def end(self) -> str:
+        """The closing marker as generators write it."""
+        return f"<!-- {self.name}:end -->"
+
+    def parse(self, text: str) -> list[Block]:
+        """Every pair outside fenced code, in document order."""
+        return _scan(text, self._open, self._close, lambda _m: ({}, ""), self.end)
 
 
 def replace(text: str, block: Block, lines: list[str]) -> str:
