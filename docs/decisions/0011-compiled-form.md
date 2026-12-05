@@ -6,7 +6,7 @@ decided: 2026-12-05
 by: Lucas accepted it in the 2026-12-05 design review
 options: [each generator parses the English itself, ubiq core exports the compiled form as JSON with a JSON Schema versioned by the meaning-identity hash]
 outcome:
-  - Ubiq core parses and checks the whole record with Lark, and inflect supplies the English morphology. Lark and inflect install as an optional extra, as the Gherkin parser does. The core linker keeps only its own parsing dependencies.
+  - Ubiq core parses and checks the whole record with Lark, and inflect supplies the English morphology. Lark and inflect install as an optional extra, as quick adoption AC3 asks of the Gherkin scenario checks. The core linker keeps only its own parsing dependencies.
   - "`ubiq export ir` writes the compiled form as JSON, and a JSON Schema describes that JSON."
   - Until the meaning-identity hash exists, the compiled form carries a plain schema version. The meaning-identity hash of the ubiquitous meaning goal then becomes its version.
   - The generator moves to its own repository after this decision lands, and it imports ubiq's schemas.
@@ -31,9 +31,10 @@ Lark or the grammar.
   version. The version then becomes the meaning-identity hash of a term's
   definition, as the [ubiquitous meaning goal](../goals/ubiquitous-meaning-goal.md#meaning-identity)
   defines it. A generator can then tell which meaning it was built from.
-- Lark and inflect install as an optional extra, as the Gherkin parser does.
-  The core linker keeps only its own parsing dependencies, as
-  [quick adoption](../goals/quick-adoption-goal.md) AC3 requires.
+- Lark and inflect install as an optional extra. The core linker keeps only its
+  own parsing dependencies, as [quick adoption](../goals/quick-adoption-goal.md)
+  AC3 requires, and AC3 also asks that the Gherkin scenario checks install as
+  an extra.
 
 ## What stays
 
