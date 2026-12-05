@@ -26,6 +26,7 @@ steps:
     requires: [schema-file-walk]
     branch: claude/simplification-record-kind-readers
     base: claude/simplification-schema-file-walk
+    pr: 405
     checks:
       - tests/test_record_kinds.py::test_every_record_reader_shares_the_schema_walk_parse
       - tests/test_record_kinds.py::test_every_record_kind_reports_an_unreadable_record_the_same_way
