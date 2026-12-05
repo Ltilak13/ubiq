@@ -6,8 +6,9 @@ from pathlib import Path
 def display_path(path: Path, root: Path, *, resolve: bool = False) -> str:
     """`path` relative to `root` with POSIX separators when it is inside `root`, else `path` as given.
 
-    With `resolve`, symlinks are followed first, so a link that leads outside `root` is shown
-    by its real location, and a `root` reached through a symlink is compared against that location.
+    With `resolve`, `path` is resolved first and `root` is used as given. A link that leads
+    outside `root` shows its real location. So does every path under a `root` reached through a
+    symlink, because the resolved path is not inside the unresolved `root`.
     """
     if resolve:
         path = path.resolve()
