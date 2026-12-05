@@ -1618,11 +1618,11 @@ def _derived_status(action: Action) -> bool:
 
 
 def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Action]:
-    """The actions that differ from GitHub: everything but `noop`, `stale`, and an `unbacked` issue the
+    """The actions that differ from GitHub: everything but `noop`, `stale`, `needs-attention`, and an `unbacked` issue the
     settings do not make drift. With `ignore_derived`,
     also not the derived status labels (`_derived_status`) nor a "met at" comment owed to an
     issue that GitHub closed by keyword: both wait only for the next sync of `main`."""
-    return [a for a in actions if a['action'] not in ('noop', 'stale') and not (a['action'] == 'unbacked' and not a.get('drift'))
+    return [a for a in actions if a['action'] not in ('noop', 'stale', 'needs-attention') and not (a['action'] == 'unbacked' and not a.get('drift'))
             and not (ignore_derived and (_derived_status(a) or a['action'] == 'comment'))]
 
 
@@ -2017,6 +2017,22 @@ def _report_unbacked(actions: Sequence[Action]) -> None:
         print(f"unbacked: no record names open issue(s) {', '.join(f'#{n}' for n in unbacked)}", file=sys.stderr)
 
 
+def _attention(plans: Sequence[Mapping[str, Any]], goals: Sequence[Mapping[str, Any]], sha: str,
+               results: Mapping[tuple[str, str], str] | None) -> list[Action]:
+    """`needs-attention` for each proved step whose advanced criterion is neither met nor deferred."""
+    from .advances import needs_attention
+    return needs_attention(plans, goals, lambda p, step: _step_proof(p, step, sha, results),
+                           lambda g, ac: (_criterion_met(g, ac, results) is True
+                                          or g['criteria'][ac].get('assessment') == 'deferred'))
+
+
+def _report_attention(actions: Sequence[Action]) -> None:
+    from .advances import describe
+    for action in actions:
+        if action['action'] == 'needs-attention':
+            print(describe(action), file=sys.stderr)
+
+
 def _report_stale(actions: Sequence[Action]) -> None:
     stale = [a for a in actions if a['action'] == 'stale']
     if stale:
@@ -2064,7 +2080,8 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 print(f'error: --results: {exc}', file=sys.stderr)
                 return 2
-        desired = records.desired(_head(root, getattr(args, 'ref', None)), tracked, results)
+        sha = _head(root, getattr(args, 'ref', None))
+        desired = records.desired(sha, tracked, results)
         snapshot = github.snapshot(d.parent_issue for d in desired if d.parent_issue)
         comment_issues = [n for d in desired if d.comment for n in d.listed]
         snapshot = github.with_comments(snapshot, [*comment_issues, *confirmable(desired, snapshot)])
@@ -2078,6 +2095,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
                        unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
                        stale_after_days=cfg.sync.stale_after_days,
                        closed_pulls=github.closed_pulls())
+        actions += _attention(records.of(_Plans()), records.of(_Goals()), sha, results)
     except SyncError as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2
@@ -2100,12 +2118,15 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
             print(f'drift: {len(found)} difference(s) between the records and {repo}', file=sys.stderr)
         _report_unbacked(actions)
         _report_stale(actions)
+        _report_attention(actions)
         return 1 if found else 0
     if not args.apply:
         _dump(actions)
+        _report_attention(actions)
         return 0
     _report_unbacked(actions)
     _report_stale(actions)
+    _report_attention(actions)
     warnings = [a for a in actions if _report_only(a)]
     done: list[Action] = []
     try:
