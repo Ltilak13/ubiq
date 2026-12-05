@@ -253,7 +253,7 @@ def render(report: dict, root: Path, readme: str = "README.md") -> str:
             # Pinning the installed revision would change the view on every upgrade.
             target = f"https://github.com/Ltilak13/ubiq/blob/main/src/ubiq/features/{name}.md#name"
         scope = row["scope"]
-        # The view prints no counts, so it changes only with a feature's status;
+        # The view prints no counts, so it changes only with a feature's status or scope word;
         # --json keeps the counts and warnings.
         if not scope:
             value = "—"

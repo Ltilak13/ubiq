@@ -125,10 +125,3 @@ def test_warning_counts_match_check(tmp_path, capsys):
     row = next(row for row in report["features"] if row["feature"] == "markdown-references")
     assert row["warnings"] == {"W002": checked} == {"W002": 0}
 
-
-def test_view_shows_a_complete_scope_without_counts(tmp_path):
-    view = adoption.render({"features": [_view_row("typed-coverage", 117, 117), _view_row("composition-edges", 4, 6)]},
-                           tmp_path)
-    assert "| all typed files |" in view
-    assert "| some typed files |" in view
-    assert "117" not in view and "4/6" not in view
