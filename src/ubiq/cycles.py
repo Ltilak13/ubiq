@@ -11,14 +11,15 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
-import yaml
-
 from . import xref
 from .check import Diagnostic
-from .globs import GlobError
-from .records import FRONTMATTER_RE, Glossary, normalize
+from .records import Glossary, normalize
 from .scan import Ref
-from .schemas import LoadError, _annotations, _in_namespace, load_data
+from .schemas import _in_namespace, schema_files
+
+
+def _top_level_acyclic(annotation: xref.Annotation) -> bool:
+    return annotation.ref.acyclic and len(annotation.steps) == 1 and annotation.steps[0][0] == "key"
 
 
 def check_cycles(cfg, glossary: Glossary) -> list[Diagnostic]:
@@ -27,52 +28,31 @@ def check_cycles(cfg, glossary: Glossary) -> list[Diagnostic]:
     where: dict[tuple[str, str], dict[str, tuple[Path, int]]] = {}
     shown: dict[str, str] = {}
     policy = replace(cfg.policies["field"], resolve=_in_namespace)
-    for spec in cfg.schemas:
-        if spec.format != "frontmatter":
+    for file in schema_files(cfg, _top_level_acyclic):
+        name = file.data.get("name")
+        if not isinstance(name, str) or not name.strip():
             continue
-        try:
-            found = [a for a in _annotations(cfg.root, spec.schema)
-                     if a.ref.acyclic and len(a.steps) == 1 and a.steps[0][0] == "key"]
-        except (OSError, UnicodeError, ValueError, TypeError, KeyError, yaml.YAMLError, RecursionError):
-            continue  # an unreadable schema is E008
-        if not found:
-            continue
-        paths: set[Path] = set()
-        for pattern in spec.files:
-            try:
-                paths.update(p for p in pattern.walk(cfg.ignore) if not any(g.matches(p) for g in cfg.ignore))
-            except GlobError:
-                continue
-        for path in sorted(paths):
-            try:
-                data = load_data(path, frontmatter=True)
-                match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            except (LoadError, OSError):
-                continue
-            name = data.get("name") if isinstance(data, dict) else None
-            if not isinstance(name, str) or not name.strip():
-                continue
-            node = normalize(name)
-            shown.setdefault(node, name.strip())
-            for annotation in found:
-                key = (annotation.ref.ns, annotation.ref.edge)
-                line = xref.line_of(match.group(1) if match else "", annotation.steps[0][1:2])
-                targets = graphs.setdefault(key, {}).setdefault(node, [])
-                for _, raw in xref.values(data, annotation.steps):
-                    value = raw.strip().strip("'\"")
-                    if not value or xref.pr_entry(value) is not None:
-                        continue
-                    ref = Ref(policy, raw, normalize(value), annotation.ref.ns, path, line, target=value)
-                    resolved = ref.resolve(glossary)
-                    if len(resolved) == 1:
-                        targets.append(resolved[0].term)
-                    elif not resolved:
-                        targets.append(ref.name)
-                where.setdefault(key, {}).setdefault(node, (path, line))
+        node = normalize(name)
+        shown.setdefault(node, name.strip())
+        for annotation in file.annotations:
+            key = (annotation.ref.ns, annotation.ref.edge)
+            line = xref.line_of(file.text, annotation.steps[0][1:2])
+            targets = graphs.setdefault(key, {}).setdefault(node, [])
+            for _, raw in xref.values(file.data, annotation.steps):
+                value = raw.strip().strip("'\"")
+                if not value or xref.pr_entry(value) is not None:
+                    continue
+                ref = Ref(policy, raw, normalize(value), annotation.ref.ns, file.path, line, target=value)
+                resolved = ref.resolve(glossary)
+                if len(resolved) == 1:
+                    targets.append(resolved[0].term)
+                elif not resolved:
+                    targets.append(ref.name)
+            where.setdefault(key, {}).setdefault(node, (file.path, line))
     diagnostics = []
     for (ns, edge), edges in sorted(graphs.items()):
         for loop in xref.find_cycles(edges):
-            file, line = where[(ns, edge)][loop[0]]
+            path, line = where[(ns, edge)][loop[0]]
             names = " -> ".join(shown.get(n, n) for n in loop)
-            diagnostics.append(Diagnostic("E014", f"{edge} cycle: {names}", file, line))
+            diagnostics.append(Diagnostic("E014", f"{edge} cycle: {names}", path, line))
     return diagnostics
