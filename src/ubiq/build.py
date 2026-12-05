@@ -22,7 +22,7 @@ from typing import NamedTuple
 
 import yaml
 
-from . import authored_mermaid, mermaid, query, readmes, related, spec_kit
+from . import authored_mermaid, mermaid, readmes, related, spec_kit
 from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
 from .config import Config, InvalidConfig, load_config
@@ -44,7 +44,7 @@ from .graph import (
 )
 from .records import ConflictingGlossary, Glossary, Term, assemble_glossary
 from .scan import Ref, file_link_targets, scan_docs
-from .schemas import Binding, assess_schemas
+from .schemas import Binding, assess_schemas, declared_inputs
 
 
 def display_path(path: Path, root: Path) -> str:
@@ -288,7 +288,7 @@ def pinned_inputs(cfg: Config, glossary: Glossary, bindings: list[Binding] | Non
         bindings = assess_schemas(cfg, glossary, retain_scan_errors=True)
     return [*docs, *readme_files, *installed(cfg), *(t.file for t in glossary.terms),
             *glossary.overlay_sources, *glossary.overlay_sources.values(),
-            *query.declared_inputs(cfg.root, bindings)]
+            *declared_inputs(cfg.root, bindings)]
 
 
 def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None = None,

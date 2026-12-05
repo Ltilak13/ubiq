@@ -290,39 +290,6 @@ class Corpus:
     bindings: list[Binding]
 
 
-def declared_inputs(root: Path, bindings: list[Binding]) -> list[Path]:
-    """Collect every declared source and snapshot before applying query filters."""
-    paths: set[Path] = set()
-    for binding in bindings:
-        spec = binding.extension
-        if spec is None:
-            continue
-        for target in binding.targets:
-            paths.add(target.path)
-            if not target.loaded or not isinstance(target.data, dict):
-                continue
-            for name in [*spec['collections'], spec['domains'], spec['relationships']]:
-                records = target.data.get(name)
-                if not isinstance(records, list):
-                    continue
-                for record in records:
-                    if not isinstance(record, dict):
-                        continue
-                    source = record.get('source') if name in spec['collections'] else None
-                    if isinstance(source, str) and source.strip():
-                        paths.add(root / source)
-                    snapshots = record.get('evidence', [])
-                    if isinstance(snapshots, dict):
-                        snapshots = [snapshots]
-                    if isinstance(snapshots, list):
-                        for snapshot in snapshots:
-                            path = snapshot.get('path') if isinstance(snapshot, dict) else None
-                            if isinstance(path, str) and path.strip():
-                                paths.add(root / path)
-    # validate_checkout retains these lexical paths and also checks resolved targets.
-    return sorted(paths)
-
-
 def select_repositories(root: Path, corpora: dict[Path, Corpus], entries: list[dict],
                         failures: list[dict], *, requested_repository: str | None = None,
                         kind: str | None = None, domain: str | None = None,
