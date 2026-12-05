@@ -21,6 +21,7 @@ dev = [
     "mypy==2.4.1",
     "types-PyYAML==6.0.12.20261122",
     "types-jsonschema==4.26.0.20261006",
+    "vulture==2.16",
 ]  # Pin static analysis tools and stubs so diagnostics change deliberately.
 
 [project.scripts]
@@ -37,3 +38,9 @@ files = ["src/ubiq"]
 python_version = "3.10"
 check_untyped_defs = true
 warn_unused_ignores = true
+
+[tool.vulture]
+paths = ["src/ubiq", "vulture_whitelist.py"]
+min_confidence = 60
+# pytest calls hooks by name, so no caller exists in this repository.
+ignore_names = ["pytest_*"]
