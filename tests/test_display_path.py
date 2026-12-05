@@ -74,13 +74,18 @@ def _via(func: str, path: Path, root: Path) -> str:
     raise AssertionError(func)
 
 
-@pytest.mark.parametrize("func", ["build", "query", "coverage", "symbols", "diagnostic"])
-@pytest.mark.parametrize("case", ["inside", "root-itself", "outside", "sibling-with-shared-prefix",
-                                  "lexical-dotdot", "symlink-escapes-root", "root-through-symlink"])
+_FUNCS = ["build", "query", "coverage", "symbols", "diagnostic"]
+_CASES = ["inside", "root-itself", "outside", "sibling-with-shared-prefix",
+          "lexical-dotdot", "symlink-escapes-root", "root-through-symlink"]
+# symbols._display is never given a path outside root, so those pairs are not cases. A
+# skipped case would withhold the proof of the step that cites this test.
+_OUTSIDE_ROOT = {"outside", "sibling-with-shared-prefix"}
+
+
+@pytest.mark.parametrize("case, func", [(case, func) for case in _CASES for func in _FUNCS
+                                        if not (func == "symbols" and case in _OUTSIDE_ROOT)])
 def test_display_path_pins_current_output(tmp_path, case, func):
     path, root, answers = _cases(tmp_path)[case]
-    if func not in answers:
-        pytest.skip("symbols._display is never given a path outside root")
     assert _via(func, path, root) == answers[func]
 
 
