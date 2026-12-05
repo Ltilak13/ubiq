@@ -20,8 +20,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
-import yaml
-
 from . import authored_mermaid, mermaid, readmes, related, spec_kit
 from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
@@ -399,6 +397,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(single_diagnostics(cfg))
     if cfg.sync is not None:
         from .scenarios import diagnostics as scenario_diagnostics
+        from .schemas import LoadError
         from .schemas import load_data as _load
         goals = []
         for record in cfg.sync.records:
@@ -407,7 +406,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             for path in sorted(record.glob.walk(cfg.ignore)):
                 try:
                     goals.append((path, _load(path, frontmatter=True)))
-                except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
+                except LoadError:
                     continue  # E009 reports it
         extra.extend(scenario_diagnostics(goals))
         from .scenarios import judged_diagnostics, unrouted_diagnostics
@@ -424,7 +423,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
                 for path in sorted(record.glob.walk(cfg.ignore)):
                     try:
                         records.append((path, _load(path, frontmatter=True)))
-                    except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
+                    except LoadError:
                         continue  # E009 reports it
             extra.extend(record_diagnostics(kind, records))
             extra.extend(unproved_diagnostics(kind, records))

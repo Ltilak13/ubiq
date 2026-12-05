@@ -18,9 +18,7 @@ from .check import Diagnostic
 from .globs import GlobError
 from .records import FRONTMATTER_RE, Glossary, normalize
 from .scan import Ref
-from .schemas import _annotations, _in_namespace, load_data
-
-READ_ERRORS = (OSError, UnicodeError, ValueError, TypeError, KeyError, yaml.YAMLError, RecursionError)
+from .schemas import LoadError, _annotations, _in_namespace, load_data
 
 
 def check_cycles(cfg, glossary: Glossary) -> list[Diagnostic]:
@@ -35,7 +33,7 @@ def check_cycles(cfg, glossary: Glossary) -> list[Diagnostic]:
         try:
             found = [a for a in _annotations(cfg.root, spec.schema)
                      if a.ref.acyclic and len(a.steps) == 1 and a.steps[0][0] == "key"]
-        except READ_ERRORS:
+        except (OSError, UnicodeError, ValueError, TypeError, KeyError, yaml.YAMLError, RecursionError):
             continue  # an unreadable schema is E008
         if not found:
             continue
@@ -49,7 +47,7 @@ def check_cycles(cfg, glossary: Glossary) -> list[Diagnostic]:
             try:
                 data = load_data(path, frontmatter=True)
                 match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            except READ_ERRORS:
+            except (LoadError, OSError):
                 continue
             name = data.get("name") if isinstance(data, dict) else None
             if not isinstance(name, str) or not name.strip():
