@@ -16,7 +16,7 @@ outcome:
 # Make sentence patterns records
 
 The design review proposed that a grammar be a module, not a change to the
-compiler. This record proposes that direction. The reasoning is in the
+compiler. This record accepts that direction. The reasoning is in the
 [markdown compiler research](../research/markdown-compiler.md#the-record).
 
 ## What changes
