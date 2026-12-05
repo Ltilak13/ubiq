@@ -273,6 +273,8 @@ def _annotations(root: Path, location: str) -> list[xref.Annotation]:
     """The `x-ubiq-ref` annotations of the schema (or fragment) at `location`."""
     filename, _, fragment = location.partition("#")
     document = load_schema(root, root / filename)
+    # The walk in xref assumes the metaschema's shapes (for example, `properties` is a mapping).
+    Draft202012Validator.check_schema(document)
     selected = xref.pointer(document, "#" + fragment) if fragment else document
     return xref.collect(selected, document)
 
@@ -281,7 +283,7 @@ def _readable_annotations(root: Path, location: str) -> tuple[xref.Annotation, .
     """`_annotations`, or none when the schema cannot be read: `check_schemas` reports that (E008)."""
     try:
         return tuple(_annotations(root, location))
-    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+    except (OSError, ValueError, TypeError, KeyError, RecursionError, SchemaError):
         return ()
 
 
