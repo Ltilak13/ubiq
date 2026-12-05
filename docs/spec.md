@@ -879,7 +879,13 @@ frontmatter is the source for the order, branches, and pull requests of each ste
 | `issue` | the issue the plan coordinates; each step's issue is a sub-issue of it |
 | `priority` | optional `P1`, `P2`, or `P3`; the default for steps without their own |
 | `trunk` | the branch the work lands on |
-| `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario` |
+| `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario`, `advances` |
+
+A step's `advances` is an optional list of `{goal, criterion}` entries naming the goal criteria
+the step moves forward. The schema annotates `goal` with `{"ns": "goal", "edge": "advances"}`, so
+a missing goal is E006 at the field's line, and a goal that lacks the criterion is E006 at the
+entry's line. When a proved step advances a criterion that is neither met nor deferred, the sync
+reports `needs-attention` (never drift); see [plan behavior](github-sync.md#plan-behavior).
 
 A step's `requires` lists other step names of the same plan, or `<plan>/<step>` for a
 step of another plan, so a step shared by two plans is defined once. A step's `pr` is one
