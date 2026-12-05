@@ -558,10 +558,10 @@ def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAU
 
 
 def _decision_comment(decision: Mapping[str, Any], replacement: Mapping[str, Any] | None) -> str:
-    """The generated comment body for an accepted or superseded decision, between its markers."""
+    """The generated comment body for an accepted, superseded, or rejected decision, between its markers."""
     name = decision['name']
     status = decision['status'] if replacement is None else (
-        f"superseded by `{replacement['name']}` (answers #{replacement['question']}, "
+        f"{decision['status']} by `{replacement['name']}` (answers #{replacement['question']}, "
         f"decided {replacement['decided']})")
     options = ', '.join(decision['options'])
     outcome = '\n'.join(f'- {line}' for line in decision['outcome'])
@@ -577,14 +577,15 @@ def decision_desired(decisions: Sequence[Mapping[str, Any]],
                      label_prefix: str = DEFAULT_LABEL_PREFIX) -> list[Desired]:
     """One `Desired` per decision, tracking the issue its `question` names.
 
-    An `accepted` or `superseded` decision is `closed` (so its question issue closes, never
+    An `accepted`, `superseded`, or `rejected` decision is `closed` (so its question issue closes, never
     reopens) unless the record sets `closes: false`, and carries a generated comment; a `proposed` decision mirrors nothing. A
-    superseded decision's comment names the decision that replaced it.
+    superseded decision's comment names the decision that replaced it, and a rejected one's the accepted decision that rejects it.
     """
-    replaced_by = {d['supersedes']: d for d in decisions if d.get('supersedes')}
+    replaced_by = {d['rejects']: d for d in decisions if d.get('rejects') and d['status'] == 'accepted'}
+    replaced_by.update({d['supersedes']: d for d in decisions if d.get('supersedes')})
     items = []
     for d in decisions:
-        done = d['status'] in ('accepted', 'superseded')
+        done = d['status'] in ('accepted', 'superseded', 'rejected')
         comment = _decision_comment(d, replaced_by.get(d['name'])) if done else ''
         items.append(Desired(
             kind='decision', ident={'decision': d['name']}, marker='', title=d['name'], body='',
