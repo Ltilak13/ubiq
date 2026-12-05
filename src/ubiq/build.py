@@ -22,7 +22,7 @@ from typing import NamedTuple
 
 import yaml
 
-from . import authored_mermaid, mermaid, readmes, related
+from . import authored_mermaid, mermaid, readmes, related, spec_kit
 from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
 from .config import Config, InvalidConfig, load_config
@@ -561,6 +561,8 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(_graph_blocks(result))
     diags.extend(_related_views(result))
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges()))
+    if result.config.spec_kit:
+        diags.extend(spec_kit.check(result.config.root, result.glossary.by_file))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}
     diags.extend(d for d in cycles if (d.code, d.message, d.file, d.line) not in existing)
     scanned = sum(path.suffix in {".md", ".mdc"} for path in result.docs)
