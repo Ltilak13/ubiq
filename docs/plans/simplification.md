@@ -10,6 +10,7 @@ steps:
     requires: []
     branch: claude/simplification-load-data-errors
     base: main
+    pr: 402
     checks:
       - tests/test_adoption.py::test_unreadable_schema_bound_record_is_e009_not_a_crash
       - tests/test_schemas.py::test_load_data_raises_one_error_type
