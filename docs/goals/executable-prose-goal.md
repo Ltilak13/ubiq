@@ -1,6 +1,6 @@
 ---
 name: executable-prose-goal
-status: proposed
+status: done
 criteria:
   AC1:
     priority: P2
@@ -12,16 +12,14 @@ criteria:
     checks:
       - tests/test_cli_features.py::test_spec_kit_tracks_feature_local_requirements_and_terms
   AC3:
-    assessment: unassessed
     priority: P3
-    support: []
-    gap: "No comparison with agent-configuration linkers or spec-driven toolkits is recorded, so Ubiq's distinct findings are claimed, not shown."
+    checks:
+      - tests/test_executable_prose_comparison.py::test_same_repositories_reproduce_comparison
 ---
 
 # Goal: executable prose
 
-This goal defines outcomes and acceptance evidence. It does not claim that Ubiq
-supports these outcomes today.
+The [preset comparison](../research/executable-prose-comparison.md) records the findings and provides the commands to reproduce them.
 
 ## Objective
 
