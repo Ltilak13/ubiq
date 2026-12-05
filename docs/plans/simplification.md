@@ -16,6 +16,8 @@ steps:
     requires: []
   dependency-loader:
     requires: []
+    checks:
+      - tests/test_dependencies.py::test_dirty_pinned_input_fails_check_and_query
   diagnostic-shape:
     requires: []
   edge-field-kinds:
@@ -26,7 +28,7 @@ steps:
 
 # Simplify ubiq's internals
 
-An architecture review found the same responsibilities implemented in several modules. Each step gives one responsibility one owner, and the first step fixes a crash found during the review. No step carries `checks:`, `status`, or `review` yet, because a step cites the tests that prove it in the pull request that starts its work, so no step is proved, and closed, before the work lands. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
+An architecture review found the same responsibilities implemented in several modules. Each step gives one responsibility one owner, and the first step fixes a crash found during the review. A step gets `checks:` in the pull request that starts its work, which cites the tests that prove it, so no step is proved, and closed, before the work lands. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
 
 `schema-file-walk` starts after `load-data-errors`, and `record-kind-readers` starts after `schema-file-walk`. Their `requires` stay empty until the sync opens the step issues, because a `requires` on a step that has no issue yet is drift.
 

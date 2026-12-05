@@ -1,11 +1,15 @@
 """Named dependency declarations and read-only checkout validation."""
 
+import json
 import subprocess
 
 import pytest
 import yaml
+from test_query_repositories import commit, workspace
+from test_query_repositories import configure as configure_corpus
 
 from ubiq.build import assemble_layout
+from ubiq.cli import main
 from ubiq.config import Dependency, InvalidConfig, load_config
 from ubiq.dependencies import validate_checkout
 
@@ -144,3 +148,30 @@ def test_pinned_build_output_is_dirty_only_without_an_ignore(tmp_path, ignore, d
             validate_checkout(dependency, load_config(other))
     else:
         validate_checkout(dependency, load_config(other))
+
+
+@pytest.mark.parametrize("command", ["check", "query"])
+@pytest.mark.parametrize("changed", ["s.md", "linked.md", "README.md"])
+def test_dirty_pinned_input_fails_check_and_query(tmp_path, capsys, command, changed):
+    """`ubiq check` and `ubiq query` read the same pinned inputs of a dependency.
+
+    `s.md` is a schema-declared source, `linked.md` is linked from a historical
+    doc, and `README.md` is the README a record declares membership in.
+    """
+    local, dependency, config, entry, _, _, other_config = workspace(tmp_path)
+    other_config.update(glossary=["glossary/*.md"], historical=["CHANGELOG.md"])
+    (dependency / "ubiq.yaml").write_text(yaml.safe_dump(other_config))
+    (dependency / "glossary").mkdir()
+    (dependency / "glossary/part.md").write_text("---\nterm: part\nreadme: root\n---\n")
+    (dependency / "README.md").write_text("[part](glossary/part.md)\n")
+    (dependency / "CHANGELOG.md").write_text("[linked](linked.md)\n")
+    (dependency / "linked.md").write_text("linked\n")
+    entry["revision"] = commit(dependency)
+    configure_corpus(local, config, [entry])
+    with (dependency / changed).open("a") as output:
+        output.write("changed\n")
+    code = main([command, "--root", str(local), "--json"]
+                + (["--repository", "shared"] if command == "query" else []))
+    messages = [d["message"] for d in json.loads(capsys.readouterr().out)["diagnostics"]]
+    assert code == 1
+    assert any("pinned inputs are dirty" in message and changed in message for message in messages)
