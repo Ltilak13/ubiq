@@ -80,6 +80,15 @@ def test_readme_sections_accept_indented_standalone_markers_outside_comments(tmp
     assert [d["file"] for d in membership(diags)] == ["glossary/feature.md"]
 
 
+def test_readme_sections_ignore_fenced_marker_examples_inside_them(tmp_path, capsys):
+    record = "---\nterm: feature\nreadme: README.md\nsummary: A feature.\n---\n"
+    example = "```md\n<!-- ubiq:readme:start -->\n<!-- ubiq:readme:end -->\n```\n"
+    section = "<!-- ubiq:readme:start -->\n" + example + README_LINK + "<!-- ubiq:readme:end -->\n"
+    make_repo(tmp_path, {"feature.md": record}, {"README.md": "# R\n\n" + section}, 'docs: ["README.md"]\n')
+    _, diags = check(tmp_path, capsys)
+    assert membership(diags) == []
+
+
 def test_decision_index_bytes_are_replaced_between_its_markers():
     decisions = [{"name": "use-blocks", "question": "marks", "status": "accepted",
                   "decided": "2026-01-02", "supersedes": ""}]

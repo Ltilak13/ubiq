@@ -2,7 +2,7 @@
 
 import pytest
 
-from ubiq.blocks import Marker, replace
+from ubiq.blocks import Marker, Pair, replace
 from ubiq.mermaid import GRAPH
 from ubiq.related import VIEW
 
@@ -108,3 +108,12 @@ def test_replace_rewrites_only_the_lines_between_the_markers():
 def test_graph_markers_report_the_selection_problem_before_the_callers_flag(attrs, problem):
     [block] = GRAPH.parse(f"<!-- ubiq:graph {attrs} -->\n<!-- /ubiq:graph -->\n")
     assert block.problem == problem
+
+
+def test_pair_markers_in_fenced_code_inside_a_pair_are_examples():
+    lines = [
+        "<!-- demo:start -->", "a", "```md", "<!-- demo:end -->", "<!-- demo:start -->", "```",
+        "b", "<!-- demo:end -->",
+    ]
+    [block] = Pair("demo").parse("\n".join(lines))
+    assert (block.line, block.problem, block.body, block.end) == (1, "", lines[1:7], 8)
