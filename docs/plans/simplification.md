@@ -23,7 +23,12 @@ steps:
       - tests/test_schemas.py::test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annotations
       - tests/test_schemas.py::test_check_and_sync_parse_each_bound_file_once
   record-kind-readers:
-    requires: []
+    requires: [schema-file-walk]
+    branch: claude/simplification-record-kind-readers
+    base: claude/simplification-schema-file-walk
+    checks:
+      - tests/test_record_kinds.py::test_every_record_reader_shares_the_schema_walk_parse
+      - tests/test_record_kinds.py::test_every_record_kind_reports_an_unreadable_record_the_same_way
   marked-blocks:
     requires: []
   dependency-loader:
