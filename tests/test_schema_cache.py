@@ -64,3 +64,23 @@ def test_a_same_size_edit_made_right_after_a_check_is_still_seen(tmp_path, capsy
     (tmp_path / "shared.json").write_text(json.dumps(
         {"$defs": {"word": {"type": "string", "pattern": "^[0-9]+$"}}}))
     assert check(tmp_path, capsys)[0] == 1
+
+
+def test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load(tmp_path):
+    (tmp_path / "mapping.json").write_text(json.dumps({"properties": {"a": {"enum": [1, 2]}}}))
+    (tmp_path / "list.json").write_text(json.dumps([1, {"x": [2]}]))
+    first = ubiq.schemas.load_schema(tmp_path, tmp_path / "mapping.json")
+    first["properties"]["a"]["enum"].append(3)
+    assert ubiq.schemas.load_schema(tmp_path, tmp_path / "mapping.json") == {"properties": {"a": {"enum": [1, 2]}}}
+    first = ubiq.schemas.load_schema(tmp_path, tmp_path / "list.json")
+    first[1]["x"].append(3)
+    assert ubiq.schemas.load_schema(tmp_path, tmp_path / "list.json") == [1, {"x": [2]}]
+
+
+def test_the_cache_keeps_at_most_its_bound_of_parsed_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(ubiq.schemas, "_parsed", type(ubiq.schemas._parsed)())
+    monkeypatch.setattr(ubiq.schemas, "_PARSED_MAX", 2)
+    for name in ("one", "two", "three"):
+        (tmp_path / f"{name}.json").write_text(json.dumps({"title": name}))
+        ubiq.schemas.load_schema(tmp_path, tmp_path / f"{name}.json")
+    assert [Path(path).stem for path, _ in ubiq.schemas._parsed] == ["two", "three"]
