@@ -61,9 +61,9 @@ from dataclasses import dataclass, replace
 from difflib import get_close_matches
 from pathlib import Path
 
+from .files import display_path
 from .kinds import Policy, Severity
 from .markdown import interpret, mask
-from .paths import display_path
 from .records import (
     Glossary,
     InvalidRecord,

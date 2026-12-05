@@ -26,6 +26,7 @@ from .check import Diagnostic, at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
 from .dependencies import validate_checkout
 from .discovery import markdown_files
+from .files import display_path
 from .globs import Glob, GlobError, first_match
 from .graph import (
     Edge,
@@ -39,7 +40,6 @@ from .graph import (
     owners,
     walk,
 )
-from .paths import display_path
 from .records import ConflictingGlossary, Glossary, Term, assemble_glossary
 from .scan import Ref, file_link_targets, scan_docs
 from .schemas import Binding, assess_schemas, declared_inputs
