@@ -38,8 +38,9 @@ exploration questions to criteria or change the current work-in-progress limit.
 
 - Add a criterion to the goal that owns its outcome, and write it as a scenario
   when it can be one. Add a goal when no goal owns the outcome.
-- Keep at most one plan `active` per goal. Close or merge a pull request that has
-  had no activity for two days, with a comment that says which.
+- Keep at most one plan `active` per goal.
+- A pull request with no activity for two days needs attention: review it, unblock
+  it, or finish it. Age alone is no reason to close it.
 - Move a speculative outcome to the goal's Exploration section and the wayfinder map,
   not to its criteria.
 
