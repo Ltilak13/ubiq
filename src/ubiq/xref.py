@@ -162,7 +162,7 @@ def line_of(frontmatter: str, keys: tuple[str, ...]) -> int:
     lines = frontmatter.splitlines()
     at = 0
     for key in keys:
-        pattern = re.compile(rf"^\s*[\"']?{re.escape(key)}[\"']?\s*:")
+        pattern = re.compile(rf"^\s*(?:-\s+)?[\"']?{re.escape(key)}[\"']?\s*:")
         found = next((i for i in range(at, len(lines)) if pattern.match(lines[i])), None)
         if found is not None:
             at = found
