@@ -63,9 +63,10 @@ pure function that returns actions:
 | `orphan` | An open bot-authored issue has a marker whose record no longer exists. Report only. |
 | `unbacked` | An open issue has no record or trusted marker. Informational, or drift with `sync.unbacked: drift` (the message names the record kinds that could track it). |
 | `stale` | A tracked open issue with no open pull request or branch and no update for `sync.stale_after_days`. Listed on stderr, never drift. The last update of the issue stands in for the last record change. |
+| `needs-attention` | A proved plan step lists `advances` for a criterion that is neither met nor deferred. Listed on stderr, never drift. |
 | `noop` | The issue already matches. |
 
-Everything except `noop`, `stale`, and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
+Everything except `noop`, `stale`, `needs-attention`, and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
 `--apply` performs actionable changes, but reports `orphan` and other warnings for manual resolution.
 Each mirrored fact is one small function in `FACTS` (`src/ubiq/sync.py`); a new
 fact adds a function and an adapter handler, and the planner, drift check, and
@@ -467,6 +468,9 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   Two plans with the same `name` make a `<plan>/<step>` name ambiguous; the sync warns on stderr.
 - A step's `priority` is optional. A step without one takes the plan's (see
   [Priority inheritance](#priority-inheritance)).
+- A proved step that lists `advances` entries ([plan records](spec.md#plan-records)) for a
+  criterion that is neither met nor deferred gets a `needs-attention` action and a stderr line.
+  It is not drift, so `--check`, `--baseline`, and `--apply` do not fail on it.
 
 ## Feature records
 
