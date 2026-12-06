@@ -31,22 +31,19 @@ import yaml
 from . import __version__, coverage, mermaid, query, related, review
 from .build import (
     Build,
-    ScanTrace,
     UnknownEdgeKind,
     build,
     check,
-    installed,
-    load_glossary,
-    pinned_inputs,
 )
 from .candidates import find_candidates
 from .check import Diagnostic
 from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
-from .dependencies import Snapshots, validate_checkout
+from .dependencies import LOAD_ERRORS, Snapshots, UnavailableDependency, load_dependency
 from .discovery import discover, init_assets, markdown_files, starter_sources
-from .files import display_path
+from .files import ScanTrace, display_path, installed
 from .globs import GlobError
+from .glossary import load_glossary
 from .graph import build_edges, owners
 from .kinds import KINDS
 from .overlap import find_overlap
@@ -580,25 +577,9 @@ def cmd_adoption(args) -> int:
 
 
 def _query_repositories(cfg: Config, args) -> dict:
-    loaded: dict[Path, query.Corpus] = {}
-    load_errors: dict[Path, str] = {}
     accepted: dict[Path, query.Corpus] = {}
     entries: list[dict] = []
     failures: list[dict] = []
-
-    def load(root: Path) -> query.Corpus:
-        if root in load_errors:
-            raise InvalidConfig(load_errors[root])
-        if root not in loaded:
-            try:
-                other = cfg if root == cfg.root else load_config(root)
-                glossary, _ = load_glossary(other)
-                loaded[root] = query.Corpus(other, glossary,
-                                           assess_schemas(other, glossary, retain_scan_errors=True))
-            except (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError) as exc:
-                load_errors[root] = str(exc)
-                raise
-        return loaded[root]
 
     def unavailable(entry: dict, message: str) -> None:
         entry.update(status='unavailable', reason=message)
@@ -617,39 +598,37 @@ def _query_repositories(cfg: Config, args) -> dict:
                  'status': 'available'}
         entries.append(entry)
         try:
-            accepted[cfg.root] = load(cfg.root)
-        except (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError) as exc:
+            glossary, _ = load_glossary(cfg)
+            accepted[cfg.root] = query.Corpus(cfg, glossary,
+                                              assess_schemas(cfg, glossary, retain_scan_errors=True))
+        except LOAD_ERRORS as exc:
             unavailable(entry, str(exc))
     for dependency in declarations:
         entry = {'name': dependency.name, 'root': str(dependency.path), 'local': False,
                  'required': dependency.required, 'revision': dependency.revision,
                  'observed_revision': None, 'status': 'available'}
         entries.append(entry)
-        try:
+        loaded = load_dependency(dependency, configs={cfg.root: cfg}, assess=True)
+        root = dependency.path.resolve()
+        entry['root'] = str(root)
+        if isinstance(loaded, UnavailableDependency):
             # Only a genuinely absent optional named checkout can be skipped.
             # Existing files, broken symlinks, and unreadable paths remain failures.
-            try:
-                dependency.path.lstat()
-            except FileNotFoundError:
-                entry['root'] = str(dependency.path.resolve())
-                if dependency.name is not None and not dependency.required and args.repository is None:
-                    entry.update(status='skipped_optional', reason='optional checkout is absent')
-                    continue
-                raise InvalidConfig(f'dependency {dependency.name!r}: checkout directory not found') from None
-            root = dependency.path.resolve()
-            entry['root'] = str(root)
-            if not root.is_dir():
-                raise InvalidConfig(f'dependency {dependency.name!r}: checkout directory not found')
-            entry['observed_revision'] = query._repository(root)['revision']
-            corpus = load(root)
-            if corpus.glossary.invalid:
-                raise InvalidConfig(f'dependency {dependency.name!r}: {corpus.glossary.invalid}')
-            if dependency.revision is not None:
-                validate_checkout(dependency, corpus.config,
-                                  pinned_inputs(corpus.config, corpus.glossary, corpus.bindings))
-            accepted[root] = corpus
-        except (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError) as exc:
-            unavailable(entry, str(exc))
+            if (loaded.absent and dependency.name is not None and not dependency.required
+                    and args.repository is None):
+                entry.update(status='skipped_optional', reason='optional checkout is absent')
+                continue
+            if not loaded.missing:
+                entry['observed_revision'] = query._repository(root)['revision']
+            unavailable(entry, loaded.reason)
+            continue
+        entry['observed_revision'] = query._repository(root)['revision']
+        if loaded.glossary.invalid:
+            # A legacy unnamed dependency loads with an invalid glossary; query does not use it.
+            unavailable(entry, f'dependency {dependency.name!r}: {loaded.glossary.invalid}')
+            continue
+        assert loaded.bindings is not None
+        accepted[root] = query.Corpus(loaded.config, loaded.glossary, loaded.bindings)
     entries.sort(key=lambda e: (not e['local'], e['name'] or '', e['root']))
     return query.select_repositories(cfg.root, accepted, entries, failures,
                                      requested_repository=args.repository, kind=args.kind,
