@@ -62,7 +62,8 @@ class Term:
     definition: str = ""
     # Term and aliases as written, before normalize: `grill-me` vs `grill me`.
     spellings: list[str] = field(default_factory=list)
-    # Set on another repository's records (edges.external): that repository's name.
+    # Set on another repository's records (edges.external): that repository's
+    # namespace, such as `b/c` for dependency `c` of dependency `b`.
     repository: str | None = None
 
     # Optional tracking priority on the record represented by this graph node.

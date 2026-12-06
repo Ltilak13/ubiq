@@ -591,3 +591,15 @@ def test_unresolved_reference_suggests_within_namespace(tmp_path):
     d = diags_for(tmp_path, recs, {"doc.md": "[[game:sesion]]\n"})
     assert "Did you mean [[game:session]]?" in next(x.message for x in d if x.code == "E002")
 
+
+def test_a_diagnostic_severity_is_the_policy_severity_type():
+    from ubiq.check import Diagnostic, at
+    from ubiq.kinds import Severity
+
+    diag = Diagnostic("E004", "unresolved id 'X-1'", Path("doc.md"), 3)
+    assert diag.severity is Severity.ERROR and diag.is_error
+    assert Diagnostic("W001", "orphan", Path("doc.md")).severity is Severity.WARN
+    [warned] = at(Severity.WARN, [diag])
+    assert warned.severity is Severity.WARN and not warned.is_error
+    assert warned.render() == "doc.md:3: E004 (warning) unresolved id 'X-1'"
+    assert at(Severity.OFF, [diag]) == [] and at(None, [diag]) == [diag]

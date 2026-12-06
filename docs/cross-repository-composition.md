@@ -28,7 +28,9 @@ to a missing optional record still fails resolution.
 
 `revision` is optional. When present, it must equal the checkout's HEAD. Tracked
 and untracked ubiq inputs must be clean, including Git-ignored files that ubiq
-reads, linked documents, overlays, catalogs, schemas, and installed files.
+reads, historical documents, README membership files, linked documents, overlays,
+catalogs, schemas, the sources and evidence that schema records declare, and
+installed files. `ubiq check` and `ubiq query` check the same inputs.
 Pinned inputs cannot resolve outside the dependency checkout through symlinks
 or configured paths.
 

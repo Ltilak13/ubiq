@@ -1,8 +1,14 @@
 """Native opt-in schema validation through the public check command."""
 
 import json
+from collections import Counter
 
+import pytest
+
+from ubiq import schemas, sync
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.schemas import LoadError, load_data, schema_files
 
 
 def run(root, capsys):
@@ -96,6 +102,14 @@ def test_bad_schemas_and_refs_fail_closed_without_network(tmp_path, capsys):
     assert code == 1 and result["diagnostics"][0]["code"] == "E008", result
 
 
+def test_non_mapping_properties_is_a_schema_error_not_a_crash(tmp_path, capsys):
+    for properties in ([], "abc", ["a"]):
+        setup(tmp_path, {"type": "object", "properties": properties}, '{}')
+        code, result = run(tmp_path, capsys)
+        assert code == 1 and result["diagnostics"][0]["code"] == "E008", (properties, result)
+        assert "properties" in result["diagnostics"][0]["message"], (properties, result)
+
+
 def test_missing_targets_and_invalid_bindings_fail_closed(tmp_path, capsys):
     setup(tmp_path, {"type": "object"}, '{}')
     (tmp_path / "record.yaml").unlink()
@@ -185,3 +199,95 @@ def test_finite_recursive_schema_remains_supported(tmp_path, capsys):
     setup(tmp_path, schema, '{"name":"root","children":[{"name":"leaf"}]}')
     code, result = run(tmp_path, capsys)
     assert code == 0, result
+
+
+@pytest.mark.parametrize("name,content,frontmatter", [
+    ("missing.md", None, True),  # OSError
+    ("latin1.md", b"---\nname: caf\xe9\n---\n", True),  # UnicodeDecodeError
+    ("no-frontmatter.md", b"name: a\n", True),  # ValueError
+    ("list.md", b"---\n- a\n---\n", True),  # ValueError
+    ("invalid.md", b"---\nname: [unclosed\n---\n", True),  # yaml.YAMLError
+    ("int-key.md", b"---\n1: a\n---\n", True),  # TypeError
+    ("duplicate.yaml", b"a: 1\na: 2\n", False),  # ValueError
+    ("invalid.json", b"{", False),  # json.JSONDecodeError
+    ("deep.yaml", b"[" * 2000 + b"]" * 2000, False),  # RecursionError
+])
+def test_load_data_raises_one_error_type(tmp_path, name, content, frontmatter):
+    path = tmp_path / name
+    if content is not None:
+        path.write_bytes(content)
+    with pytest.raises(LoadError):
+        load_data(path, frontmatter=frontmatter)
+
+
+# One schema whose annotations engage every rule that walks a binding's files.
+WALKED_SCHEMA = {"type": "object", "properties": {
+    "name": {"type": "string"},
+    "issue": {"type": "integer"},
+    "part_of": {"type": "array", "items": {"type": "string"},
+                "x-ubiq-ref": {"ns": "item", "edge": "part_of", "single": True}},
+    "requires": {"type": "array", "items": {"type": "string"},
+                 "x-ubiq-ref": {"ns": "item", "edge": "requires", "acyclic": True}},
+    "steps": {"type": "object", "patternProperties": {"^[a-z]+$": {"type": "object", "properties": {
+        "requires": {"type": "array", "items": {"type": "string"},
+                     "x-ubiq-ref": {"ns": "item-step", "edge": "requires", "acyclic": True,
+                                    "within": "steps"}}}}}}}}
+ITEM_A = "name: a\nissue: 1\nrequires: [b]\nsteps:\n  x:\n    requires: [y]\n  y:\n    requires: []\n"
+ITEM_B = "name: b\nissue: 2\npart_of: [a]\n"
+
+
+def walked_repo(root):
+    (root / "schema.json").write_text(json.dumps(WALKED_SCHEMA))
+    (root / "other.json").write_text(json.dumps({"type": "object"}))
+    (root / "items").mkdir()
+    (root / "items/a.md").write_text(f"---\n{ITEM_A}---\n\nA.\n")
+    (root / "items/b.md").write_text(f"---\n{ITEM_B}---\n\nB.\n")
+    (root / "items/broken.md").write_text("---\nname: [unclosed\n---\n")
+    (root / "data.yaml").write_text("name: data\n")
+    (root / "ubiq.yaml").write_text(
+        'glossary:\n  - {glob: "items/*.md", term_field: name, ns: item}\ndocs: ["items/*.md"]\n'
+        'schemas:\n'
+        '  - schema: schema.json\n    files: ["items/*.md"]\n    format: frontmatter\n'
+        '  - schema: other.json\n    files: [data.yaml]\n'
+        '  - schema: missing.json\n    files: ["items/b.md"]\n    format: frontmatter\n'
+        'sync:\n  repo: o/r\n  records:\n    - {glob: "goals/*-goal.md", kind: goal}\n')
+
+
+def test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annotations(tmp_path):
+    walked_repo(tmp_path)
+    cfg = load_config(tmp_path)
+    # Frontmatter bindings only, in path order; the unreadable file is skipped.
+    a, b, unannotated_b = schema_files(cfg)
+    assert [(f.spec.schema, f.path.name) for f in (a, b, unannotated_b)] == [
+        ("schema.json", "a.md"), ("schema.json", "b.md"), ("missing.json", "b.md")]
+    assert a.data["steps"]["x"] == {"requires": ["y"]}
+    assert (a.text, b.text) == (ITEM_A.rstrip(), ITEM_B.rstrip())
+    assert sorted(x.ref.edge for x in a.annotations) == ["part_of", "requires", "requires"]
+    assert unannotated_b.annotations == () and unannotated_b.data == b.data  # its schema cannot load
+
+    single = [(f.path.name, [x.ref.edge for x in f.annotations])
+              for f in schema_files(cfg, lambda x: x.ref.single)]
+    assert single == [("a.md", ["part_of"]), ("b.md", ["part_of"])]
+
+    (tmp_path / "items/b.md").write_text("---\nname: b\npart_of: [c]\n---\n")
+    assert [f.data for f in schema_files(cfg) if f.path.name == "b.md"] == [
+        {"name": "b", "part_of": ["c"]}] * 2
+
+
+def test_check_and_sync_parse_each_bound_file_once(tmp_path, capsys, monkeypatch):
+    walked_repo(tmp_path)
+    parsed: Counter[str] = Counter()
+    parse = schemas._parse
+
+    def counting(text, frontmatter, is_json):
+        parsed[text] += 1
+        return parse(text, frontmatter, is_json)
+
+    monkeypatch.setattr(schemas, "_parse", counting)
+    schemas._parse_once.cache_clear()
+    main(["check", "--root", str(tmp_path), "--json"])
+    capsys.readouterr()
+    cfg = load_config(tmp_path)
+    assert set(sync.tracked_records(cfg)) == {"a", "b"}
+    assert [d.parent for d in sync.desired_from_config(cfg)] == ["a"]  # b is part of a
+    assert [sum(n for text, n in parsed.items() if item in text) for item in (ITEM_A, ITEM_B)] == [1, 1]

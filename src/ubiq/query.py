@@ -6,17 +6,23 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from .check import Diagnostic
 from .config import Config
 from .coverage import _assessed, _integrity
+from .files import display_path
 from .records import Glossary
 from .revision import RevisionError, git
-from .schemas import Binding, Target, _pointer, assess_schemas
+from .schemas import (
+    Binding,
+    Details,
+    Target,
+    _pointer,
+    assess_schemas,
+    binding_diagnostics,
+    target_diagnostics,
+)
 
 VERSION = 1
-
-
-def _path(path: Path, root: Path) -> str:
-    return path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
 
 
 def _repository(root: Path) -> dict:
@@ -33,6 +39,12 @@ def unavailable(root: Path, message: str) -> dict:
             'scope': {'repository': str(root), 'documents': [], 'collections': 0},
             'selection': {'status': 'unresolved'}, 'results': [],
             'diagnostics': [{'code': 'Q001', 'file': 'ubiq.yaml', 'message': message}]}
+
+
+def _diagnostic(d: Diagnostic, details: Details, binding: Binding, root: Path) -> dict:
+    """A schema diagnostic as query output names it: by file and binding, with its details."""
+    return {'code': d.code, 'file': display_path(d.file, root), 'binding': binding.index,
+            **details, 'message': d.message}
 
 
 def _conformance(target: Target) -> str:
@@ -190,29 +202,20 @@ def select(cfg: Config, glossary: Glossary, *, kind: str | None = None,
     # Assess every overlapping binding, including ordinary structural schemas.
     # A broken schema has unknown scope and therefore cannot yield a complete answer.
     for binding in bindings:
-        if binding.error is not None:
+        # E008 and E005 leave every binding's scope unknown. A pattern that matched
+        # nothing (E009) leaves out query inputs only when the binding has collections.
+        found = [(d, details) for d, details in binding_diagnostics(cfg, binding)
+                 if d.code != 'E009' or binding.extension is not None]
+        if found:
             complete = False
-            diagnostics.append({'code': 'E008', 'file': 'ubiq.yaml', 'binding': binding.index,
-                                'message': f'schema {binding.spec.schema}: {binding.error}'})
-        if binding.scan_errors:
-            complete = False
-            diagnostics.extend({
-                'code': 'E005', 'file': _path(Path(error.filename), cfg.root) if error.filename else '.',
-                'binding': binding.index, 'pattern': pattern,
-                'message': f'cannot scan schema pattern {pattern}: {error}'}
-                for pattern, error in binding.scan_errors)
+        diagnostics += [_diagnostic(d, details, binding, cfg.root) for d, details in found]
         for target in binding.targets:
-            file = _path(target.path, cfg.root)
+            file = display_path(target.path, cfg.root)
             assessments.setdefault(file, []).append((binding, target))
         if binding.extension is None:
             continue
-        if binding.unmatched:
-            complete = False
-            diagnostics.extend({'code': 'E009', 'file': 'ubiq.yaml', 'binding': binding.index,
-                                'message': f'schema target pattern matched no files: {pattern}'}
-                               for pattern in binding.unmatched)
         for target in binding.targets:
-            file = _path(target.path, cfg.root)
+            file = display_path(target.path, cfg.root)
             documents.add(file)
             if not target.loaded or not isinstance(target.data, dict):
                 continue
@@ -244,12 +247,8 @@ def select(cfg: Config, glossary: Glossary, *, kind: str | None = None,
         for binding, target in assessments[file]:
             if not target.loaded or _conformance(target) == 'invalid':
                 complete = False
-            diagnostics.extend({'code': 'E009', 'file': file, 'binding': binding.index,
-                                'message': message} for message in target.errors)
-            diagnostics.extend({'code': 'E010', 'file': file, 'binding': binding.index,
-                                'category': f.category, 'kind': f.kind,
-                                'records': list(f.records), 'message': f.message}
-                               for f in target.integrity or [])
+            diagnostics += [_diagnostic(d, details, binding, cfg.root)
+                            for d, details in target_diagnostics(target)]
 
     for (file, _), item in sorted(records.items()):
         _annotate(item, assessments[file], item['identity']['id'], file)
@@ -288,40 +287,6 @@ class Corpus:
     config: Config
     glossary: Glossary
     bindings: list[Binding]
-    overlays: list[Path]
-
-
-def declared_inputs(corpus: Corpus) -> list[Path]:
-    """Collect every declared source and snapshot before applying query filters."""
-    paths: set[Path] = set()
-    for binding in corpus.bindings:
-        spec = binding.extension
-        if spec is None:
-            continue
-        for target in binding.targets:
-            paths.add(target.path)
-            if not target.loaded or not isinstance(target.data, dict):
-                continue
-            for name in [*spec['collections'], spec['domains'], spec['relationships']]:
-                records = target.data.get(name)
-                if not isinstance(records, list):
-                    continue
-                for record in records:
-                    if not isinstance(record, dict):
-                        continue
-                    source = record.get('source') if name in spec['collections'] else None
-                    if isinstance(source, str) and source.strip():
-                        paths.add(corpus.config.root / source)
-                    snapshots = record.get('evidence', [])
-                    if isinstance(snapshots, dict):
-                        snapshots = [snapshots]
-                    if isinstance(snapshots, list):
-                        for snapshot in snapshots:
-                            path = snapshot.get('path') if isinstance(snapshot, dict) else None
-                            if isinstance(path, str) and path.strip():
-                                paths.add(corpus.config.root / path)
-    # validate_checkout retains these lexical paths and also checks resolved targets.
-    return sorted(paths)
 
 
 def select_repositories(root: Path, corpora: dict[Path, Corpus], entries: list[dict],

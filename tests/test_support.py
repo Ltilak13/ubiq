@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ubiq import cli
+from ubiq import cli, schemas
 from ubiq.config import InvalidConfig, load_config
 from ubiq.support import RuntimeUnmet, declared, require, satisfies, skip_reason, unmet
 from ubiq.support_check import BEGIN, END, check_support, extras, requires_python
@@ -354,6 +354,26 @@ def test_feature_without_runtime_or_extra_is_fine(tmp_path):
     root = repo(tmp_path, extra_config=CONFIG)
     features(root)
     assert drift(root) == []
+
+
+def test_support_and_feature_records_share_the_schema_walk_parse(tmp_path, monkeypatch):
+    root = repo(tmp_path, extra_config=CONFIG)
+    features(root, runtime="{python: '>=3.11'}", extra="jsonpath")
+    parsed: dict[str, int] = {}
+    parse = schemas._parse
+
+    def counting_parse(text, frontmatter, is_json):
+        parsed[text] = parsed.get(text, 0) + 1
+        return parse(text, frontmatter, is_json)
+
+    monkeypatch.setattr(schemas, "_parse", counting_parse)
+    schemas._parse_once.cache_clear()
+    paths = [*(root / ".ubiq/support").glob("*.md"), root / "features/jsonpath.md"]
+    for path in paths:  # what the schema walk of `ubiq check` has already read
+        schemas.read_frontmatter(path)
+    assert drift(root) == []
+    assert len(parsed) == len(paths)
+    assert set(parsed.values()) == {1}
 
 
 # --- configuration ----------------------------------------------------------

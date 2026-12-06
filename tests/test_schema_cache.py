@@ -1,0 +1,86 @@
+"""One check parses each schema file once, and still sees a schema edited between checks."""
+import json
+from pathlib import Path
+
+import ubiq.schemas
+from ubiq.cli import main
+
+
+def schema(name):
+    return {"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "title": name,
+            "properties": {"name": {"$ref": "shared.json#/$defs/word"}}, "required": ["name"]}
+
+
+def repo(root):
+    (root / "shared.json").write_text(json.dumps({"$defs": {"word": {"type": "string", "pattern": "^[a-z]+$"}}}))
+    for kind in ("a", "b"):
+        (root / f"{kind}.json").write_text(json.dumps(schema(kind)))
+        (root / kind).mkdir(exist_ok=True)
+        (root / kind / "one.md").write_text("---\nname: one\n---\n\nOne.\n")
+    (root / "ubiq.yaml").write_text(
+        'glossary:\n  - {glob: "a/*.md", term_field: name, ns: a}\n'
+        '  - {glob: "b/*.md", term_field: name, ns: b}\ndocs: ["a/*.md", "b/*.md"]\n'
+        'schemas:\n  - {schema: a.json, files: ["a/*.md"], format: frontmatter}\n'
+        '  - {schema: b.json, files: ["b/*.md"], format: frontmatter}\n')
+
+
+def check(root, capsys):
+    status = main(["check", "--root", str(root), "--json"])
+    return status, json.loads(capsys.readouterr().out)
+
+
+def parses_of(monkeypatch, name):
+    parsed = []
+    original = ubiq.schemas._parse_schema
+
+    def counting(text, path):
+        parsed.append(Path(path).name)
+        return original(text, path)
+
+    monkeypatch.setattr(ubiq.schemas, "_parse_schema", counting)
+    return lambda: parsed.count(name)
+
+
+def test_a_check_parses_each_schema_file_once(tmp_path, capsys, monkeypatch):
+    repo(tmp_path)
+    count = parses_of(monkeypatch, "shared.json")
+    status, report = check(tmp_path, capsys)
+    assert status == 0, report
+    assert count() == 1
+
+
+def test_an_edited_schema_is_read_again_by_the_next_check(tmp_path, capsys):
+    repo(tmp_path)
+    assert check(tmp_path, capsys)[0] == 0
+    (tmp_path / "shared.json").write_text(json.dumps(
+        {"$defs": {"word": {"type": "string", "pattern": "^[a-z]+[0-9]$"}}}))
+    status, report = check(tmp_path, capsys)
+    assert status == 1, report
+
+
+def test_a_same_size_edit_made_right_after_a_check_is_still_seen(tmp_path, capsys):
+    repo(tmp_path)
+    assert check(tmp_path, capsys)[0] == 0
+    (tmp_path / "shared.json").write_text(json.dumps(
+        {"$defs": {"word": {"type": "string", "pattern": "^[0-9]+$"}}}))
+    assert check(tmp_path, capsys)[0] == 1
+
+
+def test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load(tmp_path):
+    (tmp_path / "mapping.json").write_text(json.dumps({"properties": {"a": {"enum": [1, 2]}}}))
+    (tmp_path / "list.json").write_text(json.dumps([1, {"x": [2]}]))
+    first = ubiq.schemas.load_schema(tmp_path, tmp_path / "mapping.json")
+    first["properties"]["a"]["enum"].append(3)
+    assert ubiq.schemas.load_schema(tmp_path, tmp_path / "mapping.json") == {"properties": {"a": {"enum": [1, 2]}}}
+    first = ubiq.schemas.load_schema(tmp_path, tmp_path / "list.json")
+    first[1]["x"].append(3)
+    assert ubiq.schemas.load_schema(tmp_path, tmp_path / "list.json") == [1, {"x": [2]}]
+
+
+def test_the_cache_keeps_at_most_its_bound_of_parsed_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(ubiq.schemas, "_parsed", type(ubiq.schemas._parsed)())
+    monkeypatch.setattr(ubiq.schemas, "_PARSED_MAX", 2)
+    for name in ("one", "two", "three"):
+        (tmp_path / f"{name}.json").write_text(json.dumps({"title": name}))
+        ubiq.schemas.load_schema(tmp_path, tmp_path / f"{name}.json")
+    assert [Path(path).stem for path, _ in ubiq.schemas._parsed] == ["two", "three"]
