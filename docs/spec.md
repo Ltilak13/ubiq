@@ -542,7 +542,9 @@ warning names (without its heading line). Markers inside fenced code blocks are 
 
 `overlap --json` returns `unit`, `min_similarity`, `count`, and `clusters`. Live
 documents with an owner split into paragraphs, or lines with `--unit line`,
-skipping frontmatter, fences, and headings. Blocks with fewer than 10 words (7 for
+skipping frontmatter, fences, and headings. Overlays and the records that
+`sync.records` selects are not compared: overlays are linker metadata, and
+tracked records repeat their templates. Blocks with fewer than 10 words (7 for
 lines) are skipped. Two blocks from different owners join when their 4-word
 shingle Jaccard similarity reaches `--min-similarity` (default 0.5) or one
 contains 80% of the other's shingles. Clusters with the same set of owners merge.

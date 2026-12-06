@@ -729,3 +729,44 @@ def test_bundled_skills_include_schema_workflow(capsys):
         ("skill:apply ubiq", "skills/apply-ubiq/SKILL.md"),
         ("skill:maintain ubiq", "skills/maintain-ubiq/SKILL.md"),
     } <= callers
+
+
+TEMPLATED = ("This goal defines outcomes and acceptance evidence. It does not claim "
+             "that the tool supports these outcomes today.\n")
+
+
+def test_overlap_skips_tracked_records(tmp_path, capsys):
+    """Goals, plans, features, and decisions that `sync.records` selects follow
+    ubiq's templates, so their shared boilerplate is not a shared part."""
+    cfg = """glossary:
+  - {glob: "skills/*/SKILL.md", term_field: name, ns: skill}
+  - {glob: "goals/*.md", term_field: name, ns: goal}
+docs: ["skills/**/*.md", "goals/*.md"]
+sync:
+  records:
+    - {glob: "goals/*.md", kind: goal}
+"""
+    repo(tmp_path, {
+        "goals/a-goal.md": part("a-goal", TEMPLATED),
+        "goals/b-goal.md": part("b-goal", TEMPLATED),
+        "skills/a/SKILL.md": skill("a", SHARED),
+        "skills/b/SKILL.md": skill("b", SHARED),
+    }, cfg=cfg)
+    status, out = run(tmp_path, capsys, "overlap")
+    assert status == 0
+    assert [c["records"] for c in out["clusters"]] == [["skill:a", "skill:b"]]
+
+
+def test_overlap_skips_overlay_prose(tmp_path, capsys):
+    """An overlay is linker metadata for its source record, not the record's text,
+    so overlays written from one template do not cluster their records."""
+    repo(tmp_path, {
+        "skills/a/SKILL.md": skill("a", "Do the a thing."),
+        "skills/b/SKILL.md": skill("b", "Do the b thing."),
+        ".ubiq/overlays/a.md": "---\nsource: skills/a/SKILL.md\n---\n\n" + SHARED,
+        ".ubiq/overlays/b.md": "---\nsource: skills/b/SKILL.md\n---\n\n" + SHARED,
+    }, cfg=CFG.replace('docs: ["skills/**/*.md"]',
+                       'docs: ["skills/**/*.md", ".ubiq/**/*.md"]\noverlays: [".ubiq/overlays/*.md"]'))
+    status, out = run(tmp_path, capsys, "overlap")
+    assert status == 0
+    assert out["clusters"] == []

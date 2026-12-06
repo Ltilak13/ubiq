@@ -101,6 +101,11 @@ steps:
     requires: []
   overlap-own-records:
     requires: []
+    branch: step-overlap-own-records
+    base: init-apply
+    checks:
+      - tests/test_graph.py::test_overlap_skips_tracked_records
+      - tests/test_graph.py::test_overlap_skips_overlay_prose
   sync-check-pr-drift:
     issue: 344
     requires: []
