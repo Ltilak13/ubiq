@@ -244,6 +244,19 @@ give E003: `init` writes one `/` delimiter for each namespace, so `/web3-audit` 
 to both records. Prose that is not a skill, a command, or a known guide is still
 outside `docs:` until the owner adds it.
 
+The `skill-references` step ran `ubiq overlap` on this repository before the move
+(`6836c5a`) and after it (`6a52402`). Both runs gave the same clusters:
+
+| Unit | Before | After |
+| --- | --- | --- |
+| paragraph | 1 cluster: the `python3 -m ubiq.cli` fallback in compose-ubiq, maintain-ubiq, and track-work | the same cluster |
+| line | 3 clusters: that fallback, the validate-changes link in apply-ubiq, compose-ubiq, and maintain-ubiq, and the `ubiq overlap --json` step in compose-ubiq and maintain-ubiq | the same 3 clusters |
+
+The clusters did not shrink because none of them was a rule that the step moved.
+apply-ubiq and maintain-ubiq worded the unlinked-mention triage, the diagnostic
+fixes, and the domain context rule differently, so `ubiq overlap` never joined them.
+The step's cited tests, not the overlap report, prove that each rule now lives once.
+
 ## Decisions
 
 Lucas decided these on 2026-12-02:
