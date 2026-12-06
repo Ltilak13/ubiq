@@ -4,9 +4,8 @@
 #   pipx install pre-commit   # or: brew install pre-commit
 #   pre-commit install
 #
-# The ubiq hook uses the `ubiq` from `python -m pip install -e ".[dev]"`.
-# Keep the markdownlint-cli2 rev equal to the version in .github/workflows/ci.yml
-# (tests/test_pre_commit_config.py checks it).
+# The ubiq hook uses the `ubiq` from scripts/dev-env.sh. CI and AGENTS.md lint
+# Markdown through the markdownlint-cli2 hook, so its rev is the only pin.
 repos:
   - repo: local
     hooks:

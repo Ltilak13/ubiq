@@ -1,6 +1,5 @@
 """The pre-commit hooks give human commits the checks that agents and CI run."""
 
-import re
 from pathlib import Path
 
 import yaml
@@ -18,8 +17,11 @@ def test_commits_run_ubiq_check_and_markdownlint():
     assert {"ubiq-check", "markdownlint-cli2"} <= hooks.keys()
 
 
-def test_markdownlint_version_matches_ci():
+def test_agents_and_ci_lint_markdown_through_pre_commit():
+    # npx resolves the version at run time and hangs when parallel agents share its cache.
     ci = (ROOT / ".github/workflows/ci.yml").read_text()
-    pinned = re.search(r"markdownlint-cli2@(\d+\.\d+\.\d+)", ci)
-    assert pinned, "ci.yml no longer pins markdownlint-cli2"
-    assert _hooks()["markdownlint-cli2"]["rev"] == f"v{pinned.group(1)}"
+    agents = (ROOT / "AGENTS.md").read_text()
+    for text in (ci, agents):
+        assert "pre-commit run markdownlint-cli2" in text
+        assert "npx markdownlint-cli2" not in text and "npx --yes" not in text
+    assert "scripts/dev-env.sh" in ci
