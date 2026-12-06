@@ -108,6 +108,8 @@ def render(edges: list[Edge], start: Term | None = None, callers: bool = False) 
 
 def _selection(attrs: dict[str, str]) -> str:
     """What is wrong with a graph marker's attributes, or the empty string."""
+    if attrs.get("view") == "states":
+        return "" if attrs.keys() == {"view", "target"} else "view=states takes exactly one target="
     if "view" in attrs and attrs != {"view": "schema"}:
         return "view=schema must be the only selection"
     if "depth" in attrs and not (attrs["depth"].isdigit() and int(attrs["depth"]) > 0):
@@ -136,6 +138,8 @@ def command(attrs: dict[str, str]) -> str:
     """The `ubiq graph` invocation that prints a marker's expected block."""
     if attrs.get("view") == "schema":
         return "ubiq schema-diagram"
+    if attrs.get("view") == "states":
+        return f"ubiq state-diagram {shlex.quote(attrs['target'])}"
     parts = ["ubiq graph"]
     if "target" in attrs:
         parts.append(shlex.quote(attrs["target"]))

@@ -248,6 +248,8 @@ membership. `ubiq check` reports discrepancies without editing the README.
   unknown attribute or kind, a target that names no single record, a missing closing
   marker, or no single fenced `mermaid` block between the markers. Reported at the
   block's opening fence, or at the marker when the block cannot be read.
+  A `view=states` block also reports each transition in its record that names an
+  undeclared state, at that state's line (see Record state diagrams).
 - `W013` related view — a `<!-- ubiq:related -->` table (see Related views) differs from
   the `ubiq related` output for its selection, or cannot be read: an unknown or repeated
   attribute, a missing `target` or `edge`, a target that names no single record, or a
@@ -425,6 +427,31 @@ its own record. Types, fields, and associations are sorted.
 To check a published copy, put the generated Mermaid fence between
 `<!-- ubiq:graph view=schema -->` and `<!-- /ubiq:graph -->` on separate lines.
 `ubiq check` reports W009 when the copy differs from the schema diagram.
+
+### Record state diagrams
+
+Run `ubiq state-diagram <record>` to draw the state machine that one record
+declares. Its frontmatter lists `states` (names) and `transitions` (mappings
+with `from`, `to`, and an optional `on` event label):
+
+```yaml
+states: [draft, review, done]
+transitions:
+  - {from: draft, to: review, on: submit}
+  - {from: review, to: done}
+```
+
+The command prints a Mermaid `stateDiagram-v2` with an `accTitle` and an
+`accDescr`. States and transitions keep their declared order, and a repeated
+transition prints once. The record's schema checks the shape. Ubiq checks that
+each transition names a declared state. When a transition does not, the command
+prints the record's file and the line of that state name, and exits 1.
+
+To check a published copy, put the generated Mermaid fence between
+`<!-- ubiq:graph view=states target=<record> -->` and `<!-- /ubiq:graph -->` on
+separate lines. `ubiq check` reports W009 when the copy differs from the record.
+When the record names an undeclared state, `ubiq check` reports W009 at the marker
+and at each undeclared state name in the record.
 
 ### Mermaid blocks
 

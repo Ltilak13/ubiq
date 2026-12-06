@@ -285,6 +285,30 @@ def cmd_schema_diagram(args) -> int:
     return 0
 
 
+def cmd_state_diagram(args) -> int:
+    from .state_diagram import Problem, facts, render
+
+    root = Path(args.root).resolve()
+    built = build(root)
+    errors = built.assembly_errors()
+    if errors:
+        return _report(errors, root, False)
+    try:
+        term = built.resolve(args.target)
+        problems = facts(term.file)[2]
+    except Problem as exc:
+        problems = [exc]
+    except LookupError as exc:
+        print(f"error: {exc}")
+        return 1
+    if not problems:
+        print("\n".join(render(term.file, term.qualified)))
+        return 0
+    for problem in problems:
+        print(f"error: {display_path(problem.file, root)}:{problem.line}: {problem.message}")
+    return 1
+
+
 def cmd_graph(args) -> int:
     root = Path(args.root).resolve()
     built = build(root)
@@ -896,6 +920,11 @@ def main(argv: list[str] | None = None) -> int:
     k.add_argument("--min-files", type=_positive, default=2,
                    help="report names used in at least this many docs (default 2)")
     k.set_defaults(fn=cmd_candidates)
+
+    st = sub.add_parser("state-diagram", help="print a Mermaid state diagram of one record's states and transitions")
+    st.add_argument("target", help="the record whose frontmatter declares states and transitions")
+    st.add_argument("--root", default=".")
+    st.set_defaults(fn=cmd_state_diagram)
 
     sd = sub.add_parser("schema-diagram", help="print a Mermaid class diagram of the bound schemas")
     sd.add_argument("--root", default=".")
