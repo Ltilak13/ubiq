@@ -60,6 +60,9 @@ steps:
       - tests/test_dogfood_diagrams.py::test_empty_selection_is_reported_and_writes_no_diagram
       - tests/test_dogfood_diagrams.py::test_preview_lists_each_view_and_writes_nothing_without_write
       - tests/test_dogfood_diagrams.py::test_release_inclusion_reads_squash_subjects_and_not_longer_numbers
+      - tests/test_dogfood_diagrams.py::test_release_inclusion_reads_subject_lines_reachable_from_the_tag_only
+      - tests/test_dogfood_diagrams.py::test_a_missing_tag_is_an_error_and_a_shallow_clone_is_unknown
+      - tests/test_dogfood_diagrams.py::test_maps_release_with_a_missing_tag_exits_non_zero
     review:
       by: Claude Code agent, in a browser signed in to GitHub
       note: >-

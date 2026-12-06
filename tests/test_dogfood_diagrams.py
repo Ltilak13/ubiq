@@ -418,6 +418,52 @@ def test_release_inclusion_reads_squash_subjects_and_not_longer_numbers(tmp_path
     git("tag", "v2")
     assert record_maps.release_inclusion(tmp_path, 40, "v1") == "not included"
     assert record_maps.release_inclusion(tmp_path, 40, "v2") == "included"
-    assert record_maps.release_inclusion(tmp_path, 40, "v3") == "unknown"
     # No local commit merges #41, so its history is unavailable, not "not included".
     assert record_maps.release_inclusion(tmp_path, 41, "v2") == "unknown"
+
+
+def _git_repo(path):
+    import subprocess
+
+    def git(*args):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+                               "-c", "commit.gpgsign=false", *args],
+                              cwd=path, check=True, capture_output=True, text=True).stdout
+
+    path.mkdir(exist_ok=True)
+    git("init", "-q")
+    return git
+
+
+def test_release_inclusion_reads_subject_lines_reachable_from_the_tag_only(tmp_path):
+    git = _git_repo(tmp_path)
+    # A body line that ends "(#50)" names the pull request without merging it.
+    git("commit", "-q", "--allow-empty", "-m", "Merge pull request #60 from o/b", "-m", "test: proof (#50)")
+    git("tag", "v1")
+    # A subject on a branch that the tag does not contain does not include the pull request.
+    git("checkout", "-q", "-b", "unmerged")
+    git("commit", "-q", "--allow-empty", "-m", "feat: later (#70)")
+    assert record_maps.release_inclusion(tmp_path, 60, "v1") == "included"
+    assert record_maps.release_inclusion(tmp_path, 50, "v1") == "unknown"
+    assert record_maps.release_inclusion(tmp_path, 70, "v1") == "not included"
+
+
+def test_a_missing_tag_is_an_error_and_a_shallow_clone_is_unknown(tmp_path):
+    import pytest
+
+    git = _git_repo(tmp_path / "origin")
+    git("commit", "-q", "--allow-empty", "-m", "feat: one (#1)")
+    git("commit", "-q", "--allow-empty", "-m", "feat: two (#2)")
+    git("tag", "v1")
+    with pytest.raises(ValueError, match="no tag named 'v9'"):
+        record_maps.release_inclusion(tmp_path / "origin", 1, "v9")
+    git("clone", "-q", "--depth", "1", "--branch", "v1", (tmp_path / "origin").as_uri(), str(tmp_path / "shallow"))
+    assert record_maps.release_inclusion(tmp_path / "shallow", 2, "v1") == "unknown"
+
+
+def test_maps_release_with_a_missing_tag_exits_non_zero(tmp_path):
+    _copy_pilot(ROOT, tmp_path)
+    _git_repo(tmp_path)
+    status, out, err = maps(tmp_path, "--release", "v0.0.0-missing")
+    assert status == 1, out + err
+    assert "no tag named 'v0.0.0-missing'" in err and out == ""

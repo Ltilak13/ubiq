@@ -32,7 +32,8 @@ The diagram's click targets and the link list come from the same selected nodes.
 that differs from its records or cannot be generated.
 
 `ubiq maps --release <tag>` lists each plan step with a `pr` and whether the tag contains
-that pull request's merge commit, from local Git history alone (`unknown` when it cannot tell).
+that pull request's merge commit, from local Git history alone (`unknown` when it cannot tell;
+an error when no tag has that name).
 """
 
 from __future__ import annotations
@@ -567,32 +568,45 @@ def check(built) -> list[Diagnostic]:
 # -- release inclusion ----------------------------------------------------------------
 
 
+def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)
+
+
+def _tag(root: Path, tag: str) -> str:
+    """The ref of `tag`. Raises ValueError when no tag has that name."""
+    ref = f"refs/tags/{tag}"
+    if _git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}").returncode != 0:
+        raise ValueError(f"no tag named {tag!r}: give a tag that exists in this clone (`git tag --list`)")
+    return ref
+
+
 def release_inclusion(root: Path, pr: int, tag: str) -> str:
     """`included` when `tag` contains pull request `pr`'s merge commit, else `not included`.
 
-    `unknown` when local history cannot decide: the tag is missing, the clone is shallow, or
-    no local commit is the pull request's merge (unmerged, rebase-merged, or not fetched).
-    The merge commit is found by GitHub's subjects: `Merge pull request #<pr> ` for a merge
-    commit and a trailing `(#<pr>)` for a squash merge.
+    `unknown` when local history cannot decide: the clone is shallow, or no local commit
+    is the pull request's merge (unmerged, rebase-merged, or not fetched). Raises
+    ValueError when `tag` names no tag. The merge commit is found by GitHub's subject
+    lines alone: `Merge pull request #<pr> ` for a merge commit and a trailing `(#<pr>)`
+    for a squash merge. A body line that ends `(#<pr>)` does not count.
     """
-    def git(*args: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)
-
-    if git("rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}").returncode != 0:
+    ref = _tag(root, tag)
+    if _git(root, "rev-parse", "--is-shallow-repository").stdout.strip() != "false":
         return "unknown"
-    if git("rev-parse", "--is-shallow-repository").stdout.strip() != "false":
-        return "unknown"
-    merges = git("log", "--all", "--format=%H", "-E", f"--grep=^Merge pull request #{pr}( |$)",
-                 f"--grep=\\(#{pr}\\)$").stdout.split()
-    if not merges:
-        return "unknown"
-    if any(git("merge-base", "--is-ancestor", commit, f"refs/tags/{tag}").returncode == 0 for commit in merges):
+    merge = re.compile(rf"^Merge pull request #{pr}( |$)|\(#{pr}\)$", re.MULTILINE)
+    if merge.search(_git(root, "log", "--format=%s", ref).stdout):
         return "included"
-    return "not included"
+    # Any other local ref with the merge commit shows it exists but is not in the tag.
+    if merge.search(_git(root, "log", "--all", "--format=%s").stdout):
+        return "not included"
+    return "unknown"
 
 
 def releases(built, tag: str) -> list[str]:
-    """One line per plan step with a `pr`: the step, its pull request, and its inclusion in `tag`."""
+    """One line per plan step with a `pr`: the step, its pull request, and its inclusion in `tag`.
+
+    Raises ValueError when `tag` names no tag.
+    """
+    _tag(built.config.root, tag)
     namespaces = {preset.owner for preset in presets(built.config.maps) if preset.select == "plan-steps"}
     lines = []
     for term in sorted({id(t): t for t in built.glossary.terms

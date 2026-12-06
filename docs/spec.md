@@ -610,9 +610,10 @@ rewrites only the blocks that differ: a fenced `mermaid` flowchart with `accTitl
 diagram's `click` lines. `ubiq check` reports W016 for a block that differs or names
 no view. `ubiq maps --release <tag>` prints each plan step that sets `pr` and whether
 the tag contains the pull request's merge commit (`included`, `not included`, or
-`unknown` when the tag, the clone's history, or a local merge commit for the pull
-request is missing). Release inclusion is not
-proof: it never changes a criterion or step.
+`unknown` when the clone is shallow or no local commit is the pull request's merge).
+Only subject lines of commits reachable from the tag count as included: a body line
+that ends `(#<pr>)` does not. A tag that does not exist is an error (exit 1).
+Release inclusion is not proof: it never changes a criterion or step.
 
 `overlap --json` returns `unit`, `min_similarity`, `count`, and `clusters`. Live
 documents with an owner split into paragraphs, or lines with `--unit line`,
