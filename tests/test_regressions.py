@@ -335,3 +335,15 @@ def test_delimiter_ns_must_be_a_string(tmp_path, capsys):
     make_repo(tmp_path, SHARED_NAME_RECS, {"doc.md": "Run /tdd.\n"}, config=cfg)
     assert main(["check", "--root", str(tmp_path)]) != 0
     assert "delimiters[0].ns" in capsys.readouterr().out
+
+
+def test_delimiter_ns_naming_no_namespace_is_reported(tmp_path, capsys):
+    # A typo here would silently drop every slash ref under `only_known: true`.
+    cfg = DEFAULT_NS_CFG.replace('"/"\n    ns: skill', '"/"\n    ns: skils\n    only_known: true')
+    make_repo(tmp_path, SHARED_NAME_RECS, {"doc.md": "Run /tdd.\n"}, config=cfg)
+    assert main(["check", "--root", str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert "E008" in out and "delimiters[0].ns" in out and "'skils'" in out
+    (tmp_path / "ubiq.yaml").write_text(DEFAULT_NS_CFG)
+    assert main(["check", "--root", str(tmp_path)]) == 0
+    assert "delimiters[0].ns" not in capsys.readouterr().out

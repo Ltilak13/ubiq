@@ -97,6 +97,7 @@ steps:
       - tests/test_regressions.py::test_qualified_ref_overrides_the_delimiter_ns
       - tests/test_regressions.py::test_unqualified_ref_outside_the_delimiter_ns_is_unresolved
       - tests/test_regressions.py::test_delimiter_ns_must_be_a_string
+      - tests/test_regressions.py::test_delimiter_ns_naming_no_namespace_is_reported
   overlay-heading-source:
     requires: []
     branch: step-overlay-heading-source
@@ -274,6 +275,8 @@ Lucas decided these on 2026-12-02:
   schemas.
 - A one-skill-to-many-harnesses "copy of" relation waits until catalogs read object
   arrays.
+- Lucas decided on 2026-12-06: `ubiq check` reports E008 for a delimiter whose `ns`
+  names no namespace in the glossary, and the message names the unknown value.
 
 ## Steps
 

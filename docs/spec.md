@@ -207,8 +207,8 @@ membership. `ubiq check` reports discrepancies without editing the README.
 - `E007` catalog cover gap — a [[record]] matching a [[catalog]]'s `cover` globs is
   not listed in the inventory.
 - `E008` invalid configuration — invalid YAML, unknown settings, field shapes, regular
-  expressions, delimiter or `references:` settings, conflicting glossary rules, or a setting
-  that contradicts a guarantee. The message names the field or rules.
+  expressions, delimiter or `references:` settings, a delimiter `ns` that names no namespace
+  in the glossary, conflicting glossary rules, or a setting that contradicts a guarantee. The message names the field or rules.
 - `E009` schema conformance failure — selected frontmatter or structured data violates its declared JSON Schema, or a target is missing.
 - `E010` graph integrity failure — declared record coverage, relationships, source evidence, or Python symbol bindings are invalid.
 - `E013` field value — a link into a file with frontmatter whose fragment names no
