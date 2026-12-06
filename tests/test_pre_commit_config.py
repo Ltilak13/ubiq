@@ -1,10 +1,12 @@
 """The pre-commit hooks give human commits the checks that agents and CI run."""
 
+import re
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+NPX_MARKDOWNLINT = re.compile(r"npx\s+(-\S+\s+)*markdownlint")
 
 
 def _hooks():
@@ -23,5 +25,10 @@ def test_agents_and_ci_lint_markdown_through_pre_commit():
     agents = (ROOT / "AGENTS.md").read_text()
     for text in (ci, agents):
         assert "pre-commit run markdownlint-cli2" in text
-        assert "npx markdownlint-cli2" not in text and "npx --yes" not in text
+        assert not NPX_MARKDOWNLINT.search(text)
     assert "scripts/dev-env.sh" in ci
+
+
+def test_npx_pattern_catches_flags():
+    for command in ("npx markdownlint-cli2", "npx -y markdownlint-cli2", "npx --yes markdownlint-cli2@0.23.2"):
+        assert NPX_MARKDOWNLINT.search(command)

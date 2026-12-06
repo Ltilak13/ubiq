@@ -7,7 +7,8 @@ set -euo pipefail
 root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 cd "$root"
 
-[[ -x .venv/bin/python ]] || "${PYTHON:-python3}" -m venv .venv
+# Recreate the venv if it is missing or its base Python is gone.
+.venv/bin/python -c '' 2>/dev/null || "${PYTHON:-python3}" -m venv --clear .venv
 .venv/bin/python -m pip install -q --upgrade pip
 .venv/bin/python -m pip install -q -e '.[dev]'
 
@@ -17,6 +18,4 @@ if [[ "$actual" != "$expected" ]]; then
   echo "dev-env: .venv imports ubiq from $actual, expected $expected" >&2
   exit 1
 fi
-# Fetch the pinned hook tools now, under pre-commit's lock, so linting needs no network.
-.venv/bin/pre-commit install-hooks
 echo "dev-env: ready. Use .venv/bin/python, .venv/bin/ubiq, and .venv/bin/pre-commit."
