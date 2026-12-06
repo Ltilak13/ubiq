@@ -534,17 +534,21 @@ procedures, invokes two optional skills, and routes to `maintain-ubiq`:
 ```mermaid
 flowchart LR
   accTitle: Dependencies of skill:apply ubiq
-  accDescr: 7 records joined by 7 include, invoke and route edges.
+  accDescr: 9 records joined by 9 include, invoke and route edges.
+  diagnostic_fixes["part:diagnostic fixes"]
   domain_review["part:domain review"]
   schema_change_workflow["part:schema change workflow"]
+  unlinked_mention_triage["part:unlinked mention triage"]
   validate_repository_changes["part:validate repository changes"]
   apply_ubiq["skill:apply ubiq"]
   domain_modeling["skill:domain modeling"]
   maintain_ubiq["skill:maintain ubiq"]
   validate_change["skill:validate change"]
   validate_repository_changes -->|include| schema_change_workflow
+  apply_ubiq -->|include| diagnostic_fixes
   apply_ubiq -->|include| domain_review
   apply_ubiq -->|include| schema_change_workflow
+  apply_ubiq -->|include| unlinked_mention_triage
   apply_ubiq -->|include| validate_repository_changes
   apply_ubiq -->|invoke| domain_modeling
   apply_ubiq -->|route| maintain_ubiq

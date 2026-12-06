@@ -124,6 +124,12 @@ steps:
     checks: [tests/test_skill_install.py::test_bundled_skills_are_four_and_upgrade_is_folded]
   skill-references:
     requires: [apply-thin, fold-upgrade]
+    branch: step-skill-references
+    base: init-apply
+    checks:
+      - tests/test_skill_references.py::test_unlinked_mention_triage_lives_once_in_references
+      - tests/test_skill_references.py::test_diagnostic_fixes_live_once_in_references
+      - tests/test_skill_references.py::test_domain_context_rule_lives_once_in_references
   trial-rerun:
     requires: [skill-references, delimiter-default-ns, double-colon-split]
   unlinked-mention-false-positives:
