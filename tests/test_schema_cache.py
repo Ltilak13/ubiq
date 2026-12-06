@@ -31,13 +31,13 @@ def check(root, capsys):
 
 def parses_of(monkeypatch, name):
     parsed = []
-    original = ubiq.schemas._parse
+    original = ubiq.schemas._parse_schema
 
-    def counting(text, path, **kwargs):
+    def counting(text, path):
         parsed.append(Path(path).name)
-        return original(text, path, **kwargs)
+        return original(text, path)
 
-    monkeypatch.setattr(ubiq.schemas, "_parse", counting)
+    monkeypatch.setattr(ubiq.schemas, "_parse_schema", counting)
     return lambda: parsed.count(name)
 
 

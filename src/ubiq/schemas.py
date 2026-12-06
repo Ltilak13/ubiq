@@ -181,6 +181,14 @@ _PARSED_MAX = 64  # parsed schema files kept; more than any repository declares
 _parsed: OrderedDict[tuple[str, str], Any] = OrderedDict()
 
 
+def _parse_schema(text: str, path: Path):
+    """The value `load_data(path)` reads from `text`, the contents of `path`; raises `LoadError`."""
+    try:
+        return _parse(text, False, _is_json(path, False))[0]
+    except _LOAD_FAILURES as exc:
+        raise LoadError(str(exc)) from exc
+
+
 def _schema_data(path: Path):
     """`load_data(path)`, parsed once per distinct content.
 
@@ -197,10 +205,7 @@ def _schema_data(path: Path):
     if key in _parsed:
         _parsed.move_to_end(key)
         return _parsed[key]
-    try:
-        value = _parse(text, False, _is_json(path, False))[0]
-    except _LOAD_FAILURES as exc:
-        raise LoadError(str(exc)) from exc
+    value = _parse_schema(text, path)
     _parsed[key] = value
     while len(_parsed) > _PARSED_MAX:
         _parsed.popitem(last=False)
