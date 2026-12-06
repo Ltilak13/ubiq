@@ -277,6 +277,8 @@ Lucas decided these on 2026-12-02:
   arrays.
 - Lucas decided on 2026-12-06: `ubiq check` reports E008 for a delimiter whose `ns`
   names no namespace in the glossary, and the message names the unknown value.
+- Lucas decided on 2026-12-06: `ubiq overlap` skips the records `sync.records` selects
+  and overlays, not ubiq's bundled skills installed elsewhere.
 
 ## Steps
 
