@@ -30,6 +30,8 @@ jobs:
       - run: ruff check src tests
       # Unused code: see vulture_whitelist.py for the names kept on purpose.
       - run: vulture
+      # docs/module-map.md must match the imports; regenerate with python scripts/module_map.py
+      - run: python scripts/module_map.py --check
       - name: Lint GitHub Actions workflows
         env:
           ACTIONLINT_VERSION: "1.7.12"
