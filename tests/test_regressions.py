@@ -287,3 +287,41 @@ def test_except_applies_to_the_name_of_a_qualified_delimiter(tmp_path):
                                 'delimiters:\n  - pattern: "/"\n    except: [tdd]')
     make_repo(tmp_path, QUALIFIED_RECS, {"doc.md": "Run /skill:tdd.\n"}, config=cfg)
     assert main(["check", "--root", str(tmp_path)]) == 0
+
+
+SHARED_NAME_RECS = {**QUALIFIED_RECS, "part-tdd.md": "---\nname: tdd\n---\n\nA part named like a skill.\n"}
+DEFAULT_NS_CFG = QUALIFIED_CFG.replace('delimiters: ["/"]',
+                                       'delimiters:\n  - pattern: "/"\n    ns: skill')
+
+
+def test_delimiter_ns_names_the_namespace_of_an_unqualified_ref(tmp_path, capsys):
+    make_repo(tmp_path, SHARED_NAME_RECS, {"doc.md": "Run /tdd.\n"}, config=QUALIFIED_CFG)
+    assert main(["check", "--root", str(tmp_path)]) == 1
+    assert "E003" in capsys.readouterr().out
+    (tmp_path / "ubiq.yaml").write_text(DEFAULT_NS_CFG)
+    assert main(["check", "--root", str(tmp_path)]) == 0
+    assert delimiter_refs(tmp_path) == [("skill", "tdd")]
+
+
+def test_qualified_ref_overrides_the_delimiter_ns(tmp_path):
+    make_repo(tmp_path, SHARED_NAME_RECS, {"doc.md": "Run /part:tdd and /part:foo.\n"},
+              config=DEFAULT_NS_CFG)
+    assert main(["check", "--root", str(tmp_path)]) == 0
+    assert delimiter_refs(tmp_path) == [("part", "tdd"), ("part", "foo")]
+
+
+def test_unqualified_ref_outside_the_delimiter_ns_is_unresolved(tmp_path, capsys):
+    make_repo(tmp_path, SHARED_NAME_RECS, {"doc.md": "Run /foo.\n"}, config=DEFAULT_NS_CFG)
+    assert main(["check", "--root", str(tmp_path)]) == 1
+    assert "/foo" in capsys.readouterr().out
+    known = DEFAULT_NS_CFG.replace('"/"\n    ns: skill', '"/"\n    ns: skill\n    only_known: true')
+    (tmp_path / "ubiq.yaml").write_text(known)
+    assert main(["check", "--root", str(tmp_path)]) == 0
+    assert delimiter_refs(tmp_path) == []
+
+
+def test_delimiter_ns_must_be_a_string(tmp_path, capsys):
+    cfg = DEFAULT_NS_CFG.replace('"/"\n    ns: skill', '"/"\n    ns: [skill]')
+    make_repo(tmp_path, SHARED_NAME_RECS, {"doc.md": "Run /tdd.\n"}, config=cfg)
+    assert main(["check", "--root", str(tmp_path)]) != 0
+    assert "delimiters[0].ns" in capsys.readouterr().out
