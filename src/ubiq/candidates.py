@@ -58,8 +58,10 @@ EXTRACTORS = {Shape.CODE: _code, Shape.BOLD: _bold}
 
 
 def find_candidates(paths: list[Path], glossary: Glossary, min_files: int = 2,
-                    shapes: Shape = Shape.CODE) -> list[dict]:
+                    shapes: Shape = Shape.CODE, rejected: Iterable[str] = ()) -> list[dict]:
     """Names no term or alias resolves, marked by `shapes` in at least `min_files` docs.
+
+    Names that normalize like one in `rejected` are never reported.
 
     Spellings that normalize alike are one candidate, named by the first one
     found (by path, then shape). Sorted by file count (descending), then
@@ -67,6 +69,7 @@ def find_candidates(paths: list[Path], glossary: Glossary, min_files: int = 2,
     counts every use.
     """
     extractors = [extract for shape, extract in EXTRACTORS.items() if shape in shapes]
+    skip = {normalize(name) for name in rejected}
     spelling: dict[str, str] = {}
     uses: dict[str, list[tuple[Path, int]]] = {}
     for path in sorted(paths):
@@ -76,8 +79,8 @@ def find_candidates(paths: list[Path], glossary: Glossary, min_files: int = 2,
             continue
         for extract in extractors:
             for line, name in extract(text):
-                if not glossary.resolve(name):
-                    key = normalize(name)
+                key = normalize(name)
+                if key not in skip and not glossary.resolve(name):
                     spelling.setdefault(key, name)
                     uses.setdefault(key, []).append((path, line))
     found = []

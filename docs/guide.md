@@ -343,7 +343,8 @@ assembly errors. Invalid configuration reports `E008` instead of a traceback.
 hyphenated lowercase identifier (`ready-for-agent`), match no term or alias, and
 appear in at least `--min-files` live docs (default 2). If your docs bold their
 terms (`**tracer bullet**`), set `candidate_shapes: [code, bold]` to report bold
-names too. Bold is off by default because most bold text is emphasis. It reads
+names too. Bold is off by default because most bold text is emphasis. List the
+names you reject in `candidate_except` so later runs stop proposing them. It reads
 the same docs as `check`, minus historical ones, and never writes. Deciding what
 becomes a record or an alias is left to the
 [maintenance skill](../skills/maintain-ubiq/SKILL.md).

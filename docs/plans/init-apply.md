@@ -126,6 +126,10 @@ steps:
       - tests/test_path_term_names.py::test_path_term_matches_only_its_own_separators
   rejected-candidates:
     requires: []
+    branch: step-rejected-candidates
+    base: init-apply
+    checks:
+      - tests/test_candidates.py::test_rejected_names_are_not_proposed_again
   adoption-since-noise:
     requires: []
     branch: step-adoption-since-noise

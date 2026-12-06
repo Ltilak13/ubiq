@@ -108,3 +108,13 @@ def test_invalid_candidate_shapes(tmp_path, capsys):
         assert status == 1
         assert out["diagnostics"][0]["code"] == "E008"
         assert out["diagnostics"][0]["message"] == f"candidate_shapes: {message}"
+
+
+def test_rejected_names_are_not_proposed_again(tmp_path, capsys):
+    docs = {"a.md": "`needs-triage` and `ready-for-agent`, **Tracer Bullet**.\n",
+            "b.md": "`needs-triage` and `ready-for-agent`, **tracer bullet**.\n"}
+    make_repo(tmp_path, {}, docs, config=CFG + "candidate_shapes: [code, bold]\n"
+              "candidate_except: [Needs-Triage, tracer-bullet]\n")
+    status, out = candidates(tmp_path, capsys)
+    assert status == 0
+    assert [c["name"] for c in out["candidates"]] == ["ready-for-agent"]

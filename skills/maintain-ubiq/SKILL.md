@@ -168,7 +168,7 @@ Run `ubiq candidates --json` for names used in two or more docs with no record. 
 - **A retired name of a term** (`to-prd` after a rename to `to-spec`) — add it as an alias.
 - **A retired name that appears only as invocation syntax** (`superpowers:old`) — mark it historical. Do not add it as an alias.
 - **A real concept** — propose a record.
-- **A literal, not vocabulary** (a label string, a package or config name, bold emphasis, a bold list label) — reject it.
+- **A literal, not vocabulary** (a label string, a package or config name, bold emphasis, a bold list label) — reject it: add it to `candidate_except` in `ubiq.yaml` so later runs do not propose it again.
 
 If most bold candidates are emphasis, propose to remove `bold` from `candidate_shapes`.
 

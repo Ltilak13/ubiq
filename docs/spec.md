@@ -706,8 +706,10 @@ and that is used in at least `min_files` scanned non-historical docs.
 Names that normalize alike are one candidate, named by the first spelling found
 (by path, then shape). Each has `name`, `files`, `occurrences`, and `locations`
 (each file and line once). Candidates sort by file count, descending, then
-normalized name. An unknown shape or an empty list is E008. The command exits 0
-unless configuration or assembly fails, and never writes files.
+normalized name. `candidate_except` lists names the owner rejected; a candidate
+that normalizes like one of them is not reported. An unknown shape or an empty
+list is E008. The command exits 0 unless configuration or assembly fails, and
+never writes files.
 
 All JSON commands use root-relative paths inside the repository and
 absolute paths outside it. Configuration failures use the check diagnostic
