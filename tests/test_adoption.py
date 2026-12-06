@@ -125,3 +125,41 @@ def test_warning_counts_match_check(tmp_path, capsys):
     row = next(row for row in report["features"] if row["feature"] == "markdown-references")
     assert row["warnings"] == {"W002": checked} == {"W002": 0}
 
+
+
+def _adoption_since(root, capsys):
+    capsys.readouterr()
+    assert main(["adoption", "--root", str(root), "--since", "HEAD", "--json"]) == 0
+    return {item["feature"] for item in json.loads(capsys.readouterr().out)["changes"]}
+
+
+def _committed_glossary(tmp_path, config='glossary: ["glossary/*.md"]\ndocs: ["*.md"]\n'):
+    from test_coverage import git
+    (tmp_path / "ubiq.yaml").write_text(config)
+    (tmp_path / "glossary").mkdir()
+    (tmp_path / "glossary/word.md").write_text("---\nterm: word\n---\n")
+    (tmp_path / "README.md").write_text("See [[word]].\n")
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-qm", "base")
+    return tmp_path
+
+
+def test_since_ignores_features_whose_counts_alone_changed(tmp_path, capsys):
+    root = _committed_glossary(tmp_path)
+    (root / "glossary/other.md").write_text("---\nterm: other\n---\n")
+    (root / "README.md").write_text("See [[word]] and [[other]].\n")
+    assert _adoption_since(root, capsys) == set()
+
+
+def test_since_lists_a_feature_whose_configuration_changed(tmp_path, capsys):
+    root = _committed_glossary(tmp_path, 'glossary: ["glossary/*.md"]\ndocs: ["*.md"]\nunlinked_mentions: off\n')
+    (root / "ubiq.yaml").write_text('glossary: ["glossary/*.md"]\ndocs: ["*.md"]\nunlinked_mentions: warn\n')
+    assert _adoption_since(root, capsys) == {"markdown-references"}
+
+
+def test_since_lists_a_feature_whose_status_changed(tmp_path, capsys):
+    root = _committed_glossary(tmp_path)
+    (root / "glossary/word.md").unlink()
+    (root / "README.md").write_text("Plain.\n")
+    assert _adoption_since(root, capsys) == {"glossary"}
