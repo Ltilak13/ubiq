@@ -280,9 +280,10 @@ def cmd_related(args) -> int:
 
 
 def cmd_schema_diagram(args) -> int:
-    from .schema_diagram import render
+    from .schema_diagram import render, render_tables
 
-    print("\n".join(render(load_config(Path(args.root).resolve()))))
+    cfg = load_config(Path(args.root).resolve())
+    print("\n".join(render_tables(cfg) if args.format == "table" else render(cfg)))
     return 0
 
 
@@ -908,6 +909,8 @@ def main(argv: list[str] | None = None) -> int:
 
     sd = sub.add_parser("schema-diagram", help="print a Mermaid class diagram of the bound schemas")
     sd.add_argument("--root", default=".")
+    sd.add_argument("--format", choices=["mermaid", "table"], default="mermaid",
+                    help="table prints one Markdown table of fields per bound schema")
     sd.set_defaults(fn=cmd_schema_diagram)
 
     g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference")
