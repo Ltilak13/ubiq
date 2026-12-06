@@ -283,3 +283,59 @@ def test_init_and_check_scan_every_skill_file(tmp_path, capsys):
     assert main(['check', '--root', str(tmp_path), '--json']) == 0
     assert set(json.loads(capsys.readouterr().out)) == {
         'terms', 'refs', 'errors', 'warnings', 'diagnostics'}
+
+
+def test_discover_groups_command_files_in_the_command_namespace(tmp_path, capsys):
+    write(tmp_path, 'commands/deploy.md', '---\ndescription: Deploy\n---\nShip it.')
+    write(tmp_path, '.claude/commands/review.md', 'Review it.')
+    assert main(['discover', '--root', str(tmp_path), '--json']) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result['groups']['commands']['commands'] == ['commands/deploy.md']
+    assert result['groups']['.claude/commands']['commands'] == ['.claude/commands/review.md']
+    schema = next(s for s in result['schemas'] if 'commands/deploy.md' in s['files'])
+    assert (schema['ns'], schema['name_source'], schema['requires_review']) == ('command', 'stem', False)
+
+
+def test_init_names_commands_by_file_stem_with_one_rule_per_folder(tmp_path, capsys):
+    write(tmp_path, 'README.md', 'Run /deploy or /command:review.\n')
+    write(tmp_path, 'commands/deploy.md', '---\ndescription: Deploy\n---\nShip it.')
+    write(tmp_path, 'commands/review.md', 'Review it.')
+    write(tmp_path, '.claude/commands/fix.md', 'Fix it.')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    config = _starter(tmp_path)
+    rules = [r for r in config['glossary'] if isinstance(r, dict)]
+    assert sorted(rules, key=lambda r: r['glob']) == [
+        {'glob': '.claude/commands/*.md', 'term_from': 'stem', 'ns': 'command'},
+        {'glob': 'commands/*.md', 'term_from': 'stem', 'ns': 'command'}]
+    assert config['delimiters'] == [{'pattern': '/', 'only_known': True}]
+    assert 'commands/*.md' in config['docs']
+    catalog = json.loads((tmp_path / '.ubiq/catalogs/assets.json').read_text())
+    assert sorted(catalog['commands']) == ['command:deploy', 'command:fix', 'command:review']
+    assert main(['check', '--root', str(tmp_path), '--json']) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result['errors'] == 0 and result['terms'] >= 3
+
+
+def test_discover_does_not_file_test_files_as_hooks_or_scripts(tmp_path, capsys):
+    write(tmp_path, 'hooks/pre-commit', '#!/bin/sh\ntrue')
+    write(tmp_path, 'tests/hooks/test_pre_commit.py', 'def test_hook(): pass')
+    write(tmp_path, 'tests/scripts/test_release.py', 'def test_release(): pass')
+    assert main(['discover', '--root', str(tmp_path), '--json']) == 0
+    groups = json.loads(capsys.readouterr().out)['groups']
+    assert list(groups) == ['hooks']
+
+
+def test_discover_counts_extensionless_executables_under_scripts(tmp_path, capsys):
+    write(tmp_path, 'scripts/release', '#!/bin/sh\ntrue').chmod(0o755)
+    write(tmp_path, 'scripts/NOTES', 'Not a script.').chmod(0o644)
+    assert main(['discover', '--root', str(tmp_path), '--json']) == 0
+    groups = json.loads(capsys.readouterr().out)['groups']
+    assert groups['scripts']['scripts'] == ['scripts/release']
+
+
+def test_init_adds_concepts_md_as_a_docs_root(tmp_path, capsys):
+    write(tmp_path, 'CONCEPTS.md', '# Concepts\n')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert 'CONCEPTS.md' in _starter(tmp_path)['docs']
