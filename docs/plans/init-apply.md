@@ -76,6 +76,7 @@ steps:
       - tests/test_discovery.py::test_discover_does_not_file_test_files_as_hooks_or_scripts
       - tests/test_discovery.py::test_discover_counts_extensionless_executables_under_scripts
       - tests/test_discovery.py::test_init_adds_concepts_md_as_a_docs_root
+      - tests/test_discovery.py::test_a_commands_own_ns_overrides_the_command_namespace
   catalog-jsonpath:
     requires: []
     issue: 312

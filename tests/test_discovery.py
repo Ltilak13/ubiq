@@ -320,6 +320,22 @@ def test_init_names_commands_by_file_stem_with_one_rule_per_folder(tmp_path, cap
     assert [(r['file'], r['raw']) for r in refs] == [('README.md', '/deploy')]
 
 
+def test_a_commands_own_ns_overrides_the_command_namespace(tmp_path, capsys):
+    # Frontmatter `ns` beats the rule's `ns`, as for every other record. With a skill
+    # present, init's `/` delimiters mean `skill` or `command`, so `/deploy` misses it.
+    _skill(tmp_path, 'skills/review', 'review')
+    write(tmp_path, 'README.md', 'Run /deploy and /review.\n')
+    write(tmp_path, '.claude/commands/deploy.md', '---\nns: ops\n---\nShip it.')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert 'ops:deploy' in _term_names(tmp_path, capsys)
+    assert main(['check', '--root', str(tmp_path), '--json']) == 0
+    diagnostics = json.loads(capsys.readouterr().out)['diagnostics']
+    assert any(d['code'] == 'W001' and 'ops:deploy' in d['message'] for d in diagnostics)
+    assert main(['refs', 'deploy', '--root', str(tmp_path), '--json']) == 0
+    assert json.loads(capsys.readouterr().out)['references'] == []
+
+
 def test_discover_does_not_file_test_files_as_hooks_or_scripts(tmp_path, capsys):
     write(tmp_path, 'hooks/pre-commit', '#!/bin/sh\ntrue')
     write(tmp_path, 'tests/hooks/test_pre_commit.py', 'def test_hook(): pass')
