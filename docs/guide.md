@@ -189,10 +189,10 @@ E002 unresolved reference [[sesion]] — no defining record. Did you mean [[sess
 
 ## Repository groups and schemas
 
-`ubiq init` inspects the repository before it writes configuration. It registers
-recognizable skills, rules, scripts, and hooks in separate arrays under
-`.ubiq/catalogs/assets.json`. Existing naming fields stay in their source files.
-Assets without a naming field get sidecar records whose paths mirror the source tree.
+`ubiq init` inspects the repository before it writes configuration. Skills and
+rules with a naming field become records, and the naming fields stay in their source
+files. `init` writes no asset catalog and no sidecars: scripts, hooks, and rules
+without a naming field stay as proposals in `.ubiq/discovery.json`.
 Initialization preserves source files and refuses to overwrite existing configuration or metadata paths.
 Skills get one glossary rule per skill root, with a glob such as `skills/*/SKILL.md`
 (`skills/**/SKILL.md` when depths vary), and a `/` delimiter. `docs:` lists only the

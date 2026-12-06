@@ -59,9 +59,8 @@ Walk the repo for words that should be load-bearing:
 ## 2. Write `ubiq.yaml`
 
 Start from `ubiq init` or copy the starter.
-Initialization detects recognizable assets and writes separate arrays in `.ubiq/catalogs/assets.json`.
-It reuses suitable frontmatter fields and creates sidecars for other assets.
-Sidecar paths preserve the source directory structure under `.ubiq/overlays/assets/<family>/`.
+Initialization makes records of skills and rules that have suitable frontmatter fields.
+It writes no asset catalog and no sidecars. Scripts, hooks, and other assets stay as proposals in the discovery snapshot.
 The discovery snapshot is `.ubiq/discovery.json`. Review its context and schema proposals before assigning domain namespaces.
 Initialization refuses to overwrite existing configuration or generated metadata paths.
 For an existing configuration, use `ubiq discover --json` and update its metadata through this workflow. Keep docs **narrow** — do not use `**/*.md`.

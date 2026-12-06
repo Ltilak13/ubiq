@@ -46,6 +46,11 @@ steps:
       - tests/test_discovery.py::test_init_and_check_scan_every_skill_file
   init-no-invented-inventory:
     requires: []
+    branch: step-init-no-invented-inventory
+    base: init-apply
+    checks:
+      - tests/test_discovery.py::test_init_writes_no_asset_catalog_or_sidecars
+      - tests/test_discovery.py::test_init_keeps_unnamed_assets_as_proposals_in_discovery_json
   term-from-stem:
     requires: []
     branch: term-from-stem
