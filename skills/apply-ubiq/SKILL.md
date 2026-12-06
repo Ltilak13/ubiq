@@ -33,7 +33,7 @@ Fix a wrong inference in `ubiq.yaml` or `.ubiq/`, not in an owned file. Use an o
 
 Make the calls that a path cannot carry. Ask the owner when the evidence does not decide.
 
-- **Domain contexts.** Follow the [domain review procedure](../references/domain-review.md); it uses /domain-modeling when installed. Keep one glossary for one context. A `scripts` folder is not evidence for a business context.
+- **Domain contexts.** Follow the [domain review procedure](../references/domain-review.md); it uses /domain-modeling when installed.
 - **Catalogs from real manifests.** `init` writes no catalog. Find the manifests that list the repository's records, such as `.claude-plugin/plugin.json` or `.claude-plugin/marketplace.json`, and add a catalog for each one. Use a JSONPath `items` for an array of objects. Do not invent an inventory file, and do not glob a manifest as records.
 
   ```yaml
@@ -54,7 +54,7 @@ Make the calls that a path cannot carry. Ask the owner when the evidence does no
 
 Follow the [validation procedure](../references/validate-changes.md); it uses /validate-change when installed. Run `ubiq check` until it exits 0. Never weaken a check to reach green.
 
-Fix loop: unresolved ref → add a record, an overlay alias, or (delimiter only) `except` / `only_known`. Duplicate definition → stop globbing the copy. Orphans (W001) are warnings.
+Fix each error through the [diagnostic fixes](../references/fix-diagnostics.md).
 
 Add CI. Use the GitHub Action:
 
@@ -64,7 +64,7 @@ Add CI. Use the GitHub Action:
 
 Or run `ubiq check` in any job that already has Python. Gate merges on exit 1.
 
-Unlinked mentions (W002) are off by default. Offer them only when the owner wants ubiq links in their prose. If the owner agrees, set `unlinked_mentions: warn`, run `ubiq check --json`, count the warnings per term, and propose an `unlinked_except` list of ordinary words and core nouns. The first runs on five skill repositories gave 38 to 1,731 warnings.
+Unlinked mentions (W002) are off by default. Offer them only when the owner wants ubiq links in their prose. If the owner agrees, set `unlinked_mentions: warn` and follow the [unlinked mention triage](../references/unlinked-mentions.md). The first runs on five skill repositories gave 38 to 1,731 warnings.
 
 **Done when:** `ubiq check` exits 0 on this repo, and CI runs it on every PR.
 
