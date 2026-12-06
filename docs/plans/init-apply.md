@@ -95,6 +95,11 @@ steps:
     requires: []
   path-term-names:
     requires: []
+    branch: step-path-term-names
+    base: init-apply
+    checks:
+      - tests/test_path_term_names.py::test_path_term_keeps_its_underscores_in_its_name
+      - tests/test_path_term_names.py::test_path_term_matches_only_its_own_separators
   rejected-candidates:
     requires: []
   adoption-since-noise:
