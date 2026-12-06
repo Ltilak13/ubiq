@@ -184,12 +184,65 @@ def test_a_plan_with_no_prerequisites_is_reported_empty_and_not_generated(tmp_pa
     _write(tmp_path / "ubiq.yaml", "glossary:\n  - {glob: 'plans/*.md', term_field: name, ns: plan}\n"
            "maps:\n  steps: {select: plan-steps, owner: plan}\n")
     _write(tmp_path / "plans/flat.md", "---\nname: flat\nsteps:\n  a: {requires: []}\n  b: {requires: []}\n---\n")
-    _write(tmp_path / "plans/chain.md", "---\nname: chain\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n---\n")
+    _write(tmp_path / "plans/chain.md", "---\nname: chain\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n"
+           "  c: {requires: [a, b]}\n---\n")
     status, out, _ = maps(tmp_path)
     assert status == 0
     assert "steps plan:flat: nothing selected; not generated" in out
     assert "steps plan:chain: Which chain steps wait on which? -> plans/chain.md" in out
     assert "prospective" in out
+
+
+def test_a_single_link_or_a_linear_chain_of_steps_stays_a_list(tmp_path):
+    # Decision 0006: a single link or a flat list stays a link or a table.
+    _write(tmp_path / "ubiq.yaml", "glossary:\n  - {glob: 'plans/*.md', term_field: name, ns: plan}\n"
+           "maps:\n  steps: {select: plan-steps, owner: plan}\n")
+    _write(tmp_path / "plans/link.md", "---\nname: link\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n"
+           "  c: {requires: [], pr: 9}\n---\n")
+    _write(tmp_path / "plans/line.md", "---\nname: line\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n"
+           "  c: {requires: [b]}\n---\n")
+    _write(tmp_path / "plans/join.md", "---\nname: join\nsteps:\n  a: {requires: []}\n  b: {requires: []}\n"
+           "  c: {requires: [a, b]}\n---\n")
+    _write(tmp_path / "plans/fork.md", "---\nname: fork\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n"
+           "  c: {requires: [b]}\n  d: {requires: [b]}\n---\n")
+    status, out, _ = maps(tmp_path)
+    assert status == 0
+    assert "steps plan:link: nothing selected; not generated" in out
+    assert "steps plan:line: nothing selected; not generated" in out
+    assert "steps plan:join: nothing selected; not generated" in out
+    assert "steps plan:fork: Which fork steps wait on which?" in out
+
+
+def test_a_criterion_needs_a_feature_that_cites_a_check(tmp_path):
+    from ubiq.record_maps import SELECTORS, scoped, select_goal, worth_a_map
+
+    check = {"path": "tests/test_x.py", "anchor": "def test_x("}
+    _write(tmp_path / check["path"], "def test_x():\n    pass\n")
+    goal = {"name": "g", "criteria": {"AC1": {"issue": 3, "support": [{"feature": "f", "check": check}]}}}
+    view = select_goal(goal, "AC1", _glossary(tmp_path, feature__f="f.md"), tmp_path / "g.md", "feature", tmp_path)
+    selector = SELECTORS["criterion-support"]
+    assert worth_a_map(view, selector)
+    assert not worth_a_map(scoped(view, ("part_of", "tracked_by", "supported_by")), selector)
+
+
+def test_a_plan_map_draws_the_implementing_pull_requests(tmp_path):
+    plan = {"name": "p", "steps": {
+        "a": {"requires": [], "pr": 5},
+        "b": {"requires": ["a"], "pr": [6, 5]},
+        "c": {"requires": []},
+    }}
+    pulls = "https://github.com/o/r/pull"
+    view = record_maps.select_plan(plan, _glossary(tmp_path), tmp_path / "p.md", "plan", ISSUES, pulls)
+    assert [(n.label, n.target) for n in view.nodes if n.kind == "pr"] == [
+        ("Pull request #5", f"{pulls}/5"), ("Pull request #6", f"{pulls}/6")]
+    lines = record_maps.diagram(view)
+    assert "  step_1 -->|implemented by| pr_5" in lines
+    assert "  step_2 -->|implemented by| pr_6" in lines
+    assert "  step_2 -->|implemented by| pr_5" in lines
+    assert "    Implemented by pull requests: a (#5), b (#6) and b (#5)." in lines
+    _assert_links_match_diagram("\n".join(lines + record_maps.links(view)))
+    # A preset that leaves out implemented_by draws no pull request.
+    assert not [n for n in record_maps.scoped(view, ("requires",)).nodes if n.kind == "pr"]
 
 
 def _diagram_nodes(text):

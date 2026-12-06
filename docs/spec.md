@@ -590,16 +590,21 @@ warning names (without its heading line). Markers inside fenced code blocks are 
 `criterion-support`), `owner` (the namespace of the records that own its views),
 `question` (formatted with `{owner}` and `{key}`), `edges` (the edge kinds it draws),
 and, for `criterion-support`, `features` (the namespace of the supporting records).
-`plan-steps` selects a plan's steps and the steps of other plans that they require
-directly. `criterion-support` selects one goal criterion, its tracking issues, the
+`plan-steps` selects a plan's steps, the steps of other plans that they require
+directly, and the pull requests each step records in `pr` (edges `requires` and
+`implemented_by`). `criterion-support` selects one goal criterion, its tracking issues, the
 features that support it, and the check each support cites. A malformed preset (an
 unknown setting or selector, a missing `owner`, or an edge kind its selector does not
 draw) is E008, so `ubiq check` and `ubiq maps` both fail on it.
 
 `ubiq maps` lists each view the presets select, with its owner, question, destination,
-and state: `current`, `stale`, or `prospective` when the owner has no managed block. A
-view with no `requires` edge (plans) or no `supported_by` edge (criteria) is empty: it
-is reported and never generated. A managed block sits in the owner's own file:
+and state: `current`, `stale`, or `prospective` when the owner has no managed block.
+Following [decision 0006](decisions/0006-record-map-placement.md), a single link or a
+flat list stays a link or a table, so a view needs a chain of two edges. A criterion
+needs a supporting feature that cites a check. A plan needs a step that waits on a step
+with its own prerequisite, and a step that waits on two steps or that two steps wait on:
+one linear chain reads as an ordered list. Any other view is empty: it is reported and
+never generated. A managed block sits in the owner's own file:
 
 ~~~markdown
 <!-- ubiq:map preset=criterion-evidence key=AC6 -->

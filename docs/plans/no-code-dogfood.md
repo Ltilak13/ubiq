@@ -65,6 +65,9 @@ steps:
       - tests/test_dogfood_diagrams.py::test_maps_release_with_a_missing_tag_exits_non_zero
       - tests/test_dogfood_diagrams.py::test_a_malformed_preset_is_e008_in_check_and_maps
       - tests/test_dogfood_diagrams.py::test_a_map_in_a_plan_without_steps_names_the_missing_steps
+      - tests/test_dogfood_diagrams.py::test_a_single_link_or_a_linear_chain_of_steps_stays_a_list
+      - tests/test_dogfood_diagrams.py::test_a_criterion_needs_a_feature_that_cites_a_check
+      - tests/test_dogfood_diagrams.py::test_a_plan_map_draws_the_implementing_pull_requests
     review:
       by: Claude Code agent, in a browser signed in to GitHub
       note: >-
@@ -145,7 +148,13 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   The result is recorded in [the map placement decision](../decisions/0006-record-map-placement.md).
   Release inclusion (decided by implementer): `ubiq maps --release <tag>` finds a step's
   merge commit in local history by GitHub's merge or squash subject for its `pr`, and
-  reports `unknown` when the tag, the full history, or that commit is missing.
+  reports `unknown` when the full history or that commit is missing. A tag that does
+  not exist is an error.
+  Map threshold (decided by implementer): following decision 0006, a plan view needs a
+  chain of two `requires` edges and a step that waits on two steps or that two steps
+  wait on; a criterion view needs a supporting feature that cites a check. A single
+  prerequisite or one linear chain stays a list. Each plan map also draws the pull
+  requests its steps record in `pr`, as #218's selection table asks.
 - `map-link-targets`: derive the link list under each generated map from the same resolved
   node targets as the diagram (#221).
 - `candidate-scope-review`: combine repeated names with overlap evidence to review the
@@ -233,6 +242,7 @@ flowchart LR
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
     Nothing waits on inventory-change-from-markdown, map-link-targets, no-code-authoring-proof, readme-generation, restate-criteria and reusable-issue-sync.
+    Implemented by pull requests: criterion-scenarios (#187), relationship-navigation (#263) and release-adoption-smoke-test (#169).
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
@@ -252,6 +262,9 @@ flowchart LR
   step_14["scoped-record-maps (#35;218)"]
   step_15["starter (#35;111)"]
   step_16["tracking-proof"]
+  pr_187["Pull request #35;187"]
+  pr_263["Pull request #35;263"]
+  pr_169["Pull request #35;169"]
   ext_1 --> step_1
   step_9 --> step_2
   step_4 --> step_3
@@ -272,6 +285,9 @@ flowchart LR
   step_14 --> step_15
   step_2 --> step_16
   ext_2 --> step_16
+  step_3 -->|implemented by| pr_187
+  step_10 -->|implemented by| pr_263
+  step_11 -->|implemented by| pr_169
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
@@ -287,6 +303,9 @@ flowchart LR
   click step_13 "https://github.com/Ltilak13/ubiq/issues/112"
   click step_14 "https://github.com/Ltilak13/ubiq/issues/218"
   click step_15 "https://github.com/Ltilak13/ubiq/issues/111"
+  click pr_187 "https://github.com/Ltilak13/ubiq/pull/187"
+  click pr_263 "https://github.com/Ltilak13/ubiq/pull/263"
+  click pr_169 "https://github.com/Ltilak13/ubiq/pull/169"
 ```
 
 **Open the records**
@@ -306,6 +325,9 @@ flowchart LR
 - [reusable-issue-sync (#112)](https://github.com/Ltilak13/ubiq/issues/112)
 - [scoped-record-maps (#218)](https://github.com/Ltilak13/ubiq/issues/218)
 - [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)
+- [Pull request #187](https://github.com/Ltilak13/ubiq/pull/187)
+- [Pull request #263](https://github.com/Ltilak13/ubiq/pull/263)
+- [Pull request #169](https://github.com/Ltilak13/ubiq/pull/169)
 <!-- /ubiq:map -->
 
 </details>

@@ -189,7 +189,7 @@ maps:
     select: plan-steps
     owner: plan
     question: "Which {owner} steps wait on which?"
-    edges: [requires]
+    edges: [requires, implemented_by]
   criterion-evidence:
     select: criterion-support
     owner: goal

@@ -4,15 +4,16 @@
 namespace of the records that own its views (`owner`), the reader's question, and the edge
 kinds it draws. The selector fixes the traversal boundary:
 
-- `plan-steps`: the owner plan's steps, and the steps of other plans that they require
-  directly. Edges: `requires`.
+- `plan-steps`: the owner plan's steps, the steps of other plans that they require
+  directly, and the pull request each step records in `pr`. Edges: `requires`,
+  `implemented_by`.
 - `criterion-support`: one goal criterion, its tracking issues, the features that support
   it (`features` names their namespace), and the check each support cites. Edges:
   `part_of`, `tracked_by`, `supported_by`, `cites`.
 
-`ubiq maps` lists every view the presets select. A view whose selection has no edge of its
-selector's chain kind (`requires`, `supported_by`) is empty: it is reported and never
-generated (decision 0006: a single link or a flat list stays a link or a table). A
+`ubiq maps` lists every view the presets select. A view that `worth_a_map` rejects is
+empty: it is reported and never generated (decision 0006: a single link or a flat list
+stays a link or a table). A
 non-empty view without a managed block is a prospective addition. A managed block sits in
 the owner's file, beside the record:
 
@@ -60,14 +61,16 @@ class Selector:
     kind: str           # the view kind: plan or goal
     direction: str      # the flowchart direction
     edges: tuple[str, ...]
-    chain: str          # a view with no edge of this kind is empty
+    chain: tuple[str, ...]  # a view with no two chained edges of these kinds is empty
     question: str       # the default question, formatted with `owner` and `key`
+    branching: bool = False  # a view whose chain edges form one path, which reads as a list, is empty
 
 
 SELECTORS = {
-    "plan-steps": Selector("plan", "LR", ("requires",), "requires", "Which {owner} steps wait on which?"),
+    "plan-steps": Selector("plan", "LR", ("requires", "implemented_by"), ("requires",),
+                           "Which {owner} steps wait on which?", branching=True),
     "criterion-support": Selector("goal", "TD", ("part_of", "tracked_by", "supported_by", "cites"),
-                                  "supported_by", "Does {owner} meet {key}, and what supports it?"),
+                                  ("supported_by", "cites"), "Does {owner} meet {key}, and what supports it?"),
 }
 
 
@@ -156,6 +159,12 @@ def criterion_issues(criterion: dict) -> list[int]:
     return sorted(set(criterion.get("issues", [])) | ({criterion["issue"]} if "issue" in criterion else set()))
 
 
+def step_prs(step: dict) -> list[int]:
+    """The pull requests a step records in `pr`: one number or a list of numbers."""
+    value = step.get("pr")
+    return [value] if isinstance(value, int) else [n for n in value if isinstance(n, int)] if isinstance(value, list) else []
+
+
 def external_requires(steps: dict) -> list[str]:
     """Qualified `<plan>/<step>` prerequisites that another plan defines."""
     return sorted({r for spec in steps.values() for r in spec.get("requires", []) if "/" in r})
@@ -186,8 +195,9 @@ def _owner_id(glossary: Glossary, owner: str, ns: str) -> str:
     return matches[0].qualified if len(matches) == 1 else f"{normalize(ns)}:{normalize(owner)}"
 
 
-def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str | None = None) -> View:
-    """Select owner-qualified steps and declared prerequisite edges once."""
+def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str | None = None,
+                pulls: str | None = None) -> View:
+    """Select owner-qualified steps, declared prerequisite edges, and implementing pull requests once."""
     steps = plan.get("steps") or {}
     owner = plan["name"]
     owner_id = _owner_id(glossary, owner, ns)
@@ -228,7 +238,14 @@ def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str 
                 raise ValueError(f"{name} requires undeclared step {prerequisite}")
             edges.append(Edge(by_key[name].identity, target.identity, "requires",
                               f"{doc}#steps/{name}/requires"))
-    return View(owner, "plan", tuple(nodes), tuple(edges))
+    pull_nodes: dict[str, Node] = {}
+    for name, step in sorted(steps.items()):
+        for number in step_prs(step):
+            ident = f"pr:{number}"
+            pull_nodes.setdefault(ident, Node(ident, "pr", str(number), f"Pull request #{number}",
+                                              f"pr_{number}", f"{pulls}/{number}" if pulls else None))
+            edges.append(Edge(by_key[name].identity, ident, "implemented_by", f"{doc}#steps/{name}/pr"))
+    return View(owner, "plan", tuple(nodes) + tuple(pull_nodes.values()), tuple(edges))
 
 
 def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: str,
@@ -337,6 +354,8 @@ def plan_answer(view: View) -> list[str]:
     needed = {edge.target for edge in view.edges if edge.kind == "requires"}
     if last := sorted(node.key for node in steps if node.identity not in needed):
         answer.append(f"Nothing waits on {series(last)}.")
+    if pulls := [f"{nodes[e.source].key} (#{nodes[e.target].key})" for e in view.edges if e.kind == "implemented_by"]:
+        answer.append(f"Implemented by pull requests: {series(pulls)}.")
     return answer
 
 
@@ -385,7 +404,8 @@ def diagram(view: View, template: str | None = None) -> list[str]:
         elif edge.kind == "part_of":
             line = f"  {target.alias} -->|criterion| {source.alias}"
         else:
-            relation = {"supported_by": "supported by", "tracked_by": "tracked by", "cites": "cites"}[edge.kind]
+            relation = {"supported_by": "supported by", "tracked_by": "tracked by", "cites": "cites",
+                        "implemented_by": "implemented by"}[edge.kind]
             line = f"  {source.alias} -->|{relation}| {target.alias}"
         if line not in seen:
             lines.append(line)
@@ -424,9 +444,10 @@ class Candidate:
         return body(self.view, self.preset.question)
 
 
-def _issues_url(built) -> str | None:
+def _repo_url(built, section: str) -> str | None:
+    """The GitHub URL of the sync repository's `issues` or `pull` pages."""
     sync = built.config.sync
-    return f"https://github.com/{sync.repo}/issues" if sync and sync.repo else None
+    return f"https://github.com/{sync.repo}/{section}" if sync and sync.repo else None
 
 
 def _local(built, term: Term) -> bool:
@@ -437,22 +458,40 @@ def _select(built, candidate: Candidate, data: dict) -> None:
     preset, root, doc = candidate.preset, built.config.root, candidate.owner.file
     try:
         if preset.select == "plan-steps":
-            view = select_plan(data, built.glossary, doc, preset.owner, _issues_url(built))
+            view = select_plan(data, built.glossary, doc, preset.owner, _repo_url(built, "issues"),
+                               _repo_url(built, "pull"))
         else:
             assert candidate.key is not None
             view = select_goal(data, candidate.key, built.glossary, doc, preset.features, root,
-                               preset.owner, _issues_url(built))
+                               preset.owner, _repo_url(built, "issues"))
     except (ValueError, KeyError, TypeError, OSError) as exc:
         candidate.problem = f"cannot select {candidate.name}: {exc}"
         return
     view = scoped(view, preset.edges)
-    if not any(edge.kind == preset.selector.chain for edge in view.edges):
+    if not worth_a_map(view, preset.selector):
         candidate.empty = True
-        candidate.problem = (f"nothing selected for {candidate.name}: no step has a prerequisite"
+        candidate.problem = (f"nothing selected for {candidate.name}: its prerequisites form no branching chain"
                              if preset.select == "plan-steps"
-                             else f"nothing selected for {candidate.name}: {candidate.key} has no supporting evidence")
+                             else f"nothing selected for {candidate.name}: {candidate.key} has no supporting "
+                                  "feature with a cited check")
         return
     candidate.view = view
+
+
+def worth_a_map(view: View, selector: Selector) -> bool:
+    """Decision 0006: a single link or a flat list stays a link or a table.
+
+    A view needs a chain of two edges of the selector's chain kinds, one ending where the
+    next starts. A branching selector also needs a node with two such edges on one side,
+    so that its edges are not one path, which reads as an ordered list.
+    """
+    chain = {(edge.source, edge.target) for edge in view.edges if edge.kind in selector.chain}
+    if not {target for _, target in chain} & {source for source, _ in chain}:
+        return False
+    if not selector.branching:
+        return True
+    sources, targets = [source for source, _ in chain], [target for _, target in chain]
+    return len(set(sources)) < len(sources) or len(set(targets)) < len(targets)
 
 
 def _record(term: Term) -> dict | None:
@@ -614,7 +653,7 @@ def releases(built, tag: str) -> list[str]:
         if data is None or not isinstance(steps, dict):
             continue
         for name, step in sorted(steps.items()):
-            if isinstance(step, dict) and isinstance(step.get("pr"), int):
-                state = release_inclusion(built.config.root, step["pr"], tag)
-                lines.append(f"{data['name']}/{name} (pr #{step['pr']}): {state} in {tag}")
+            for number in step_prs(step) if isinstance(step, dict) else []:
+                state = release_inclusion(built.config.root, number, tag)
+                lines.append(f"{data['name']}/{name} (pr #{number}): {state} in {tag}")
     return lines
