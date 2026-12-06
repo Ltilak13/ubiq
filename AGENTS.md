@@ -46,6 +46,7 @@ CI is the source of truth ([ci.yml](.github/workflows/ci.yml)). Locally, run:
 ```sh
 python -m pip install -e ".[dev]"
 ruff check src tests && python -m mypy
+vulture
 python -m pytest -n auto
 ubiq check
 npx markdownlint-cli2

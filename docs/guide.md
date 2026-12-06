@@ -369,6 +369,7 @@ Install the development dependencies and run the local checks before publishing:
 python -m pip install -e ".[dev]"
 python -m mypy
 ruff check src tests
+vulture
 python -m pytest tests/ -q
 ubiq check
 python -m pip check
