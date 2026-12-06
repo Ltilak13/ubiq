@@ -31,11 +31,9 @@ import yaml
 from . import __version__, coverage, mermaid, query, related, review
 from .build import (
     Build,
-    ScanTrace,
     UnknownEdgeKind,
     build,
     check,
-    installed,
     load_glossary,
     pinned_inputs,
 )
@@ -45,7 +43,7 @@ from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
 from .dependencies import Snapshots, validate_checkout
 from .discovery import discover, init_assets, markdown_files, starter_sources
-from .files import display_path
+from .files import ScanTrace, display_path, installed
 from .globs import GlobError
 from .graph import build_edges, owners
 from .kinds import KINDS
