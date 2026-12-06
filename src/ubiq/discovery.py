@@ -7,15 +7,11 @@ import os
 from glob import escape
 from pathlib import Path, PurePosixPath
 
-import yaml
-
 from .config import load_config
 from .globs import Glob, first_match
 from .records import (
     InvalidRecord,
-    Term,
     normalize,
-    overlay_onto,
     parse_frontmatter,
     parse_record,
 )
@@ -179,66 +175,40 @@ def skill_rules(root: Path, skills: list[str]) -> list[tuple[str, list[str]]]:
 
 
 def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
-    """Prepare linker files without writing or editing source files."""
+    """Prepare linker files without writing or editing source files.
+
+    Only files that already name themselves become records. Init writes no asset
+    catalog and no sidecars: the other assets stay as proposals in discovery.json.
+    """
     writes: dict[Path, str] = {}
-    catalog: dict[str, list[str]] = {kind: [] for kind in FAMILIES}
-    covers: dict[str, list[str]] = {kind: [] for kind in FAMILIES}
     schemas = {source: schema for schema in report['schemas'] for source in schema['files']}
     skills = [source for group in report['groups'].values() for source in group.get('skills', [])]
-    globbed: dict[str, str] = {}
+    globbed: set[str] = set()
     for glob, members in skill_rules(root, skills):
         terms = {tuple([schemas[s]['term_field']] if schemas[s]['term_field'] else ['name', 'term'])
                  for s in members}
         if len(terms) == 1:
             config['glossary'].append({'glob': glob, 'term_field': list(terms.pop()), 'ns': 'skill'})
-            globbed.update(dict.fromkeys(members, glob))
+            globbed.update(members)
     command_docs = []
     for folder, group in report['groups'].items():
         if group.get('commands'):
             glob = escape(folder) + '/*.md'
             config['glossary'].append({'glob': glob, 'term_from': 'stem', 'ns': 'command'})
-            globbed.update(dict.fromkeys(group['commands'], glob))
+            globbed.update(group['commands'])
             command_docs.append(glob)
     for group in report['groups'].values():
         for family, sources in group.items():
-            ns = family[:-1]
             for source in sources:
                 schema = schemas[source]
-                if family == 'commands':
-                    record = parse_record(root / source, default_ns=ns, term_from='stem')
-                    assert record is not None
-                    qualified = f'{record.ns}:{record.term}'
-                elif family == 'skills' or schema['storage'] == 'frontmatter':
-                    fields = [schema['term_field']] if schema['term_field'] else ['name', 'term']
-                    record = parse_record(root / source, tuple(fields), default_ns=ns)
-                    if record is None:
-                        raise InvalidRecord(f'{source}: a skill needs name or term frontmatter')
-                    if source not in globbed:
-                        config['glossary'].append({'glob': escape(source), 'term_field': fields, 'ns': ns})
-                    qualified = f'{record.ns}:{record.term}'
-                else:
-                    # The full relative path is stable when another group adds the same filename.
-                    existing, _ = parse_frontmatter(root / source)
-                    metadata = {key: existing[key] for key in ('aliases', 'id') if key in existing}
-                    metadata.update({'source': source, 'term': source, 'ns': schema['ns']})
-                    record = overlay_onto(Term(normalize(source), ns, root / source), metadata)
-                    overlay = root / '.ubiq/overlays/assets' / family / (source + '.md')
-                    writes[overlay] = '---\n' + yaml.safe_dump(metadata, sort_keys=False) + '---\n'
-                    qualified = record.qualified
-                catalog[family].append(qualified)
-                if source not in globbed:
-                    covers[family].append(escape(source))
-    covers['skills'].extend(dict.fromkeys(globbed[s] for s in skills if s in globbed))
-    covers['commands'].extend(command_docs)
+                if source in globbed or not (family == 'skills' or schema['storage'] == 'frontmatter'):
+                    continue
+                fields = [schema['term_field']] if schema['term_field'] else ['name', 'term']
+                if parse_record(root / source, tuple(fields), default_ns=family[:-1]) is None:
+                    raise InvalidRecord(f'{source}: a skill needs name or term frontmatter')
+                config['glossary'].append({'glob': escape(source), 'term_field': fields, 'ns': family[:-1]})
     if skills or command_docs:
         config['delimiters'] = [{'pattern': '/', 'only_known': True}]
-    if any(catalog.values()):
-        catalog_path = '.ubiq/catalogs/assets.json'
-        writes[root / catalog_path] = json.dumps({k: v for k, v in catalog.items() if v}, indent=2) + '\n'
-        config['catalogs'] = [
-            {'file': catalog_path, 'items': family, 'term': 'literal', 'cover': covers[family]}
-            for family in FAMILIES if covers[family]
-        ]
     # A skill at the repository top level scans only its own file or folder, never the whole tree.
     skill_docs = [escape(root_dir) + '/**/*.md'
                   for root_dir in sorted({skill_root(s) for s in skills} - {'.'})]
