@@ -21,11 +21,11 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    43 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    44 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
-    The core load path is config, records, schemas, build.
-    These modules import no other ubiq module: files, globs, kinds, revision, support.
+    The core load path is config, glossary, records, schemas, build.
+    These modules import no other ubiq module: globs, kinds, revision, support.
   }
   m_adoption["adoption"]
   m_advances["advances"]
@@ -44,6 +44,7 @@ flowchart TD
   m_discovery["discovery"]
   m_files["files"]
   m_globs["globs"]
+  m_glossary["glossary"]
   m_graph["graph"]
   m_integrity["integrity"]
   m_kinds["kinds"]
@@ -82,15 +83,12 @@ flowchart TD
   m_build --> m_dependencies
   m_build --> m_discovery
   m_build --> m_mermaid
-  m_build --> m_readmes
   m_build --> m_related
-  m_build --> m_schemas
   m_build --> m_spec_kit
   m_candidates --> m_markdown
   m_catalog --> m_check
   m_catalog --> m_config
   m_check --> m_files
-  m_check --> m_scan
   m_cli --> m_build
   m_cli --> m_decisions
   m_cli --> m_overlap
@@ -103,9 +101,15 @@ flowchart TD
   m_coverage --> m_schemas
   m_cycles --> m_schemas
   m_decisions --> m_schemas
-  m_dependencies --> m_config
+  m_dependencies --> m_glossary
+  m_dependencies --> m_readmes
   m_dependencies --> m_revision
+  m_dependencies --> m_schemas
   m_discovery --> m_config
+  m_files --> m_globs
+  m_files --> m_scan
+  m_glossary --> m_config
+  m_glossary --> m_files
   m_graph --> m_check
   m_graph --> m_config
   m_integrity --> m_check
@@ -162,6 +166,6 @@ flowchart TD
   m_sync -.-> m_decisions
   m_sync -.-> m_scenarios
   classDef core stroke-width:3px
-  class m_config,m_records,m_schemas,m_build core
+  class m_config,m_glossary,m_records,m_schemas,m_build core
 ```
 <!-- /ubiq:module-map -->
