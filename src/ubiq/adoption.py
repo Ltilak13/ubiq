@@ -23,6 +23,19 @@ if TYPE_CHECKING:
 
 SECTION = Pair("ubiq:adoption")
 
+# What each observation count counts; a feature without a unit is a yes/no observation.
+UNITS = {
+    "criterion-scenarios": "scenario files", "cited-tests": "cited tests", "github-sync": "synced records",
+    "decision-records": "decision records", "plan-records": "plan records", "tracking-fields": "tracked records",
+    "query": "records", "record-graphs": "records", "graph-blocks": "files with graph blocks",
+    "cross-repository-composition": "external references and dependencies", "change-review": "CI compare steps",
+    "glossary": "terms", "catalogs": "catalog references", "field-refs": "field references",
+    "id-references": "ID references", "markdown-references": "Markdown references",
+    "field-links": "value references", "composition-edges": "edges", "overlays": "overlay sources",
+    "frontmatter-schemas": "schemas", "symbol-records": "symbol coverage rules",
+    "restated-values": "restated-value rules",
+}
+
 
 def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
     """Hash the source contents, including untracked inputs, without trusting dates."""
@@ -228,7 +241,8 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
             errors.append(f"{feature.name}: exemption conflicts with repository evidence")
         warning = warning_counts.get(feature.name)
         rows.append({"feature": feature.name, "summary": feature.summary, "status": state,
-                     "configured": configured, "observations": observed, "scope": scope,
+                     "configured": configured, "observations": observed, "unit": UNITS.get(feature.name),
+                     "scope": scope,
                      "proof": proof, "criterion": criterion[0] if criterion else None,
                      "warnings": {warning[0]: warning[1]} if warning else None,
                      "reason": reason, "contradiction": contradiction})
@@ -264,8 +278,30 @@ def changes(before: dict, after: dict) -> list[dict]:
             for name in sorted(old.keys() | new.keys()) if state(old.get(name)) != state(new.get(name))]
 
 
+def _measured(row: dict) -> str:
+    """The row's counts. "all", "none of", and a fraction stay distinct after `stable()`."""
+    scope, unit = row["scope"], row.get("unit")
+    if scope and scope["total"] and scope["measured"] == scope["total"]:
+        value = f"all {scope['total']} {scope['unit']}"
+    elif scope:
+        value = (f"none of {scope['total']} {scope['unit']}" if scope["measured"] == 0
+                 else f"{scope['measured']}/{scope['total']} {scope['unit']}")
+    elif unit:
+        value = f"{row['observations']} {unit}"
+    else:
+        value = "present" if row["observations"] else "not present"
+    for code, count in (row["warnings"] or {}).items():
+        value += f", {count} {code} warnings"
+    return value
+
+
 def render(report: dict, root: Path, readme: str = "README.md") -> str:
-    lines = ["| Feature | Status | Scope | Reason |", "| --- | --- | --- | --- |"]
+    statuses = Counter(row["status"] for row in report["features"])
+    order = ["observed", "partial", "not applicable", "unknown"]
+    summary = ", ".join(f"{statuses[s]} {s}" for s in [*order, *sorted(set(statuses) - set(order))]
+                        if statuses[s])
+    lines = [f"**{len(report['features'])} shipped features:** {summary or 'none'}.", "",
+             "| Feature | Status | Measured | Reason |", "| --- | --- | --- | --- |"]
     for row in report["features"]:
         name = row["feature"]
         local = root / "src/ubiq/features" / f"{name}.md"
@@ -274,13 +310,17 @@ def render(report: dict, root: Path, readme: str = "README.md") -> str:
         else:
             # Pinning the installed revision would change the view on every upgrade.
             target = f"https://github.com/Ltilak13/ubiq/blob/main/src/ubiq/features/{name}.md#name"
-        # The view prints no counts, so it changes only with a feature's status or scope word;
-        # --json keeps the counts and warnings.
-        value = scope_word(row["scope"])
         reason = (row["reason"] or ("Observed in repository" if row["observations"] else
                   "Configured; use not established" if row["configured"] else "No use observed")).replace("|", "\\|").replace("\n", " ")
-        lines.append(f"| [{name}]({target}) | {row['status']} | {value} | {reason} |")
+        lines.append(f"| [{name}]({target}) | {row['status']} | {_measured(row)} | {reason} |")
+    lines += ["", ("Counts are as of the last `ubiq adoption --write`. "
+                   "`ubiq check` flags a changed status or scope, not a changed count.")]
     return "\n".join(lines)
+
+
+def stable(text: str) -> str:
+    """The view without its counts, which change with almost every edit; E018 compares this."""
+    return re.sub(r"\d+", "#", text)
 
 
 def replace_block(text: str, content: str) -> str:
