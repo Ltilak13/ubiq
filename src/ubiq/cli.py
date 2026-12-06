@@ -34,7 +34,6 @@ from .build import (
     UnknownEdgeKind,
     build,
     check,
-    load_glossary,
     pinned_inputs,
 )
 from .candidates import find_candidates
@@ -45,6 +44,7 @@ from .dependencies import Snapshots, validate_checkout
 from .discovery import discover, init_assets, markdown_files, starter_sources
 from .files import ScanTrace, display_path, installed
 from .globs import GlobError
+from .glossary import load_glossary
 from .graph import build_edges, owners
 from .kinds import KINDS
 from .overlap import find_overlap

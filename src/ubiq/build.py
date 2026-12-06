@@ -27,6 +27,7 @@ from .dependencies import validate_checkout
 from .discovery import markdown_files
 from .files import ScanTrace, close_docs, display_path, expand, installed
 from .globs import GlobError
+from .glossary import load_glossary
 from .graph import (
     Edge,
     Layout,
@@ -39,32 +40,13 @@ from .graph import (
     owners,
     walk,
 )
-from .records import ConflictingGlossary, Glossary, Term, assemble_glossary, normalize
+from .records import ConflictingGlossary, Glossary, Term, normalize
 from .scan import Ref, scan_docs
 from .schemas import Binding, assess_schemas, declared_inputs
 
 
 class UnknownEdgeKind(LookupError):
     """A graph selection requested an undeclared edge kind or field."""
-
-
-def load_glossary(cfg: Config, trace: ScanTrace | None = None,
-                  namespace: str | None = None) -> tuple[Glossary, list[Path]]:
-    """The records that the glossary rules and overlays define, and the overlay files.
-
-    Each record takes `namespace`, the name another repository gives this one.
-    """
-    overlay_files = expand(cfg.overlays, cfg.ignore, trace, "overlay")
-    sources = [
-        (path, rule.term_field, rule.ns, rule.label, rule.term_from)
-        for rule in cfg.glossary
-        for path in expand((rule.glob,), cfg.ignore, trace, "glossary")
-    ]
-    glossary = assemble_glossary(cfg.root, sources, overlay_files, cfg.term_field, cfg.lenient,
-                                 ref_fields=cfg.ref_fields)
-    for term in glossary.terms:
-        term.repository = namespace
-    return glossary, overlay_files
 
 
 @dataclass
@@ -219,7 +201,7 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
             continue
         try:
             other = (configs or {}).get(repo.resolve()) or load_config(repo.resolve())
-            glossary = load(other, name) if load and dependency.name else load_glossary(other, namespace=name)[0]
+            glossary = load(other, name) if load and dependency.name else load_glossary(other, name)[0]
             if dependency.name is not None and glossary.invalid:
                 raise InvalidConfig(f"dependency {dependency.name!r}: {glossary.invalid}")
             files = installed(other)
@@ -243,6 +225,13 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
     return Layout.build(installed(cfg), external, unread)
 
 
+def _trace_glossary(cfg: Config, trace: ScanTrace) -> None:
+    """Record in `trace` the overlay and glossary files that `load_glossary` reads."""
+    expand(cfg.overlays, cfg.ignore, trace, "overlay")
+    for rule in cfg.glossary:
+        expand((rule.glob,), cfg.ignore, trace, "glossary")
+
+
 def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None, *,
           _loaded: dict[Path, Build] | None = None, _namespace: str | None = None,
           configs: dict[Path, Config] | None = None) -> Build:
@@ -251,7 +240,9 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     if root in loaded:
         return loaded[root]
     cfg = cfg or load_config(root)
-    glossary, overlay_files = load_glossary(cfg, trace, _namespace)
+    glossary, overlay_files = load_glossary(cfg, _namespace)
+    if trace is not None:
+        _trace_glossary(cfg, trace)
     result = Build(glossary, [], cfg, [], [], set(), Layout([]), namespace=_namespace)
     loaded[root] = result
 
