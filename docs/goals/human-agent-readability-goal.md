@@ -48,10 +48,17 @@ criteria:
     support: []
     gap: "No check proves click-through reachability. Ubiq follows Markdown links from its doc roots, but nothing reports a record that only `[[term]]` references or `ubiq.yaml` globs reach, and GitHub and Obsidian cannot open those by clicking."
   AC10:
-    assessment: unassessed
+    assessment: partial
     priority: P3
-    support: []
-    gap: "The adoption view renders a complete scope without counts (#274), so adding a typed file no longer changes it. No check covers other generated views in hand-edited files, such as the README skill list and feature sections (#173)."
+    support:
+    - feature: adoption-scorecard
+      implementation:
+        path: src/ubiq/adoption.py
+        anchor: def render(
+      check:
+        path: tests/test_adoption.py
+        anchor: def test_view_is_stable_across_counts_warnings_and_revision(
+    gap: "The adoption view prints no counts, warning totals, or pinned revisions (#274, #419), so it changes only when a feature's status or scope word changes. No check covers other generated views in hand-edited files, such as the README skill list and feature sections (#173). No reviewer has judged the whole criterion."
   AC11:
     assessment: unassessed
     priority: P3

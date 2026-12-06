@@ -20,17 +20,21 @@ jobs:
   # No `paths:` filter: GitHub cannot read `sync.records` from ubiq.yaml, and
   # planning with nothing to do is cheap and idempotent.
   apply:
+    # A pull request merged into the default branch, alone or in a stack, is covered by
+    # the run for the push, so its closed event does not apply. GitHub sets `github.ref`
+    # to the target branch for that event, so the second clause excludes pull requests.
     if: >-
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name != 'schedule' && github.ref == 'refs/heads/main')
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      !(github.event.action == 'closed' && github.event.pull_request.merged &&
+      (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) == github.event.repository.default_branch)) ||
+      (github.event_name != 'pull_request' && github.event_name != 'schedule' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Pull request runs get a group per pull request, so a newer run for one pull request
-    # supersedes its older run without cancelling another pull request's run. Pushes and
-    # manual runs share `goal-issues`, so a pull request run never cancels a push to main.
+    # Every apply run waits in one queue, because concurrent runs post the same comments
+    # twice. `queue: max` keeps waiting runs instead of replacing the older one.
     concurrency:
-      group: ${{ github.event_name == 'pull_request' && format('github-sync-pr-{0}', github.event.pull_request.number) || 'goal-issues' }}
-      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+      group: goal-issues
+      queue: max
     permissions:
       contents: read
       issues: write
@@ -56,9 +60,8 @@ jobs:
           UBIQ_RUN_RECIPE: "1"
         run: |
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
-      # Every run syncs every record. A run that the concurrency group cancels is
-      # covered by the next run, but only once GitHub's issue list has caught up: a
-      # record with no parent issue can be created twice while the list lags.
+      # Every run syncs every record, so a later run covers a skipped one. A record
+      # with no parent issue can still be created twice while GitHub's issue list lags.
       - name: Create and close issues
         shell: bash
         env:

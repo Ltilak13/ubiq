@@ -20,7 +20,7 @@ This goal defines outcomes and acceptance evidence. It does not claim that Ubiq
 supports these outcomes today. It extends the [no-code specs goal](no-code-spec-goal.md)
 from specs and tests to the code itself.
 
-The [[plan:code-records-decisions]] plan tracks the open design questions.
+The [[plan:code-records-decisions]] plan records the answers to its design questions.
 The [[plan:feature-interactions]] plan tracks implementation of AC9.
 
 ## Objective
@@ -50,7 +50,7 @@ A record defines its code in one of three forms:
 
 | Form | The record holds | The code |
 | --- | --- | --- |
-| Interpreted | The whole behavior as data, such as a check's pattern, scope, code, severity, and message | None per unit. A generic engine runs the record. |
+| Interpreted | The whole behavior as data or a procedure, such as a check's pattern, scope, code, severity, and message | None per unit when the engine's run ships. When code is generated, the run is the model that code must match. |
 | Generated | A contract, such as a schema or a command's arguments and exit codes | Generated from the record and kept current by `ubiq check` |
 | Bound | The name, signature, term, and scenarios | A small hand-written function, checked against the record |
 
@@ -143,10 +143,11 @@ criteria, scheduled work, or a commitment to adopt Lean or any new language.
 
 On 2026-11-28 the goal was narrowed to AC4 and AC9. These two prove the pattern
 on one rule and on change impact, which other repositories can use without
-adopting the rest. The outcomes below are not acceptance criteria. They stay
-open questions on the [wayfinder map](https://github.com/Ltilak13/ubiq/issues/137)
-until AC4 is `met` and a decision record promotes one of them back to a
-criterion. Their old labels (AC1–AC3 and AC5–AC8) are retired, not reused.
+adopting the rest. The outcomes below are not acceptance criteria. They wait
+on AC4: none of them becomes a criterion until AC4 is `met` and a decision
+record promotes it. The [[plan:code-records-decisions]] plan answered the design
+questions behind them, so the [wayfinder map](https://github.com/Ltilak13/ubiq/issues/137)
+no longer tracks them. Their old labels (AC1–AC3 and AC5–AC8) are retired, not reused.
 
 - Symbol records (#155): Every public symbol in Ubiq's source has a record that declares its contract as JSON Schema and names its form (interpreted, generated, or bound), and `ubiq check` reports a public symbol with no record, a record with no symbol, and a signature that differs from its contract.
 - Code vocabulary (#68, #141): A controlled vocabulary maps one to one onto code symbols and Gherkin step phrases. Each code term names exactly one symbol, each public symbol name uses approved terms, and each step definition matches one step phrase. The [ubiquitous meaning goal](ubiquitous-meaning-goal.md) narrows the first step to links found through a symbol index, with code left in its source files.

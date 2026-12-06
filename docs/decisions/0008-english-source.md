@@ -1,10 +1,9 @@
 ---
 name: english-source
 question: 137
-closes: false
-status: proposed
-decided: 2026-12-04
-by: Proposed from the 2026-12-03 design review
+status: accepted
+decided: 2026-12-05
+by: Lucas accepted it in the 2026-12-05 design review
 options: [frontmatter is the source of a module record, the English is the only edited source and the frontmatter is derived from it]
 outcome:
   - For a module record, the English is the only source that people and agents edit.
@@ -30,5 +29,4 @@ the fact homes policy as written.
 
 This record does not decide the grammar that reads the English, the procedures
 and rules in it (the `function-forms` and `total-procedures` steps), or how
-the derived section is laid out. It is a proposal: the maintainer accepts it at
-merge.
+the derived section is laid out.
