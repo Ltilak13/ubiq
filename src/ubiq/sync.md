@@ -542,20 +542,6 @@ symbols:
       properties: {}
     result: {"type": "array", "x-python-type": "list[str]"}
     errors: {"type": "string", "enum": ["OSError"]}
-  GitHub.bot_markers:
-    id: symbol:ubiq.sync.GitHub.bot_markers
-    feature: github-sync
-    term: GitHub bot markers
-    form: bound
-    scenarios: [tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        numbers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[int]"}
-      required: ["numbers"]
-    result: {"type": "object", "x-python-type": "dict[int, set[str]]"}
-    errors: false
   GitHub.comments:
     id: symbol:ubiq.sync.GitHub.comments
     feature: decision-records
