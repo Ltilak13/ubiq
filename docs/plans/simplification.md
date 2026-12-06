@@ -149,6 +149,7 @@ steps:
     base: main
     pr: 447
     checks:
+      - tests/test_sync.py::test_github_has_no_unused_bot_markers_reader
       - tests/test_sync.py::test_proof_comments_are_paginated_and_only_bot_comments_count
   unreferenced-symbols:
     requires: []

@@ -824,6 +824,11 @@ def test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once():
     assert drift([comment], ignore_derived=True) == [] and drift([comment]) == [comment]
 
 
+def test_github_has_no_unused_bot_markers_reader():
+    # The sync reads proof markers from each issue's comments; nothing called this reader.
+    assert not hasattr(GitHub, 'bot_markers')
+
+
 def test_proof_comments_are_paginated_and_only_bot_comments_count():
     marker = 'ubiq-step-closed: demo first'
     comment = f'Proof.\n\n<!-- {marker} -->'

@@ -762,10 +762,6 @@ The base branch of each listed pull request that merged.
 
 The names of the repository's branches, which mark an issue `status: in progress`.
 
-## `GitHub.bot_markers`
-
-For each issue, the markers in comments the sync's bot wrote.
-
 ## `decision_desired`
 
 One desired item per decision, tracking the issue its question names.
