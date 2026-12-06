@@ -320,6 +320,16 @@ def test_unqualified_ref_outside_the_delimiter_ns_is_unresolved(tmp_path, capsys
     assert delimiter_refs(tmp_path) == []
 
 
+def test_a_qualified_ref_under_two_delimiters_counts_once(tmp_path):
+    # init writes one `/` delimiter per namespace; a qualified match must not repeat.
+    cfg = QUALIFIED_CFG.replace('delimiters: ["/"]', 'delimiters:\n'
+                                '  - {pattern: "/", ns: skill, only_known: true}\n'
+                                '  - {pattern: "/", ns: part, only_known: true}')
+    make_repo(tmp_path, SHARED_NAME_RECS, {"doc.md": "Run /skill:tdd.\n"}, config=cfg)
+    assert main(["check", "--root", str(tmp_path)]) == 0
+    assert delimiter_refs(tmp_path) == [("skill", "tdd")]
+
+
 def test_delimiter_ns_must_be_a_string(tmp_path, capsys):
     cfg = DEFAULT_NS_CFG.replace('"/"\n    ns: skill', '"/"\n    ns: [skill]')
     make_repo(tmp_path, SHARED_NAME_RECS, {"doc.md": "Run /tdd.\n"}, config=cfg)

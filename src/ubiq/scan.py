@@ -443,6 +443,9 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
     delimiter = policies["delimiter"]
     source, admits = view(delimiter, link_spans)
     delim_spans: list[tuple[int, int]] = []
+    # init writes one `/` delimiter per namespace; a qualified `/ns:name` names
+    # one term whichever delimiter matched it, so emit it once.
+    qualified_seen: set[tuple[int, int]] = set()
     for delim in cfg.delimiters:
         for m in delim.regex.finditer(source):
             if not admits(m.start()):
@@ -450,16 +453,20 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
             # `/ns:name` is qualified only when `ns` is a namespace here; otherwise
             # the colon is not ours and `/ns` is read as before.
             raw, end, target = m.group(0), m.end(), m.group(1)
-            ns, name = delim.ns, normalize(target)
+            ns, name, qualified = delim.ns, normalize(target), False
             if delim.qualified is not None and (q := delim.qualified.match(source, m.start())):
                 qns, qname = glossary.split(q.group(1))
                 if qns is not None:
+                    if (m.start(), q.end()) in qualified_seen:
+                        continue
                     raw, end, target = q.group(0), q.end(), q.group(1)
-                    ns, name = qns, normalize(qname)
+                    ns, name, qualified = qns, normalize(qname), True
             if name in delim.except_names:
                 continue
             if delim.only_known and not glossary.resolve(name, ns):
                 continue
+            if qualified:
+                qualified_seen.add((m.start(), end))
             refs.append(Ref(delimiter, raw, name, ns, path,
                             line_of(m.start()), target=target))
             delim_spans.append((m.start(), end))

@@ -136,6 +136,7 @@ steps:
     base: init-apply
     checks:
       - tests/test_trial_layouts.py::test_first_init_and_check_scan_every_skill_and_command
+      - tests/test_regressions.py::test_a_qualified_ref_under_two_delimiters_counts_once
   unlinked-mention-false-positives:
     requires: []
     branch: step-unlinked-mention-false-positives
