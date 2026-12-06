@@ -27,6 +27,10 @@ It refuses to overwrite an existing configuration. For a repository that already
 
 Fix a wrong inference in `ubiq.yaml` or `.ubiq/`, not in an owned file. Use an overlay (`.ubiq/overlays/<name>.md` with `source:`) when a file has no naming field or needs an alias or `uses:`.
 
+- Keep `docs:` narrow. List the guides and folders that hold prose, and never use `**/*.md`.
+- Treat `CONTEXT.md` as a view of the glossary, not as a second glossary.
+- Write the overlay key as `source:`, not `on:`. YAML 1.1 reads `on` as a boolean.
+
 **Done when:** each glossary rule, docs root, and accepted proposal has evidence in the repository.
 
 ## 3. Decide
