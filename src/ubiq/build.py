@@ -486,7 +486,7 @@ def _adoption_rule(item: Build) -> list[Diagnostic]:
     if not cfg.adoption:
         return []
     from . import coverage
-    from .adoption import measure, render, replace_block
+    from .adoption import measure, render, replace_block, stable
     from .sync import SyncError
     diags: list[Diagnostic] = []
     path = cfg.root / cfg.adoption.get("readme", "ubiq.yaml")
@@ -494,7 +494,7 @@ def _adoption_rule(item: Build) -> list[Diagnostic]:
         report = measure(item)
         if cfg.adoption.get("readme"):
             expected = replace_block(path.read_text(), render(report, cfg.root, cfg.adoption["readme"]))
-            if expected != path.read_text():
+            if stable(expected) != stable(path.read_text()):
                 diags.append(Diagnostic("E018", "adoption block is stale; run ubiq adoption --write", path, 1))
         for error in report["errors"]:
             diags.append(Diagnostic("E018", error, path, 1))
