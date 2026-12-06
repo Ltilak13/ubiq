@@ -1,58 +1,61 @@
-"""The pilot diagrams stay in sync with their source records."""
+"""The pilot record maps stay in sync with their source records (`ubiq maps`, W016)."""
 
+import io
 import re
-import subprocess
-import sys
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 import yaml
 
+from ubiq import record_maps
+from ubiq.cli import main
+
+ROOT = Path(__file__).resolve().parents[1]
+ISSUES = "https://github.com/o/r/issues"
+
+
+def maps(root, *args):
+    """Run `ubiq maps` on `root`: its exit status, stdout and stderr."""
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        status = main(["maps", "--root", str(root), *args])
+    return status, out.getvalue(), err.getvalue()
+
 
 def test_dogfood_diagrams_match_records():
-    root = Path(__file__).resolve().parents[1]
-    result = subprocess.run(
-        [sys.executable, str(root / "scripts/dogfood_diagrams.py")],
-        cwd=root, capture_output=True, text=True, check=False,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
+    status, out, err = maps(ROOT)
+    assert status == 0, out + err
+    assert out.count(", current)") == 2, out
 
 
 def _copy_pilot(root, tmp_path):
-    """A temporary copy of what the generator reads: config, records, preset and cited files."""
+    """A temporary copy of what the generator reads: config, records and cited files."""
     from shutil import copyfile, copytree
 
-    for name in ("scripts/dogfood_diagrams.py", "scripts/dogfood_diagrams.yaml", "ubiq.yaml",
-                 *_cited_paths(root)):
+    for name in _cited_paths(root):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         copyfile(root / name, tmp_path / name)
     for name in ("docs/plans", "docs/goals", "src/ubiq/features"):
         copytree(root / name, tmp_path / name)
+    # The record rules and presets of this repository's ubiq.yaml, without the checks of
+    # files that the copy leaves out.
+    config = yaml.safe_load((root / "ubiq.yaml").read_text(encoding="utf-8"))
+    rules = [rule for rule in config["glossary"] if isinstance(rule, dict) and rule.get("ns") in ("plan", "goal", "feature")]
+    (tmp_path / "ubiq.yaml").write_text(yaml.safe_dump({
+        "glossary": rules, "docs": ["docs/**/*.md"], "maps": config["maps"],
+        "sync": {"repo": config["sync"]["repo"], "records": config["sync"]["records"]}}), encoding="utf-8")
 
 
 def test_dependency_change_requires_regeneration(tmp_path):
-    root = Path(__file__).resolve().parents[1]
-    files = ("scripts/dogfood_diagrams.py", "docs/plans/no-code-dogfood.md")
-    _copy_pilot(root, tmp_path)
-
-    plan = tmp_path / files[1]
+    _copy_pilot(ROOT, tmp_path)
+    plan = tmp_path / "docs/plans/no-code-dogfood.md"
     text = plan.read_text()
     plan.write_text(text.replace("requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]", "requires: [cli-spec-slice]"))
-    command = [sys.executable, str(tmp_path / files[0])]
-    stale = subprocess.run(command, capture_output=True, text=True, check=False)
-    assert stale.returncode == 1, stale.stdout + stale.stderr
-    assert "no-code-dogfood.md: stale diagram" in stale.stdout
-    subprocess.run([*command, "--write"], check=True)
-    subprocess.run(command, check=True)
-
-
-def _generator():
-    import importlib.util
-
-    path = Path(__file__).resolve().parents[1] / "scripts/dogfood_diagrams.py"
-    spec = importlib.util.spec_from_file_location("dogfood_diagrams", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    status, out, err = maps(tmp_path)
+    assert status == 1, out + err
+    assert "no-code-dogfood.md: stale map" in out
+    assert maps(tmp_path, "--write")[0] == 0
+    assert maps(tmp_path)[0] == 0
 
 
 def _cited_paths(root):
@@ -70,7 +73,7 @@ def _write(path, text):
 def test_anchor_line_is_one_based_and_missing_anchor_names_path_and_anchor(tmp_path):
     import pytest
 
-    generator = _generator()
+    generator = record_maps
     _write(tmp_path / "tests/test_x.py", "import os\n\ndef test_x():\n    pass\n")
     assert generator.anchor_line(tmp_path, "tests/test_x.py", "def test_x(") == 3
     with pytest.raises(ValueError, match=r"tests/test_x\.py.*def test_gone\("):
@@ -88,7 +91,7 @@ def _glossary(root, **records):
 
 
 def test_goal_check_targets_link_to_the_anchor_line(tmp_path):
-    generator = _generator()
+    generator = record_maps
     _write(tmp_path / "tests/test_x.py", "\n\n\ndef test_x():\n    pass\n")
     check = {"path": "tests/test_x.py", "anchor": "def test_x("}
     goal = {"name": "g", "criteria": {"AC9": {"assessment": "met", "issue": 7, "support": [
@@ -96,9 +99,9 @@ def test_goal_check_targets_link_to_the_anchor_line(tmp_path):
     ]}}}
     glossary = _glossary(tmp_path, feature__f="docs/elsewhere/f.md")
     doc = tmp_path / "docs/goals/g.md"
-    view = generator.select_goal(goal, "AC9", glossary, doc, "feature", tmp_path)
+    view = generator.select_goal(goal, "AC9", glossary, doc, "feature", tmp_path, issues=ISSUES)
     targets = {t.alias: t for t in generator.targets(view)}
-    assert targets["issue_7"].target == f"{generator.ISSUES}/7"
+    assert targets["issue_7"].target == f"{ISSUES}/7"
     assert targets["feature_1"].target == "../elsewhere/f.md"
     assert targets["check_1"].target == "../../tests/test_x.py#L4"
     assert targets["check_1"].label == "tests/test_x.py#def test_x("
@@ -106,7 +109,7 @@ def test_goal_check_targets_link_to_the_anchor_line(tmp_path):
 
 
 def test_plan_targets_give_each_prerequisite_node_its_own_plan_link(tmp_path):
-    generator = _generator()
+    generator = record_maps
     plan = {"name": "p", "steps": {
         "b": {"issue": 2, "requires": ["a", "other/x", "other/y"]},
         "a": {"requires": []},
@@ -114,25 +117,23 @@ def test_plan_targets_give_each_prerequisite_node_its_own_plan_link(tmp_path):
     glossary = _glossary(tmp_path, plan__other="docs/plans/moved/other.md")
     _write(tmp_path / "docs/plans/moved/other.md", "---\nsteps:\n  x: {requires: []}\n  y: {requires: []}\n---\n")
     doc = tmp_path / "docs/plans/p.md"
-    assert [(t.label, t.target) for t in generator.targets(generator.select_plan(plan, glossary, doc, "plan"))] == [
-        ("other/x", "moved/other.md"), ("other/y", "moved/other.md"), ("b (#2)", f"{generator.ISSUES}/2"),
+    assert [(t.label, t.target) for t in generator.targets(generator.select_plan(plan, glossary, doc, "plan", ISSUES))] == [
+        ("other/x", "moved/other.md"), ("other/y", "moved/other.md"), ("b (#2)", f"{ISSUES}/2"),
     ]
 
 
 def test_unknown_record_is_an_error_naming_it(tmp_path):
     import pytest
 
-    generator = _generator()
+    generator = record_maps
     plan = {"name": "p", "steps": {"b": {"requires": ["gone/x"]}}}
     with pytest.raises(ValueError, match="plan record named gone"):
         generator.select_plan(plan, _glossary(tmp_path), tmp_path / "docs/p.md", "plan")
 
 
 def test_renaming_a_feature_record_updates_the_link_without_a_script_edit(tmp_path):
-    root = Path(__file__).resolve().parents[1]
-    _copy_pilot(root, tmp_path)
-    command = [sys.executable, str(tmp_path / "scripts/dogfood_diagrams.py")]
-    subprocess.run([*command, "--write"], check=True)
+    _copy_pilot(ROOT, tmp_path)
+    assert maps(tmp_path, "--write")[0] == 0
     goal = tmp_path / "docs/goals/no-code-spec-goal.md"
     assert "(../../src/ubiq/features/feature-planning.md)" in goal.read_text(encoding="utf-8")
     moved = tmp_path / "src/ubiq/features/renamed/planning-feature.md"
@@ -140,19 +141,18 @@ def test_renaming_a_feature_record_updates_the_link_without_a_script_edit(tmp_pa
     (tmp_path / "src/ubiq/features/feature-planning.md").rename(moved)
     (tmp_path / "ubiq.yaml").write_text(
         (tmp_path / "ubiq.yaml").read_text(encoding="utf-8").replace(
-            'glob: "src/ubiq/features/*.md"', 'glob: "src/ubiq/features/**/*.md"'), encoding="utf-8")
-    stale = subprocess.run(command, capture_output=True, text=True, check=False)
-    assert stale.returncode == 1, stale.stdout + stale.stderr
-    subprocess.run([*command, "--write"], check=True)
+            "src/ubiq/features/*.md", "src/ubiq/features/**/*.md"), encoding="utf-8")
+    status, out, err = maps(tmp_path)
+    assert status == 1, out + err
+    assert maps(tmp_path, "--write")[0] == 0
     text = goal.read_text(encoding="utf-8")
     assert "(../../src/ubiq/features/renamed/planning-feature.md)" in text
     assert 'click feature_1 "../../src/ubiq/features/renamed/planning-feature.md"' in text
-    subprocess.run(command, check=True)
+    assert maps(tmp_path)[0] == 0
 
 
 def test_empty_selection_is_reported_and_writes_no_diagram(tmp_path):
-    root = Path(__file__).resolve().parents[1]
-    _copy_pilot(root, tmp_path)
+    _copy_pilot(ROOT, tmp_path)
     goal = tmp_path / "docs/goals/no-code-spec-goal.md"
     before = goal.read_text(encoding="utf-8")
     _, front, body = before.split("---\n", 2)
@@ -162,19 +162,34 @@ def test_empty_selection_is_reported_and_writes_no_diagram(tmp_path):
     emptied = f"---\n{yaml.safe_dump(data)}---\n{body}"
     assert emptied != before
     goal.write_text(emptied, encoding="utf-8")
-    result = subprocess.run([sys.executable, str(tmp_path / "scripts/dogfood_diagrams.py"), "--write"],
-                            capture_output=True, text=True, check=False)
-    assert result.returncode == 1
-    assert "nothing selected" in result.stderr and "AC6" in result.stderr
+    status, _, err = maps(tmp_path, "--write")
+    assert status == 1
+    assert "nothing selected" in err and "AC6" in err
     assert goal.read_text(encoding="utf-8") == emptied
+    w016 = [d for d in _check(tmp_path) if d["code"] == "W016"]
+    assert [d["file"] for d in w016] == ["docs/goals/no-code-spec-goal.md"]
+    assert "nothing selected" in w016[0]["message"]
 
 
-def test_empty_plan_selects_nothing(tmp_path):
-    import pytest
+def _check(root):
+    import json
 
-    generator = _generator()
-    with pytest.raises(ValueError, match="nothing selected"):
-        generator.select_plan({"name": "p", "steps": {}}, _glossary(tmp_path), tmp_path / "p.md", "plan")
+    out = io.StringIO()
+    with redirect_stdout(out), redirect_stderr(io.StringIO()):
+        main(["check", "--json", "--root", str(root)])
+    return json.loads(out.getvalue())["diagnostics"]
+
+
+def test_a_plan_with_no_prerequisites_is_reported_empty_and_not_generated(tmp_path):
+    _write(tmp_path / "ubiq.yaml", "glossary:\n  - {glob: 'plans/*.md', term_field: name, ns: plan}\n"
+           "maps:\n  steps: {select: plan-steps, owner: plan}\n")
+    _write(tmp_path / "plans/flat.md", "---\nname: flat\nsteps:\n  a: {requires: []}\n  b: {requires: []}\n---\n")
+    _write(tmp_path / "plans/chain.md", "---\nname: chain\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n---\n")
+    status, out, _ = maps(tmp_path)
+    assert status == 0
+    assert "steps plan:flat: nothing selected; not generated" in out
+    assert "steps plan:chain: Which chain steps wait on which? -> plans/chain.md" in out
+    assert "prospective" in out
 
 
 def _diagram_nodes(text):
@@ -194,11 +209,9 @@ def _assert_links_match_diagram(block):
 
 
 def test_pilot_map_links_are_the_diagram_click_targets():
-    root = Path(__file__).resolve().parents[1]
     for name in ("docs/plans/no-code-dogfood.md", "docs/goals/no-code-spec-goal.md"):
-        text = (root / name).read_text(encoding="utf-8")
-        block = text[text.index("<!-- ubiq:dogfood-diagram -->"):text.index("<!-- /ubiq:dogfood-diagram -->")]
-        _assert_links_match_diagram(block)
+        [block] = record_maps.MAP.parse((ROOT / name).read_text(encoding="utf-8"))
+        _assert_links_match_diagram("\n".join(block.body))
 
 
 def test_diverging_links_are_detected():
@@ -210,35 +223,28 @@ def test_diverging_links_are_detected():
 
 
 def test_moving_a_cited_test_makes_the_diagram_stale_until_regenerated(tmp_path):
-    root = Path(__file__).resolve().parents[1]
-    files = ["scripts/dogfood_diagrams.py", "docs/plans/no-code-dogfood.md",
-             "docs/goals/no-code-spec-goal.md", *_cited_paths(root)]
-    _copy_pilot(root, tmp_path)
-    command = [sys.executable, str(tmp_path / files[0])]
-    subprocess.run(command, check=True)
-    cited = tmp_path / files[3]
+    _copy_pilot(ROOT, tmp_path)
+    assert maps(tmp_path)[0] == 0
+    cited = tmp_path / _cited_paths(ROOT)[0]
     cited.write_text("# moved\n" + cited.read_text(encoding="utf-8"), encoding="utf-8")
-    stale = subprocess.run(command, capture_output=True, text=True, check=False)
-    assert stale.returncode == 1, stale.stdout + stale.stderr
-    assert "no-code-spec-goal.md: stale diagram" in stale.stdout
-    subprocess.run([*command, "--write"], check=True)
-    subprocess.run(command, check=True)
+    status, out, err = maps(tmp_path)
+    assert status == 1, out + err
+    assert "no-code-spec-goal.md: stale map" in out
+    assert maps(tmp_path, "--write")[0] == 0
+    assert maps(tmp_path)[0] == 0
 
 
 def test_missing_anchor_fails_generation_with_path_and_anchor(tmp_path):
-    root = Path(__file__).resolve().parents[1]
-    files = ["scripts/dogfood_diagrams.py", "docs/plans/no-code-dogfood.md",
-             "docs/goals/no-code-spec-goal.md", *_cited_paths(root)]
-    _copy_pilot(root, tmp_path)
-    cited = tmp_path / files[3]
-    cited.write_text("", encoding="utf-8")
-    result = subprocess.run([sys.executable, str(tmp_path / files[0])], capture_output=True, text=True, check=False)
-    assert result.returncode != 0
-    assert files[3] in result.stderr and "def test_" in result.stderr
+    _copy_pilot(ROOT, tmp_path)
+    cited = _cited_paths(ROOT)[0]
+    (tmp_path / cited).write_text("", encoding="utf-8")
+    status, _, err = maps(tmp_path)
+    assert status != 0
+    assert cited in err and "def test_" in err
 
 
 def test_plan_description_states_the_dependencies_the_arrows_draw(tmp_path):
-    generator = _generator()
+    generator = record_maps
     plan = {"name": "p", "steps": {
         "a": {"requires": []},
         "b": {"requires": ["other/x"]},
@@ -260,7 +266,7 @@ def test_plan_description_states_the_dependencies_the_arrows_draw(tmp_path):
 
 
 def test_goal_description_states_assessment_issues_and_evidence(tmp_path):
-    generator = _generator()
+    generator = record_maps
     check = {"path": "tests/test_x.py", "anchor": "def test_x("}
     _write(tmp_path / check["path"], "def test_x():\n    pass\n")
     goal = {"name": "g", "criteria": {"AC2": {"assessment": "met", "issues": [7], "support": [
@@ -275,7 +281,7 @@ def test_goal_description_states_assessment_issues_and_evidence(tmp_path):
 
 
 def test_a_criterion_that_cites_tests_is_described_as_checked_by_them(tmp_path):
-    generator = _generator()
+    generator = record_maps
     check = {"path": "tests/test_x.py", "anchor": "def test_x("}
     _write(tmp_path / check["path"], "def test_x():\n    pass\n")
     goal = {"name": "g", "criteria": {"AC2": {"checks": ["tests/test_x.py::test_x"], "issues": [7], "support": [
@@ -286,11 +292,11 @@ def test_a_criterion_that_cites_tests_is_described_as_checked_by_them(tmp_path):
     assert generator.goal_answer(view)[0] == "AC2 is checked by cited tests."
 
 def test_accessibility_text_cannot_break_out_of_its_block():
-    assert _generator().accessible("a}\n b;{c") == "a) b,(c"
+    assert record_maps.accessible("a}\n b;{c") == "a) b,(c"
 
 
 def test_same_feature_alias_with_two_anchors_selects_one_feature_and_two_checks(tmp_path):
-    generator = _generator()
+    generator = record_maps
     path = tmp_path / "tests/test_x.py"
     _write(path, "def test_one():\n    pass\n\ndef test_two():\n    pass\n")
     from ubiq.records import Glossary, Term
@@ -311,7 +317,7 @@ def test_same_feature_alias_with_two_anchors_selects_one_feature_and_two_checks(
 
 
 def test_same_plan_qualified_and_local_prerequisites_share_one_node(tmp_path):
-    generator = _generator()
+    generator = record_maps
     plan = {"name": "p", "steps": {"a": {"requires": []}, "b": {"requires": ["a", "p/a"]}}}
     view = generator.select_plan(plan, _glossary(tmp_path), tmp_path / "p.md", "plan")
     assert len(view.nodes) == 2
@@ -324,7 +330,7 @@ def test_same_plan_qualified_and_local_prerequisites_share_one_node(tmp_path):
 def test_missing_external_step_is_rejected(tmp_path):
     import pytest
 
-    generator = _generator()
+    generator = record_maps
     _write(tmp_path / "other.md", "---\nsteps:\n  present: {requires: []}\n---\n")
     plan = {"name": "p", "steps": {"b": {"requires": ["other/missing"]}}}
     with pytest.raises(ValueError, match="other/missing: prerequisite step not found"):
@@ -332,7 +338,7 @@ def test_missing_external_step_is_rejected(tmp_path):
 
 
 def test_tracking_edges_record_the_actual_issue_field(tmp_path):
-    generator = _generator()
+    generator = record_maps
     criterion = {"assessment": "met", "issue": 7, "issues": [8, 7], "support": []}
     goal = {"name": "g", "criteria": {"AC1": criterion}}
     doc = tmp_path / "g.md"
@@ -343,7 +349,7 @@ def test_tracking_edges_record_the_actual_issue_field(tmp_path):
 
 
 def test_hyphenated_plan_step_has_same_identity_locally_and_as_prerequisite(tmp_path):
-    generator = _generator()
+    generator = record_maps
     other = tmp_path / "other.md"
     _write(other, "---\nsteps:\n  a: {requires: []}\n---\n")
     glossary = _glossary(tmp_path, plan__other_plan="other.md")
@@ -355,13 +361,13 @@ def test_hyphenated_plan_step_has_same_identity_locally_and_as_prerequisite(tmp_
 
 
 def test_relative_targets_escape_spaces_and_fragments(tmp_path):
-    generator = _generator()
+    generator = record_maps
     path = tmp_path / "docs/names with # sign.md"
     assert generator.relative_url(path, tmp_path / "docs/goal.md") == "names%20with%20%23%20sign.md"
 
 
 def test_check_identity_distinguishes_hash_in_path_from_hash_in_anchor(tmp_path):
-    generator = _generator()
+    generator = record_maps
     _write(tmp_path / "x#y", "z\n")
     _write(tmp_path / "x", "y#z\n")
     glossary = _glossary(tmp_path, feature__f="f.md")
@@ -376,19 +382,42 @@ def test_check_identity_distinguishes_hash_in_path_from_hash_in_anchor(tmp_path)
 
 
 def test_preview_lists_each_view_and_writes_nothing_without_write(tmp_path):
-    root = Path(__file__).resolve().parents[1]
-    _copy_pilot(root, tmp_path)
+    _copy_pilot(ROOT, tmp_path)
     plan = tmp_path / "docs/plans/no-code-dogfood.md"
     plan.write_text(plan.read_text().replace(
         "requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]", "requires: [cli-spec-slice]"))
-    before = plan.read_text()
-    command = [sys.executable, str(tmp_path / "scripts/dogfood_diagrams.py")]
-    preview = subprocess.run(command, capture_output=True, text=True, check=False)
-    assert preview.returncode == 1
-    assert "plan map: Which no-code-dogfood steps wait on which? -> docs/plans/no-code-dogfood.md" in preview.stdout
-    assert "goal map: Does no-code-spec-goal meet AC6" in preview.stdout and "edges, stale)" in preview.stdout
-    assert plan.read_text() == before
-    written = subprocess.run([*command, "--write"], capture_output=True, text=True, check=False)
-    assert written.returncode == 0 and plan.read_text() != before
-    assert subprocess.run(command, capture_output=True, text=True, check=False).stdout.count("edges, current)") == 2
+    before = {path: path.read_text() for path in tmp_path.rglob("*") if path.is_file()}
+    status, out, _ = maps(tmp_path)
+    assert status == 1
+    assert ("plan-prerequisites plan:no code dogfood: Which no-code-dogfood steps wait on which? "
+            "-> docs/plans/no-code-dogfood.md") in out and "edges, stale)" in out
+    assert "criterion-evidence goal:no code spec goal/AC6: Does no-code-spec-goal meet AC6" in out
+    assert {path: path.read_text() for path in tmp_path.rglob("*") if path.is_file()} == before
+    status, out, _ = maps(tmp_path, "--write")
+    assert status == 0 and out.count("updated: ") == 1
+    after = {path: path.read_text() for path in tmp_path.rglob("*") if path.is_file()}
+    assert [path for path in before if after[path] != before[path]] == [plan]
+    # Only the managed block changed: the text outside the markers is what it was.
+    outside = re.compile(r"<!-- ubiq:map .*?<!-- /ubiq:map -->", re.DOTALL)
+    assert outside.sub("", after[plan]) == outside.sub("", before[plan])
+    assert maps(tmp_path)[1].count("edges, current)") == 2
 
+
+
+def test_release_inclusion_reads_squash_subjects_and_not_longer_numbers(tmp_path):
+    import subprocess
+
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
+                        *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("commit", "-q", "--allow-empty", "-m", "feat: other (#400)")
+    git("tag", "v1")
+    git("commit", "-q", "--allow-empty", "-m", "feat: squashed (#40)")
+    git("tag", "v2")
+    assert record_maps.release_inclusion(tmp_path, 40, "v1") == "not included"
+    assert record_maps.release_inclusion(tmp_path, 40, "v2") == "included"
+    assert record_maps.release_inclusion(tmp_path, 40, "v3") == "unknown"
+    # No local commit merges #41, so its history is unavailable, not "not included".
+    assert record_maps.release_inclusion(tmp_path, 41, "v2") == "unknown"

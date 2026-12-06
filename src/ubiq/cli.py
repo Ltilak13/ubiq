@@ -222,6 +222,58 @@ def cmd_check(args) -> int:
     return _report(result.diagnostics, root, args.json, result.terms, result.refs)
 
 
+def cmd_maps(args) -> int:
+    from . import record_maps
+    root = Path(args.root).resolve()
+    built = build(root)
+    # Only configuration errors stop it: a view that cannot be selected reports its own problem.
+    if errors := [d for d in built.diagnostics if d.code == "E008"]:
+        return _report(errors, root, False)
+    if not built.config.maps:
+        print("no `maps:` presets in ubiq.yaml; see docs/spec.md#record-maps", file=sys.stderr)
+        return 2
+    try:
+        if args.release:
+            print("\n".join(record_maps.releases(built, args.release)))
+            return 0
+        found, stray = record_maps.candidates(built)
+    except (ValueError, TypeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    failed = bool(stray)
+    for path, block, problem in stray:
+        print(f"{display_path(path, root)}:{block.line}: {problem}", file=sys.stderr)
+    empty: dict[tuple[str, str], list[str]] = {}
+    for c in found:
+        where = display_path(c.owner.file, root)
+        if c.view is None:
+            if c.blocks:
+                failed = True
+                print(f"{where}:{c.blocks[0].line}: {c.problem}; not generated", file=sys.stderr)
+            elif c.empty:
+                empty.setdefault((c.preset.name, c.owner.qualified), []).append(c.key or "")
+            else:
+                print(f"{c.preset.name} {c.name}: {c.problem}")
+            continue
+        if not c.blocks:
+            state = f"prospective; add <!-- ubiq:map preset={c.preset.name}{f' key={c.key}' if c.key else ''} -->"
+        else:
+            state = "stale" if any(record_maps.stale(c, b) for b in c.blocks) else "current"
+        print(f"{c.preset.name} {c.name}: {record_maps.question(c.view, c.preset.question)} -> {where} "
+              f"({len(c.view.nodes)} nodes, {len(c.view.edges)} edges, {state})")
+    for (preset, owner), keys in empty.items():
+        named = f" for {', '.join(keys)}" if any(keys) else ""
+        print(f"{preset} {owner}: nothing selected{named}; not generated")
+    for path, text in record_maps.rewrite(found).items():
+        if args.write:
+            path.write_text(text, encoding="utf-8")
+            print(f"updated: {display_path(path, root)}")
+        else:
+            failed = True
+            print(f"{display_path(path, root)}: stale map; run ubiq maps --write")
+    return int(failed)
+
+
 def cmd_support(args) -> int:
     from .support_check import load_entries, render_table, write_table
     root = Path(args.root).resolve()
@@ -989,6 +1041,13 @@ def main(argv: list[str] | None = None) -> int:
     out.add_argument("--json", action="store_true")
     out.add_argument("--markdown", action="store_true", help="a PR-ready summary")
     cp.set_defaults(fn=cmd_compare)
+
+    mp = sub.add_parser("maps", help="preview or write the record maps that the maps: presets select")
+    mp.add_argument("--root", default=".")
+    mp.add_argument("--write", action="store_true", help="rewrite the stale managed map blocks")
+    mp.add_argument("--release", metavar="TAG",
+                    help="list each plan step with a pr and whether TAG contains its merge")
+    mp.set_defaults(fn=cmd_maps)
 
     sp = sub.add_parser("support", help="print or refresh the support table generated from support records")
     sp.add_argument("--root", default=".")
