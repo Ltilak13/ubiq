@@ -558,10 +558,10 @@ def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAU
 
 
 def _decision_comment(decision: Mapping[str, Any], replacement: Mapping[str, Any] | None) -> str:
-    """The generated comment body for an accepted or superseded decision, between its markers."""
+    """The generated comment body for an accepted, superseded, or rejected decision, between its markers."""
     name = decision['name']
     status = decision['status'] if replacement is None else (
-        f"superseded by `{replacement['name']}` (answers #{replacement['question']}, "
+        f"{decision['status']} by `{replacement['name']}` (answers #{replacement['question']}, "
         f"decided {replacement['decided']})")
     options = ', '.join(decision['options'])
     outcome = '\n'.join(f'- {line}' for line in decision['outcome'])
@@ -577,14 +577,16 @@ def decision_desired(decisions: Sequence[Mapping[str, Any]],
                      label_prefix: str = DEFAULT_LABEL_PREFIX) -> list[Desired]:
     """One `Desired` per decision, tracking the issue its `question` names.
 
-    An `accepted` or `superseded` decision is `closed` (so its question issue closes, never
+    An `accepted`, `superseded`, or `rejected` decision is `closed` (so its question issue closes, never
     reopens) unless the record sets `closes: false`, and carries a generated comment; a `proposed` decision mirrors nothing. A
-    superseded decision's comment names the decision that replaced it.
+    superseded decision's comment names the decision that replaced it, and a rejected one's the accepted or superseded decision that rejects it.
     """
-    replaced_by = {d['supersedes']: d for d in decisions if d.get('supersedes')}
+    from .decisions import REJECTER_STATUSES
+    replaced_by = {d['rejects']: d for d in decisions if d.get('rejects') and d['status'] in REJECTER_STATUSES}
+    replaced_by.update({d['supersedes']: d for d in decisions if d.get('supersedes')})
     items = []
     for d in decisions:
-        done = d['status'] in ('accepted', 'superseded')
+        done = d['status'] in ('accepted', 'superseded', 'rejected')
         comment = _decision_comment(d, replaced_by.get(d['name'])) if done else ''
         items.append(Desired(
             kind='decision', ident={'decision': d['name']}, marker='', title=d['name'], body='',
@@ -1618,11 +1620,11 @@ def _derived_status(action: Action) -> bool:
 
 
 def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Action]:
-    """The actions that differ from GitHub: everything but `noop`, `stale`, and an `unbacked` issue the
+    """The actions that differ from GitHub: everything but `noop`, `stale`, `needs-attention`, and an `unbacked` issue the
     settings do not make drift. With `ignore_derived`,
     also not the derived status labels (`_derived_status`) nor a "met at" comment owed to an
     issue that GitHub closed by keyword: both wait only for the next sync of `main`."""
-    return [a for a in actions if a['action'] not in ('noop', 'stale') and not (a['action'] == 'unbacked' and not a.get('drift'))
+    return [a for a in actions if a['action'] not in ('noop', 'stale', 'needs-attention') and not (a['action'] == 'unbacked' and not a.get('drift'))
             and not (ignore_derived and (_derived_status(a) or a['action'] == 'comment'))]
 
 
@@ -2017,6 +2019,25 @@ def _report_unbacked(actions: Sequence[Action]) -> None:
         print(f"unbacked: no record names open issue(s) {', '.join(f'#{n}' for n in unbacked)}", file=sys.stderr)
 
 
+def _attention(plans: Sequence[Mapping[str, Any]], goals: Sequence[Mapping[str, Any]], sha: str,
+               results: Mapping[tuple[str, str], str] | None) -> list[Action]:
+    """`needs-attention` for each proved step whose advanced criterion is neither met nor deferred.
+
+    A criterion that nothing can decide yet (`_criterion_met` is None: its tests or scenarios
+    have no results) is not reported, since it may be met."""
+    from .advances import needs_attention
+    return needs_attention(plans, goals, lambda p, step: _step_proof(p, step, sha, results),
+                           lambda g, ac: (_criterion_met(g, ac, results) is not False
+                                          or g['criteria'][ac].get('assessment') == 'deferred'))
+
+
+def _report_attention(actions: Sequence[Action]) -> None:
+    from .advances import describe
+    for action in actions:
+        if action['action'] == 'needs-attention':
+            print(describe(action), file=sys.stderr)
+
+
 def _report_stale(actions: Sequence[Action]) -> None:
     stale = [a for a in actions if a['action'] == 'stale']
     if stale:
@@ -2064,7 +2085,8 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 print(f'error: --results: {exc}', file=sys.stderr)
                 return 2
-        desired = records.desired(_head(root, getattr(args, 'ref', None)), tracked, results)
+        sha = _head(root, getattr(args, 'ref', None))
+        desired = records.desired(sha, tracked, results)
         snapshot = github.snapshot(d.parent_issue for d in desired if d.parent_issue)
         comment_issues = [n for d in desired if d.comment for n in d.listed]
         snapshot = github.with_comments(snapshot, [*comment_issues, *confirmable(desired, snapshot)])
@@ -2078,6 +2100,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
                        unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
                        stale_after_days=cfg.sync.stale_after_days,
                        closed_pulls=github.closed_pulls())
+        actions += _attention(records.of(_Plans()), records.of(_Goals()), sha, results)
     except SyncError as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2
@@ -2100,12 +2123,15 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
             print(f'drift: {len(found)} difference(s) between the records and {repo}', file=sys.stderr)
         _report_unbacked(actions)
         _report_stale(actions)
+        _report_attention(actions)
         return 1 if found else 0
     if not args.apply:
         _dump(actions)
+        _report_attention(actions)
         return 0
     _report_unbacked(actions)
     _report_stale(actions)
+    _report_attention(actions)
     warnings = [a for a in actions if _report_only(a)]
     done: list[Action] = []
     try:

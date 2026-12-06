@@ -102,7 +102,11 @@ steps:
   overlap-own-records:
     requires: []
   sync-check-pr-drift:
+    issue: 344
     requires: []
+    advances:
+      - goal: work-tracking-goal
+        criterion: AC6
     branch: sync-check-pr-drift
     base: main
     pr: 348
