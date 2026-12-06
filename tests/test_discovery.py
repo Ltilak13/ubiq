@@ -157,6 +157,11 @@ def test_init_uses_a_recursive_glob_when_skill_depths_vary(tmp_path, capsys):
     assert 'skills/*/SKILL.md' not in globs
 
 
+def _term_names(root, capsys):
+    assert main(['terms', '--root', str(root)]) == 0
+    return [line.split(' — ')[0] for line in capsys.readouterr().out.splitlines() if ' — ' in line]
+
+
 def test_init_gives_each_skill_root_its_own_rule_without_double_registration(tmp_path, capsys):
     _skill(tmp_path, 'skills/review', 'review')
     _skill(tmp_path, 'plugins/p/skills/lint', 'lint')
@@ -168,6 +173,8 @@ def test_init_gives_each_skill_root_its_own_rule_without_double_registration(tmp
     assert sorted(globs) == ['plugins/p/skills/*/SKILL.md', 'skills/*/SKILL.md']
     assert main(['check', '--root', str(tmp_path), '--json']) == 0
     assert json.loads(capsys.readouterr().out)['errors'] == 0
+    names = _term_names(tmp_path, capsys)
+    assert sorted(n for n in names if n.startswith('skill:')) == ['skill:fmt', 'skill:lint', 'skill:review']
 
 
 def test_init_gives_a_root_level_skill_its_own_rule(tmp_path, capsys):
@@ -179,6 +186,8 @@ def test_init_gives_a_root_level_skill_its_own_rule(tmp_path, capsys):
     assert 'SKILL.md' in globs and 'skills/*/SKILL.md' in globs
     assert main(['check', '--root', str(tmp_path), '--json']) == 0
     assert json.loads(capsys.readouterr().out)['errors'] == 0
+    names = _term_names(tmp_path, capsys)
+    assert sorted(n for n in names if n.startswith('skill:')) == ['skill:review', 'skill:solo']
 
 
 def test_init_limits_root_skill_docs_to_the_skills_own_files(tmp_path, capsys):
@@ -304,8 +313,11 @@ def test_init_names_commands_by_file_stem_with_one_rule_per_folder(tmp_path, cap
     assert 'commands/*.md' in config['docs']
     assert not (tmp_path / '.ubiq/catalogs').exists()
     assert main(['check', '--root', str(tmp_path), '--json']) == 0
-    result = json.loads(capsys.readouterr().out)
-    assert result['errors'] == 0 and result['terms'] >= 3
+    assert json.loads(capsys.readouterr().out)['errors'] == 0
+    assert {'command:deploy', 'command:review', 'command:fix'} <= set(_term_names(tmp_path, capsys))
+    assert main(['refs', 'deploy', '--root', str(tmp_path), '--json']) == 0
+    refs = json.loads(capsys.readouterr().out)['references']
+    assert [(r['file'], r['raw']) for r in refs] == [('README.md', '/deploy')]
 
 
 def test_discover_does_not_file_test_files_as_hooks_or_scripts(tmp_path, capsys):
