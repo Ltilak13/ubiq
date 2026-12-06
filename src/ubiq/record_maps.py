@@ -506,7 +506,8 @@ def candidates(built) -> tuple[list[Candidate], list[tuple[Path, Block, str]]]:
             continue
         candidate = found.get((preset.name, owners[0].qualified, key))
         if candidate is None:
-            stray.append((path, block, f"{owners[0].qualified} has no criterion {key}"))
+            missing = "no `steps` mapping" if key is None else f"no criterion {key}"
+            stray.append((path, block, f"{owners[0].qualified} has {missing}"))
             continue
         candidate.blocks.append(block)
     # Stable: a goal's criteria keep their declared order.

@@ -482,3 +482,12 @@ def test_a_malformed_preset_is_e008_in_check_and_maps(tmp_path):
     assert "maps.steps.edges" in diag["message"]
     status, out_, err = maps(tmp_path)
     assert status == 1 and "E008 maps.steps.edges" in out_ + err
+
+
+def test_a_map_in_a_plan_without_steps_names_the_missing_steps(tmp_path):
+    _write(tmp_path / "ubiq.yaml", "glossary:\n  - {glob: 'plans/*.md', term_field: name, ns: plan}\n"
+           "docs: ['plans/*.md']\nmaps:\n  steps: {select: plan-steps, owner: plan}\n")
+    _write(tmp_path / "plans/work.md", "---\nname: work\n---\n\n<!-- ubiq:map preset=steps -->\n<!-- /ubiq:map -->\n")
+    [w016] = [d for d in _check(tmp_path) if d["code"] == "W016"]
+    assert w016["message"] == "record map: plan:work has no `steps` mapping"
+    assert "None" not in w016["message"]
