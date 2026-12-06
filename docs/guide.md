@@ -292,6 +292,11 @@ Include a field listed in `ref_fields`, such as `uses`, and omit term metadata
 (`term`, `ns`, `aliases`, and `id`). An empty dependency list is valid.
 The document stays outside the glossary, and each dependency must resolve.
 
+An overlay can also make one section of a document a record. Set `source:` to the
+file and a heading slug, such as `CONCEPTS.md#discovery`. The record takes the
+heading text as its name unless the overlay sets `term`, and a link to
+`CONCEPTS.md#discovery` resolves to it.
+
 ## Commands and CI
 
 ```bash

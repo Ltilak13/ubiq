@@ -387,7 +387,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
                                 readme_entry=readme_entry(start) and not in_comment(start)))
         destination = doc_link_path(path, spec, cfg.root)
         if destination is not None and (
-                destination.resolve() in glossary.by_file
+                glossary.at(destination.resolve(), fragment)
                 or any(rule.glob.matches(destination) for rule in cfg.glossary)):
             if admits(start):
                 refs.append(Ref(markdown, text[start:end], "", None, path, line_of(start),
