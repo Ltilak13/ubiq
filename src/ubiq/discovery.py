@@ -210,7 +210,11 @@ def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
     if skills and command_docs:
         # A skill and a command can share a name; `/x` means the skill, as in Claude Code:
         # https://code.claude.com/docs/en/skills#resolve-skills-that-share-a-name
-        config['delimiters'] = [{'pattern': '/', 'only_known': True, 'ns': ['skill', 'command']}]
+        # A frontmatter `ns` can empty a namespace; list only those with a record (E008).
+        used = {normalize(schemas[s]['ns']) for s in skills + [c for g in report['groups'].values()
+                                                              for c in g.get('commands', [])]}
+        ns = [n for n in ('skill', 'command') if n in used]
+        config['delimiters'] = [{'pattern': '/', 'only_known': True, **({'ns': ns} if ns else {})}]
     elif skills or command_docs:
         config['delimiters'] = [{'pattern': '/', 'only_known': True}]
     # A skill at the repository top level scans only its own file or folder, never the whole tree.

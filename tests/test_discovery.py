@@ -329,11 +329,12 @@ def test_a_commands_own_ns_overrides_the_command_namespace(tmp_path, capsys):
     assert main(['init', '--root', str(tmp_path)]) == 0
     capsys.readouterr()
     assert 'ops:deploy' in _term_names(tmp_path, capsys)
-    # No record is left in `command`, so the delimiter's `ns: command` is reported too.
-    assert main(['check', '--root', str(tmp_path), '--json']) == 1
+    # No record is left in `command`, so init leaves it out of the delimiter's `ns`
+    # and its first check passes with no hand edits.
+    assert main(['check', '--root', str(tmp_path), '--json']) == 0
     diagnostics = json.loads(capsys.readouterr().out)['diagnostics']
     assert any(d['code'] == 'W001' and 'ops:deploy' in d['message'] for d in diagnostics)
-    assert any(d['code'] == 'E008' and "'command' names no namespace" in d['message'] for d in diagnostics)
+    assert [d for d in diagnostics if d['code'].startswith('E')] == []
     assert main(['refs', 'deploy', '--root', str(tmp_path), '--json']) == 0
     assert json.loads(capsys.readouterr().out)['references'] == []
 
