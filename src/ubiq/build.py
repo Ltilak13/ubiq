@@ -27,7 +27,7 @@ from .dependencies import UnavailableDependency, load_dependency
 from .discovery import markdown_files
 from .files import ScanTrace, close_docs, display_path, expand, installed
 from .globs import GlobError
-from .glossary import load_glossary
+from .glossary import glossary_sources, load_glossary
 from .graph import (
     Edge,
     Layout,
@@ -207,13 +207,6 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
     return Layout.build(installed(cfg), external, unread)
 
 
-def _trace_glossary(cfg: Config, trace: ScanTrace) -> None:
-    """Record in `trace` the overlay and glossary files that `load_glossary` reads."""
-    expand(cfg.overlays, cfg.ignore, trace, "overlay")
-    for rule in cfg.glossary:
-        expand((rule.glob,), cfg.ignore, trace, "glossary")
-
-
 def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None, *,
           _loaded: dict[Path, Build] | None = None, _namespace: str | None = None,
           configs: dict[Path, Config] | None = None) -> Build:
@@ -224,7 +217,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     cfg = cfg or load_config(root)
     glossary, overlay_files = load_glossary(cfg, _namespace)
     if trace is not None:
-        _trace_glossary(cfg, trace)
+        glossary_sources(cfg, trace)
     result = Build(glossary, [], cfg, [], [], set(), Layout([]), namespace=_namespace)
     loaded[root] = result
 

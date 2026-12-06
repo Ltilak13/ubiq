@@ -8,9 +8,21 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .config import Config
-from .files import expand
+from .config import Config, GlossaryRule
+from .files import ScanTrace, expand
 from .records import Glossary, assemble_glossary
+
+
+def glossary_sources(cfg: Config, trace: ScanTrace | None = None
+                     ) -> tuple[list[Path], list[tuple[Path, GlossaryRule]]]:
+    """The overlay files, and each glossary file with the rule that matched it.
+
+    `load_glossary` reads these files, and `ubiq explain` traces them in `trace`.
+    """
+    overlay_files = expand(cfg.overlays, cfg.ignore, trace, "overlay")
+    rule_files = [(path, rule) for rule in cfg.glossary
+                  for path in expand((rule.glob,), cfg.ignore, trace, "glossary")]
+    return overlay_files, rule_files
 
 
 def load_glossary(cfg: Config, namespace: str | None = None) -> tuple[Glossary, list[Path]]:
@@ -18,12 +30,9 @@ def load_glossary(cfg: Config, namespace: str | None = None) -> tuple[Glossary, 
 
     Each record takes `namespace`, the name another repository gives this one.
     """
-    overlay_files = expand(cfg.overlays, cfg.ignore)
-    sources = [
-        (path, rule.term_field, rule.ns, rule.label, rule.term_from)
-        for rule in cfg.glossary
-        for path in expand((rule.glob,), cfg.ignore)
-    ]
+    overlay_files, rule_files = glossary_sources(cfg)
+    sources = [(path, rule.term_field, rule.ns, rule.label, rule.term_from)
+               for path, rule in rule_files]
     glossary = assemble_glossary(cfg.root, sources, overlay_files, cfg.term_field, cfg.lenient,
                                  ref_fields=cfg.ref_fields)
     for term in glossary.terms:
