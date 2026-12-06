@@ -243,6 +243,27 @@ def _block_range(path: Path) -> tuple[int, int] | None:
     return (found[0].line, found[0].end) if len(found) == 1 and not found[0].problem else None
 
 
+def scope_word(scope: dict | None) -> str:
+    if not scope:
+        return "—"
+    if scope["total"] and scope["measured"] == scope["total"]:
+        return f"all {scope['unit']}"
+    return f"no {scope['unit']}" if scope["measured"] == 0 else f"some {scope['unit']}"
+
+
+def changes(before: dict, after: dict) -> list[dict]:
+    """Features whose status, scope word, configuration, or enabled warnings differ.
+
+    Counts alone change with every edit, so they do not make a change."""
+    def state(row: dict | None):
+        return row and (row["status"], scope_word(row["scope"]), row["configured"],
+                        sorted(row["warnings"] or {}))
+    old = {row["feature"]: row for row in before["features"]}
+    new = {row["feature"]: row for row in after["features"]}
+    return [{"feature": name, "before": old.get(name), "after": new.get(name)}
+            for name in sorted(old.keys() | new.keys()) if state(old.get(name)) != state(new.get(name))]
+
+
 def render(report: dict, root: Path, readme: str = "README.md") -> str:
     lines = ["| Feature | Status | Scope | Reason |", "| --- | --- | --- | --- |"]
     for row in report["features"]:
@@ -253,17 +274,9 @@ def render(report: dict, root: Path, readme: str = "README.md") -> str:
         else:
             # Pinning the installed revision would change the view on every upgrade.
             target = f"https://github.com/Ltilak13/ubiq/blob/main/src/ubiq/features/{name}.md#name"
-        scope = row["scope"]
         # The view prints no counts, so it changes only with a feature's status or scope word;
         # --json keeps the counts and warnings.
-        if not scope:
-            value = "—"
-        elif scope["total"] and scope["measured"] == scope["total"]:
-            value = f"all {scope['unit']}"
-        elif scope["measured"] == 0:
-            value = f"no {scope['unit']}"
-        else:
-            value = f"some {scope['unit']}"
+        value = scope_word(row["scope"])
         reason = (row["reason"] or ("Observed in repository" if row["observations"] else
                   "Configured; use not established" if row["configured"] else "No use observed")).replace("|", "\\|").replace("\n", " ")
         lines.append(f"| [{name}]({target}) | {row['status']} | {value} | {reason} |")

@@ -42,7 +42,10 @@ A glob may set `term_from: stem` instead of `term_field`, for files with no name
 without the extension, in the glob's `ns`. Setting both is E008, as is any other
 `term_from` value. Aliases, `id`, and `ref_fields` still come from frontmatter or an overlay.
 `only_known: true` on a [[delimiter]] matches a token only if it is already a
-glossary name.
+glossary name. A delimiter's `ns` is the namespace that an unqualified token resolves
+in; a qualified `/ns:name` overrides it. An ordered list `ns: [skill, command]` resolves
+an unqualified token in the first namespace that defines it, so a name in both is one
+reference to the first. Each `ns` entry must name a namespace in the glossary (E008).
 
 A source path is registered once, including symlink aliases. Equivalent matching
 glossary rules deduplicate; conflicting effective `term_field` or `ns` rules
@@ -57,6 +60,15 @@ This applies whether a glossary glob selects the source or not. An empty referen
 list is valid. The overlay creates no term. Its reference fields are checked
 normally, so unresolved targets report E006. Other overlays still require a
 defining term in the source or a nonempty `term` in the overlay.
+
+An overlay `source:` can name a heading, such as `CONCEPTS.md#discovery`, so a
+section of a document the linter does not own is a record. The fragment is one of
+the file's heading slugs, compared without case. The record is named after the
+heading text unless the overlay sets `term`, and its `ns`, `aliases`, and `id`
+come from the overlay. A Markdown link resolves to it only when its fragment
+names that heading; other links to the file resolve to the file's own record.
+A section record owns no file. A missing heading and two overlays on one heading
+report E005.
 
 ## Reference kinds
 
@@ -197,8 +209,8 @@ membership. `ubiq check` reports discrepancies without editing the README.
 - `E007` catalog cover gap — a [[record]] matching a [[catalog]]'s `cover` globs is
   not listed in the inventory.
 - `E008` invalid configuration — invalid YAML, unknown settings, field shapes, regular
-  expressions, delimiter or `references:` settings, conflicting glossary rules, or a setting
-  that contradicts a guarantee. The message names the field or rules.
+  expressions, delimiter or `references:` settings, a delimiter `ns` that names no namespace
+  in the glossary, conflicting glossary rules, or a setting that contradicts a guarantee. The message names the field or rules.
 - `E009` schema conformance failure — selected frontmatter or structured data violates its declared JSON Schema, or a target is missing.
 - `E010` graph integrity failure — declared record coverage, relationships, source evidence, or Python symbol bindings are invalid.
 - `E013` field value — a link into a file with frontmatter whose fragment names no
@@ -227,8 +239,9 @@ membership. `ubiq check` reports discrepancies without editing the README.
   own record, and in overlay sidecars are not reported. Plain-mention suggestions
   apply only to documents whose resolved paths are inside the checked repository.
   Dependency prose reached through symlinks or external paths belongs to its source
-  repository. Explicit references in those documents are still checked. By default, link destinations,
-  URLs, emails, HTML tags, and HTML comments are not mentions; a mention in another
+  repository. Explicit references in those documents are still checked. By default, link and image destinations,
+  URLs, emails, path tokens (`skills/x/SKILL.md`, `x.sh`), HTML tags, HTML `<code>`
+  elements, and HTML comments are not mentions; a mention in another
   link's label counts as linked. Off unless `unlinked_mentions: warn`;
   `unlinked_except` lists terms by name or qualified name.
 - `W006` coverage scope — a `coverage.files` pattern matches no file, or a
@@ -542,7 +555,9 @@ warning names (without its heading line). Markers inside fenced code blocks are 
 
 `overlap --json` returns `unit`, `min_similarity`, `count`, and `clusters`. Live
 documents with an owner split into paragraphs, or lines with `--unit line`,
-skipping frontmatter, fences, and headings. Blocks with fewer than 10 words (7 for
+skipping frontmatter, fences, and headings. Overlays and the records that
+`sync.records` selects are not compared: overlays are linker metadata, and
+tracked records repeat their templates. Blocks with fewer than 10 words (7 for
 lines) are skipped. Two blocks from different owners join when their 4-word
 shingle Jaccard similarity reaches `--min-similarity` (default 0.5) or one
 contains 80% of the other's shingles. Clusters with the same set of owners merge.
@@ -608,6 +623,8 @@ patterns, and configured schemas).
 A mention matches a name as written: a name with no spaces (`grill-me`) needs a
 hyphen or underscore between its words, so the phrase "grill me" is prose; a
 spaced name (`issue tracker`) matches with any of space, hyphen, or underscore.
+A name with a `/` is a path: it keeps its underscores and hyphens, so
+`scripts/run_tests.sh` matches only as written.
 A name that starts or ends in punctuation, such as `C++` or `.NET`, matches where no
 letter, digit, or underscore touches it, so `ASP.NET` is not a mention of `.NET`.
 Wiki-links that look like
@@ -694,8 +711,10 @@ and that is used in at least `min_files` scanned non-historical docs.
 Names that normalize alike are one candidate, named by the first spelling found
 (by path, then shape). Each has `name`, `files`, `occurrences`, and `locations`
 (each file and line once). Candidates sort by file count, descending, then
-normalized name. An unknown shape or an empty list is E008. The command exits 0
-unless configuration or assembly fails, and never writes files.
+normalized name. `candidate_except` lists names the owner rejected; a candidate
+that normalizes like one of them is not reported. An unknown shape or an empty
+list is E008. The command exits 0 unless configuration or assembly fails, and
+never writes files.
 
 All JSON commands use root-relative paths inside the repository and
 absolute paths outside it. Configuration failures use the check diagnostic
@@ -1122,4 +1141,4 @@ declared `python` or `extra` is not met, and `unmet` returns the message instead
 
 ## Adoption scorecard
 
-`ubiq adoption` derives a shipped-feature view from repository observations. Configuration, measured scope and scenario proof are separate signals; missing observations are unknown, not evidence that a feature is unused. `--json` emits the data; `--results FILE` reads scenario results and reports them stale when their source fingerprint differs. `--since REV` compares the merge-base source to the working tree. Configure `adoption.readme` with a file that holds an existing marker pair and run `ubiq adoption --write` to refresh the stable view. Prefer a dedicated page that the README links to, so the hand-edited README does not change when the view does. The view shows a scope as `all <unit>`, `some <unit>`, or `no <unit>`, and a feature with no scope as `—`. It prints no counts, warning totals, or pinned revisions, and its feature links point at `main`, so it changes only when a feature's status or scope word changes. `--json` keeps the counts and warnings. `adoption.goal` optionally binds scenario criteria and reasoned exemptions; `adoption.finished` optionally gates states.
+`ubiq adoption` derives a shipped-feature view from repository observations. Configuration, measured scope and scenario proof are separate signals; missing observations are unknown, not evidence that a feature is unused. `--json` emits the data; `--results FILE` reads scenario results and reports them stale when their source fingerprint differs. `--since REV` compares the merge-base source to the working tree and lists only features whose status, scope word, configuration, or enabled warnings changed; a change in counts alone is not listed. Configure `adoption.readme` with a file that holds an existing marker pair and run `ubiq adoption --write` to refresh the stable view. Prefer a dedicated page that the README links to, so the hand-edited README does not change when the view does. The view shows a scope as `all <unit>`, `some <unit>`, or `no <unit>`, and a feature with no scope as `—`. It prints no counts, warning totals, or pinned revisions, and its feature links point at `main`, so it changes only when a feature's status or scope word changes. `--json` keeps the counts and warnings. `adoption.goal` optionally binds scenario criteria and reasoned exemptions; `adoption.finished` optionally gates states.

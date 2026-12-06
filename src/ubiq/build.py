@@ -40,7 +40,7 @@ from .graph import (
     owners,
     walk,
 )
-from .records import ConflictingGlossary, Glossary, Term, assemble_glossary
+from .records import ConflictingGlossary, Glossary, Term, assemble_glossary, normalize
 from .scan import Ref, file_link_targets, scan_docs
 from .schemas import Binding, assess_schemas, declared_inputs
 
@@ -221,7 +221,8 @@ class Build:
     def reference_diagnostics(self) -> list[Diagnostic]:
         """The checked references' diagnostics; `ubiq adoption` counts these warnings too."""
         glossary, cfg = self.glossary, self.config
-        skip_mentions = {path.resolve() for path in glossary.overlay_sources.values()}
+        skip_mentions = {path.resolve() for path in
+                         [*glossary.overlay_sources.values(), *glossary.section_overlays]}
         # A consuming repository does not own dependency prose reached through links.
         # Keep explicit references checked; only plain-mention suggestions stay local.
         skip_mentions.update(path.resolve() for path in self.docs
@@ -449,6 +450,15 @@ def _reference_rule(item: Build) -> list[Diagnostic]:
     return item.reference_diagnostics()
 
 
+def _delimiter_rule(item: Build) -> list[Diagnostic]:
+    """A delimiter `ns` that names no namespace would resolve nothing, silently under
+    `only_known`, so it is a configuration error."""
+    return [Diagnostic("E008", f"delimiters[{i}].ns: {ns!r} names no namespace in the glossary",
+                       item.config.root / "ubiq.yaml")
+            for i, d in enumerate(item.config.delimiters) for ns in d.ns
+            if normalize(ns) not in item.glossary.namespaces]
+
+
 def _schema_rule(item: Build) -> list[Diagnostic]:
     if not item.config.schemas:
         return []
@@ -504,7 +514,7 @@ def _edge_rule(item: Build) -> list[Diagnostic]:
 
 
 RULES: tuple[Callable[[Build], list[Diagnostic]], ...] = (
-    _reference_rule, _schema_rule, _symbol_rule, _support_rule, _adoption_rule, _edge_rule)
+    _reference_rule, _delimiter_rule, _schema_rule, _symbol_rule, _support_rule, _adoption_rule, _edge_rule)
 
 
 def _live_docs(built: Build) -> list[Path]:

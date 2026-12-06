@@ -152,3 +152,31 @@ def test_mentions_stay_in_root_but_external_links_are_checked(tmp_path, capsys):
     assert mentions and all(d["file"] == "doc.md" for d in mentions)
     assert any(d["code"] == "E002" and "missing" in d["message"]
                for d in out["diagnostics"])
+
+
+def test_path_tokens_are_not_mentions(tmp_path, capsys):
+    recs = {"s.md": REC_SESSION, "n.md": "---\nterm: Node.js\n---\n\nA runtime.\n"}
+    doc = ("# A\n\nEdit skills/session/SKILL.md now.\n"
+           "\n# B\n\nOpen (docs/session.md) or ./session.sh today.\n"
+           "\n# C\n\nRead session.yaml, then C:\\work\\session first.\n"
+           "\n# D\n\nAt the end of a session.\n"                    # 15: sentence end
+           "\n# E\n\nRun Node.js here.\n")                          # 19: whole token
+    make_repo(tmp_path, recs, {"doc.md": doc}, config=CFG)
+    assert w002(tmp_path, capsys) == (0, [("doc.md", 15), ("doc.md", 19)])
+
+
+def test_html_code_is_not_a_mention(tmp_path, capsys):
+    doc = ("# A\n\nCall <code>session</code> and <CODE class=\"x\">run\nsession</CODE>.\n"
+           "\n# B\n\nA <code>x</code> session.\n")                 # 8: outside the tag
+    make_repo(tmp_path, {"s.md": REC_SESSION}, {"doc.md": doc}, config=CFG)
+    assert w002(tmp_path, capsys) == (0, [("doc.md", 8)])
+
+
+def test_image_destinations_are_not_mentions(tmp_path, capsys):
+    doc = ("# A\n\n![diagram](assets/session.png)\n"
+           "\n# B\n\n![diagram][d] and [![badge](https://x.dev/session.svg)](https://x.dev)\n"
+           "\n[d]: assets/session.png\n"
+           "\n# C\n\n![x](<assets/my session.png> \"t\") ![y](session)\n"
+           "\n# D\n\n![a session view](a.png)\n")                  # 17: alt text is prose
+    make_repo(tmp_path, {"s.md": REC_SESSION}, {"doc.md": doc}, config=CFG)
+    assert w002(tmp_path, capsys) == (0, [("doc.md", 17)])

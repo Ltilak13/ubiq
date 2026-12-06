@@ -7,20 +7,16 @@ import os
 from glob import escape
 from pathlib import Path, PurePosixPath
 
-import yaml
-
 from .config import load_config
 from .globs import Glob, first_match
 from .records import (
     InvalidRecord,
-    Term,
     normalize,
-    overlay_onto,
     parse_frontmatter,
     parse_record,
 )
 
-FAMILIES = ('skills', 'rules', 'scripts', 'hooks')
+FAMILIES = ('skills', 'commands', 'rules', 'scripts', 'hooks')
 EXCLUDED = ('.git', 'node_modules', '.venv', 'venv', '__pycache__',
             '.pytest_cache', '.ruff_cache', 'dist', 'build', 'vendor')
 CONTAINERS = {'src', 'packages', 'services', 'apps', 'domains', 'contexts', 'glossary'}
@@ -71,13 +67,17 @@ def discover(root: Path) -> dict:
                     context = '/'.join(parts[:index + 2])
                     contexts.setdefault(context, 'directory')
             family = None
+            in_tests = any(p in {'tests', 'test'} for p in parts[:-1])  # a hook's test is not a hook
             if filename == 'SKILL.md':
                 family = 'skills'
-            elif any(p in {'hooks', '.githooks', '.husky'} for p in parts[:-1]):
+            elif parts[-2:-1] == ('commands',) and path.suffix == '.md':
+                family = 'commands'
+            elif not in_tests and any(p in {'hooks', '.githooks', '.husky'} for p in parts[:-1]):
                 family = 'hooks'
             elif 'rules' in parts[:-1] and path.suffix in {'.mdc', '.md'}:
                 family = 'rules'
-            elif any(p in {'scripts', 'bin'} for p in parts[:-1]) and path.suffix in SCRIPT_SUFFIXES:
+            elif not in_tests and any(p in {'scripts', 'bin'} for p in parts[:-1]) and (
+                    path.suffix in SCRIPT_SUFFIXES or not path.suffix and os.access(path, os.X_OK)):
                 family = 'scripts'
             if 'glossary' in parts[:-1]:
                 family = None
@@ -97,6 +97,8 @@ def discover(root: Path) -> dict:
         fields = ('name', 'term') if family == 'skills' else ('term', 'name', 'title')
         term_field = next((f for f in fields if isinstance(metadata.get(f), str) and metadata[f].strip()), None)
         storage = 'frontmatter' if term_field or not family else 'overlay'
+        if family == 'commands':  # a command is named by its file, as its harness invokes it
+            term_field, storage = None, 'stem'
         if isinstance(metadata.get('ns'), str) and metadata['ns'].strip():
             ns, evidence = metadata['ns'], 'frontmatter'
         elif family:
@@ -108,7 +110,8 @@ def discover(root: Path) -> dict:
             evidence = 'directory-candidate' if ancestor else 'default'
         schema = {'path': group, 'storage': storage,
                   'term_field': term_field if storage == 'frontmatter' else 'term',
-                  'name_source': 'frontmatter' if term_field else ('relative_path' if family else 'review_required'),
+                  'name_source': ('stem' if storage == 'stem' else 'frontmatter' if term_field
+                                  else 'relative_path' if family else 'review_required'),
                   'ns': ns, 'namespace_evidence': evidence,
                   'fields': sorted(str(key) for key in metadata),
                   'requires_review': family not in FAMILIES or family == 'skills' and term_field is None}
@@ -120,7 +123,7 @@ def discover(root: Path) -> dict:
             'glossaries': sorted(glossaries)}
 
 
-ROOT_GUIDES = ('README.md', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'CONTEXT.md')
+ROOT_GUIDES = ('README.md', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'CONTEXT.md', 'CONCEPTS.md')
 HISTORY_FILES = ('CHANGELOG.md', 'RELEASE-NOTES.md')
 
 
@@ -172,54 +175,48 @@ def skill_rules(root: Path, skills: list[str]) -> list[tuple[str, list[str]]]:
 
 
 def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
-    """Prepare linker files without writing or editing source files."""
+    """Prepare linker files without writing or editing source files.
+
+    Only files that already name themselves become records. Init writes no asset
+    catalog and no sidecars: the other assets stay as proposals in discovery.json.
+    """
     writes: dict[Path, str] = {}
-    catalog: dict[str, list[str]] = {kind: [] for kind in FAMILIES}
-    covers: dict[str, list[str]] = {kind: [] for kind in FAMILIES}
     schemas = {source: schema for schema in report['schemas'] for source in schema['files']}
     skills = [source for group in report['groups'].values() for source in group.get('skills', [])]
-    globbed: dict[str, str] = {}
+    globbed: set[str] = set()
     for glob, members in skill_rules(root, skills):
         terms = {tuple([schemas[s]['term_field']] if schemas[s]['term_field'] else ['name', 'term'])
                  for s in members}
         if len(terms) == 1:
             config['glossary'].append({'glob': glob, 'term_field': list(terms.pop()), 'ns': 'skill'})
-            globbed.update(dict.fromkeys(members, glob))
+            globbed.update(members)
+    command_docs = []
+    for folder, group in report['groups'].items():
+        if group.get('commands'):
+            glob = escape(folder) + '/*.md'
+            config['glossary'].append({'glob': glob, 'term_from': 'stem', 'ns': 'command'})
+            globbed.update(group['commands'])
+            command_docs.append(glob)
     for group in report['groups'].values():
         for family, sources in group.items():
-            ns = family[:-1]
             for source in sources:
                 schema = schemas[source]
-                if family == 'skills' or schema['storage'] == 'frontmatter':
-                    fields = [schema['term_field']] if schema['term_field'] else ['name', 'term']
-                    record = parse_record(root / source, tuple(fields), default_ns=ns)
-                    if record is None:
-                        raise InvalidRecord(f'{source}: a skill needs name or term frontmatter')
-                    if source not in globbed:
-                        config['glossary'].append({'glob': escape(source), 'term_field': fields, 'ns': ns})
-                    qualified = f'{record.ns}:{record.term}'
-                else:
-                    # The full relative path is stable when another group adds the same filename.
-                    existing, _ = parse_frontmatter(root / source)
-                    metadata = {key: existing[key] for key in ('aliases', 'id') if key in existing}
-                    metadata.update({'source': source, 'term': source, 'ns': schema['ns']})
-                    record = overlay_onto(Term(normalize(source), ns, root / source), metadata)
-                    overlay = root / '.ubiq/overlays/assets' / family / (source + '.md')
-                    writes[overlay] = '---\n' + yaml.safe_dump(metadata, sort_keys=False) + '---\n'
-                    qualified = record.qualified
-                catalog[family].append(qualified)
-                if source not in globbed:
-                    covers[family].append(escape(source))
-    covers['skills'].extend(dict.fromkeys(globbed.values()))
-    if skills:
+                if source in globbed or not (family == 'skills' or schema['storage'] == 'frontmatter'):
+                    continue
+                fields = [schema['term_field']] if schema['term_field'] else ['name', 'term']
+                if parse_record(root / source, tuple(fields), default_ns=family[:-1]) is None:
+                    raise InvalidRecord(f'{source}: a skill needs name or term frontmatter')
+                config['glossary'].append({'glob': escape(source), 'term_field': fields, 'ns': family[:-1]})
+    if skills and command_docs:
+        # A skill and a command can share a name; `/x` means the skill, as in Claude Code:
+        # https://code.claude.com/docs/en/skills#resolve-skills-that-share-a-name
+        # A frontmatter `ns` can empty a namespace; list only those with a record (E008).
+        used = {normalize(schemas[s]['ns']) for s in skills + [c for g in report['groups'].values()
+                                                              for c in g.get('commands', [])]}
+        ns = [n for n in ('skill', 'command') if n in used]
+        config['delimiters'] = [{'pattern': '/', 'only_known': True, **({'ns': ns} if ns else {})}]
+    elif skills or command_docs:
         config['delimiters'] = [{'pattern': '/', 'only_known': True}]
-    if any(catalog.values()):
-        catalog_path = '.ubiq/catalogs/assets.json'
-        writes[root / catalog_path] = json.dumps(catalog, indent=2) + '\n'
-        config['catalogs'] = [
-            {'file': catalog_path, 'items': family, 'term': 'literal', 'cover': covers[family]}
-            for family in FAMILIES if covers[family]
-        ]
     # A skill at the repository top level scans only its own file or folder, never the whole tree.
     skill_docs = [escape(root_dir) + '/**/*.md'
                   for root_dir in sorted({skill_root(s) for s in skills} - {'.'})]
@@ -228,7 +225,7 @@ def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
             folder = PurePosixPath(source).parent.as_posix()
             skill_docs.append('SKILL.md' if folder == '.' else escape(folder) + '/**/*.md')
     config['docs'] = list(dict.fromkeys([*config['docs'], *(escape(path) for path in report['glossaries']),
-                                         *skill_docs]))
+                                         *skill_docs, *command_docs]))
     if report['groups'] or report['contexts'] or report['glossaries'] or report['schemas']:
         writes[root / '.ubiq/discovery.json'] = json.dumps(report, indent=2) + '\n'
     return writes

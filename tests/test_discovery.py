@@ -47,35 +47,9 @@ def test_discover_groups_assets_and_distinguishes_context_evidence(tmp_path, cap
     assert all('no' not in p for group in result['groups'].values() for paths in group.values() for p in paths)
 
 
-def test_init_registers_all_asset_families_without_editing_sources(tmp_path, capsys):
-    sources = {
-        'skills/review/SKILL.md': '---\nname: review\n---\nReview changes.',
-        'cursor/rules/style.mdc': '---\ntitle: Style\n---\nUse plain names.',
-        'scripts/check.sh': '#!/bin/sh\ntrue',
-        'packages/billing/scripts/check.sh': '#!/bin/sh\ntrue',
-        '.githooks/post-commit': '#!/bin/sh\ntrue',
-    }
-    for name, body in sources.items():
-        write(tmp_path, name, body)
-    assert main(['init', '--root', str(tmp_path)]) == 0
-    catalog = json.loads((tmp_path / '.ubiq/catalogs/assets.json').read_text())
-    assert set(catalog) == {'skills', 'rules', 'scripts', 'hooks'}
-    assert len(catalog['scripts']) == 2
-    assert catalog['skills'] == ['skill:review']
-    assert catalog['rules'] == ['rule:style']
-    assert main(['check', '--root', str(tmp_path), '--json']) == 0
-    capsys.readouterr()
-    for name, body in sources.items():
-        assert (tmp_path / name).read_text() == body
-    catalog['hooks'].clear()
-    (tmp_path / '.ubiq/catalogs/assets.json').write_text(json.dumps(catalog))
-    assert main(['check', '--root', str(tmp_path), '--json']) == 1
-    assert any(d['code'] == 'E007' for d in json.loads(capsys.readouterr().out)['diagnostics'])
-
-
 def test_init_preserves_existing_metadata_and_refuses_collisions(tmp_path, capsys):
     write(tmp_path, 'scripts/check.sh', 'true')
-    prior = write(tmp_path, '.ubiq/catalogs/assets.json', '{"keep": true}')
+    prior = write(tmp_path, '.ubiq/discovery.json', '{"keep": true}')
     assert main(['init', '--root', str(tmp_path)]) == 1
     assert prior.read_text() == '{"keep": true}'
     assert not (tmp_path / 'ubiq.yaml').exists()
@@ -129,18 +103,6 @@ def test_schema_proposals_follow_file_metadata_and_keep_mixed_formats_separate(t
     assert not (tmp_path / 'ubiq.yaml').exists()
 
 
-def test_init_preserves_overlay_metadata_without_a_source_naming_field(tmp_path, capsys):
-    write(tmp_path, 'rules/policy.mdc',
-          '---\nns: billing\naliases: [invoice-policy]\nid: POLICY-1\ndescription: Policy\n---\nRule body.')
-    write(tmp_path, 'README.md', '[[billing:invoice-policy]] and [[POLICY-1]].')
-    assert main(['init', '--root', str(tmp_path)]) == 0
-    capsys.readouterr()
-    catalog = json.loads((tmp_path / '.ubiq/catalogs/assets.json').read_text())
-    assert catalog['rules'] == ['billing:rules/policy.mdc']
-    assert main(['check', '--root', str(tmp_path), '--json']) == 0
-    assert json.loads(capsys.readouterr().out)['errors'] == 0
-
-
 def test_init_keeps_existing_grouped_glossary_out_of_asset_classification(tmp_path, capsys):
     write(tmp_path, '.ubiq/glossary/rules/style.md', '---\nterm: style\nns: rule\n---\nNaming style.')
     assert main(['init', '--root', str(tmp_path)]) == 0
@@ -163,12 +125,6 @@ def test_init_escapes_literal_paths_in_glossary_and_coverage_globs(tmp_path, cap
     capsys.readouterr()
     config = yaml.safe_load((tmp_path / 'ubiq.yaml').read_text())
     assert 'services/billing[[]1]/GLOSSARY.md' in config['docs']
-    path = tmp_path / '.ubiq/catalogs/assets.json'
-    catalog = json.loads(path.read_text())
-    catalog['scripts'].clear()
-    path.write_text(json.dumps(catalog))
-    assert main(['check', '--root', str(tmp_path), '--json']) == 1
-    assert any(d['code'] == 'E007' for d in json.loads(capsys.readouterr().out)['diagnostics'])
 
 
 def _skill(root, path, name):
@@ -187,10 +143,8 @@ def test_init_registers_one_glob_for_a_flat_skill_root(tmp_path, capsys):
     config = _starter(tmp_path)
     assert [r for r in config['glossary'] if isinstance(r, dict)] == [
         {'glob': 'skills/*/SKILL.md', 'term_field': ['name'], 'ns': 'skill'}]
-    catalog = json.loads((tmp_path / '.ubiq/catalogs/assets.json').read_text())
-    assert len(catalog['skills']) == 15
-    skills = next(c for c in config['catalogs'] if c['items'] == 'skills')
-    assert skills['cover'] == ['skills/*/SKILL.md']
+    assert main(['check', '--root', str(tmp_path), '--json']) == 0
+    assert json.loads(capsys.readouterr().out)['terms'] == 16
 
 
 def test_init_uses_a_recursive_glob_when_skill_depths_vary(tmp_path, capsys):
@@ -203,6 +157,11 @@ def test_init_uses_a_recursive_glob_when_skill_depths_vary(tmp_path, capsys):
     assert 'skills/*/SKILL.md' not in globs
 
 
+def _term_names(root, capsys):
+    assert main(['terms', '--root', str(root)]) == 0
+    return [line.split(' — ')[0] for line in capsys.readouterr().out.splitlines() if ' — ' in line]
+
+
 def test_init_gives_each_skill_root_its_own_rule_without_double_registration(tmp_path, capsys):
     _skill(tmp_path, 'skills/review', 'review')
     _skill(tmp_path, 'plugins/p/skills/lint', 'lint')
@@ -212,10 +171,10 @@ def test_init_gives_each_skill_root_its_own_rule_without_double_registration(tmp
     config = _starter(tmp_path)
     globs = [r['glob'] for r in config['glossary'] if isinstance(r, dict)]
     assert sorted(globs) == ['plugins/p/skills/*/SKILL.md', 'skills/*/SKILL.md']
-    catalog = json.loads((tmp_path / '.ubiq/catalogs/assets.json').read_text())
-    assert sorted(catalog['skills']) == ['skill:fmt', 'skill:lint', 'skill:review']
     assert main(['check', '--root', str(tmp_path), '--json']) == 0
     assert json.loads(capsys.readouterr().out)['errors'] == 0
+    names = _term_names(tmp_path, capsys)
+    assert sorted(n for n in names if n.startswith('skill:')) == ['skill:fmt', 'skill:lint', 'skill:review']
 
 
 def test_init_gives_a_root_level_skill_its_own_rule(tmp_path, capsys):
@@ -225,10 +184,10 @@ def test_init_gives_a_root_level_skill_its_own_rule(tmp_path, capsys):
     capsys.readouterr()
     globs = [r['glob'] for r in _starter(tmp_path)['glossary'] if isinstance(r, dict)]
     assert 'SKILL.md' in globs and 'skills/*/SKILL.md' in globs
-    catalog = json.loads((tmp_path / '.ubiq/catalogs/assets.json').read_text())
-    assert sorted(catalog['skills']) == ['skill:review', 'skill:solo']
     assert main(['check', '--root', str(tmp_path), '--json']) == 0
     assert json.loads(capsys.readouterr().out)['errors'] == 0
+    names = _term_names(tmp_path, capsys)
+    assert sorted(n for n in names if n.startswith('skill:')) == ['skill:review', 'skill:solo']
 
 
 def test_init_limits_root_skill_docs_to_the_skills_own_files(tmp_path, capsys):
@@ -283,3 +242,122 @@ def test_init_and_check_scan_every_skill_file(tmp_path, capsys):
     assert main(['check', '--root', str(tmp_path), '--json']) == 0
     assert set(json.loads(capsys.readouterr().out)) == {
         'terms', 'refs', 'errors', 'warnings', 'diagnostics'}
+
+
+INVENTORY_SOURCES = {
+    'skills/review/SKILL.md': '---\nname: review\n---\nReview changes.',
+    'cursor/rules/style.mdc': '---\ntitle: Style\n---\nUse plain names.',
+    'rules/policy.mdc': '---\ndescription: Policy\n---\nRule body.',
+    'scripts/check.sh': '#!/bin/sh\ntrue',
+    'packages/billing/scripts/lib.py': 'x = 1',
+    '.githooks/post-commit': '#!/bin/sh\ntrue',
+}
+
+
+def test_init_writes_no_asset_catalog_or_sidecars(tmp_path, capsys):
+    for name, body in INVENTORY_SOURCES.items():
+        write(tmp_path, name, body)
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert not (tmp_path / '.ubiq/catalogs').exists()
+    assert not (tmp_path / '.ubiq/overlays').exists()
+    config = _starter(tmp_path)
+    assert 'catalogs' not in config
+    globs = [r['glob'] for r in config['glossary'] if isinstance(r, dict)]
+    assert sorted(globs) == ['cursor/rules/style.mdc', 'skills/*/SKILL.md']
+    assert main(['check', '--root', str(tmp_path), '--json']) == 0
+    for name, body in INVENTORY_SOURCES.items():
+        assert (tmp_path / name).read_text() == body
+
+
+def test_init_keeps_unnamed_assets_as_proposals_in_discovery_json(tmp_path, capsys):
+    for name, body in INVENTORY_SOURCES.items():
+        write(tmp_path, name, body)
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert not (tmp_path / '.ubiq/overlays/assets/rules/rules/policy.mdc.md').exists()
+    report = json.loads((tmp_path / '.ubiq/discovery.json').read_text())
+    assert report['groups']['scripts']['scripts'] == ['scripts/check.sh']
+    assert report['groups']['packages/billing/scripts']['scripts'] == ['packages/billing/scripts/lib.py']
+    assert report['groups']['.githooks']['hooks'] == ['.githooks/post-commit']
+    assert report['groups']['rules']['rules'] == ['rules/policy.mdc']
+    by_file = {source: schema for schema in report['schemas'] for source in schema['files']}
+    assert {by_file[s]['storage'] for s in ('scripts/check.sh', '.githooks/post-commit',
+                                            'rules/policy.mdc')} == {'overlay'}
+
+
+def test_discover_groups_command_files_in_the_command_namespace(tmp_path, capsys):
+    write(tmp_path, 'commands/deploy.md', '---\ndescription: Deploy\n---\nShip it.')
+    write(tmp_path, '.claude/commands/review.md', 'Review it.')
+    assert main(['discover', '--root', str(tmp_path), '--json']) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result['groups']['commands']['commands'] == ['commands/deploy.md']
+    assert result['groups']['.claude/commands']['commands'] == ['.claude/commands/review.md']
+    schema = next(s for s in result['schemas'] if 'commands/deploy.md' in s['files'])
+    assert (schema['ns'], schema['name_source'], schema['requires_review']) == ('command', 'stem', False)
+
+
+def test_init_names_commands_by_file_stem_with_one_rule_per_folder(tmp_path, capsys):
+    write(tmp_path, 'README.md', 'Run /deploy or /command:review.\n')
+    write(tmp_path, 'commands/deploy.md', '---\ndescription: Deploy\n---\nShip it.')
+    write(tmp_path, 'commands/review.md', 'Review it.')
+    write(tmp_path, '.claude/commands/fix.md', 'Fix it.')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    config = _starter(tmp_path)
+    rules = [r for r in config['glossary'] if isinstance(r, dict)]
+    assert sorted(rules, key=lambda r: r['glob']) == [
+        {'glob': '.claude/commands/*.md', 'term_from': 'stem', 'ns': 'command'},
+        {'glob': 'commands/*.md', 'term_from': 'stem', 'ns': 'command'}]
+    assert config['delimiters'] == [{'pattern': '/', 'only_known': True}]
+    assert 'commands/*.md' in config['docs']
+    assert not (tmp_path / '.ubiq/catalogs').exists()
+    assert main(['check', '--root', str(tmp_path), '--json']) == 0
+    assert json.loads(capsys.readouterr().out)['errors'] == 0
+    assert {'command:deploy', 'command:review', 'command:fix'} <= set(_term_names(tmp_path, capsys))
+    assert main(['refs', 'deploy', '--root', str(tmp_path), '--json']) == 0
+    refs = json.loads(capsys.readouterr().out)['references']
+    assert [(r['file'], r['raw']) for r in refs] == [('README.md', '/deploy')]
+
+
+def test_a_commands_own_ns_overrides_the_command_namespace(tmp_path, capsys):
+    # Frontmatter `ns` beats the rule's `ns`, as for every other record. With a skill
+    # present, init's `/` delimiters mean `skill` or `command`, so `/deploy` misses it.
+    _skill(tmp_path, 'skills/review', 'review')
+    write(tmp_path, 'README.md', 'Run /deploy and /review.\n')
+    write(tmp_path, '.claude/commands/deploy.md', '---\nns: ops\n---\nShip it.')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert 'ops:deploy' in _term_names(tmp_path, capsys)
+    # No record is left in `command`, so init leaves it out of the delimiter's `ns`
+    # and its first check passes with no hand edits.
+    assert main(['check', '--root', str(tmp_path), '--json']) == 0
+    diagnostics = json.loads(capsys.readouterr().out)['diagnostics']
+    assert any(d['code'] == 'W001' and 'ops:deploy' in d['message'] for d in diagnostics)
+    assert [d for d in diagnostics if d['code'].startswith('E')] == []
+    assert main(['refs', 'deploy', '--root', str(tmp_path), '--json']) == 0
+    assert json.loads(capsys.readouterr().out)['references'] == []
+
+
+def test_discover_does_not_file_test_files_as_hooks_or_scripts(tmp_path, capsys):
+    write(tmp_path, 'hooks/pre-commit', '#!/bin/sh\ntrue')
+    write(tmp_path, 'tests/hooks/test_pre_commit.py', 'def test_hook(): pass')
+    write(tmp_path, 'tests/scripts/test_release.py', 'def test_release(): pass')
+    assert main(['discover', '--root', str(tmp_path), '--json']) == 0
+    groups = json.loads(capsys.readouterr().out)['groups']
+    assert list(groups) == ['hooks']
+
+
+def test_discover_counts_extensionless_executables_under_scripts(tmp_path, capsys):
+    write(tmp_path, 'scripts/release', '#!/bin/sh\ntrue').chmod(0o755)
+    write(tmp_path, 'scripts/NOTES', 'Not a script.').chmod(0o644)
+    assert main(['discover', '--root', str(tmp_path), '--json']) == 0
+    groups = json.loads(capsys.readouterr().out)['groups']
+    assert groups['scripts']['scripts'] == ['scripts/release']
+
+
+def test_init_adds_concepts_md_as_a_docs_root(tmp_path, capsys):
+    write(tmp_path, 'CONCEPTS.md', '# Concepts\n')
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert 'CONCEPTS.md' in _starter(tmp_path)['docs']

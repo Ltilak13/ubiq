@@ -37,11 +37,19 @@
           "reason": "Shared skill procedure outside the policy/domain-schema-goal example."
         },
         {
+          "source": "skills/references/fix-diagnostics.md",
+          "reason": "Shared skill procedure outside the policy/domain-schema-goal example."
+        },
+        {
           "source": "skills/references/schema-workflow.md",
           "reason": "Shared skill procedure outside the policy/domain-schema-goal example."
         },
         {
           "source": "skills/references/validate-changes.md",
+          "reason": "Shared skill procedure outside the policy/domain-schema-goal example."
+        },
+        {
+          "source": "skills/references/unlinked-mentions.md",
           "reason": "Shared skill procedure outside the policy/domain-schema-goal example."
         },
         {

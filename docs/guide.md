@@ -189,10 +189,10 @@ E002 unresolved reference [[sesion]] — no defining record. Did you mean [[sess
 
 ## Repository groups and schemas
 
-`ubiq init` inspects the repository before it writes configuration. It registers
-recognizable skills, rules, scripts, and hooks in separate arrays under
-`.ubiq/catalogs/assets.json`. Existing naming fields stay in their source files.
-Assets without a naming field get sidecar records whose paths mirror the source tree.
+`ubiq init` inspects the repository before it writes configuration. Skills and
+rules with a naming field become records, and the naming fields stay in their source
+files. `init` writes no asset catalog and no sidecars: scripts, hooks, and rules
+without a naming field stay as proposals in `.ubiq/discovery.json`.
 Initialization preserves source files and refuses to overwrite existing configuration or metadata paths.
 Skills get one glossary rule per skill root, with a glob such as `skills/*/SKILL.md`
 (`skills/**/SKILL.md` when depths vary), and a `/` delimiter. `docs:` lists only the
@@ -247,7 +247,10 @@ Use discovery during maintenance to find new files that have no record yet.
 - Configured delimiters support slash-commands such as `/tdd`. Qualify a name
   with a known namespace as `/skill:tdd`; it resolves only within that namespace.
   A colon after a word that is not a namespace is not part of the reference. With
-  `only_known: true`, unknown names, including typos, are ignored.
+  `only_known: true`, unknown names, including typos, are ignored. With
+  `ns: skill`, an unqualified `/tdd` resolves only within `skill`, so a skill and
+  a command that share a name do not report E003. With `ns: [skill, command]`, it
+  resolves in the first namespace that defines it: the skill, as in Claude Code.
 - Configured ID patterns and frontmatter reference fields must resolve too.
   Plain mentions are indexed for search and never fail the check.
 - A link whose fragment names a frontmatter field of its target is a field
@@ -289,6 +292,11 @@ An overlay can declare dependencies for an ordinary document such as `README.md`
 Include a field listed in `ref_fields`, such as `uses`, and omit term metadata
 (`term`, `ns`, `aliases`, and `id`). An empty dependency list is valid.
 The document stays outside the glossary, and each dependency must resolve.
+
+An overlay can also make one section of a document a record. Set `source:` to the
+file and a heading slug, such as `CONCEPTS.md#discovery`. The record takes the
+heading text as its name unless the overlay sets `term`, and a link to
+`CONCEPTS.md#discovery` resolves to it.
 
 ## Commands and CI
 
@@ -336,7 +344,8 @@ assembly errors. Invalid configuration reports `E008` instead of a traceback.
 hyphenated lowercase identifier (`ready-for-agent`), match no term or alias, and
 appear in at least `--min-files` live docs (default 2). If your docs bold their
 terms (`**tracer bullet**`), set `candidate_shapes: [code, bold]` to report bold
-names too. Bold is off by default because most bold text is emphasis. It reads
+names too. Bold is off by default because most bold text is emphasis. List the
+names you reject in `candidate_except` so later runs stop proposing them. It reads
 the same docs as `check`, minus historical ones, and never writes. Deciding what
 becomes a record or an alias is left to the
 [maintenance skill](../skills/maintain-ubiq/SKILL.md).
@@ -527,17 +536,21 @@ procedures, invokes two optional skills, and routes to `maintain-ubiq`:
 ```mermaid
 flowchart LR
   accTitle: Dependencies of skill:apply ubiq
-  accDescr: 7 records joined by 7 include, invoke and route edges.
+  accDescr: 9 records joined by 9 include, invoke and route edges.
+  diagnostic_fixes["part:diagnostic fixes"]
   domain_review["part:domain review"]
   schema_change_workflow["part:schema change workflow"]
+  unlinked_mention_triage["part:unlinked mention triage"]
   validate_repository_changes["part:validate repository changes"]
   apply_ubiq["skill:apply ubiq"]
   domain_modeling["skill:domain modeling"]
   maintain_ubiq["skill:maintain ubiq"]
   validate_change["skill:validate change"]
   validate_repository_changes -->|include| schema_change_workflow
+  apply_ubiq -->|include| diagnostic_fixes
   apply_ubiq -->|include| domain_review
   apply_ubiq -->|include| schema_change_workflow
+  apply_ubiq -->|include| unlinked_mention_triage
   apply_ubiq -->|include| validate_repository_changes
   apply_ubiq -->|invoke| domain_modeling
   apply_ubiq -->|route| maintain_ubiq
