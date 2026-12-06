@@ -63,6 +63,14 @@ steps:
       - tests/test_term_from_stem.py::test_stem_rule_and_plain_rule_on_one_file_conflict_as_e008
   commands-family:
     requires: [term-from-stem]
+    branch: step-commands-family
+    base: init-apply
+    checks:
+      - tests/test_discovery.py::test_discover_groups_command_files_in_the_command_namespace
+      - tests/test_discovery.py::test_init_names_commands_by_file_stem_with_one_rule_per_folder
+      - tests/test_discovery.py::test_discover_does_not_file_test_files_as_hooks_or_scripts
+      - tests/test_discovery.py::test_discover_counts_extensionless_executables_under_scripts
+      - tests/test_discovery.py::test_init_adds_concepts_md_as_a_docs_root
   catalog-jsonpath:
     requires: []
     issue: 312
@@ -105,6 +113,12 @@ steps:
     requires: []
   adoption-since-noise:
     requires: []
+    branch: step-adoption-since-noise
+    base: init-apply
+    checks:
+      - tests/test_adoption.py::test_since_ignores_features_whose_counts_alone_changed
+      - tests/test_adoption.py::test_since_lists_a_feature_whose_configuration_changed
+      - tests/test_adoption.py::test_since_lists_a_feature_whose_status_changed
   overlap-own-records:
     requires: []
   sync-check-pr-drift:
