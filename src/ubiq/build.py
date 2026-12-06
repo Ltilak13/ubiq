@@ -517,6 +517,8 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
     from functools import cache
 
     from .schema_diagram import render as render_schema
+    from .state_diagram import facts
+    from .state_diagram import render as render_states
 
     @cache
     def schema_lines() -> list[str]:
@@ -525,15 +527,26 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
         except InvalidConfig as exc:
             raise LookupError(str(exc)) from exc
 
+    problems: dict[tuple[Path, int, str], None] = {}
+
     def generate(attrs: dict[str, str]) -> list[str]:
         if attrs.get("view") == "schema":
             return schema_lines()
+        if attrs.get("view") == "states":
+            term = built.resolve(attrs["target"])
+            found = facts(term.file)[2]
+            problems.update(dict.fromkeys((p.file, p.line, p.message) for p in found))
+            if found:
+                raise LookupError(f"{term.qualified} has state facts that cannot be drawn")
+            return render_states(term.file, term.qualified)
         kinds = [k for k in attrs.get("kind", "").split(",") if k]
         callers = "callers" in attrs
         depth = int(attrs["depth"]) if "depth" in attrs else None
         start, edges = built.select_edges(attrs.get("target"), kinds, callers, depth)
         return mermaid.render(edges, start, callers)
-    return mermaid.check(_live_docs(built), generate)
+    diags = mermaid.check(_live_docs(built), generate)
+    return diags + [Diagnostic("W009", f"state diagram: {message}", file, line)
+                    for file, line, message in problems]
 
 
 def _related_views(built: Build) -> list[Diagnostic]:
