@@ -47,6 +47,7 @@ from urllib.parse import quote
 
 from .blocks import Block, Marker, replace
 from .check import Diagnostic
+from .mermaid import label
 from .records import Glossary, Term, normalize
 from .schemas import LoadError, load_data
 
@@ -293,10 +294,6 @@ def scoped(view: View, kinds: tuple[str, ...]) -> View:
 
 
 # -- rendering ------------------------------------------------------------------------
-
-
-def label(value: str) -> str:
-    return re.sub(r'[#"<>&\r\n]', lambda match: f"#{ord(match[0])};", value)
 
 
 def accessible(text: str) -> str:

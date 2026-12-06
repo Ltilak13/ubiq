@@ -54,7 +54,7 @@ def _node_ids(terms: dict[str, Term]) -> tuple[dict[str, str], list[str]]:
     return ids, labelled
 
 
-def _label(name: str) -> str:
+def label(name: str) -> str:
     """Quote Mermaid label delimiters and preserve special characters as entities."""
     return _LABEL_SPECIAL.sub(lambda match: f"#{ord(match[0])};", name)
 
@@ -76,10 +76,10 @@ def _accessible(unique: list[tuple[str, str, str]], start: Term | None, callers:
         description = "No edges selected."
     if priorities:
         description += " Priorities: " + ", ".join(f"{q} ({p})" for q, p in priorities.items()) + "."
-    return [f"  accTitle: {_single_line(title)}", f"  accDescr: {_single_line(description)}"]
+    return [f"  accTitle: {single_line(title)}", f"  accDescr: {single_line(description)}"]
 
 
-def _single_line(text: str) -> str:
+def single_line(text: str) -> str:
     return " ".join(text.split())
 
 
@@ -95,7 +95,7 @@ def render(edges: list[Edge], start: Term | None = None, callers: bool = False) 
     mixed = len({kind for _, _, kind in unique}) > 1
     priorities = {q: terms[q].priority for q in sorted(terms) if terms[q].priority in _PRIORITY_WIDTHS}
     lines = ["flowchart LR", *_accessible(unique, start, callers, priorities)]
-    lines += [f'  {ids[q]}["{_label(q)}"]' for q in labelled]
+    lines += [f'  {ids[q]}["{label(q)}"]' for q in labelled]
     for source, target, kind in unique:
         arrow = f"-->|{kind}|" if mixed else "-->"
         lines.append(f"  {ids[source]} {arrow} {ids[target]}")

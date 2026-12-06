@@ -15,7 +15,7 @@ from pathlib import Path
 
 import yaml
 
-from .mermaid import _label, _single_line
+from .mermaid import label, single_line
 from .records import FRONTMATTER_RE
 
 
@@ -90,10 +90,10 @@ def render(path: Path, qualified: str) -> list[str]:
     unique = list(dict.fromkeys(transitions))
     ids = {state: f"S{i}" for i, state in enumerate(states, 1)}
     noun = "transition" if len(unique) == 1 else "transitions"
-    lines = ["stateDiagram-v2", f"  accTitle: {_single_line(f'States of {qualified}')}",
+    lines = ["stateDiagram-v2", f"  accTitle: {single_line(f'States of {qualified}')}",
              f"  accDescr: {len(states)} states and {len(unique)} {noun}."]
-    lines += [f'  state "{_label(state)}" as {ids[state]}' for state in states]
+    lines += [f'  state "{label(state)}" as {ids[state]}' for state in states]
     for source, target, event in unique:
-        label = f" : {_single_line(_label(event))}" if event else ""
-        lines.append(f"  {ids[source]} --> {ids[target]}{label}")
+        text = f" : {single_line(label(event))}" if event else ""
+        lines.append(f"  {ids[source]} --> {ids[target]}{text}")
     return lines
