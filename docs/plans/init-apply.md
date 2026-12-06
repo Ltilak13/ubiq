@@ -78,6 +78,15 @@ steps:
     requires: [delimiter-qualified-refs]
   overlay-heading-source:
     requires: []
+    branch: step-overlay-heading-source
+    base: init-apply
+    checks:
+      - tests/test_overlay_heading_source.py::test_heading_source_defines_a_record_named_after_the_heading
+      - tests/test_overlay_heading_source.py::test_link_to_the_heading_resolves_to_its_section_record
+      - tests/test_overlay_heading_source.py::test_heading_source_naming_no_heading_is_e005
+      - tests/test_overlay_heading_source.py::test_two_overlays_on_one_heading_are_e005
+      - tests/test_overlay_heading_source.py::test_a_section_record_and_its_file_record_resolve_apart
+      - tests/test_overlay_heading_source.py::test_a_section_record_does_not_take_its_files_ownership
   apply-thin:
     requires: [init-family-globs, init-no-invented-inventory, commands-family, catalog-jsonpath]
   fold-upgrade:

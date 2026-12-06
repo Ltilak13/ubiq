@@ -55,12 +55,14 @@ def owners(glossary: Glossary, root: Path,
     The root never owns by directory. With `edges.install` set, only installed
     directories do, so a lone record in a shared folder such as docs/ owns nothing else.
     """
-    by_file = {t.file.resolve(): t for t in glossary.terms}
+    # A section record owns no file: its document belongs to the file's own record.
+    files = [t for t in glossary.terms if not t.anchor]
+    by_file = {t.file.resolve(): t for t in files}
     for source, overlay in glossary.overlay_sources.items():
         term = by_file.get(Path(source).resolve())
         if term is not None:
             by_file[Path(overlay).resolve()] = term
-    records = [t.file.resolve() for t in glossary.terms]
+    records = [t.file.resolve() for t in files]
     per_dir = Counter(f.parent for f in records)
     root = root.resolve()
     allowed = {f.resolve().parent for f in installed}

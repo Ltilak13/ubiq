@@ -67,6 +67,8 @@ class Term:
 
     # Optional tracking priority on the record represented by this graph node.
     priority: str = ""
+    # The heading slug of a record that an overlay defines on one section of `file`.
+    anchor: str = ""
 
     @property
     def qualified(self) -> str:
@@ -203,7 +205,7 @@ def overlay_onto(term: Term, meta: dict) -> Term:
     spellings += extra
     return Term(term=term_name, ns=ns, file=term.file, aliases=aliases,
                 id=id_, definition=term.definition, spellings=spellings,
-                priority=_tracking_priority(meta, term.priority))
+                priority=_tracking_priority(meta, term.priority), anchor=term.anchor)
 
 
 def stamp(path: Path) -> tuple[int, int] | None:
@@ -267,6 +269,8 @@ class Glossary:
     # destination, so this keeps lookups O(1) instead of a filesystem call per term.
     by_file: dict[Path, list[Term]] = field(default_factory=dict)
     overlay_sources: dict[Path, Path] = field(default_factory=dict)
+    # overlay file -> source file, for overlays whose source names a heading
+    section_overlays: dict[Path, Path] = field(default_factory=dict)
     invalid: list[tuple[Path, str]] = field(default_factory=list)  # unparseable records
     namespaces: set[str] = field(default_factory=set)
     external: dict[str, Glossary] = field(default_factory=dict)
@@ -298,6 +302,13 @@ class Glossary:
             return ns, name
         return None, target
 
+    def at(self, path: Path, fragment: str = "") -> list[Term]:
+        """The records a link to resolved `path#fragment` names: the section record
+        on that heading if there is one, else the records of the whole file."""
+        terms = self.by_file.get(path, [])
+        section = [t for t in terms if t.anchor and t.anchor == fragment.lower()]
+        return section or [t for t in terms if not t.anchor]
+
     def resolve(self, name: str, ns: str | None = None) -> list[Term]:
         """All terms matching `name` (optionally restricted to namespace `ns`)."""
         if ns is None:
@@ -324,8 +335,10 @@ def assemble_glossary(root: Path,
     """Build one glossary from discovered sources and sidecar records."""
     glossary = Glossary()
     overlays: dict[Path, tuple[Path, dict]] = {}
+    sections: dict[tuple[Path, str], tuple[Path, dict]] = {}
     seen_overlays: set[Path] = set()
     duplicate_sources: set[Path] = set()
+    duplicate_sections: set[tuple[Path, str]] = set()
     for path in overlay_paths:
         if path.resolve() in seen_overlays:
             continue
@@ -335,10 +348,19 @@ def assemble_glossary(root: Path,
             source = meta.get("source") or meta.get("on")
             if not isinstance(source, str) or not source.strip():
                 raise InvalidRecord("overlay source: expected a nonempty path string")
+            source, _, heading = source.partition("#")
             try:
                 resolved = (root / source).resolve()
             except (ValueError, OSError, RuntimeError) as exc:
                 raise InvalidRecord(f"invalid overlay source path: {exc}") from exc
+            if heading:
+                key = (resolved, heading.lower())
+                if key in sections:
+                    duplicate_sections.add(key)
+                    raise InvalidRecord(f"duplicate overlays for {resolved}#{heading}: "
+                                        f"{sections[key][0]} and {path}")
+                sections[key] = (path, meta)
+                continue
             if resolved in overlays:
                 duplicate_sources.add(resolved)
                 raise InvalidRecord(
@@ -348,6 +370,8 @@ def assemble_glossary(root: Path,
             glossary.invalid.append((path, str(exc)))
     for source in duplicate_sources:
         overlays.pop(source, None)
+    for key in duplicate_sections:
+        sections.pop(key, None)
 
     glossary.overlay_sources = {source: path for source, (path, _) in overlays.items()}
 
@@ -391,4 +415,24 @@ def assemble_glossary(root: Path,
         except InvalidRecord as exc:
             location = overlays[source][0] if source in overlays else source
             glossary.invalid.append((location, str(exc)))
+    for (source, slug), (path, meta) in sections.items():
+        try:
+            glossary.add(_section_record(source, slug, meta))
+            glossary.section_overlays[path] = source
+        except InvalidRecord as exc:
+            glossary.invalid.append((path, str(exc)))
     return glossary
+
+
+def _section_record(source: Path, slug: str, meta: dict) -> Term:
+    """The record an overlay defines on one heading of `source`, named after the
+    heading unless the overlay sets `term`."""
+    from .markdown import read  # markdown imports this module
+    try:
+        heading = read(source).headings.get(slug)
+    except (OSError, UnicodeError):
+        raise InvalidRecord(f"overlay source: '{source}' does not exist") from None
+    if heading is None:
+        raise InvalidRecord(f"overlay source: '{source}' has no heading '#{slug}'")
+    ns = normalize(str(meta.get("ns") or DEFAULT_NS))
+    return overlay_onto(Term(normalize(heading), ns, source, spellings=[heading], anchor=slug), meta)

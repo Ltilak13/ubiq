@@ -219,7 +219,8 @@ class Build:
     def reference_diagnostics(self) -> list[Diagnostic]:
         """The checked references' diagnostics; `ubiq adoption` counts these warnings too."""
         glossary, cfg = self.glossary, self.config
-        skip_mentions = {path.resolve() for path in glossary.overlay_sources.values()}
+        skip_mentions = {path.resolve() for path in
+                         [*glossary.overlay_sources.values(), *glossary.section_overlays]}
         # A consuming repository does not own dependency prose reached through links.
         # Keep explicit references checked; only plain-mention suggestions stay local.
         skip_mentions.update(path.resolve() for path in self.docs
