@@ -131,6 +131,7 @@ steps:
       - tests/test_symbols.py::test_a_sidecar_without_symbols_names_the_module_and_the_missing_key
       - tests/test_symbols.py::test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error
   record-index:
+    issue: 437
     requires: []
   module-map:
     issue: 438
@@ -152,6 +153,7 @@ steps:
       - tests/test_sync.py::test_github_has_no_unused_bot_markers_reader
       - tests/test_sync.py::test_proof_comments_are_paginated_and_only_bot_comments_count
   unreferenced-symbols:
+    issue: 440
     requires: []
   schema-table:
     issue: 441
