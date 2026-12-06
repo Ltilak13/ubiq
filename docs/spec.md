@@ -237,8 +237,9 @@ membership. `ubiq check` reports discrepancies without editing the README.
   own record, and in overlay sidecars are not reported. Plain-mention suggestions
   apply only to documents whose resolved paths are inside the checked repository.
   Dependency prose reached through symlinks or external paths belongs to its source
-  repository. Explicit references in those documents are still checked. By default, link destinations,
-  URLs, emails, HTML tags, and HTML comments are not mentions; a mention in another
+  repository. Explicit references in those documents are still checked. By default, link and image destinations,
+  URLs, emails, path tokens (`skills/x/SKILL.md`, `x.sh`), HTML tags, HTML `<code>`
+  elements, and HTML comments are not mentions; a mention in another
   link's label counts as linked. Off unless `unlinked_mentions: warn`;
   `unlinked_except` lists terms by name or qualified name.
 - `W006` coverage scope — a `coverage.files` pattern matches no file, or a
