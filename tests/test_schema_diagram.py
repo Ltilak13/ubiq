@@ -106,3 +106,53 @@ def test_bound_anchor_and_local_collection_are_scoped_to_each_type(tmp_path, cap
     assert 'class Local2["Work.members"]' in diagram
     assert "Type1 --> Local1 : assigned_to" in diagram
     assert "Type2 --> Local2 : assigned_to" in diagram
+
+
+def table(root, capsys):
+    assert main(["schema-diagram", "--root", str(root), "--format", "table"]) == 0
+    return capsys.readouterr().out
+
+
+def test_table_lists_each_field_with_its_constraints_and_links(tmp_path, capsys):
+    configure(tmp_path, [("task.json", "tasks/*.md"), ("empty.json", "other.json")])
+    (tmp_path / "empty.json").write_text("{}")
+    (tmp_path / "common.json").write_text(json.dumps({"$defs": {"slug": {
+        "type": "string", "pattern": "^[a-z|-]+$", "description": "A lowercase\nname."}}}))
+    (tmp_path / "task.json").write_text(json.dumps({
+        "required": ["name"],
+        "allOf": [{"required": ["status"]}],
+        "anyOf": [{"required": ["owner"]}],
+        "if": {"required": ["blocked"]},
+        "properties": {
+            "name": {"$ref": "common.json#/$defs/slug"},
+            "status": {"enum": ["open", "done"]},
+            "kind": {"const": "task"},
+            "blocked": {"type": "boolean"},
+            "owner": {"type": ["string", "null"],
+                      "x-ubiq-ref": {"ns": "person", "edge": "assigned_to"}},
+            "requires": {"type": "array", "items": {
+                "type": "string", "pattern": "\\S",
+                "x-ubiq-ref": {"ns": "task", "edge": "requires", "within": "steps"}}},
+        }}))
+    assert table(tmp_path, capsys).splitlines() == [
+        "## empty", "", "Schema: `empty.json`", "", "No top-level fields.", "",
+        "## task", "", "Schema: `task.json`", "",
+        "| Field | Type | Required | Expected values | Description | Links to |",
+        "| --- | --- | --- | --- | --- | --- |",
+        "| `blocked` | boolean | no |  |  |  |",
+        "| `kind` |  | no | `task` |  |  |",
+        "| `name` | string | yes | pattern `^[a-z\\|-]+$` | A lowercase name. |  |",
+        "| `owner` | string or null | conditional |  |  | `assigned_to` to person |",
+        ("| `requires` | array of string | no | items: pattern `\\S` |  "
+         "| `requires` to task, within `steps` |"),
+        "| `status` |  | yes | one of `open`, `done` |  |  |",
+    ]
+
+
+def test_invalid_schema_never_prints_a_partial_table(tmp_path, capsys):
+    configure(tmp_path, [("a.json", "entry.json"), ("z.json", "other.json")])
+    (tmp_path / "a.json").write_text('{"properties":{"name":{}}}')
+    (tmp_path / "z.json").write_text('{"$ref":"missing.json"}')
+    assert main(["schema-diagram", "--root", str(tmp_path), "--format", "table"]) == 1
+    message = capsys.readouterr().out
+    assert "E008" in message and "| Field |" not in message
