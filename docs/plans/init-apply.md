@@ -84,6 +84,13 @@ steps:
       - tests/test_catalog.py::test_jsonpath_items_selecting_nothing_is_e005
   delimiter-default-ns:
     requires: [delimiter-qualified-refs]
+    branch: step-delimiter-default-ns
+    base: init-apply
+    checks:
+      - tests/test_regressions.py::test_delimiter_ns_names_the_namespace_of_an_unqualified_ref
+      - tests/test_regressions.py::test_qualified_ref_overrides_the_delimiter_ns
+      - tests/test_regressions.py::test_unqualified_ref_outside_the_delimiter_ns_is_unresolved
+      - tests/test_regressions.py::test_delimiter_ns_must_be_a_string
   overlay-heading-source:
     requires: []
   apply-thin:

@@ -704,8 +704,10 @@ def load_config(root: Path) -> Config:
         if isinstance(spec, str):
             pattern = _string(spec, field)
         elif isinstance(spec, dict):
-            _known(spec, field, ("pattern", "prefix", "except", "only_known"))
+            _known(spec, field, ("pattern", "prefix", "except", "only_known", "ns"))
             pattern = _string(spec.get("pattern") or spec.get("prefix"), field)
+            if "ns" in spec:
+                _string(spec["ns"], f"{field}.ns")
             _strings(spec.get("except", []), f"{field}.except")
             if not isinstance(spec.get("only_known", False), bool):
                 raise InvalidConfig(f"{field}.only_known: expected a boolean")

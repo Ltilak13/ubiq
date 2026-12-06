@@ -144,22 +144,26 @@ class Delimiter:
     except_names: frozenset[str]
     only_known: bool = False
     qualified: re.Pattern | None = None  # matches `ns:name` in the same wrapper
+    ns: str | None = None  # namespace an unqualified token resolves in
 
 
 def compile_delimiter(spec: str | dict) -> Delimiter:
-    """`"/"` or `"/{term}"` or `{pattern: "/", except: [plugin], only_known: true}`.
+    """`"/"` or `"/{term}"` or `{pattern: "/", except: [plugin], only_known: true, ns: skill}`.
 
     `only_known: true` matches a token only if it is already a glossary name, so
     `/tmp` and `/clear` are silent; typos of unknown names are also invisible.
     Default is strict: every `/slug` is an explicit ref (typos fail the build).
+    `ns` is the namespace an unqualified `/x` resolves in; `/other:x` still qualifies.
     """
     except_raw: list[str]
+    ns: str | None = None
     if isinstance(spec, str):
         pattern, except_raw, only_known = spec, [], False
     else:
         pattern = spec.get("pattern") or spec.get("prefix") or ""
         except_raw = spec.get("except") or []
         only_known = bool(spec.get("only_known"))
+        ns = spec.get("ns")
     if not pattern:
         raise ValueError("delimiter needs `pattern` or `prefix`")
     if "{term}" not in pattern:
@@ -178,6 +182,7 @@ def compile_delimiter(spec: str | dict) -> Delimiter:
         frozenset(normalize(str(x)) for x in except_raw),
         only_known,
         qualified,
+        ns,
     )
 
 
@@ -427,7 +432,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
             # `/ns:name` is qualified only when `ns` is a namespace here; otherwise
             # the colon is not ours and `/ns` is read as before.
             raw, end, target = m.group(0), m.end(), m.group(1)
-            ns, name = None, normalize(target)
+            ns, name = delim.ns, normalize(target)
             if delim.qualified is not None and (q := delim.qualified.match(source, m.start())):
                 qns, qname = glossary.split(q.group(1))
                 if qns is not None:

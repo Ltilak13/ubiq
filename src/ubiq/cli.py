@@ -79,6 +79,7 @@ overlays:
 # delimiters:
 #   - pattern: "/"
 #     only_known: true
+#     ns: skill               # namespace of an unqualified /x
 #     except: [plugin]
 # unlinked_mentions: warn     # W002: a section mentions a term but never links it
 # unlinked_except: [pr]       # terms that are ordinary words in this repo
