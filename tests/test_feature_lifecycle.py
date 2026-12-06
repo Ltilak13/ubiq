@@ -246,8 +246,11 @@ def test_every_shipped_record_is_synced_as_a_feature():
     desired = desired_from_config(load_config(ROOT))
     open_ = {d.ident["feature"] for d in desired if d.kind == "feature" and d.state == "open"}
     # A record with executable proof (scenarios or cited tests) ships only on passing results,
-    # and none are given here; every other record is shipped by its status.
+    # and none are given here; a planned record stays open; every other record is shipped by
+    # its status.
     from ubiq.proof import executable
-    proved_by_run = {f.name for f in load_features(BUNDLED)
+    features = load_features(BUNDLED)
+    proved_by_run = {f.name for f in features
                      if executable(load_data(BUNDLED / f"{f.name}.md", frontmatter=True))}
-    assert open_ == proved_by_run and {"mermaid-accessibility", "cited-tests"} <= open_
+    planned = {f.name for f in features if f.status == "planned"}
+    assert open_ == proved_by_run | planned and {"mermaid-accessibility", "cited-tests"} <= open_
