@@ -109,6 +109,12 @@ steps:
       - tests/test_overlay_heading_source.py::test_a_section_record_does_not_take_its_files_ownership
   apply-thin:
     requires: [init-family-globs, init-no-invented-inventory, commands-family, catalog-jsonpath]
+    branch: step-apply-thin
+    base: init-apply
+    checks:
+      - tests/test_apply_ubiq_skill.py::test_apply_ubiq_runs_init_and_restates_no_starter_config
+      - tests/test_apply_ubiq_skill.py::test_apply_ubiq_catalog_example_reads_a_real_plugin_manifest
+      - tests/test_apply_ubiq_skill.py::test_apply_ubiq_offers_unlinked_mentions_only_to_owners_who_want_prose_links
   fold-upgrade:
     requires: []
     issue: 316
