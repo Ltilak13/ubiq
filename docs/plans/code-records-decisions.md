@@ -1,21 +1,49 @@
 ---
 name: code-records-decisions
-status: active
+status: done
 issue: 137
 trunk: main
 steps:
   identifier-vocabulary:
     issue: 141
     requires: []
+    status: done
+    review:
+      by: Codex
+      note: Decision 0014 answers the identifier vocabulary question.
+      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
+      date: 2026-12-04
+      untestable: This is a design choice; no executable test can decide the vocabulary rule.
   code-generation-prototype:
     issue: 142
     requires: []
+    status: done
+    review:
+      by: Codex
+      note: The code-generation prototype research answers the prototype question and records its limits.
+      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
+      date: 2026-12-04
+      untestable: This is exploratory research; no executable test can decide whether the prototype is sufficient.
   test-migration-order:
     issue: 143
     requires: [identifier-vocabulary]
+    status: done
+    review:
+      by: Codex
+      note: Decision 0016 answers the order and boundary for migrating tests to Gherkin.
+      at: 16546588333ab06170b5d65de4448f99818662e1
+      date: 2026-12-04
+      untestable: This is a migration policy; no executable test can decide the ordering.
   skill-procedures:
     issue: 151
     requires: []
+    status: done
+    review:
+      by: Codex
+      note: Decision 0015 answers where skill procedure records and their contracts live.
+      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
+      date: 2026-12-04
+      untestable: This is a design choice; no executable test can decide the record placement.
   record-owned-phrases:
     priority: P2
     requires: []
@@ -28,21 +56,70 @@ steps:
       untestable: The question is a design choice, and no test can decide it. The decision record is the proof.
   english-source:
     requires: []
+    status: done
+    review:
+      by: Codex
+      note: Decision 0008 answers the module source-of-truth question.
+      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
+      date: 2026-12-04
+      untestable: This is a design choice; no executable test can decide the source policy.
   function-forms:
     requires: []
+    status: done
+    review:
+      by: Codex
+      note: Decision 0009 answers how functions choose their implementation form.
+      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
+      date: 2026-12-04
+      untestable: This is a design choice; no executable test can decide the migration form.
   compiled-form:
     requires: []
+    status: done
+    review:
+      by: Codex
+      note: Decision 0011 answers the compiled representation and versioning question.
+      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
+      date: 2026-12-04
+      untestable: This is a design choice; no executable test can decide the representation.
   total-procedures:
     requires: []
+    status: done
+    review:
+      by: Codex
+      note: Decision 0010 answers the total-procedure and loop-form question.
+      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
+      date: 2026-12-04
+      untestable: This is a design choice; no executable test can decide the termination policy.
   grammar-modules:
     requires: []
+    status: done
+    review:
+      by: Codex
+      note: Decision 0012 answers the grammar module and pattern question.
+      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
+      date: 2026-12-04
+      untestable: This is a design choice; no executable test can decide the grammar boundary.
   attempto-research:
     requires: []
+    status: done
+    review:
+      by: Codex
+      note: The Attempto research answers which constructs both checkers can support and records its source limits.
+      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
+      date: 2026-12-04
+      untestable: This is a research conclusion; no local executable test can reproduce the external comparison.
   pronoun-references:
     requires: []
+    status: done
+    review:
+      by: Codex
+      note: Decision 0013 answers whether pronouns may be introduced into records.
+      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
+      date: 2026-12-04
+      untestable: This is a language design choice; no executable test can decide the interpretation rule.
 ---
 
-# Open questions for code as records
+# Investigations for code as records
 
 These investigations support the [[goal:code-records-goal]]. The existing
 [decision records](../decisions/README.md) capture the choices already made
@@ -60,3 +137,20 @@ decision record, or for research a research document, answers its question:
 - `grammar-modules`: Are sentence patterns records that expand to existing English, imported by a link and private unless exported, with rule shapes as patterns over a small quantified rule form?
 - `attempto-research`: Which constructs of Attempto Controlled English can both Lean and Hypothesis check?
 - `pronoun-references`: Pronouns are an error until this step ends. Can a pronoun be a link to the value that it names, which a pre-commit hook adds when one value fits? Or does the interpretation rule of Attempto, which the `attempto-research` step reads, work better?
+
+## Investigation results
+
+Completion records the answer to each investigation. Each decision retains its own acceptance status.
+
+- `identifier-vocabulary` — [Derive identifiers from terms](../decisions/0014-identifier-vocabulary.md).
+- `code-generation-prototype` — [Code generation from records](../research/code-generation-prototype.md).
+- `test-migration-order` — [Order for migrating tests to Gherkin](../decisions/0016-gherkin-migration-order.md).
+- `skill-procedures` — [Records for skill scripts and procedures](../decisions/0015-skill-procedures.md).
+- `record-owned-phrases` — [Let records own step phrases](../decisions/0007-record-owned-phrases.md).
+- `english-source` — [Make the English the source for module records](../decisions/0008-english-source.md).
+- `function-forms` — [Choose a form for each function](../decisions/0009-function-forms.md).
+- `compiled-form` — [Export the compiled form from ubiq core](../decisions/0011-compiled-form.md).
+- `total-procedures` — [Make procedures total by default](../decisions/0010-total-procedures.md).
+- `grammar-modules` — [Make sentence patterns records](../decisions/0012-grammar-modules.md).
+- `attempto-research` — [Attempto Controlled English and the two checkers](../research/attempto-controlled-english.md).
+- `pronoun-references` — [Keep pronouns an error](../decisions/0013-pronoun-references.md).
