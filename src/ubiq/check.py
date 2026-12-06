@@ -44,11 +44,11 @@ Warnings (reported, exit 0):
                               that routes it to proof (scenarios.py)
   W009 graph-block           a `<!-- ubiq:graph -->` block that differs from `ubiq graph`
                               output, or cannot be read (mermaid.py)
+  W013 related-view           a `<!-- ubiq:related -->` table that differs from `ubiq related`
+                              output, or cannot be read (related.py)
   W015 authored-diagram       an opted-in Mermaid diagram makes an unsupported assertion or fails to match its records
   W016 record-map             a `<!-- ubiq:map -->` block that differs from `ubiq maps`
                               output, selects nothing, or names no view (record_maps.py)
-  W013 related-view           a `<!-- ubiq:related -->` table that differs from `ubiq related`
-                              output, or cannot be read (related.py)
 
 A reference kind's policy (kinds.py) sets the severity of what its refs report:
 `references.id.severity: warn` keeps E004 visible without failing the build.
