@@ -57,8 +57,8 @@ criteria:
         anchor: def render(
       check:
         path: tests/test_adoption.py
-        anchor: def test_view_is_stable_across_counts_warnings_and_revision(
-    gap: "The adoption view prints no counts, warning totals, or pinned revisions (#274, #419), so it changes only when a feature's status or scope word changes. No check covers other generated views in hand-edited files, such as the README skill list and feature sections (#173). No reviewer has judged the whole criterion."
+        anchor: def test_view_shows_counts_but_stays_stable_across_them(
+    gap: "The adoption view prints no pinned revisions (#274, #419). It prints counts and warning totals, but `ubiq check` compares the view with digits masked, so it goes stale only when a feature's status or scope word changes. No check covers other generated views in hand-edited files, such as the README skill list and feature sections (#173). No reviewer has judged the whole criterion."
   AC11:
     assessment: unassessed
     priority: P3
