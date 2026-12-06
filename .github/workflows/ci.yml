@@ -10,7 +10,14 @@ permissions:
   contents: read
 
 jobs:
+  stack:
+    uses: ./.github/workflows/stack-top.yml
+    permissions:
+      pull-requests: read
+
   quality:
+    needs: stack
+    if: needs.stack.outputs.top == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -34,6 +41,8 @@ jobs:
           "$RUNNER_TEMP/actionlint" -color
 
   markdownlint:
+    needs: stack
+    if: needs.stack.outputs.top == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -44,6 +53,9 @@ jobs:
       - run: npx --yes markdownlint-cli2@0.23.2
 
   test:
+    needs: stack
+    # Gate each step, not the job: a skipped matrix job reports one unexpanded
+    # check name, so the required test (os, python) checks would never report.
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
@@ -56,19 +68,27 @@ jobs:
             python-version: "3.14"
     steps:
       - uses: actions/checkout@v4
+        if: needs.stack.outputs.top == 'true'
       - uses: actions/setup-python@v5
+        if: needs.stack.outputs.top == 'true'
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: pip install -e ".[dev]"
+        if: needs.stack.outputs.top == 'true'
       - run: python -m pip check
+        if: needs.stack.outputs.top == 'true'
       # Every Gherkin tag must register as a marker; see tests/conftest.py.
       - run: python -m pytest tests/ -q -n auto -W error::pytest.PytestUnknownMarkWarning
+        if: needs.stack.outputs.top == 'true'
       # dogfood: this repo's own docs must pass their own vocabulary check
       - run: ubiq check
+        if: needs.stack.outputs.top == 'true'
 
   minimum-dependencies:
+    needs: stack
+    if: needs.stack.outputs.top == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -83,6 +103,8 @@ jobs:
       - run: ubiq check
 
   coverage:
+    needs: stack
+    if: needs.stack.outputs.top == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -122,7 +144,8 @@ jobs:
 
   # Use the pull request head to show pending changes in its own runner.
   sync-preview:
-    if: github.event_name == 'pull_request'
+    needs: stack
+    if: needs.stack.outputs.top == 'true' && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
@@ -166,7 +189,8 @@ jobs:
   # Compare GitHub's issues with the base revision and with the pull request. Only
   # a difference that the pull request adds and a sync cannot fix fails.
   sync-check:
-    if: github.event_name == 'pull_request'
+    needs: stack
+    if: needs.stack.outputs.top == 'true' && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -282,6 +306,8 @@ jobs:
           compare
 
   package:
+    needs: stack
+    if: needs.stack.outputs.top == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -303,6 +329,8 @@ jobs:
           "$RUNNER_TEMP/package-venv/bin/ubiq" check
 
   action:
+    needs: stack
+    if: needs.stack.outputs.top == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
