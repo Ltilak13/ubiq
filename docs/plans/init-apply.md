@@ -132,6 +132,10 @@ steps:
       - tests/test_skill_references.py::test_domain_context_rule_lives_once_in_references
   trial-rerun:
     requires: [skill-references, delimiter-default-ns, double-colon-split]
+    branch: step-trial-rerun
+    base: init-apply
+    checks:
+      - tests/test_trial_layouts.py::test_first_init_and_check_scan_every_skill_and_command
   unlinked-mention-false-positives:
     requires: []
     branch: step-unlinked-mention-false-positives
@@ -217,6 +221,26 @@ starter configuration, and every trial rewrote what `init` wrote:
   W001 never fired.
 - Two of five: `init` wrote 135 and 173 script sidecars, most for library modules,
   and none of them did any work.
+
+## What the rerun found
+
+On 2026-12-06 the `trial-rerun` step ran `ubiq init` and then `ubiq check` on a
+shallow clone of each repository, with no hand edits. The first numbers come from
+the 2026-12-02 trials on ubiq 0.16.1, which did not count scanned files. Every
+rerun scanned every skill and command file and reported no errors.
+
+| Repository (rerun commit) | First check, 2026-12-02 | First check, rerun | Not scanned |
+| --- | --- | --- | --- |
+| Claude-BugHunter (`3174adf`) | 264 refs, 0 errors, 1 warning; E003 on `/web3-audit` after apply | 202 of 209 files, 3,187 refs, 0 errors, 27 warnings (26 W001, 1 W007) | 7 guides outside the guide list, such as `RELEASING.md` and `eval/` |
+| superpowers (`22f0b46`) | 153 refs, 0 errors, 0 warnings | 101 of 113 files, 312 refs, 0 errors, 0 warnings | `.github/` templates, `CODE_OF_CONDUCT.md`, `.opencode/`, and `tests/` scenarios |
+| diagram-design (`d493a68`) | 0 errors, 0 warnings, no refs into the skill's references | 116 of 125 files, 172 refs, 0 errors, 1 warning (W001) | 6 `prompts/*.md` command copies for Pi, and 3 other files |
+| last30days-skill (`f9dadca`) | 0 errors, 0 warnings | 81 of 108 files, 597 refs, 0 errors, 0 warnings | 19 `changelog.d/` fragments, `mcp/`, `rust/`, and 5 other files |
+| stitch-skills (`7a82e1b`) | 47 refs, 0 errors, 1 warning (W001) | 52 of 53 files, 84 refs, 0 errors, 0 warnings | `SECURITY.md` |
+
+A skill and a command that share a name, such as BugHunter's `web3-audit`, no longer
+give E003: `init` writes one `/` delimiter for each namespace, so `/web3-audit` refers
+to both records. Prose that is not a skill, a command, or a known guide is still
+outside `docs:` until the owner adds it.
 
 ## Decisions
 
