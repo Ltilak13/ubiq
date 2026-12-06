@@ -831,7 +831,8 @@ def cmd_candidates(args) -> int:
         return _report(errors, root, args.json)
     # Live docs only: historical docs keep retired names on purpose.
     docs = [path for path in built.docs if path not in built.historical]
-    found = find_candidates(docs, built.glossary, args.min_files, built.config.candidate_shapes)
+    found = find_candidates(docs, built.glossary, args.min_files, built.config.candidate_shapes,
+                            built.config.candidate_except)
     if args.json:
         print(json.dumps({"min_files": args.min_files, "count": len(found), "candidates": [
             {"name": c["name"], "files": c["files"], "occurrences": c["occurrences"],

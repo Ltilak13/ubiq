@@ -85,6 +85,9 @@ DEFAULT_CONFIG: dict = {
     # that are hyphenated identifiers, and `bold` names for repos that bold
     # their terms. Bold is off by default because most bold is emphasis.
     "candidate_shapes": ["code"],
+    # Names the owner rejected as vocabulary; `ubiq candidates` stops proposing
+    # them. Matched like term names (case, spaces, and hyphens ignored).
+    "candidate_except": [],
     # Composition edges between records (`ubiq graph`, E011, E012, W003-W005).
     # invoke.fields: frontmatter fields whose values invoke another record
     #   (default: ref_fields minus route.fields and reference.fields). invoke.blocked_by: a boolean
@@ -233,6 +236,7 @@ class Config:
     unlinked_except: tuple[str, ...]
     restated_values: tuple[str, ...]
     candidate_shapes: Shape
+    candidate_except: tuple[str, ...]
     edges: EdgeConfig
     adoption: dict | None = None
     coverage: CoverageSpec | None = None
@@ -603,7 +607,7 @@ def load_config(root: Path) -> Config:
         raise InvalidConfig("spec_kit: expected true or false")
 
     for key in ("docs", "ignore", "id_patterns", "ref_fields", "external_id_patterns",
-                "unlinked_except", "restated_values"):
+                "unlinked_except", "restated_values", "candidate_except"):
         cfg[key] = _strings(cfg[key], key)
     for key in ("term_field", "overlays", "historical", "candidate_shapes"):
         cfg[key] = _strings(cfg[key], key, scalar=True)
@@ -759,6 +763,7 @@ def load_config(root: Path) -> Config:
         unlinked_except=tuple(cfg["unlinked_except"]),
         restated_values=tuple(cfg["restated_values"]),
         candidate_shapes=shapes,
+        candidate_except=tuple(cfg["candidate_except"]),
         edges=_edges(cfg["edges"], tuple(cfg["ref_fields"]), root),
         adoption=adoption,
         coverage=_coverage(cfg["coverage"], root),
