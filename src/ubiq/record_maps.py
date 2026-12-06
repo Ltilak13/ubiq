@@ -618,6 +618,24 @@ def _tag(root: Path, tag: str) -> str:
     return ref
 
 
+def _subjects(root: Path, ref: str) -> tuple[str, str] | None:
+    """The subject lines reachable from `ref`, and from every local ref; None in a shallow clone."""
+    if _git(root, "rev-parse", "--is-shallow-repository").stdout.strip() != "false":
+        return None
+    return _git(root, "log", "--format=%s", ref).stdout, _git(root, "log", "--all", "--format=%s").stdout
+
+
+def _inclusion(pr: int, subjects: tuple[str, str] | None) -> str:
+    if subjects is None:
+        return "unknown"
+    merge = re.compile(rf"^Merge pull request #{pr}( |$)|\(#{pr}\)$", re.MULTILINE)
+    tagged, everywhere = subjects
+    if merge.search(tagged):
+        return "included"
+    # Any other local ref with the merge commit shows it exists but is not in the tag.
+    return "not included" if merge.search(everywhere) else "unknown"
+
+
 def release_inclusion(root: Path, pr: int, tag: str) -> str:
     """`included` when `tag` contains pull request `pr`'s merge commit, else `not included`.
 
@@ -627,16 +645,7 @@ def release_inclusion(root: Path, pr: int, tag: str) -> str:
     lines alone: `Merge pull request #<pr> ` for a merge commit and a trailing `(#<pr>)`
     for a squash merge. A body line that ends `(#<pr>)` does not count.
     """
-    ref = _tag(root, tag)
-    if _git(root, "rev-parse", "--is-shallow-repository").stdout.strip() != "false":
-        return "unknown"
-    merge = re.compile(rf"^Merge pull request #{pr}( |$)|\(#{pr}\)$", re.MULTILINE)
-    if merge.search(_git(root, "log", "--format=%s", ref).stdout):
-        return "included"
-    # Any other local ref with the merge commit shows it exists but is not in the tag.
-    if merge.search(_git(root, "log", "--all", "--format=%s").stdout):
-        return "not included"
-    return "unknown"
+    return _inclusion(pr, _subjects(root, _tag(root, tag)))
 
 
 def releases(built, tag: str) -> list[str]:
@@ -644,7 +653,7 @@ def releases(built, tag: str) -> list[str]:
 
     Raises ValueError when `tag` names no tag.
     """
-    _tag(built.config.root, tag)
+    subjects = _subjects(built.config.root, _tag(built.config.root, tag))
     namespaces = {preset.owner for preset in presets(built.config.maps) if preset.select == "plan-steps"}
     lines = []
     for term in sorted({id(t): t for t in built.glossary.terms
@@ -655,6 +664,6 @@ def releases(built, tag: str) -> list[str]:
             continue
         for name, step in sorted(steps.items()):
             for number in step_prs(step) if isinstance(step, dict) else []:
-                state = release_inclusion(built.config.root, number, tag)
+                state = _inclusion(number, subjects)
                 lines.append(f"{data['name']}/{name} (pr #{number}): {state} in {tag}")
     return lines
