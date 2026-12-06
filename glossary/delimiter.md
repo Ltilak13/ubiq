@@ -10,4 +10,5 @@ load-bearing. Delimiters match inside inline code; fenced blocks are still
 ignored. Tokens listed in `except` are not references. `only_known: true`
 matches a token only when it is already a glossary name — quieter, and typos
 of unknown names are invisible. The default is strict: every `/slug` is an
-explicit ref.
+explicit ref. `ns: skill` makes an unqualified `/x` resolve only in `skill`, so a
+skill and a command with one name are not ambiguous; `/command:x` still qualifies.

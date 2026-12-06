@@ -46,6 +46,11 @@ steps:
       - tests/test_discovery.py::test_init_and_check_scan_every_skill_file
   init-no-invented-inventory:
     requires: []
+    branch: step-init-no-invented-inventory
+    base: init-apply
+    checks:
+      - tests/test_discovery.py::test_init_writes_no_asset_catalog_or_sidecars
+      - tests/test_discovery.py::test_init_keeps_unnamed_assets_as_proposals_in_discovery_json
   term-from-stem:
     requires: []
     branch: term-from-stem
@@ -63,6 +68,15 @@ steps:
       - tests/test_term_from_stem.py::test_stem_rule_and_plain_rule_on_one_file_conflict_as_e008
   commands-family:
     requires: [term-from-stem]
+    branch: step-commands-family
+    base: init-apply
+    checks:
+      - tests/test_discovery.py::test_discover_groups_command_files_in_the_command_namespace
+      - tests/test_discovery.py::test_init_names_commands_by_file_stem_with_one_rule_per_folder
+      - tests/test_discovery.py::test_discover_does_not_file_test_files_as_hooks_or_scripts
+      - tests/test_discovery.py::test_discover_counts_extensionless_executables_under_scripts
+      - tests/test_discovery.py::test_init_adds_concepts_md_as_a_docs_root
+      - tests/test_discovery.py::test_a_commands_own_ns_overrides_the_command_namespace
   catalog-jsonpath:
     requires: []
     issue: 312
@@ -76,10 +90,33 @@ steps:
       - tests/test_catalog.py::test_jsonpath_items_selecting_nothing_is_e005
   delimiter-default-ns:
     requires: [delimiter-qualified-refs]
+    branch: step-delimiter-default-ns
+    base: init-apply
+    checks:
+      - tests/test_regressions.py::test_delimiter_ns_names_the_namespace_of_an_unqualified_ref
+      - tests/test_regressions.py::test_qualified_ref_overrides_the_delimiter_ns
+      - tests/test_regressions.py::test_unqualified_ref_outside_the_delimiter_ns_is_unresolved
+      - tests/test_regressions.py::test_delimiter_ns_must_be_a_string
+      - tests/test_regressions.py::test_delimiter_ns_naming_no_namespace_is_reported
   overlay-heading-source:
     requires: []
+    branch: step-overlay-heading-source
+    base: init-apply
+    checks:
+      - tests/test_overlay_heading_source.py::test_heading_source_defines_a_record_named_after_the_heading
+      - tests/test_overlay_heading_source.py::test_link_to_the_heading_resolves_to_its_section_record
+      - tests/test_overlay_heading_source.py::test_heading_source_naming_no_heading_is_e005
+      - tests/test_overlay_heading_source.py::test_two_overlays_on_one_heading_are_e005
+      - tests/test_overlay_heading_source.py::test_a_section_record_and_its_file_record_resolve_apart
+      - tests/test_overlay_heading_source.py::test_a_section_record_does_not_take_its_files_ownership
   apply-thin:
     requires: [init-family-globs, init-no-invented-inventory, commands-family, catalog-jsonpath]
+    branch: step-apply-thin
+    base: init-apply
+    checks:
+      - tests/test_apply_ubiq_skill.py::test_apply_ubiq_runs_init_and_restates_no_starter_config
+      - tests/test_apply_ubiq_skill.py::test_apply_ubiq_catalog_example_reads_a_real_plugin_manifest
+      - tests/test_apply_ubiq_skill.py::test_apply_ubiq_offers_unlinked_mentions_only_to_owners_who_want_prose_links
   fold-upgrade:
     requires: []
     issue: 316
@@ -89,18 +126,58 @@ steps:
     checks: [tests/test_skill_install.py::test_bundled_skills_are_four_and_upgrade_is_folded]
   skill-references:
     requires: [apply-thin, fold-upgrade]
+    branch: step-skill-references
+    base: init-apply
+    checks:
+      - tests/test_skill_references.py::test_unlinked_mention_triage_lives_once_in_references
+      - tests/test_skill_references.py::test_diagnostic_fixes_live_once_in_references
+      - tests/test_skill_references.py::test_domain_context_rule_lives_once_in_references
   trial-rerun:
     requires: [skill-references, delimiter-default-ns, double-colon-split]
+    branch: step-trial-rerun
+    base: init-apply
+    checks:
+      - tests/test_trial_layouts.py::test_first_init_and_check_scan_every_skill_and_command
+      - tests/test_regressions.py::test_a_qualified_ref_under_two_delimiters_counts_once
+      - tests/test_trial_layouts.py::test_a_name_shared_by_a_skill_and_a_command_resolves_once_to_the_skill
+      - tests/test_regressions.py::test_an_ordered_delimiter_ns_resolves_in_the_first_namespace_that_has_the_name
   unlinked-mention-false-positives:
     requires: []
+    branch: step-unlinked-mention-false-positives
+    base: init-apply
+    checks:
+      - tests/test_unlinked.py::test_path_tokens_are_not_mentions
+      - tests/test_unlinked.py::test_html_code_is_not_a_mention
+      - tests/test_unlinked.py::test_image_destinations_are_not_mentions
   path-term-names:
     requires: []
+    branch: step-path-term-names
+    base: init-apply
+    checks:
+      - tests/test_path_term_names.py::test_path_term_keeps_its_underscores_in_its_name
+      - tests/test_path_term_names.py::test_path_term_matches_only_its_own_separators
   rejected-candidates:
     requires: []
+    branch: step-rejected-candidates
+    base: init-apply
+    checks:
+      - tests/test_candidates.py::test_rejected_names_are_not_proposed_again
   adoption-since-noise:
     requires: []
+    branch: step-adoption-since-noise
+    base: init-apply
+    checks:
+      - tests/test_adoption.py::test_since_ignores_features_whose_counts_alone_changed
+      - tests/test_adoption.py::test_since_lists_a_feature_whose_configuration_changed
+      - tests/test_adoption.py::test_since_lists_a_feature_whose_status_changed
+      - tests/test_adoption.py::test_since_ignores_a_feature_whose_exemption_reason_alone_changed
   overlap-own-records:
     requires: []
+    branch: step-overlap-own-records
+    base: init-apply
+    checks:
+      - tests/test_graph.py::test_overlap_skips_tracked_records
+      - tests/test_graph.py::test_overlap_skips_overlay_prose
   sync-check-pr-drift:
     issue: 344
     requires: []
@@ -151,6 +228,41 @@ starter configuration, and every trial rewrote what `init` wrote:
 - Two of five: `init` wrote 135 and 173 script sidecars, most for library modules,
   and none of them did any work.
 
+## What the rerun found
+
+On 2026-12-06 the `trial-rerun` step ran `ubiq init` and then `ubiq check` on a
+shallow clone of each repository, with no hand edits. The first numbers come from
+the 2026-12-02 trials on ubiq 0.16.1, which did not count scanned files. Every
+rerun scanned every skill and command file and reported no errors.
+
+| Repository (rerun commit) | First check, 2026-12-02 | First check, rerun | Not scanned |
+| --- | --- | --- | --- |
+| Claude-BugHunter (`3174adf`) | 264 refs, 0 errors, 1 warning; E003 on `/web3-audit` after apply | 202 of 209 files, 3,187 refs, 0 errors, 27 warnings (26 W001, 1 W007) | 7 guides outside the guide list, such as `RELEASING.md` and `eval/` |
+| superpowers (`22f0b46`) | 153 refs, 0 errors, 0 warnings | 101 of 113 files, 312 refs, 0 errors, 0 warnings | `.github/` templates, `CODE_OF_CONDUCT.md`, `.opencode/`, and `tests/` scenarios |
+| diagram-design (`d493a68`) | 0 errors, 0 warnings, no refs into the skill's references | 116 of 125 files, 172 refs, 0 errors, 1 warning (W001) | 6 `prompts/*.md` command copies for Pi, and 3 other files |
+| last30days-skill (`f9dadca`) | 0 errors, 0 warnings | 81 of 108 files, 597 refs, 0 errors, 0 warnings | 19 `changelog.d/` fragments, `mcp/`, `rust/`, and 5 other files |
+| stitch-skills (`7a82e1b`) | 47 refs, 0 errors, 1 warning (W001) | 52 of 53 files, 84 refs, 0 errors, 0 warnings | `SECURITY.md` |
+
+A skill and a command that share a name, such as BugHunter's `web3-audit`, no longer
+give E003: `init` writes one `/` delimiter with `ns: [skill, command]`, so `/web3-audit`
+refers to the skill once, as in
+[Claude Code](https://code.claude.com/docs/en/skills#resolve-skills-that-share-a-name).
+`/command:web3-audit` still names the command. Prose that is not a skill, a command, or a known guide is still
+outside `docs:` until the owner adds it.
+
+The `skill-references` step ran `ubiq overlap` on this repository before the move
+(`6836c5a`) and after it (`6a52402`). Both runs gave the same clusters:
+
+| Unit | Before | After |
+| --- | --- | --- |
+| paragraph | 1 cluster: the `python3 -m ubiq.cli` fallback in compose-ubiq, maintain-ubiq, and track-work | the same cluster |
+| line | 3 clusters: that fallback, the validate-changes link in apply-ubiq, compose-ubiq, and maintain-ubiq, and the `ubiq overlap --json` step in compose-ubiq and maintain-ubiq | the same 3 clusters |
+
+The clusters did not shrink because none of them was a rule that the step moved.
+apply-ubiq and maintain-ubiq worded the unlinked-mention triage, the diagnostic
+fixes, and the domain context rule differently, so `ubiq overlap` never joined them.
+The step's cited tests, not the overlap report, prove that each rule now lives once.
+
 ## Decisions
 
 Lucas decided these on 2026-12-02:
@@ -167,6 +279,14 @@ Lucas decided these on 2026-12-02:
   schemas.
 - A one-skill-to-many-harnesses "copy of" relation waits until catalogs read object
   arrays.
+- Lucas decided on 2026-12-06: `ubiq check` reports E008 for a delimiter whose `ns`
+  names no namespace in the glossary, and the message names the unknown value.
+- Lucas decided on 2026-12-06: an unqualified `/x` shared by a skill and a command
+  resolves once, in the harness's precedence order. Claude Code runs the skill
+  ([skills docs](https://code.claude.com/docs/en/skills#resolve-skills-that-share-a-name)),
+  so `init` writes `ns: [skill, command]`.
+- Lucas decided on 2026-12-06: `ubiq overlap` skips the records `sync.records` selects
+  and overlays, not ubiq's bundled skills installed elsewhere.
 
 ## Steps
 

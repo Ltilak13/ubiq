@@ -224,12 +224,16 @@ def _reference_label(label: str) -> str:
     return " ".join(MD_ESCAPE_RE.sub(r"\1", label).split()).casefold()
 
 
-def _slug(heading: str) -> str:
-    """The GitHub anchor for heading text, without the duplicate suffix."""
+def _heading_text(heading: str) -> str:
+    """Heading text as rendered: no tags, link syntax, or emphasis markers."""
     text = re.sub(r"<[^>]*>", "", unescape(heading))
     text = re.sub(r"!?\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])?", r"\1", text)
-    text = EMPHASIS_RE.sub(r"\2", text).strip().lower()
-    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+    return EMPHASIS_RE.sub(r"\2", text).strip()
+
+
+def _slug(heading: str) -> str:
+    """The GitHub anchor for heading text, without the duplicate suffix."""
+    return re.sub(r"[^\w\- ]", "", _heading_text(heading).lower()).replace(" ", "-")
 
 
 class Document:
@@ -369,7 +373,13 @@ class Document:
         """GitHub-style anchors for the ATX and setext headings, plus the HTML
         `id`/`name` anchors in prose."""
         # Comments and code are not rendered as anchors.
-        slugs = {a.lower() for a in HTML_ANCHOR_RE.findall(mask(self.prose, self.comments))}
+        html = {a.lower() for a in HTML_ANCHOR_RE.findall(mask(self.prose, self.comments))}
+        return frozenset(html | self.headings.keys())
+
+    @cached_property
+    def headings(self) -> dict[str, str]:
+        """Each heading's anchor slug and its text as rendered."""
+        slugs: dict[str, str] = {}
         seen: Counter[str] = Counter()
         paragraph: list[str] = []
         for line in self.body.splitlines():
@@ -384,9 +394,9 @@ class Document:
             if heading is None:
                 continue
             slug = _slug(heading)
-            slugs.add(f"{slug}-{seen[slug]}" if seen[slug] else slug)
+            slugs[f"{slug}-{seen[slug]}" if seen[slug] else slug] = _heading_text(heading)
             seen[slug] += 1
-        return frozenset(slugs)
+        return slugs
 
     def inline_code(self) -> list[tuple[int, str]]:
         """(line, content) of each inline code span outside frontmatter and fences."""
