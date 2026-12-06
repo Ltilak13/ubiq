@@ -65,7 +65,8 @@ steps:
       - tests/test_dogfood_diagrams.py::test_maps_release_with_a_missing_tag_exits_non_zero
       - tests/test_dogfood_diagrams.py::test_a_malformed_preset_is_e008_in_check_and_maps
       - tests/test_dogfood_diagrams.py::test_a_map_in_a_plan_without_steps_names_the_missing_steps
-      - tests/test_dogfood_diagrams.py::test_a_single_link_or_a_linear_chain_of_steps_stays_a_list
+      - tests/test_dogfood_diagrams.py::test_a_single_link_or_a_flat_list_of_steps_stays_a_list
+      - tests/test_dogfood_diagrams.py::test_a_preset_without_the_chain_edge_kinds_still_selects_its_views
       - tests/test_dogfood_diagrams.py::test_a_criterion_needs_a_feature_that_cites_a_check
       - tests/test_dogfood_diagrams.py::test_a_plan_map_draws_the_implementing_pull_requests
     review:
@@ -150,10 +151,11 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   merge commit in local history by GitHub's merge or squash subject for its `pr`, and
   reports `unknown` when the full history or that commit is missing. A tag that does
   not exist is an error.
-  Map threshold (decided by implementer): following decision 0006, a plan view needs a
-  chain of two `requires` edges and a step that waits on two steps or that two steps
-  wait on; a criterion view needs a supporting feature that cites a check. A single
-  prerequisite or one linear chain stays a list. Each plan map also draws the pull
+  Map threshold (decided by implementer): following decision 0006 and #218, a plan view
+  needs a step that waits on two steps or that two steps wait on, or a chain of three
+  steps; a criterion view needs a supporting feature that cites a check. A single
+  prerequisite or a flat list stays a list. Eligibility uses the whole selection, before
+  a preset's `edges` scope it. Each plan map also draws the pull
   requests its steps record in `pr`, as #218's selection table asks.
 - `map-link-targets`: derive the link list under each generated map from the same resolved
   node targets as the diagram (#221).

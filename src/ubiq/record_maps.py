@@ -61,9 +61,9 @@ class Selector:
     kind: str           # the view kind: plan or goal
     direction: str      # the flowchart direction
     edges: tuple[str, ...]
-    chain: tuple[str, ...]  # a view with no two chained edges of these kinds is empty
+    chain: tuple[str, ...]  # a view needs two chained edges of these kinds (or a branch, below)
     question: str       # the default question, formatted with `owner` and `key`
-    branching: bool = False  # a view whose chain edges form one path, which reads as a list, is empty
+    branching: bool = False  # a node with two chain edges on one side also makes a view worth a map
 
 
 SELECTORS = {
@@ -467,29 +467,30 @@ def _select(built, candidate: Candidate, data: dict) -> None:
     except (ValueError, KeyError, TypeError, OSError) as exc:
         candidate.problem = f"cannot select {candidate.name}: {exc}"
         return
-    view = scoped(view, preset.edges)
+    # Decide on the whole selection: a preset may leave out the chain edge kinds.
     if not worth_a_map(view, preset.selector):
         candidate.empty = True
-        candidate.problem = (f"nothing selected for {candidate.name}: its prerequisites form no branching chain"
+        candidate.problem = (f"nothing selected for {candidate.name}: no step branches and no chain "
+                             "of three steps"
                              if preset.select == "plan-steps"
                              else f"nothing selected for {candidate.name}: {candidate.key} has no supporting "
                                   "feature with a cited check")
         return
-    candidate.view = view
+    candidate.view = scoped(view, preset.edges)
 
 
 def worth_a_map(view: View, selector: Selector) -> bool:
     """Decision 0006: a single link or a flat list stays a link or a table.
 
     A view needs a chain of two edges of the selector's chain kinds, one ending where the
-    next starts. A branching selector also needs a node with two such edges on one side,
-    so that its edges are not one path, which reads as an ordered list.
+    next starts. For a branching selector, a node with two such edges on one side (a step
+    that waits on two steps, or that two steps wait on) is also enough.
     """
     chain = {(edge.source, edge.target) for edge in view.edges if edge.kind in selector.chain}
-    if not {target for _, target in chain} & {source for source, _ in chain}:
-        return False
-    if not selector.branching:
+    if {target for _, target in chain} & {source for source, _ in chain}:
         return True
+    if not selector.branching:
+        return False
     sources, targets = [source for source, _ in chain], [target for _, target in chain]
     return len(set(sources)) < len(sources) or len(set(targets)) < len(targets)
 

@@ -193,8 +193,9 @@ def test_a_plan_with_no_prerequisites_is_reported_empty_and_not_generated(tmp_pa
     assert "prospective" in out
 
 
-def test_a_single_link_or_a_linear_chain_of_steps_stays_a_list(tmp_path):
-    # Decision 0006: a single link or a flat list stays a link or a table.
+def test_a_single_link_or_a_flat_list_of_steps_stays_a_list(tmp_path):
+    # Decision 0006: a single link or a flat list stays a link or a table. A step that
+    # branches, or a chain of three steps, makes the order easier to read as a map (#218).
     _write(tmp_path / "ubiq.yaml", "glossary:\n  - {glob: 'plans/*.md', term_field: name, ns: plan}\n"
            "maps:\n  steps: {select: plan-steps, owner: plan}\n")
     _write(tmp_path / "plans/link.md", "---\nname: link\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n"
@@ -204,13 +205,25 @@ def test_a_single_link_or_a_linear_chain_of_steps_stays_a_list(tmp_path):
     _write(tmp_path / "plans/join.md", "---\nname: join\nsteps:\n  a: {requires: []}\n  b: {requires: []}\n"
            "  c: {requires: [a, b]}\n---\n")
     _write(tmp_path / "plans/fork.md", "---\nname: fork\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n"
-           "  c: {requires: [b]}\n  d: {requires: [b]}\n---\n")
+           "  c: {requires: [a]}\n---\n")
     status, out, _ = maps(tmp_path)
     assert status == 0
     assert "steps plan:link: nothing selected; not generated" in out
-    assert "steps plan:line: nothing selected; not generated" in out
-    assert "steps plan:join: nothing selected; not generated" in out
+    assert "steps plan:line: Which line steps wait on which?" in out
+    assert "steps plan:join: Which join steps wait on which?" in out
     assert "steps plan:fork: Which fork steps wait on which?" in out
+
+
+def test_a_preset_without_the_chain_edge_kinds_still_selects_its_views(tmp_path):
+    # Eligibility comes from the whole selection, not from the edges a preset draws.
+    _write(tmp_path / "ubiq.yaml", "glossary:\n  - {glob: 'plans/*.md', term_field: name, ns: plan}\n"
+           "maps:\n  steps: {select: plan-steps, owner: plan, edges: [implemented_by]}\n")
+    _write(tmp_path / "plans/fork.md", "---\nname: fork\nsteps:\n  a: {requires: [], pr: 4}\n"
+           "  b: {requires: [a]}\n  c: {requires: [b]}\n  d: {requires: [b]}\n---\n")
+    status, out, err = maps(tmp_path)
+    assert status == 0, err
+    assert "steps plan:fork: Which fork steps wait on which? -> plans/fork.md" in out
+    assert "nothing selected" not in out + err
 
 
 def test_a_criterion_needs_a_feature_that_cites_a_check(tmp_path):
