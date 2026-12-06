@@ -521,7 +521,7 @@ def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAU
     """The plan's own `issue`: its priority label is mirrored, and a `done` plan closes it.
 
     The close comment lists each step and its proof. A plan that is not `done` while every
-    step is proved is `plan-complete` drift. The issue is never created, so it holds for a
+    step is proved gets a `plan-complete` note, never drift. The issue is never created, so it holds for a
     `proposed` plan too.
     """
     if plan_record['status'] == 'abandoned':
@@ -947,7 +947,10 @@ def _fact_not_planned(item: Desired, tracked: Sequence[int], issues: Mapping[int
 
 
 def _fact_plan_complete(item: Desired, tracked: Sequence[int], issues: Mapping[int, Issue]) -> list[Action]:
-    """A plan with every step proved that is not `done` is drift: set its status to `done`. Report only."""
+    """A plan with every step proved that is not `done` gets a note: set its status to `done`.
+
+    Whether the plan is finished is a person's call (it may still gain steps), so the note is
+    never drift and never fails a run, like `needs-attention`."""
     if not item.complete:
         return []
     return [{'action': 'plan-complete', **item.ident,
@@ -1579,18 +1582,23 @@ def _derived_status(action: Action) -> bool:
     return action['action'] == 'label' and bool(changed) and all(x in (IN_REVIEW, IN_PROGRESS) for x in changed)
 
 
+# Notes ask a person for a judgment that no record states yet. They are printed, never drift,
+# and never fail a run.
+NOTES = ('needs-attention', 'plan-complete')
+
+
 def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Action]:
-    """The actions that differ from GitHub: everything but `noop`, `stale`, `needs-attention`, and an `unbacked` issue the
+    """The actions that differ from GitHub: everything but `noop`, `stale`, the notes (`NOTES`), and an `unbacked` issue the
     settings do not make drift. With `ignore_derived`,
     also not the derived status labels (`_derived_status`) nor a "met at" comment owed to an
     issue that GitHub closed by keyword: both wait only for the next sync of `main`."""
-    return [a for a in actions if a['action'] not in ('noop', 'stale', 'needs-attention') and not (a['action'] == 'unbacked' and not a.get('drift'))
+    return [a for a in actions if a['action'] not in ('noop', 'stale', *NOTES) and not (a['action'] == 'unbacked' and not a.get('drift'))
             and not (ignore_derived and (_derived_status(a) or a['action'] == 'comment'))]
 
 
 # What `--apply` cannot fix: a person has to change a record or a pull request. An
 # `unbacked` action is also one when the settings make it drift.
-REPORT_ONLY = ('warn', 'stack', 'orphan', 'step-landed', 'plan-complete', 'closed-unproved', 'pr-landed',
+REPORT_ONLY = ('warn', 'stack', 'orphan', 'step-landed', 'closed-unproved', 'pr-landed',
                'stranded', 'base-landed', 'step-pr')
 
 
@@ -1996,6 +2004,8 @@ def _report_attention(actions: Sequence[Action]) -> None:
     for action in actions:
         if action['action'] == 'needs-attention':
             print(describe(action), file=sys.stderr)
+        elif action['action'] == 'plan-complete':
+            print(f"plan complete: {action['plan']}: {action['reason']}", file=sys.stderr)
 
 
 def _report_stale(actions: Sequence[Action]) -> None:
