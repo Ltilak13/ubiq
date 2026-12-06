@@ -163,3 +163,11 @@ def test_since_lists_a_feature_whose_status_changed(tmp_path, capsys):
     (root / "glossary/word.md").unlink()
     (root / "README.md").write_text("Plain.\n")
     assert _adoption_since(root, capsys) == {"glossary"}
+
+
+def test_since_ignores_a_feature_whose_exemption_reason_alone_changed():
+    from ubiq.adoption import changes
+    row = {"feature": "glossary", "status": "not applicable", "scope": None,
+           "configured": [], "warnings": None, "reason": "No terms here."}
+    reworded = {**row, "reason": "This repository defines no terms."}
+    assert changes({"features": [row]}, {"features": [reworded]}) == []

@@ -256,7 +256,7 @@ def changes(before: dict, after: dict) -> list[dict]:
     Counts alone change with every edit, so they do not make a change."""
     def state(row: dict | None):
         return row and (row["status"], scope_word(row["scope"]), row["configured"],
-                        sorted(row["warnings"] or {}), row["reason"])
+                        sorted(row["warnings"] or {}))
     old = {row["feature"]: row for row in before["features"]}
     new = {row["feature"]: row for row in after["features"]}
     return [{"feature": name, "before": old.get(name), "after": new.get(name)}
