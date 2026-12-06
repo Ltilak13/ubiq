@@ -1,6 +1,7 @@
 """Plan and apply the GitHub issue mirror without touching GitHub (`ubiq sync github`)."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -886,6 +887,47 @@ def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(tmp_path)
                               env={**env, 'DRIFT_STATUS': status}, text=True, capture_output=True, check=False)
         assert done.returncode == int(status), done.stderr
     assert '"action": "close"' in (tmp_path / 'summary').read_text()
+
+
+def test_apply_runs_queue_in_one_group():
+    """Concurrent applies read the same issues and post the same comments twice."""
+    jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
+    assert jobs['apply']['concurrency'] == {'group': 'goal-issues', 'queue': 'max'}
+
+
+def _pr_event(action, merged=False, base='main', stack_base=None):
+    stack = {'base': {'ref': stack_base}} if stack_base else None
+    return {'event_name': 'pull_request', 'repository': 'o/r',
+            'ref': f'refs/heads/{base}' if merged else 'refs/pull/1/merge',
+            'event': {'action': action, 'repository': {'default_branch': 'main'},
+                      'pull_request': {'merged': merged, 'base': {'ref': base}, 'stack': stack,
+                                       'head': {'repo': {'full_name': 'o/r'}}}}}
+
+
+@pytest.mark.parametrize('github, runs', [
+    ({'event_name': 'push', 'ref': 'refs/heads/main'}, True),
+    ({'event_name': 'schedule', 'ref': 'refs/heads/main'}, False),
+    (_pr_event('opened'), True),
+    (_pr_event('closed'), True),
+    (_pr_event('closed', merged=True), False),
+    (_pr_event('closed', merged=True, base='lower', stack_base='main'), False),
+    (_pr_event('closed', merged=True, base='trunk'), True),
+    (_pr_event('closed', merged=True, base='lower', stack_base='trunk'), True),
+])
+def test_merge_into_main_applies_only_from_the_push(github, runs):
+    """Merging a stack closes every pull request in it; the one push to main covers them all."""
+    jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
+
+    def read(match):
+        value = github
+        for key in match[1].split('.'):
+            value = value.get(key) if isinstance(value, dict) else None
+        return repr(value)
+
+    # The expression uses only operators that map onto Python's.
+    expression = jobs['apply']['if'].replace('&&', ' and ').replace('||', ' or ').replace('!(', ' not (')
+    expression = re.sub(r'github\.([a-z_.]+)', read, ' '.join(expression.split()))
+    assert bool(eval(expression)) is runs, expression
 
 
 @pytest.mark.parametrize('job, step_name', [('apply', 'Create and close issues'),

@@ -879,7 +879,13 @@ frontmatter is the source for the order, branches, and pull requests of each ste
 | `issue` | the issue the plan coordinates; each step's issue is a sub-issue of it |
 | `priority` | optional `P1`, `P2`, or `P3`; the default for steps without their own |
 | `trunk` | the branch the work lands on |
-| `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario` |
+| `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario`, `advances` |
+
+A step's `advances` is an optional list of `{goal, criterion}` entries naming the goal criteria
+the step moves forward. The schema annotates `goal` with `{"ns": "goal", "edge": "advances"}`, so
+a missing goal is E006 at the field's line, and a goal that lacks the criterion is E006 at the
+entry's line. When a proved step advances a criterion that is neither met nor deferred, the sync
+reports `needs-attention` (never drift); see [plan behavior](github-sync.md#plan-behavior).
 
 A step's `requires` lists other step names of the same plan, or `<plan>/<step>` for a
 step of another plan, so a step shared by two plans is defined once. A step's `pr` is one
@@ -937,15 +943,20 @@ frontmatter holds the facts and the body the rationale. The fields are listed in
 | --- | --- |
 | `name` | the decision's name (lowercase words joined by `-`) |
 | `question` | the number of the issue the decision answers (required, at least 1) |
-| `status` | `proposed`, `accepted`, or `superseded` |
+| `status` | `proposed`, `accepted`, `superseded`, or `rejected` |
 | `decided`, `by` | the date (`YYYY-MM-DD`) and who decided |
 | `options`, `outcome` | the options considered; what was decided |
 | `closes` | optional boolean, default `true`; `false` keeps the question issue open (a tracking issue) while its comment is still posted |
 | `supersedes` | optional name of the decision this one replaces; `x-ubiq-ref` (`ns: decision`, edge `supersedes`), so an unknown name is E006 |
+| `rejects` | optional name of the `rejected` decision this one turns down; `x-ubiq-ref` (`ns: decision`, edge `rejects`, `inverse: rejected by`), so an unknown name is E006 |
 
 Beyond the schema, `ubiq check` reports E009 when a decision with `status: superseded` is
 named by no other decision, when `supersedes` names a decision that is not `superseded`, or
-when two decisions supersede the same one. It also reports E009 when the generated list
+when two decisions supersede the same one. It reports E009, at the line of the field, when
+`rejects` names a decision whose status is not `rejected`, and when a `rejected` decision is
+named by no `accepted` or `superseded` decision, or by more than one. A decision that
+rejects another keeps rejecting it after a later decision supersedes it. It also reports
+E009 when the generated list
 between `<!-- ubiq-decisions:start -->` and `<!-- ubiq-decisions:end -->` in
 `docs/decisions/README.md` differs from the records; `ubiq decisions --write` rewrites it,
 and `ubiq decisions` prints it. `question` is a number, so offline `ubiq check` verifies
@@ -1111,4 +1122,4 @@ declared `python` or `extra` is not met, and `unmet` returns the message instead
 
 ## Adoption scorecard
 
-`ubiq adoption` derives a shipped-feature view from repository observations. Configuration, measured scope and scenario proof are separate signals; missing observations are unknown, not evidence that a feature is unused. `--json` emits the data; `--results FILE` reads scenario results and reports them stale when their source fingerprint differs. `--since REV` compares the merge-base source to the working tree. Configure `adoption.readme` with an existing marker pair and run `ubiq adoption --write` to refresh the stable view. The view shows a complete scope as `all <unit>` and a partial one as `measured/total <unit>`, so adding a record to a complete scope leaves the view unchanged; `--json` keeps the counts. `adoption.goal` optionally binds scenario criteria and reasoned exemptions; `adoption.finished` optionally gates states.
+`ubiq adoption` derives a shipped-feature view from repository observations. Configuration, measured scope and scenario proof are separate signals; missing observations are unknown, not evidence that a feature is unused. `--json` emits the data; `--results FILE` reads scenario results and reports them stale when their source fingerprint differs. `--since REV` compares the merge-base source to the working tree. Configure `adoption.readme` with a file that holds an existing marker pair and run `ubiq adoption --write` to refresh the stable view. Prefer a dedicated page that the README links to, so the hand-edited README does not change when the view does. The view shows a scope as `all <unit>`, `some <unit>`, or `no <unit>`, and a feature with no scope as `—`. It prints no counts, warning totals, or pinned revisions, and its feature links point at `main`, so it changes only when a feature's status or scope word changes. `--json` keeps the counts and warnings. `adoption.goal` optionally binds scenario criteria and reasoned exemptions; `adoption.finished` optionally gates states.

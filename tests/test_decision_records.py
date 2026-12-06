@@ -22,9 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 BOT = "github-actions[bot]"
 
 
-def rec(name="alpha", question=5, status="accepted", supersedes="", **extra):
+def rec(name="alpha", question=5, status="accepted", supersedes="", rejects="", **extra):
     return {"name": name, "question": question, "status": status, "decided": "2026-11-27", "by": "Lucas",
-            "options": ["a", "b"], "outcome": ["Use a."], "supersedes": supersedes,
+            "options": ["a", "b"], "outcome": ["Use a."], "supersedes": supersedes, "rejects": rejects,
             "path": f"docs/decisions/0001-{name}.md", **extra}
 
 
@@ -135,6 +135,89 @@ def test_stale_or_missing_index_fails_and_write_fixes_it(tmp_path, capsys):
 def test_index_names_the_replacement():
     block = index_block([rec("old", status="superseded"), rec("new", supersedes="old")])
     assert "superseded by [[decision:new]]" in block
+
+
+# -- rejection: `rejects` and its inverse `rejected by` -------------------------------
+
+def test_rejects_must_name_a_decision(tmp_path, capsys):
+    repo(tmp_path, {"0001-beta.md": text("beta", extra="rejects: ghost\n")})
+    status, found = check(tmp_path, capsys)
+    [d] = [d for d in found if d["code"] == "E006"]
+    assert status == 1 and d["line"] == 10 and d["file"].endswith("0001-beta.md")
+
+
+def test_rejects_target_must_have_status_rejected(tmp_path, capsys):
+    repo(tmp_path, {"0001-alpha.md": text("alpha"), "0002-beta.md": text("beta", extra="rejects: alpha\n")})
+    status, found = check(tmp_path, capsys)
+    [d] = found
+    assert status == 1 and d["code"] == "E009" and "not 'rejected'" in d["message"]
+    assert d["file"].endswith("0002-beta.md") and d["line"] == 10
+
+
+def test_rejected_decision_needs_an_accepted_rejecting_decision(tmp_path, capsys):
+    repo(tmp_path, {"0001-alpha.md": text("alpha", status="rejected")})
+    status, found = check(tmp_path, capsys)
+    [d] = found
+    assert status == 1 and d["code"] == "E009" and "no accepted or superseded decision rejects it" in d["message"]
+    assert d["file"].endswith("0001-alpha.md") and d["line"] == 4
+    # A proposed decision does not stand in for an accepted one.
+    repo_dir = tmp_path / "d"
+    (repo_dir / "0002-beta.md").write_text(text("beta", status="proposed", extra="rejects: alpha\n"))
+    main(["decisions", "--root", str(tmp_path), "--write"])
+    status, found = check(tmp_path, capsys)
+    assert status == 1 and any("no accepted or superseded decision rejects it" in d["message"] for d in found)
+
+
+def test_rejected_decision_named_by_two_decisions_fails(tmp_path, capsys):
+    repo(tmp_path, {"0001-alpha.md": text("alpha", status="rejected"),
+                    "0002-beta.md": text("beta", extra="rejects: alpha\n"),
+                    "0003-gamma.md": text("gamma", extra="rejects: alpha\n")})
+    status, found = check(tmp_path, capsys)
+    [d] = found
+    assert status == 1 and d["code"] == "E009" and "more than one" in d["message"]
+    assert d["file"].endswith("0001-alpha.md") and d["line"] == 4
+
+
+def test_rejection_pair_passes_and_related_shows_both_sides(tmp_path, capsys):
+    repo(tmp_path, {"0001-alpha.md": text("alpha", status="rejected"),
+                    "0002-beta.md": text("beta", extra="rejects: alpha\n")})
+    status, found = check(tmp_path, capsys)
+    assert status == 0 and found == []
+    assert "rejected by [[decision:beta]]" in (tmp_path / "d/README.md").read_text()
+    assert main(["related", "decision:alpha", "--edge", "rejects", "--root", str(tmp_path), "--json"]) == 0
+    back = json.loads(capsys.readouterr().out)
+    assert back["relationship"] == "rejected by" and [r["record"] for r in back["related"]] == ["decision:beta"]
+    assert main(["related", "decision:beta", "--edge", "rejects", "--forward", "--root", str(tmp_path),
+                 "--json"]) == 0
+    forward = json.loads(capsys.readouterr().out)
+    assert forward["relationship"] == "rejects" and [r["record"] for r in forward["related"]] == ["decision:alpha"]
+
+
+def test_a_superseded_rejecter_still_rejects(tmp_path, capsys):
+    repo(tmp_path, {"0001-alpha.md": text("alpha", status="rejected"),
+                    "0002-beta.md": text("beta", status="superseded", extra="rejects: alpha\n"),
+                    "0003-gamma.md": text("gamma", question="6", extra="supersedes: beta\n")})
+    status, found = check(tmp_path, capsys)
+    assert status == 0 and found == []
+    assert "rejected by [[decision:beta]]" in (tmp_path / "d/README.md").read_text()
+    old = decision_desired([rec("alpha", 5, "rejected"), rec("beta", 6, "superseded", rejects="alpha"),
+                            rec("gamma", 7, supersedes="beta")])[0]
+    assert "rejected by `beta` (answers #6, decided 2026-11-27)" in old.comment
+
+
+def test_index_names_the_rejecting_decision():
+    block = index_block([rec("old", status="rejected"), rec("new", rejects="old")])
+    assert "rejected by [[decision:new]]" in block
+
+
+def test_rejected_comment_names_the_rejecting_decision_and_the_question_closes():
+    old, _new = decision_desired([rec("old", 5, "rejected"), rec("new", 6, rejects="old")])
+    assert "rejected by `new` (answers #6, decided 2026-11-27)" in old.comment
+    first, second = plan([old], [with_comments(5, [])])
+    assert (first["action"], second["action"]) == ("close", "decision-comment")
+    assert "rejected by `new`" in second["body"]
+    [kept] = decision_desired([rec("old", 5, "rejected", closes=False), rec("new", 6, rejects="old")])[:1]
+    assert [a["action"] for a in plan([kept], [with_comments(5, [])])] == ["decision-comment"]
 
 
 # -- the comment mirror --------------------------------------------------------------

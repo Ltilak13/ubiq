@@ -1,7 +1,6 @@
 ---
 name: record-owned-phrases
 question: 137
-closes: false
 status: accepted
 decided: 2026-12-03
 by: Lucas decided

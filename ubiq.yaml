@@ -182,7 +182,7 @@ support:
   matrix: python-version
   table: "docs/guide.md"
 
-# Generate a stable README view from live observations and self-adoption criteria.
+# Generate the feature adoption dashboard from live observations and self-adoption criteria.
 adoption:
-  readme: README.md
+  readme: docs/adoption.md
   goal: docs/goals/self-adoption-goal.md

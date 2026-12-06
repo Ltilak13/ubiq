@@ -63,9 +63,10 @@ pure function that returns actions:
 | `orphan` | An open bot-authored issue has a marker whose record no longer exists. Report only. |
 | `unbacked` | An open issue has no record or trusted marker. Informational, or drift with `sync.unbacked: drift` (the message names the record kinds that could track it). |
 | `stale` | A tracked open issue with no open pull request or branch and no update for `sync.stale_after_days`. Listed on stderr, never drift. The last update of the issue stands in for the last record change. |
+| `needs-attention` | A proved plan step lists `advances` for a criterion that is neither met nor deferred. Listed on stderr, never drift. |
 | `noop` | The issue already matches. |
 
-Everything except `noop`, `stale`, and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
+Everything except `noop`, `stale`, `needs-attention`, and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
 `--apply` performs actionable changes, but reports `orphan` and other warnings for manual resolution.
 Each mirrored fact is one small function in `FACTS` (`src/ubiq/sync.py`); a new
 fact adds a function and an adapter handler, and the planner, drift check, and
@@ -276,6 +277,7 @@ replaces it once a pull request opens.
 - The `github-sync` workflow runs on pull request events (opened, reopened, edited,
   synchronized, closed, ready for review, converted to draft) for pull requests from this
   repository, with the default branch checked out, so the label follows pull requests.
+  A pull request merged into the default branch is the exception: the push to `main` updates its label.
   Fork pull requests get a read-only token and no label update until a push to `main`.
 - Pull request CI runs `--check --ignore-derived`: the label is the one fact that a
   pull request's own opening changes, so the check skips it. The scheduled drift job also
@@ -467,6 +469,10 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   Two plans with the same `name` make a `<plan>/<step>` name ambiguous; the sync warns on stderr.
 - A step's `priority` is optional. A step without one takes the plan's (see
   [Priority inheritance](#priority-inheritance)).
+- A proved step that lists `advances` entries ([plan records](spec.md#plan-records)) for a
+  criterion that is neither met nor deferred gets a `needs-attention` action and a stderr line.
+  A criterion proved by tests or scenarios that have no results yet is not reported.
+  It is not drift, so `--check`, `--baseline`, and `--apply` do not fail on it.
 
 ## Feature records
 
@@ -501,7 +507,7 @@ one issue per feature, with the same actions as goals.
 A `decision` record (see [decision records](spec.md#decision-records)) is mirrored as one
 comment on the issue its `question` names, and closes that issue.
 
-- An `accepted` or `superseded` decision gets exactly one generated comment, which starts
+- An `accepted`, `superseded`, or `rejected` decision gets exactly one generated comment, which starts
   with `<!-- ubiq-decision: <name> -->` and ends with `<!-- /ubiq-decision: <name> -->`
   (`_fact_comment` in `FACTS`; the `decision-comment` and `decision-comment-update` handlers).
   Editing the record changes the comment in place with
@@ -513,7 +519,9 @@ comment on the issue its `question` names, and closes that issue.
   with a personal token has no bot author, so run `--apply` from the workflow.
 - A `superseded` decision's comment says `superseded by <name>` with the replacement's
   question and date, taken from the record whose `supersedes` names it.
-- An `accepted` or `superseded` decision closes its question issue if it is open, unless the
+- A `rejected` decision's comment says `rejected by <name>` the same way, taken from the
+  accepted or superseded record whose `rejects` names it.
+- An `accepted`, `superseded`, or `rejected` decision closes its question issue if it is open, unless the
   record sets `closes: false` (default `true`), for a `question` that is a tracking issue with
   other work under it; the comment is still posted. The sync
   never reopens an issue, and a `proposed` decision mirrors nothing.
@@ -556,8 +564,10 @@ request can change review labels between pushes to `main`. Use the manual
 ## Workflow
 
 `.github/workflows/github-sync.yml` runs `--apply` on every push to `main`, on manual
-dispatch, and on pull request events from this repository. It has no `paths:` filter, because GitHub path filters cannot
-read `sync.records` from `ubiq.yaml`, and a plan with nothing to do is cheap. A
+dispatch, and on pull request events from this repository. A pull request merged into
+`main`, alone or in a stack, applies only from the push. Apply runs wait in one queue,
+so two never write at once. The workflow has no `paths:` filter, because GitHub path
+filters cannot read `sync.records` from `ubiq.yaml`, and a plan with nothing to do is cheap. A
 daily schedule runs `--check --ignore-derived` against `main`, reports edits made on GitHub in
 the step summary, and may fail the run; it never applies. The apply and scheduled
 check run scenarios from their own checkout. Apply names that checkout commit in

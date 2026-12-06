@@ -1,10 +1,9 @@
 ---
 name: pronoun-references
 question: 137
-closes: false
-status: proposed
-decided: 2026-12-04
-by: Proposed from the 2026-12-03 design review
+status: accepted
+decided: 2026-12-05
+by: Lucas accepted it in the 2026-12-05 design review
 options: [a pronoun written as a link to the value it names added by a pre-commit hook, the interpretation rule of Attempto Controlled English, keep pronouns an error]
 outcome:
   - Pronouns stay an error. This record allows no new pronoun. The fixed outcomes it succeeds and it fails with stay the only exceptions.
@@ -28,8 +27,8 @@ two ways to allow more, as the
   and no bot commits, so a hook that edits prose breaks that rule.
 - **The Attempto interpretation rule.** Its accessibility and agreement clauses
   are deterministic and need no model. The
-  [Attempto research](https://github.com/Ltilak13/ubiq/blob/claude/next-ubiq-chunks-nfvmck-attempto-research/docs/research/attempto-controlled-english.md#anaphora-the-interpretation-rule)
-  (on PR #367, not yet on main) lists them. Its resolution rule picks the most
+  [Attempto research](../research/attempto-controlled-english.md#anaphora-the-interpretation-rule)
+  lists them. Its resolution rule picks the most
   recent antecedent, which is the nearest reading that the direction forbids.
   Its clauses are not yet checked against APE.
 
