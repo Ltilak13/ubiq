@@ -592,7 +592,9 @@ warning names (without its heading line). Markers inside fenced code blocks are 
 and, for `criterion-support`, `features` (the namespace of the supporting records).
 `plan-steps` selects a plan's steps and the steps of other plans that they require
 directly. `criterion-support` selects one goal criterion, its tracking issues, the
-features that support it, and the check each support cites.
+features that support it, and the check each support cites. A malformed preset (an
+unknown setting or selector, a missing `owner`, or an edge kind its selector does not
+draw) is E008, so `ubiq check` and `ubiq maps` both fail on it.
 
 `ubiq maps` lists each view the presets select, with its owner, question, destination,
 and state: `current`, `stale`, or `prospective` when the owner has no managed block. A

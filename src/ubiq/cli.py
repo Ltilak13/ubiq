@@ -233,14 +233,14 @@ def cmd_maps(args) -> int:
     if not built.config.maps:
         print("no `maps:` presets in ubiq.yaml; see docs/spec.md#record-maps", file=sys.stderr)
         return 2
-    try:
-        if args.release:
+    if args.release:
+        try:
             print("\n".join(record_maps.releases(built, args.release)))
-            return 0
-        found, stray = record_maps.candidates(built)
-    except (ValueError, TypeError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
+        except ValueError as exc:  # no tag has that name
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        return 0
+    found, stray = record_maps.candidates(built)
     failed = bool(stray)
     for path, block, problem in stray:
         print(f"{display_path(path, root)}:{block.line}: {problem}", file=sys.stderr)

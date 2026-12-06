@@ -466,7 +466,7 @@ def _record(term: Term) -> dict | None:
 def candidates(built) -> tuple[list[Candidate], list[tuple[Path, Block, str]]]:
     """Every view the presets select, with its managed blocks; and each block that names no view.
 
-    Raises ValueError or TypeError when the `maps:` presets are malformed.
+    `load_config` has already rejected malformed `maps:` presets (E008).
     """
     found: dict[tuple[str, str, str | None], Candidate] = {}
     configured = presets(built.config.maps)
@@ -547,10 +547,7 @@ def check(built) -> list[Diagnostic]:
     if not built.config.maps and not any(True for _ in MAP.find(
             p for p in built.docs if p.is_relative_to(built.config.root))):
         return []
-    try:
-        found, stray = candidates(built)
-    except (ValueError, TypeError) as exc:
-        return [Diagnostic(MAP.code, f"{MAP.label}: {exc}", built.config.root / "ubiq.yaml", 1)]
+    found, stray = candidates(built)
     diags = [Diagnostic(MAP.code, f"{MAP.label}: {problem}", path, block.line) for path, block, problem in stray]
     for candidate in found:
         for block in candidate.blocks:

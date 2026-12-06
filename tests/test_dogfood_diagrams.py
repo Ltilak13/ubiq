@@ -467,3 +467,18 @@ def test_maps_release_with_a_missing_tag_exits_non_zero(tmp_path):
     status, out, err = maps(tmp_path, "--release", "v0.0.0-missing")
     assert status == 1, out + err
     assert "no tag named 'v0.0.0-missing'" in err and out == ""
+
+
+def test_a_malformed_preset_is_e008_in_check_and_maps(tmp_path):
+    _write(tmp_path / "ubiq.yaml", "maps:\n  steps: {select: plan-steps, owner: plan, edges: [bogus]}\n")
+    out = io.StringIO()
+    with redirect_stdout(out), redirect_stderr(io.StringIO()):
+        status = main(["check", "--json", "--root", str(tmp_path)])
+    import json
+
+    [diag] = json.loads(out.getvalue())["diagnostics"]
+    assert status == 1
+    assert (diag["code"], diag["file"]) == ("E008", "ubiq.yaml")
+    assert "maps.steps.edges" in diag["message"]
+    status, out_, err = maps(tmp_path)
+    assert status == 1 and "E008 maps.steps.edges" in out_ + err

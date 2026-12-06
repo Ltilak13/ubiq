@@ -63,6 +63,7 @@ steps:
       - tests/test_dogfood_diagrams.py::test_release_inclusion_reads_subject_lines_reachable_from_the_tag_only
       - tests/test_dogfood_diagrams.py::test_a_missing_tag_is_an_error_and_a_shallow_clone_is_unknown
       - tests/test_dogfood_diagrams.py::test_maps_release_with_a_missing_tag_exits_non_zero
+      - tests/test_dogfood_diagrams.py::test_a_malformed_preset_is_e008_in_check_and_maps
     review:
       by: Claude Code agent, in a browser signed in to GitHub
       note: >-

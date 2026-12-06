@@ -130,7 +130,7 @@ DEFAULT_CONFIG: dict = {
     "support": None,
     "agent_imports": False,
     # Record maps (`ubiq maps`, W016): preset name -> {select, owner, question, edges,
-    # features}. record_maps.py validates the presets and documents the selectors.
+    # features}. record_maps.py documents the selectors; a malformed preset is E008.
     "maps": None,
     # Enable checks for GitHub Spec Kit's specs/<feature> artifacts.
     "spec_kit": False,
@@ -620,6 +620,11 @@ def load_config(root: Path) -> Config:
         raise InvalidConfig("agent_imports: expected true or false")
     if not isinstance(cfg["spec_kit"], bool):
         raise InvalidConfig("spec_kit: expected true or false")
+    from .record_maps import presets  # record_maps reads records, which import this module
+    try:
+        presets(cfg["maps"])
+    except (ValueError, TypeError) as exc:
+        raise InvalidConfig(str(exc)) from None
 
     for key in ("docs", "ignore", "id_patterns", "ref_fields", "external_id_patterns",
                 "unlinked_except", "restated_values", "candidate_except"):
