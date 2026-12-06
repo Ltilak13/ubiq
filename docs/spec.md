@@ -609,6 +609,8 @@ patterns, and configured schemas).
 A mention matches a name as written: a name with no spaces (`grill-me`) needs a
 hyphen or underscore between its words, so the phrase "grill me" is prose; a
 spaced name (`issue tracker`) matches with any of space, hyphen, or underscore.
+A name with a `/` is a path: it keeps its underscores and hyphens, so
+`scripts/run_tests.sh` matches only as written.
 A name that starts or ends in punctuation, such as `C++` or `.NET`, matches where no
 letter, digit, or underscore touches it, so `ASP.NET` is not a mention of `.NET`.
 Wiki-links that look like

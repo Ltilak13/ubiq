@@ -79,7 +79,14 @@ class Term:
 
 
 def normalize(name: str) -> str:
-    """Canonical form for matching: lowercase, collapsed whitespace/hyphens."""
+    """Canonical form for matching: lowercase, collapsed whitespace/hyphens.
+
+    A name with a `/` after its last colon is a path, which keeps its `_` and `-`:
+    `script:scripts/run_tests.sh` stays as written, and only its `script` prefix
+    is normalized."""
+    head, colon, tail = name.strip().lower().rpartition(":")
+    if "/" in tail:
+        return re.sub(r"[\s_-]+", " ", head) + colon + re.sub(r"\s+", " ", tail)
     return re.sub(r"[\s_-]+", " ", name.strip().lower())
 
 
