@@ -93,6 +93,12 @@ steps:
     requires: [skill-references, delimiter-default-ns, double-colon-split]
   unlinked-mention-false-positives:
     requires: []
+    branch: step-unlinked-mention-false-positives
+    base: init-apply
+    checks:
+      - tests/test_unlinked.py::test_path_tokens_are_not_mentions
+      - tests/test_unlinked.py::test_html_code_is_not_a_mention
+      - tests/test_unlinked.py::test_image_destinations_are_not_mentions
   path-term-names:
     requires: []
   rejected-candidates:

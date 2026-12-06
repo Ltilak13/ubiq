@@ -72,6 +72,10 @@ AGENT_IMPORT_RE = re.compile(
 )
 # GLOSSARY.md, SKILL.md, foo.json — wiki-link targets that are filenames, not terms
 FILE_EXT_RE = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,7}$")
+# A whitespace-separated token, without the brackets, quotes, and emphasis around it.
+TOKEN_RE = re.compile(r"[^\s()\[\]<>`\"'*]+")
+# HTML code elements: code, like a backtick span, so their words are not mentions.
+HTML_CODE_RE = re.compile(r"<code(?:\s[^>]*)?>.*?</code\s*>", re.DOTALL | re.IGNORECASE)
 # ATX headings start sections for unlinked-mention checks (W002).
 HEADING_RE = re.compile(r"^ {0,3}#{1,6}(?=[ \t]|$)", re.MULTILINE)
 
@@ -84,6 +88,20 @@ def _looks_like_path(target: str) -> bool:
     if t.startswith("."):
         return True
     return bool(FILE_EXT_RE.search(t))
+
+
+def _path_tokens(text: str) -> list[tuple[int, int]]:
+    """Spans of path-shaped tokens (`skills/x/SKILL.md`, `x.sh`), which hold no mentions.
+
+    Sentence punctuation is trimmed first, so `a session.` is prose. A mention that is
+    the whole token (`Node.js`) is still a mention; `scan_file` checks that."""
+    spans = []
+    for m in TOKEN_RE.finditer(text):
+        token = m.group().strip(".,;:!?")
+        if token and _looks_like_path(token):
+            start = m.start() + m.group().index(token)
+            spans.append((start, start + len(token)))
+    return spans
 
 
 def resolve_doc_link(source: Path, spec: str, root: Path) -> Path | None:
@@ -464,13 +482,19 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
     if mention_re is not None:
         source, admits = view(mention, link_spans)
         explicit_spans = [(m.start(), m.end()) for m in EXPLICIT_RE.finditer(source)]
-        claimed = covers(explicit_spans + delim_spans + link_spans)
+        html_code = [m.span() for m in HTML_CODE_RE.finditer(source)]
+        claimed = covers(explicit_spans + delim_spans + link_spans + html_code)
+        paths = _path_tokens(source)
+        in_path = covers(paths)
+        whole_tokens = set(paths)
         # Labels of other links stay mentions (they still count as use) but
         # are linked.
         vocabulary = set(link_spans)
         in_label = covers([(a, b) for a, b, _ in document.links if (a, b) not in vocabulary])
         for m in mention_re.finditer(source):
             if claimed(m.start()) or not admits(m.start()):
+                continue
+            if in_path(m.start()) and m.span() not in whole_tokens:
                 continue
             refs.append(Ref(mention, m.group(0), normalize(m.group(0)), None,
                             path, line_of(m.start()), linked=in_label(m.start())))
