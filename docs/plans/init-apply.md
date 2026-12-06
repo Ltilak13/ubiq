@@ -1,6 +1,6 @@
 ---
 name: init-apply
-status: active
+status: done
 issue: 306
 priority: P2
 trunk: main
