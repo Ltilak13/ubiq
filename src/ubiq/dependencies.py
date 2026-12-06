@@ -25,6 +25,10 @@ from .schemas import Binding, assess_schemas, declared_inputs
 # The errors that make a dependency unavailable instead of stopping the command.
 LOAD_ERRORS = (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError)
 
+# A checkout's configuration, glossary, and schema assessment (None until one is made),
+# or the error that stopped them loading, keyed by checkout root and namespace.
+Loads = dict[tuple[Path, str | None], "tuple[Config, Glossary, list[Binding] | None] | Exception"]
+
 
 @dataclass(frozen=True)
 class LoadedDependency:
@@ -70,14 +74,16 @@ def pinned_inputs(cfg: Config, glossary: Glossary, bindings: list[Binding] | Non
 def load_dependency(dependency: Dependency, namespace: str | None = None, *,
                     configs: Mapping[Path, Config] | None = None,
                     glossary: Callable[[Config, str], Glossary] | None = None,
-                    assess: bool = False) -> LoadedDependency | UnavailableDependency:
+                    assess: bool = False,
+                    loads: Loads | None = None) -> LoadedDependency | UnavailableDependency:
     """Load `dependency` and validate its pinned inputs against its revision.
 
     The configuration comes from `configs` when it holds the checkout, else from its
     `ubiq.yaml`. The glossary comes from `glossary(config, namespace)` when both are
     given, else from `load_glossary`. A named dependency with an invalid glossary is
     unavailable; an unnamed one loads, and the command decides. With `assess`, the
-    result keeps the dependency's schema assessment.
+    result keeps the dependency's schema assessment. Pass the same `loads` to each call
+    to read a checkout that several dependencies name only once.
     """
     missing = InvalidConfig(f"dependency {dependency.name!r}: checkout directory not found")
     try:
@@ -89,13 +95,29 @@ def load_dependency(dependency: Dependency, namespace: str | None = None, *,
     if not dependency.path.is_dir():
         return UnavailableDependency(missing, missing=True)
     root = dependency.path.resolve()
+    loads = {} if loads is None else loads
+    key = (root, namespace)
     try:
-        cfg = (configs or {}).get(root) or load_config(root)
-        records = (glossary(cfg, namespace) if glossary and namespace is not None
-                   else load_glossary(cfg, namespace)[0])
+        cached = loads.get(key)
+        if isinstance(cached, Exception):
+            raise cached
+        if cached is None:
+            try:
+                cfg = (configs or {}).get(root) or load_config(root)
+                records = (glossary(cfg, namespace) if glossary and namespace is not None
+                           else load_glossary(cfg, namespace)[0])
+            except LOAD_ERRORS as exc:
+                loads[key] = exc
+                raise
+            cached = loads[key] = (cfg, records, None)
+        cfg, records, bindings = cached
         if dependency.name is not None and records.invalid:
             raise InvalidConfig(f"dependency {dependency.name!r}: {records.invalid}")
-        bindings = assess_schemas(cfg, records, retain_scan_errors=True) if assess else None
+        if assess and bindings is None:
+            bindings = assess_schemas(cfg, records, retain_scan_errors=True)
+            loads[key] = (cfg, records, bindings)
+        if not assess:
+            bindings = None
         inputs: list[Path] = []
         if dependency.revision is not None:
             inputs = pinned_inputs(cfg, records, bindings)

@@ -39,7 +39,13 @@ from .candidates import find_candidates
 from .check import Diagnostic
 from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
-from .dependencies import LOAD_ERRORS, Snapshots, UnavailableDependency, load_dependency
+from .dependencies import (
+    LOAD_ERRORS,
+    Loads,
+    Snapshots,
+    UnavailableDependency,
+    load_dependency,
+)
 from .discovery import discover, init_assets, markdown_files, starter_sources
 from .files import ScanTrace, display_path, installed
 from .globs import GlobError
@@ -581,6 +587,7 @@ def _query_repositories(cfg: Config, args) -> dict:
     accepted: dict[Path, query.Corpus] = {}
     entries: list[dict] = []
     failures: list[dict] = []
+    loads: Loads = {}  # each checkout loads once, however many dependencies name it
 
     def unavailable(entry: dict, message: str) -> None:
         entry.update(status='unavailable', reason=message)
@@ -600,16 +607,20 @@ def _query_repositories(cfg: Config, args) -> dict:
         entries.append(entry)
         try:
             glossary, _ = load_glossary(cfg)
-            accepted[cfg.root] = query.Corpus(cfg, glossary,
-                                              assess_schemas(cfg, glossary, retain_scan_errors=True))
+            bindings = assess_schemas(cfg, glossary, retain_scan_errors=True)
         except LOAD_ERRORS as exc:
+            loads[cfg.root, None] = exc
             unavailable(entry, str(exc))
+        else:
+            loads[cfg.root, None] = (cfg, glossary, bindings)
+            accepted[cfg.root] = query.Corpus(cfg, glossary, bindings)
     for dependency in declarations:
         entry = {'name': dependency.name, 'root': str(dependency.path), 'local': False,
                  'required': dependency.required, 'revision': dependency.revision,
                  'observed_revision': None, 'status': 'available'}
         entries.append(entry)
-        loaded = load_dependency(dependency, configs={cfg.root: cfg}, assess=True)
+        loaded = load_dependency(dependency, configs={cfg.root: cfg}, assess=True,
+                                 loads=loads)
         root = dependency.path.resolve()
         entry['root'] = str(root)
         if isinstance(loaded, UnavailableDependency):
