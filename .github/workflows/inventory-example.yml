@@ -8,7 +8,14 @@ on:
 permissions:
   contents: read
 jobs:
+  stack:
+    uses: ./.github/workflows/stack-top.yml
+    permissions:
+      pull-requests: read
+
   inventory:
+    needs: stack
+    if: needs.stack.outputs.top == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

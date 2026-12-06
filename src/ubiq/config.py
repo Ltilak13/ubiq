@@ -262,11 +262,18 @@ class Dependency:
     snapshot: bool = False  # internal: files were extracted from revision by review
 
 
+# The edge kinds that ubiq derives itself (graph.py), each with the settings its `edges`
+# section accepts besides severity. An `x-ubiq-ref` annotation cannot reuse a kind's name (xref.py).
+_EDGE_SETTINGS = {"invoke": ("fields", "blocked_by"), "route": ("fields",),
+                  "reference": ("fields",), "include": ("ns", "inputs")}
+EDGE_KINDS = tuple(_EDGE_SETTINGS)
+# The kinds a frontmatter field can declare. A Markdown link declares an include.
+_FIELD_KINDS = tuple(kind for kind in EDGE_KINDS if kind != "include")
+
+
 @dataclass(frozen=True)
 class EdgeConfig:
-    invoke_fields: tuple[str, ...]
-    route_fields: tuple[str, ...]
-    reference_fields: tuple[str, ...]
+    fields: Mapping[str, str]  # frontmatter field -> the edge kind it declares
     blocked_by: str | None
     include_ns: tuple[str, ...]
     inputs: str  # part frontmatter field: {input name: [allowed values]}
@@ -288,28 +295,13 @@ def _section(raw: dict, key: str, allowed) -> dict:
 def _edges(raw, ref_fields: tuple[str, ...], root: Path) -> EdgeConfig:
     if not isinstance(raw, dict):
         raise InvalidConfig("edges: expected a mapping")
-    _known(raw, "edges", ("invoke", "route", "reference", "include", "install", "external", "drift"))
-    invoke = _section(raw, "invoke", ("fields", "blocked_by", "severity"))
-    route = _section(raw, "route", ("fields", "severity"))
-    reference = _section(raw, "reference", ("fields", "severity"))
-    include = _section(raw, "include", ("ns", "inputs", "severity"))
+    _known(raw, "edges", (*EDGE_KINDS, "install", "external", "drift"))
+    sections = {kind: _section(raw, kind, (*settings, "severity"))
+                for kind, settings in _EDGE_SETTINGS.items()}
     drift = _section(raw, "drift", ("ns",))
     severity = {kind: _severity(section["severity"], f"edges.{kind}.severity")
-                for kind, section in (("invoke", invoke), ("route", route),
-                                      ("reference", reference), ("include", include))
-                if section.get("severity") is not None}
-    routes = tuple(_strings(route.get("fields", []), "edges.route.fields", scalar=True))
-    references = tuple(_strings(reference.get("fields", []), "edges.reference.fields", scalar=True))
-    default = [f for f in ref_fields if f not in (*routes, *references)]
-    fields = tuple(_strings(invoke.get("fields", default), "edges.invoke.fields", scalar=True))
-    # An edge must resolve, and only ref_fields are resolved (E006).
-    for name, values in (("invoke", fields), ("route", routes), ("reference", references)):
-        if set(values) - set(ref_fields):
-            raise InvalidConfig(f"edges.{name}.fields: each field must also be in ref_fields")
-    if set(fields) & set(routes):
-        raise InvalidConfig("edges.route.fields: a field cannot both invoke and route")
-    if set(references) & (set(fields) | set(routes)):
-        raise InvalidConfig("edges.reference.fields: a field cannot also invoke or route")
+                for kind, section in sections.items() if section.get("severity") is not None}
+    invoke, include = sections["invoke"], sections["include"]
     blocked = invoke.get("blocked_by")
     external = []
     declarations = raw.get("external", [])
@@ -343,9 +335,7 @@ def _edges(raw, ref_fields: tuple[str, ...], root: Path) -> EdgeConfig:
         external.append(Dependency(dependency_name, path if path.is_absolute() else root / path,
                                    revision.lower() if revision else None, required))
     return EdgeConfig(
-        invoke_fields=fields,
-        route_fields=routes,
-        reference_fields=references,
+        fields=_edge_fields(sections, ref_fields),
         blocked_by=None if blocked is None else _string(blocked, "edges.invoke.blocked_by"),
         include_ns=tuple(_strings(include.get("ns", ["part"]), "edges.include.ns", scalar=True)),
         inputs=_string(include.get("inputs", "inputs"), "edges.include.inputs"),
@@ -354,6 +344,27 @@ def _edges(raw, ref_fields: tuple[str, ...], root: Path) -> EdgeConfig:
         drift_ns=tuple(_strings(drift.get("ns", []), "edges.drift.ns", scalar=True)),
         severity=severity,
     )
+
+
+def _edge_fields(sections: dict[str, dict], ref_fields: tuple[str, ...]) -> dict[str, str]:
+    """Map each edge field to its kind. A field declares one kind, and an edge must
+    resolve, so it must be in ref_fields (E006). Invoke defaults to the ref_fields
+    that route and reference leave."""
+    declared = {kind: tuple(_strings(sections[kind].get("fields", []), f"edges.{kind}.fields",
+                                     scalar=True))
+                for kind in _FIELD_KINDS if kind != "invoke"}
+    claimed = {f for values in declared.values() for f in values}
+    declared["invoke"] = tuple(_strings(
+        sections["invoke"].get("fields", [f for f in ref_fields if f not in claimed]),
+        "edges.invoke.fields", scalar=True))
+    fields: dict[str, str] = {}
+    for kind in _FIELD_KINDS:
+        for name in declared[kind]:
+            if name not in ref_fields:
+                raise InvalidConfig(f"edges.{kind}.fields: each field must also be in ref_fields")
+            if fields.setdefault(name, kind) != kind:
+                raise InvalidConfig(f"edges.{kind}.fields: {name} cannot both {fields[name]} and {kind}")
+    return fields
 
 
 def _relative(pattern: str, field: str) -> str:

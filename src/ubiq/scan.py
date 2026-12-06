@@ -31,6 +31,7 @@ from urllib.parse import unquote, urlsplit
 
 import yaml
 
+from .blocks import Pair
 from .kinds import Context, Policy
 from .markdown import (
     DOC_SUFFIXES,
@@ -58,6 +59,8 @@ from .records import (
 
 if TYPE_CHECKING:
     from .config import Config
+
+README = Pair("ubiq:readme")
 
 # field values that are placeholders, not references
 SKIP_FIELD_VALUES = {"", "-", "—", "na", "n/a", "none", "no", "yes"}
@@ -288,23 +291,33 @@ def label_text(label: str) -> str:
 
 
 def _readme_sections(text: str, comments: Sequence[tuple[int, int]]) -> list[tuple[int, int]]:
-    """Pairs of standalone README markers, outside frontmatter, code, and other comments."""
+    """Spans between standalone README markers, outside frontmatter, code, and other comments.
+
+    A marker is standalone when it is the only text on its line, indented by at most three
+    spaces. A pair counts only when both of its markers are HTML comments of their own.
+    """
+    lines = text.splitlines(keepends=True)
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1] + len(line))
+
+    def marker(number: int) -> tuple[int, int, bool]:
+        """Where the marker on line `number` starts and ends, and whether it is standalone."""
+        line = lines[number - 1]
+        indent = line[:len(line) - len(line.lstrip())]
+        begin = starts[number - 1] + len(indent)
+        return begin, starts[number - 1] + len(line.rstrip()), len(indent) <= 3 and "\t" not in indent
+
+    own = set(comments)
     sections: list[tuple[int, int]] = []
-    opened: int | None = None
-    for start, end in comments:
-        marker = text[start:end]
-        if marker not in ("<!-- ubiq:readme:start -->", "<!-- ubiq:readme:end -->"):
+    for block in README.parse(text):
+        if block.problem:
             continue
-        before = text[text.rfind("\n", 0, start) + 1:start]
-        line_end = text.find("\n", end)
-        after = text[end:line_end if line_end != -1 else len(text)]
-        if before.strip() or after.strip() or len(before) > 3 or "\t" in before:
+        open_start, open_end, open_ok = marker(block.line)
+        close_start, close_end, close_ok = marker(block.end)
+        if not (open_ok and close_ok and (open_start, open_end) in own and (close_start, close_end) in own):
             continue
-        if marker == "<!-- ubiq:readme:start -->":
-            opened = end
-        elif opened is not None:
-            sections.append((opened, start))
-            opened = None
+        sections.append((open_end, close_start))
     return sections
 
 

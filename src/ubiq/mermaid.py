@@ -12,8 +12,7 @@ A document keeps a generated diagram between markers:
     <!-- /ubiq:graph -->
 
 `ubiq check` compares the fenced block with what `ubiq graph` would print for the same
-selection and reports W009 where they differ. Markers inside fenced code blocks are
-examples, not blocks to check.
+selection and reports W009 where they differ. `blocks.py` reads the markers.
 """
 
 from __future__ import annotations
@@ -21,17 +20,13 @@ from __future__ import annotations
 import re
 import shlex
 from collections.abc import Callable
-from dataclasses import dataclass, field
 from pathlib import Path
 
+from .blocks import FENCE, Block, Marker, closes
 from .check import Diagnostic
 from .graph import Edge
 from .records import Term
 
-_OPEN = re.compile(r"^\s*<!--\s*ubiq:graph(?P<attrs>(?:\s[^>]*?)?)\s*-->\s*$")
-_CLOSE = re.compile(r"^\s*<!--\s*/ubiq:graph\s*-->\s*$")
-_FENCE = re.compile(r"^\s{0,3}(?P<mark>`{3,}|~{3,})\s*(?P<info>[^`]*)$")
-_ATTRS = ("target", "kind", "depth", "callers", "view")
 _UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
 _LABEL_SPECIAL = re.compile(r'[#"&<>\r\n]')
 
@@ -111,86 +106,30 @@ def render(edges: list[Edge], start: Term | None = None, callers: bool = False) 
     return lines
 
 
-@dataclass
-class Marker:
-    line: int                       # the opening marker's line
-    attrs: dict[str, str]
-    problem: str = ""               # why the block cannot be checked
-    body: list[str] = field(default_factory=list)  # the fenced block's lines
-    body_line: int = 0              # the block's opening fence
-
-
-def _attrs(raw: str) -> tuple[dict[str, str], str]:
-    attrs: dict[str, str] = {}
-    try:
-        words = shlex.split(raw)
-    except ValueError as exc:
-        return attrs, f"unreadable attributes ({exc})"
-    for word in words:
-        key, sep, value = word.partition("=")
-        if not sep or key not in _ATTRS or not value:
-            return attrs, f"unknown attribute {word!r} (use {', '.join(f'{a}=' for a in _ATTRS)})"
-        if key in attrs:
-            return attrs, f"attribute {key!r} given twice"
-        attrs[key] = value
+def _selection(attrs: dict[str, str]) -> str:
+    """What is wrong with a graph marker's attributes, or the empty string."""
     if "view" in attrs and attrs != {"view": "schema"}:
-        return attrs, "view=schema must be the only selection"
+        return "view=schema must be the only selection"
     if "depth" in attrs and not (attrs["depth"].isdigit() and int(attrs["depth"]) > 0):
-        return attrs, "depth must be a positive integer"
-    if attrs.get("callers", "true") != "true":
-        return attrs, "callers takes only the value true"
-    return attrs, ""
+        return "depth must be a positive integer"
+    return ""
 
 
-def _closes(line: str, opening: str) -> bool:
-    m = _FENCE.match(line)
-    return bool(m and not m["info"].strip() and m["mark"][0] == opening[0]
-                and len(m["mark"]) >= len(opening))
+GRAPH = Marker("graph", "W009", "graph marker", ("target", "kind", "depth", "callers", "view"),
+               flags=("callers",), validate=_selection)
 
 
-def parse(text: str) -> list[Marker]:
-    """Every `ubiq:graph` block outside fenced code, with its mermaid fence."""
-    lines = text.splitlines()
-    markers: list[Marker] = []
-    fence: str | None = None
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        if fence is not None:
-            if _closes(line, fence):
-                fence = None
-        elif (m := _FENCE.match(line)):
-            fence = m["mark"]
-        elif (opening := _OPEN.match(line)):
-            attrs, problem = _attrs(opening["attrs"])
-            marker = Marker(i + 1, attrs, problem)
-            markers.append(marker)
-            i = _read_block(lines, i, marker)
-        i += 1
-    return markers
-
-
-def _read_block(lines: list[str], start: int, marker: Marker) -> int:
-    """Fill `marker` from the lines after its opening marker; return the last line read."""
-    end = next((j for j in range(start + 1, len(lines)) if _CLOSE.match(lines[j])), None)
-    stop = next((j for j in range(start + 1, len(lines)) if _OPEN.match(lines[j])), None)
-    if end is None or (stop is not None and stop < end):
-        marker.problem = marker.problem or "no closing <!-- /ubiq:graph --> marker"
-        return start
-    block = lines[start + 1:end]
-    first = next((n for n, text in enumerate(block) if text.strip()), None)
-    opening = _FENCE.match(block[first]) if first is not None else None
+def _fenced(block: Block) -> tuple[list[str], int, str]:
+    """The mermaid fence's lines, its opening fence's line, and why it cannot be read."""
+    lines = block.body
+    first = next((n for n, text in enumerate(lines) if text.strip()), None)
+    opening = FENCE.match(lines[first]) if first is not None else None
     if first is None or not opening or opening["info"].strip() != "mermaid":
-        marker.problem = marker.problem or "the marker must enclose a fenced mermaid block"
-        return end
-    tail = next((n for n in range(first + 1, len(block))
-                 if _closes(block[n], opening["mark"])), None)
-    if tail is None or any(text.strip() for text in block[tail + 1:]):
-        marker.problem = marker.problem or "the marker must enclose exactly one fenced mermaid block"
-        return end
-    marker.body = block[first + 1:tail]
-    marker.body_line = start + 1 + first + 1
-    return end
+        return [], 0, "the marker must enclose a fenced mermaid block"
+    tail = next((n for n in range(first + 1, len(lines)) if closes(lines[n], opening["mark"])), None)
+    if tail is None or any(text.strip() for text in lines[tail + 1:]):
+        return [], 0, "the marker must enclose exactly one fenced mermaid block"
+    return lines[first + 1:tail], block.line + first + 1, ""
 
 
 def command(attrs: dict[str, str]) -> str:
@@ -214,27 +153,14 @@ def check(docs: list[Path],
 
     `generate` returns the lines selected by the marker, or raises LookupError.
     """
-    diags: list[Diagnostic] = []
-    for path in docs:
-        if path.suffix.lower() not in (".md", ".markdown"):
-            continue
-        try:
-            text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            continue
-        if "ubiq:graph" not in text:
-            continue
-        for marker in parse(text):
-            if marker.problem:
-                diags.append(Diagnostic("W009", f"graph marker: {marker.problem}", path, marker.line))
-                continue
-            try:
-                expected = generate(marker.attrs)
-            except LookupError as exc:
-                diags.append(Diagnostic("W009", f"graph marker: {exc}", path, marker.line))
-                continue
-            if [s.rstrip() for s in marker.body] != expected:
-                diags.append(Diagnostic(
-                    "W009", "graph block differs from the records — replace it with the output of "
-                    f"`{command(marker.attrs)}`", path, marker.body_line or marker.line))
-    return diags
+    def stale(block: Block) -> tuple[str, int] | None:
+        body, line, problem = _fenced(block)
+        if problem:
+            return f"{GRAPH.label}: {problem}", block.line
+        if [s.rstrip() for s in body] == generate(block.attrs):
+            return None
+        message = ("graph block differs from the records — replace it with the output of "
+                   f"`{command(block.attrs)}`")
+        return message, line
+
+    return GRAPH.check(docs, stale)

@@ -1,6 +1,8 @@
 """Scorecards derive observations and check their managed view."""
 import json
 
+import pytest
+
 from ubiq import adoption
 from ubiq.adoption import measure, source_stamp
 from ubiq.build import build
@@ -171,3 +173,19 @@ def test_since_ignores_a_feature_whose_exemption_reason_alone_changed():
            "configured": [], "warnings": None, "reason": "No terms here."}
     reworded = {**row, "reason": "This repository defines no terms."}
     assert changes({"features": [row]}, {"features": [reworded]}) == []
+
+
+@pytest.mark.parametrize("frontmatter", ["name: [unclosed\n", "name: a\n1: b\n"], ids=["invalid-yaml", "int-key"])
+def test_unreadable_schema_bound_record_is_e009_not_a_crash(tmp_path, capsys, frontmatter):
+    (tmp_path / "ubiq.yaml").write_text(
+        'glossary: []\ndocs: []\nadoption: {readme: README.md}\n'
+        'schemas:\n  - files: ["f/*.md"]\n    schema: .ubiq/schemas/f.json\n    format: frontmatter\n'
+        'sync:\n  repo: o/r\n  records:\n    - {glob: "g/*-goal.md", kind: goal}\n')
+    (tmp_path / ".ubiq/schemas").mkdir(parents=True)
+    (tmp_path / ".ubiq/schemas/f.json").write_text(json.dumps({"type": "object"}))
+    (tmp_path / "f").mkdir()
+    (tmp_path / "f/a.md").write_text(f"---\n{frontmatter}---\n")
+    (tmp_path / "README.md").write_text("# Test\n\n<!-- ubiq:adoption:start -->\n<!-- ubiq:adoption:end -->\n")
+    assert main(["check", "--root", str(tmp_path), "--json"]) == 1
+    codes = {(d["code"], d["file"]) for d in json.loads(capsys.readouterr().out)["diagnostics"]}
+    assert ("E009", "f/a.md") in codes

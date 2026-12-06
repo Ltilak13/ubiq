@@ -3,9 +3,11 @@
 import json
 from pathlib import Path
 
+import pytest
 from test_ubiq import make_repo
 
 from ubiq.cli import main
+from ubiq.config import InvalidConfig, load_config
 
 CFG = """glossary:
   - {glob: "skills/*/SKILL.md", term_field: name, ns: skill}
@@ -696,6 +698,32 @@ def test_reference_classification_cannot_share_explicit_invoke_field(tmp_path, c
     repo(tmp_path, {}, cfg=cfg)
     status, out = run(tmp_path, capsys, "check")
     assert status == 1 and out["diagnostics"][0]["code"] == "E008"
+
+
+EDGE_FIELDS = """ref_fields: [uses, calls, routes, references]
+edges:
+  route: {fields: [routes]}
+  reference: {fields: [references]}
+"""
+
+
+def test_edge_fields_map_each_field_to_its_kind(tmp_path):
+    (tmp_path / "ubiq.yaml").write_text(EDGE_FIELDS)
+    # invoke defaults to the ref_fields that route and reference leave.
+    assert load_config(tmp_path).edges.fields == {
+        "uses": "invoke", "calls": "invoke", "routes": "route", "references": "reference"}
+    (tmp_path / "ubiq.yaml").write_text(EDGE_FIELDS + "  invoke: {fields: [calls]}\n")
+    assert load_config(tmp_path).edges.fields == {
+        "calls": "invoke", "routes": "route", "references": "reference"}
+
+
+@pytest.mark.parametrize(("first", "second"), [
+    ("invoke", "route"), ("invoke", "reference"), ("route", "reference")])
+def test_an_edge_field_declares_one_kind(tmp_path, first, second):
+    (tmp_path / "ubiq.yaml").write_text(
+        f"ref_fields: [uses]\nedges:\n  {first}: {{fields: [uses]}}\n  {second}: {{fields: [uses]}}\n")
+    with pytest.raises(InvalidConfig, match=f"edges.{second}.fields: uses cannot both {first} and {second}"):
+        load_config(tmp_path)
 
 
 def test_reference_severity_preserves_target_validation(tmp_path, capsys):

@@ -12,15 +12,16 @@ from typing import TYPE_CHECKING, Any
 import yaml
 
 from . import coverage, readmes
+from .blocks import Pair, replace
+from .mermaid import GRAPH
 from .plan import load_features
 from .scenarios import load_results, parse
-from .schemas import load_data
+from .schemas import read_frontmatter
 
 if TYPE_CHECKING:
     from .build import Build
 
-START = "<!-- ubiq:adoption:start -->"
-END = "<!-- ubiq:adoption:end -->"
+SECTION = Pair("ubiq:adoption")
 
 
 def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
@@ -52,7 +53,7 @@ def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
 
 def criterion_inventory(root: Path, goal: Path, shipped: set[str]) -> tuple[dict, list[str]]:
     """Validate the one-to-one relation between shipped features and criteria."""
-    criteria = load_data(goal, frontmatter=True).get("criteria")
+    criteria = read_frontmatter(goal)[0].get("criteria")
     if not isinstance(criteria, dict) or any(not isinstance(c, dict) for c in criteria.values()):
         raise ValueError(f"{goal}: expected a mapping of criteria")
     names = [c["adopts"] for c in criteria.values() if isinstance(c.get("adopts"), str)]
@@ -143,8 +144,9 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     corpus_count = len(query["results"]) if query["complete"] else 0
     local_terms = {id(term) for term in glossary.terms}
     external_refs = sum(any(id(term) not in local_terms for term in ref.resolve(glossary)) for ref in refs)
-    graph_blocks = sum("<!-- ubiq:graph" in path.read_text(encoding="utf-8") for path in built.docs
-                       if path.is_file() and path.suffix == ".md")
+    # One count per Markdown file that holds a graph block, as before; GRAPH skips fenced examples.
+    graph_files = {path for path, _ in GRAPH.find(p for p in built.docs
+                                                  if p.is_file() and p.suffix == ".md")}
     workflow = root / ".github/workflows"
     compare = 0
     if workflow.is_dir():
@@ -186,7 +188,7 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
         "decision-records": term_namespaces["decision"], "plan-records": term_namespaces["plan"],
         "tracking-fields": sum(bool(record.listed) for record in sync_records),
         "adoption-scorecard": int(bool(marker_range)),
-        "query": corpus_count, "record-graphs": corpus_count, "graph-blocks": graph_blocks,
+        "query": corpus_count, "record-graphs": corpus_count, "graph-blocks": len(graph_files),
         "cross-repository-composition": external_refs + len(built.dependencies), "change-review": compare,
         "glossary": len(glossary.terms), "catalogs": kinds["catalog"],
         "field-refs": kinds["field"], "id-references": kinds["id"],
@@ -236,10 +238,9 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
 
 
 def _block_range(path: Path) -> tuple[int, int] | None:
-    text = path.read_text().splitlines()
-    starts = [i for i, item in enumerate(text, 1) if item.strip() == START]
-    ends = [i for i, item in enumerate(text, 1) if item.strip() == END]
-    return (starts[0], ends[0]) if len(starts) == len(ends) == 1 else None
+    """The opening and closing marker lines of the one readable section in `path`, or None."""
+    found = SECTION.parse(path.read_text())
+    return (found[0].line, found[0].end) if len(found) == 1 and not found[0].problem else None
 
 
 def scope_word(scope: dict | None) -> str:
@@ -283,7 +284,7 @@ def render(report: dict, root: Path, readme: str = "README.md") -> str:
 
 
 def replace_block(text: str, content: str) -> str:
-    if text.count(START) != 1 or text.count(END) != 1 or text.index(START) > text.index(END):
+    found = SECTION.parse(text)
+    if len(found) != 1 or found[0].problem:
         raise ValueError("expected exactly one ordered adoption marker pair")
-    start, end = text.index(START) + len(START), text.index(END)
-    return text[:start] + "\n" + content + "\n" + text[end:]
+    return replace(text, found[0], content.split("\n"))

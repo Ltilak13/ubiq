@@ -8,16 +8,15 @@ from importlib.util import resolve_name
 from pathlib import Path
 from typing import Any
 
-import yaml
 from jsonschema.exceptions import SchemaError
 from referencing.exceptions import Unresolvable
 
 from . import xref
 from .check import Diagnostic
 from .config import Config
+from .files import display_path
 from .globs import Glob, GlobError, first_match
-from .records import FRONTMATTER_RE
-from .schemas import load_data, validate_schema
+from .schemas import LoadError, read_frontmatter, validate_schema
 
 _MODULE_METADATA = frozenset({
     "__annotations__", "__builtins__", "__cached__", "__class__", "__dict__", "__doc__",
@@ -178,7 +177,7 @@ def _definitions(tree: ast.Module) -> dict[str, _Definition]:
 
 
 def _display(path: Path, root: Path, line: int = 0) -> str:
-    relative = path.relative_to(root).as_posix()
+    relative = display_path(path, root)
     return f"{relative}:{line}" if line else relative
 
 
@@ -255,12 +254,11 @@ def _read_module(cfg: Config, path: Path, definitions: dict[str, _Definition],
     try:
         if not sidecar.resolve().is_relative_to(cfg.root):
             raise ValueError("symbol sidecar resolves outside the repository")
-        symbols = load_data(sidecar, frontmatter=True)["symbols"]
+        data, frontmatter = read_frontmatter(sidecar)
+        symbols = data["symbols"]
         if not isinstance(symbols, dict):
             raise TypeError("symbols must be a mapping")
-        match = FRONTMATTER_RE.match(sidecar.read_text(encoding="utf-8"))
-        frontmatter = match.group(1) if match else ""
-    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError, RuntimeError) as exc:
+    except (LoadError, OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
         diagnostics.append(Diagnostic("E009", f"Cannot read symbol records for {_display(path, cfg.root)}: {exc}",
                                       sidecar))
         return set(), []
@@ -477,8 +475,8 @@ def _check_orphan_records(cfg: Config, diagnostics: list[Diagnostic]) -> None:
         if first_match(cfg.symbol_coverage, source) is None or source.is_file():
             continue
         try:
-            data = load_data(sidecar, frontmatter=True)
-        except (OSError, ValueError, TypeError, yaml.YAMLError, RecursionError):
+            data, _ = read_frontmatter(sidecar)
+        except LoadError:
             continue  # only a recognizable symbol sidecar is in scope here
         if "symbols" in data:
             diagnostics.append(Diagnostic("E010", f"Symbol sidecar has no module at "

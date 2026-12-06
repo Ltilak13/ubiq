@@ -1,0 +1,43 @@
+name: stack top
+
+# Reusable gate: reports whether this run is the top of a PR stack.
+# A PR is not the top when another open PR targets its head branch. The top PR
+# contains every lower layer, so its CI covers the whole stack; lower layers skip.
+# Pushes, schedules, dispatches, and fork PRs always count as the top.
+# Limit: the gate reruns only on push (opened, synchronize, reopened). A lower PR
+# keeps its earlier result when a PR is stacked on it, and a new top (after the old
+# top closes, or after a retarget) has no run until you push or rerun CI.
+
+on:
+  workflow_call:
+    outputs:
+      top:
+        description: "'true' when CI should run"
+        value: ${{ jobs.stack.outputs.top }}
+
+permissions:
+  pull-requests: read
+
+jobs:
+  stack:
+    name: stack top
+    runs-on: ubuntu-latest
+    outputs:
+      top: ${{ steps.top.outputs.top }}
+    steps:
+      - id: top
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          # A fork branch name can match an unrelated branch in this repository.
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          set -euo pipefail
+          above=0
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$SAME_REPO" = true ]; then
+            above="$(gh pr list --base "$HEAD_REF" --state open --json number --jq length)"
+          fi
+          if [ "$above" = 0 ]; then top=true; else top=false; fi
+          echo "Open PRs stacked on this branch: $above (top=$top)" >> "$GITHUB_STEP_SUMMARY"
+          echo "top=$top" >> "$GITHUB_OUTPUT"

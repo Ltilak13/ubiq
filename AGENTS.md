@@ -36,6 +36,8 @@ before you change what it covers, and link to it instead of restating it
   ([check_release_docs.py](scripts/check_release_docs.py)).
 - Give each pull request one change and a Conventional Commits title
   ([check_pr_title.py](scripts/check_pr_title.py)).
+- Author commits as the user. Don't add AI co-author trailers: no
+  `Co-Authored-By` line that names an AI or agent.
 
 ## Before you finish
 
@@ -44,6 +46,7 @@ CI is the source of truth ([ci.yml](.github/workflows/ci.yml)). Locally, run:
 ```sh
 python -m pip install -e ".[dev]"
 ruff check src tests && python -m mypy
+vulture
 python -m pytest -n auto
 ubiq check
 npx markdownlint-cli2

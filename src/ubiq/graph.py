@@ -32,7 +32,6 @@ from .markdown import Document, anchors, doc_link_path, read
 from .records import Glossary, InvalidRecord, Term, parse_frontmatter, shared_fields
 from .scan import Ref, field_fragment
 
-KINDS = ("invoke", "include", "route", "reference")
 # Only invocation and inclusion require the target to run.
 DEPENDS = frozenset({"invoke", "include"})
 
@@ -87,14 +86,7 @@ def _kind(r: Ref, edges: EdgeConfig) -> str | None:
     if r.edge:
         return r.edge
     if r.kind == "field":
-        name = r.raw.split(":", 1)[0]
-        if name in edges.invoke_fields:
-            return "invoke"
-        if name in edges.route_fields:
-            return "route"
-        if name in edges.reference_fields:
-            return "reference"
-        return None
+        return edges.fields.get(r.raw.split(":", 1)[0])
     if r.kind == "markdown":
         return "include"
     return None
@@ -208,7 +200,7 @@ def _drift(glossary: Glossary, refs: list[Ref], edges: list[Edge], cfg: EdgeConf
                 linked.setdefault((id(source), id(target)), (r, source, target))
     declared = {pair for e in edges for pair in ((id(e.source), id(e.target)),
                                                 (id(e.target), id(e.source)))}
-    fields = " or ".join((*cfg.invoke_fields, *cfg.route_fields, *cfg.reference_fields)) or "an edge field"
+    fields = " or ".join(cfg.fields) or "an edge field"
     diags = [Diagnostic("W005", f"{s.qualified} references {t.qualified} but declares no "
                         f"edge to it — add it to {fields}", r.file, r.line)
              for key, (r, s, t) in linked.items() if key not in declared]
@@ -297,8 +289,8 @@ def _part_inputs(glossary: Glossary, edges: list[Edge], cfg: EdgeConfig,
 class Repository:
     """An `edges.external` repository: its installed record files and its records.
 
-    Its records are named `<name>/<ns>:<term>`, so they never collide with
-    records here. Only its glossary is read, not its documents or edges.
+    `load_glossary` names its records `<namespace>/<ns>:<term>`, so they never
+    collide with records here. Only its glossary is read, not its documents or edges.
     """
     name: str
     root: Path
@@ -306,12 +298,6 @@ class Repository:
     glossary: Glossary
     named: bool = False
     config: EdgeConfig | None = None
-    qualify: bool = True
-
-    def __post_init__(self):
-        if self.qualify:
-            for t in self.glossary.terms:
-                t.repository = self.name
 
 
 @dataclass
