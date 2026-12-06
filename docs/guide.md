@@ -249,7 +249,8 @@ Use discovery during maintenance to find new files that have no record yet.
   A colon after a word that is not a namespace is not part of the reference. With
   `only_known: true`, unknown names, including typos, are ignored. With
   `ns: skill`, an unqualified `/tdd` resolves only within `skill`, so a skill and
-  a command that share a name do not report E003.
+  a command that share a name do not report E003. With `ns: [skill, command]`, it
+  resolves in the first namespace that defines it: the skill, as in Claude Code.
 - Configured ID patterns and frontmatter reference fields must resolve too.
   Plain mentions are indexed for search and never fail the check.
 - A link whose fragment names a frontmatter field of its target is a field

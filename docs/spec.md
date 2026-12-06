@@ -43,7 +43,9 @@ without the extension, in the glob's `ns`. Setting both is E008, as is any other
 `term_from` value. Aliases, `id`, and `ref_fields` still come from frontmatter or an overlay.
 `only_known: true` on a [[delimiter]] matches a token only if it is already a
 glossary name. A delimiter's `ns` is the namespace that an unqualified token resolves
-in; a qualified `/ns:name` overrides it.
+in; a qualified `/ns:name` overrides it. An ordered list `ns: [skill, command]` resolves
+an unqualified token in the first namespace that defines it, so a name in both is one
+reference to the first. Each `ns` entry must name a namespace in the glossary (E008).
 
 A source path is registered once, including symlink aliases. Equivalent matching
 glossary rules deduplicate; conflicting effective `term_field` or `ns` rules

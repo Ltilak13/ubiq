@@ -162,7 +162,7 @@ class Delimiter:
     except_names: frozenset[str]
     only_known: bool = False
     qualified: re.Pattern | None = None  # matches `ns:name` in the same wrapper
-    ns: str | None = None  # namespace an unqualified token resolves in
+    ns: tuple[str, ...] = ()  # namespaces an unqualified token resolves in, first match wins
 
 
 def compile_delimiter(spec: str | dict) -> Delimiter:
@@ -171,17 +171,19 @@ def compile_delimiter(spec: str | dict) -> Delimiter:
     `only_known: true` matches a token only if it is already a glossary name, so
     `/tmp` and `/clear` are silent; typos of unknown names are also invisible.
     Default is strict: every `/slug` is an explicit ref (typos fail the build).
-    `ns` is the namespace an unqualified `/x` resolves in; `/other:x` still qualifies.
+    `ns` is the namespace an unqualified `/x` resolves in, or an ordered list of them:
+    `/x` resolves in the first that defines `x`. `/other:x` still qualifies.
     """
     except_raw: list[str]
-    ns: str | None = None
+    ns: tuple[str, ...] = ()
     if isinstance(spec, str):
         pattern, except_raw, only_known = spec, [], False
     else:
         pattern = spec.get("pattern") or spec.get("prefix") or ""
         except_raw = spec.get("except") or []
         only_known = bool(spec.get("only_known"))
-        ns = spec.get("ns")
+        raw_ns = spec.get("ns")
+        ns = tuple([raw_ns] if isinstance(raw_ns, str) else raw_ns or ())
     if not pattern:
         raise ValueError("delimiter needs `pattern` or `prefix`")
     if "{term}" not in pattern:
@@ -443,8 +445,8 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
     delimiter = policies["delimiter"]
     source, admits = view(delimiter, link_spans)
     delim_spans: list[tuple[int, int]] = []
-    # init writes one `/` delimiter per namespace; a qualified `/ns:name` names
-    # one term whichever delimiter matched it, so emit it once.
+    # Two delimiters with one pattern both match a qualified `/ns:name`, which
+    # names one term whichever delimiter matched it, so emit it once.
     qualified_seen: set[tuple[int, int]] = set()
     for delim in cfg.delimiters:
         for m in delim.regex.finditer(source):
@@ -453,7 +455,9 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
             # `/ns:name` is qualified only when `ns` is a namespace here; otherwise
             # the colon is not ours and `/ns` is read as before.
             raw, end, target = m.group(0), m.end(), m.group(1)
-            ns, name, qualified = delim.ns, normalize(target), False
+            name, qualified = normalize(target), False
+            ns = next((n for n in delim.ns if glossary.resolve(name, n)),
+                      delim.ns[0] if delim.ns else None)
             if delim.qualified is not None and (q := delim.qualified.match(source, m.start())):
                 qns, qname = glossary.split(q.group(1))
                 if qns is not None:

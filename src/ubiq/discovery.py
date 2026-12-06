@@ -208,10 +208,9 @@ def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
                     raise InvalidRecord(f'{source}: a skill needs name or term frontmatter')
                 config['glossary'].append({'glob': escape(source), 'term_field': fields, 'ns': family[:-1]})
     if skills and command_docs:
-        # A skill and a command can share a name, so `/x` resolves in each namespace, never
-        # ambiguously; a shared name refers to both.
-        config['delimiters'] = [{'pattern': '/', 'only_known': True, 'ns': ns}
-                                for ns in ('skill', 'command')]
+        # A skill and a command can share a name; `/x` means the skill, as in Claude Code:
+        # https://code.claude.com/docs/en/skills#resolve-skills-that-share-a-name
+        config['delimiters'] = [{'pattern': '/', 'only_known': True, 'ns': ['skill', 'command']}]
     elif skills or command_docs:
         config['delimiters'] = [{'pattern': '/', 'only_known': True}]
     # A skill at the repository top level scans only its own file or folder, never the whole tree.

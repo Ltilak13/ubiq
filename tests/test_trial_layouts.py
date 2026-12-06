@@ -119,3 +119,22 @@ def test_first_init_and_check_scan_every_skill_and_command(layout, tmp_path, cap
     assert main(['explain', '--root', str(tmp_path), '--json']) == 0
     scanned = {item['file'] for item in json.loads(capsys.readouterr().out)['files'] if item['scanned']}
     assert _skill_and_command_docs(files) <= scanned
+
+
+def _uses(root, query, capsys):
+    assert main(['refs', query, '--root', str(root), '--json']) in (0, 1)
+    return sorted((r['file'], r['raw']) for r in json.loads(capsys.readouterr().out)['references'])
+
+
+def test_a_name_shared_by_a_skill_and_a_command_resolves_once_to_the_skill(tmp_path, capsys):
+    # Claude Code runs the skill when a skill and a command share a name:
+    # https://code.claude.com/docs/en/skills#resolve-skills-that-share-a-name
+    _write(tmp_path, LAYOUTS['claude-bughunter'])
+    assert main(['init', '--root', str(tmp_path)]) == 0
+    capsys.readouterr()
+    uses = [('README.md', '/web3-audit'), ('commands/web3-audit.md', '/web3-audit')]
+    assert _uses(tmp_path, 'web3-audit', capsys) == uses
+    assert _uses(tmp_path, 'skill:web3-audit', capsys) == uses
+    assert _uses(tmp_path, 'command:web3-audit', capsys) == []
+    (tmp_path / 'README.md').write_text('Start with /recon, then /command:web3-audit.\n')
+    assert _uses(tmp_path, 'command:web3-audit', capsys) == [('README.md', '/command:web3-audit')]

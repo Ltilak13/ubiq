@@ -321,7 +321,7 @@ def test_unqualified_ref_outside_the_delimiter_ns_is_unresolved(tmp_path, capsys
 
 
 def test_a_qualified_ref_under_two_delimiters_counts_once(tmp_path):
-    # init writes one `/` delimiter per namespace; a qualified match must not repeat.
+    # Two delimiters with one pattern both match `/skill:tdd`; it must not repeat.
     cfg = QUALIFIED_CFG.replace('delimiters: ["/"]', 'delimiters:\n'
                                 '  - {pattern: "/", ns: skill, only_known: true}\n'
                                 '  - {pattern: "/", ns: part, only_known: true}')
@@ -331,10 +331,12 @@ def test_a_qualified_ref_under_two_delimiters_counts_once(tmp_path):
 
 
 def test_delimiter_ns_must_be_a_string(tmp_path, capsys):
-    cfg = DEFAULT_NS_CFG.replace('"/"\n    ns: skill', '"/"\n    ns: [skill]')
-    make_repo(tmp_path, SHARED_NAME_RECS, {"doc.md": "Run /tdd.\n"}, config=cfg)
-    assert main(["check", "--root", str(tmp_path)]) != 0
-    assert "delimiters[0].ns" in capsys.readouterr().out
+    # A list is an ordered `ns`; each entry must still be a nonempty string.
+    for bad in ("{skill: 1}", "[skill, 3]", "[]", '[""]'):
+        cfg = DEFAULT_NS_CFG.replace('"/"\n    ns: skill', f'"/"\n    ns: {bad}')
+        make_repo(tmp_path, SHARED_NAME_RECS, {"doc.md": "Run /tdd.\n"}, config=cfg)
+        assert main(["check", "--root", str(tmp_path)]) != 0
+        assert "delimiters[0].ns" in capsys.readouterr().out
 
 
 def test_delimiter_ns_naming_no_namespace_is_reported(tmp_path, capsys):
@@ -347,3 +349,18 @@ def test_delimiter_ns_naming_no_namespace_is_reported(tmp_path, capsys):
     (tmp_path / "ubiq.yaml").write_text(DEFAULT_NS_CFG)
     assert main(["check", "--root", str(tmp_path)]) == 0
     assert "delimiters[0].ns" not in capsys.readouterr().out
+    listed = DEFAULT_NS_CFG.replace('"/"\n    ns: skill', '"/"\n    ns: [skill, skils]')
+    (tmp_path / "ubiq.yaml").write_text(listed)
+    assert main(["check", "--root", str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert "delimiters[0].ns: 'skils'" in out and "'skill' names" not in out
+
+
+def test_an_ordered_delimiter_ns_resolves_in_the_first_namespace_that_has_the_name(tmp_path):
+    make_repo(tmp_path, SHARED_NAME_RECS, {"doc.md": "Run /tdd and /foo.\n"},
+              config=DEFAULT_NS_CFG.replace("\"/\"\n    ns: skill", "\"/\"\n    ns: [part, skill]"))
+    assert main(["check", "--root", str(tmp_path)]) == 0
+    assert delimiter_refs(tmp_path) == [("part", "tdd"), ("part", "foo")]
+    (tmp_path / "ubiq.yaml").write_text(DEFAULT_NS_CFG.replace("\"/\"\n    ns: skill", "\"/\"\n    ns: [skill, part]"))
+    assert main(["check", "--root", str(tmp_path)]) == 0
+    assert delimiter_refs(tmp_path) == [("skill", "tdd"), ("part", "foo")]

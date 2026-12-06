@@ -139,6 +139,8 @@ steps:
     checks:
       - tests/test_trial_layouts.py::test_first_init_and_check_scan_every_skill_and_command
       - tests/test_regressions.py::test_a_qualified_ref_under_two_delimiters_counts_once
+      - tests/test_trial_layouts.py::test_a_name_shared_by_a_skill_and_a_command_resolves_once_to_the_skill
+      - tests/test_regressions.py::test_an_ordered_delimiter_ns_resolves_in_the_first_namespace_that_has_the_name
   unlinked-mention-false-positives:
     requires: []
     branch: step-unlinked-mention-false-positives
@@ -242,8 +244,10 @@ rerun scanned every skill and command file and reported no errors.
 | stitch-skills (`7a82e1b`) | 47 refs, 0 errors, 1 warning (W001) | 52 of 53 files, 84 refs, 0 errors, 0 warnings | `SECURITY.md` |
 
 A skill and a command that share a name, such as BugHunter's `web3-audit`, no longer
-give E003: `init` writes one `/` delimiter for each namespace, so `/web3-audit` refers
-to both records. Prose that is not a skill, a command, or a known guide is still
+give E003: `init` writes one `/` delimiter with `ns: [skill, command]`, so `/web3-audit`
+refers to the skill once, as in
+[Claude Code](https://code.claude.com/docs/en/skills#resolve-skills-that-share-a-name).
+`/command:web3-audit` still names the command. Prose that is not a skill, a command, or a known guide is still
 outside `docs:` until the owner adds it.
 
 The `skill-references` step ran `ubiq overlap` on this repository before the move
@@ -277,6 +281,10 @@ Lucas decided these on 2026-12-02:
   arrays.
 - Lucas decided on 2026-12-06: `ubiq check` reports E008 for a delimiter whose `ns`
   names no namespace in the glossary, and the message names the unknown value.
+- Lucas decided on 2026-12-06: an unqualified `/x` shared by a skill and a command
+  resolves once, in the harness's precedence order. Claude Code runs the skill
+  ([skills docs](https://code.claude.com/docs/en/skills#resolve-skills-that-share-a-name)),
+  so `init` writes `ns: [skill, command]`.
 - Lucas decided on 2026-12-06: `ubiq overlap` skips the records `sync.records` selects
   and overlays, not ubiq's bundled skills installed elsewhere.
 

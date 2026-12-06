@@ -453,10 +453,10 @@ def _reference_rule(item: Build) -> list[Diagnostic]:
 def _delimiter_rule(item: Build) -> list[Diagnostic]:
     """A delimiter `ns` that names no namespace would resolve nothing, silently under
     `only_known`, so it is a configuration error."""
-    return [Diagnostic("E008", f"delimiters[{i}].ns: {d.ns!r} names no namespace in the glossary",
+    return [Diagnostic("E008", f"delimiters[{i}].ns: {ns!r} names no namespace in the glossary",
                        item.config.root / "ubiq.yaml")
-            for i, d in enumerate(item.config.delimiters)
-            if d.ns is not None and normalize(d.ns) not in item.glossary.namespaces]
+            for i, d in enumerate(item.config.delimiters) for ns in d.ns
+            if normalize(ns) not in item.glossary.namespaces]
 
 
 def _schema_rule(item: Build) -> list[Diagnostic]:
