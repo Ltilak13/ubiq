@@ -23,7 +23,7 @@ from . import authored_mermaid, mermaid, readmes, related, spec_kit
 from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
-from .dependencies import validate_checkout
+from .dependencies import UnavailableDependency, load_dependency
 from .discovery import markdown_files
 from .files import ScanTrace, close_docs, display_path, expand, installed
 from .globs import GlobError
@@ -42,7 +42,6 @@ from .graph import (
 )
 from .records import ConflictingGlossary, Glossary, Term, normalize
 from .scan import Ref, scan_docs
-from .schemas import Binding, assess_schemas, declared_inputs
 
 
 class UnknownEdgeKind(LookupError):
@@ -165,24 +164,6 @@ class Build:
         return record, related.lookup(self.edges(), edge, record, forward)
 
 
-def pinned_inputs(cfg: Config, glossary: Glossary, bindings: list[Binding] | None = None) -> list[Path]:
-    """The files that `ubiq check` and `ubiq query` read from a dependency checkout.
-
-    `validate_checkout` adds the files that the dependency's globs match. This lists the
-    rest: the files that its docs, historical docs, overlays, and README membership files
-    link to, its installed files, record and overlay files, and the sources and evidence
-    that its schema targets declare. Pass `bindings` to reuse an assessment of its schemas.
-    """
-    readme_files = [membership.readme for membership in readmes.declarations(cfg, glossary)[0]]
-    seeds = [*expand((*cfg.docs, *cfg.historical, *cfg.overlays), cfg.ignore), *readme_files]
-    docs = close_docs(cfg.root, seeds, cfg.ignore, agent_imports=cfg.agent_imports)
-    if bindings is None:
-        bindings = assess_schemas(cfg, glossary, retain_scan_errors=True)
-    return [*docs, *readme_files, *installed(cfg), *(t.file for t in glossary.terms),
-            *glossary.overlay_sources, *glossary.overlay_sources.values(),
-            *declared_inputs(cfg.root, bindings)]
-
-
 def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None = None,
                     configs: dict[Path, Config] | None = None) -> Layout:
     """Assemble installed files and records, using the composition loader for named dependencies."""
@@ -192,30 +173,31 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
         repo = dependency.path
         name = dependency.name or repo.resolve().name
         name = name if dependency.name or names[name] == 1 else str(repo.resolve())
-        if not repo.is_dir():
-            if dependency.name is not None:
-                if dependency.required or repo.exists():
+        loaded = load_dependency(dependency, name, configs=configs,
+                                 glossary=load if dependency.name else None)
+        if isinstance(loaded, UnavailableDependency):
+            exc = loaded.error
+            if loaded.missing:
+                if dependency.name is None:
+                    unread.append((repo, "was not found"))
+                elif dependency.required or repo.exists():
                     raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: checkout directory not found")
                 continue
-            unread.append((repo, "was not found"))
+            if not isinstance(exc, (GlobError, InvalidConfig, ConflictingGlossary)):
+                raise exc
+            if dependency.name is not None:
+                raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
+            problem = "cannot be scanned" if isinstance(exc, GlobError) else "has invalid configuration"
+            unread.append((repo, f"{problem} ({exc})"))
             continue
+        # An unnamed dependency with an invalid glossary is still read; query marks it unavailable.
+        other, glossary = loaded.config, loaded.glossary
         try:
-            other = (configs or {}).get(repo.resolve()) or load_config(repo.resolve())
-            glossary = load(other, name) if load and dependency.name else load_glossary(other, name)[0]
-            if dependency.name is not None and glossary.invalid:
-                raise InvalidConfig(f"dependency {dependency.name!r}: {glossary.invalid}")
             files = installed(other)
-            if dependency.revision:
-                validate_checkout(dependency, other, pinned_inputs(other, glossary))
         except GlobError as exc:
             if dependency.name is not None:
                 raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
             unread.append((repo, f"cannot be scanned ({exc})"))
-            continue
-        except (InvalidConfig, ConflictingGlossary) as exc:
-            if dependency.name is not None:
-                raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
-            unread.append((repo, f"has invalid configuration ({exc})"))
             continue
         if not files and dependency.name is None:
             unread.append((repo, "installs nothing (no edges.install match)"))
@@ -246,13 +228,13 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     result = Build(glossary, [], cfg, [], [], set(), Layout([]), namespace=_namespace)
     loaded[root] = result
 
-    def load_dependency(other: Config, name: str) -> Glossary:
+    def compose(other: Config, name: str) -> Glossary:
         namespace = f"{_namespace}/{name}" if _namespace else name
         child = build(other.root, cfg=other, _loaded=loaded, _namespace=namespace, configs=configs)
         result.dependencies.append(child)
         return child.glossary
 
-    layout = assemble_layout(cfg, load_dependency, configs)
+    layout = assemble_layout(cfg, compose, configs)
     result.layout = layout
     for repository in layout.repositories:
         glossary.add_external(repository.name, repository.glossary)
