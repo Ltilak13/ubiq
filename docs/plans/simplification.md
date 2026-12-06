@@ -69,6 +69,7 @@ steps:
     requires: []
     branch: claude/kind-tesla-ttd6zl
     base: main
+    pr: 447
     checks:
       - tests/test_files.py::test_file_helpers_are_defined_in_files_and_not_in_build
       - tests/test_files.py::test_expand_and_close_docs_record_their_reasons_in_a_trace
@@ -77,6 +78,7 @@ steps:
     requires: [file-helpers]
     branch: claude/kind-tesla-ttd6zl
     base: main
+    pr: 447
     checks:
       - tests/test_glossary.py::test_load_glossary_takes_only_the_configuration_and_the_namespace
       - tests/test_glossary.py::test_the_glossary_module_does_not_import_build
@@ -86,6 +88,7 @@ steps:
     requires: [glossary-module]
     branch: claude/kind-tesla-ttd6zl
     base: main
+    pr: 447
     checks:
       - tests/test_dependencies.py::test_load_dependency_returns_the_loaded_dependency_or_why_it_is_unavailable
       - tests/test_dependencies.py::test_an_unnamed_dependency_with_an_invalid_glossary_is_read_by_check_and_unavailable_to_query
@@ -134,6 +137,7 @@ steps:
     requires: []
     branch: claude/kind-tesla-ttd6zl
     base: main
+    pr: 447
     checks:
       - tests/test_module_map.py::test_the_committed_module_map_matches_the_imports
       - tests/test_module_map.py::test_a_new_import_makes_the_map_stale_until_it_is_regenerated
@@ -143,6 +147,7 @@ steps:
     requires: []
     branch: claude/kind-tesla-ttd6zl
     base: main
+    pr: 447
     checks:
       - tests/test_sync.py::test_proof_comments_are_paginated_and_only_bot_comments_count
   unreferenced-symbols:
@@ -152,6 +157,7 @@ steps:
     requires: []
     branch: claude/kind-tesla-ttd6zl
     base: main
+    pr: 447
     checks:
       - tests/test_schema_diagram.py::test_table_lists_each_field_with_its_constraints_and_links
       - tests/test_schema_diagram.py::test_invalid_schema_never_prints_a_partial_table
