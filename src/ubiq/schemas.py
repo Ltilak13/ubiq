@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import copy
+import hashlib
 import json
 import re
+from collections import OrderedDict
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -91,21 +96,55 @@ def _json_value(value, active=None):
     active.remove(id(value))
 
 
+class LoadError(ValueError):
+    """A data file that `load_data` cannot read or parse as JSON-compatible data."""
+
+
+_LOAD_FAILURES = (OSError, ValueError, TypeError, yaml.YAMLError, RecursionError)
+
+
 def load_data(path: Path, *, frontmatter: bool = False):
-    """Read strict JSON-compatible YAML/JSON, or a Markdown frontmatter mapping."""
-    text = path.read_text(encoding="utf-8")
+    """Read strict JSON-compatible YAML/JSON, or a Markdown frontmatter mapping.
+
+    Every failure, from reading the file to checking its values, raises `LoadError`.
+    """
+    return _read(path, frontmatter=frontmatter, cached=False)[0]
+
+
+def _read(path: Path, *, frontmatter: bool, cached: bool = True) -> tuple[Any, str]:
+    """What `load_data` returns, and the text it parsed: the frontmatter block in frontmatter mode.
+
+    When `cached`, each distinct text is parsed once, however many rules read the file,
+    so callers share the returned value and must not change it.
+    """
+    parse = _parse_once if cached else _parse
+    try:
+        return parse(path.read_text(encoding="utf-8"), frontmatter, _is_json(path, frontmatter))
+    except _LOAD_FAILURES as exc:
+        raise LoadError(str(exc)) from exc
+
+
+def _is_json(path: Path, frontmatter: bool) -> bool:
+    return path.suffix.lower() == ".json" and not frontmatter
+
+
+@lru_cache(maxsize=4096)
+def _parse_once(text: str, frontmatter: bool, is_json: bool) -> tuple[Any, str]:
+    return _parse(text, frontmatter, is_json)
+
+
+def _parse(text: str, frontmatter: bool, is_json: bool) -> tuple[Any, str]:
     if frontmatter:
         match = FRONTMATTER_RE.match(text)
         if match is None:
             raise ValueError("required YAML frontmatter is missing or not closed")
         text = match.group(1)
-    value = (json.loads(text, object_pairs_hook=_unique_mapping)
-             if path.suffix.lower() == ".json" and not frontmatter
+    value = (json.loads(text, object_pairs_hook=_unique_mapping) if is_json
              else yaml.load(text, Loader=_TypedLoader))
     _json_value(value)
     if frontmatter and not isinstance(value, dict):
         raise ValueError("frontmatter must be a mapping")
-    return value
+    return value, text
 
 
 def _schema_locations(resource):
@@ -138,6 +177,41 @@ def _pointer(parts):
     return "/" + "/".join(str(p).replace("~", "~0").replace("/", "~1") for p in parts)
 
 
+_PARSED_MAX = 64  # parsed schema files kept; more than any repository declares
+_parsed: OrderedDict[tuple[str, str], Any] = OrderedDict()
+
+
+def _parse_schema(text: str, path: Path):
+    """The value `load_data(path)` reads from `text`, the contents of `path`; raises `LoadError`."""
+    try:
+        return _parse(text, False, _is_json(path, False))[0]
+    except _LOAD_FAILURES as exc:
+        raise LoadError(str(exc)) from exc
+
+
+def _schema_data(path: Path):
+    """`load_data(path)`, parsed once per distinct content.
+
+    The file is read on every call. The key is its resolved path and a SHA-256 of the text just
+    read, so any change to the contents is a miss and no timestamp is trusted. The result is
+    shared: callers must copy what they return, as `load_schema` does.
+    """
+    path = Path(path).resolve()
+    try:
+        text = path.read_text(encoding="utf-8")
+    except _LOAD_FAILURES as exc:
+        raise LoadError(str(exc)) from exc
+    key = (str(path), hashlib.sha256(text.encode("utf-8")).hexdigest())
+    if key in _parsed:
+        _parsed.move_to_end(key)
+        return _parsed[key]
+    value = _parse_schema(text, path)
+    _parsed[key] = value
+    while len(_parsed) > _PARSED_MAX:
+        _parsed.popitem(last=False)
+    return value
+
+
 BUNDLED = "ubiq-file:"  # prefix of the $defs keys under which load_schema inlines files
 
 
@@ -152,7 +226,7 @@ def load_schema(root: Path, path: Path):
     stays as written, which the validator rejects (E008).
     """
     root = Path(root).resolve()
-    schema = load_data(path)
+    schema = _schema_data(path)
     files: dict[str, Any] = {}
 
     def key_of(base: Path, target: str) -> str:
@@ -162,7 +236,7 @@ def load_schema(root: Path, path: Path):
         name = resolved.relative_to(root).as_posix()
         if name not in files:
             files[name] = None  # reserve the key first, so a reference cycle ends
-            files[name] = rewrite(load_data(resolved), resolved, f"/$defs/{_escape(BUNDLED + name)}")
+            files[name] = rewrite(_schema_data(resolved), resolved, f"/$defs/{_escape(BUNDLED + name)}")
         return name
 
     def rewrite(node: Any, base: Path, prefix: str) -> Any:
@@ -184,7 +258,7 @@ def load_schema(root: Path, path: Path):
 
     path = Path(path).resolve()
     if not isinstance(schema, dict):
-        return schema
+        return copy.deepcopy(schema)
     bundled = rewrite(schema, path, "")
     if files:
         bundled.setdefault("$defs", {}).update({BUNDLED + name: value for name, value in files.items()})
@@ -235,8 +309,18 @@ def _annotations(root: Path, location: str) -> list[xref.Annotation]:
     """The `x-ubiq-ref` annotations of the schema (or fragment) at `location`."""
     filename, _, fragment = location.partition("#")
     document = load_schema(root, root / filename)
+    # The walk in xref assumes the metaschema's shapes (for example, `properties` is a mapping).
+    Draft202012Validator.check_schema(document)
     selected = xref.pointer(document, "#" + fragment) if fragment else document
     return xref.collect(selected, document)
+
+
+def _readable_annotations(root: Path, location: str) -> tuple[xref.Annotation, ...]:
+    """`_annotations`, or none when the schema cannot be read: `check_schemas` reports that (E008)."""
+    try:
+        return tuple(_annotations(root, location))
+    except (OSError, ValueError, TypeError, KeyError, RecursionError, SchemaError):
+        return ()
 
 
 def _in_namespace(glossary, ref: Ref):
@@ -244,17 +328,151 @@ def _in_namespace(glossary, ref: Ref):
     return [t for t in by_id(glossary, ref) if t.ns == ref.ns] or by_name(glossary, ref)
 
 
+def _selected(cfg, pattern) -> Iterator[Path]:
+    """The files a binding pattern selects that no `ignore` glob matches; a failed scan raises GlobError."""
+    return (path for path in pattern.walk(cfg.ignore) if not any(g.matches(path) for g in cfg.ignore))
+
+
+@dataclass(frozen=True)
+class SchemaFile:
+    """One readable file of a frontmatter binding.
+
+    `data` is the parsed frontmatter mapping, shared with every other reader of the
+    same text, so do not change it. `text` is the frontmatter block, which
+    `xref.line_of` counts lines in. `annotations` are the binding's `x-ubiq-ref`
+    annotations.
+    """
+    spec: SchemaSpec
+    path: Path
+    data: dict[str, Any]
+    text: str
+    annotations: tuple[xref.Annotation, ...]
+
+
+def schema_files(cfg, where: Callable[[xref.Annotation], bool] | None = None) -> Iterator[SchemaFile]:
+    """Each readable file that a frontmatter binding selects, binding by binding, in path order.
+
+    With `where`, a file carries only the annotations that `where` accepts, and a
+    binding with none of them is skipped unread. A schema that cannot load gives
+    its files no annotations; a pattern or file that cannot be read is skipped.
+    `check_schemas` reports each of these (E005, E008, E009).
+    """
+    for spec in cfg.schemas:
+        if spec.format != "frontmatter":
+            continue
+        annotations = tuple(a for a in _readable_annotations(cfg.root, spec.schema) if where is None or where(a))
+        if where is not None and not annotations:
+            continue
+        paths: set[Path] = set()
+        for pattern in spec.files:
+            try:
+                paths.update(_selected(cfg, pattern))
+            except GlobError:
+                continue
+        for path in sorted(paths):
+            try:
+                data, text = _read(path, frontmatter=True)
+            except LoadError:
+                continue
+            yield SchemaFile(spec, path, data, text, annotations)
+
+
+def read_frontmatter(path: Path) -> tuple[dict[str, Any], str]:
+    """A Markdown file's frontmatter mapping and block, read as `schema_files` reads them.
+
+    Each distinct text is parsed once, so the mapping is shared: do not change it.
+    Raises `LoadError`.
+    """
+    return _read(path, frontmatter=True)
+
+
+class RecordError(ValueError):
+    """A file that `sync.records` selects that cannot be read as its record kind."""
+
+
+_TYPE_NAMES: dict[type, str] = {str: "string", list: "list", dict: "mapping"}
+
+
+@dataclass(frozen=True)
+class RecordFile:
+    """One readable file of a record kind (`goal`, `plan`, `feature`, `decision`).
+
+    `data` is its frontmatter mapping, shared with `schema_files` and every other
+    reader of the same text, so do not change it. `relative` is its path from the
+    repository root, as records show it.
+    """
+    kind: str
+    path: Path
+    relative: str
+    data: dict[str, Any]
+
+    @classmethod
+    def read(cls, kind: str, path: Path, root: Path) -> RecordFile:
+        """Read `path` as a `kind` record of the repository at `root`; raises `RecordError`."""
+        try:
+            data, _ = read_frontmatter(path)
+            relative = Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
+        except ValueError as exc:  # a LoadError, or a path outside the repository
+            raise RecordError(f"{path}: not a readable {kind} ({exc})") from exc
+        return cls(kind, Path(path), relative, data)
+
+    def error(self, reason: str) -> RecordError:
+        """The error every record kind raises for this file."""
+        return RecordError(f"{self.path}: not a readable {self.kind} ({reason})")
+
+    def require(self, name: str, expected: type | None = None) -> Any:
+        """The value of field `name`; raises `RecordError` when it is missing or not of `expected` type."""
+        if name not in self.data:
+            raise self.error(f"missing field {name!r}")
+        value = self.data[name]
+        if expected is not None and not isinstance(value, expected):
+            raise self.error(f"field {name!r} is not a {_TYPE_NAMES.get(expected, expected.__name__)}")
+        return value
+
+
+def record_paths(cfg, kind: str, *, skip_unreadable: bool = False) -> list[Path]:
+    """The files that `sync.records` selects as `kind`, in path order.
+
+    A pattern that cannot be scanned raises `RecordError`, or with `skip_unreadable` adds no files.
+    """
+    if cfg.sync is None:
+        return []
+    paths: set[Path] = set()
+    for record in cfg.sync.records:
+        if record.kind != kind:
+            continue
+        try:
+            paths.update(record.glob.walk(cfg.ignore))
+        except GlobError as exc:
+            if not skip_unreadable:
+                raise RecordError(f"cannot scan {record.glob.pattern} for {kind} records: {exc}") from exc
+    return sorted(paths)
+
+
+def record_files(cfg, kind: str, *, skip_unreadable: bool = False) -> Iterator[RecordFile]:
+    """Each file that `sync.records` selects as `kind`, in path order, read as `schema_files` reads it.
+
+    A file or pattern that cannot be read raises `RecordError`. With `skip_unreadable` it
+    is skipped instead, for `ubiq check`, which reports it from its schema binding (E005, E009).
+    """
+    for path in record_paths(cfg, kind, skip_unreadable=skip_unreadable):
+        try:
+            file = RecordFile.read(kind, path, cfg.root)
+        except RecordError:
+            if skip_unreadable:
+                continue
+            raise
+        yield file
+
+
 def edge_names(cfg) -> set[str]:
     """The edge and field names that bound schemas declare with `x-ubiq-ref`."""
     names: set[str] = set()
     for spec in cfg.schemas:
-        try:
-            for annotation in _annotations(cfg.root, spec.schema):
-                names.add(annotation.ref.edge)
-                if annotation.steps and annotation.steps[-1][0] == "key":
-                    names.add(annotation.steps[-1][1])
-        except (OSError, UnicodeError, ValueError, TypeError, KeyError, yaml.YAMLError, RecursionError):
-            continue  # an unreadable schema is E008
+        for annotation in _readable_annotations(cfg.root, spec.schema):
+            names.add(annotation.ref.edge)
+            if annotation.steps and annotation.steps[-1][0] == "key":
+                names.add(annotation.steps[-1][1])
     return names
 
 
@@ -262,12 +480,9 @@ def edge_inverses(cfg) -> dict[str, str]:
     """The phrase each `x-ubiq-ref` edge's target uses for it (`inverse`), by edge name."""
     names: dict[str, str] = {}
     for spec in cfg.schemas:
-        try:
-            for annotation in _annotations(cfg.root, spec.schema):
-                if annotation.ref.inverse:
-                    names.setdefault(annotation.ref.edge, annotation.ref.inverse)
-        except (OSError, UnicodeError, ValueError, TypeError, KeyError, yaml.YAMLError, RecursionError):
-            continue  # an unreadable schema is E008
+        for annotation in _readable_annotations(cfg.root, spec.schema):
+            if annotation.ref.inverse:
+                names.setdefault(annotation.ref.edge, annotation.ref.inverse)
     return names
 
 
@@ -278,45 +493,23 @@ def xref_refs(cfg) -> list[Ref]:
     makes an edge named by the annotation. A top-level field that `ref_fields` already
     resolves keeps its `ref_fields` meaning, so it is not read twice. Files and schemas
     that cannot be read, or do not conform, are reported (E005, E008, E009) elsewhere.
+    Names in the same file (`within`) are step_refs.py's to check.
     """
     refs: list[Ref] = []
-    field_policy = cfg.policies["field"]
-    for spec in cfg.schemas:
-        try:
-            found = _annotations(cfg.root, spec.schema)
-        except (OSError, UnicodeError, ValueError, TypeError, KeyError, yaml.YAMLError, RecursionError):
-            continue
-        if not found or spec.format != "frontmatter":
-            continue  # the other formats have no lines to point at
-        policy = replace(field_policy, resolve=_in_namespace)
-        paths: set[Path] = set()
-        for pattern in spec.files:
-            try:
-                paths.update(p for p in pattern.walk(cfg.ignore)
-                             if not any(g.matches(p) for g in cfg.ignore))
-            except GlobError:
-                continue
-        for path in sorted(paths):
-            try:
-                data = load_data(path, frontmatter=True)
-                match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
-                continue
-            text = match.group(1) if match else ""
-            for annotation in found:
-                if annotation.ref.within:
-                    continue  # names in the same file: step_refs.py checks them
-                for keys, value in xref.values(data, annotation.steps):
-                    value = value.strip().strip("'\"")
-                    if (not value or value.lower() in SKIP_FIELD_VALUES
-                            or (len(keys) == 1 and keys[0] in cfg.ref_fields)):
-                        continue
-                    ref = annotation.ref
-                    if ref.edge == "requires" and xref.pr_entry(value) is not None:
-                        continue  # `pr: <n>` names a pull request, not a record
-                    field_name = keys[-1] if keys else ref.edge
-                    refs.append(Ref(policy, f"{field_name}: {value}", normalize(value), ref.ns,
-                                    path, xref.line_of(text, keys), target=value, edge=ref.edge))
+    policy = replace(cfg.policies["field"], resolve=_in_namespace)
+    for file in schema_files(cfg, lambda a: not a.ref.within):
+        for annotation in file.annotations:
+            for keys, value in xref.values(file.data, annotation.steps):
+                value = value.strip().strip("'\"")
+                if (not value or value.lower() in SKIP_FIELD_VALUES
+                        or (len(keys) == 1 and keys[0] in cfg.ref_fields)):
+                    continue
+                ref = annotation.ref
+                if ref.edge == "requires" and xref.pr_entry(value) is not None:
+                    continue  # `pr: <n>` names a pull request, not a record
+                field_name = keys[-1] if keys else ref.edge
+                refs.append(Ref(policy, f"{field_name}: {value}", normalize(value), ref.ns,
+                                file.path, xref.line_of(file.text, keys), target=value, edge=ref.edge))
     return refs
 
 
@@ -326,36 +519,16 @@ def single_diagnostics(cfg) -> list[Diagnostic]:
     Reads the same files as `xref_refs`; unreadable files and schemas are reported
     elsewhere. Values that are not strings are the schema's to report.
     """
-    found_errors: list[Diagnostic] = []
-    for spec in cfg.schemas:
-        try:
-            found = [a for a in _annotations(cfg.root, spec.schema) if a.ref.single]
-        except (OSError, UnicodeError, ValueError, TypeError, KeyError, yaml.YAMLError, RecursionError):
-            continue
-        if not found or spec.format != "frontmatter":
-            continue
-        paths: set[Path] = set()
-        for pattern in spec.files:
-            try:
-                paths.update(p for p in pattern.walk(cfg.ignore)
-                             if not any(g.matches(p) for g in cfg.ignore))
-            except GlobError:
-                continue
-        for path in sorted(paths):
-            try:
-                data = load_data(path, frontmatter=True)
-                match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
-                continue
-            text = match.group(1) if match else ""
-            for annotation in found:
-                for keys, names in xref.groups(data, annotation.steps):
-                    if len(names) > 1:
-                        found_errors.append(Diagnostic(
-                            "E009", f"{'.'.join(keys)}: {annotation.ref.edge} names {len(names)} "
-                            f"records ({', '.join(names)}); at most one is allowed",
-                            path, xref.line_of(text, keys)))
-    return found_errors
+    found: list[Diagnostic] = []
+    for file in schema_files(cfg, lambda a: a.ref.single):
+        for annotation in file.annotations:
+            for keys, names in xref.groups(file.data, annotation.steps):
+                if len(names) > 1:
+                    found.append(Diagnostic(
+                        "E009", f"{'.'.join(keys)}: {annotation.ref.edge} names {len(names)} "
+                        f"records ({', '.join(names)}); at most one is allowed",
+                        file.path, xref.line_of(file.text, keys)))
+    return found
 
 
 @dataclass
@@ -393,17 +566,15 @@ def assess_schemas(cfg, glossary, *, retain_scan_errors: bool = False) -> list[B
                 validate_spec(schema["x-ubiq"])
                 binding.extension = schema["x-ubiq"]
             _annotations(cfg.root, spec.schema)
-        except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, SchemaError,
-                Unresolvable, RecursionError) as exc:
+        except (OSError, ValueError, TypeError, SchemaError, Unresolvable, RecursionError) as exc:
             binding.error = str(exc)
             continue
         paths = set()
         for pattern in spec.files:
             matches = set()
             try:
-                for path in pattern.walk(cfg.ignore):
-                    if not any(g.matches(path) for g in cfg.ignore):
-                        matches.add(path)
+                for path in _selected(cfg, pattern):
+                    matches.add(path)
             except GlobError as exc:
                 if not retain_scan_errors:
                     raise
@@ -416,33 +587,82 @@ def assess_schemas(cfg, glossary, *, retain_scan_errors: bool = False) -> list[B
             target = Target(path)
             binding.targets.append(target)
             try:
-                target.data = load_data(path, frontmatter=spec.format == "frontmatter")
+                target.data, _ = _read(path, frontmatter=spec.format == "frontmatter")
                 target.loaded = True
                 target.errors = [f"{_pointer(e.absolute_path)}: {e.message}"
                                  for e in validator.iter_errors(target.data)]
                 if not target.errors and binding.extension is not None:
                     target.integrity = assess_integrity(target.data, binding.extension,
                                                         cfg.root, glossary)
-            except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, Unresolvable, RecursionError) as exc:
+            except (LoadError, OSError, ValueError, TypeError, Unresolvable, RecursionError) as exc:
                 target.errors = [f"schema validation failed: {exc}"]
     return bindings
 
 
-def check_schemas(cfg, glossary, bindings: list[Binding] | None = None):
-    """Return E008 schema/config errors and E009 target conformance errors."""
+# Fields a schema diagnostic adds to its `ubiq query` JSON: an E005's pattern, or an
+# E010 finding's category, kind, and records.
+Details = dict[str, Any]
+
+
+def binding_diagnostics(cfg, binding: Binding) -> list[tuple[Diagnostic, Details]]:
+    """The binding's own diagnostics: E008 when its schema cannot load, otherwise E005
+    for each file pattern that cannot be scanned and E009 for each that matched nothing."""
+    if binding.error is not None:
+        return [(Diagnostic("E008", f"schema {binding.spec.schema}: {binding.error}",
+                            cfg.root / "ubiq.yaml"), {})]
+    return [*((Diagnostic("E005", f"cannot scan schema pattern {pattern}: {error}",
+                          Path(error.filename) if error.filename else cfg.root),
+               {"pattern": pattern}) for pattern, error in binding.scan_errors),
+            *((Diagnostic("E009", f"schema target pattern matched no files: {pattern}",
+                          cfg.root / "ubiq.yaml"), {}) for pattern in binding.unmatched)]
+
+
+def target_diagnostics(target: Target) -> list[tuple[Diagnostic, Details]]:
+    """E009 for each way a selected file fails its schema, and E010 for each integrity finding."""
+    return [*((Diagnostic("E009", message, target.path), {}) for message in target.errors),
+            *((Diagnostic("E010", f.message, target.path),
+               {"category": f.category, "kind": f.kind, "records": list(f.records)})
+              for f in target.integrity or [])]
+
+
+def check_schemas(cfg, glossary, bindings: list[Binding] | None = None) -> list[Diagnostic]:
+    """The diagnostics of each binding and of each file it selects (E005, E008, E009, E010)."""
     diagnostics = []
     for binding in assess_schemas(cfg, glossary) if bindings is None else bindings:
-        if binding.error is not None:
-            diagnostics.append(Diagnostic("E008", f"schema {binding.spec.schema}: {binding.error}",
-                                          cfg.root / "ubiq.yaml"))
-            continue
-        diagnostics.extend(Diagnostic("E005", f"cannot scan schema pattern {pattern}: {error}",
-                                      Path(error.filename) if error.filename else cfg.root)
-                           for pattern, error in binding.scan_errors)
-        diagnostics.extend(Diagnostic("E009", f"schema target pattern matched no files: {pattern}",
-                                      cfg.root / "ubiq.yaml") for pattern in binding.unmatched)
-        for target in binding.targets:
-            diagnostics.extend(Diagnostic("E009", message, target.path) for message in target.errors)
-            diagnostics.extend(Diagnostic("E010", f.message, target.path)
-                               for f in target.integrity or [])
+        found = binding_diagnostics(cfg, binding)
+        found += [item for target in binding.targets for item in target_diagnostics(target)]
+        diagnostics += [diagnostic for diagnostic, _ in found]
     return diagnostics
+
+
+def declared_inputs(root: Path, bindings: list[Binding]) -> list[Path]:
+    """The schema target files and the sources and evidence snapshots their records declare."""
+    paths: set[Path] = set()
+    for binding in bindings:
+        spec = binding.extension
+        if spec is None:
+            continue
+        for target in binding.targets:
+            paths.add(target.path)
+            if not target.loaded or not isinstance(target.data, dict):
+                continue
+            for name in [*spec['collections'], spec['domains'], spec['relationships']]:
+                records = target.data.get(name)
+                if not isinstance(records, list):
+                    continue
+                for record in records:
+                    if not isinstance(record, dict):
+                        continue
+                    source = record.get('source') if name in spec['collections'] else None
+                    if isinstance(source, str) and source.strip():
+                        paths.add(root / source)
+                    snapshots = record.get('evidence', [])
+                    if isinstance(snapshots, dict):
+                        snapshots = [snapshots]
+                    if isinstance(snapshots, list):
+                        for snapshot in snapshots:
+                            path = snapshot.get('path') if isinstance(snapshot, dict) else None
+                            if isinstance(path, str) and path.strip():
+                                paths.add(root / path)
+    # validate_checkout retains these lexical paths and also checks resolved targets.
+    return sorted(paths)

@@ -30,15 +30,14 @@ import yaml
 
 from . import __version__, coverage, mermaid, query, related, review
 from .build import (
+    Build,
     ScanTrace,
     UnknownEdgeKind,
     build,
     check,
-    close_docs,
-    display_path,
-    expand,
     installed,
     load_glossary,
+    pinned_inputs,
 )
 from .candidates import find_candidates
 from .check import Diagnostic
@@ -46,6 +45,7 @@ from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
 from .dependencies import Snapshots, validate_checkout
 from .discovery import discover, init_assets, markdown_files, starter_sources
+from .files import display_path
 from .globs import GlobError
 from .graph import build_edges, owners
 from .kinds import KINDS
@@ -193,12 +193,6 @@ def cmd_discover(args) -> int:
     return 0
 
 
-def _diagnostics_json(diags: list[Diagnostic], root: Path) -> list[dict]:
-    return [{"code": d.code, "message": d.message,
-             "file": display_path(d.file, root), "line": d.line,
-             "severity": "error" if d.is_error else "warning"} for d in diags]
-
-
 def _report(diags: list[Diagnostic], root: Path, as_json: bool,
             terms: int = 0, refs: int = 0) -> int:
     errors = sum(d.is_error for d in diags)
@@ -206,7 +200,7 @@ def _report(diags: list[Diagnostic], root: Path, as_json: bool,
         print(json.dumps({
             "terms": terms, "refs": refs, "errors": errors,
             "warnings": len(diags) - errors,
-            "diagnostics": _diagnostics_json(diags, root),
+            "diagnostics": [d.as_json(root) for d in diags],
         }, indent=2))
     else:
         for diag in diags:
@@ -325,23 +319,21 @@ def cmd_graph(args) -> int:
     return 0
 
 
-def _side(name: str, root: Path, cfg: Config | None = None,
-          configs: dict[Path, Config] | None = None) -> review.Side:
+def _side(name: str, built: Build) -> review.Side:
     """One side of a change review: its records, dependency edges, and gaps."""
-    built = build(root, cfg=cfg, configs=configs)
+    root = built.config.root.resolve()
     layout = built.layout
     owner = owners(built.glossary, root, layout.local)
     edges = built.edges()
     composition = built.composition()
-    side = review.Side(name, root.resolve(), {t.qualified: t for item in composition for t in item.glossary.terms},
+    side = review.Side(name, root, {t.qualified: t for item in composition for t in item.glossary.terms},
                        owner, edges, {}, [gap for item in composition for gap in item.layout.unread])
     for item in composition:
-        namespace = next((t.repository for t in item.glossary.terms), None)
-        if namespace:
-            side.locations[item.config.root] = namespace
+        if item.namespace:
+            side.locations[item.config.root] = item.namespace
         for dependency in item.config.edges.external:
             if dependency.name:
-                key = f"{namespace}/{dependency.name}" if namespace else dependency.name
+                key = f"{item.namespace}/{dependency.name}" if item.namespace else dependency.name
                 side.dependencies[key] = dependency.revision
     for item in composition:
         for diag in item.assembly_errors():
@@ -378,12 +370,12 @@ def cmd_impact(args) -> int:
             snapshots = Snapshots(stack)
             try:
                 cfg = snapshots.prepare(_baseline_config(base_root, root), root)
-                base = _side("baseline", base_root, cfg, snapshots.configs)
+                base = _side("baseline", build(base_root, cfg=cfg, configs=snapshots.configs))
                 base.unread.extend(snapshots.unread)
             except (InvalidConfig, GlobError, ConflictingGlossary) as exc:
                 raise RevisionError(f"baseline cannot be built: {exc}") from exc
             try:
-                head = _side("head", root)
+                head = _side("head", build(root))
             except (InvalidConfig, ConflictingGlossary, GlobError) as exc:
                 raise RevisionError(f"head cannot be built: {exc}") from exc
             changes = review.classify(files, base, head)
@@ -597,9 +589,9 @@ def _query_repositories(cfg: Config, args) -> dict:
         if root not in loaded:
             try:
                 other = cfg if root == cfg.root else load_config(root)
-                glossary, overlays = load_glossary(other)
+                glossary, _ = load_glossary(other)
                 loaded[root] = query.Corpus(other, glossary,
-                                           assess_schemas(other, glossary, retain_scan_errors=True), overlays)
+                                           assess_schemas(other, glossary, retain_scan_errors=True))
             except (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError) as exc:
                 load_errors[root] = str(exc)
                 raise
@@ -650,13 +642,8 @@ def _query_repositories(cfg: Config, args) -> dict:
             if corpus.glossary.invalid:
                 raise InvalidConfig(f'dependency {dependency.name!r}: {corpus.glossary.invalid}')
             if dependency.revision is not None:
-                other = corpus.config
-                docs = close_docs(root, [*expand((*other.docs, *other.historical), other.ignore),
-                                          *corpus.overlays], other.ignore, agent_imports=other.agent_imports)
-                validate_checkout(dependency, other,
-                                  [*docs, *installed(other), *(t.file for t in corpus.glossary.terms),
-                                   *corpus.glossary.overlay_sources, *corpus.glossary.overlay_sources.values(),
-                                   *query.declared_inputs(corpus)])
+                validate_checkout(dependency, corpus.config,
+                                  pinned_inputs(corpus.config, corpus.glossary, corpus.bindings))
             accepted[root] = corpus
         except (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError) as exc:
             unavailable(entry, str(exc))
@@ -731,7 +718,7 @@ def cmd_explain(args) -> int:
     built = build(root, trace)
     diags = built.assembly_errors()
     result = trace.result()
-    result["diagnostics"] = _diagnostics_json(diags, root)
+    result["diagnostics"] = [d.as_json(root) for d in diags]
     if args.json:
         print(json.dumps(result, indent=2))
     else:

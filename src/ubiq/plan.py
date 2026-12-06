@@ -20,7 +20,7 @@ from pathlib import Path
 
 import yaml
 
-from .records import InvalidRecord, parse_frontmatter
+from .schemas import LoadError, read_frontmatter
 
 BUNDLED = Path(__file__).resolve().parent / "features"
 
@@ -66,8 +66,8 @@ def load_features(directory: Path = BUNDLED) -> list[Feature]:
     features = []
     for path in sorted(directory.glob("*.md")):
         try:
-            meta, _ = parse_frontmatter(path)
-        except InvalidRecord as exc:
+            meta, _ = read_frontmatter(path)
+        except LoadError as exc:
             raise PlanError(f"{path.name}: {exc}") from exc
         name, summary = meta.get("name"), meta.get("summary")
         if not isinstance(name, str) or not isinstance(summary, str):

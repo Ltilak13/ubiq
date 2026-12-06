@@ -401,9 +401,9 @@ def _(repo):
 
 @then("the pilot plan contains a current requires block")
 def _(repo):
-    from ubiq.mermaid import parse
+    from ubiq.mermaid import GRAPH
 
     plan = PLANS / "frontmatter-tracking.md"
-    assert any(block.attrs.get("kind") == "requires" for block in parse(plan.read_text()))
+    assert any(block.attrs.get("kind") == "requires" for block in GRAPH.parse(plan.read_text()))
     diagnostics = json.loads(repo["out"])["diagnostics"]
     assert not [d for d in diagnostics if d["code"] == "W009" and d["file"] == str(plan.relative_to(repo["root"]))]

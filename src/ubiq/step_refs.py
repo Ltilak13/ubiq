@@ -13,56 +13,31 @@ and other plans require it by that qualified name.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from pathlib import Path
-
-import yaml
+from itertools import groupby
 
 from . import xref
 from .check import Diagnostic
-from .globs import GlobError
-from .records import FRONTMATTER_RE
-from .schemas import _annotations, load_data
+from .schemas import schema_files
 
 
 def within_diagnostics(cfg) -> list[Diagnostic]:
     """E006 for each `within` value that is not a key of its mapping, in every bound frontmatter file."""
     found: list[Diagnostic] = []
-    for spec in cfg.schemas:
-        try:
-            annotations = [a for a in _annotations(cfg.root, spec.schema) if a.ref.within]
-        except (OSError, UnicodeError, ValueError, TypeError, KeyError, yaml.YAMLError, RecursionError):
-            continue  # an unreadable schema is E008
-        if not annotations or spec.format != "frontmatter":
-            continue
-        paths: set[Path] = set()
-        for pattern in spec.files:
-            try:
-                paths.update(p for p in pattern.walk(cfg.ignore)
-                             if not any(g.matches(p) for g in cfg.ignore))
-            except GlobError:
-                continue
-        loaded: list[tuple[Path, object, str]] = []
-        for path in sorted(paths):
-            try:
-                data = load_data(path, frontmatter=True)
-                match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
-                continue  # E005 and E009 report it
-            loaded.append((path, data, match.group(1) if match else ""))
-        for path, data, text in loaded:
-            for annotation in annotations:
+    for _, binding in groupby(schema_files(cfg, lambda a: bool(a.ref.within)), key=lambda file: id(file.spec)):
+        files = list(binding)
+        for file in files:
+            for annotation in file.annotations:
                 ref = annotation.ref
-                known = _keys(data, ref.within)
-                qualified = {f"{other['name']}/{key}"
-                             for _, other, _ in loaded
-                             if other is not data and isinstance(other, Mapping)
-                             and isinstance(other.get("name"), str)
-                             for key in _keys(other, ref.within)}
-                for keys, value in xref.values(data, annotation.steps):
+                known = _keys(file.data, ref.within)
+                qualified = {f"{other.data['name']}/{key}"
+                             for other in files
+                             if other is not file and isinstance(other.data.get("name"), str)
+                             for key in _keys(other.data, ref.within)}
+                for keys, value in xref.values(file.data, annotation.steps):
                     if value.strip() not in known | qualified:
                         found.append(Diagnostic(
                             "E006", f"{ref.edge}: '{value}' names no entry of {ref.within} "
-                                    f"(expected a {ref.ns})", path, xref.line_of(text, keys)))
+                                    f"(expected a {ref.ns})", file.path, xref.line_of(file.text, keys)))
     return found
 
 
@@ -80,39 +55,19 @@ def step_cycle_diagnostics(cfg) -> list[Diagnostic]:
     the first step.
     """
     found: list[Diagnostic] = []
-    for spec in cfg.schemas:
-        try:
-            annotations = [a for a in _annotations(cfg.root, spec.schema) if a.ref.within and a.ref.acyclic]
-        except (OSError, UnicodeError, ValueError, TypeError, KeyError, yaml.YAMLError, RecursionError):
-            continue  # an unreadable schema is E008
-        if not annotations or spec.format != "frontmatter":
-            continue
-        paths: set[Path] = set()
-        for pattern in spec.files:
-            try:
-                paths.update(p for p in pattern.walk(cfg.ignore)
-                             if not any(g.matches(p) for g in cfg.ignore))
-            except GlobError:
+    for file in schema_files(cfg, lambda a: bool(a.ref.within and a.ref.acyclic)):
+        for annotation in file.annotations:
+            ref = annotation.ref
+            members = file.data.get(ref.within)
+            if not isinstance(members, Mapping):
                 continue
-        for path in sorted(paths):
-            try:
-                data = load_data(path, frontmatter=True)
-                match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
-                continue  # E005 and E009 report it
-            text = match.group(1) if match else ""
-            for annotation in annotations:
-                ref = annotation.ref
-                members = data.get(ref.within) if isinstance(data, Mapping) else None
-                if not isinstance(members, Mapping):
-                    continue
-                edges: dict[str, list[str]] = {}
-                for keys, value in xref.values(data, annotation.steps):
-                    # keys are (within, step, ...); a value naming no step is E006, not an edge
-                    if len(keys) > 1 and value.strip() in members:
-                        edges.setdefault(keys[1], []).append(value.strip())
-                for loop in xref.find_cycles(edges):
-                    lines = {n: xref.line_of(text, (ref.within, n)) for n in loop}
-                    names = " -> ".join(f"{n} (line {lines[n]})" for n in loop)
-                    found.append(Diagnostic("E014", f"{ref.edge} cycle: {names}", path, lines[loop[0]]))
+            edges: dict[str, list[str]] = {}
+            for keys, value in xref.values(file.data, annotation.steps):
+                # keys are (within, step, ...); a value naming no step is E006, not an edge
+                if len(keys) > 1 and value.strip() in members:
+                    edges.setdefault(keys[1], []).append(value.strip())
+            for loop in xref.find_cycles(edges):
+                lines = {n: xref.line_of(file.text, (ref.within, n)) for n in loop}
+                names = " -> ".join(f"{n} (line {lines[n]})" for n in loop)
+                found.append(Diagnostic("E014", f"{ref.edge} cycle: {names}", file.path, lines[loop[0]]))
     return found

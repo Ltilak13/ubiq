@@ -20,16 +20,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
-import yaml
-
 from . import authored_mermaid, mermaid, readmes, related, spec_kit
 from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
-from .config import Config, InvalidConfig, load_config
+from .config import EDGE_KINDS, Config, InvalidConfig, load_config
 from .dependencies import validate_checkout
 from .discovery import markdown_files
+from .files import display_path
 from .globs import Glob, GlobError, first_match
-from .graph import KINDS as GRAPH_KINDS
 from .graph import (
     Edge,
     Layout,
@@ -44,10 +42,7 @@ from .graph import (
 )
 from .records import ConflictingGlossary, Glossary, Term, assemble_glossary
 from .scan import Ref, file_link_targets, scan_docs
-
-
-def display_path(path: Path, root: Path) -> str:
-    return str(path.relative_to(root) if path.is_relative_to(root) else path)
+from .schemas import Binding, assess_schemas, declared_inputs
 
 
 class UnknownEdgeKind(LookupError):
@@ -145,16 +140,23 @@ def installed(cfg: Config) -> list[Path]:
     return expand(cfg.edges.install, cfg.ignore, None, "install")
 
 
-def load_glossary(cfg: Config, trace: ScanTrace | None = None) -> tuple[Glossary, list[Path]]:
-    """The records that the glossary rules and overlays define, and the overlay files."""
+def load_glossary(cfg: Config, trace: ScanTrace | None = None,
+                  namespace: str | None = None) -> tuple[Glossary, list[Path]]:
+    """The records that the glossary rules and overlays define, and the overlay files.
+
+    Each record takes `namespace`, the name another repository gives this one.
+    """
     overlay_files = expand(cfg.overlays, cfg.ignore, trace, "overlay")
     sources = [
         (path, rule.term_field, rule.ns, rule.label, rule.term_from)
         for rule in cfg.glossary
         for path in expand((rule.glob,), cfg.ignore, trace, "glossary")
     ]
-    return assemble_glossary(cfg.root, sources, overlay_files, cfg.term_field, cfg.lenient,
-                             ref_fields=cfg.ref_fields), overlay_files
+    glossary = assemble_glossary(cfg.root, sources, overlay_files, cfg.term_field, cfg.lenient,
+                                 ref_fields=cfg.ref_fields)
+    for term in glossary.terms:
+        term.repository = namespace
+    return glossary, overlay_files
 
 
 @dataclass
@@ -167,6 +169,7 @@ class Build:
     historical: set[Path]          # the historical subset of `docs`
     layout: Layout
     dependencies: list[Build] = field(default_factory=list)
+    namespace: str | None = None   # `b/c` for dependency `c` of dependency `b`; None at the top
     _edges: list[Edge] | None = field(default=None, init=False, repr=False, compare=False)
 
     def composition(self) -> list[Build]:
@@ -199,9 +202,8 @@ class Build:
         """`path` as `<namespace>/<relative path>` within the composition."""
         for item in self.composition():
             if path.is_relative_to(item.config.root):
-                namespace = next((t.repository for t in item.glossary.terms), None)
                 relative = path.relative_to(item.config.root).as_posix()
-                return f"{namespace}/{relative}" if namespace else relative
+                return f"{item.namespace}/{relative}" if item.namespace else relative
         return str(path)
 
     def assembly_errors(self) -> list[Diagnostic]:
@@ -254,7 +256,7 @@ class Build:
         edges = self.edges()
         if kinds:
             from .schemas import edge_names
-            known = {*GRAPH_KINDS, *self.config.ref_fields, *edge_names(self.config),
+            known = {*EDGE_KINDS, *self.config.ref_fields, *edge_names(self.config),
                      *(e.kind for e in edges), *(e.name for e in edges if e.name)}
             unknown = sorted(set(kinds) - known)
             if unknown:
@@ -262,7 +264,7 @@ class Build:
                                       f"{', '.join(sorted(known))}")
             # A kind selects its edges, and a field name selects the edges that field declares.
             edges = [e for e in edges if e.kind in kinds
-                     or (e.name in kinds and e.name not in GRAPH_KINDS)]
+                     or (e.name in kinds and e.name not in EDGE_KINDS)]
         start = self.resolve(target) if target else None
         return start, walk(edges, start, callers, depth)
 
@@ -270,6 +272,24 @@ class Build:
         """The record `target` names and its forward or inverse lookup over `edge`."""
         record = self.resolve(target)
         return record, related.lookup(self.edges(), edge, record, forward)
+
+
+def pinned_inputs(cfg: Config, glossary: Glossary, bindings: list[Binding] | None = None) -> list[Path]:
+    """The files that `ubiq check` and `ubiq query` read from a dependency checkout.
+
+    `validate_checkout` adds the files that the dependency's globs match. This lists the
+    rest: the files that its docs, historical docs, overlays, and README membership files
+    link to, its installed files, record and overlay files, and the sources and evidence
+    that its schema targets declare. Pass `bindings` to reuse an assessment of its schemas.
+    """
+    readme_files = [membership.readme for membership in readmes.declarations(cfg, glossary)[0]]
+    seeds = [*expand((*cfg.docs, *cfg.historical, *cfg.overlays), cfg.ignore), *readme_files]
+    docs = close_docs(cfg.root, seeds, cfg.ignore, agent_imports=cfg.agent_imports)
+    if bindings is None:
+        bindings = assess_schemas(cfg, glossary, retain_scan_errors=True)
+    return [*docs, *readme_files, *installed(cfg), *(t.file for t in glossary.terms),
+            *glossary.overlay_sources, *glossary.overlay_sources.values(),
+            *declared_inputs(cfg.root, bindings)]
 
 
 def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None = None,
@@ -290,18 +310,12 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
             continue
         try:
             other = (configs or {}).get(repo.resolve()) or load_config(repo.resolve())
-            glossary = load(other, name) if load and dependency.name else load_glossary(other)[0]
+            glossary = load(other, name) if load and dependency.name else load_glossary(other, namespace=name)[0]
             if dependency.name is not None and glossary.invalid:
                 raise InvalidConfig(f"dependency {dependency.name!r}: {glossary.invalid}")
             files = installed(other)
             if dependency.revision:
-                memberships, _ = readmes.declarations(other, glossary)
-                readme_files = [membership.readme for membership in memberships]
-                docs = close_docs(other.root, [*expand(other.docs, other.ignore), *readme_files],
-                                  other.ignore, agent_imports=other.agent_imports)
-                validate_checkout(dependency, other,
-                                  [*docs, *readme_files, *files, *(t.file for t in glossary.terms),
-                                   *glossary.overlay_sources, *glossary.overlay_sources.values()])
+                validate_checkout(dependency, other, pinned_inputs(other, glossary))
         except GlobError as exc:
             if dependency.name is not None:
                 raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
@@ -316,7 +330,7 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
             unread.append((repo, "installs nothing (no edges.install match)"))
         # Records take the directory name, or the full path when two repositories share it.
         external.append(Repository(name, repo, files, glossary, dependency.name is not None,
-                                   other.edges, not (load and dependency.name)))
+                                   other.edges))
     return Layout.build(installed(cfg), external, unread)
 
 
@@ -328,10 +342,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     if root in loaded:
         return loaded[root]
     cfg = cfg or load_config(root)
-    glossary, overlay_files = load_glossary(cfg, trace)
-    for term in glossary.terms:
-        term.repository = _namespace
-    result = Build(glossary, [], cfg, [], [], set(), Layout([]))
+    glossary, overlay_files = load_glossary(cfg, trace, _namespace)
+    result = Build(glossary, [], cfg, [], [], set(), Layout([]), namespace=_namespace)
     loaded[root] = result
 
     def load_dependency(other: Config, name: str) -> Glossary:
@@ -401,16 +413,12 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(single_diagnostics(cfg))
     if cfg.sync is not None:
         from .scenarios import diagnostics as scenario_diagnostics
-        from .schemas import load_data as _load
-        goals = []
-        for record in cfg.sync.records:
-            if record.kind != "goal":
-                continue
-            for path in sorted(record.glob.walk(cfg.ignore)):
-                try:
-                    goals.append((path, _load(path, frontmatter=True)))
-                except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
-                    continue  # E009 reports it
+        from .schemas import record_files
+
+        def records_of(kind: str) -> list[tuple[Path, dict]]:
+            # Unreadable records are skipped: their schema binding reports them (E009).
+            return [(file.path, file.data) for file in record_files(cfg, kind, skip_unreadable=True)]
+        goals = records_of("goal")
         extra.extend(scenario_diagnostics(goals))
         from .scenarios import judged_diagnostics, unrouted_diagnostics
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
@@ -419,15 +427,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(proof_diagnostics(cfg.root, "goal", goals))
         from .scenarios import record_diagnostics, unproved_diagnostics
         for kind in ("feature", "plan"):
-            records = []
-            for record in cfg.sync.records:
-                if record.kind != kind:
-                    continue
-                for path in sorted(record.glob.walk(cfg.ignore)):
-                    try:
-                        records.append((path, _load(path, frontmatter=True)))
-                    except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
-                        continue  # E009 reports it
+            records = records_of(kind)
             extra.extend(record_diagnostics(kind, records))
             extra.extend(unproved_diagnostics(kind, records))
             extra.extend(proof_diagnostics(cfg.root, kind, records))
