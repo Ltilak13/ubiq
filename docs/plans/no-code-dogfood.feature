@@ -1,0 +1,44 @@
+Feature: No-code dogfood
+  Scenarios that prove the steps of the no-code dogfood plan (no-code-dogfood.md).
+  A scenario tagged @<step> proves that step: the sync closes the step's issue when
+  every scenario tagged with it passes.
+  Steps: tests/scenarios/test_plan_scenarios.py.
+
+  @scoped-record-maps
+  Scenario: Eligible views come from presets
+    Given the configured record-type presets
+    When I preview map generation
+    Then it lists each eligible view with its owner, question, and destination
+    And a view with an empty selection is reported, not generated
+
+  @scoped-record-maps
+  Scenario: Preview by default, write only managed content
+    Given the configured record-type presets
+    When I run generation without "--write"
+    Then nothing is written
+    And with "--write" only managed destinations change
+
+  @scoped-record-maps
+  Scenario: A changed relationship makes the map stale
+    Given current maps
+    When a source relationship changes
+    Then "ubiq check" flags the map, and passes after regeneration
+
+  @scoped-record-maps
+  Scenario: Markdown links match the diagram's targets
+    Given current maps
+    Then every node's click target in each map has the same link in the Markdown list
+
+  @scoped-record-maps
+  Scenario: Release inclusion comes from merge ancestry
+    Given a step with "pr: 40", a release tag that contains its merge, and one that doesn't
+    Then the first release includes the step and the second doesn't
+    And a release with unavailable history reports "unknown"
+
+  @scoped-record-maps
+  Scenario: One selection drives both outputs
+    Given the two pilot views from #220
+    When a node's canonical target changes and I regenerate
+    Then the Mermaid click target and the Markdown link both change
+    And two paths to the same record produce one node
+    And a repeat generation is byte-for-byte identical

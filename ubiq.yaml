@@ -182,6 +182,21 @@ support:
   matrix: python-version
   table: "docs/guide.md"
 
+# Record maps (`ubiq maps`, W016). Decision 0006 says which views qualify; a map
+# block sits beside its owner record, and `ubiq check` flags it when it is stale.
+maps:
+  plan-prerequisites:
+    select: plan-steps
+    owner: plan
+    question: "Which {owner} steps wait on which?"
+    edges: [requires]
+  criterion-evidence:
+    select: criterion-support
+    owner: goal
+    features: feature
+    question: "Does {owner} meet {key}, and what supports it?"
+    edges: [part_of, tracked_by, supported_by, cites]
+
 # Generate the feature adoption dashboard from live observations and self-adoption criteria.
 adoption:
   readme: docs/adoption.md

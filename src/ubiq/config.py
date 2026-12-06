@@ -126,6 +126,9 @@ DEFAULT_CONFIG: dict = {
     # feature records whose `runtime` and `extra` fields are checked.
     "support": None,
     "agent_imports": False,
+    # Record maps (`ubiq maps`, W016): preset name -> {select, owner, question, edges,
+    # features}. record_maps.py validates the presets and documents the selectors.
+    "maps": None,
     # Enable checks for GitHub Spec Kit's specs/<feature> artifacts.
     "spec_kit": False,
 }
@@ -242,6 +245,7 @@ class Config:
     support: SupportSpec | None = None
     agent_imports: bool = False
     spec_kit: bool = False
+    maps: dict | None = None
 
     @property
     def part_rules(self) -> tuple[GlossaryRule, ...]:
@@ -779,6 +783,7 @@ def load_config(root: Path) -> Config:
         support=_support(cfg["support"], root),
         agent_imports=cfg["agent_imports"],
         spec_kit=cfg["spec_kit"],
+        maps=cfg["maps"],
     )
     broken = broken_guarantees(config)
     if broken:

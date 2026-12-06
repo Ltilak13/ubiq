@@ -51,6 +51,26 @@ steps:
     issue: 218
     priority: P1
     requires: [relationship-navigation]
+    branch: step-scoped-record-maps
+    base: mermaid-finish
+    scenario: true
+    checks:
+      - tests/test_dogfood_diagrams.py::test_dogfood_diagrams_match_records
+      - tests/test_dogfood_diagrams.py::test_a_plan_with_no_prerequisites_is_reported_empty_and_not_generated
+      - tests/test_dogfood_diagrams.py::test_empty_selection_is_reported_and_writes_no_diagram
+      - tests/test_dogfood_diagrams.py::test_preview_lists_each_view_and_writes_nothing_without_write
+      - tests/test_dogfood_diagrams.py::test_release_inclusion_reads_squash_subjects_and_not_longer_numbers
+    review:
+      by: Claude Code agent, in a browser signed in to GitHub
+      note: >-
+        On GitHub's Mermaid viewer, a click target with an absolute URL opens it: the
+        restate-criteria node of the plan map opened issue 186. A relative click target
+        does not: the feature-planning node of the AC6 map resolved against
+        viewscreen.githubusercontent.com and returned 404. The Markdown link list under
+        each map is the navigation that works on GitHub.
+      at: 65a0344cf9756ff2670058e6375ab9089b748bc2
+      date: 2026-12-06
+      untestable: GitHub renders Mermaid in its hosted viewer, which no repository test can run.
   map-link-targets:
     issue: 221
     requires: [scoped-record-maps]
@@ -118,6 +138,9 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
 - `scoped-record-maps`: select navigable plan and goal views from checked relationships.
   Establish placement and link behavior in Ubiq before reusing the views elsewhere (#218).
   The result is recorded in [the map placement decision](../decisions/0006-record-map-placement.md).
+  Release inclusion (decided by implementer): `ubiq maps --release <tag>` finds a step's
+  merge commit in local history by GitHub's merge or squash subject for its `pr`, and
+  reports `unknown` when the tag, the full history, or that commit is missing.
 - `map-link-targets`: derive the link list under each generated map from the same resolved
   node targets as the diagram (#221).
 - `candidate-scope-review`: combine repeated names with overlap evidence to review the
@@ -184,9 +207,9 @@ blocker, next action, and evidence for a step in the pull request that changes t
 
 Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
-`python scripts/dogfood_diagrams.py --write` (without `--write` it only previews).
+`ubiq maps --write` (without `--write` it only previews).
 
-<!-- ubiq:dogfood-diagram -->
+<!-- ubiq:map preset=plan-prerequisites -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-dogfood steps wait on which?
@@ -278,6 +301,6 @@ flowchart LR
 - [reusable-issue-sync (#112)](https://github.com/Ltilak13/ubiq/issues/112)
 - [scoped-record-maps (#218)](https://github.com/Ltilak13/ubiq/issues/218)
 - [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)
-<!-- /ubiq:dogfood-diagram -->
+<!-- /ubiq:map -->
 
 </details>

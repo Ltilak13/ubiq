@@ -255,6 +255,10 @@ membership. `ubiq check` reports discrepancies without editing the README.
   attribute, a missing `target` or `edge`, a target that names no single record, or a
   missing closing marker. Reported at the opening marker. The message names the view and
   the declarations (record and file:line) that differ.
+- `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
+  `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
+  a file that defines no single owner record, or a missing or unknown `key`. Reported
+  at the opening marker.
 - `W015` authored diagram — an opted-in Mermaid diagram contains an unresolved node,
   an unsupported statement, or an arrow that disagrees with the records.
   See [Checking authored diagrams](#checking-authored-diagrams).
@@ -566,6 +570,36 @@ The attributes are `target` and `edge` (required) and `forward=true`. `ubiq chec
 regenerates each table in the live documents and reports W013 when its lines differ.
 Ubiq never rewrites the table: paste the output of the `ubiq related` command the
 warning names (without its heading line). Markers inside fenced code blocks are examples.
+
+### Record maps
+
+`maps:` in `ubiq.yaml` names presets. Each preset sets `select` (`plan-steps` or
+`criterion-support`), `owner` (the namespace of the records that own its views),
+`question` (formatted with `{owner}` and `{key}`), `edges` (the edge kinds it draws),
+and, for `criterion-support`, `features` (the namespace of the supporting records).
+`plan-steps` selects a plan's steps and the steps of other plans that they require
+directly. `criterion-support` selects one goal criterion, its tracking issues, the
+features that support it, and the check each support cites.
+
+`ubiq maps` lists each view the presets select, with its owner, question, destination,
+and state: `current`, `stale`, or `prospective` when the owner has no managed block. A
+view with no `requires` edge (plans) or no `supported_by` edge (criteria) is empty: it
+is reported and never generated. A managed block sits in the owner's own file:
+
+~~~markdown
+<!-- ubiq:map preset=criterion-evidence key=AC6 -->
+<!-- /ubiq:map -->
+~~~
+
+`key` names the criterion and is required for `criterion-support`. `ubiq maps --write`
+rewrites only the blocks that differ: a fenced `mermaid` flowchart with `accTitle` and
+`accDescr`, then a list of ordinary Markdown links to the same targets as the
+diagram's `click` lines. `ubiq check` reports W016 for a block that differs or names
+no view. `ubiq maps --release <tag>` prints each plan step that sets `pr` and whether
+the tag contains the pull request's merge commit (`included`, `not included`, or
+`unknown` when the tag, the clone's history, or a local merge commit for the pull
+request is missing). Release inclusion is not
+proof: it never changes a criterion or step.
 
 `overlap --json` returns `unit`, `min_similarity`, `count`, and `clusters`. Live
 documents with an owner split into paragraphs, or lines with `--unit line`,
