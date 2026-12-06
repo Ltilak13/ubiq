@@ -261,20 +261,22 @@ membership. `ubiq check` reports discrepancies without editing the README.
   unknown attribute or kind, a target that names no single record, a missing closing
   marker, or no single fenced `mermaid` block between the markers. Reported at the
   block's opening fence, or at the marker when the block cannot be read.
-  A `view=states` block also reports each transition in its record that names an
-  undeclared state, at that state's line (see Record state diagrams).
+  A `view=states` block also reports, at its line in the record, each transition that
+  names an undeclared state, each empty state name, and each transition without `from`
+  or `to`; the state-machine schema reports the last two as E009 where it is bound
+  (see Record state diagrams).
 - `W013` related view — a `<!-- ubiq:related -->` table (see Related views) differs from
   the `ubiq related` output for its selection, or cannot be read: an unknown or repeated
   attribute, a missing `target` or `edge`, a target that names no single record, or a
   missing closing marker. Reported at the opening marker. The message names the view and
   the declarations (record and file:line) that differ.
+- `W015` authored diagram — an opted-in Mermaid diagram contains an unresolved node,
+  an unsupported statement, or an arrow that disagrees with the records.
+  See [Checking authored diagrams](#checking-authored-diagrams).
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
   at the opening marker.
-- `W015` authored diagram — an opted-in Mermaid diagram contains an unresolved node,
-  an unsupported statement, or an arrow that disagrees with the records.
-  See [Checking authored diagrams](#checking-authored-diagrams).
 - `E011` include cycle — a [[shared part]] includes itself through Markdown links
   to other parts. The agent would read the same files forever.
 - `E012` part input — an include names no value, or an undeclared value, for an
@@ -460,15 +462,20 @@ transitions:
 
 The command prints a Mermaid `stateDiagram-v2` with an `accTitle` and an
 `accDescr`. States and transitions keep their declared order, and a repeated
-transition prints once. The record's schema checks the shape. Ubiq checks that
-each transition names a declared state. When a transition does not, the command
-prints the record's file and the line of that state name, and exits 1.
+transition prints once. [`.ubiq/schemas/state-machine.json`](../.ubiq/schemas/state-machine.json)
+declares the shape: a nonempty list of distinct state names, and transitions with
+nonblank `from` and `to` and an optional `on`. Bind it, or a copy, to the state
+records under `schemas:` (or `$ref` its properties from their own schema) and E009
+reports a malformed shape. Ubiq checks what JSON Schema cannot: each transition names
+a declared state. It also refuses to draw an empty state name or a transition without
+`from` or `to`, so a record that no schema checks cannot draw a broken diagram. For
+any of these the command prints the record's file and the line, and exits 1.
 
 To check a published copy, put the generated Mermaid fence between
 `<!-- ubiq:graph view=states target=<record> -->` and `<!-- /ubiq:graph -->` on
 separate lines. `ubiq check` reports W009 when the copy differs from the record.
-When the record names an undeclared state, `ubiq check` reports W009 at the marker
-and at each undeclared state name in the record.
+When the record cannot be drawn, `ubiq check` reports W009 at the marker and at each
+problem in the record.
 
 ### Mermaid blocks
 

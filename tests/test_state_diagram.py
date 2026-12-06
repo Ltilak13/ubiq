@@ -90,3 +90,24 @@ def test_states_view_takes_only_a_target(tmp_path, capsys):
         "<!-- ubiq:graph view=states -->\n```mermaid\nstateDiagram-v2\n```\n<!-- /ubiq:graph -->\n")
     [problem] = w009(tmp_path, capsys)
     assert "view=states takes exactly one target=" in problem["message"]
+
+
+def test_the_state_machine_schema_catches_a_malformed_transition(tmp_path, capsys):
+    from pathlib import Path
+
+    schemas = Path(__file__).resolve().parents[1] / ".ubiq/schemas"
+    setup(tmp_path, RECORD.replace("{from: review, to: done}", "{from: review, on: finish}"))
+    for name in ("state-machine.json", "primitives.json"):
+        (tmp_path / name).write_bytes((schemas / name).read_bytes())
+    config = yaml.safe_load((tmp_path / "ubiq.yaml").read_text())
+    config["schemas"] = [{"schema": "state-machine.json", "files": ["machines/*.md"], "format": "frontmatter"}]
+    (tmp_path / "ubiq.yaml").write_text(yaml.safe_dump(config))
+    assert main(["check", "--root", str(tmp_path), "--json"]) == 1
+    [error] = [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] == "E009"]
+    assert error["file"] == "machines/order.md" and "'to' is a required property" in error["message"]
+    # Without a schema, ubiq still refuses to draw it (W009 at a marker; see the spec).
+    from ubiq.state_diagram import facts
+    assert [p.message for p in facts(tmp_path / "machines/order.md")[2]] == ["a transition needs a `to` state"]
+    setup(tmp_path)
+    assert main(["check", "--root", str(tmp_path), "--json"]) == 0
+    assert not [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] == "E009"]
