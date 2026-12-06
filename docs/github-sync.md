@@ -276,6 +276,7 @@ replaces it once a pull request opens.
 - The `github-sync` workflow runs on pull request events (opened, reopened, edited,
   synchronized, closed, ready for review, converted to draft) for pull requests from this
   repository, with the default branch checked out, so the label follows pull requests.
+  A pull request merged into the default branch is the exception: the push to `main` updates its label.
   Fork pull requests get a read-only token and no label update until a push to `main`.
 - Pull request CI runs `--check --ignore-derived`: the label is the one fact that a
   pull request's own opening changes, so the check skips it. The scheduled drift job also
@@ -556,8 +557,10 @@ request can change review labels between pushes to `main`. Use the manual
 ## Workflow
 
 `.github/workflows/github-sync.yml` runs `--apply` on every push to `main`, on manual
-dispatch, and on pull request events from this repository. It has no `paths:` filter, because GitHub path filters cannot
-read `sync.records` from `ubiq.yaml`, and a plan with nothing to do is cheap. A
+dispatch, and on pull request events from this repository. A pull request merged into
+`main`, alone or in a stack, applies only from the push. Apply runs wait in one queue,
+so two never write at once. The workflow has no `paths:` filter, because GitHub path
+filters cannot read `sync.records` from `ubiq.yaml`, and a plan with nothing to do is cheap. A
 daily schedule runs `--check --ignore-derived` against `main`, reports edits made on GitHub in
 the step summary, and may fail the run; it never applies. The apply and scheduled
 check run scenarios from their own checkout. Apply names that checkout commit in
