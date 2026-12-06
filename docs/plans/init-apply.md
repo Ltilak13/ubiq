@@ -146,6 +146,11 @@ steps:
       - tests/test_adoption.py::test_since_lists_a_feature_whose_status_changed
   overlap-own-records:
     requires: []
+    branch: step-overlap-own-records
+    base: init-apply
+    checks:
+      - tests/test_graph.py::test_overlap_skips_tracked_records
+      - tests/test_graph.py::test_overlap_skips_overlay_prose
   sync-check-pr-drift:
     issue: 344
     requires: []

@@ -701,7 +701,12 @@ def cmd_overlap(args) -> int:
     errors = built.assembly_errors()
     if errors:
         return _report(errors, root, args.json)
-    docs = [path for path in built.docs if path not in built.historical]
+    # Tracked records follow ubiq's templates and overlays are linker metadata, so
+    # neither is prose that a shared part could replace.
+    templated = [*built.config.overlays,
+                 *(r.glob for r in (built.config.sync.records if built.config.sync else ()))]
+    docs = [path for path in built.docs if path not in built.historical
+            and not any(glob.matches(path) for glob in templated)]
     install_files = installed(built.config)
     edges = build_edges(built.glossary, built.refs, built.config.edges, root, install_files)
     parts = {t.file.resolve() for t in built.glossary.terms
