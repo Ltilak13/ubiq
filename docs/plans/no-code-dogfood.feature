@@ -33,7 +33,7 @@ Feature: No-code dogfood
   Scenario: Release inclusion comes from merge ancestry
     Given a step with "pr: 40", a release tag that contains its merge, and one that doesn't
     Then the first release includes the step and the second doesn't
-    And a release with unavailable history reports "unknown"
+    And a release tag that does not exist is an error, not "unknown"
 
   @scoped-record-maps
   Scenario: One selection drives both outputs

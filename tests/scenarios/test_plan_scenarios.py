@@ -439,13 +439,15 @@ steps:
   design: {issue: 1, requires: []}
   build: {issue: 2, requires: [design], pr: 40}
   ship: {requires: [build]}
+  docs: {requires: [build]}
 ---
 # Work
 
 <!-- ubiq:map preset=plan-prerequisites -->
 <!-- /ubiq:map -->
 """,
-    "plans/later.md": "---\nname: later\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n---\n# Later\n",
+    "plans/later.md": ("---\nname: later\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n"
+                       "  c: {requires: [a, b]}\n---\n# Later\n"),
     "plans/flat.md": "---\nname: flat\nsteps:\n  x: {requires: []}\n  y: {requires: []}\n---\n# Flat\n",
     "goals/demo-goal.md": """---
 name: demo-goal
@@ -612,10 +614,11 @@ def _(repo):
     assert repo["out"].splitlines() == ["work/build (pr #40): not included in v0.1.0"], repo["out"]
 
 
-@then('a release with unavailable history reports "unknown"')
+@then('a release tag that does not exist is an error, not "unknown"')
 def _(repo):
     run_maps(repo, "--release", "v9.9.9")
-    assert repo["out"].splitlines() == ["work/build (pr #40): unknown in v9.9.9"], repo["out"]
+    assert repo["status"] == 1 and repo["out"] == "", repo["out"]
+    assert "no tag named 'v9.9.9'" in repo["err"], repo["err"]
 
 
 @given("the two pilot views from #220")

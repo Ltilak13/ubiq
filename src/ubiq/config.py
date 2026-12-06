@@ -620,7 +620,8 @@ def load_config(root: Path) -> Config:
         raise InvalidConfig("agent_imports: expected true or false")
     if not isinstance(cfg["spec_kit"], bool):
         raise InvalidConfig("spec_kit: expected true or false")
-    from .record_maps import presets  # record_maps reads records, which import this module
+    # Imported here: record_maps imports schemas, which import this module.
+    from .record_maps import presets
     try:
         presets(cfg["maps"])
     except (ValueError, TypeError) as exc:
