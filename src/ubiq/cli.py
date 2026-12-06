@@ -525,7 +525,7 @@ def cmd_coverage(args) -> int:
 
 
 def cmd_adoption(args) -> int:
-    from .adoption import measure, render, replace_block
+    from .adoption import changes, measure, render, replace_block, scope_word
     root = Path(args.root).resolve()
     try:
         cfg = load_config(root)
@@ -540,12 +540,8 @@ def cmd_adoption(args) -> int:
                 if snapshots.unread:
                     raise RevisionError("; ".join(reason for _, reason in snapshots.unread))
                 base = measure(build(base_root, cfg=base_cfg, configs=snapshots.configs))
-            before = {r["feature"]: r for r in base["features"]}
             report["baseline"] = baseline.as_json()
-            after_rows = {row["feature"]: row for row in report["features"]}
-            report["changes"] = [{"feature": name, "before": before.get(name), "after": after_rows.get(name)}
-                                 for name in sorted(before.keys() | after_rows.keys())
-                                 if before.get(name) != after_rows.get(name)]
+            report["changes"] = changes(base, report)
         if args.write:
             if not cfg.adoption or not cfg.adoption.get("readme"):
                 raise ValueError("adoption.readme is not configured")
@@ -562,8 +558,14 @@ def cmd_adoption(args) -> int:
                 old = item["before"]
                 before_status = old["status"] if old else "new"
                 after = item["after"]
-                print(f"- {item['feature']}: {before_status} -> {after['status'] if after else 'removed'}; "
-                      f"scope {old['scope'] if old else None} -> {after['scope'] if after else None}")
+                line = (f"- {item['feature']}: {before_status} -> {after['status'] if after else 'removed'}; "
+                        f"scope {scope_word(old['scope']) if old else None} -> "
+                        f"{scope_word(after['scope']) if after else None}")
+                if old and after and old["configured"] != after["configured"]:
+                    line += f"; configured {old['configured']} -> {after['configured']}"
+                if old and after and sorted(old["warnings"] or {}) != sorted(after["warnings"] or {}):
+                    line += f"; warnings {sorted(old['warnings'] or {})} -> {sorted(after['warnings'] or {})}"
+                print(line)
             if not report["changes"]:
                 print("No adoption changes.")
         else:

@@ -106,6 +106,12 @@ steps:
     requires: []
   adoption-since-noise:
     requires: []
+    branch: step-adoption-since-noise
+    base: init-apply
+    checks:
+      - tests/test_adoption.py::test_since_ignores_features_whose_counts_alone_changed
+      - tests/test_adoption.py::test_since_lists_a_feature_whose_configuration_changed
+      - tests/test_adoption.py::test_since_lists_a_feature_whose_status_changed
   overlap-own-records:
     requires: []
   sync-check-pr-drift:
