@@ -14,6 +14,13 @@ steps:
   generate-record-diagrams:
     issue: 129
     requires: []
+    branch: step-generate-record-diagrams
+    base: mermaid-finish
+    checks:
+      - tests/test_state_diagram.py::test_sample_record_renders_deterministic_state_diagram
+      - tests/test_state_diagram.py::test_undeclared_state_is_reported_at_its_transition
+      - tests/test_state_diagram.py::test_marked_state_diagram_drift
+      - tests/test_state_diagram.py::test_the_state_machine_schema_catches_a_malformed_transition
   generate-schema-diagrams:
     issue: 130
     requires: []

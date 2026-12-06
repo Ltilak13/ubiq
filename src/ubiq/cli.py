@@ -223,6 +223,58 @@ def cmd_check(args) -> int:
     return _report(result.diagnostics, root, args.json, result.terms, result.refs)
 
 
+def cmd_maps(args) -> int:
+    from . import record_maps
+    root = Path(args.root).resolve()
+    built = build(root)
+    # Only configuration errors stop it: a view that cannot be selected reports its own problem.
+    if errors := [d for d in built.diagnostics if d.code == "E008"]:
+        return _report(errors, root, False)
+    if not built.config.maps:
+        print("no `maps:` presets in ubiq.yaml; see docs/spec.md#record-maps", file=sys.stderr)
+        return 2
+    if args.release:
+        try:
+            print("\n".join(record_maps.releases(built, args.release)))
+        except ValueError as exc:  # no tag has that name
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        return 0
+    found, stray = record_maps.candidates(built)
+    failed = bool(stray)
+    for path, block, problem in stray:
+        print(f"{display_path(path, root)}:{block.line}: {problem}", file=sys.stderr)
+    empty: dict[tuple[str, str], list[str]] = {}
+    for c in found:
+        where = display_path(c.owner.file, root)
+        if c.view is None:
+            if c.blocks:
+                failed = True
+                print(f"{where}:{c.blocks[0].line}: {c.problem}; not generated", file=sys.stderr)
+            elif c.empty:
+                empty.setdefault((c.preset.name, c.owner.qualified), []).append(c.key or "")
+            else:
+                print(f"{c.preset.name} {c.name}: {c.problem}")
+            continue
+        if not c.blocks:
+            state = f"prospective; add <!-- ubiq:map preset={c.preset.name}{f' key={c.key}' if c.key else ''} -->"
+        else:
+            state = "stale" if any(record_maps.stale(c, b) for b in c.blocks) else "current"
+        print(f"{c.preset.name} {c.name}: {record_maps.question(c.view, c.preset.question)} -> {where} "
+              f"({len(c.view.nodes)} nodes, {len(c.view.edges)} edges, {state})")
+    for (preset, owner), keys in empty.items():
+        named = f" for {', '.join(keys)}" if any(keys) else ""
+        print(f"{preset} {owner}: nothing selected{named}; not generated")
+    for path, text in record_maps.rewrite(found).items():
+        if args.write:
+            path.write_text(text, encoding="utf-8")
+            print(f"updated: {display_path(path, root)}")
+        else:
+            failed = True
+            print(f"{display_path(path, root)}: stale map; run ubiq maps --write")
+    return int(failed)
+
+
 def cmd_support(args) -> int:
     from .support_check import load_entries, render_table, write_table
     root = Path(args.root).resolve()
@@ -284,6 +336,30 @@ def cmd_schema_diagram(args) -> int:
 
     print("\n".join(render(load_config(Path(args.root).resolve()))))
     return 0
+
+
+def cmd_state_diagram(args) -> int:
+    from .state_diagram import Problem, facts, render
+
+    root = Path(args.root).resolve()
+    built = build(root)
+    errors = built.assembly_errors()
+    if errors:
+        return _report(errors, root, False)
+    try:
+        term = built.resolve(args.target)
+        problems = facts(term.file)[2]
+    except Problem as exc:
+        problems = [exc]
+    except LookupError as exc:
+        print(f"error: {exc}")
+        return 1
+    if not problems:
+        print("\n".join(render(term.file, term.qualified)))
+        return 0
+    for problem in problems:
+        print(f"error: {display_path(problem.file, root)}:{problem.line}: {problem.message}")
+    return 1
 
 
 def cmd_graph(args) -> int:
@@ -906,6 +982,11 @@ def main(argv: list[str] | None = None) -> int:
                    help="report names used in at least this many docs (default 2)")
     k.set_defaults(fn=cmd_candidates)
 
+    st = sub.add_parser("state-diagram", help="print a Mermaid state diagram of one record's states and transitions")
+    st.add_argument("target", help="the record whose frontmatter declares states and transitions")
+    st.add_argument("--root", default=".")
+    st.set_defaults(fn=cmd_state_diagram)
+
     sd = sub.add_parser("schema-diagram", help="print a Mermaid class diagram of the bound schemas")
     sd.add_argument("--root", default=".")
     sd.set_defaults(fn=cmd_schema_diagram)
@@ -998,6 +1079,13 @@ def main(argv: list[str] | None = None) -> int:
     out.add_argument("--json", action="store_true")
     out.add_argument("--markdown", action="store_true", help="a PR-ready summary")
     cp.set_defaults(fn=cmd_compare)
+
+    mp = sub.add_parser("maps", help="preview or write the record maps that the maps: presets select")
+    mp.add_argument("--root", default=".")
+    mp.add_argument("--write", action="store_true", help="rewrite the stale managed map blocks")
+    mp.add_argument("--release", metavar="TAG",
+                    help="list each plan step with a pr and whether TAG contains its merge")
+    mp.set_defaults(fn=cmd_maps)
 
     sp = sub.add_parser("support", help="print or refresh the support table generated from support records")
     sp.add_argument("--root", default=".")
