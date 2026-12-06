@@ -27,6 +27,24 @@
               "items": {"type": "string", "pattern": "^([a-z0-9]+(-[a-z0-9]+)*/)?[a-z0-9]+(-[a-z0-9]+)*$"},
               "x-ubiq-ref": {"ns": "plan-step", "edge": "requires", "acyclic": true, "within": "steps"}
             },
+            "advances": {
+              "description": "The goal criteria this step advances. A proved step whose criterion is neither met nor deferred is reported as needs-attention.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "required": ["goal", "criterion"],
+                "properties": {
+                  "goal": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "x-ubiq-ref": {"ns": "goal", "edge": "advances"}
+                  },
+                  "criterion": {"type": "string", "pattern": "^AC[1-9][0-9]*$"}
+                },
+                "additionalProperties": false
+              }
+            },
             "branch": {"$ref": "primitives.json#/$defs/nonBlankText"},
             "base": {"$ref": "primitives.json#/$defs/nonBlankText"},
             "status": {"const": "done"},

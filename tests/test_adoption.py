@@ -75,6 +75,36 @@ def test_source_stamp_tracks_symlink_target(tmp_path):
     assert before and source_stamp(tmp_path) != before
 
 
+def _view_row(name, measured, total, warnings=None):
+    return {"feature": name, "status": "observed", "reason": None, "observations": 1, "configured": True,
+            "warnings": warnings or {},
+            "scope": {"measured": measured, "total": total, "unit": "typed files"} if total is not None else None}
+
+
+def test_view_is_stable_across_counts_warnings_and_revision(tmp_path):
+    def report(typed, edges, warnings, revision):
+        return {"features": [_view_row("typed-coverage", typed, typed), _view_row("composition-edges", edges, 25),
+                             _view_row("markdown-references", None, None, {"W002": warnings})],
+                "source": {"feature_revision": revision}}
+    before = adoption.render(report(117, 17, 0, "a" * 40), tmp_path)
+    after = adoption.render(report(118, 18, 9, "b" * 40), tmp_path)
+    assert before == after
+    assert "| all typed files |" in before
+    assert "| some typed files |" in before
+    assert "| — |" in before
+    assert "/blob/main/src/ubiq/features/" in before
+    assert "117" not in before and "W002" not in before and "a" * 40 not in before
+
+
+def test_view_words_each_scope_without_counts(tmp_path):
+    view = adoption.render({"features": [_view_row("a", 6, 6), _view_row("b", 0, 6), _view_row("c", 4, 6)]},
+                           tmp_path)
+    assert "| all typed files |" in view
+    assert "| no typed files |" in view
+    assert "| some typed files |" in view
+    assert "4/6" not in view
+
+
 def test_warning_counts_match_check(tmp_path, capsys):
     from test_ubiq import make_repo
     root = tmp_path / "project"
@@ -95,13 +125,3 @@ def test_warning_counts_match_check(tmp_path, capsys):
     row = next(row for row in report["features"] if row["feature"] == "markdown-references")
     assert row["warnings"] == {"W002": checked} == {"W002": 0}
 
-
-def test_view_shows_a_complete_scope_without_counts(tmp_path):
-    def row(name, measured, total):
-        return {"feature": name, "status": "observed", "reason": None, "observations": 1, "configured": True,
-                "warnings": {}, "scope": {"measured": measured, "total": total, "unit": "typed files"}}
-    view = adoption.render({"features": [row("typed-coverage", 117, 117), row("composition-edges", 4, 6)]},
-                           tmp_path)
-    assert "| all typed files |" in view
-    assert "| 4/6 typed files |" in view
-    assert "117" not in view

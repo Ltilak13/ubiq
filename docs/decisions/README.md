@@ -25,15 +25,15 @@ earlier record's `status` becomes `superseded`.
 | [[decision:jsonpath-selection]] | #154 | accepted | 2026-11-27 |
 | [[decision:record-map-placement]] | #218 | accepted | 2026-11-30 |
 | [[decision:record-owned-phrases]] | #137 | accepted | 2026-12-03 |
-| [[decision:english-source]] | #137 | proposed | 2026-12-04 |
-| [[decision:function-forms]] | #137 | proposed | 2026-12-04 |
-| [[decision:total-procedures]] | #137 | proposed | 2026-12-04 |
-| [[decision:compiled-form]] | #137 | proposed | 2026-12-04 |
-| [[decision:grammar-modules]] | #137 | proposed | 2026-12-04 |
-| [[decision:pronoun-references]] | #137 | proposed | 2026-12-04 |
-| [[decision:identifier-vocabulary]] | #141 | proposed | 2026-12-04 |
-| [[decision:skill-procedures]] | #151 | proposed | 2026-12-04 |
-| [[decision:gherkin-migration-order]] | #143 | proposed | 2026-12-04 |
+| [[decision:english-source]] | #137 | accepted | 2026-12-05 |
+| [[decision:function-forms]] | #137 | accepted | 2026-12-05 |
+| [[decision:total-procedures]] | #137 | accepted | 2026-12-05 |
+| [[decision:compiled-form]] | #137 | accepted | 2026-12-05 |
+| [[decision:grammar-modules]] | #137 | accepted | 2026-12-05 |
+| [[decision:pronoun-references]] | #137 | accepted | 2026-12-05 |
+| [[decision:identifier-vocabulary]] | #141 | accepted | 2026-12-05 |
+| [[decision:skill-procedures]] | #151 | accepted | 2026-12-05 |
+| [[decision:gherkin-migration-order]] | #143 | accepted | 2026-12-05 |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq decisions --write`, and
@@ -47,10 +47,11 @@ work.
 | --- | --- |
 | `name` | Stable identifier, matching the file name without its number |
 | `question` | The issue the decision answers |
-| `status` | `proposed`, `accepted`, or `superseded` |
+| `status` | `proposed`, `accepted`, `superseded`, or `rejected`. An accepted decision is settled direction: later work follows it or explicitly supersedes it. Accepting schedules no work. Work starts only when a goal criterion or plan step picks it up |
 | `decided` | Date accepted |
 | `by` | Who decided |
 | `options` | The options considered |
 | `outcome` | What was decided, as short statements |
 | `supersedes` | The decision this one replaces, if any |
+| `rejects` | The `rejected` decision this one turns down in favor of its own option, if any ([checks](../spec.md#decision-records)) |
 | `closes` | Optional, default `true`. Set `false` when `question` is a tracking issue that must stay open: the sync still posts the comment but does not close the issue |

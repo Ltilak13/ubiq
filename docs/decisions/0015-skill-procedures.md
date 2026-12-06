@@ -1,10 +1,9 @@
 ---
 name: skill-procedures
 question: 151
-closes: false
-status: proposed
-decided: 2026-12-04
-by: Proposed from the 2026-12-03 design review
+status: accepted
+decided: 2026-12-05
+by: Lucas accepted it in the 2026-12-05 design review
 options: [a mirror overlay under .ubiq/overlays for each script's contract, a sidecar beside each script, extra keys in SKILL.md frontmatter]
 outcome:
   - Script contracts live in the mirror overlay under `.ubiq/overlays/`, where `ubiq init` already places them. No sidecar goes beside a script, and SKILL.md frontmatter keeps only the keys that agent harnesses read.
@@ -20,7 +19,7 @@ outcome:
 The [markdown compiler direction](../research/markdown-compiler.md#direction)
 gives each function a `form`, defined in its
 [depth and evidence](../research/markdown-compiler.md#depth-and-evidence)
-section. PR #365 proposes the same vocabulary as decision 0009. This record
+section. [Decision 0009](0009-function-forms.md) uses the same vocabulary. This record
 applies it to the scripts and procedures in `Ltilak13/ai`, which this step
 read without editing. The [composable skills](../guide.md#composable-skills)
 rules still hold: a shared part is a record that skills include by link.
@@ -105,5 +104,5 @@ and the reusable unit is the procedure with its script.
 - Splitting `lookup-copilot-review.sh` into an effect shell and a pure function.
   That changes code, so it is a later step.
 - The runner for bash scenarios, and the order of the test migration, which
-  belongs to [test-migration-order](../plans/code-records-decisions.md) (#143).
+  [decision 0016](0016-gherkin-migration-order.md) sets (#143).
 - Records for scripts beyond the first batch.

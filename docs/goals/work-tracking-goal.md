@@ -76,19 +76,49 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(
-    gap: Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. Every open issue now has a record (the plan steps for #221, #224, and #234–#242 were added with this change), and the hand-added blocked-by links on #59, #65, and #67 are `requires` entries. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it.
+    gap: "Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. Every open issue now has a record (the plan steps for #221, #224, and #234–#242 were added with this change), and the hand-added blocked-by links on #59, #65, and #67 are `requires` entries. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it."
     issues: [127]
   AC6:
-    assessment: unassessed
+    assessment: partial
     priority: P2
-    support: []
-    gap: "On 2026-12-01, the sync check on #267 failed on two issues for criteria that #270 had just added, because the apply run on main had not created them yet. The check reports every difference from the base revision as drift, including differences an in-progress apply run is about to resolve."
+    support:
+    - feature: github-sync
+      implementation:
+        path: src/ubiq/sync.py
+        anchor: def _compare_drift(
+      check:
+        path: tests/test_sync.py
+        anchor: def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(
+    - feature: github-sync
+      implementation:
+        path: .github/workflows/ci.yml
+        anchor: 'name: Fail on drift that the pull request adds'
+      check:
+        path: tests/test_sync.py
+        anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
+    gap: "Pull request #348 (step `sync-check-pr-drift` of the init-apply plan) covers the case that opened this issue: on 2026-12-01 the sync check on #267 failed on the issues for criteria that #270 had just added. `sync-check` now compares the merge commit with its base and fails only on a difference that the pull request adds and `--apply` cannot fix, so a `create` that the apply run on main has not reached no longer fails a pull request, and the check passes once that run creates the issue. Two parts remain. The check does not report these differences as pending: it lists them on stderr as `already on the base`, the words it also uses for a fact edited by hand on GitHub, or as `fixed by this change` when the apply run finishes between its two reads. And a difference that `--apply` cannot fix still fails when it exists only because the apply run has not reached a record: a plan step whose `requires` names a step with no issue yet is a `warn`, so the sync check of the simplification plan's pull request (#374) failed on two such warnings, and the plan left every step's `requires` empty until the sync opened the step issues. No reviewer has checked this evidence against the criterion."
   AC7:
     checks:
       - tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
       - tests/test_proof.py::test_a_review_cannot_stand_in_for_cited_tests
       - tests/test_proof_check.py::test_a_cited_test_that_does_not_exist_is_e020
       - tests/test_proof_check.py::test_a_review_alone_must_say_why_no_test_can_prove_it
+  AC8:
+    checks:
+      - tests/test_advances.py::test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet
+      - tests/test_advances.py::test_needs_attention_is_silent_when_the_criterion_is_held
+      - tests/test_advances.py::test_needs_attention_is_silent_while_the_step_is_unproved
+      - tests/test_advances.py::test_needs_attention_is_silent_while_the_criterion_has_no_results
+      - tests/test_advances.py::test_check_does_not_count_needs_attention_as_drift
+      - tests/test_advances.py::test_the_baseline_comparison_does_not_count_needs_attention
+      - tests/test_advances.py::test_apply_does_not_exit_one_for_needs_attention
+      - tests/test_advances.py::test_a_missing_goal_is_e006_at_the_goal_field
+      - tests/test_advances.py::test_a_missing_criterion_is_e006_at_the_entry
+  AC9:
+    assessment: unassessed
+    requires: [pr-body-check]
+    support: []
+    gap: "No check reads a pull request description. #416's description left out #142, which its merge closes, and #400's said \"Part of #379\" while its record closes #379. The planned pr-body-check feature tracks the work."
 ---
 
 # Goal: work tracking from frontmatter
@@ -100,8 +130,10 @@ says it becomes a goal record so that it tracks itself. The
 GitHub issues are a checked mirror.
 
 This record is `proposed`; #127 asks for it. AC1–AC5 carry no `priority`, so the sync
-opens no issue for them; AC6 is scheduled, and AC7 is proved by the tests it cites. See [GitHub sync](../github-sync.md) for
-the mirror.
+opens no issue for them; AC6 is scheduled, and AC7 and AC8 are proved by the tests they cite, and AC9
+waits on the planned [pr-body-check](../../src/ubiq/features/pr-body-check.md) feature, whose issue the sync opens.
+See [GitHub sync](../github-sync.md) for the mirror. Step `sync-check-pr-drift` of the [init-apply plan](../plans/init-apply.md) built part of AC6; the
+criterion's `gap` names what remains.
 
 ## Objective
 
@@ -119,3 +151,5 @@ The goal is achieved when:
 5. AC5: Every open issue is backed by a record, or the dry run lists it as unbacked, and `ubiq sync github --check` passes on main.
 6. AC6: When a merge adds or changes records whose issues the apply run on `main` has not reached yet, a pull request's sync check reports those differences as pending instead of drift, and passes once that apply run completes.
 7. AC7: Every record the sync closes is proved by tests or scenarios that CI runs, or by a review that says why no test can prove it, and `ubiq check` fails on a cited test that does not exist.
+8. AC8: A plan step can name the goal criteria it advances, and `ubiq check` rejects a goal or criterion that does not exist; when such a step is proved while a criterion it names is neither met nor deferred, the sync reports `needs-attention` with the step, the criterion, and the step's proof, and the report is never drift.
+9. AC9: The sync reports a pull request description that says it closes an issue its merge will not close, that omits an issue its merge closes through a record's `pr`, or that has a relative link that does not resolve on its head branch. The report never fails a check.
