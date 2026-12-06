@@ -11,6 +11,7 @@ import enum
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, cast
+from urllib.parse import unquote, urlsplit
 
 if TYPE_CHECKING:
     from .config import Config
@@ -54,7 +55,11 @@ Resolver = Callable[["Glossary", "Ref"], "list[Term]"]
 
 
 def by_file(glossary: Glossary, ref: Ref) -> list[Term]:
-    return list(glossary.by_file.get(ref.destination, [])) if ref.destination is not None else []
+    if ref.destination is None:
+        return []
+    # A value ref's fragment names a field, not a section.
+    fragment = unquote(urlsplit(ref.target).fragment) if ref.kind == "markdown" else ""
+    return glossary.at(ref.destination, fragment)
 
 
 def by_id(glossary: Glossary, ref: Ref) -> list[Term]:

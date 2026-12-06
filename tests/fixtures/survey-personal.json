@@ -465,17 +465,6 @@
   },
   {
    "records": [
-    "skill:code review",
-    "skill:resolving merge conflicts"
-   ],
-   "restates_include": false,
-   "blocks": [
-    ".ubiq/overlays/code-review.md:6",
-    ".ubiq/overlays/resolving-merge-conflicts.md:6"
-   ]
-  },
-  {
-   "records": [
     "skill:idea to pr",
     "skill:publish pr"
    ],

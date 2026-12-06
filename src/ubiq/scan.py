@@ -75,6 +75,10 @@ AGENT_IMPORT_RE = re.compile(
 )
 # GLOSSARY.md, SKILL.md, foo.json — wiki-link targets that are filenames, not terms
 FILE_EXT_RE = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,7}$")
+# A whitespace-separated token, without the brackets, quotes, and emphasis around it.
+TOKEN_RE = re.compile(r"[^\s()\[\]<>`\"'*]+")
+# HTML code elements: code, like a backtick span, so their words are not mentions.
+HTML_CODE_RE = re.compile(r"<code(?:\s[^>]*)?>.*?</code\s*>", re.DOTALL | re.IGNORECASE)
 # ATX headings start sections for unlinked-mention checks (W002).
 HEADING_RE = re.compile(r"^ {0,3}#{1,6}(?=[ \t]|$)", re.MULTILINE)
 
@@ -87,6 +91,20 @@ def _looks_like_path(target: str) -> bool:
     if t.startswith("."):
         return True
     return bool(FILE_EXT_RE.search(t))
+
+
+def _path_tokens(text: str) -> list[tuple[int, int]]:
+    """Spans of path-shaped tokens (`skills/x/SKILL.md`, `x.sh`), which hold no mentions.
+
+    Sentence punctuation is trimmed first, so `a session.` is prose. A mention that is
+    the whole token (`Node.js`) is still a mention; `scan_file` checks that."""
+    spans = []
+    for m in TOKEN_RE.finditer(text):
+        token = m.group().strip(".,;:!?")
+        if token and _looks_like_path(token):
+            start = m.start() + m.group().index(token)
+            spans.append((start, start + len(token)))
+    return spans
 
 
 def resolve_doc_link(source: Path, spec: str, root: Path) -> Path | None:
@@ -147,22 +165,28 @@ class Delimiter:
     except_names: frozenset[str]
     only_known: bool = False
     qualified: re.Pattern | None = None  # matches `ns:name` in the same wrapper
+    ns: tuple[str, ...] = ()  # namespaces an unqualified token resolves in, first match wins
 
 
 def compile_delimiter(spec: str | dict) -> Delimiter:
-    """`"/"` or `"/{term}"` or `{pattern: "/", except: [plugin], only_known: true}`.
+    """`"/"` or `"/{term}"` or `{pattern: "/", except: [plugin], only_known: true, ns: skill}`.
 
     `only_known: true` matches a token only if it is already a glossary name, so
     `/tmp` and `/clear` are silent; typos of unknown names are also invisible.
     Default is strict: every `/slug` is an explicit ref (typos fail the build).
+    `ns` is the namespace an unqualified `/x` resolves in, or an ordered list of them:
+    `/x` resolves in the first that defines `x`. `/other:x` still qualifies.
     """
     except_raw: list[str]
+    ns: tuple[str, ...] = ()
     if isinstance(spec, str):
         pattern, except_raw, only_known = spec, [], False
     else:
         pattern = spec.get("pattern") or spec.get("prefix") or ""
         except_raw = spec.get("except") or []
         only_known = bool(spec.get("only_known"))
+        raw_ns = spec.get("ns")
+        ns = tuple([raw_ns] if isinstance(raw_ns, str) else raw_ns or ())
     if not pattern:
         raise ValueError("delimiter needs `pattern` or `prefix`")
     if "{term}" not in pattern:
@@ -181,6 +205,7 @@ def compile_delimiter(spec: str | dict) -> Delimiter:
         frozenset(normalize(str(x)) for x in except_raw),
         only_known,
         qualified,
+        ns,
     )
 
 
@@ -395,7 +420,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
                                 readme_entry=readme_entry(start) and not in_comment(start)))
         destination = doc_link_path(path, spec, cfg.root)
         if destination is not None and (
-                destination.resolve() in glossary.by_file
+                glossary.at(destination.resolve(), fragment)
                 or any(rule.glob.matches(destination) for rule in cfg.glossary)):
             if admits(start):
                 refs.append(Ref(markdown, text[start:end], "", None, path, line_of(start),
@@ -433,6 +458,9 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
     delimiter = policies["delimiter"]
     source, admits = view(delimiter, link_spans)
     delim_spans: list[tuple[int, int]] = []
+    # Two delimiters with one pattern both match a qualified `/ns:name`, which
+    # names one term whichever delimiter matched it, so emit it once.
+    qualified_seen: set[tuple[int, int]] = set()
     for delim in cfg.delimiters:
         for m in delim.regex.finditer(source):
             if not admits(m.start()):
@@ -440,16 +468,22 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
             # `/ns:name` is qualified only when `ns` is a namespace here; otherwise
             # the colon is not ours and `/ns` is read as before.
             raw, end, target = m.group(0), m.end(), m.group(1)
-            ns, name = None, normalize(target)
+            name, qualified = normalize(target), False
+            ns = next((n for n in delim.ns if glossary.resolve(name, n)),
+                      delim.ns[0] if delim.ns else None)
             if delim.qualified is not None and (q := delim.qualified.match(source, m.start())):
                 qns, qname = glossary.split(q.group(1))
                 if qns is not None:
+                    if (m.start(), q.end()) in qualified_seen:
+                        continue
                     raw, end, target = q.group(0), q.end(), q.group(1)
-                    ns, name = qns, normalize(qname)
+                    ns, name, qualified = qns, normalize(qname), True
             if name in delim.except_names:
                 continue
             if delim.only_known and not glossary.resolve(name, ns):
                 continue
+            if qualified:
+                qualified_seen.add((m.start(), end))
             refs.append(Ref(delimiter, raw, name, ns, path,
                             line_of(m.start()), target=target))
             delim_spans.append((m.start(), end))
@@ -477,13 +511,19 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
     if mention_re is not None:
         source, admits = view(mention, link_spans)
         explicit_spans = [(m.start(), m.end()) for m in EXPLICIT_RE.finditer(source)]
-        claimed = covers(explicit_spans + delim_spans + link_spans)
+        html_code = [m.span() for m in HTML_CODE_RE.finditer(source)]
+        claimed = covers(explicit_spans + delim_spans + link_spans + html_code)
+        paths = _path_tokens(source)
+        in_path = covers(paths)
+        whole_tokens = set(paths)
         # Labels of other links stay mentions (they still count as use) but
         # are linked.
         vocabulary = set(link_spans)
         in_label = covers([(a, b) for a, b, _ in document.links if (a, b) not in vocabulary])
         for m in mention_re.finditer(source):
             if claimed(m.start()) or not admits(m.start()):
+                continue
+            if in_path(m.start()) and m.span() not in whole_tokens:
                 continue
             refs.append(Ref(mention, m.group(0), normalize(m.group(0)), None,
                             path, line_of(m.start()), linked=in_label(m.start())))
