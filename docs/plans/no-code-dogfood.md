@@ -37,6 +37,13 @@ steps:
   readme-membership:
     issue: 65
     requires: [frontmatter-tracking/feature-records]
+    checks:
+      - tests/test_readme_composition.py::test_two_readmes_with_nested_parent
+      - tests/test_readme_composition.py::test_configured_field_explicit_path_and_invalid_target
+      - tests/test_readme_composition.py::test_only_managed_links_are_memberships
+      - tests/test_readme_composition.py::test_overlay_membership_uses_source_location_and_overlay_line
+      - tests/test_readme_composition.py::test_historical_readmes_are_exempt_from_membership
+      - tests/test_readme_composition.py::test_collapsed_readme_section_uses_the_same_checks
   readme-generation:
     issue: 173
     requires: [readme-membership]
@@ -139,6 +146,8 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   advances after one adoption step (#163).
 - `readme-membership`: the README membership check (#65). It needs the feature
   relationships and can proceed independently of the Mermaid check.
+  The issue's "field names as terms" section is out of scope: it stays with #63,
+  which lets a field link declare its frontmatter field.
 - `readme-generation`: generate the managed feature list from checked frontmatter after
   the membership checks ship (#173).
 - `relationship-navigation`: use fixture feature and release records to check both ways
