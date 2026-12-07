@@ -86,6 +86,7 @@ UNROUTED_STEPS = {
     ("feature-interactions", "detect-pr-collisions"),
     ("feature-interactions", "map-breaking-changes"),
     ("feature-interactions", "declare-feature-conflicts"),
+    ("frontmatter-tracking", "contested-step"),
     ("frontmatter-tracking", "workflow-records"),
     ("frontmatter-tracking", "view-sync"),
     ("frontmatter-tracking", "ready-work-report"),

@@ -213,6 +213,9 @@ steps:
       - tests/test_unrouted_steps.py::test_an_abandoned_or_done_plan_does_not_warn
       - tests/test_unrouted_steps.py::test_a_pull_request_step_with_an_open_marked_issue_is_drift_naming_the_issue
       - tests/test_unrouted_steps.py::test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet
+  contested-step:
+    priority: P2
+    requires: [pr-stacks]
   rate-limit-errors:
     priority: P2
     requires: [sync-github]
@@ -277,6 +280,15 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   while an open issue carries its marker. `UNROUTED_STEPS` in
   [test_unrouted_steps.py](../../tests/test_unrouted_steps.py) lists the steps of this repository
   that W017 reports today, so a new one fails the tests until it is added there on purpose.
+- `contested-step` makes `ubiq sync github` warn when two or more open pull requests
+  work on the same plan step: each references the step's issue (`Refs`, a closing keyword, or
+  the step's marker), or each edits that step in its plan's frontmatter. The warning names the
+  plan, the step, and every pull request, and it is never drift. Pull requests #458 and #461
+  both designed one step with rival decision records, and neither author saw the other.
+  [Detect collisions between open pull requests](https://github.com/Ltilak13/ubiq/issues/159)
+  compares features and symbols, so it does not report a shared step. The step's PR adds
+  `tests/test_contested_step.py::test_two_open_pull_requests_on_one_step_warn_naming_both` and
+  cites it in `checks:`; it is not cited yet because a citation must name a test that exists.
 - `rate-limit-errors` names a GitHub rate-limit refusal with the quota left and its reset
   time, so a failed sync check says why it could not read the issues.
 - `ready-work-report` adds `ubiq next`, a deterministic report of the work that can start.
