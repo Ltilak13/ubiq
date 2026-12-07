@@ -51,7 +51,7 @@ pure function that returns actions:
 | `decision-comment` | A decision's question issue has no generated comment; post one. |
 | `decision-comment-update` | The generated comment differs from the record; PATCH it. |
 | `stack` | A pull request is not based on the branch of its required record's pull request. Report only. |
-| `plan-complete` | Every step of a plan is proved and its status is not `done`. Report only. |
+| `plan-complete` | Every step of a plan is proved and its status is not `done`. A note, like `needs-attention`: printed, never drift, and never fails a run. |
 | `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
 | `step-pr` | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. Drift. |
 | `pr-landed` | A merged stacked pull request said it closes an issue that is still open, and its commits reached the trunk. Names the issue, the pull request, and its record. Drift. |
@@ -117,9 +117,9 @@ A plan with `status: done` closes its own `issue` with a comment that lists each
 its proof (the passing scenarios, or the review), or `no proof`. A step is proved as in
 [plan behavior](#plan-behavior). `ubiq check` reports E019 for a `done` plan with a step that
 has no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review`. A plan that is not `done`
-while every step is proved is `plan-complete` drift naming the plan; set its status to `done`
-so its issue closes. A plan with no steps proved, or a `proposed` plan whose steps are not
-proved, is not drift. The sync never reopens the issue.
+while every step is proved gets a `plan-complete` note naming the plan; set its status to
+`done` so its issue closes. Only a person knows whether the plan will gain more steps, so the
+note is never drift and never fails `--check` or `--apply`. The sync never reopens the issue.
 
 ## Sub-issues
 
@@ -287,8 +287,7 @@ replaces it once a pull request opens.
   counts both.
 - Pull request CI (`sync-check`) runs `--check` on the base revision, then on the pull
   request with `--baseline` set to the base's output. It fails only on a difference that
-  the pull request adds and `--apply` cannot fix, such as `step-landed`, `stack`, or
-  `plan-complete`. Differences that `--apply` fixes are pending on merge. It lists
+  the pull request adds and `--apply` cannot fix, such as `step-landed` or `stack`. Differences that `--apply` fixes are pending on merge. It lists
   differences that the pull request removes, and ones already on the base, without
   failing. When the pull request check fails, the job reads the base again and compares
   once more, because another pull request can merge and change GitHub between the two
