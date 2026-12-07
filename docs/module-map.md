@@ -21,7 +21,7 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    44 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    46 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
@@ -56,6 +56,7 @@ flowchart TD
   m_pytest_plugin["pytest_plugin"]
   m_query["query"]
   m_readmes["readmes"]
+  m_record_maps["record_maps"]
   m_records["records"]
   m_related["related"]
   m_review["review"]
@@ -65,6 +66,7 @@ flowchart TD
   m_schema_diagram["schema_diagram"]
   m_schemas["schemas"]
   m_spec_kit["spec_kit"]
+  m_state_diagram["state_diagram"]
   m_step_refs["step_refs"]
   m_support["support"]
   m_support_check["support_check"]
@@ -82,7 +84,7 @@ flowchart TD
   m_build --> m_catalog
   m_build --> m_dependencies
   m_build --> m_discovery
-  m_build --> m_mermaid
+  m_build --> m_record_maps
   m_build --> m_related
   m_build --> m_spec_kit
   m_candidates --> m_markdown
@@ -122,6 +124,8 @@ flowchart TD
   m_query --> m_coverage
   m_readmes --> m_check
   m_readmes --> m_config
+  m_record_maps --> m_mermaid
+  m_record_maps --> m_schemas
   m_related --> m_graph
   m_review --> m_graph
   m_review --> m_revision
@@ -133,6 +137,7 @@ flowchart TD
   m_schemas --> m_integrity
   m_schemas --> m_xref
   m_spec_kit --> m_check
+  m_state_diagram --> m_mermaid
   m_step_refs --> m_schemas
   m_support_check --> m_schemas
   m_support_check --> m_support
@@ -152,13 +157,16 @@ flowchart TD
   m_build -.-> m_proof
   m_build -.-> m_scenarios
   m_build -.-> m_schema_diagram
+  m_build -.-> m_state_diagram
   m_build -.-> m_step_refs
   m_build -.-> m_support_check
   m_build -.-> m_symbols
   m_build -.-> m_sync
   m_cli -.-> m_adoption
   m_cli -.-> m_schema_diagram
+  m_cli -.-> m_state_diagram
   m_cli -.-> m_support_check
+  m_config -.-> m_record_maps
   m_coverage -.-> m_discovery
   m_pytest_plugin -.-> m_adoption
   m_records -.-> m_markdown
