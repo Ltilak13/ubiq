@@ -13,7 +13,6 @@ rule there.
 
 from __future__ import annotations
 
-import json
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -24,10 +23,11 @@ from . import authored_mermaid, mermaid, readmes, related, spec_kit
 from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
-from .dependencies import validate_checkout
+from .dependencies import UnavailableDependency, load_dependency
 from .discovery import markdown_files
-from .files import display_path
-from .globs import Glob, GlobError, first_match
+from .files import ScanTrace, close_docs, display_path, expand, installed
+from .globs import GlobError
+from .glossary import glossary_sources, load_glossary
 from .graph import (
     Edge,
     Layout,
@@ -40,123 +40,12 @@ from .graph import (
     owners,
     walk,
 )
-from .records import ConflictingGlossary, Glossary, Term, assemble_glossary, normalize
-from .scan import Ref, file_link_targets, scan_docs
-from .schemas import Binding, assess_schemas, declared_inputs
+from .records import ConflictingGlossary, Glossary, Term, normalize
+from .scan import Ref, scan_docs
 
 
 class UnknownEdgeKind(LookupError):
     """A graph selection requested an undeclared edge kind or field."""
-
-
-class ScanTrace:
-    """Discovery evidence collected only when requested by explain."""
-
-    def __init__(self, root: Path):
-        self.root = root
-        self.files: dict[str, dict] = {}
-        self.unmatched: list[dict] = []
-
-    def record(self, path: Path, role: str, *, pattern: str | None = None,
-               source: Path | None = None, ignored_by: str | None = None):
-        name = display_path(path.resolve(), self.root)
-        item = self.files.setdefault(name, {
-            "file": name, "included": False, "historical": False,
-            "exists": path.is_file(), "scanned": False, "reasons": []})
-        reason = {"kind": role}
-        if pattern is not None:
-            reason["pattern"] = pattern
-        if source is not None:
-            reason["from"] = display_path(source.resolve(), self.root)
-        if ignored_by is not None:
-            reason["ignored_by"] = ignored_by
-        else:
-            item["included"] = True
-            item["historical"] |= role == "historical"
-        if reason not in item["reasons"]:
-            item["reasons"].append(reason)
-
-    def result(self) -> dict:
-        files = sorted(self.files.values(), key=lambda item: item["file"])
-        for item in files:
-            item["reasons"].sort(key=lambda reason: json.dumps(reason, sort_keys=True))
-        return {"files": files, "unmatched": sorted(
-            self.unmatched, key=lambda item: (item["kind"], item["pattern"]))}
-
-
-def _ignored(path: Path, ignore: tuple[Glob, ...]) -> str | None:
-    rule = first_match(ignore, path)
-    return rule.pattern if rule else None
-
-
-def expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
-           trace: ScanTrace | None = None, role: str = "docs") -> list[Path]:
-    """The files `globs` match that `ignore` does not, recorded in `trace` when given."""
-    out: set[Path] = set()
-    for glob in globs:
-        matched = False
-        # explain reports every ignored candidate, so it walks ignored directories.
-        for path in glob.walk(ignore, prune=trace is None):
-            if not path.is_file():
-                continue
-            matched = True
-            ignored = _ignored(path, ignore)
-            if trace is not None:
-                trace.record(path, role, pattern=glob.pattern, ignored_by=ignored)
-            if ignored is None:
-                out.add(path)
-        if not matched and trace is not None:
-            item = {"kind": role, "pattern": glob.pattern}
-            if item not in trace.unmatched:
-                trace.unmatched.append(item)
-    return sorted(out)
-
-
-def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
-               trace: ScanTrace | None = None, *, agent_imports: bool = False) -> list[Path]:
-    """Follow existing in-repo links while recording all encountered reasons."""
-    seen = {path.resolve() for path in seeds}
-    queue = sorted(seen)
-    while queue:
-        path = queue.pop()
-        try:
-            linked = file_link_targets(path, root, agent_imports=agent_imports)
-        except (OSError, UnicodeError):
-            continue
-        for target in linked:
-            key = target.resolve()
-            ignored = _ignored(target, ignore)
-            if trace is not None:
-                trace.record(target, "link", source=path, ignored_by=ignored)
-            if ignored is not None or key in seen:
-                continue
-            seen.add(key)
-            queue.append(target)
-    return sorted(seen, key=str)
-
-
-def installed(cfg: Config) -> list[Path]:
-    """The files `edges.install` places once the repository is installed."""
-    return expand(cfg.edges.install, cfg.ignore, None, "install")
-
-
-def load_glossary(cfg: Config, trace: ScanTrace | None = None,
-                  namespace: str | None = None) -> tuple[Glossary, list[Path]]:
-    """The records that the glossary rules and overlays define, and the overlay files.
-
-    Each record takes `namespace`, the name another repository gives this one.
-    """
-    overlay_files = expand(cfg.overlays, cfg.ignore, trace, "overlay")
-    sources = [
-        (path, rule.term_field, rule.ns, rule.label, rule.term_from)
-        for rule in cfg.glossary
-        for path in expand((rule.glob,), cfg.ignore, trace, "glossary")
-    ]
-    glossary = assemble_glossary(cfg.root, sources, overlay_files, cfg.term_field, cfg.lenient,
-                                 ref_fields=cfg.ref_fields)
-    for term in glossary.terms:
-        term.repository = namespace
-    return glossary, overlay_files
 
 
 @dataclass
@@ -275,24 +164,6 @@ class Build:
         return record, related.lookup(self.edges(), edge, record, forward)
 
 
-def pinned_inputs(cfg: Config, glossary: Glossary, bindings: list[Binding] | None = None) -> list[Path]:
-    """The files that `ubiq check` and `ubiq query` read from a dependency checkout.
-
-    `validate_checkout` adds the files that the dependency's globs match. This lists the
-    rest: the files that its docs, historical docs, overlays, and README membership files
-    link to, its installed files, record and overlay files, and the sources and evidence
-    that its schema targets declare. Pass `bindings` to reuse an assessment of its schemas.
-    """
-    readme_files = [membership.readme for membership in readmes.declarations(cfg, glossary)[0]]
-    seeds = [*expand((*cfg.docs, *cfg.historical, *cfg.overlays), cfg.ignore), *readme_files]
-    docs = close_docs(cfg.root, seeds, cfg.ignore, agent_imports=cfg.agent_imports)
-    if bindings is None:
-        bindings = assess_schemas(cfg, glossary, retain_scan_errors=True)
-    return [*docs, *readme_files, *installed(cfg), *(t.file for t in glossary.terms),
-            *glossary.overlay_sources, *glossary.overlay_sources.values(),
-            *declared_inputs(cfg.root, bindings)]
-
-
 def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None = None,
                     configs: dict[Path, Config] | None = None) -> Layout:
     """Assemble installed files and records, using the composition loader for named dependencies."""
@@ -302,30 +173,31 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
         repo = dependency.path
         name = dependency.name or repo.resolve().name
         name = name if dependency.name or names[name] == 1 else str(repo.resolve())
-        if not repo.is_dir():
-            if dependency.name is not None:
-                if dependency.required or repo.exists():
+        loaded = load_dependency(dependency, name, configs=configs,
+                                 glossary=load if dependency.name else None)
+        if isinstance(loaded, UnavailableDependency):
+            exc = loaded.error
+            if loaded.missing:
+                if dependency.name is None:
+                    unread.append((repo, "was not found"))
+                elif dependency.required or repo.exists():
                     raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: checkout directory not found")
                 continue
-            unread.append((repo, "was not found"))
+            if not isinstance(exc, (GlobError, InvalidConfig, ConflictingGlossary)):
+                raise exc
+            if dependency.name is not None:
+                raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
+            problem = "cannot be scanned" if isinstance(exc, GlobError) else "has invalid configuration"
+            unread.append((repo, f"{problem} ({exc})"))
             continue
+        # An unnamed dependency with an invalid glossary is still read; query marks it unavailable.
+        other, glossary = loaded.config, loaded.glossary
         try:
-            other = (configs or {}).get(repo.resolve()) or load_config(repo.resolve())
-            glossary = load(other, name) if load and dependency.name else load_glossary(other, namespace=name)[0]
-            if dependency.name is not None and glossary.invalid:
-                raise InvalidConfig(f"dependency {dependency.name!r}: {glossary.invalid}")
             files = installed(other)
-            if dependency.revision:
-                validate_checkout(dependency, other, pinned_inputs(other, glossary))
         except GlobError as exc:
             if dependency.name is not None:
                 raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
             unread.append((repo, f"cannot be scanned ({exc})"))
-            continue
-        except (InvalidConfig, ConflictingGlossary) as exc:
-            if dependency.name is not None:
-                raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
-            unread.append((repo, f"has invalid configuration ({exc})"))
             continue
         if not files and dependency.name is None:
             unread.append((repo, "installs nothing (no edges.install match)"))
@@ -343,17 +215,19 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     if root in loaded:
         return loaded[root]
     cfg = cfg or load_config(root)
-    glossary, overlay_files = load_glossary(cfg, trace, _namespace)
+    glossary, overlay_files = load_glossary(cfg, _namespace)
+    if trace is not None:
+        glossary_sources(cfg, trace)
     result = Build(glossary, [], cfg, [], [], set(), Layout([]), namespace=_namespace)
     loaded[root] = result
 
-    def load_dependency(other: Config, name: str) -> Glossary:
+    def compose(other: Config, name: str) -> Glossary:
         namespace = f"{_namespace}/{name}" if _namespace else name
         child = build(other.root, cfg=other, _loaded=loaded, _namespace=namespace, configs=configs)
         result.dependencies.append(child)
         return child.glossary
 
-    layout = assemble_layout(cfg, load_dependency, configs)
+    layout = assemble_layout(cfg, compose, configs)
     result.layout = layout
     for repository in layout.repositories:
         glossary.add_external(repository.name, repository.glossary)

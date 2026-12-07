@@ -1799,10 +1799,6 @@ class GitHub:
         batch = self._call('GET', f'https://api.github.com/repos/{self.repo}/pulls/{number}/commits?per_page=100')
         return [c for c in batch if isinstance(c, dict)] if isinstance(batch, list) else []
 
-    def bot_markers(self, numbers: Iterable[int]) -> dict[int, set[str]]:
-        """For each issue, the markers in comments that the sync's bot wrote."""
-        return {n: _proof_markers(self.comments(n)) for n in dict.fromkeys(numbers)}
-
     def _comment(self, action: Action) -> None:
         number = action['issue']
         comment = action['comment']

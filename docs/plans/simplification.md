@@ -65,11 +65,34 @@ steps:
       - tests/test_external_traversal.py::test_dependency_without_records_keeps_its_namespace
       - tests/test_external_review.py::test_transitive_pin_upgrade_reaches_local_caller
   file-helpers:
+    issue: 434
     requires: []
+    branch: claude/kind-tesla-ttd6zl
+    base: main
+    pr: 447
+    checks:
+      - tests/test_files.py::test_file_helpers_are_defined_in_files_and_not_in_build
+      - tests/test_files.py::test_expand_and_close_docs_record_their_reasons_in_a_trace
   glossary-module:
-    requires: []
+    issue: 435
+    requires: [file-helpers]
+    branch: claude/kind-tesla-ttd6zl
+    base: main
+    pr: 447
+    checks:
+      - tests/test_glossary.py::test_load_glossary_takes_only_the_configuration_and_the_namespace
+      - tests/test_glossary.py::test_the_glossary_module_does_not_import_build
+      - tests/test_glossary.py::test_each_loaded_record_takes_the_namespace
   dependency-load:
-    requires: []
+    issue: 436
+    requires: [glossary-module]
+    branch: claude/kind-tesla-ttd6zl
+    base: main
+    pr: 447
+    checks:
+      - tests/test_dependencies.py::test_load_dependency_returns_the_loaded_dependency_or_why_it_is_unavailable
+      - tests/test_dependencies.py::test_an_unnamed_dependency_with_an_invalid_glossary_is_read_by_check_and_unavailable_to_query
+      - tests/test_dependencies.py::test_build_does_not_import_query
   display-path:
     requires: []
     branch: claude/simplification-display-path
@@ -108,22 +131,46 @@ steps:
       - tests/test_symbols.py::test_a_sidecar_without_symbols_names_the_module_and_the_missing_key
       - tests/test_symbols.py::test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error
   record-index:
+    issue: 437
     requires: []
   module-map:
+    issue: 438
     requires: []
+    branch: claude/kind-tesla-ttd6zl
+    base: main
+    pr: 447
+    checks:
+      - tests/test_module_map.py::test_the_committed_module_map_matches_the_imports
+      - tests/test_module_map.py::test_a_new_import_makes_the_map_stale_until_it_is_regenerated
+      - tests/test_module_map.py::test_imports_are_drawn_by_when_they_run
   bot-markers:
+    issue: 439
     requires: []
+    branch: claude/kind-tesla-ttd6zl
+    base: main
+    pr: 447
+    checks:
+      - tests/test_sync.py::test_github_has_no_unused_bot_markers_reader
+      - tests/test_sync.py::test_proof_comments_are_paginated_and_only_bot_comments_count
   unreferenced-symbols:
+    issue: 440
     requires: []
   schema-table:
+    issue: 441
     requires: []
+    branch: claude/kind-tesla-ttd6zl
+    base: main
+    pr: 447
+    checks:
+      - tests/test_schema_diagram.py::test_table_lists_each_field_with_its_constraints_and_links
+      - tests/test_schema_diagram.py::test_invalid_schema_never_prints_a_partial_table
 ---
 
 # Simplify ubiq's internals
 
 An architecture review found the same responsibilities implemented in several modules. Each step gives one responsibility one owner, and the first step fixes a crash found during the review. A step gets `checks:`, `status`, and `review` in the pull request that starts its work, which cites the tests that prove it, so no step is proved, and closed, before the work lands. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
 
-`schema-file-walk` starts after `load-data-errors`, and `record-kind-readers` starts after `schema-file-walk`. Their step issues are open, so the pull requests for those two steps set `requires` to name the step before each. `file-helpers`, `glossary-module`, `dependency-load`, `display-path`, `annotation-errors`, `schema-cache`, `remaining-readers`, `record-index`, `module-map`, `bot-markers`, `unreferenced-symbols`, and `schema-table` have no issue yet, so their `requires` stay empty until the sync opens them, because a `requires` on a step that has no issue yet is drift.
+`schema-file-walk` starts after `load-data-errors`, and `record-kind-readers` starts after `schema-file-walk`. Their step issues are open, so the pull requests for those two steps set `requires` to name the step before each. `glossary-module` starts after `file-helpers`, and `dependency-load` starts after `glossary-module`; their issues are open, so their `requires` name the step before each. `display-path`, `annotation-errors`, `schema-cache`, and `remaining-readers` are tracked by their pull requests and have no issue. `record-index` and `unreferenced-symbols` have issues and no blocker yet, so their `requires` stay empty.
 
 - `load-data-errors`: [schemas.py](../../src/ubiq/schemas.py) `load_data` can raise five kinds of error, and its callers catch twelve different sets of them. The tuple `cycles.READ_ERRORS` and the tuple `decisions.LOAD_ERRORS` are the same, and each is defined separately. The review found a crash: with `sync` and `adoption` configured, a schema-bound frontmatter file with invalid YAML or a non-string key stops `ubiq check` with a traceback instead of reporting E009, because `tracked_records` in [sync.py](../../src/ubiq/sync.py) catches only `ValueError` and `OSError`, and the adoption rule in [build.py](../../src/ubiq/build.py) does not catch the rest. Make `load_data` raise one error type, and have each caller catch that type. A regression test shows E009 and no crash for this case.
 - `schema-file-walk`: The loop that walks a schema binding's files and parses their frontmatter lives in `assess_schemas` in [schemas.py](../../src/ubiq/schemas.py), and seven copies repeat it: two in [step_refs.py](../../src/ubiq/step_refs.py), one in [cycles.py](../../src/ubiq/cycles.py), `xref_refs` and `single_diagnostics` in schemas.py, and `tracked_records` and `_part_of_records` in sync.py. One `ubiq check` of this repository parses each goal and plan file about 16 times with two YAML loaders. Add one helper that yields each schema-bound file with its data, frontmatter text, and annotations, and make the seven copies use it.
