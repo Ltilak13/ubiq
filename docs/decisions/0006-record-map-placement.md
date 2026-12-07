@@ -1,7 +1,6 @@
 ---
 name: record-map-placement
 question: 218
-closes: false
 status: accepted
 decided: 2026-11-30
 by: Ltilak13

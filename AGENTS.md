@@ -25,6 +25,7 @@ before you change what it covers, and link to it instead of restating it
 | Change a frontmatter schema | [Schema change workflow](docs/schema-workflow.md) |
 | Fix references, unlinked mentions, or glossary terms | [maintain-ubiq](skills/maintain-ubiq/SKILL.md) |
 | Touch GitHub issues, labels, or the sync | [GitHub sync](docs/github-sync.md) |
+| Add, remove, or change an import between modules in `src/ubiq` | [Module map](docs/module-map.md) |
 
 ## Rules that live here
 
@@ -41,16 +42,25 @@ before you change what it covers, and link to it instead of restating it
 
 ## Before you finish
 
-CI is the source of truth ([ci.yml](.github/workflows/ci.yml)). Locally, run:
+CI is the source of truth ([ci.yml](.github/workflows/ci.yml)). In each new
+checkout or worktree, run [dev-env.sh](scripts/dev-env.sh) once. It creates
+`.venv` in that worktree and fails if `ubiq` imports from another one; a shared
+venv tests whichever worktree installed last. Then run the tools from
+`.venv/bin`, because an activated venv does not carry over between agent shell
+calls:
 
 ```sh
-python -m pip install -e ".[dev]"
-ruff check src tests && python -m mypy
-vulture
-python -m pytest -n auto
-ubiq check
-npx markdownlint-cli2
+.venv/bin/ruff check src tests && .venv/bin/python -m mypy
+.venv/bin/vulture
+.venv/bin/python -m pytest -n auto
+.venv/bin/ubiq check
+.venv/bin/pre-commit run markdownlint-cli2 --files <paths>
 ```
+
+Pass the Markdown files you changed as `<paths>`. To lint every Markdown file,
+as CI does, use `--all-files` instead of `--files <paths>`. Don't lint with
+npx: pre-commit pins the version, installs it once, and serializes parallel
+runs.
 
 The Codex and Claude Code edit hooks run markdownlint on each Markdown file you
 change ([hook script](.codex/hooks/markdownlint.sh)).

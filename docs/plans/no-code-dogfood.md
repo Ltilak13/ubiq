@@ -37,6 +37,13 @@ steps:
   readme-membership:
     issue: 65
     requires: [frontmatter-tracking/feature-records]
+    checks:
+      - tests/test_readme_composition.py::test_two_readmes_with_nested_parent
+      - tests/test_readme_composition.py::test_configured_field_explicit_path_and_invalid_target
+      - tests/test_readme_composition.py::test_only_managed_links_are_memberships
+      - tests/test_readme_composition.py::test_overlay_membership_uses_source_location_and_overlay_line
+      - tests/test_readme_composition.py::test_historical_readmes_are_exempt_from_membership
+      - tests/test_readme_composition.py::test_collapsed_readme_section_uses_the_same_checks
   readme-generation:
     issue: 173
     requires: [readme-membership]
@@ -51,6 +58,35 @@ steps:
     issue: 218
     priority: P1
     requires: [relationship-navigation]
+    branch: step-scoped-record-maps
+    base: mermaid-finish
+    scenario: true
+    checks:
+      - tests/test_dogfood_diagrams.py::test_dogfood_diagrams_match_records
+      - tests/test_dogfood_diagrams.py::test_a_plan_with_no_prerequisites_is_reported_empty_and_not_generated
+      - tests/test_dogfood_diagrams.py::test_empty_selection_is_reported_and_writes_no_diagram
+      - tests/test_dogfood_diagrams.py::test_preview_lists_each_view_and_writes_nothing_without_write
+      - tests/test_dogfood_diagrams.py::test_release_inclusion_reads_squash_subjects_and_not_longer_numbers
+      - tests/test_dogfood_diagrams.py::test_release_inclusion_reads_subject_lines_reachable_from_the_tag_only
+      - tests/test_dogfood_diagrams.py::test_a_missing_tag_is_an_error_and_a_shallow_clone_is_unknown
+      - tests/test_dogfood_diagrams.py::test_maps_release_with_a_missing_tag_exits_non_zero
+      - tests/test_dogfood_diagrams.py::test_a_malformed_preset_is_e008_in_check_and_maps
+      - tests/test_dogfood_diagrams.py::test_a_map_in_a_plan_without_steps_names_the_missing_steps
+      - tests/test_dogfood_diagrams.py::test_a_single_link_or_a_flat_list_of_steps_stays_a_list
+      - tests/test_dogfood_diagrams.py::test_a_preset_without_the_chain_edge_kinds_still_selects_its_views
+      - tests/test_dogfood_diagrams.py::test_a_criterion_needs_a_feature_that_cites_a_check
+      - tests/test_dogfood_diagrams.py::test_a_plan_map_draws_the_implementing_pull_requests
+    review:
+      by: Claude Code agent, in a browser signed in to GitHub
+      note: >-
+        On GitHub's Mermaid viewer, a click target with an absolute URL opens it: the
+        restate-criteria node of the plan map opened issue 186. A relative click target
+        does not: the feature-planning node of the AC6 map resolved against
+        viewscreen.githubusercontent.com and returned 404. The Markdown link list under
+        each map is the navigation that works on GitHub.
+      at: 65a0344cf9756ff2670058e6375ab9089b748bc2
+      date: 2026-12-06
+      untestable: GitHub renders Mermaid in its hosted viewer, which no repository test can run.
   map-link-targets:
     issue: 221
     requires: [scoped-record-maps]
@@ -110,6 +146,8 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   advances after one adoption step (#163).
 - `readme-membership`: the README membership check (#65). It needs the feature
   relationships and can proceed independently of the Mermaid check.
+  The issue's "field names as terms" section is out of scope: it stays with #63,
+  which lets a field link declare its frontmatter field.
 - `readme-generation`: generate the managed feature list from checked frontmatter after
   the membership checks ship (#173).
 - `relationship-navigation`: use fixture feature and release records to check both ways
@@ -118,6 +156,16 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
 - `scoped-record-maps`: select navigable plan and goal views from checked relationships.
   Establish placement and link behavior in Ubiq before reusing the views elsewhere (#218).
   The result is recorded in [the map placement decision](../decisions/0006-record-map-placement.md).
+  Release inclusion (decided by implementer): `ubiq maps --release <tag>` finds a step's
+  merge commit in local history by GitHub's merge or squash subject for its `pr`, and
+  reports `unknown` when the full history or that commit is missing. A tag that does
+  not exist is an error.
+  Map threshold (decided by implementer): following decision 0006 and #218, a plan view
+  needs a step that waits on two steps or that two steps wait on, or a chain of three
+  steps; a criterion view needs a supporting feature that cites a check. A single
+  prerequisite or a flat list stays a list. Eligibility uses the whole selection, before
+  a preset's `edges` scope it. Each plan map also draws the pull
+  requests its steps record in `pr`, as #218's selection table asks.
 - `map-link-targets`: derive the link list under each generated map from the same resolved
   node targets as the diagram (#221).
 - `candidate-scope-review`: combine repeated names with overlap evidence to review the
@@ -184,9 +232,9 @@ blocker, next action, and evidence for a step in the pull request that changes t
 
 Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
-`python scripts/dogfood_diagrams.py --write` (without `--write` it only previews).
+`ubiq maps --write` (without `--write` it only previews).
 
-<!-- ubiq:dogfood-diagram -->
+<!-- ubiq:map preset=plan-prerequisites -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-dogfood steps wait on which?
@@ -205,6 +253,7 @@ flowchart LR
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
     Nothing waits on inventory-change-from-markdown, map-link-targets, no-code-authoring-proof, readme-generation, restate-criteria and reusable-issue-sync.
+    Implemented by pull requests: criterion-scenarios (#187), relationship-navigation (#263) and release-adoption-smoke-test (#169).
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
@@ -224,6 +273,9 @@ flowchart LR
   step_14["scoped-record-maps (#35;218)"]
   step_15["starter (#35;111)"]
   step_16["tracking-proof"]
+  pr_187["Pull request #35;187"]
+  pr_263["Pull request #35;263"]
+  pr_169["Pull request #35;169"]
   ext_1 --> step_1
   step_9 --> step_2
   step_4 --> step_3
@@ -244,6 +296,9 @@ flowchart LR
   step_14 --> step_15
   step_2 --> step_16
   ext_2 --> step_16
+  step_3 -->|implemented by| pr_187
+  step_10 -->|implemented by| pr_263
+  step_11 -->|implemented by| pr_169
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
@@ -259,6 +314,9 @@ flowchart LR
   click step_13 "https://github.com/Ltilak13/ubiq/issues/112"
   click step_14 "https://github.com/Ltilak13/ubiq/issues/218"
   click step_15 "https://github.com/Ltilak13/ubiq/issues/111"
+  click pr_187 "https://github.com/Ltilak13/ubiq/pull/187"
+  click pr_263 "https://github.com/Ltilak13/ubiq/pull/263"
+  click pr_169 "https://github.com/Ltilak13/ubiq/pull/169"
 ```
 
 **Open the records**
@@ -278,6 +336,9 @@ flowchart LR
 - [reusable-issue-sync (#112)](https://github.com/Ltilak13/ubiq/issues/112)
 - [scoped-record-maps (#218)](https://github.com/Ltilak13/ubiq/issues/218)
 - [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)
-<!-- /ubiq:dogfood-diagram -->
+- [Pull request #187](https://github.com/Ltilak13/ubiq/pull/187)
+- [Pull request #263](https://github.com/Ltilak13/ubiq/pull/263)
+- [Pull request #169](https://github.com/Ltilak13/ubiq/pull/169)
+<!-- /ubiq:map -->
 
 </details>

@@ -204,7 +204,7 @@ The goal is achieved when:
 The view shows what AC6 tracks and what evidence its record cites. The issue
 link tracks the work. The criterion's cited tests decide whether it holds.
 
-<!-- ubiq:dogfood-diagram -->
+<!-- ubiq:map preset=criterion-evidence key=AC6 -->
 ```mermaid
 flowchart TD
   accTitle: Does no-code-spec-goal meet AC6, and what supports it?
@@ -237,6 +237,6 @@ flowchart TD
 - [feature-planning](../../src/ubiq/features/feature-planning.md)
 - [tests/test_plan.py#def test_shipped_features_form_a_valid_order(](../../tests/test_plan.py#L160)
 - [tests/test_plan.py#def test_plan_next_for_a_repo_using_some_features(](../../tests/test_plan.py#L113)
-<!-- /ubiq:dogfood-diagram -->
+<!-- /ubiq:map -->
 
 </details>

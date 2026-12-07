@@ -31,22 +31,25 @@ import yaml
 from . import __version__, coverage, mermaid, query, related, review
 from .build import (
     Build,
-    ScanTrace,
     UnknownEdgeKind,
     build,
     check,
-    installed,
-    load_glossary,
-    pinned_inputs,
 )
 from .candidates import find_candidates
 from .check import Diagnostic
 from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
-from .dependencies import Snapshots, validate_checkout
+from .dependencies import (
+    LOAD_ERRORS,
+    Loads,
+    Snapshots,
+    UnavailableDependency,
+    load_dependency,
+)
 from .discovery import discover, init_assets, markdown_files, starter_sources
-from .files import display_path
+from .files import ScanTrace, display_path, installed
 from .globs import GlobError
+from .glossary import load_glossary
 from .graph import build_edges, owners
 from .kinds import KINDS
 from .overlap import find_overlap
@@ -223,6 +226,58 @@ def cmd_check(args) -> int:
     return _report(result.diagnostics, root, args.json, result.terms, result.refs)
 
 
+def cmd_maps(args) -> int:
+    from . import record_maps
+    root = Path(args.root).resolve()
+    built = build(root)
+    # Only configuration errors stop it: a view that cannot be selected reports its own problem.
+    if errors := [d for d in built.diagnostics if d.code == "E008"]:
+        return _report(errors, root, False)
+    if not built.config.maps:
+        print("no `maps:` presets in ubiq.yaml; see docs/spec.md#record-maps", file=sys.stderr)
+        return 2
+    if args.release:
+        try:
+            print("\n".join(record_maps.releases(built, args.release)))
+        except ValueError as exc:  # no tag has that name
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        return 0
+    found, stray = record_maps.candidates(built)
+    failed = bool(stray)
+    for path, block, problem in stray:
+        print(f"{display_path(path, root)}:{block.line}: {problem}", file=sys.stderr)
+    empty: dict[tuple[str, str], list[str]] = {}
+    for c in found:
+        where = display_path(c.owner.file, root)
+        if c.view is None:
+            if c.blocks:
+                failed = True
+                print(f"{where}:{c.blocks[0].line}: {c.problem}; not generated", file=sys.stderr)
+            elif c.empty:
+                empty.setdefault((c.preset.name, c.owner.qualified), []).append(c.key or "")
+            else:
+                print(f"{c.preset.name} {c.name}: {c.problem}")
+            continue
+        if not c.blocks:
+            state = f"prospective; add <!-- ubiq:map preset={c.preset.name}{f' key={c.key}' if c.key else ''} -->"
+        else:
+            state = "stale" if any(record_maps.stale(c, b) for b in c.blocks) else "current"
+        print(f"{c.preset.name} {c.name}: {record_maps.question(c.view, c.preset.question)} -> {where} "
+              f"({len(c.view.nodes)} nodes, {len(c.view.edges)} edges, {state})")
+    for (preset, owner), keys in empty.items():
+        named = f" for {', '.join(keys)}" if any(keys) else ""
+        print(f"{preset} {owner}: nothing selected{named}; not generated")
+    for path, text in record_maps.rewrite(found).items():
+        if args.write:
+            path.write_text(text, encoding="utf-8")
+            print(f"updated: {display_path(path, root)}")
+        else:
+            failed = True
+            print(f"{display_path(path, root)}: stale map; run ubiq maps --write")
+    return int(failed)
+
+
 def cmd_support(args) -> int:
     from .support_check import load_entries, render_table, write_table
     root = Path(args.root).resolve()
@@ -280,10 +335,35 @@ def cmd_related(args) -> int:
 
 
 def cmd_schema_diagram(args) -> int:
-    from .schema_diagram import render
+    from .schema_diagram import render, render_tables
 
-    print("\n".join(render(load_config(Path(args.root).resolve()))))
+    cfg = load_config(Path(args.root).resolve())
+    print("\n".join(render_tables(cfg) if args.format == "table" else render(cfg)))
     return 0
+
+
+def cmd_state_diagram(args) -> int:
+    from .state_diagram import Problem, facts, render
+
+    root = Path(args.root).resolve()
+    built = build(root)
+    errors = built.assembly_errors()
+    if errors:
+        return _report(errors, root, False)
+    try:
+        term = built.resolve(args.target)
+        problems = facts(term.file)[2]
+    except Problem as exc:
+        problems = [exc]
+    except LookupError as exc:
+        print(f"error: {exc}")
+        return 1
+    if not problems:
+        print("\n".join(render(term.file, term.qualified)))
+        return 0
+    for problem in problems:
+        print(f"error: {display_path(problem.file, root)}:{problem.line}: {problem.message}")
+    return 1
 
 
 def cmd_graph(args) -> int:
@@ -580,25 +660,10 @@ def cmd_adoption(args) -> int:
 
 
 def _query_repositories(cfg: Config, args) -> dict:
-    loaded: dict[Path, query.Corpus] = {}
-    load_errors: dict[Path, str] = {}
     accepted: dict[Path, query.Corpus] = {}
     entries: list[dict] = []
     failures: list[dict] = []
-
-    def load(root: Path) -> query.Corpus:
-        if root in load_errors:
-            raise InvalidConfig(load_errors[root])
-        if root not in loaded:
-            try:
-                other = cfg if root == cfg.root else load_config(root)
-                glossary, _ = load_glossary(other)
-                loaded[root] = query.Corpus(other, glossary,
-                                           assess_schemas(other, glossary, retain_scan_errors=True))
-            except (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError) as exc:
-                load_errors[root] = str(exc)
-                raise
-        return loaded[root]
+    loads: Loads = {}  # each checkout loads once, however many dependencies name it
 
     def unavailable(entry: dict, message: str) -> None:
         entry.update(status='unavailable', reason=message)
@@ -617,39 +682,41 @@ def _query_repositories(cfg: Config, args) -> dict:
                  'status': 'available'}
         entries.append(entry)
         try:
-            accepted[cfg.root] = load(cfg.root)
-        except (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError) as exc:
+            glossary, _ = load_glossary(cfg)
+            bindings = assess_schemas(cfg, glossary, retain_scan_errors=True)
+        except LOAD_ERRORS as exc:
+            loads[cfg.root, None] = exc
             unavailable(entry, str(exc))
+        else:
+            loads[cfg.root, None] = (cfg, glossary, bindings)
+            accepted[cfg.root] = query.Corpus(cfg, glossary, bindings)
     for dependency in declarations:
         entry = {'name': dependency.name, 'root': str(dependency.path), 'local': False,
                  'required': dependency.required, 'revision': dependency.revision,
                  'observed_revision': None, 'status': 'available'}
         entries.append(entry)
-        try:
+        loaded = load_dependency(dependency, configs={cfg.root: cfg}, assess=True,
+                                 loads=loads)
+        root = dependency.path.resolve()
+        entry['root'] = str(root)
+        if isinstance(loaded, UnavailableDependency):
             # Only a genuinely absent optional named checkout can be skipped.
             # Existing files, broken symlinks, and unreadable paths remain failures.
-            try:
-                dependency.path.lstat()
-            except FileNotFoundError:
-                entry['root'] = str(dependency.path.resolve())
-                if dependency.name is not None and not dependency.required and args.repository is None:
-                    entry.update(status='skipped_optional', reason='optional checkout is absent')
-                    continue
-                raise InvalidConfig(f'dependency {dependency.name!r}: checkout directory not found') from None
-            root = dependency.path.resolve()
-            entry['root'] = str(root)
-            if not root.is_dir():
-                raise InvalidConfig(f'dependency {dependency.name!r}: checkout directory not found')
-            entry['observed_revision'] = query._repository(root)['revision']
-            corpus = load(root)
-            if corpus.glossary.invalid:
-                raise InvalidConfig(f'dependency {dependency.name!r}: {corpus.glossary.invalid}')
-            if dependency.revision is not None:
-                validate_checkout(dependency, corpus.config,
-                                  pinned_inputs(corpus.config, corpus.glossary, corpus.bindings))
-            accepted[root] = corpus
-        except (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError) as exc:
-            unavailable(entry, str(exc))
+            if (loaded.absent and dependency.name is not None and not dependency.required
+                    and args.repository is None):
+                entry.update(status='skipped_optional', reason='optional checkout is absent')
+                continue
+            if not loaded.missing:
+                entry['observed_revision'] = query._repository(root)['revision']
+            unavailable(entry, loaded.reason)
+            continue
+        entry['observed_revision'] = query._repository(root)['revision']
+        if loaded.glossary.invalid:
+            # A legacy unnamed dependency loads with an invalid glossary; query does not use it.
+            unavailable(entry, f'dependency {dependency.name!r}: {loaded.glossary.invalid}')
+            continue
+        assert loaded.bindings is not None
+        accepted[root] = query.Corpus(loaded.config, loaded.glossary, loaded.bindings)
     entries.sort(key=lambda e: (not e['local'], e['name'] or '', e['root']))
     return query.select_repositories(cfg.root, accepted, entries, failures,
                                      requested_repository=args.repository, kind=args.kind,
@@ -906,8 +973,15 @@ def main(argv: list[str] | None = None) -> int:
                    help="report names used in at least this many docs (default 2)")
     k.set_defaults(fn=cmd_candidates)
 
+    st = sub.add_parser("state-diagram", help="print a Mermaid state diagram of one record's states and transitions")
+    st.add_argument("target", help="the record whose frontmatter declares states and transitions")
+    st.add_argument("--root", default=".")
+    st.set_defaults(fn=cmd_state_diagram)
+
     sd = sub.add_parser("schema-diagram", help="print a Mermaid class diagram of the bound schemas")
     sd.add_argument("--root", default=".")
+    sd.add_argument("--format", choices=["mermaid", "table"], default="mermaid",
+                    help="table prints one Markdown table of fields per bound schema")
     sd.set_defaults(fn=cmd_schema_diagram)
 
     g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference")
@@ -998,6 +1072,13 @@ def main(argv: list[str] | None = None) -> int:
     out.add_argument("--json", action="store_true")
     out.add_argument("--markdown", action="store_true", help="a PR-ready summary")
     cp.set_defaults(fn=cmd_compare)
+
+    mp = sub.add_parser("maps", help="preview or write the record maps that the maps: presets select")
+    mp.add_argument("--root", default=".")
+    mp.add_argument("--write", action="store_true", help="rewrite the stale managed map blocks")
+    mp.add_argument("--release", metavar="TAG",
+                    help="list each plan step with a pr and whether TAG contains its merge")
+    mp.set_defaults(fn=cmd_maps)
 
     sp = sub.add_parser("support", help="print or refresh the support table generated from support records")
     sp.add_argument("--root", default=".")

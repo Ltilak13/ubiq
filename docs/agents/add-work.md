@@ -19,6 +19,15 @@ that prove it before the work starts, and let the sync close the issue when they
   ([cited tests](../github-sync.md#cited-tests)).
 - Each record kind's schema in `.ubiq/schemas/` names its fields.
 
+## Integration pull request
+
+When several plan steps land through one pull request, each of them names it in `pr`.
+Keep `issue` on every step that has one: a step with `pr` and no `issue` is tracked
+only by the pull request, so its issue never closes
+([plan behavior](../github-sync.md#plan-behavior)). Open the pull request first, then
+commit each step's `branch`, `pr`, and `checks` together. A pushed head with a step's
+`branch` but not its `pr` is `step-pr` drift ([landing checks](../github-sync.md#landing-checks)).
+
 ## Commands
 
 ```sh

@@ -30,6 +30,8 @@ jobs:
       - run: ruff check src tests
       # Unused code: see vulture_whitelist.py for the names kept on purpose.
       - run: vulture
+      # docs/module-map.md must match the imports; regenerate with python scripts/module_map.py
+      - run: python scripts/module_map.py --check
       - name: Lint GitHub Actions workflows
         env:
           ACTIONLINT_VERSION: "1.7.12"
@@ -49,10 +51,15 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: npx --yes markdownlint-cli2@0.23.2
+      # The same setup and lint command that AGENTS.md gives agents, so CI checks both.
+      - run: scripts/dev-env.sh
+      - run: .venv/bin/pre-commit run markdownlint-cli2 --all-files
 
   test:
     needs: stack

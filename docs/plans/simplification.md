@@ -6,6 +6,7 @@ priority: P2
 trunk: main
 steps:
   load-data-errors:
+    issue: 375
     priority: P1
     requires: []
     branch: claude/simplification-load-data-errors
@@ -15,6 +16,7 @@ steps:
       - tests/test_adoption.py::test_unreadable_schema_bound_record_is_e009_not_a_crash
       - tests/test_schemas.py::test_load_data_raises_one_error_type
   schema-file-walk:
+    issue: 376
     requires: [load-data-errors]
     branch: claude/simplification-schema-file-walk
     base: claude/simplification-load-data-errors
@@ -23,6 +25,7 @@ steps:
       - tests/test_schemas.py::test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annotations
       - tests/test_schemas.py::test_check_and_sync_parse_each_bound_file_once
   record-kind-readers:
+    issue: 377
     requires: [schema-file-walk]
     branch: claude/simplification-record-kind-readers
     base: claude/simplification-schema-file-walk
@@ -65,11 +68,34 @@ steps:
       - tests/test_external_traversal.py::test_dependency_without_records_keeps_its_namespace
       - tests/test_external_review.py::test_transitive_pin_upgrade_reaches_local_caller
   file-helpers:
+    issue: 434
     requires: []
+    branch: claude/kind-tesla-ttd6zl
+    base: main
+    pr: 447
+    checks:
+      - tests/test_files.py::test_file_helpers_are_defined_in_files_and_not_in_build
+      - tests/test_files.py::test_expand_and_close_docs_record_their_reasons_in_a_trace
   glossary-module:
-    requires: []
+    issue: 435
+    requires: [file-helpers]
+    branch: claude/kind-tesla-ttd6zl
+    base: main
+    pr: 447
+    checks:
+      - tests/test_glossary.py::test_load_glossary_takes_only_the_configuration_and_the_namespace
+      - tests/test_glossary.py::test_the_glossary_module_does_not_import_build
+      - tests/test_glossary.py::test_each_loaded_record_takes_the_namespace
   dependency-load:
-    requires: []
+    issue: 436
+    requires: [glossary-module]
+    branch: claude/kind-tesla-ttd6zl
+    base: main
+    pr: 447
+    checks:
+      - tests/test_dependencies.py::test_load_dependency_returns_the_loaded_dependency_or_why_it_is_unavailable
+      - tests/test_dependencies.py::test_an_unnamed_dependency_with_an_invalid_glossary_is_read_by_check_and_unavailable_to_query
+      - tests/test_dependencies.py::test_build_does_not_import_query
   display-path:
     requires: []
     branch: claude/simplification-display-path
@@ -108,22 +134,46 @@ steps:
       - tests/test_symbols.py::test_a_sidecar_without_symbols_names_the_module_and_the_missing_key
       - tests/test_symbols.py::test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error
   record-index:
+    issue: 437
     requires: []
   module-map:
+    issue: 438
     requires: []
+    branch: claude/kind-tesla-ttd6zl
+    base: main
+    pr: 447
+    checks:
+      - tests/test_module_map.py::test_the_committed_module_map_matches_the_imports
+      - tests/test_module_map.py::test_a_new_import_makes_the_map_stale_until_it_is_regenerated
+      - tests/test_module_map.py::test_imports_are_drawn_by_when_they_run
   bot-markers:
+    issue: 439
     requires: []
+    branch: claude/kind-tesla-ttd6zl
+    base: main
+    pr: 447
+    checks:
+      - tests/test_sync.py::test_github_has_no_unused_bot_markers_reader
+      - tests/test_sync.py::test_proof_comments_are_paginated_and_only_bot_comments_count
   unreferenced-symbols:
+    issue: 440
     requires: []
   schema-table:
+    issue: 441
     requires: []
+    branch: claude/kind-tesla-ttd6zl
+    base: main
+    pr: 447
+    checks:
+      - tests/test_schema_diagram.py::test_table_lists_each_field_with_its_constraints_and_links
+      - tests/test_schema_diagram.py::test_invalid_schema_never_prints_a_partial_table
 ---
 
 # Simplify ubiq's internals
 
 An architecture review found the same responsibilities implemented in several modules. Each step gives one responsibility one owner, and the first step fixes a crash found during the review. A step gets `checks:`, `status`, and `review` in the pull request that starts its work, which cites the tests that prove it, so no step is proved, and closed, before the work lands. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
 
-`schema-file-walk` starts after `load-data-errors`, and `record-kind-readers` starts after `schema-file-walk`. Their step issues are open, so the pull requests for those two steps set `requires` to name the step before each. `file-helpers`, `glossary-module`, `dependency-load`, `display-path`, `annotation-errors`, `schema-cache`, `remaining-readers`, `record-index`, `module-map`, `bot-markers`, `unreferenced-symbols`, and `schema-table` have no issue yet, so their `requires` stay empty until the sync opens them, because a `requires` on a step that has no issue yet is drift.
+`schema-file-walk` starts after `load-data-errors`, and `record-kind-readers` starts after `schema-file-walk`. Their step issues are open, so the pull requests for those two steps set `requires` to name the step before each. `glossary-module` starts after `file-helpers`, and `dependency-load` starts after `glossary-module`; their issues are open, so their `requires` name the step before each. `display-path`, `annotation-errors`, `schema-cache`, and `remaining-readers` are tracked by their pull requests and have no issue. `record-index` and `unreferenced-symbols` have issues and no blocker yet, so their `requires` stay empty.
 
 - `load-data-errors`: [schemas.py](../../src/ubiq/schemas.py) `load_data` can raise five kinds of error, and its callers catch twelve different sets of them. The tuple `cycles.READ_ERRORS` and the tuple `decisions.LOAD_ERRORS` are the same, and each is defined separately. The review found a crash: with `sync` and `adoption` configured, a schema-bound frontmatter file with invalid YAML or a non-string key stops `ubiq check` with a traceback instead of reporting E009, because `tracked_records` in [sync.py](../../src/ubiq/sync.py) catches only `ValueError` and `OSError`, and the adoption rule in [build.py](../../src/ubiq/build.py) does not catch the rest. Make `load_data` raise one error type, and have each caller catch that type. A regression test shows E009 and no crash for this case.
 - `schema-file-walk`: The loop that walks a schema binding's files and parses their frontmatter lives in `assess_schemas` in [schemas.py](../../src/ubiq/schemas.py), and seven copies repeat it: two in [step_refs.py](../../src/ubiq/step_refs.py), one in [cycles.py](../../src/ubiq/cycles.py), `xref_refs` and `single_diagnostics` in schemas.py, and `tracked_records` and `_part_of_records` in sync.py. One `ubiq check` of this repository parses each goal and plan file about 16 times with two YAML loaders. Add one helper that yields each schema-bound file with its data, frontmatter text, and annotations, and make the seven copies use it.
@@ -141,7 +191,7 @@ An architecture review found the same responsibilities implemented in several mo
 - `schema-cache`: `ubiq check` loads a schema file again for every binding that uses it, so one check of this repository loads `primitives.json` about 181 times. Load each schema once per check and share the result. The same step checks each schema against the metaschema once per check. Today `_annotations` in schemas.py calls `Draft202012Validator.check_schema` again on a schema that `bound_schema` already checked, about 150 times in one check of this repository.
 - `remaining-readers`: [support_check.py](../../src/ubiq/support_check.py) and symbols.py still read their records with `load_data`. After `record-kind-readers`, make them read through `record_files` and `read_frontmatter`, so every record reader shares one path and one error type.
 - `record-index`: One `ubiq check` should parse each file once. Build one index of the corpus in `build`, and pass it to every rule. The index replaces the text-keyed `_read` cache that `schema-file-walk` adds. A cache keyed on text still reads each file and hashes its text on every call, so the single parse depends on each rule going through it. An index built once in `build` and passed to the rules makes the single parse structural, and it gives every rule one shared view of the corpus from a single tree walk. This step is a design for now; no one implements it until `remaining-readers` lands.
-- `module-map`: A Mermaid flowchart shows the import hierarchy of the modules in `src/ubiq`: the core load path `config` to `glossary` to `records` and `schemas` to `build` to `rules`. A small `ast` script generates it from the Python imports, like [dogfood_diagrams.py](../../scripts/dogfood_diagrams.py), and CI compares the output to the committed diagram, so the diagram cannot drift from the code. Later it could become a `view=imports` on the `ubiq:graph` marker.
+- `module-map`: A Mermaid flowchart shows the import hierarchy of the modules in `src/ubiq`: the core load path `config` to `glossary` to `records` and `schemas` to `build` to `rules`. A small `ast` script generates it from the Python imports, and CI compares the output to the committed diagram, so the diagram cannot drift from the code, as [record_maps.py](../../src/ubiq/record_maps.py) keeps record maps in step with their records. Later it could become a `view=imports` on the `ubiq:graph` marker.
 - `bot-markers`: Remove the dead `GitHub.bot_markers` in sync.py and its entry in `vulture_whitelist.py`. The whitelist comes from PR #410, which adds vulture to CI. Do this after the open pull requests that edit sync.py land.
 - `unreferenced-symbols`: A ubiq check reports every public symbol of a module under `symbols.coverage` that has no reference in code, tests, or a record, unless its record says why not, for example `form: entry-point`. It builds on the use graph `_uses` in symbols.py. It first widens `symbols.coverage`, which covers only sync.py, plan.py, and readmes.py today. It starts as a warning, and over time it replaces the vulture whitelist. Its shape may follow a pending design decision on per-tool overlays and schemas, where rules own their schema, so this step states the outcome and leaves the mechanism open.
 - `schema-table`: `ubiq schema-diagram` ([cli.py](../../src/ubiq/cli.py), [schema class diagrams](../spec.md#schema-class-diagrams)) prints a Mermaid class diagram with field names and `x-ubiq-ref` links only. Add a table form, `--format table` or a sibling `schema-table` command, that prints one table per bound schema in `.ubiq/schemas/`. Each table has these columns: field, type, required, expected values (enum, const, or pattern), description, and links to (`x-ubiq-ref`). A later "used by" column, with record counts and the rules that read the field, waits for `record-index`. The table could also be a generated view behind a `<!-- ubiq:schema-table -->` marker in the docs.

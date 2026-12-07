@@ -261,6 +261,10 @@ membership. `ubiq check` reports discrepancies without editing the README.
   unknown attribute or kind, a target that names no single record, a missing closing
   marker, or no single fenced `mermaid` block between the markers. Reported at the
   block's opening fence, or at the marker when the block cannot be read.
+  A `view=states` block also reports, at its line in the record, each transition that
+  names an undeclared state, each empty state name, and each transition without `from`
+  or `to`; the state-machine schema reports the last two as E009 where it is bound
+  (see Record state diagrams).
 - `W013` related view — a `<!-- ubiq:related -->` table (see Related views) differs from
   the `ubiq related` output for its selection, or cannot be read: an unknown or repeated
   attribute, a missing `target` or `edge`, a target that names no single record, or a
@@ -269,6 +273,10 @@ membership. `ubiq check` reports discrepancies without editing the README.
 - `W015` authored diagram — an opted-in Mermaid diagram contains an unresolved node,
   an unsupported statement, or an arrow that disagrees with the records.
   See [Checking authored diagrams](#checking-authored-diagrams).
+- `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
+  `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
+  a file that defines no single owner record, or a missing or unknown `key`. Reported
+  at the opening marker.
 - `E011` include cycle — a [[shared part]] includes itself through Markdown links
   to other parts. The agent would read the same files forever.
 - `E012` part input — an include names no value, or an undeclared value, for an
@@ -291,6 +299,12 @@ membership. `ubiq check` reports discrepancies without editing the README.
   has no proof: no `checks:`, no `scenario: true`, and no `review`.
 - `W014` judged record — a goal criterion met, a plan step done, or a feature shipped by a
   `review` alone, whose review does not say why no test can prove it (`untestable`).
+- `W017` unrouted step — a plan step has an issue but no route to proof: no `checks:`, no
+  `scenario: true`, and not `status: done`. The issue is the step's own `issue`, or the one the
+  sync opens for a step of an active plan that names no `issue` and no `pr`. Only a proved step
+  closes its issue, so the issue would stay open after the work lands. A step tracked by its `pr`
+  alone, a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
+  not reported.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
@@ -435,9 +449,53 @@ schema of that name without an explicit namespace. When a namespace has no uniqu
 labeled endpoint. A `within` reference points to the named collection inside
 its own record. Types, fields, and associations are sorted.
 
+`ubiq schema-diagram --format table` prints the same schemas as Markdown, one
+section per distinct schema location with a table of its top-level fields,
+sorted by name. The columns are field, type, required, expected values,
+description, and links to. Type lists each declared `type`, and an array with
+typed items reads `array of string`. Required is `yes` when the schema always
+requires the field, `conditional` when only an `anyOf`, `oneOf`, `then`, or
+`else` branch does, and `no` otherwise. Expected values lists each `enum`,
+`const`, and `pattern` of the field and, prefixed `items:`, of its array items.
+Description is the field's first `description`. Links to lists each
+[[x-ubiq-ref]] at or under the field as its edge and namespace, with `within`
+when set. A schema with no top-level fields prints `No top-level fields.`
+instead of a table. An invalid schema fails the command the same way it fails
+the diagram, and no partial output prints.
+
 To check a published copy, put the generated Mermaid fence between
 `<!-- ubiq:graph view=schema -->` and `<!-- /ubiq:graph -->` on separate lines.
 `ubiq check` reports W009 when the copy differs from the schema diagram.
+
+### Record state diagrams
+
+Run `ubiq state-diagram <record>` to draw the state machine that one record
+declares. Its frontmatter lists `states` (names) and `transitions` (mappings
+with `from`, `to`, and an optional `on` event label):
+
+```yaml
+states: [draft, review, done]
+transitions:
+  - {from: draft, to: review, on: submit}
+  - {from: review, to: done}
+```
+
+The command prints a Mermaid `stateDiagram-v2` with an `accTitle` and an
+`accDescr`. States and transitions keep their declared order, and a repeated
+transition prints once. [`.ubiq/schemas/state-machine.json`](../.ubiq/schemas/state-machine.json)
+declares the shape: a nonempty list of distinct state names, and transitions with
+nonblank `from` and `to` and an optional `on`. Bind it, or a copy, to the state
+records under `schemas:` (or `$ref` its properties from their own schema) and E009
+reports a malformed shape. Ubiq checks what JSON Schema cannot: each transition names
+a declared state. It also refuses to draw an empty state name or a transition without
+`from` or `to`, so a record that no schema checks cannot draw a broken diagram. For
+any of these the command prints the record's file and the line, and exits 1.
+
+To check a published copy, put the generated Mermaid fence between
+`<!-- ubiq:graph view=states target=<record> -->` and `<!-- /ubiq:graph -->` on
+separate lines. `ubiq check` reports W009 when the copy differs from the record.
+When the record cannot be drawn, `ubiq check` reports W009 at the marker and at each
+problem in the record.
 
 ### Mermaid blocks
 
@@ -552,6 +610,44 @@ The attributes are `target` and `edge` (required) and `forward=true`. `ubiq chec
 regenerates each table in the live documents and reports W013 when its lines differ.
 Ubiq never rewrites the table: paste the output of the `ubiq related` command the
 warning names (without its heading line). Markers inside fenced code blocks are examples.
+
+### Record maps
+
+`maps:` in `ubiq.yaml` names presets. Each preset sets `select` (`plan-steps` or
+`criterion-support`), `owner` (the namespace of the records that own its views),
+`question` (formatted with `{owner}` and `{key}`), `edges` (the edge kinds it draws),
+and, for `criterion-support`, `features` (the namespace of the supporting records).
+`plan-steps` selects a plan's steps, the steps of other plans that they require
+directly, and the pull requests each step records in `pr` (edges `requires` and
+`implemented_by`). `criterion-support` selects one goal criterion, its tracking issues, the
+features that support it, and the check each support cites. A malformed preset (an
+unknown setting or selector, a missing `owner`, or an edge kind its selector does not
+draw) is E008, so `ubiq check` and `ubiq maps` both fail on it.
+
+`ubiq maps` lists each view the presets select, with its owner, question, destination,
+and state: `current`, `stale`, or `prospective` when the owner has no managed block.
+Following [decision 0006](decisions/0006-record-map-placement.md), a single link or a
+flat list stays a link or a table. A criterion needs a supporting feature that cites a
+check. A plan needs a step that branches (it waits on two steps, or two steps wait on
+it) or a chain of three steps (a step that waits on a step with its own prerequisite).
+The edges a preset draws do not change this. Any other view is empty: it is reported
+and never generated. A managed block sits in the owner's own file:
+
+~~~markdown
+<!-- ubiq:map preset=criterion-evidence key=AC6 -->
+<!-- /ubiq:map -->
+~~~
+
+`key` names the criterion and is required for `criterion-support`. `ubiq maps --write`
+rewrites only the blocks that differ: a fenced `mermaid` flowchart with `accTitle` and
+`accDescr`, then a list of ordinary Markdown links to the same targets as the
+diagram's `click` lines. `ubiq check` reports W016 for a block that differs or names
+no view. `ubiq maps --release <tag>` prints each plan step that sets `pr` and whether
+the tag contains the pull request's merge commit (`included`, `not included`, or
+`unknown` when the clone is shallow or no local commit is the pull request's merge).
+Only subject lines of commits reachable from the tag count as included: a body line
+that ends `(#<pr>)` does not. A tag that does not exist is an error (exit 1).
+Release inclusion is not proof: it never changes a criterion or step.
 
 `overlap --json` returns `unit`, `min_similarity`, `count`, and `clusters`. Live
 documents with an owner split into paragraphs, or lines with `--unit line`,

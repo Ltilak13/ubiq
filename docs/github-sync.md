@@ -34,6 +34,9 @@ ubiq sync github --check --baseline base.json  # fail only on what is new since 
 A dry run needs only read access. It reads public repositories without a token.
 `--check` needs a token to read reliably, so without `GITHUB_TOKEN` it prints
 `skipped` and exits 0 instead of failing a pull request that cannot read issues.
+A request that GitHub refuses for its rate limit fails with an error that names the
+quota left and the time it resets, instead of a bare `403 Forbidden`. A workflow's
+`GITHUB_TOKEN` shares one hourly quota across every run in the repository.
 
 ## How it plans
 
@@ -51,7 +54,7 @@ pure function that returns actions:
 | `decision-comment` | A decision's question issue has no generated comment; post one. |
 | `decision-comment-update` | The generated comment differs from the record; PATCH it. |
 | `stack` | A pull request is not based on the branch of its required record's pull request. Report only. |
-| `plan-complete` | Every step of a plan is proved and its status is not `done`. Report only. |
+| `plan-complete` | Every step of a plan is proved and its status is not `done`. A note, like `needs-attention`: printed, never drift, and never fails a run. |
 | `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
 | `step-pr` | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. Drift. |
 | `pr-landed` | A merged stacked pull request said it closes an issue that is still open, and its commits reached the trunk. Names the issue, the pull request, and its record. Drift. |
@@ -117,9 +120,9 @@ A plan with `status: done` closes its own `issue` with a comment that lists each
 its proof (the passing scenarios, or the review), or `no proof`. A step is proved as in
 [plan behavior](#plan-behavior). `ubiq check` reports E019 for a `done` plan with a step that
 has no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review`. A plan that is not `done`
-while every step is proved is `plan-complete` drift naming the plan; set its status to `done`
-so its issue closes. A plan with no steps proved, or a `proposed` plan whose steps are not
-proved, is not drift. The sync never reopens the issue.
+while every step is proved gets a `plan-complete` note naming the plan; set its status to
+`done` so its issue closes. Only a person knows whether the plan will gain more steps, so the
+note is never drift and never fails `--check` or `--apply`. The sync never reopens the issue.
 
 ## Sub-issues
 
@@ -287,8 +290,7 @@ replaces it once a pull request opens.
   counts both.
 - Pull request CI (`sync-check`) runs `--check` on the base revision, then on the pull
   request with `--baseline` set to the base's output. It fails only on a difference that
-  the pull request adds and `--apply` cannot fix, such as `step-landed`, `stack`, or
-  `plan-complete`. Differences that `--apply` fixes are pending on merge. It lists
+  the pull request adds and `--apply` cannot fix, such as `step-landed` or `stack`. Differences that `--apply` fixes are pending on merge. It lists
   differences that the pull request removes, and ones already on the base, without
   failing. When the pull request check fails, the job reads the base again and compares
   once more, because another pull request can merge and change GitHub between the two
@@ -444,7 +446,9 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
 
 - A step that lists an `issue` tracks that issue. An active plan opens a new issue for
   a step with no `issue`, no `pr`, and no issue with its marker. A step that names a `pr` and no `issue` is
-  tracked by that pull request and gets no issue.
+  tracked by that pull request and gets no issue. If an open issue already carries its marker, the
+  plan has a `warn` naming the issue, because nothing would close it; add the number as the step's `issue`.
+  `ubiq check` reports [W017](spec.md#diagnostics) for a step whose issue no proof can close.
 - An active or done plan closes each step's issue when that step has proof, without
   waiting for the other steps or the plan's own `done`. Cite the tests that prove it
   in `checks:` ([cited tests](#cited-tests)), or set `scenario: true` and tag the step's

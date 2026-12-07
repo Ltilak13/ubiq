@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 from test_sync import READ, Fake, flags, issue
+from test_unrouted_steps import untracked_diagnostics
 
 from ubiq import xref
 from ubiq.cli import main
@@ -52,8 +53,7 @@ def test_within_must_be_a_name():
 def test_repository_plans_validate(capsys):
     assert main(["check", "--root", str(ROOT), "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
-    # W012 lists goal criteria that still lack a route to proof (issue 242).
-    assert [d for d in report["diagnostics"] if d["code"] != "W012"] == []
+    assert untracked_diagnostics(report["diagnostics"]) == []
 
 
 def test_repository_plans_are_in_the_glossary_namespace_and_sync_records():
@@ -236,6 +236,14 @@ def test_pr_only_step_reports_landing_without_reconciling_issues():
     assert plan(desired, snapshot) == []
     [action] = plan(desired, snapshot, merged_pulls={40: "main"})
     assert (action["action"], action["step"], action["pr"]) == ("step-landed", "only", 40)
+
+
+def test_pr_only_step_with_a_marked_open_issue_is_one_warn_not_an_orphan():
+    desired = plan_desired(record(steps={"only": {"requires": [], "pr": [9]}}))
+    assert plan(desired, [plan_parent(), bot_issue(6, "only")]) == [
+        {"action": "warn", "plan": "demo", "step": "only", "issue": 6,
+         "reason": "the step names a pr and no issue, so open issue #6 that carries its marker "
+                   "would never close; add issue: 6 to the step"}]
 
 
 def blocked_step(number, *links):
