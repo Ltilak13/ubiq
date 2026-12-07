@@ -443,6 +443,20 @@ schema of that name without an explicit namespace. When a namespace has no uniqu
 labeled endpoint. A `within` reference points to the named collection inside
 its own record. Types, fields, and associations are sorted.
 
+`ubiq schema-diagram --format table` prints the same schemas as Markdown, one
+section per distinct schema location with a table of its top-level fields,
+sorted by name. The columns are field, type, required, expected values,
+description, and links to. Type lists each declared `type`, and an array with
+typed items reads `array of string`. Required is `yes` when the schema always
+requires the field, `conditional` when only an `anyOf`, `oneOf`, `then`, or
+`else` branch does, and `no` otherwise. Expected values lists each `enum`,
+`const`, and `pattern` of the field and, prefixed `items:`, of its array items.
+Description is the field's first `description`. Links to lists each
+[[x-ubiq-ref]] at or under the field as its edge and namespace, with `within`
+when set. A schema with no top-level fields prints `No top-level fields.`
+instead of a table. An invalid schema fails the command the same way it fails
+the diagram, and no partial output prints.
+
 To check a published copy, put the generated Mermaid fence between
 `<!-- ubiq:graph view=schema -->` and `<!-- /ubiq:graph -->` on separate lines.
 `ubiq check` reports W009 when the copy differs from the schema diagram.
