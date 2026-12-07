@@ -202,6 +202,17 @@ steps:
       - tests/test_proof.py::test_a_plan_step_closes_on_its_own_cited_tests
       - tests/test_proof_check.py::test_the_results_file_holds_every_test_outcome
       - tests/test_proof_check.py::test_the_runner_runs_the_tests_that_records_cite
+  unrouted-steps:
+    priority: P2
+    requires: [unreachable-criteria]
+    checks:
+      - tests/test_unrouted_steps.py::test_a_step_with_an_issue_and_no_proof_warns_naming_the_plan_step_and_issue
+      - tests/test_unrouted_steps.py::test_a_step_with_a_route_to_proof_does_not_warn
+      - tests/test_unrouted_steps.py::test_a_step_the_sync_opens_an_issue_for_and_no_proof_warns
+      - tests/test_unrouted_steps.py::test_a_step_with_no_issue_that_the_sync_does_not_open_does_not_warn
+      - tests/test_unrouted_steps.py::test_an_abandoned_or_done_plan_does_not_warn
+      - tests/test_unrouted_steps.py::test_a_pull_request_step_with_an_open_marked_issue_is_drift_naming_the_issue
+      - tests/test_unrouted_steps.py::test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet
 ---
 
 # Plan: frontmatter tracking
@@ -223,6 +234,11 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   stands in only where no test can, and says why in `untestable`.
 - `cited-tests` lets every record cite the tests that prove it, so a review no longer
   closes work that a test can check ([cited tests](../github-sync.md#cited-tests)).
+- `unrouted-steps` warns about a step whose issue no proof can close: `ubiq check` reports
+  [W017](../spec.md#diagnostics), and the sync warns about a step with a `pr` and no `issue`
+  while an open issue carries its marker. `UNROUTED_STEPS` in
+  [test_unrouted_steps.py](../../tests/test_unrouted_steps.py) lists the steps of this repository
+  that W017 reports today, so a new one fails the tests until it is added there on purpose.
 
 ## Which features does step PR drift require?
 

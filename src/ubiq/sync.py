@@ -1516,6 +1516,13 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
             found += [{'action': 'step-landed', **item.ident, 'pr': n,
                        'reason': 'pull request merged into the plan trunk without step proof'}
                       for n in item.prs if merged_pulls.get(n) == item.trunk]
+        if item.kind == 'plan-step' and not item.marker:
+            # A step tracked by its pull request alone never closes the issue that carries its marker.
+            found += [{'action': 'warn', **item.ident, 'issue': i['number'],
+                       'reason': f"the step names a pr and no issue, so open issue #{i['number']} that carries its "
+                                 f"marker would never close; add issue: {i['number']} to the step"}
+                      for i in by_marker.get(_record_marker('plan', item.ident['plan'], item.ident['step']), [])
+                      if i.get('state') == 'open']
         if item.kind == 'plan-step' and item.branch:
             found += [{'action': 'step-pr', **item.ident, 'pr': n, 'branch': item.branch,
                        'reason': 'pull request from the step branch is not listed in its pr'}
@@ -1528,6 +1535,9 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     actions += _landing_findings(closed_pulls, open_pulls, by_number, tracker)
     actions += _keyword_warnings((item for item, _ in items), by_marker, open_pulls)
     current_markers = set(known_markers) | {item.marker for item, _ in items if item.marker}
+    # A step tracked by its pull request alone still owns its marker; its warn above names the issue.
+    current_markers |= {_record_marker('plan', item.ident['plan'], item.ident['step'])
+                        for item, _ in items if item.kind == 'plan-step' and not item.marker}
     orphans = [{'action': 'orphan', 'issue': issue['number'], 'marker': marker,
                 'reason': 'marker has no current record'}
                for marker, issues in by_marker.items() if marker not in current_markers

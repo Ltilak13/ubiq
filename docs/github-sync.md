@@ -443,7 +443,9 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
 
 - A step that lists an `issue` tracks that issue. An active plan opens a new issue for
   a step with no `issue`, no `pr`, and no issue with its marker. A step that names a `pr` and no `issue` is
-  tracked by that pull request and gets no issue.
+  tracked by that pull request and gets no issue. If an open issue already carries its marker, the
+  plan has a `warn` naming the issue, because nothing would close it; add the number as the step's `issue`.
+  `ubiq check` reports [W017](spec.md#diagnostics) for a step whose issue no proof can close.
 - An active or done plan closes each step's issue when that step has proof, without
   waiting for the other steps or the plan's own `done`. Cite the tests that prove it
   in `checks:` ([cited tests](#cited-tests)), or set `scenario: true` and tag the step's
