@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
-from . import authored_mermaid, mermaid, readmes, related, spec_kit
+from . import authored_mermaid, mermaid, readmes, record_maps, related, spec_kit
 from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
@@ -401,6 +401,8 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
     from functools import cache
 
     from .schema_diagram import render as render_schema
+    from .state_diagram import facts
+    from .state_diagram import render as render_states
 
     @cache
     def schema_lines() -> list[str]:
@@ -409,15 +411,26 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
         except InvalidConfig as exc:
             raise LookupError(str(exc)) from exc
 
+    problems: dict[tuple[Path, int, str], None] = {}
+
     def generate(attrs: dict[str, str]) -> list[str]:
         if attrs.get("view") == "schema":
             return schema_lines()
+        if attrs.get("view") == "states":
+            term = built.resolve(attrs["target"])
+            found = facts(term.file)[2]
+            problems.update(dict.fromkeys((p.file, p.line, p.message) for p in found))
+            if found:
+                raise LookupError(f"{term.qualified} has state facts that cannot be drawn")
+            return render_states(term.file, term.qualified)
         kinds = [k for k in attrs.get("kind", "").split(",") if k]
         callers = "callers" in attrs
         depth = int(attrs["depth"]) if "depth" in attrs else None
         start, edges = built.select_edges(attrs.get("target"), kinds, callers, depth)
         return mermaid.render(edges, start, callers)
-    return mermaid.check(_live_docs(built), generate)
+    diags = mermaid.check(_live_docs(built), generate)
+    return diags + [Diagnostic("W009", f"state diagram: {message}", file, line)
+                    for file, line, message in problems]
 
 
 def _related_views(built: Build) -> list[Diagnostic]:
@@ -446,6 +459,7 @@ def check(root: Path, cfg: Config | None = None,
               [d for d in cycles if d.file in item.docs])]
     diags.extend(_graph_blocks(result))
     diags.extend(_related_views(result))
+    diags.extend(record_maps.check(result))
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges()))
     if result.config.spec_kit:
         diags.extend(spec_kit.check(result.config.root, result.glossary.by_file))

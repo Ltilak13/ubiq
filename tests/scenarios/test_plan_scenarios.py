@@ -407,3 +407,268 @@ def _(repo):
     assert any(block.attrs.get("kind") == "requires" for block in GRAPH.parse(plan.read_text()))
     diagnostics = json.loads(repo["out"])["diagnostics"]
     assert not [d for d in diagnostics if d["code"] == "W009" and d["file"] == str(plan.relative_to(repo["root"]))]
+
+
+# -- record maps (scoped-record-maps) --------------------------------------------------
+
+MAPS_CONFIG = """\
+glossary:
+  - {glob: "plans/*.md", term_field: name, ns: plan}
+  - {glob: "goals/*-goal.md", term_field: name, ns: goal}
+  - {glob: "features/*.md", term_field: name, ns: feature}
+docs: ["**/*.md"]
+sync: {repo: o/r, records: [{glob: "plans/*.md", kind: plan}]}
+maps:
+  plan-prerequisites:
+    select: plan-steps
+    owner: plan
+    question: "Which {owner} steps wait on which?"
+    edges: [requires]
+  criterion-evidence:
+    select: criterion-support
+    owner: goal
+    features: feature
+    question: "Does {owner} meet {key}, and what supports it?"
+    edges: [part_of, tracked_by, supported_by, cites]
+"""
+
+MAPPED_FILES = {
+    "plans/work.md": """---
+name: work
+steps:
+  design: {issue: 1, requires: []}
+  build: {issue: 2, requires: [design], pr: 40}
+  ship: {requires: [build]}
+  docs: {requires: [build]}
+---
+# Work
+
+<!-- ubiq:map preset=plan-prerequisites -->
+<!-- /ubiq:map -->
+""",
+    "plans/later.md": ("---\nname: later\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n"
+                       "  c: {requires: [a, b]}\n---\n# Later\n"),
+    "plans/flat.md": "---\nname: flat\nsteps:\n  x: {requires: []}\n  y: {requires: []}\n---\n# Flat\n",
+    "goals/demo-goal.md": """---
+name: demo-goal
+criteria:
+  AC1:
+    issue: 3
+    support:
+      - {feature: login, check: {path: tests/test_login.py, anchor: "def test_login("}}
+  AC2: {issue: 4}
+---
+# Demo goal
+
+<!-- ubiq:map preset=criterion-evidence key=AC1 -->
+<!-- /ubiq:map -->
+""",
+    "features/login.md": "---\nname: login\n---\n# Login\n",
+    "tests/test_login.py": "def test_login():\n    pass\n",
+}
+MANAGED = re.compile(r"<!-- ubiq:map .*?<!-- /ubiq:map -->", re.DOTALL)
+
+
+def snapshot(root):
+    return {path.relative_to(root).as_posix(): path.read_text() for path in sorted(root.rglob("*"))
+            if path.is_file() and ".git" not in path.parts}
+
+
+def run_maps(repo, *args):
+    run(repo, lambda: main(["maps", "--root", str(repo["root"]), *args]))
+
+
+@given("the configured record-type presets")
+def _(repo):
+    write(repo, "ubiq.yaml", MAPS_CONFIG)
+    for path, text in MAPPED_FILES.items():
+        write(repo, path, text)
+
+
+@given("current maps")
+def _(repo):
+    write(repo, "ubiq.yaml", MAPS_CONFIG)
+    for path, text in MAPPED_FILES.items():
+        write(repo, path, text)
+    run_maps(repo, "--write")
+    assert repo["status"] == 0, repo["out"] + repo["err"]
+
+
+@when("I preview map generation")
+def _(repo):
+    run_maps(repo)
+
+
+@then("it lists each eligible view with its owner, question, and destination")
+def _(repo):
+    for line in ("plan-prerequisites plan:work: Which work steps wait on which? -> plans/work.md",
+                 "plan-prerequisites plan:later: Which later steps wait on which? -> plans/later.md",
+                 ("criterion-evidence goal:demo goal/AC1: Does demo-goal meet AC1, and what supports it? "
+                  "-> goals/demo-goal.md")):
+        assert line in repo["out"], repo["out"]
+    assert "prospective; add <!-- ubiq:map preset=plan-prerequisites -->" in repo["out"]
+
+
+@then("a view with an empty selection is reported, not generated")
+def _(repo):
+    assert "plan-prerequisites plan:flat: nothing selected; not generated" in repo["out"], repo["out"]
+    assert "criterion-evidence goal:demo goal: nothing selected for AC2; not generated" in repo["out"]
+    run_maps(repo, "--write")
+    assert "ubiq:map" not in (repo["root"] / "plans/flat.md").read_text()
+    assert "AC2" not in "".join(MANAGED.findall((repo["root"] / "goals/demo-goal.md").read_text()))
+
+
+@when('I run generation without "--write"')
+def _(repo):
+    repo["before"] = snapshot(repo["root"])
+    run_maps(repo)
+
+
+@then("nothing is written")
+def _(repo):
+    assert repo["status"] == 1 and "stale map" in repo["out"], repo["out"]
+    assert snapshot(repo["root"]) == repo["before"]
+
+
+@then('with "--write" only managed destinations change')
+def _(repo):
+    run_maps(repo, "--write")
+    assert repo["status"] == 0, repo["out"] + repo["err"]
+    after = snapshot(repo["root"])
+    changed = sorted(path for path in after if after[path] != repo["before"][path])
+    assert changed == ["goals/demo-goal.md", "plans/work.md"]
+    assert all(MANAGED.sub("", after[path]) == MANAGED.sub("", repo["before"][path]) for path in changed)
+
+
+@when("a source relationship changes")
+def _(repo):
+    path = repo["root"] / "plans/work.md"
+    path.write_text(path.read_text().replace("ship: {requires: [build]}", "ship: {requires: [design]}"))
+
+
+def map_warnings(repo):
+    run(repo, lambda: main(["check", "--json", "--root", str(repo["root"])]))
+    return [d for d in json.loads(repo["out"])["diagnostics"] if d["code"] == "W016"]
+
+
+@then('"ubiq check" flags the map, and passes after regeneration')
+def _(repo):
+    [warning] = map_warnings(repo)
+    assert warning["file"] == "plans/work.md" and "ubiq maps --write" in warning["message"]
+    run_maps(repo, "--write")
+    assert map_warnings(repo) == [] and repo["status"] == 0, repo["out"]
+
+
+def clicks_and_links(text):
+    """Per map block: the (label, target) of each click line, and of each list link."""
+    found = []
+    for block in MANAGED.findall(text):
+        nodes = {m[1]: re.sub(r"#(\d+);", lambda n: chr(int(n[1])), m[2])
+                 for m in re.finditer(r'^  (\w+)\["(.*)"\]$', block, re.MULTILINE)}
+        clicks = sorted((nodes[m[1]], m[2]) for m in re.finditer(r'^  click (\w+) "(.*)"$', block, re.MULTILINE))
+        listed = sorted((m[1].replace("\\[", "[").replace("\\]", "]"), m[2])
+                        for m in re.finditer(r"^- \[(.*)\]\((.*)\)$", block, re.MULTILINE))
+        found.append((clicks, listed))
+    return found
+
+
+@then("every node's click target in each map has the same link in the Markdown list")
+def _(repo):
+    blocks = [pair for path in ("plans/work.md", "goals/demo-goal.md")
+              for pair in clicks_and_links((repo["root"] / path).read_text())]
+    assert len(blocks) == 2
+    for clicks, listed in blocks:
+        assert clicks and clicks == listed
+
+
+@given("a step with \"pr: 40\", a release tag that contains its merge, and one that doesn't")
+def _(repo):
+    import subprocess
+
+    write(repo, "ubiq.yaml", MAPS_CONFIG)
+    write(repo, "plans/work.md", MAPPED_FILES["plans/work.md"])
+
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+                        "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main", *args],
+                       cwd=repo["root"], check=True, capture_output=True)
+
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-q", "-m", "chore: start")
+    git("tag", "v0.1.0")
+    git("checkout", "-q", "-b", "feature")
+    write(repo, "build.txt", "built\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "feat: build")
+    git("checkout", "-q", "main")
+    git("merge", "-q", "--no-ff", "feature", "-m", "Merge pull request #40 from o/feature")
+    git("tag", "v0.2.0")
+
+
+@then("the first release includes the step and the second doesn't")
+def _(repo):
+    run_maps(repo, "--release", "v0.2.0")
+    assert repo["out"].splitlines() == ["work/build (pr #40): included in v0.2.0"], repo["out"] + repo["err"]
+    run_maps(repo, "--release", "v0.1.0")
+    assert repo["out"].splitlines() == ["work/build (pr #40): not included in v0.1.0"], repo["out"]
+
+
+@then('a release tag that does not exist is an error, not "unknown"')
+def _(repo):
+    run_maps(repo, "--release", "v9.9.9")
+    assert repo["status"] == 1 and repo["out"] == "", repo["out"]
+    assert "no tag named 'v9.9.9'" in repo["err"], repo["err"]
+
+
+@given("the two pilot views from #220")
+def _(repo):
+    from test_dogfood_diagrams import _copy_pilot
+
+    _copy_pilot(PLANS.parents[1], repo["root"])
+    run_maps(repo)
+    assert repo["status"] == 0 and repo["out"].count(", current)") == 2, repo["out"] + repo["err"]
+
+
+PILOT_GOAL = "docs/goals/no-code-spec-goal.md"
+PILOT_PLAN = "docs/plans/no-code-dogfood.md"
+
+
+@when("a node's canonical target changes and I regenerate")
+def _(repo):
+    root = repo["root"]
+    moved = root / "src/ubiq/features/renamed/planning-feature.md"
+    moved.parent.mkdir()
+    (root / "src/ubiq/features/feature-planning.md").rename(moved)
+    config = root / "ubiq.yaml"
+    config.write_text(config.read_text().replace("src/ubiq/features/*.md", "src/ubiq/features/**/*.md"))
+    run_maps(repo, "--write")
+    assert repo["status"] == 0, repo["out"] + repo["err"]
+
+
+@then("the Mermaid click target and the Markdown link both change")
+def _(repo):
+    text = (repo["root"] / PILOT_GOAL).read_text()
+    target = "../../src/ubiq/features/renamed/planning-feature.md"
+    assert f'click feature_1 "{target}"' in text and f"- [feature-planning]({target})" in text
+    assert "features/feature-planning.md" not in text
+
+
+@then("two paths to the same record produce one node")
+def _(repo):
+    goal = "".join(MANAGED.findall((repo["root"] / PILOT_GOAL).read_text()))
+    # AC6 cites feature-planning twice, once per check: one feature node, two check nodes.
+    assert re.findall(r'^  (feature_\d+)\[', goal, re.MULTILINE) == ["feature_1"]
+    assert len(re.findall(r'^  (check_\d+)\[', goal, re.MULTILINE)) == 2
+    plan = "".join(MANAGED.findall((repo["root"] / PILOT_PLAN).read_text()))
+    # Several steps require frontmatter-tracking/feature-records: one node for the step.
+    externals = re.findall(r'^  ext_\d+\["(.*)"\]$', plan, re.MULTILINE)
+    assert "frontmatter-tracking/feature-records" in externals and len(externals) == len(set(externals))
+
+
+@then("a repeat generation is byte-for-byte identical")
+def _(repo):
+    before = {path: (repo["root"] / path).read_bytes() for path in (PILOT_GOAL, PILOT_PLAN)}
+    run_maps(repo, "--write")
+    assert repo["status"] == 0 and "updated:" not in repo["out"], repo["out"]
+    assert {path: (repo["root"] / path).read_bytes() for path in before} == before

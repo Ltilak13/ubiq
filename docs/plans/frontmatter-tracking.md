@@ -87,8 +87,9 @@ steps:
     issue: 126
     priority: P2
     requires: [tracking-fields, mermaid-blocks]
-    branch: claude/ecstatic-mendel-nkgz6t-schema-edge-diagrams
-    base: claude/ecstatic-mendel-nkgz6t-tracking-fields
+    branch: mermaid-typed-priority
+    base: main
+    pr: 369
   mermaid-blocks:
     issue: 59
     requires: [feature-records]
