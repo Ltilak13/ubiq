@@ -150,10 +150,19 @@ steps:
     issue: 237
     priority: P2
     requires: [step-proof-closing]
+    checks:
+      - tests/test_plan_closes_issue.py::test_a_proposed_plans_step_label_is_checked
+      - tests/test_plan_closes_issue.py::test_a_proved_step_of_a_proposed_plan_closes
+      - tests/test_plan_closes_issue.py::test_a_proposed_plan_still_creates_nothing
   unbacked-drift:
     issue: 235
     priority: P2
     requires: []
+    checks:
+      - tests/test_open_issue_drift.py::test_a_configured_unbacked_issue_is_drift_naming_the_issue_and_record_kinds
+      - tests/test_open_issue_drift.py::test_the_default_only_reports_an_unbacked_issue
+      - tests/test_open_issue_drift.py::test_an_ignored_label_exempts_the_issue
+      - tests/test_open_issue_drift.py::test_the_settings_are_validated
   stacked-closing-drift:
     issue: 239
     priority: P2
@@ -173,10 +182,20 @@ steps:
     issue: 241
     priority: P2
     requires: []
+    checks:
+      - tests/test_record_scenarios.py::test_an_issue_closed_by_hand_while_its_record_is_open_is_closed_unproved
+      - tests/test_record_scenarios.py::test_a_done_record_with_a_closed_issue_is_not_closed_unproved
+      - tests/test_record_scenarios.py::test_an_open_step_whose_issue_closed_is_closed_unproved_but_the_plan_issue_is_not
+      - tests/test_record_scenarios.py::test_a_proved_step_whose_issue_closed_first_gets_its_comment_once
+      - tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
   unreachable-criteria:
     issue: 242
     priority: P2
     requires: []
+    checks:
+      - tests/test_open_issue_drift.py::test_an_unassessed_criterion_with_an_issue_warns_naming_goal_and_label
+      - tests/test_open_issue_drift.py::test_a_criterion_with_a_route_to_proof_does_not_warn
+      - tests/test_open_issue_drift.py::test_a_tracked_issue_idle_past_the_limit_is_listed_but_not_drift
   cited-tests:
     requires: [step-proof-closing]
     checks:
