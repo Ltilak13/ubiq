@@ -34,6 +34,9 @@ ubiq sync github --check --baseline base.json  # fail only on what is new since 
 A dry run needs only read access. It reads public repositories without a token.
 `--check` needs a token to read reliably, so without `GITHUB_TOKEN` it prints
 `skipped` and exits 0 instead of failing a pull request that cannot read issues.
+A request that GitHub refuses for its rate limit fails with an error that names the
+quota left and the time it resets, instead of a bare `403 Forbidden`. A workflow's
+`GITHUB_TOKEN` shares one hourly quota across every run in the repository.
 
 ## How it plans
 

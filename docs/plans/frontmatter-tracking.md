@@ -213,6 +213,14 @@ steps:
       - tests/test_unrouted_steps.py::test_an_abandoned_or_done_plan_does_not_warn
       - tests/test_unrouted_steps.py::test_a_pull_request_step_with_an_open_marked_issue_is_drift_naming_the_issue
       - tests/test_unrouted_steps.py::test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet
+  rate-limit-errors:
+    priority: P2
+    requires: [sync-github]
+    checks:
+      - tests/test_rate_limit.py::test_a_rate_limit_403_names_the_quota_and_the_reset_time
+      - tests/test_rate_limit.py::test_a_reset_time_out_of_range_or_unreadable_is_an_unknown_time
+      - tests/test_rate_limit.py::test_a_secondary_rate_limit_names_the_wait
+      - tests/test_rate_limit.py::test_other_refusals_are_unchanged
 ---
 
 # Plan: frontmatter tracking
@@ -239,6 +247,8 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   while an open issue carries its marker. `UNROUTED_STEPS` in
   [test_unrouted_steps.py](../../tests/test_unrouted_steps.py) lists the steps of this repository
   that W017 reports today, so a new one fails the tests until it is added there on purpose.
+- `rate-limit-errors` names a GitHub rate-limit refusal with the quota left and its reset
+  time, so a failed sync check says why it could not read the issues.
 
 ## Which features does step PR drift require?
 

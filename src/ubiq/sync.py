@@ -1638,8 +1638,37 @@ def _urllib_transport(method: str, url: str, token: str, payload: dict | None = 
         headers['Authorization'] = f'Bearer {token}'
     data = None if payload is None else json.dumps(payload).encode()
     request = urllib.request.Request(url, data=data, method=method, headers=headers)
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return json.loads(response.read() or b'null')
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.loads(response.read() or b'null')
+    except urllib.error.HTTPError as exc:
+        reason = _rate_limit_reason(exc)
+        if reason is None:
+            raise
+        raise urllib.error.HTTPError(exc.url, exc.code, reason, exc.headers, None) from exc
+
+
+def _rate_limit_reason(exc: urllib.error.HTTPError) -> str | None:
+    """For a rate-limit refusal, a reason that names the quota left and when it resets; else None.
+
+    GitHub answers an exhausted quota with 403 or 429 and says so only in its headers, so the
+    bare error reads "Forbidden" (the GITHUB_TOKEN of a workflow shares one hourly quota per repository).
+    """
+    headers = exc.headers
+    if exc.code not in (403, 429) or headers is None:
+        return None
+    if headers.get('x-ratelimit-remaining') == '0':
+        try:
+            when = datetime.fromtimestamp(int(headers.get('x-ratelimit-reset', '')),
+                                          timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        except (ValueError, OverflowError, OSError):
+            # Missing, unreadable, or past the range the platform's clock can represent.
+            when = 'an unknown time'
+        return (f"GitHub API rate limit: 0 of {headers.get('x-ratelimit-limit', '?')} requests left "
+                f"({headers.get('x-ratelimit-resource', 'core')}); the quota resets at {when}")
+    if headers.get('retry-after'):
+        return f"GitHub API secondary rate limit; retry after {headers['retry-after']} s"
+    return None
 
 
 class GitHub:
