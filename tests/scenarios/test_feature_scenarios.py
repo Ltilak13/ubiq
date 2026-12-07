@@ -69,8 +69,11 @@ def graph_is_accessible(found):
 
 @when("I regenerate the dogfood diagrams twice")
 def regenerate_twice(found):
-    generator = _load("dogfood_diagrams", ROOT / "scripts" / "dogfood_diagrams.py")
-    found["runs"] = [{path: text for path, (_, text) in generator.generate(ROOT).items()} for _ in range(2)]
+    from ubiq import record_maps
+    from ubiq.build import build
+
+    found["runs"] = [[(c.name, c.expected()) for c in record_maps.candidates(build(ROOT))[0] if c.blocks]
+                     for _ in range(2)]
 
 
 @then("both outputs are identical")

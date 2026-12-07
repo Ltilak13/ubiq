@@ -87,8 +87,9 @@ steps:
     issue: 126
     priority: P2
     requires: [tracking-fields, mermaid-blocks]
-    branch: claude/ecstatic-mendel-nkgz6t-schema-edge-diagrams
-    base: claude/ecstatic-mendel-nkgz6t-tracking-fields
+    branch: mermaid-typed-priority
+    base: main
+    pr: 369
   mermaid-blocks:
     issue: 59
     requires: [feature-records]
@@ -143,7 +144,7 @@ steps:
     pr: 258
     checks:
       - tests/test_plan_closes_issue.py::test_a_done_plan_closes_its_issue_with_each_step_and_its_proof
-      - tests/test_plan_closes_issue.py::test_a_finished_plan_left_active_is_drift
+      - tests/test_plan_closes_issue.py::test_a_finished_plan_left_active_is_a_note_and_not_drift
       - tests/test_plan_closes_issue.py::test_a_done_plan_with_an_unproved_step_is_an_error
   proposed-plan-mirroring:
     issue: 237

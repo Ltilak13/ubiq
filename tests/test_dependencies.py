@@ -1,17 +1,25 @@
 """Named dependency declarations and read-only checkout validation."""
 
+import ast
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 import yaml
 from test_query_repositories import commit, workspace
 from test_query_repositories import configure as configure_corpus
 
+import ubiq.build
 from ubiq.build import assemble_layout
 from ubiq.cli import main
 from ubiq.config import Dependency, InvalidConfig, load_config
-from ubiq.dependencies import validate_checkout
+from ubiq.dependencies import (
+    LoadedDependency,
+    UnavailableDependency,
+    load_dependency,
+    validate_checkout,
+)
 
 
 def git(root, *args):
@@ -175,3 +183,61 @@ def test_dirty_pinned_input_fails_check_and_query(tmp_path, capsys, command, cha
     messages = [d["message"] for d in json.loads(capsys.readouterr().out)["diagnostics"]]
     assert code == 1
     assert any("pinned inputs are dirty" in message and changed in message for message in messages)
+
+
+def _pinned(tmp_path):
+    other = tmp_path / "shared"
+    (other / "glossary").mkdir(parents=True)
+    (other / "glossary/part.md").write_text("---\nterm: part\n---\n")
+    git(other, "init", "-q")
+    git(other, "add", ".")
+    git(other, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "initial")
+    return other, Dependency("shared", other, git(other, "rev-parse", "HEAD"), True)
+
+
+def test_load_dependency_returns_the_loaded_dependency_or_why_it_is_unavailable(tmp_path):
+    other, dependency = _pinned(tmp_path)
+    loaded = load_dependency(dependency, "shared", assess=True)
+    assert isinstance(loaded, LoadedDependency)
+    assert loaded.config.root == other.resolve()
+    assert [(t.term, t.repository) for t in loaded.glossary.terms] == [("part", "shared")]
+    assert other / "glossary/part.md" in loaded.inputs and loaded.bindings == []
+    (other / "glossary/part.md").write_text("---\nterm: changed\n---\n")
+    dirty = load_dependency(dependency, "shared")
+    assert isinstance(dirty, UnavailableDependency) and not dirty.missing
+    assert "pinned inputs are dirty" in dirty.reason
+    absent = load_dependency(Dependency("gone", tmp_path / "gone"))
+    assert isinstance(absent, UnavailableDependency) and absent.missing and absent.absent
+    (tmp_path / "file").write_text("")
+    not_a_directory = load_dependency(Dependency("file", tmp_path / "file"))
+    assert isinstance(not_a_directory, UnavailableDependency)
+    assert not_a_directory.missing and not not_a_directory.absent
+    assert not_a_directory.reason == "dependency 'file': checkout directory not found"
+
+
+def test_an_unnamed_dependency_with_an_invalid_glossary_is_read_by_check_and_unavailable_to_query(
+        tmp_path, capsys):
+    other = tmp_path / "legacy"
+    (other / "glossary").mkdir(parents=True)
+    (other / "glossary/part.md").write_text("---\nterm: part\n---\n")
+    (other / "glossary/bad.md").write_text("---\nterm: [unclosed\n---\n")
+    (other / "ubiq.yaml").write_text("glossary: ['glossary/*.md']\nedges:\n  install: ['glossary/*.md']\n")
+    named = load_dependency(Dependency("legacy", other), "legacy")
+    assert isinstance(named, UnavailableDependency) and "bad.md" in named.reason
+    unnamed = load_dependency(Dependency(None, other), "legacy")
+    assert isinstance(unnamed, LoadedDependency) and unnamed.glossary.invalid
+    cfg = configure(tmp_path / "local", ["../legacy"])
+    repository, = assemble_layout(cfg).repositories
+    assert [t.term for t in repository.glossary.terms] == ["part"]
+    assert main(["query", "--all-repositories", "--root", str(cfg.root), "--json"]) == 1
+    entry = next(e for e in json.loads(capsys.readouterr().out)["scope"]["repositories"]
+                 if not e["local"])
+    assert entry["status"] == "unavailable" and "bad.md" in entry["reason"]
+
+
+def test_build_does_not_import_query():
+    tree = ast.parse(Path(ubiq.build.__file__).read_text())
+    imported = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+    imported |= {alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
+                 and node.module is None for alias in node.names}
+    assert "query" not in imported

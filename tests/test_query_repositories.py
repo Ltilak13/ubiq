@@ -8,6 +8,7 @@ import pytest
 import yaml
 from test_query import run, save, setup
 
+from ubiq import dependencies
 from ubiq.cli import main
 from ubiq.config import InvalidConfig, load_config
 from ubiq.dependencies import validate_checkout
@@ -407,3 +408,19 @@ def test_pin_checks_symbol_contracts_and_consumers(tmp_path, changed):
     (dependency / changed).write_text('changed after the pin\n')
     with pytest.raises(InvalidConfig, match=changed):
         validate_checkout(edge, dependency_config)
+
+
+def test_a_checkout_that_two_dependencies_name_loads_once(tmp_path, capsys, monkeypatch):
+    local, dependency, config, entry, *_ = workspace(tmp_path)
+    configure(local, config, [entry, {**entry, 'name': 'alias'}])
+    loaded = []
+    original = dependencies.load_glossary
+
+    def counting(cfg, namespace=None):
+        loaded.append(cfg.root)
+        return original(cfg, namespace)
+
+    monkeypatch.setattr(dependencies, 'load_glossary', counting)
+    code, result = run(local, capsys, '--all-repositories')
+    assert code == 0 and len(result['results']) == 4
+    assert loaded == [dependency]

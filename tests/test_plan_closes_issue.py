@@ -1,6 +1,9 @@
 """A plan's own issue follows the plan (issue 238)."""
 
+import json
+
 import pytest
+from test_advances import REVIEWED, synced, write_repo
 from test_record_scenarios import REVIEW, SHA, STEPS, codes, repo
 
 from ubiq.sync import drift, plan, plan_desired, plan_issue_desired
@@ -44,9 +47,40 @@ def test_an_unfinished_plan_keeps_its_issue_open(status):
     assert not [a for a in run(plan_record(status, **PROVED), {}) if a["action"] == "close"]
 
 
-def test_a_finished_plan_left_active_is_drift():
-    found = drift(run(plan_record("active", **PROVED), PASSED))
-    assert [(a["action"], a["plan"]) for a in found] == [("plan-complete", "p")]
+def test_a_finished_plan_left_active_is_a_note_and_not_drift():
+    actions = run(plan_record("active", **PROVED), PASSED)
+    assert [(a["action"], a["plan"]) for a in actions if a["action"] == "plan-complete"] == [("plan-complete", "p")]
+    assert drift(actions) == []
+
+
+def finished_repo(root):
+    write_repo(root)
+    path = root / "plans/demo.md"
+    path.write_text(path.read_text().replace("  second:\n    requires: []\n", f"  second:\n    requires: []\n{REVIEWED}"))
+    return root
+
+
+@pytest.fixture
+def token(monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+
+
+def test_check_names_a_finished_plan_left_active_without_counting_it(tmp_path, token, capsys):
+    root = finished_repo(tmp_path)
+    synced(root)
+    assert any(a["action"] == "plan-complete" for a in json.loads(capsys.readouterr().out))
+    synced(root, check=True)
+    out = capsys.readouterr()
+    assert all(a["action"] != "plan-complete" for a in json.loads(out.out))
+    assert "plan complete: demo: every step is proved" in out.err
+
+
+def test_apply_does_not_exit_one_for_a_finished_plan_left_active(tmp_path, token, capsys, monkeypatch):
+    monkeypatch.setattr("ubiq.sync.GitHub.apply", lambda self, actions, done: None)
+    code = synced(finished_repo(tmp_path), apply=True)
+    out = capsys.readouterr()
+    assert code == 0 and json.loads(out.out)["warnings"] == []
+    assert "plan complete: demo" in out.err
 
 
 @pytest.mark.parametrize("results", [None, {(PATH, "a"): "failed"}])
