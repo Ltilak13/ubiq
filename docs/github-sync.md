@@ -34,6 +34,9 @@ ubiq sync github --check --baseline base.json  # fail only on what is new since 
 A dry run needs only read access. It reads public repositories without a token.
 `--check` needs a token to read reliably, so without `GITHUB_TOKEN` it prints
 `skipped` and exits 0 instead of failing a pull request that cannot read issues.
+A request that GitHub refuses for its rate limit fails with an error that names the
+quota left and the time it resets, instead of a bare `403 Forbidden`. A workflow's
+`GITHUB_TOKEN` shares one hourly quota across every run in the repository.
 
 ## How it plans
 
@@ -443,7 +446,9 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
 
 - A step that lists an `issue` tracks that issue. An active plan opens a new issue for
   a step with no `issue`, no `pr`, and no issue with its marker. A step that names a `pr` and no `issue` is
-  tracked by that pull request and gets no issue.
+  tracked by that pull request and gets no issue. If an open issue already carries its marker, the
+  plan has a `warn` naming the issue, because nothing would close it; add the number as the step's `issue`.
+  `ubiq check` reports [W017](spec.md#diagnostics) for a step whose issue no proof can close.
 - An active or done plan closes each step's issue when that step has proof, without
   waiting for the other steps or the plan's own `done`. Cite the tests that prove it
   in `checks:` ([cited tests](#cited-tests)), or set `scenario: true` and tag the step's

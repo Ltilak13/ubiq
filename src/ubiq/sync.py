@@ -1516,6 +1516,13 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
             found += [{'action': 'step-landed', **item.ident, 'pr': n,
                        'reason': 'pull request merged into the plan trunk without step proof'}
                       for n in item.prs if merged_pulls.get(n) == item.trunk]
+        if item.kind == 'plan-step' and not item.marker:
+            # A step tracked by its pull request alone never closes the issue that carries its marker.
+            found += [{'action': 'warn', **item.ident, 'issue': i['number'],
+                       'reason': f"the step names a pr and no issue, so open issue #{i['number']} that carries its "
+                                 f"marker would never close; add issue: {i['number']} to the step"}
+                      for i in by_marker.get(_record_marker('plan', item.ident['plan'], item.ident['step']), [])
+                      if i.get('state') == 'open']
         if item.kind == 'plan-step' and item.branch:
             found += [{'action': 'step-pr', **item.ident, 'pr': n, 'branch': item.branch,
                        'reason': 'pull request from the step branch is not listed in its pr'}
@@ -1528,6 +1535,9 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     actions += _landing_findings(closed_pulls, open_pulls, by_number, tracker)
     actions += _keyword_warnings((item for item, _ in items), by_marker, open_pulls)
     current_markers = set(known_markers) | {item.marker for item, _ in items if item.marker}
+    # A step tracked by its pull request alone still owns its marker; its warn above names the issue.
+    current_markers |= {_record_marker('plan', item.ident['plan'], item.ident['step'])
+                        for item, _ in items if item.kind == 'plan-step' and not item.marker}
     orphans = [{'action': 'orphan', 'issue': issue['number'], 'marker': marker,
                 'reason': 'marker has no current record'}
                for marker, issues in by_marker.items() if marker not in current_markers
@@ -1628,8 +1638,37 @@ def _urllib_transport(method: str, url: str, token: str, payload: dict | None = 
         headers['Authorization'] = f'Bearer {token}'
     data = None if payload is None else json.dumps(payload).encode()
     request = urllib.request.Request(url, data=data, method=method, headers=headers)
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return json.loads(response.read() or b'null')
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.loads(response.read() or b'null')
+    except urllib.error.HTTPError as exc:
+        reason = _rate_limit_reason(exc)
+        if reason is None:
+            raise
+        raise urllib.error.HTTPError(exc.url, exc.code, reason, exc.headers, None) from exc
+
+
+def _rate_limit_reason(exc: urllib.error.HTTPError) -> str | None:
+    """For a rate-limit refusal, a reason that names the quota left and when it resets; else None.
+
+    GitHub answers an exhausted quota with 403 or 429 and says so only in its headers, so the
+    bare error reads "Forbidden" (the GITHUB_TOKEN of a workflow shares one hourly quota per repository).
+    """
+    headers = exc.headers
+    if exc.code not in (403, 429) or headers is None:
+        return None
+    if headers.get('x-ratelimit-remaining') == '0':
+        try:
+            when = datetime.fromtimestamp(int(headers.get('x-ratelimit-reset', '')),
+                                          timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        except (ValueError, OverflowError, OSError):
+            # Missing, unreadable, or past the range the platform's clock can represent.
+            when = 'an unknown time'
+        return (f"GitHub API rate limit: 0 of {headers.get('x-ratelimit-limit', '?')} requests left "
+                f"({headers.get('x-ratelimit-resource', 'core')}); the quota resets at {when}")
+    if headers.get('retry-after'):
+        return f"GitHub API secondary rate limit; retry after {headers['retry-after']} s"
+    return None
 
 
 class GitHub:

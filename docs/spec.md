@@ -299,6 +299,12 @@ membership. `ubiq check` reports discrepancies without editing the README.
   has no proof: no `checks:`, no `scenario: true`, and no `review`.
 - `W014` judged record — a goal criterion met, a plan step done, or a feature shipped by a
   `review` alone, whose review does not say why no test can prove it (`untestable`).
+- `W017` unrouted step — a plan step has an issue but no route to proof: no `checks:`, no
+  `scenario: true`, and not `status: done`. The issue is the step's own `issue`, or the one the
+  sync opens for a step of an active plan that names no `issue` and no `pr`. Only a proved step
+  closes its issue, so the issue would stay open after the work lands. A step tracked by its `pr`
+  alone, a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
+  not reported.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
