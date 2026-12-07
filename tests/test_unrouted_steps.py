@@ -88,6 +88,8 @@ UNROUTED_STEPS = {
     ("feature-interactions", "declare-feature-conflicts"),
     ("frontmatter-tracking", "workflow-records"),
     ("frontmatter-tracking", "view-sync"),
+    ("frontmatter-tracking", "ready-work-report"),
+    ("frontmatter-tracking", "environment-doctor"),
     ("no-code-dogfood", "restate-criteria"),
     ("no-code-dogfood", "readme-generation"),
     ("no-code-dogfood", "scoped-record-maps"),
