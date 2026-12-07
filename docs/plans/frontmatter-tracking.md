@@ -188,6 +188,24 @@ steps:
     advances:
       - goal: work-tracking-goal
         criterion: AC6
+  cited-checks-fail-on-base:
+    priority: P2
+    requires: []
+    advances:
+      - goal: work-tracking-goal
+        criterion: AC7
+  cited-test-edit-guard:
+    priority: P2
+    requires: []
+    advances:
+      - goal: work-tracking-goal
+        criterion: AC7
+  pinned-markdownlint:
+    priority: P2
+    requires: []
+    advances:
+      - goal: human-agent-readability-goal
+        criterion: AC8
 ---
 
 # Plan: frontmatter tracking
@@ -214,6 +232,24 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   as pending, not as `already on the base` or `fixed by this change`. And a `warn` that
   `--apply` cannot fix, such as a `requires` that names a step with no issue yet (#374),
   no longer fails the check.
+- `cited-checks-fail-on-base` and `cited-test-edit-guard` advance work-tracking AC7. A
+  record closes on the tests it cites, and that proof holds only if the tests failed
+  before the work and still state the criterion after it.
+- `cited-checks-fail-on-base`: a test that a pull request newly cites in a record's
+  `checks:` proves nothing if it already passed before the change. A CI script finds each
+  node id the pull request adds to a `checks:` list, runs it at the merge base, and fails
+  when that test exists there and passes. A cited test that does not exist at the merge
+  base is new and passes this check.
+- `cited-test-edit-guard`: a cited test is the proof of the record that cites it, so
+  weakening or deleting it can close that record without the work. CI fails when a pull
+  request edits or deletes a test that a record cites in `checks:`, unless the same pull
+  request also changes that record, which puts the edit in front of its reviewer.
+- `pinned-markdownlint` advances human and agent usability AC8, markdownlint in CI and in
+  the agent edit hooks. Open pull request #442 lints Markdown for agents and CI through a
+  pinned pre-commit hook, so parallel runs don't each fetch markdownlint from the npm
+  registry and hang. The [edit hook](../../.codex/hooks/markdownlint.sh) still runs
+  whatever `markdownlint-cli2` is on `PATH`, unpinned, and skips linting when none is.
+  This step moves the edit hook onto the command #442 pins, and it waits for #442 to land.
 
 ## Which features does step PR drift require?
 
