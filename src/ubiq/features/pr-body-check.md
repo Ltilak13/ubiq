@@ -5,13 +5,15 @@ requires: [github-sync, tracking-fields]
 codes: []
 config: []
 docs: docs/github-sync.md#pull-requests
-summary: Report pull request descriptions whose closing references or relative links disagree with the records and the head branch.
+summary: Report pull request descriptions whose closing references, contained pull requests, or relative links disagree with the records and the head branch.
 priority: P2
 ---
 
 A pull request description is Markdown that the sync already reads and nothing checks.
 In review, #416's description left out #142, which its merge closes, and #400's said
-"Part of #379" while its record closes #379.
+"Part of #379" while its record closes #379. #431 merged 14 stacked pull requests into
+one branch and listed them only in prose, so nothing checked that the list matched the
+branch.
 
 ## Where it runs
 
@@ -29,6 +31,26 @@ per-pull-request file is committed.
      body does not name #n.
 2. Each relative Markdown link in the body resolves to a file on the pull request's head
    branch.
+3. Contained pull requests against the head branch, both ways. A pull request that merges
+   other open pull requests, such as an integration branch for a stack, lists them on one
+   line: `Contains: #398, #399, #422`. Like `Re-lands #n`, `Contains:` is not a closing
+   keyword, so GitHub does not act on it.
+   - The body lists an open pull request #m, and #m's head commit is not reachable from
+     this pull request's head commit. If #m was pushed after it was merged in, the
+     finding says the merged copy of #m is stale. A listed pull request that is already
+     merged or closed is skipped, because a squash or rebase merge leaves its head
+     unreachable.
+   - Another open pull request's head commit is reachable from this pull request's head
+     commit and not from its base branch, and the body does not list it. A pull request
+     stacked on #m has #m's head as its base, so it does not have to list #m. A nested
+     integration branch lists every open pull request it contains, at any depth.
+
+Reachability compares head SHAs (`head.sha`, so fork pull requests work) through the
+compare API. The other items need no compare calls. This one makes one call per pair of
+open pull requests, so it can hit the rate limit when many pull requests are open. If
+that happens, check only pull requests whose body has a `Contains:` line, plus pull
+requests whose base is the trunk. The check does not close, retarget, or comment on
+contained pull requests.
 
 `[[term]]` links and claims in prose, such as counts, are out of scope for now.
 

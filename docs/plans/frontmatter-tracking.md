@@ -150,10 +150,19 @@ steps:
     issue: 237
     priority: P2
     requires: [step-proof-closing]
+    checks:
+      - tests/test_plan_closes_issue.py::test_a_proposed_plans_step_label_is_checked
+      - tests/test_plan_closes_issue.py::test_a_proved_step_of_a_proposed_plan_closes
+      - tests/test_plan_closes_issue.py::test_a_proposed_plan_still_creates_nothing
   unbacked-drift:
     issue: 235
     priority: P2
     requires: []
+    checks:
+      - tests/test_open_issue_drift.py::test_a_configured_unbacked_issue_is_drift_naming_the_issue_and_record_kinds
+      - tests/test_open_issue_drift.py::test_the_default_only_reports_an_unbacked_issue
+      - tests/test_open_issue_drift.py::test_an_ignored_label_exempts_the_issue
+      - tests/test_open_issue_drift.py::test_the_settings_are_validated
   stacked-closing-drift:
     issue: 239
     priority: P2
@@ -173,16 +182,51 @@ steps:
     issue: 241
     priority: P2
     requires: []
+    checks:
+      - tests/test_record_scenarios.py::test_an_issue_closed_by_hand_while_its_record_is_open_is_closed_unproved
+      - tests/test_record_scenarios.py::test_a_done_record_with_a_closed_issue_is_not_closed_unproved
+      - tests/test_record_scenarios.py::test_an_open_step_whose_issue_closed_is_closed_unproved_but_the_plan_issue_is_not
+      - tests/test_record_scenarios.py::test_a_proved_step_whose_issue_closed_first_gets_its_comment_once
+      - tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
   unreachable-criteria:
     issue: 242
     priority: P2
     requires: []
+    checks:
+      - tests/test_open_issue_drift.py::test_an_unassessed_criterion_with_an_issue_warns_naming_goal_and_label
+      - tests/test_open_issue_drift.py::test_a_criterion_with_a_route_to_proof_does_not_warn
+      - tests/test_open_issue_drift.py::test_a_tracked_issue_idle_past_the_limit_is_listed_but_not_drift
   cited-tests:
     requires: [step-proof-closing]
     checks:
       - tests/test_proof.py::test_a_plan_step_closes_on_its_own_cited_tests
       - tests/test_proof_check.py::test_the_results_file_holds_every_test_outcome
       - tests/test_proof_check.py::test_the_runner_runs_the_tests_that_records_cite
+  unrouted-steps:
+    priority: P2
+    requires: [unreachable-criteria]
+    checks:
+      - tests/test_unrouted_steps.py::test_a_step_with_an_issue_and_no_proof_warns_naming_the_plan_step_and_issue
+      - tests/test_unrouted_steps.py::test_a_step_with_a_route_to_proof_does_not_warn
+      - tests/test_unrouted_steps.py::test_a_step_the_sync_opens_an_issue_for_and_no_proof_warns
+      - tests/test_unrouted_steps.py::test_a_step_with_no_issue_that_the_sync_does_not_open_does_not_warn
+      - tests/test_unrouted_steps.py::test_an_abandoned_or_done_plan_does_not_warn
+      - tests/test_unrouted_steps.py::test_a_pull_request_step_with_an_open_marked_issue_is_drift_naming_the_issue
+      - tests/test_unrouted_steps.py::test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet
+  rate-limit-errors:
+    priority: P2
+    requires: [sync-github]
+    checks:
+      - tests/test_rate_limit.py::test_a_rate_limit_403_names_the_quota_and_the_reset_time
+      - tests/test_rate_limit.py::test_a_reset_time_out_of_range_or_unreadable_is_an_unknown_time
+      - tests/test_rate_limit.py::test_a_secondary_rate_limit_names_the_wait
+      - tests/test_rate_limit.py::test_other_refusals_are_unchanged
+  ready-work-report:
+    priority: P2
+    requires: [plan-records, pr-stacks]
+  environment-doctor:
+    priority: P2
+    requires: []
 ---
 
 # Plan: frontmatter tracking
@@ -204,6 +248,28 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   stands in only where no test can, and says why in `untestable`.
 - `cited-tests` lets every record cite the tests that prove it, so a review no longer
   closes work that a test can check ([cited tests](../github-sync.md#cited-tests)).
+- `unrouted-steps` warns about a step whose issue no proof can close: `ubiq check` reports
+  [W017](../spec.md#diagnostics), and the sync warns about a step with a `pr` and no `issue`
+  while an open issue carries its marker. `UNROUTED_STEPS` in
+  [test_unrouted_steps.py](../../tests/test_unrouted_steps.py) lists the steps of this repository
+  that W017 reports today, so a new one fails the tests until it is added there on purpose.
+- `rate-limit-errors` names a GitHub rate-limit refusal with the quota left and its reset
+  time, so a failed sync check says why it could not read the issues.
+- `ready-work-report` adds `ubiq next`, a deterministic report of the work that can start.
+  For each plan it lists the open steps whose `requires` are all done, marks a step that an
+  open pull request already covers (the step's `pr`, or an open pull request whose head is
+  the step's `branch`), and lists the steps of proposed plans that have no issue. It is a
+  report and never fails. `ubiq query` ([query](../query.md)) cannot express it: it selects
+  records from configured `x-ubiq.collections` by exact field values and follows one declared
+  relationship, so it neither reads plan steps nor works out which prerequisites are done,
+  and it reads no pull requests. `ubiq plan --next` is a different report: the features a
+  repository has not adopted.
+- `environment-doctor` adds `ubiq doctor`, which fails when the running `ubiq` is imported
+  from somewhere other than the checkout's `src/`, for example a non-editable install that
+  shadows the editable one. Pull request #442 proposes `scripts/dev-env.sh`, which makes the
+  same import check while it sets up a worktree's virtual environment. `ubiq doctor` does not
+  depend on it: it checks whichever environment runs it, and the script could call it once
+  both exist.
 
 ## Which features does step PR drift require?
 

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from test_query import run
+from test_unrouted_steps import untracked_diagnostics
 
 from ubiq.build import build
 from ubiq.cli import main
@@ -40,7 +41,7 @@ def test_registered_goal_governance_queries(capsys):
         assert edge['resolution'] == 'resolved' and edge['evidence_status'] == 'fresh'
         assert edge['evidence_scope'] == 'source_record'
     assert main(['check', '--root', str(ROOT), '--json']) == 0
-    assert [d for d in json.loads(capsys.readouterr().out)['diagnostics'] if d['code'] != 'W012'] == []
+    assert untracked_diagnostics(json.loads(capsys.readouterr().out)['diagnostics']) == []
 
 
 @pytest.mark.parametrize('case, expected', [

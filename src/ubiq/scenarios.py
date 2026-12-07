@@ -196,6 +196,39 @@ def unrouted_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]], create
     return found
 
 
+def unrouted_step_diagnostics(plans: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
+    """W017 for a plan step with an issue and no route to proof, the step form of W012.
+
+    The issue is the step's own `issue`, or one the sync opens: an active plan opens an issue
+    for a step with no `issue` and no `pr`, and tracks it by the step's marker. Only a proved step
+    closes its issue, so without a route the issue stays open after the work lands. Routes are
+    `checks:`, `scenario: true`, and `status: done` (W011 and W014 judge its review). A step
+    tracked by its `pr` alone is not reported, nor is a step of a proposed plan with no `issue`,
+    which gets none. An abandoned plan mirrors nothing, and a done plan is left to E019.
+    """
+    found: list[Diagnostic] = []
+    for path, data in plans:
+        steps = data.get("steps") if isinstance(data, Mapping) else None
+        status = data.get("status") if isinstance(data, Mapping) else None
+        if not isinstance(steps, Mapping) or status in ("abandoned", "done"):
+            continue
+        plan = data.get("name", path.stem)
+        for name, spec in steps.items():
+            if not isinstance(spec, Mapping) or executable(spec) or spec.get("status") == "done":
+                continue
+            if spec.get("issue"):
+                tracked = f"tracks issue #{spec['issue']}"
+            elif status != "proposed" and not spec.get("pr"):
+                tracked = f"gets the issue the sync opens for it (<!-- ubiq-plan: {plan} {name} -->)"
+            else:
+                continue
+            found.append(Diagnostic("W017", f"plan {plan} step {name} {tracked} but has no route to proof, so the "
+                                            f"issue stays open when the work lands; cite tests (checks:), set "
+                                            f"scenario: true, or, where no test can decide it, set status: done "
+                                            f"with a review", path, 1))
+    return found
+
+
 def _tolerant_declarations(text: str, plan_tags: bool = False) -> tuple[list[Any], list[Scenario]]:
     """Keep diagnostics useful while a feature is being edited and is invalid."""
     found: list[Scenario] = []

@@ -6,6 +6,7 @@ priority: P2
 trunk: main
 steps:
   load-data-errors:
+    issue: 375
     priority: P1
     requires: []
     branch: claude/simplification-load-data-errors
@@ -15,6 +16,7 @@ steps:
       - tests/test_adoption.py::test_unreadable_schema_bound_record_is_e009_not_a_crash
       - tests/test_schemas.py::test_load_data_raises_one_error_type
   schema-file-walk:
+    issue: 376
     requires: [load-data-errors]
     branch: claude/simplification-schema-file-walk
     base: claude/simplification-load-data-errors
@@ -23,6 +25,7 @@ steps:
       - tests/test_schemas.py::test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annotations
       - tests/test_schemas.py::test_check_and_sync_parse_each_bound_file_once
   record-kind-readers:
+    issue: 377
     requires: [schema-file-walk]
     branch: claude/simplification-record-kind-readers
     base: claude/simplification-schema-file-walk

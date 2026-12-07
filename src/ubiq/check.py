@@ -42,6 +42,9 @@ Warnings (reported, exit 0):
                               review does not say why no test can prove it (scenarios.py)
   W012 unrouted-criterion     a goal criterion with an issue and no scenario, assessment, or gap
                               that routes it to proof (scenarios.py)
+  W017 unrouted-step          a plan step with an issue (its own, or one the sync opens) and no
+                              `checks:`, `scenario: true`, or `status: done`, so its issue cannot
+                              close (scenarios.py)
   W009 graph-block           a `<!-- ubiq:graph -->` block that differs from `ubiq graph`
                               output, or cannot be read (mermaid.py)
   W013 related-view           a `<!-- ubiq:related -->` table that differs from `ubiq related`

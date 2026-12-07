@@ -306,6 +306,9 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             extra.extend(record_diagnostics(kind, records))
             extra.extend(unproved_diagnostics(kind, records))
             extra.extend(proof_diagnostics(cfg.root, kind, records))
+            if kind == "plan":
+                from .scenarios import unrouted_step_diagnostics
+                extra.extend(unrouted_step_diagnostics(records))
     result.refs.extend(refs)
     result.diagnostics.extend(extra)
     result.docs.extend(doc_files)
