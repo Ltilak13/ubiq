@@ -182,6 +182,12 @@ steps:
       - tests/test_proof.py::test_a_plan_step_closes_on_its_own_cited_tests
       - tests/test_proof_check.py::test_the_results_file_holds_every_test_outcome
       - tests/test_proof_check.py::test_the_runner_runs_the_tests_that_records_cite
+  sync-check-pending:
+    priority: P2
+    requires: []
+    advances:
+      - goal: work-tracking-goal
+        criterion: AC6
 ---
 
 # Plan: frontmatter tracking
@@ -203,6 +209,11 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   stands in only where no test can, and says why in `untestable`.
 - `cited-tests` lets every record cite the tests that prove it, so a review no longer
   closes work that a test can check ([cited tests](../github-sync.md#cited-tests)).
+- `sync-check-pending` closes the two gaps that work-tracking AC6 names. The pull
+  request sync check labels a difference that the apply run on `main` has not reached
+  as pending, not as `already on the base` or `fixed by this change`. And a `warn` that
+  `--apply` cannot fix, such as a `requires` that names a step with no issue yet (#374),
+  no longer fails the check.
 
 ## Which features does step PR drift require?
 
