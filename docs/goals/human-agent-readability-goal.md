@@ -41,7 +41,7 @@ criteria:
     assessment: unassessed
     priority: P2
     support: []
-    gap: "Markdownlint runs on Ubiq's own Markdown in CI and in the Codex and Claude Code edit hooks (#269). No review has confirmed that every disabled or relaxed rule in .markdownlint-cli2.jsonc states a reason that still holds."
+    gap: "tests/test_markdownlint_config.py shows that CI runs markdownlint-cli2 on all Markdown on main and at the top of each pull request stack, that the Codex and Claude Code edit hooks lint changed Markdown and block on a finding, and that each relaxed rule and inline disable states its reason. Two parts are unproved. The markdownlint CI job is not a required check in .github/rulesets/main-required-checks.json, so Markdown that fails it can still merge. The edit hooks lint only where markdownlint-cli2 is on PATH; elsewhere they print a notice on stderr and skip. The hook exits 0 then, and Claude Code does not show the agent the stderr of a hook that exits 0, so the agent is not told that its Markdown went unlinted. No check makes agent environments install the linter."
   AC9:
     assessment: unassessed
     priority: P2
@@ -100,7 +100,7 @@ care a user interface gets.
 
 The checks run on the files people and agents edit: markdownlint for structure,
 Ubiq for links, fields, and diagram accessibility, and Vale for prose where a
-repository configures it. AC8 and AC9 are scheduled; AC1–AC7 stay deferred.
+repository configures it. AC8–AC11 are scheduled; AC1–AC7 stay deferred.
 
 | Environment | Role | Links that open on click |
 | --- | --- | --- |

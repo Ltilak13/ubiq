@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 from test_sync import Fake, issue
+from test_unrouted_steps import untracked_diagnostics
 
 from ubiq.cli import main
 from ubiq.config import load_config
@@ -40,8 +41,7 @@ def with_comments(n, comments, state="open"):
 
 def test_repository_decisions_validate_and_the_index_is_current(capsys):
     assert main(["check", "--root", str(ROOT), "--json"]) == 0
-    # W012 reports goal criteria that still lack a route to proof (issue 242); they are tracked in issue 186.
-    assert [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] != "W012"] == []
+    assert untracked_diagnostics(json.loads(capsys.readouterr().out)["diagnostics"]) == []
     cfg = load_config(ROOT)
     names = [d["name"] for d in load_decisions(cfg)]
     assert "rule-language" in names and "feature-interactions" in names
