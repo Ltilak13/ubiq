@@ -133,6 +133,20 @@ steps:
   record-index:
     issue: 437
     requires: []
+  schema-check-once:
+    requires: []
+  index-frontmatter:
+    requires: []
+  index-vocabulary:
+    requires: []
+  index-documents:
+    requires: []
+  index-walk:
+    requires: []
+  index-schemas:
+    requires: []
+  index-query:
+    requires: []
   module-map:
     issue: 438
     requires: []
@@ -187,94 +201,24 @@ An architecture review found the same responsibilities implemented in several mo
 - `annotation-errors`: `_annotations` in schemas.py raises an uncaught `AttributeError`, and `ubiq check` stops with a traceback, when a schema's `properties` value is not a mapping. Report that case as a schema error instead, and add a regression test.
 - `schema-cache`: `ubiq check` loads a schema file again for every binding that uses it, so one check of this repository loads `primitives.json` about 181 times. Load each schema once per check and share the result. The same step checks each schema against the metaschema once per check. Today `_annotations` in schemas.py calls `Draft202012Validator.check_schema` again on a schema that `bound_schema` already checked, about 150 times in one check of this repository.
 - `remaining-readers`: [support_check.py](../../src/ubiq/support_check.py) and symbols.py still read their records with `load_data`. After `record-kind-readers`, make them read through `record_files` and `read_frontmatter`, so every record reader shares one path and one error type.
-- `record-index`: One `ubiq check` should parse each file once. Build one index of the corpus in `build`, and pass it to every rule. The index replaces the text-keyed `_read` cache that `schema-file-walk` adds. A cache keyed on text still reads each file and hashes its text on every call, so the single parse depends on each rule going through it. An index built once in `build` and passed to the rules makes the single parse structural, and it gives every rule one shared view of the corpus from a single tree walk. `remaining-readers` has landed. The [record index design](#record-index-design) below is a draft for review, and no one implements it until it is approved.
+- `record-index`: One `ubiq check` should parse each file once. Build one index of the corpus in `build`, and pass it to every rule. The index replaces the text-keyed `_read` cache that `schema-file-walk` adds. A cache keyed on text still reads each file and hashes its text on every call, so the single parse depends on each rule going through it. An index built once in `build` and passed to the rules makes the single parse structural, and it gives every rule one shared view of the corpus from a single tree walk. The [record index decision](../decisions/0017-record-index.md) holds the design, and `record-index` is the umbrella for the [record index steps](#record-index-steps) below.
 - `module-map`: A Mermaid flowchart shows the import hierarchy of the modules in `src/ubiq`: the core load path `config` to `glossary` to `records` and `schemas` to `build` to `rules`. A small `ast` script generates it from the Python imports, and CI compares the output to the committed diagram, so the diagram cannot drift from the code, as [record_maps.py](../../src/ubiq/record_maps.py) keeps record maps in step with their records. Later it could become a `view=imports` on the `ubiq:graph` marker.
 - `bot-markers`: Remove the dead `GitHub.bot_markers` in sync.py and its entry in `vulture_whitelist.py`. The whitelist comes from PR #410, which adds vulture to CI. Do this after the open pull requests that edit sync.py land.
 - `unreferenced-symbols`: A ubiq check reports every public symbol of a module under `symbols.coverage` that has no reference in code, tests, or a record, unless its record says why not, for example `form: entry-point`. It builds on the use graph `_uses` in symbols.py. It first widens `symbols.coverage`, which covers only sync.py, plan.py, and readmes.py today. It starts as a warning, and over time it replaces the vulture whitelist. Its shape may follow a pending design decision on per-tool overlays and schemas, where rules own their schema, so this step states the outcome and leaves the mechanism open.
 - `schema-table`: `ubiq schema-diagram` ([cli.py](../../src/ubiq/cli.py), [schema class diagrams](../spec.md#schema-class-diagrams)) prints a Mermaid class diagram with field names and `x-ubiq-ref` links only. Add a table form, `--format table` or a sibling `schema-table` command, that prints one table per bound schema in `.ubiq/schemas/`. Each table has these columns: field, type, required, expected values (enum, const, or pattern), description, and links to (`x-ubiq-ref`). A later "used by" column, with record counts and the rules that read the field, waits for `record-index`. The table could also be a generated view behind a `<!-- ubiq:schema-table -->` marker in the docs.
 
-## Record index design
+## Record index steps
 
-This is a draft design for the `record-index` step (#437), for review before any code. It names what the index holds, who builds it, the alternatives, and an order of sub-steps that each keep the tests green. Nothing here is in `checks:` yet; each sub-step cites its tests in the pull request that starts it.
+Lucas approved the record index design on 2026-12-07, and the [record index decision](../decisions/0017-record-index.md) records it: what the index holds, its guarantees, the alternatives, and how it interacts with `query`, dependencies, and explain. The steps below carry it out. They land later through one integration pull request, which follows [integration pull request](../agents/add-work.md#integration-pull-request): it names itself in each step's `pr`, keeps `issue` on every step that has one, `record-index` (#437) included, and cites each step's tests in `checks:`. `record-index` is proved when its seven steps are.
 
-### The problem
+The order matters, but these steps have no issues yet, so their `requires` stay empty until the sync opens them, and the order is stated here. `schema-check-once` lands first. `index-frontmatter` follows it and adds the index. `index-vocabulary`, `index-documents`, and `index-walk` follow in that order. `index-schemas` and `index-query` need only `index-frontmatter`. `index-frontmatter`, `index-vocabulary`, and `index-documents` change readers only; `index-walk` changes selection, which carries the most risk, so it comes after the reads are settled.
 
-Measured on `main` at 981fb11, one `ubiq check` of this repository, with throwaway instrumentation:
+Each step keeps the suite green and cites a test that fails on `main`. The counting tests patch `Path.read_text`, `yaml.load`, `ast.parse`, `Glob.walk`, or `check_schema` on a fixture repository, so they fail on `main` and pass after the step.
 
-| What | Count |
-| --- | --- |
-| `Path.read_text` calls | 4,027 on 351 distinct files; 134 files are read once |
-| Most-read files | `primitives.json` 195 times; each goal file 39 to 61 times |
-| YAML parses | 996 of 176 distinct texts (293 distinct text and loader pairs) |
-| Frontmatter parses through `parse_frontmatter` | 658: `discover` 216, `restated_values` 200, `shared_fields` 115, `parse_record` 100 |
-| `Glob.walk` tree walks | 177, of which 113 come from `_selected` in `assess_schemas` and `schema_files` |
-| Metaschema checks (`check_schema`) | 361, for 18 schema files |
-| `ast.parse` of test and source files | 422, mostly `proof.defined` |
-
-The check takes about 5.5 seconds. Reading is cheap (0.08 seconds of profile time); parsing is not. YAML takes 1.3 seconds, and 82% of those parses repeat a text already parsed. Metaschema checks take 0.9 seconds and `ast.parse` 0.9 seconds.
-
-Four caches hide part of the repetition, and each keys on something different: `_parse_once` in [schemas.py](../../src/ubiq/schemas.py) on text, `_read_fields` in [records.py](../../src/ubiq/records.py) on modification time and size, `interpret` in [markdown.py](../../src/ubiq/markdown.py) on text, and `_schema_data` on a SHA-256 of the text. Each lives for the process, so each needs its own rule for when a file has changed. A reader that skips its module's cache, such as `restated_values` in [check.py](../../src/ubiq/check.py), `discover` in [discovery.py](../../src/ubiq/discovery.py), or `Block.find` in [blocks.py](../../src/ubiq/blocks.py), reads and parses again. Frontmatter also has two parsers with different types: records read it with `_VocabularyLoader`, which keeps scalars as text, and schemas with `_TypedLoader`, which has JSON types. Both are correct for their callers, and the index keeps both.
-
-### Recommendation
-
-Add `src/ubiq/index.py` with an `Index` for one repository. `build` makes one index per repository in the composition and keeps it on `Build`; every rule already takes the `Build`. `ubiq query` and the dependency loader make the same index without `build`. The process-wide caches go away: an index lives for one command, so it never has to ask whether a file changed.
-
-The index walks the tree once, eagerly, and reads contents lazily, once:
-
-```python
-class Entry:                     # one file of the corpus; each property is computed on first use
-    path: Path                   # resolved
-    text: str                    # raises LoadError, the same one every time
-    frontmatter: dict            # _TypedLoader view (schemas)
-    vocabulary: dict             # _VocabularyLoader view (records)
-    document: Document           # markdown.interpret(text)
-
-class Index:
-    config: Config
-    def files(self, globs) -> list[Path]          # matches from the one walk, minus `ignore`
-    def entry(self, path) -> Entry                # the same Entry for the same path
-    def schema(self, location) -> BoundSchema     # loaded, bundled, and metaschema-checked once
-    reasons: ScanTrace                            # why each file is in the index, for explain
-```
-
-Each `Entry` property is a `cached_property`. The parsed values are shared, so callers must not change them, as today. Functions that take `cfg` only to find and read files, such as `check_schemas`, `check_cycles`, `within_diagnostics`, `decision_diagnostics`, `load_symbols`, and `check_support`, take the index instead, and read the configuration from `index.config`. mypy finds each call site that the change misses.
-
-Selection stays where it is owned: the index answers "which files match these globs", and the configuration still says which globs a docs list, a glossary rule, a schema binding, or a record kind uses. Errors stay with the rule that owns them: the index stores a read or parse failure and raises it to each caller, so E005 and E009 keep their files and messages.
-
-### Alternatives
-
-| Option | What it is | For | Against |
-| --- | --- | --- | --- |
-| Keep the caches | Today's four caches, plus a cache for each reader that skips them | No migration | Each new reader must find the right cache. Files are still read 4,027 times, globs walked 177 times, and every cache needs a staleness key |
-| Lazy memo per run | A `Reader` passed to each reader, which memoizes text and parses by path | Small change; parses once | Every caller still walks its own globs, and explain still traces each walk. It is a cache with a shorter life, not a view of the corpus |
-| Full eager index | Walk, read, and parse every selected file up front in `build` | Simplest invariant | Parses files that no rule asks for, and moves read errors from the rule that owns them to `build` |
-| Eager walk, lazy contents (recommended) | One walk up front; each file read and parsed on first use, then kept | One walk, one read, one parse per view. The selection doubles as the explain trace | Holds every read text for the command, a few megabytes here. A single walk must reproduce what each glob walk sees, including `followlinks` and pruning |
-
-### Order of sub-steps
-
-Each sub-step is one pull request that keeps the suite green and cites a test that fails on `main`. The counting tests patch `Path.read_text`, `yaml.load`, or `Glob.walk` on a fixture repository, so they fail on `main` and pass after the sub-step.
-
-1. `index-frontmatter`: add the index with `Entry.text` and `Entry.frontmatter`. `schema_files`, `record_files`, `read_frontmatter`, and `assess_schemas` read through it, so every record reader does, since `record-kind-readers` and `remaining-readers` routed them there. Remove `_parse_once`. Check: `test_a_check_reads_each_schema_bound_file_once`.
-2. `index-vocabulary`: add `Entry.vocabulary`. The glossary (`parse_record`, `shared_fields`), `discover`, `restated_values`, `readmes.declarations`, and `graph._meta` read through it. Remove `_read_fields` and `stamp`. Check: `test_a_check_parses_each_frontmatter_once_per_loader`.
-3. `index-documents`: add `Entry.document`. `scan_file`, `Block.find`, `markdown.read` and `anchors`, and `record_maps` read through it. Remove the `interpret` and `_cached_anchors` caches. Check: `test_a_check_reads_each_file_once`.
-4. `index-walk`: `Index.files` serves `expand`, `_selected`, `record_paths`, and `markdown_files` from one walk, and `ScanTrace` takes its reasons from it. The explain tests stay as they are and pin the output. Check: `test_a_check_walks_each_repository_once`.
-5. `index-schemas`: `Index.schema` loads, bundles, and checks each schema location against the metaschema once. Remove `_schema_data`'s cache. Check: `test_a_check_checks_each_schema_location_against_the_metaschema_once`.
-6. `index-query`: `ubiq query`, `load_dependency`, and its `loads` mapping keep an index per checkout, and `query.Corpus` holds it. Check: `test_query_of_all_repositories_reads_each_file_once`.
-
-Steps 1 to 3 change readers only; 4 changes selection, which carries the most risk, so it comes after the reads are settled. 5 and 6 are independent of 4.
-
-### Interactions
-
-- `ubiq query` does not run `build`, so the index depends only on the configuration and the files, never on `build`. It sits below `glossary` and `schemas` in the [module map](../module-map.md).
-- Dependencies get their own index, made once per checkout and shared through `loads`. Pinned inputs can become the files that a dependency's index selected, which keeps `check` and `query` from listing them separately again.
-- Explain reads `Index.reasons` in place of the `ScanTrace` threaded through `expand`. Explain walks ignored directories that a check prunes, so the index walks them only when asked for reasons.
-- Commands that write, such as `--write` and `ubiq sync`, make a new index after they write; the index never sees its own writes.
-- The `schema-table` "used by" column can count each binding's records from `Index.files`. The rules that read a field cannot be found from the index without tracking each key lookup, which is fragile, so that half of the column waits for rules to declare the fields they read.
-
-### Open questions
-
-1. Should the index hold Python sources, so that `proof.defined` and `symbols` parse each test and module once? `ast.parse` costs 0.9 seconds a check, as much as the metaschema checks.
-2. Should shared parsed values be made read-only, for example as `MappingProxyType`, or stay shared by convention as they are today?
-3. The `schema-cache` step was to check each schema against the metaschema once per check, but a check makes 361 metaschema checks. Should sub-step 5 fix that, or should it be a fix to `schema-cache` first?
-4. Should the six sub-steps be steps of this plan, each with its own issue, or sub-steps of `record-index` landed through one integration pull request?
-5. Once approved, should this design move to a decision record under [decisions](../decisions/README.md)?
+- `schema-check-once`: The `schema-cache` step was to check each schema against the metaschema once per check, but a check of this repository on 981fb11 makes 361 metaschema checks for 18 schema files. Find the paths that check a schema again, such as `_annotations` and `bound_schema` in [schemas.py](../../src/ubiq/schemas.py), and check each schema file once per check. Check: `test_a_check_checks_each_schema_file_against_the_metaschema_once`.
+- `index-frontmatter`: Add `src/ubiq/index.py` with `Entry.text` and `Entry.frontmatter`. `schema_files`, `record_files`, `read_frontmatter`, and `assess_schemas` read through it, so every record reader does. Remove `_parse_once`. Each file is read and parsed at most once per index, and the parsed values are read-only. Checks: `test_a_check_reads_each_schema_bound_file_once` and `test_a_rule_cannot_change_a_shared_parsed_value`.
+- `index-vocabulary`: Add `Entry.vocabulary`. The glossary (`parse_record`, `shared_fields`), `discover`, `restated_values`, `readmes.declarations`, and `graph._meta` read through it. Remove `_read_fields` and `stamp`. Check: `test_a_check_parses_each_frontmatter_once_per_loader`.
+- `index-documents`: Add `Entry.document` and `Entry.syntax`. `scan_file`, `Block.find`, `markdown.read` and `anchors`, and `record_maps` read documents through it, and `proof.defined` and `symbols` read Python sources through it. Remove the `interpret` and `_cached_anchors` caches. Checks: `test_a_check_reads_each_file_once` and `test_a_check_parses_each_python_source_once`.
+- `index-walk`: `Index.files` serves `expand`, `_selected`, `record_paths`, and `markdown_files` from one walk, and `ScanTrace` takes its reasons from it. The explain tests stay as they are and pin the output. Check: `test_a_check_walks_each_repository_once`.
+- `index-schemas`: `Index.schema` loads and bundles each schema location once, and keeps the single metaschema check from `schema-check-once`. Remove `_schema_data`'s cache. Check: `test_a_check_loads_each_schema_location_once`.
+- `index-query`: `ubiq query`, `load_dependency`, and its `loads` mapping keep an index per checkout, and `query.Corpus` holds it. Check: `test_query_of_all_repositories_reads_each_file_once`.
