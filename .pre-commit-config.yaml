@@ -1,12 +1,12 @@
 # Run on your commits the checks that agents get on every Markdown edit
-# (.codex/hooks/markdownlint.sh) and that CI runs. Set up once with:
+# (.codex/hooks/markdownlint.sh) and that CI runs. Set up once per worktree with:
 #
-#   pipx install pre-commit   # or: brew install pre-commit
-#   pre-commit install
+#   scripts/dev-env.sh
+#   .venv/bin/pre-commit install
 #
-# The ubiq hook uses the `ubiq` from `python -m pip install -e ".[dev]"`.
-# Keep the markdownlint-cli2 rev equal to the version in .github/workflows/ci.yml
-# (tests/test_pre_commit_config.py checks it).
+# The ubiq hook runs the `ubiq` on PATH. CI and AGENTS.md lint Markdown through
+# the markdownlint-cli2 hook, so its rev pins their version. The Codex edit hook
+# runs whatever markdownlint-cli2 is on PATH and is not pinned.
 repos:
   - repo: local
     hooks:
@@ -22,3 +22,5 @@ repos:
       - id: markdownlint-cli2
         # Lint only the staged files; the rules and ignores in .markdownlint-cli2.jsonc still apply.
         args: [--no-globs]
+        # Use the installed Node instead of downloading one from nodejs.org.
+        language_version: system
