@@ -312,11 +312,12 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   request edits or deletes a test that a record cites in `checks:`, unless the same pull
   request also changes that record, which puts the edit in front of its reviewer.
 - `pinned-markdownlint` advances human and agent usability AC8, markdownlint in CI and in
-  the agent edit hooks. Open pull request #442 lints Markdown for agents and CI through a
-  pinned pre-commit hook, so parallel runs don't each fetch markdownlint from the npm
-  registry and hang. The [edit hook](../../.codex/hooks/markdownlint.sh) still runs
-  whatever `markdownlint-cli2` is on `PATH`, unpinned, and skips linting when none is.
-  This step moves the edit hook onto the command #442 pins, and it waits for #442 to land.
+  the agent edit hooks. Pull request #442 lints Markdown for agents and CI through a
+  pinned hook in [.pre-commit-config.yaml](../../.pre-commit-config.yaml), so parallel runs
+  don't each fetch markdownlint from the npm registry and hang. The
+  [edit hook](../../.codex/hooks/markdownlint.sh) still runs whatever `markdownlint-cli2` is
+  on `PATH`, unpinned, and skips linting when none is. This step moves the edit hook onto the
+  command that pre-commit hook pins.
 
 ## Which features does step PR drift require?
 
