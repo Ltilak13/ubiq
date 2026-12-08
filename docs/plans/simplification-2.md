@@ -8,9 +8,19 @@ steps:
   record-index:
     issue: 437
     requires: []
+    moved_from:
+      plan: simplification
+      step: record-index
+      reason: split
+      description: Its design is settled and plan simplification is done, so the step continues in this plan.
   unreferenced-symbols:
     issue: 440
     requires: [record-index]
+    moved_from:
+      plan: simplification
+      step: unreferenced-symbols
+      reason: split
+      description: It counts references through the record index, so it moves with record-index.
 ---
 
 # Simplify ubiq's internals, part 2
