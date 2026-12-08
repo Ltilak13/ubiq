@@ -576,3 +576,42 @@ def test_a_map_in_a_plan_without_steps_names_the_missing_steps(tmp_path):
     [w016] = [d for d in _check(tmp_path) if d["code"] == "W016"]
     assert w016["message"] == "record map: plan:work has no `steps` mapping"
     assert "None" not in w016["message"]
+
+
+def _chain_repo(tmp_path, required):
+    """A plan whose steps chain three deep, so `plan-steps` selects it, with no map block."""
+    flag = f", required: {required}" if required is not None else ""
+    _write(tmp_path / "ubiq.yaml", "glossary:\n  - {glob: 'plans/*.md', term_field: name, ns: plan}\n"
+           f"docs: ['plans/*.md']\nmaps:\n  steps: {{select: plan-steps, owner: plan{flag}}}\n")
+    _write(tmp_path / "plans/work.md", "---\nname: work\nsteps:\n  a: {requires: []}\n"
+           "  b: {requires: [a]}\n  c: {requires: [b]}\n---\n\n# Work\n")
+
+
+def test_a_required_preset_reports_a_view_without_a_block_as_missing(tmp_path):
+    _chain_repo(tmp_path, "true")
+    [w016] = [d for d in _check(tmp_path) if d["code"] == "W016"]
+    assert (w016["file"], w016["line"]) == ("plans/work.md", 1)
+    assert w016["message"] == ("record map for plan:work is missing: preset steps is required — add "
+                               "<!-- ubiq:map preset=steps --> beside the record and run `ubiq maps --write`")
+    status, out, _ = maps(tmp_path)
+    assert status == 1 and "missing; add <!-- ubiq:map preset=steps -->" in out, out
+    # Adding the block and generating it clears both.
+    plan = tmp_path / "plans/work.md"
+    plan.write_text(plan.read_text() + "\n<!-- ubiq:map preset=steps -->\n<!-- /ubiq:map -->\n")
+    assert maps(tmp_path, "--write")[0] == 0
+    assert maps(tmp_path)[0] == 0
+    assert [d for d in _check(tmp_path) if d["code"] == "W016"] == []
+
+
+def test_without_required_a_view_without_a_block_stays_prospective(tmp_path):
+    for required in (None, "false"):
+        _chain_repo(tmp_path, required)
+        assert [d for d in _check(tmp_path) if d["code"] == "W016"] == []
+        status, out, _ = maps(tmp_path)
+        assert status == 0 and "prospective; add <!-- ubiq:map preset=steps -->" in out, out
+
+
+def test_a_required_setting_that_is_not_a_boolean_is_e008(tmp_path):
+    _chain_repo(tmp_path, "'yes'")
+    status, out, err = maps(tmp_path)
+    assert status == 1 and "E008 maps.steps.required: expected true or false" in out + err
