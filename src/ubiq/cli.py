@@ -770,7 +770,7 @@ def cmd_overlap(args) -> int:
     found = find_overlap(docs, owners(built.glossary, root, install_files), edges,
                          args.min_similarity, args.unit, parts=parts, blocked_by=blocked_by)
     for c in found:
-        for b in c["blocks"]:
+        for b in [*c["blocks"], *(b for passage in c["variants"] for wording in passage for b in wording["blocks"])]:
             b["file"] = display_path(b["file"], root)
     if args.json:
         print(json.dumps({"unit": args.unit, "min_similarity": args.min_similarity,
@@ -784,6 +784,12 @@ def cmd_overlap(args) -> int:
             print(f"== {len(c['records'])} records: {', '.join(c['records'])}{note}")
             for b in c["blocks"]:
                 print(f"   {b['file']}:{b['line']}  {b['text'][:120]}")
+            for passage in c["variants"]:
+                print(f"   drift: {len(passage)} wordings of one passage")
+                for wording in passage:
+                    where = ", ".join(f"{b['file']}:{b['line']}" for b in wording["blocks"])
+                    print(f"     {len(wording['blocks'])} × {where}")
+                    print(f"         {wording['text'][:120]}")
         print(f"{len(found)} cluster{'s' if len(found) != 1 else ''}")
     return 0
 

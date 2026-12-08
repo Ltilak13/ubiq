@@ -670,8 +670,17 @@ contains 80% of the other's shingles. Clusters with the same set of owners merge
 Links to shared parts are blanked before comparison: an include is the call,
 not repeated prose, so callers of one part do not cluster with each other.
 Each cluster has `records`, `restates_include` (one owner includes another
-owner's part), `restates_composite`, and `blocks` with `record`, `file`, `line`,
-and `text`. `restates_composite` lists the composites in the cluster: owners with
+owner's part), `restates_composite`, `variants`, and `blocks` with `record`, `file`, `line`,
+and `text`. `variants` lists the passages whose copies drifted. A passage is one set of
+blocks that match each other before clusters merge. Its blocks split into wordings: blocks
+whose Jaccard similarity reaches 0.8 share a wording, so copies that differ by a name stay
+together. A passage is listed when its largest wording spans two owners and another wording
+has a block that matches a block of the largest one. Each passage is a list of wordings,
+largest first, and each wording has the `text` of its first block and `blocks` with
+`record`, `file`, and `line`. The text output prints each passage after the cluster's blocks
+as `drift: <n> wordings of one passage`, then one line per wording with its count and
+locations. A listed passage is a lead to read, not a finding: two wordings can be
+intentional. `restates_composite` lists the composites in the cluster: owners with
 invoke edges whose compared blocks are all in the cluster. Each suggested caller
 must directly match every compared block of the composite. Each entry has `composite`, `records` (the other owners whose
 invoke edges contain all of the composite's and that do not invoke it yet, so

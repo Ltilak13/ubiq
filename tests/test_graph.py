@@ -798,3 +798,61 @@ def test_overlap_skips_overlay_prose(tmp_path, capsys):
     status, out = run(tmp_path, capsys, "overlap")
     assert status == 0
     assert out["clusters"] == []
+
+
+HOOKS = ("Check whether the project has an extensions file in its root folder. When it has one, read "
+         "the hooks registered for the {name} step, run each mandatory hook, and wait for its result. ")
+HARDENED = HOOKS + ("You must finish every mandatory hook before you report completion to the user, and "
+                    "you must list each optional hook with its command and its description.")
+
+
+def _wordings(cluster):
+    return [[[b["file"] for b in wording["blocks"]] for wording in passage] for passage in cluster["variants"]]
+
+
+def test_overlap_reports_the_wordings_of_a_passage_whose_copies_drifted(tmp_path, capsys):
+    """Three records got the later rule and one kept the old text: the report says which."""
+    repo(tmp_path, {
+        "skills/plan/SKILL.md": skill("plan", HARDENED.format(name="planning")),
+        "skills/tasks/SKILL.md": skill("tasks", HARDENED.format(name="tasks")),
+        "skills/build/SKILL.md": skill("build", HARDENED.format(name="build")),
+        "skills/audit/SKILL.md": skill("audit", HOOKS.format(name="audit")),
+    })
+    status, out = run(tmp_path, capsys, "overlap")
+    assert status == 0 and out["count"] == 1
+    assert _wordings(out["clusters"][0]) == [[
+        ["skills/build/SKILL.md", "skills/plan/SKILL.md", "skills/tasks/SKILL.md"],
+        ["skills/audit/SKILL.md"]]]
+    [passage] = out["clusters"][0]["variants"]
+    assert passage[1]["text"] == HOOKS.format(name="audit").strip()
+    assert passage[1]["blocks"] == [{"record": "skill:audit", "file": "skills/audit/SKILL.md", "line": 5}]
+
+
+def test_copies_that_differ_by_a_name_are_one_wording(tmp_path, capsys):
+    repo(tmp_path, {f"skills/{name}/SKILL.md": skill(name, HARDENED.format(name=name))
+                    for name in ("plan", "tasks", "build")})
+    _, out = run(tmp_path, capsys, "overlap")
+    assert out["count"] == 1 and out["clusters"][0]["variants"] == []
+
+
+def test_two_records_that_resemble_each_other_are_a_cluster_not_drift(tmp_path, capsys):
+    """Drift needs a wording that two records share: one pair has no majority text."""
+    repo(tmp_path, {
+        "skills/plan/SKILL.md": skill("plan", HARDENED.format(name="planning")),
+        "skills/audit/SKILL.md": skill("audit", HOOKS.format(name="audit")),
+    })
+    _, out = run(tmp_path, capsys, "overlap")
+    assert out["count"] == 1 and out["clusters"][0]["variants"] == []
+
+
+def test_overlap_text_output_lists_each_wording_with_its_locations(tmp_path, capsys):
+    repo(tmp_path, {
+        "skills/plan/SKILL.md": skill("plan", HARDENED.format(name="planning")),
+        "skills/tasks/SKILL.md": skill("tasks", HARDENED.format(name="tasks")),
+        "skills/audit/SKILL.md": skill("audit", HOOKS.format(name="audit")),
+    })
+    assert main(["overlap", "--root", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "   drift: 2 wordings of one passage\n" in out
+    assert "     2 × skills/plan/SKILL.md:5, skills/tasks/SKILL.md:5\n" in out
+    assert "     1 × skills/audit/SKILL.md:5\n" in out

@@ -27,6 +27,9 @@ SHINGLE = 4
 CONTAINMENT = 0.8
 # Shingles shared by more blocks than this are boilerplate, not evidence.
 COMMON = 40
+# Blocks of one passage that are at least this similar share a wording: they differ by
+# a name or a slot, not by a rule. Below it, a copy has drifted from the others.
+WORDING = 0.8
 LIST_MARK = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 LINK_TARGET = re.compile(r"\]\([^)]*\)")
 
@@ -63,6 +66,41 @@ def _without_includes(path: Path, text: str, parts: AbstractSet[Path]) -> str:
     return text
 
 
+def _variants(passage: list[int], units: list, matched: AbstractSet[tuple[int, int]]) -> list[dict]:
+    """The wordings of one passage, largest first, when its copies have drifted.
+
+    A passage is one set of blocks that match each other. Its blocks split into
+    wordings: copies that still agree almost word for word. Drift is a wording that
+    two records share beside another wording, so a rule changed in some copies only.
+    Two blocks that merely resemble each other are the cluster itself, not drift.
+    A wording counts only when one of its blocks matches the largest wording directly:
+    a passage also chains blocks that match a neighbor and not each other.
+    """
+    wording = {n: n for n in passage}
+
+    def find(x: int) -> int:
+        while wording[x] != x:
+            wording[x] = wording[wording[x]]
+            x = wording[x]
+        return x
+
+    for a, b in combinations(sorted(passage), 2):
+        sa, sb = units[a][4], units[b][4]
+        if len(sa & sb) / len(sa | sb) >= WORDING:
+            wording[find(a)] = find(b)
+    grouped: dict[int, list[int]] = defaultdict(list)
+    for n in sorted(passage, key=lambda n: (str(units[n][1]), units[n][2])):
+        grouped[find(n)].append(n)
+    wordings = sorted(grouped.values(), key=lambda ns: (-len(ns), str(units[ns[0]][1]), units[ns[0]][2]))
+    main = set(wordings[0])
+    wordings = [ns for ns in wordings
+                if ns is wordings[0] or any((min(a, b), max(a, b)) in matched for a in ns for b in main)]
+    if len(wordings) < 2 or len({id(units[n][0]) for n in main}) < 2:
+        return []
+    return [{"blocks": [{"record": units[n][0].qualified, "file": units[n][1], "line": units[n][2]}
+                        for n in ns], "text": units[ns[0]][3]} for ns in wordings]
+
+
 def find_overlap(docs: list[Path], owner, edges: list[Edge], similarity: float = 0.5,
                  unit: str = "paragraph", min_words: int | None = None,
                  parts: AbstractSet[Path] = frozenset(), blocked_by: str | None = None) -> list[dict]:
@@ -96,6 +134,7 @@ def find_overlap(docs: list[Path], owner, edges: list[Edge], similarity: float =
         return x
 
     linked: set[int] = set()
+    matched: set[tuple[int, int]] = set()
     matched_by: dict[int, set[int]] = defaultdict(set)
     for a, b in sorted(pairs):
         sa, sb = units[a][4], units[b][4]
@@ -103,6 +142,7 @@ def find_overlap(docs: list[Path], owner, edges: list[Edge], similarity: float =
         if shared / len(sa | sb) >= similarity or shared / min(len(sa), len(sb)) >= CONTAINMENT:
             parent[find(a)] = find(b)
             linked.update((a, b))
+            matched.add((a, b))
             matched_by[a].add(id(units[b][0]))
             matched_by[b].add(id(units[a][0]))
 
@@ -112,9 +152,11 @@ def find_overlap(docs: list[Path], owner, edges: list[Edge], similarity: float =
     # One cluster per set of records: two skills that share ten lines are one
     # finding, not ten.
     by_records: dict[tuple, list[int]] = defaultdict(list)
+    passages: dict[tuple, list[list[int]]] = defaultdict(list)
     for members in groups.values():
         key = tuple(sorted({units[n][0].qualified for n in members}))
         by_records[key].extend(members)
+        passages[key].append(members)
     includes = {(id(e.source), id(e.target)) for e in edges if e.kind == "include"}
     invokes: dict[int, set[int]] = defaultdict(set)
     for e in edges:
@@ -122,7 +164,7 @@ def find_overlap(docs: list[Path], owner, edges: list[Edge], similarity: float =
             invokes[id(e.source)].add(id(e.target))
     compared = Counter(id(u[0]) for u in units)
     clusters: list[dict] = []
-    for members in by_records.values():
+    for key, members in by_records.items():
         members.sort(key=lambda n: (str(units[n][1]), units[n][2]))
         owners = list({id(units[n][0]): units[n][0] for n in members}.values())
         # The strongest signal: a record restates a part it already includes.
@@ -148,6 +190,8 @@ def find_overlap(docs: list[Path], owner, edges: list[Edge], similarity: float =
             "records": sorted(t.qualified for t in owners),
             "restates_include": restates,
             "restates_composite": composites,
+            "variants": [found for passage in sorted(passages[key], key=min)
+                         if (found := _variants(passage, units, matched))],
             "blocks": [{"record": units[n][0].qualified, "file": units[n][1],
                         "line": units[n][2], "text": units[n][3]} for n in members],
         })
