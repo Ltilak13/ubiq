@@ -27,7 +27,7 @@ gh extension install .
 gh api 'repos/{owner}/{repo}/stacks?per_page=100'           # list stacks
 gh api 'repos/{owner}/{repo}/stacks?pull_request=<n>'       # the stack holding PR n
 gh api repos/{owner}/{repo}/stacks --input - <<<'{"pull_requests":[<bottom>,<...>,<top>]}'
-gh api -X POST repos/{owner}/{repo}/stacks/<number>/add     # add a pull request
+gh api repos/{owner}/{repo}/stacks/<number>/add --input - <<<'{"pull_requests":[<n>,<...>]}'  # append to the top
 gh api -X POST repos/{owner}/{repo}/stacks/<number>/unstack # dissolve the stack
 ```
 
