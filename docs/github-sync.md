@@ -359,7 +359,9 @@ only be an issue"), so it becomes text.
   the step it was in `moved_from` ([plan records](spec.md#plan-records)) and adopts the
   issue it lists in `issue`: the old step marker on that issue is no orphan, and `_fact_body`
   plans a `body` action that replaces it with the step's own marker. The old marker on
-  any other issue is still an orphan.
+  any other issue is still an orphan. When a step lists the orphan's issue but its
+  `moved_from` does not name the old step, the finding names that step and says to add
+  `moved_from` to it.
 - An open issue that no record names (not as `issue`, `issues`, or `question`, and with no marker
   from the bot) is an `unbacked` action in the plan. It is information, not drift: `--check` still
   passes and prints the numbers on stderr (`--apply` prints them too), so file a record for the

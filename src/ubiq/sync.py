@@ -1456,6 +1456,25 @@ def _resolve_requires(item: Desired, by_marker: Mapping[str, list[Issue]]) -> tu
     return replace(item, requires=tuple(dict.fromkeys([*(item.requires or ()), *numbers]))), []
 
 
+def _orphan_hint(marker: str, number: int, items: Sequence[tuple[Desired, list[int]]]) -> dict[str, str]:
+    """Return the orphan's `reason`, with the step to fix when the marker is a moved step's.
+
+    A plan step that lists the issue without `moved_from` naming the marker leaves it an orphan;
+    the reason names that step and the `moved_from` that would adopt the issue.
+    """
+    reason = 'marker has no current record'
+    kind, _, rest = marker.partition(': ')
+    old = rest.split(' ')
+    if kind != 'ubiq-plan' or len(old) != 2:
+        return {'reason': reason}
+    for item, _ in items:
+        if item.kind == 'plan-step' and number in item.listed:
+            step = f"{item.ident['plan']}/{item.ident['step']}"
+            return {**item.ident, 'reason': f"{reason}; step {step} lists this issue, so if it moved "
+                                            f"from {old[0]}/{old[1]}, add moved_from to it"}
+    return {'reason': reason}
+
+
 def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
          pulls: Sequence[Pull] = (), stacks: Iterable[Stack] = (),
          records: Iterable[Tracked] = (), backed: Iterable[int] | None = None,
@@ -1559,7 +1578,7 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
                         for item, _ in items if item.kind == 'plan-step' and not item.marker}
     adopted = {(item.adopts, n) for item, _ in items if item.adopts for n in item.listed}
     orphans = [{'action': 'orphan', 'issue': issue['number'], 'marker': marker,
-                'reason': 'marker has no current record'}
+                **_orphan_hint(marker, issue['number'], items)}
                for marker, issues in by_marker.items() if marker not in current_markers
                for issue in issues if issue.get('state') == 'open' and (marker, issue['number']) not in adopted]
     actions += orphans
