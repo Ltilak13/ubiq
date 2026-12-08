@@ -70,8 +70,6 @@ steps:
   file-helpers:
     issue: 434
     requires: []
-    branch: claude/kind-tesla-ttd6zl
-    base: main
     pr: 447
     checks:
       - tests/test_files.py::test_file_helpers_are_defined_in_files_and_not_in_build
@@ -79,8 +77,6 @@ steps:
   glossary-module:
     issue: 435
     requires: [file-helpers]
-    branch: claude/kind-tesla-ttd6zl
-    base: main
     pr: 447
     checks:
       - tests/test_glossary.py::test_load_glossary_takes_only_the_configuration_and_the_namespace
@@ -89,8 +85,6 @@ steps:
   dependency-load:
     issue: 436
     requires: [glossary-module]
-    branch: claude/kind-tesla-ttd6zl
-    base: main
     pr: 447
     checks:
       - tests/test_dependencies.py::test_load_dependency_returns_the_loaded_dependency_or_why_it_is_unavailable
@@ -136,8 +130,6 @@ steps:
   module-map:
     issue: 438
     requires: []
-    branch: claude/kind-tesla-ttd6zl
-    base: main
     pr: 447
     checks:
       - tests/test_module_map.py::test_the_committed_module_map_matches_the_imports
@@ -146,8 +138,6 @@ steps:
   bot-markers:
     issue: 439
     requires: []
-    branch: claude/kind-tesla-ttd6zl
-    base: main
     pr: 447
     checks:
       - tests/test_sync.py::test_github_has_no_unused_bot_markers_reader
@@ -155,8 +145,6 @@ steps:
   schema-table:
     issue: 441
     requires: []
-    branch: claude/kind-tesla-ttd6zl
-    base: main
     pr: 447
     checks:
       - tests/test_schema_diagram.py::test_table_lists_each_field_with_its_constraints_and_links
