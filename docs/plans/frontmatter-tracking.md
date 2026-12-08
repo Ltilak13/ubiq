@@ -242,9 +242,15 @@ steps:
       - tests/test_graph.py::test_copies_that_differ_by_a_name_are_one_wording
       - tests/test_graph.py::test_two_records_that_resemble_each_other_are_a_cluster_not_drift
       - tests/test_graph.py::test_overlap_text_output_lists_each_wording_with_its_locations
-  regenerate-blocks-after-web-edits:
+  graph-block-write:
     priority: P2
     requires: [graph-click-targets]
+    checks:
+      - tests/test_mermaid.py::test_write_rewrites_a_stale_block_and_leaves_a_current_one_alone
+      - tests/test_mermaid.py::test_write_leaves_a_block_it_cannot_draw_and_takes_no_selection
+  regenerate-blocks-after-web-edits:
+    priority: P2
+    requires: [graph-block-write]
 ---
 
 # Plan: frontmatter tracking
@@ -302,8 +308,9 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   runs `ubiq maps --write` there, so a generated block goes stale and `ubiq check` reports
   W016 or W009 until someone regenerates it in a checkout. The step adds a way to
   regenerate the blocks from CI. Not designed yet: whether the workflow commits to the
-  pull request branch or proposes the change, and how `ubiq:graph` blocks get the
-  `--write` that `ubiq maps` has.
+  pull request branch or proposes the change. `ubiq:related` blocks have no `--write` yet.
+- `graph-block-write` adds `ubiq graph --write`, which rewrites every stale `ubiq:graph`
+  block, as `ubiq maps --write` does for record maps. Regeneration from CI needs it.
 
 ## Which features does step PR drift require?
 

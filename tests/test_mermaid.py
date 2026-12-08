@@ -159,3 +159,31 @@ def test_a_record_of_another_repository_or_outside_the_root_has_no_click(tmp_pat
     assert address(SimpleNamespace(file=tmp_path / "a.md", repository="upstream")) is None
     assert address(SimpleNamespace(file=tmp_path.parent / "a.md", repository=None)) is None
     assert mermaid.addresses(None, tmp_path)(SimpleNamespace(file=tmp_path / "a.md", repository=None)) is None
+
+
+def test_write_rewrites_a_stale_block_and_leaves_a_current_one_alone(tmp_path, capsys):
+    """An edit in a web editor leaves a block stale; one command brings every block back."""
+    stale = BLOCK.format(attrs="target=ship depth=1", body="flowchart LR\n  ship --> other")
+    empty = "<!-- ubiq:graph target=push kind=include -->\n<!-- /ubiq:graph -->\n"
+    spaced = stale.replace("-->\n```mermaid", "-->\n\n```mermaid").replace("```\n<!--", "```\n\n<!--")
+    graph_repo(tmp_path, "intro\n\n" + stale + "\ntext\n\n" + empty + "\n" + spaced + "\nend\n")
+    assert len(w008(tmp_path, capsys)) == 3
+    assert main(["graph", "--write", "--root", str(tmp_path)]) == 0
+    assert capsys.readouterr().out == f"updated: {NOTES}\n"
+    assert w008(tmp_path, capsys) == []
+    text = (tmp_path / NOTES).read_text()
+    assert text.startswith("intro\n\n<!-- ubiq:graph target=ship depth=1 -->\n```mermaid\nflowchart LR\n")
+    assert "\ntext\n" in text and text.endswith("```\n\n<!-- /ubiq:graph -->\n\nend\n")  # prose and spacing stay
+    assert text.count("  ship --> push") == 2 and "  push --> checkout" in text
+    assert main(["graph", "--write", "--root", str(tmp_path)]) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_write_leaves_a_block_it_cannot_draw_and_takes_no_selection(tmp_path, capsys):
+    unknown = BLOCK.format(attrs="target=missing", body="flowchart LR")
+    prose = "<!-- ubiq:graph target=ship -->\nA person wrote this.\n<!-- /ubiq:graph -->\n"
+    graph_repo(tmp_path, unknown + "\n" + prose)
+    before = (tmp_path / NOTES).read_text()
+    assert main(["graph", "--write", "--root", str(tmp_path)]) == 0
+    assert capsys.readouterr().out == "" and (tmp_path / NOTES).read_text() == before
+    assert main(["graph", "ship", "--write", "--root", str(tmp_path)]) == 2

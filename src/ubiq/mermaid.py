@@ -23,7 +23,7 @@ from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import quote
 
-from .blocks import FENCE, Block, Marker, closes
+from .blocks import FENCE, Block, Marker, closes, replace
 from .check import Diagnostic
 from .graph import Edge
 from .records import Term
@@ -188,8 +188,41 @@ def check(docs: list[Path],
             return f"{GRAPH.label}: {problem}", block.line
         if [s.rstrip() for s in body] == generate(block.attrs):
             return None
-        message = ("graph block differs from the records — replace it with the output of "
-                   f"`{command(block.attrs)}`")
+        message = ("graph block differs from the records — run `ubiq graph --write`, or replace it "
+                   f"with the output of `{command(block.attrs)}`")
         return message, line
 
     return GRAPH.check(docs, stale)
+
+
+def rewrite(docs: list[Path], generate: Callable[[dict[str, str]], list[str]]) -> dict[Path, str]:
+    """The new text of each document that holds a block `check` calls stale.
+
+    A readable block keeps the blank lines around its fence. A block with no fence gets one.
+    A block whose marker is wrong or whose selection cannot be drawn is left for `check`.
+    """
+    written: dict[Path, str] = {}
+    for path in docs:
+        text = original = path.read_text(encoding="utf-8")
+        for block in reversed(GRAPH.parse(text)):
+            if block.problem or not block.end:
+                continue
+            try:
+                expected = generate(block.attrs)
+            except LookupError:
+                continue
+            body, line, problem = _fenced(block)
+            if not problem and [s.rstrip() for s in body] == expected:
+                continue
+            if problem:
+                if any(s.strip() for s in block.body):
+                    continue  # something else is between the markers: a person decides
+                lines = ["```mermaid", *expected, "```"]
+            else:
+                first = line - block.line - 1          # index in block.body of the opening fence
+                tail = first + len(body) + 1
+                lines = [*block.body[:first + 1], *expected, *block.body[tail:]]
+            text = replace(text, block, lines)
+        if text != original:
+            written[path] = text
+    return written

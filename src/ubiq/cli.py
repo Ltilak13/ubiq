@@ -35,6 +35,7 @@ from .build import (
     build,
     check,
     record_addresses,
+    rewrite_graph_blocks,
 )
 from .candidates import find_candidates
 from .check import Diagnostic
@@ -373,6 +374,14 @@ def cmd_graph(args) -> int:
     errors = built.assembly_errors()
     if errors:
         return _report(errors, root, args.json)
+    if args.write:
+        if args.target or args.kind or args.callers or args.depth or args.json or args.format != "text":
+            print("error: --write rewrites every stale ubiq:graph block and takes no selection", file=sys.stderr)
+            return 2
+        for path, text in sorted(rewrite_graph_blocks(built).items()):
+            path.write_text(text, encoding="utf-8")
+            print(f"updated: {display_path(path, root)}")
+        return 0
     try:
         start, shown = built.select_edges(args.target, args.kind, args.callers, args.depth)
     except UnknownEdgeKind as exc:
@@ -1003,6 +1012,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="stop after this many hops from the target (default: no limit)")
     g.add_argument("--format", choices=["text", "mermaid"], default="text",
                    help="mermaid prints a flowchart for `<!-- ubiq:graph -->` blocks")
+    g.add_argument("--write", action="store_true",
+                   help="rewrite the stale `<!-- ubiq:graph -->` blocks in the live docs")
     g.set_defaults(fn=cmd_graph)
 
     rl = sub.add_parser("related", help="list the records that declare an edge to a record "

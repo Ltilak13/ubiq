@@ -544,8 +544,12 @@ optional: `target` (a record, resolved as for `graph`), `kind` (one or more of t
 edge kinds or declaring field names, comma-separated), `depth` (a positive integer), and `callers=true`.
 `ubiq check` reads the marked block in every live document of the repository,
 regenerates it, and reports W009 when the fenced lines differ (trailing whitespace
-aside). Ubiq never rewrites the block: paste the output of the `ubiq graph` command
-the warning names. Markers inside fenced code blocks are examples and are not
+aside). `ubiq check` never rewrites the block. `ubiq graph --write` rewrites every stale
+block in the live documents and prints `updated: <path>` for each file it changes; it
+takes no selection. It keeps the blank lines around a block's fence, adds the fence to a
+block that has nothing between its markers, and leaves a block that holds other text or
+whose selection cannot be drawn. Or paste the output of the `ubiq graph` command the
+warning names. Markers inside fenced code blocks are examples and are not
 checked, and the code's severity is not configurable.
 
 ### Checking authored diagrams

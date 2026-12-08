@@ -406,8 +406,9 @@ def record_addresses(cfg: Config) -> mermaid.Address:
     return mermaid.addresses(cfg.sync.repo if cfg.sync else None, cfg.root)
 
 
-def _graph_blocks(built: Build) -> list[Diagnostic]:
-    """W009: marked mermaid blocks in this repository's live docs that differ from its graph."""
+def _graph_generator(built: Build) -> tuple[Callable[[dict[str, str]], list[str]],
+                                            dict[tuple[Path, int, str], None]]:
+    """What a `ubiq:graph` marker's attributes select, and the state problems found on the way."""
     from functools import cache
 
     from .schema_diagram import render as render_schema
@@ -438,9 +439,20 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
         depth = int(attrs["depth"]) if "depth" in attrs else None
         start, edges = built.select_edges(attrs.get("target"), kinds, callers, depth)
         return mermaid.render(edges, start, callers, record_addresses(built.config))
+    return generate, problems
+
+
+def _graph_blocks(built: Build) -> list[Diagnostic]:
+    """W009: marked mermaid blocks in this repository's live docs that differ from its graph."""
+    generate, problems = _graph_generator(built)
     diags = mermaid.check(_live_docs(built), generate)
     return diags + [Diagnostic("W009", f"state diagram: {message}", file, line)
                     for file, line, message in problems]
+
+
+def rewrite_graph_blocks(built: Build) -> dict[Path, str]:
+    """The new text of each live doc that holds a stale `ubiq:graph` block."""
+    return mermaid.rewrite(_live_docs(built), _graph_generator(built)[0])
 
 
 def _related_views(built: Build) -> list[Diagnostic]:
