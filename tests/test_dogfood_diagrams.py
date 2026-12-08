@@ -147,7 +147,7 @@ def test_renaming_a_feature_record_updates_the_link_without_a_script_edit(tmp_pa
     assert maps(tmp_path, "--write")[0] == 0
     text = goal.read_text(encoding="utf-8")
     assert "(../../src/ubiq/features/renamed/planning-feature.md)" in text
-    assert 'click feature_1 "../../src/ubiq/features/renamed/planning-feature.md"' in text
+    assert 'click feature_1 "' + BLOB + 'src/ubiq/features/renamed/planning-feature.md"' in text
     assert maps(tmp_path)[0] == 0
 
 
@@ -268,16 +268,43 @@ def _link_targets(text):
                   for m in re.finditer(r"^- \[(.*)\]\((.*)\)$", text, re.MULTILINE))
 
 
-def _assert_links_match_diagram(block):
+def _clicks(block):
     nodes = _diagram_nodes(block)
-    clicks = sorted((nodes[m[1]], m[2]) for m in re.finditer(r'^  click (\w+) "(.*)"$', block, re.MULTILINE))
-    assert clicks == _link_targets(block)
+    return sorted((nodes[m[1]], m[2]) for m in re.finditer(r'^  click (\w+) "(.*)"$', block, re.MULTILINE))
+
+
+def _assert_links_match_diagram(block, base=None):
+    """Each click opens what its list link opens; `base` is the document's folder on GitHub."""
+    links = _link_targets(block)
+    assert _clicks(block) == sorted((label, record_maps.click_url(target, base)) for label, target in links)
+
+
+BLOB = "https://github.com/Ltilak13/ubiq/blob/HEAD/"
+PILOT_MAPS = ("docs/plans/no-code-dogfood.md", "docs/goals/no-code-spec-goal.md")
 
 
 def test_pilot_map_links_are_the_diagram_click_targets():
-    for name in ("docs/plans/no-code-dogfood.md", "docs/goals/no-code-spec-goal.md"):
+    for name in PILOT_MAPS:
         [block] = record_maps.MAP.parse((ROOT / name).read_text(encoding="utf-8"))
-        _assert_links_match_diagram("\n".join(block.body))
+        _assert_links_match_diagram("\n".join(block.body), BLOB + name.rpartition("/")[0] + "/")
+
+
+def test_pilot_map_clicks_are_absolute_and_open_files_of_this_repository():
+    """GitHub draws a diagram in a frame on another host, where a relative click leaves the repository."""
+    for name in PILOT_MAPS:
+        [block] = record_maps.MAP.parse((ROOT / name).read_text(encoding="utf-8"))
+        clicks = _clicks("\n".join(block.body))
+        assert clicks
+        for _, target in clicks:
+            assert target.startswith("https://github.com/Ltilak13/ubiq/")
+            if target.startswith(BLOB):
+                assert (ROOT / target.removeprefix(BLOB).partition("#")[0]).is_file(), target
+
+
+def test_a_click_stays_relative_without_a_repository_and_keeps_an_absolute_target():
+    assert record_maps.click_url("../a/b.md#L3", None) == "../a/b.md#L3"
+    assert record_maps.click_url("../a/b.md#L3", BLOB + "docs/plans/") == BLOB + "docs/a/b.md#L3"
+    assert record_maps.click_url("https://github.com/o/r/issues/1", BLOB + "docs/") == "https://github.com/o/r/issues/1"
 
 
 def test_diverging_links_are_detected():

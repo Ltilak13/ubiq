@@ -45,7 +45,7 @@ import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urljoin
 
 from .blocks import Block, Marker, replace
 from .check import Diagnostic
@@ -390,7 +390,16 @@ def question(view: View, template: str | None = None) -> str:
     return template.format(owner=view.owner, key=criterion)
 
 
-def diagram(view: View, template: str | None = None) -> list[str]:
+def click_url(target: str, base: str | None) -> str:
+    """The address a `click` line needs: absolute when `base` is known.
+
+    GitHub draws a diagram in a frame on another host, so a relative path would leave the
+    repository. The Markdown link list keeps the relative path, which GitHub resolves.
+    """
+    return urljoin(base, target) if base else target
+
+
+def diagram(view: View, template: str | None = None, base: str | None = None) -> list[str]:
     nodes = {node.identity: node for node in view.nodes}
     answer, direction = (plan_answer(view), "LR") if view.kind == "plan" else (goal_answer(view), "TD")
     lines = [f"flowchart {direction}", f"  accTitle: {accessible(question(view, template))}", "  accDescr {",
@@ -410,14 +419,14 @@ def diagram(view: View, template: str | None = None) -> list[str]:
         if line not in seen:
             lines.append(line)
             seen.add(line)
-    lines.extend(f'  click {node.alias} "{node.target}"' for node in targets(view))
+    lines.extend(f'  click {node.alias} "{click_url(node.target or "", base)}"' for node in targets(view))
     return lines
 
 
-def body(view: View, template: str | None = None) -> list[str]:
+def body(view: View, template: str | None = None, base: str | None = None) -> list[str]:
     """The lines a managed block holds: the diagram, then the links to the same targets."""
     navigation = ["", "**Open the records**", "", *links(view)] if targets(view) else []
-    return ["```mermaid", *diagram(view, template), "```", *navigation]
+    return ["```mermaid", *diagram(view, template, base), "```", *navigation]
 
 
 # -- views of a repository -----------------------------------------------------------
@@ -433,6 +442,7 @@ class Candidate:
     view: View | None = None
     problem: str = ""                # why the view is empty or cannot be selected
     empty: bool = False
+    base: str | None = None          # the owner's directory on GitHub, for absolute click targets
     blocks: list[Block] = field(default_factory=list)
 
     @property
@@ -441,13 +451,22 @@ class Candidate:
 
     def expected(self) -> list[str]:
         assert self.view is not None
-        return body(self.view, self.preset.question)
+        return body(self.view, self.preset.question, self.base)
 
 
 def _repo_url(built, section: str) -> str | None:
-    """The GitHub URL of the sync repository's `issues` or `pull` pages."""
+    """The GitHub URL of a section of the sync repository, such as `issues` or `pull`."""
     sync = built.config.sync
     return f"https://github.com/{sync.repo}/{section}" if sync and sync.repo else None
+
+
+def _blob_base(built, doc: Path) -> str | None:
+    """The GitHub address of `doc`'s directory on the default branch, which relative targets resolve against."""
+    blob = _repo_url(built, "blob/HEAD")
+    if blob is None:
+        return None
+    folder = doc.resolve().parent.relative_to(built.config.root.resolve()).as_posix()
+    return f"{blob}/" + (quote(folder, safe="/") + "/" if folder != "." else "")
 
 
 def _local(built, term: Term) -> bool:
@@ -456,6 +475,7 @@ def _local(built, term: Term) -> bool:
 
 def _select(built, candidate: Candidate, data: dict) -> None:
     preset, root, doc = candidate.preset, built.config.root, candidate.owner.file
+    candidate.base = _blob_base(built, doc)
     try:
         if preset.select == "plan-steps":
             view = select_plan(data, built.glossary, doc, preset.owner, _repo_url(built, "issues"),

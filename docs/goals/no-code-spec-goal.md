@@ -198,9 +198,6 @@ The goal is achieved when:
 9. AC9: A check reports a section that other files link to by name, or that has checked fields, when it is not its own record file.
 10. AC10: Starting with a Markdown-only author edit for a bug, a policy change, or a new feature, a clean checkout can regenerate or interpret each supported change and run its new and affected existing checks without an agent. The inventory demonstration rejects a rewrite that satisfies the new return value and violates an existing stock invariant.
 
-<details>
-<summary>AC6 evidence diagram</summary>
-
 The view shows what AC6 tracks and what evidence its record cites. The issue
 link tracks the work. The criterion's cited tests decide whether it holds.
 
@@ -226,9 +223,9 @@ flowchart TD
   feature_1 -->|cites| check_1
   feature_1 -->|cites| check_2
   click issue_70 "https://github.com/Ltilak13/ubiq/issues/70"
-  click feature_1 "../../src/ubiq/features/feature-planning.md"
-  click check_1 "../../tests/test_plan.py#L160"
-  click check_2 "../../tests/test_plan.py#L113"
+  click feature_1 "https://github.com/Ltilak13/ubiq/blob/HEAD/src/ubiq/features/feature-planning.md"
+  click check_1 "https://github.com/Ltilak13/ubiq/blob/HEAD/tests/test_plan.py#L160"
+  click check_2 "https://github.com/Ltilak13/ubiq/blob/HEAD/tests/test_plan.py#L113"
 ```
 
 **Open the records**
@@ -239,4 +236,3 @@ flowchart TD
 - [tests/test_plan.py#def test_plan_next_for_a_repo_using_some_features(](../../tests/test_plan.py#L113)
 <!-- /ubiq:map -->
 
-</details>

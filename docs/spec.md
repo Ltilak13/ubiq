@@ -641,7 +641,11 @@ and never generated. A managed block sits in the owner's own file:
 `key` names the criterion and is required for `criterion-support`. `ubiq maps --write`
 rewrites only the blocks that differ: a fenced `mermaid` flowchart with `accTitle` and
 `accDescr`, then a list of ordinary Markdown links to the same targets as the
-diagram's `click` lines. `ubiq check` reports W016 for a block that differs or names
+diagram's `click` lines. When `sync.repo` names the repository, a `click` line holds the
+absolute address of its target on the default branch
+(`https://github.com/<repo>/blob/HEAD/<path>`), because GitHub draws a diagram in a frame
+on another host, where a relative path leaves the repository. The list links stay
+relative. Without `sync.repo` both are relative. `ubiq check` reports W016 for a block that differs or names
 no view. `ubiq maps --release <tag>` prints each plan step that sets `pr` and whether
 the tag contains the pull request's merge commit (`included`, `not included`, or
 `unknown` when the clone is shallow or no local commit is the pull request's merge).

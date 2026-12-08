@@ -13,6 +13,7 @@ import urllib.error
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
+from urllib.parse import urljoin
 
 import pytest
 
@@ -577,8 +578,10 @@ def _(repo):
     blocks = [pair for path in ("plans/work.md", "goals/demo-goal.md")
               for pair in clicks_and_links((repo["root"] / path).read_text())]
     assert len(blocks) == 2
-    for clicks, listed in blocks:
-        assert clicks and clicks == listed
+    for (clicks, listed), folder in zip(blocks, ("plans", "goals")):
+        # A click is absolute, because GitHub draws the diagram in a frame on another host.
+        base = f"https://github.com/o/r/blob/HEAD/{folder}/"
+        assert clicks and clicks == sorted((name, urljoin(base, target)) for name, target in listed)
 
 
 @given("a step with \"pr: 40\", a release tag that contains its merge, and one that doesn't")
@@ -650,7 +653,8 @@ def _(repo):
 def _(repo):
     text = (repo["root"] / PILOT_GOAL).read_text()
     target = "../../src/ubiq/features/renamed/planning-feature.md"
-    assert f'click feature_1 "{target}"' in text and f"- [feature-planning]({target})" in text
+    absolute = "https://github.com/Ltilak13/ubiq/blob/HEAD/src/ubiq/features/renamed/planning-feature.md"
+    assert f'click feature_1 "{absolute}"' in text and f"- [feature-planning]({target})" in text
     assert "features/feature-planning.md" not in text
 
 

@@ -227,9 +227,6 @@ implements the step, once it is open. Workflow status is not stored here: an ope
 request means the step is in review, and a merged one means it is done. Record the current
 blocker, next action, and evidence for a step in the pull request that changes them.
 
-<details>
-<summary>Dependency diagram</summary>
-
 Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write` (without `--write` it only previews).
@@ -299,8 +296,8 @@ flowchart LR
   step_3 -->|implemented by| pr_187
   step_10 -->|implemented by| pr_263
   step_11 -->|implemented by| pr_169
-  click ext_1 "frontmatter-tracking.md"
-  click ext_2 "frontmatter-tracking.md"
+  click ext_1 "https://github.com/Ltilak13/ubiq/blob/HEAD/docs/plans/frontmatter-tracking.md"
+  click ext_2 "https://github.com/Ltilak13/ubiq/blob/HEAD/docs/plans/frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
   click step_3 "https://github.com/Ltilak13/ubiq/issues/67"
   click step_4 "https://github.com/Ltilak13/ubiq/issues/66"
@@ -341,4 +338,3 @@ flowchart LR
 - [Pull request #169](https://github.com/Ltilak13/ubiq/pull/169)
 <!-- /ubiq:map -->
 
-</details>
