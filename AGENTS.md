@@ -29,7 +29,8 @@ before you change what it covers, and link to it instead of restating it
 
 ## Rules that live here
 
-- Never write a GitHub issue by hand; change the record ([hook](.codex/hooks/block-issue-writes.py)).
+- Never write a GitHub issue by hand. Change the record, and the sync acts on
+  `main` ([hook](.codex/hooks/block-issue-writes.py)).
 - Link for people with relative Markdown links. Use `[[term]]` only for
   vocabulary that ubiq should check; GitHub and Obsidian don't open it.
 - Don't change the version or the install pins. The release workflow sets them
