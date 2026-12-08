@@ -108,6 +108,9 @@ class Desired:
     regression: bool = False
     # A proved item can add its `close_comment` to an issue that already closed (`_fact_confirm`).
     confirm_closed: bool = False
+    # A plan step's `moved_from`, as the marker of the step it was: the step adopts the issue it
+    # lists, so that marker there is no orphan, and `_fact_body` rewrites it to `marker`.
+    adopts: str = ''
     # `pr`: the record's implementing pull requests, and for each record it `requires`
     # that has a `pr`, that record's name and pull requests (see `Stack`).
     prs: tuple[int, ...] = ()
@@ -512,8 +515,16 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
             requires=(tuple(dict.fromkeys(n for r in spec['requires'] if (n := issue_of(r))))
                       if 'requires' in spec else None),
             parent=plan_record['name'], parent_issue=plan_record['issue'],
-            branch=spec.get('branch', ''), prs=prs, trunk=trunk))
+            branch=spec.get('branch', ''), prs=prs, trunk=trunk, adopts=_adopted_marker(spec)))
     return items
+
+
+def _adopted_marker(spec: Mapping[str, Any]) -> str:
+    """The marker of the step that `spec` was, from its `moved_from`, when it names its own issue."""
+    moved = spec.get('moved_from')
+    if not spec.get('issue') or not isinstance(moved, Mapping):
+        return ''
+    return _record_marker('plan', moved['plan'], moved['step'])
 
 
 def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX,
@@ -1114,8 +1125,9 @@ def _fact_requires(item: Desired, tracked: Sequence[int], issues: Mapping[int, I
     return actions
 
 
-def _fact_blocked_line(item: Desired, tracked: Sequence[int], issues: Mapping[int, Issue]) -> list[Action]:
-    """An open issue's body holds the generated "Blocked by" section for the `pr:` entries."""
+def _fact_body(item: Desired, tracked: Sequence[int], issues: Mapping[int, Issue]) -> list[Action]:
+    """An open issue's body holds the generated "Blocked by" section for the `pr:` entries,
+    and the item's own marker in place of the one it `adopts`."""
     if item.state != 'open':
         return []
     actions: list[Action] = []
@@ -1124,10 +1136,17 @@ def _fact_blocked_line(item: Desired, tracked: Sequence[int], issues: Mapping[in
         if issue is None or issue.get('state') != 'open':
             continue
         body = issue.get('body') or ''
-        new = set_blocked_by(body, item.requires_prs)
+        new = set_blocked_by(_readopt(body, item), item.requires_prs)
         if new != body:
             actions.append({'action': 'body', **item.ident, 'issue': n, 'body': new})
     return actions
+
+
+def _readopt(body: str, item: Desired) -> str:
+    """`body` with the marker comment of the step `item` adopts replaced by `item`'s own marker."""
+    if not item.adopts or not item.marker:
+        return body
+    return body.replace(f"<!-- {item.adopts} -->", f"<!-- {item.marker} -->")
 
 
 # -- pull requests: the stack check and the derived `status: in review` label --------
@@ -1374,7 +1393,7 @@ def _fact_comment(item: Desired, tracked: Sequence[int], issues: Mapping[int, Is
 
 # Each mirrored fact: (item, tracked issue numbers, issues by number) -> actions.
 FACTS: tuple[Callable[[Desired, Sequence[int], Mapping[int, Issue]], list[Action]], ...] = (
-    _fact_exists, _fact_state, _fact_plan_complete, _fact_not_planned, _fact_closed_unproved, _fact_confirm, _fact_priority, _fact_part_of, _fact_requires, _fact_blocked_line,
+    _fact_exists, _fact_state, _fact_plan_complete, _fact_not_planned, _fact_closed_unproved, _fact_confirm, _fact_priority, _fact_part_of, _fact_requires, _fact_body,
     _fact_comment)
 
 
@@ -1538,10 +1557,11 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     # A step tracked by its pull request alone still owns its marker; its warn above names the issue.
     current_markers |= {_record_marker('plan', item.ident['plan'], item.ident['step'])
                         for item, _ in items if item.kind == 'plan-step' and not item.marker}
+    adopted = {(item.adopts, n) for item, _ in items if item.adopts for n in item.listed}
     orphans = [{'action': 'orphan', 'issue': issue['number'], 'marker': marker,
                 'reason': 'marker has no current record'}
                for marker, issues in by_marker.items() if marker not in current_markers
-               for issue in issues if issue.get('state') == 'open']
+               for issue in issues if issue.get('state') == 'open' and (marker, issue['number']) not in adopted]
     actions += orphans
     orphan_numbers = {a['issue'] for a in orphans}
     orphan_only = orphan_numbers - tracked_issues
