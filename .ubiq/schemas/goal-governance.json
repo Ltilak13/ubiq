@@ -297,6 +297,10 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "docs/plans/simplification-2.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
           "source": "src/ubiq/features/plan-records.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
@@ -402,6 +406,10 @@
         },
         {
           "source": "docs/decisions/0016-gherkin-migration-order.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
+          "source": "docs/decisions/0017-one-record-index-per-run.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {

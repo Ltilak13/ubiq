@@ -34,6 +34,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:identifier-vocabulary]] | #141 | accepted | 2026-12-05 |
 | [[decision:skill-procedures]] | #151 | accepted | 2026-12-05 |
 | [[decision:gherkin-migration-order]] | #143 | accepted | 2026-12-05 |
+| [[decision:one-record-index-per-run]] | #437 | accepted | 2026-12-07 |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq decisions --write`, and
