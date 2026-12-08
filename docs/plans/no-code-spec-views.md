@@ -58,6 +58,7 @@ steps:
       - tests/test_dogfood_diagrams.py::test_accessibility_text_cannot_break_out_of_its_block
   required-maps:
     requires: []
+    pr: 478
     checks:
       - tests/test_dogfood_diagrams.py::test_a_required_preset_reports_a_view_without_a_block_as_missing
       - tests/test_dogfood_diagrams.py::test_without_required_a_view_without_a_block_stays_prospective
