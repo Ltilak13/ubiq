@@ -312,7 +312,7 @@ only be an issue"), so it becomes text.
 - The snapshot reads an issue's links (GET `.../blocked_by`) only when its
   `issue_dependencies_summary.total_blocked_by` is above zero (`blocked_by` counts open
   blockers only, so it would hide a link to a closed issue).
-- `_fact_blocked_line` plans a `body` action that writes one line, `Blocked by: #12, #15
+- `_fact_body` plans a `body` action that writes one line, `Blocked by: #12, #15
   (pull requests, generated from requires)`, between `<!-- ubiq-blocked-by:begin -->` and
   `<!-- ubiq-blocked-by:end -->`. The section is appended when missing, replaced in
   place when it differs, and removed when no `pr:` entry remains. Text outside the
@@ -349,7 +349,11 @@ only be an issue"), so it becomes text.
 - An open bot-authored issue with a marker whose record no longer exists is an `orphan`
   finding, including after a record or item is renamed or deleted. It fails `--check` and
   `--apply`, and the finding does not edit or close the issue. An explicitly listed issue
-  remains tracked by the record that lists it.
+  remains tracked by the record that lists it. A plan step that moved or was renamed names
+  the step it was in `moved_from` ([plan records](spec.md#plan-records)) and adopts the
+  issue it lists in `issue`: the old step marker on that issue is no orphan, and `_fact_body`
+  plans a `body` action that replaces it with the step's own marker. The old marker on
+  any other issue is still an orphan.
 - An open issue that no record names (not as `issue`, `issues`, or `question`, and with no marker
   from the bot) is an `unbacked` action in the plan. It is information, not drift: `--check` still
   passes and prints the numbers on stderr (`--apply` prints them too), so file a record for the
