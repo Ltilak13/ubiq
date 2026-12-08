@@ -1,0 +1,52 @@
+name: regenerate-blocks
+# Rewrites stale generated blocks (record maps, graph blocks) on a pull request and
+# commits the result to its branch, so an edit made in GitHub's web editor needs no
+# checkout. A commit pushed with the workflow's own token starts no checks, so the job
+# pushes with a GitHub App token. It is skipped until the repository variable
+# UBIQ_APP_ID and the secret UBIQ_APP_PRIVATE_KEY name an App with contents: write.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regenerate-blocks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  regenerate:
+    # A fork gets no secret, and its branch is not ours to push to.
+    if: vars.UBIQ_APP_ID != '' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/create-github-app-token@v2
+        id: app
+        with:
+          app-id: ${{ vars.UBIQ_APP_ID }}
+          private-key: ${{ secrets.UBIQ_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ steps.app.outputs.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python scripts/regenerate_blocks.py
+      - name: Commit the regenerated blocks
+        shell: bash
+        env:
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          if git diff --quiet; then
+            echo "Every generated block is current." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${APP_SLUG}[bot]@users.noreply.github.com"
+          git commit --all --message "docs: regenerate generated blocks"
+          git push
+          git show --stat --format= HEAD | tee -a "$GITHUB_STEP_SUMMARY"

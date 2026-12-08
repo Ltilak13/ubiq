@@ -251,6 +251,11 @@ steps:
   regenerate-blocks-after-web-edits:
     priority: P2
     requires: [graph-block-write]
+    checks:
+      - tests/test_regenerate_blocks.py::test_the_workflow_pushes_with_an_app_token_to_same_repository_pull_requests
+      - tests/test_regenerate_blocks.py::test_the_script_leaves_this_repository_unchanged
+      - tests/test_regenerate_blocks.py::test_a_hash_that_was_current_follows_the_regenerated_file
+      - tests/test_regenerate_blocks.py::test_a_hash_a_person_left_stale_is_not_refreshed
 ---
 
 # Plan: frontmatter tracking
@@ -306,9 +311,16 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   whose wordings differ on purpose, so its output is a lead to read.
 - `regenerate-blocks-after-web-edits` covers an edit made in GitHub's web editor: nobody
   runs `ubiq maps --write` there, so a generated block goes stale and `ubiq check` reports
-  W016 or W009 until someone regenerates it in a checkout. The step adds a way to
-  regenerate the blocks from CI. Not designed yet: whether the workflow commits to the
-  pull request branch or proposes the change. `ubiq:related` blocks have no `--write` yet.
+  W016 or W009 until someone regenerates it in a checkout. The
+  [regenerate-blocks workflow](../../.github/workflows/regenerate-blocks.yml) runs
+  [regenerate_blocks.py](../../scripts/regenerate_blocks.py) on each pull request of this
+  repository and commits the rewritten blocks to its branch. It pushes with a GitHub App
+  token, because a commit pushed with the workflow's own token starts no checks, and it is
+  skipped until the variable `UBIQ_APP_ID` and the secret `UBIQ_APP_PRIVATE_KEY` exist. A
+  regenerated file that an evidence record pins gets its hash refreshed only when the hash
+  matched before the rewrite, so a file a person edited still reports E010. Open:
+  `ubiq:related` blocks have no `--write`, and nobody can compute an evidence hash in the
+  web editor, so a hand edit to a pinned goal still needs a checkout.
 - `graph-block-write` adds `ubiq graph --write`, which rewrites every stale `ubiq:graph`
   block, as `ubiq maps --write` does for record maps. Regeneration from CI needs it.
 
