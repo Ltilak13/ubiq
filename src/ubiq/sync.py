@@ -1222,6 +1222,19 @@ def _stack_findings(stack: Stack, pulls: Mapping[int, Pull]) -> list[Action]:
             for n in stack.prs if n in pulls and pulls[n]['base'] not in wanted.values()]
 
 
+def _step_landed_at(item: Desired, closed: Sequence[Pull]) -> str:
+    """When a closed plan step landed: the latest `merged_at` of its listed pull requests.
+
+    Empty while the step is open, lists none, or any listed one is not a merged pull request
+    among `closed`. A landed step's branch is spent, so `step-pr` skips pull requests from it
+    created later: sessions reuse a branch name for unrelated work.
+    """
+    merged = {p['number']: p.get('merged_at') or '' for p in closed if p.get('merged')}
+    if item.state != 'closed' or not item.prs or not all(merged.get(n) for n in item.prs):
+        return ''
+    return max(merged[n] for n in item.prs)
+
+
 def _landing_findings(closed: Sequence[Pull], open_pulls: Mapping[int, Pull], by_number: Mapping[int, Issue],
                      tracker: Mapping[int, Mapping[str, str]]) -> list[Action]:
     """Findings from closed pull requests that did not merge into the trunk (a stacked base).
@@ -1500,7 +1513,8 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     are the repository's branch names: an open issue is in progress while a plan step's
     `branch`, or a branch named `issue-<n>`, is among them.
     `merged_pulls` maps merged pull request numbers to their base branch. `closed_pulls` are the
-    closed pull requests (`_landing_findings`); with a plan step's `branch` they give `step-pr`.
+    closed pull requests (`_landing_findings`); with a plan step's `branch` they give `step-pr`,
+    except for pull requests created after the step landed (`_step_landed_at`).
     Markers count only in issues opened by `BOT`. Issues that are neither listed
     by a record nor marked by `BOT` only receive derived status updates. A listed number that is not an
     existing issue (a pull request, a typo) gets a `warn`. Applying the result
@@ -1562,10 +1576,12 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
                       for i in by_marker.get(_record_marker('plan', item.ident['plan'], item.ident['step']), [])
                       if i.get('state') == 'open']
         if item.kind == 'plan-step' and item.branch:
+            landed_at = _step_landed_at(item, closed_pulls)
             found += [{'action': 'step-pr', **item.ident, 'pr': n, 'branch': item.branch,
                        'reason': 'pull request from the step branch is not listed in its pr'}
                       for n in sorted({p['number'] for p in (*open_pulls.values(), *closed_pulls)
-                                       if p['head'] == item.branch} - set(item.prs))]
+                                       if p['head'] == item.branch
+                                       and not (landed_at and p.get('created_at', '') > landed_at)} - set(item.prs))]
         actions += found
         if not found and (item.marker or item.kind != 'plan-step'):
             reason = ('deferred' if item.deferred else 'met') + '; no open issue' if item.state == 'closed' else 'tracked'
@@ -1803,7 +1819,7 @@ class GitHub:
                 references = closing_numbers(pull.get('body'), self.repo)
                 messages = [((c.get('commit') or {}).get('message') or '') for c in self._commits(pull['number'])]
                 entry: dict[str, Any] = {
-                    'number': pull['number'], 'head': head, 'base': base,
+                    'number': pull['number'], 'head': head, 'base': base, 'created_at': pull.get('created_at', ''),
                     'closes': references if base == default else (),
                     # Issues that GitHub closes by keyword when this merges (body, or commits
                     # that reach the default branch), for the keyword warning.
@@ -1828,9 +1844,10 @@ class GitHub:
     def closed_pulls(self, pages: int = CLOSED_PULL_PAGES) -> list[Pull]:
         """The most recently updated closed pull requests (`pages` of 100), for the landing checks.
 
-        Each has `head`, `sha`, `base`, `merged`, `trunk` (based on the default branch) and its
-        closing references. A merged stacked one also has `reachable`: whether its head is on the
-        trunk, read only when it names issues or its base landed, to keep the compare calls few.
+        Each has `head`, `sha`, `base`, `merged`, `merged_at`, `created_at`, `trunk` (based on the
+        default branch) and its closing references. A merged stacked one also has `reachable`:
+        whether its head is on the trunk, read only when it names issues or its base landed, to
+        keep the compare calls few.
         """
         found: list[Pull] = []
         for page in range(1, pages + 1):
@@ -1841,7 +1858,8 @@ class GitHub:
                 default = (pull['base'].get('repo') or {}).get('default_branch', base)
                 found.append({'number': pull['number'], 'head': pull['head']['ref'], 'sha': pull['head'].get('sha', ''),
                               'base': base, 'default': default, 'trunk': base == default,
-                              'merged': bool(pull.get('merged_at')),
+                              'merged': bool(pull.get('merged_at')), 'merged_at': pull.get('merged_at') or '',
+                              'created_at': pull.get('created_at', ''),
                               'closes': closing_numbers(pull.get('body'), self.repo),
                               'relands': relanded_numbers(pull.get('body'), self.repo)})
             if len(batch) < 100:
