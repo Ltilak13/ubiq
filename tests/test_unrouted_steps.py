@@ -90,6 +90,7 @@ UNROUTED_STEPS = {
     ("frontmatter-tracking", "view-sync"),
     ("frontmatter-tracking", "ready-work-report"),
     ("frontmatter-tracking", "environment-doctor"),
+    ("frontmatter-tracking", "regenerate-blocks-after-web-edits"),
     ("no-code-dogfood", "restate-criteria"),
     ("no-code-dogfood", "readme-generation"),
     ("no-code-dogfood", "scoped-record-maps"),

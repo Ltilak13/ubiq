@@ -227,6 +227,24 @@ steps:
   environment-doctor:
     priority: P2
     requires: []
+  graph-click-targets:
+    priority: P2
+    requires: [mermaid-blocks]
+    checks:
+      - tests/test_mermaid.py::test_a_configured_repository_gives_each_record_a_click_to_its_file
+      - tests/test_mermaid.py::test_a_record_of_another_repository_or_outside_the_root_has_no_click
+      - tests/test_dogfood_diagrams.py::test_pilot_map_clicks_are_absolute_and_open_files_of_this_repository
+  overlap-variants:
+    priority: P2
+    requires: []
+    checks:
+      - tests/test_graph.py::test_overlap_reports_the_wordings_of_a_passage_whose_copies_drifted
+      - tests/test_graph.py::test_copies_that_differ_by_a_name_are_one_wording
+      - tests/test_graph.py::test_two_records_that_resemble_each_other_are_a_cluster_not_drift
+      - tests/test_graph.py::test_overlap_text_output_lists_each_wording_with_its_locations
+  regenerate-blocks-after-web-edits:
+    priority: P2
+    requires: [graph-click-targets]
 ---
 
 # Plan: frontmatter tracking
@@ -270,6 +288,22 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   same import check while it sets up a worktree's virtual environment. `ubiq doctor` does not
   depend on it: it checks whichever environment runs it, and the script could call it once
   both exist.
+- `graph-click-targets` makes a diagram node open its record on github.com. GitHub draws a
+  Mermaid diagram in a frame on another host, so a relative `click` target left the
+  repository. Record maps and `ubiq graph --format mermaid` write absolute addresses on the
+  default branch when `sync.repo` names the repository
+  ([Mermaid blocks](../spec.md#mermaid-blocks)).
+- `overlap-variants` makes `ubiq overlap` report the wordings of a passage whose copies
+  drifted, with the locations of each, so a rule that changed in some copies only shows
+  without a manual diff. It came from a read-only trial on another repository, where a
+  hardened instruction had reached 8 of 13 copies. The first version also lists passages
+  whose wordings differ on purpose, so its output is a lead to read.
+- `regenerate-blocks-after-web-edits` covers an edit made in GitHub's web editor: nobody
+  runs `ubiq maps --write` there, so a generated block goes stale and `ubiq check` reports
+  W016 or W009 until someone regenerates it in a checkout. The step adds a way to
+  regenerate the blocks from CI. Not designed yet: whether the workflow commits to the
+  pull request branch or proposes the change, and how `ubiq:graph` blocks get the
+  `--write` that `ubiq maps` has.
 
 ## Which features does step PR drift require?
 
