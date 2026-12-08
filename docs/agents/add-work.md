@@ -28,6 +28,9 @@ only by the pull request, so its issue never closes
 commit each step's `branch`, `pr`, and `checks` together. A pushed head with a step's
 `branch` but not its `pr` is `step-pr` drift ([landing checks](../github-sync.md#landing-checks)).
 
+To create, retarget, or force-push a stack of pull requests from a cloud session, follow
+[stacks in cloud sessions](stacks.md).
+
 ## Commands
 
 ```sh
