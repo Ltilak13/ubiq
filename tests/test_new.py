@@ -62,3 +62,9 @@ def test_a_fixed_file_name_takes_its_record_name_from_the_directory(repo: Path):
         encoding="utf-8")
     text, _ = stub(load_config(repo), repo / "skills" / "demo" / "SKILL.md")
     assert "name: demo\n" in text and text.endswith("# demo\n")
+
+
+def test_track_work_starts_a_new_record_file_with_the_documented_command(repo: Path):
+    skill = (Path(__file__).parent.parent / "skills" / "track-work" / "SKILL.md").read_text(encoding="utf-8")
+    assert "run `ubiq new PATH`" in skill
+    assert main(["new", "decisions/0003-documented.md", "--root", str(repo)]) == 0
