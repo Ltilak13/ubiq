@@ -136,3 +136,77 @@ The goal is achieved when:
 4. AC4: Changed or missing evidence triggers reassessment under explicit freshness rules, with tests for stale and conflicting evidence.
 5. AC5: Examples connect goals to principles, qualities, and ideas while distinguishing structural validity from behavioral or moral judgment.
 6. AC6: Parent completion follows an explicit aggregation rule and checks applicable constraints, with adverse cases for incomplete or conflicting subgoals.
+
+Each evidence diagram shows what a criterion tracks and what evidence its
+record cites. The issue links track the work. The criterion's cited tests
+decide whether it holds. Refresh these views with `ubiq maps --write`.
+
+<details>
+<summary>AC4 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC4 -->
+```mermaid
+flowchart TD
+  accTitle: Does checkable-contracts-evidence-goal meet AC4, and what supports it?
+  accDescr {
+    AC4 is deferred.
+    Tracked by issue #76.
+    Supported by criterion-scenarios, which cites tests/test_criterion_scenarios.py test_a_failing_scenario_after_its_issue_closed_opens_a_regression.
+  }
+  goal["checkable-contracts-evidence-goal"]
+  criterion["AC4 (deferred)"]
+  issue_76["Tracking issue #35;76"]
+  feature_1["criterion-scenarios"]
+  check_1["tests/test_criterion_scenarios.py#35;def test_a_failing_scenario_after_its_issue_closed_opens_a_regression("]
+  goal -->|criterion| criterion
+  criterion -->|tracked by| issue_76
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  click issue_76 "https://github.com/Ltilak13/ubiq/issues/76"
+  click feature_1 "../../src/ubiq/features/criterion-scenarios.md"
+  click check_1 "../../tests/test_criterion_scenarios.py#L246"
+```
+
+**Open the records**
+
+- [Tracking issue #76](https://github.com/Ltilak13/ubiq/issues/76)
+- [criterion-scenarios](../../src/ubiq/features/criterion-scenarios.md)
+- [tests/test_criterion_scenarios.py#def test_a_failing_scenario_after_its_issue_closed_opens_a_regression(](../../tests/test_criterion_scenarios.py#L246)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
+<summary>AC6 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC6 -->
+```mermaid
+flowchart TD
+  accTitle: Does checkable-contracts-evidence-goal meet AC6, and what supports it?
+  accDescr {
+    AC6 is deferred.
+    Tracked by issue #78.
+    Supported by criterion-scenarios, which cites tests/test_criterion_scenarios.py test_the_goal_issue_closes_when_every_criterion_holds.
+  }
+  goal["checkable-contracts-evidence-goal"]
+  criterion["AC6 (deferred)"]
+  issue_78["Tracking issue #35;78"]
+  feature_1["criterion-scenarios"]
+  check_1["tests/test_criterion_scenarios.py#35;def test_the_goal_issue_closes_when_every_criterion_holds("]
+  goal -->|criterion| criterion
+  criterion -->|tracked by| issue_78
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  click issue_78 "https://github.com/Ltilak13/ubiq/issues/78"
+  click feature_1 "../../src/ubiq/features/criterion-scenarios.md"
+  click check_1 "../../tests/test_criterion_scenarios.py#L255"
+```
+
+**Open the records**
+
+- [Tracking issue #78](https://github.com/Ltilak13/ubiq/issues/78)
+- [criterion-scenarios](../../src/ubiq/features/criterion-scenarios.md)
+- [tests/test_criterion_scenarios.py#def test_the_goal_issue_closes_when_every_criterion_holds(](../../tests/test_criterion_scenarios.py#L255)
+<!-- /ubiq:map -->
+
+</details>

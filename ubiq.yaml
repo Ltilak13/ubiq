@@ -182,7 +182,7 @@ support:
   matrix: python-version
   table: "docs/guide.md"
 
-# Record maps (`ubiq maps`, W016). Decision 0006 says which views qualify; a map
+# Record maps (`ubiq maps`, W016). Decision 0018 maps every view the presets select; a map
 # block sits beside its owner record, and `ubiq check` flags it when it is stale.
 maps:
   plan-prerequisites:

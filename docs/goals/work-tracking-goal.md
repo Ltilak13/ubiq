@@ -159,3 +159,251 @@ The goal is achieved when:
 8. AC8: A plan step can name the goal criteria it advances, and `ubiq check` rejects a goal or criterion that does not exist; when such a step is proved while a criterion it names is neither met nor deferred, the sync reports `needs-attention` with the step, the criterion, and the step's proof, and the report is never drift.
 9. AC9: The sync reports a pull request description that says it closes an issue its merge will not close, that omits an issue its merge closes through a record's `pr`, whose `Contains:` line disagrees with the open pull requests its head branch contains and its base branch does not, or that has a relative link that does not resolve on its head branch. The report never fails a check.
 10. AC10: When every step of a plan is proved and its status is not `done`, the sync names the plan so a person can decide whether it is finished, and the note is never drift: it does not fail the apply run on `main` or any pull request's check.
+
+Each evidence diagram shows what a criterion tracks and what evidence its
+record cites. The issue links track the work. The criterion's cited tests
+decide whether it holds. Refresh these views with `ubiq maps --write`.
+
+<details>
+<summary>AC1 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC1 -->
+```mermaid
+flowchart TD
+  accTitle: Does work-tracking-goal meet AC1, and what supports it?
+  accDescr {
+    AC1 is partial.
+    Tracked by issue #120.
+    Supported by tracking-fields, which cites tests/test_part_of.py test_more_than_one_part_of_target_fails_check_with_its_location.
+  }
+  goal["work-tracking-goal"]
+  criterion["AC1 (partial)"]
+  issue_120["Tracking issue #35;120"]
+  feature_1["tracking-fields"]
+  check_1["tests/test_part_of.py#35;def test_more_than_one_part_of_target_fails_check_with_its_location("]
+  goal -->|criterion| criterion
+  criterion -->|tracked by| issue_120
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  click issue_120 "https://github.com/Ltilak13/ubiq/issues/120"
+  click feature_1 "../../src/ubiq/features/tracking-fields.md"
+  click check_1 "../../tests/test_part_of.py#L37"
+```
+
+**Open the records**
+
+- [Tracking issue #120](https://github.com/Ltilak13/ubiq/issues/120)
+- [tracking-fields](../../src/ubiq/features/tracking-fields.md)
+- [tests/test_part_of.py#def test_more_than_one_part_of_target_fails_check_with_its_location(](../../tests/test_part_of.py#L37)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
+<summary>AC2 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC2 -->
+```mermaid
+flowchart TD
+  accTitle: Does work-tracking-goal meet AC2, and what supports it?
+  accDescr {
+    AC2 is partial.
+    Tracked by issue #119, issue #121, issue #122, issue #123, issue #124 and issue #150.
+    Supported by github-sync, which cites tests/test_sync.py test_planning_is_idempotent_after_its_own_actions.
+    Supported by plan-records, which cites tests/test_plan_records.py test_a_hand_added_blocked_by_link_on_a_step_is_drift.
+  }
+  goal["work-tracking-goal"]
+  criterion["AC2 (partial)"]
+  issue_119["Tracking issue #35;119"]
+  issue_121["Tracking issue #35;121"]
+  issue_122["Tracking issue #35;122"]
+  issue_123["Tracking issue #35;123"]
+  issue_124["Tracking issue #35;124"]
+  issue_150["Tracking issue #35;150"]
+  feature_1["github-sync"]
+  check_1["tests/test_sync.py#35;def test_planning_is_idempotent_after_its_own_actions("]
+  feature_2["plan-records"]
+  check_2["tests/test_plan_records.py#35;def test_a_hand_added_blocked_by_link_on_a_step_is_drift("]
+  goal -->|criterion| criterion
+  criterion -->|tracked by| issue_119
+  criterion -->|tracked by| issue_121
+  criterion -->|tracked by| issue_122
+  criterion -->|tracked by| issue_123
+  criterion -->|tracked by| issue_124
+  criterion -->|tracked by| issue_150
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  criterion -->|supported by| feature_2
+  feature_2 -->|cites| check_2
+  click issue_119 "https://github.com/Ltilak13/ubiq/issues/119"
+  click issue_121 "https://github.com/Ltilak13/ubiq/issues/121"
+  click issue_122 "https://github.com/Ltilak13/ubiq/issues/122"
+  click issue_123 "https://github.com/Ltilak13/ubiq/issues/123"
+  click issue_124 "https://github.com/Ltilak13/ubiq/issues/124"
+  click issue_150 "https://github.com/Ltilak13/ubiq/issues/150"
+  click feature_1 "../../src/ubiq/features/github-sync.md"
+  click check_1 "../../tests/test_sync.py#L182"
+  click feature_2 "../../src/ubiq/features/plan-records.md"
+  click check_2 "../../tests/test_plan_records.py#L294"
+```
+
+**Open the records**
+
+- [Tracking issue #119](https://github.com/Ltilak13/ubiq/issues/119)
+- [Tracking issue #121](https://github.com/Ltilak13/ubiq/issues/121)
+- [Tracking issue #122](https://github.com/Ltilak13/ubiq/issues/122)
+- [Tracking issue #123](https://github.com/Ltilak13/ubiq/issues/123)
+- [Tracking issue #124](https://github.com/Ltilak13/ubiq/issues/124)
+- [Tracking issue #150](https://github.com/Ltilak13/ubiq/issues/150)
+- [github-sync](../../src/ubiq/features/github-sync.md)
+- [tests/test_sync.py#def test_planning_is_idempotent_after_its_own_actions(](../../tests/test_sync.py#L182)
+- [plan-records](../../src/ubiq/features/plan-records.md)
+- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L294)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
+<summary>AC3 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC3 -->
+```mermaid
+flowchart TD
+  accTitle: Does work-tracking-goal meet AC3, and what supports it?
+  accDescr {
+    AC3 is checked by cited tests.
+    Tracked by issue #171.
+    Supported by github-sync, which cites tests/test_sync.py test_check_exits_nonzero_on_drift_and_zero_when_in_sync.
+    Supported by github-sync, which cites tests/test_sync.py test_pull_request_workflow_checks_base_code_and_previews_head_code.
+  }
+  goal["work-tracking-goal"]
+  criterion["AC3 (checked by cited tests)"]
+  issue_171["Tracking issue #35;171"]
+  feature_1["github-sync"]
+  check_1["tests/test_sync.py#35;def test_check_exits_nonzero_on_drift_and_zero_when_in_sync("]
+  check_2["tests/test_sync.py#35;def test_pull_request_workflow_checks_base_code_and_previews_head_code("]
+  goal -->|criterion| criterion
+  criterion -->|tracked by| issue_171
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
+  click issue_171 "https://github.com/Ltilak13/ubiq/issues/171"
+  click feature_1 "../../src/ubiq/features/github-sync.md"
+  click check_1 "../../tests/test_sync.py#L370"
+  click check_2 "../../tests/test_sync.py#L519"
+```
+
+**Open the records**
+
+- [Tracking issue #171](https://github.com/Ltilak13/ubiq/issues/171)
+- [github-sync](../../src/ubiq/features/github-sync.md)
+- [tests/test_sync.py#def test_check_exits_nonzero_on_drift_and_zero_when_in_sync(](../../tests/test_sync.py#L370)
+- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L519)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
+<summary>AC4 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC4 -->
+```mermaid
+flowchart TD
+  accTitle: Does work-tracking-goal meet AC4, and what supports it?
+  accDescr {
+    AC4 is partial.
+    Tracked by issue #125.
+    Supported by tracking-fields, which cites tests/test_pr_stacks.py test_a_wrong_base_is_a_stack_finding_and_drift.
+  }
+  goal["work-tracking-goal"]
+  criterion["AC4 (partial)"]
+  issue_125["Tracking issue #35;125"]
+  feature_1["tracking-fields"]
+  check_1["tests/test_pr_stacks.py#35;def test_a_wrong_base_is_a_stack_finding_and_drift("]
+  goal -->|criterion| criterion
+  criterion -->|tracked by| issue_125
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  click issue_125 "https://github.com/Ltilak13/ubiq/issues/125"
+  click feature_1 "../../src/ubiq/features/tracking-fields.md"
+  click check_1 "../../tests/test_pr_stacks.py#L52"
+```
+
+**Open the records**
+
+- [Tracking issue #125](https://github.com/Ltilak13/ubiq/issues/125)
+- [tracking-fields](../../src/ubiq/features/tracking-fields.md)
+- [tests/test_pr_stacks.py#def test_a_wrong_base_is_a_stack_finding_and_drift(](../../tests/test_pr_stacks.py#L52)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
+<summary>AC5 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC5 -->
+```mermaid
+flowchart TD
+  accTitle: Does work-tracking-goal meet AC5, and what supports it?
+  accDescr {
+    AC5 is partial.
+    Tracked by issue #127.
+    Supported by github-sync, which cites tests/test_sync.py test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift.
+  }
+  goal["work-tracking-goal"]
+  criterion["AC5 (partial)"]
+  issue_127["Tracking issue #35;127"]
+  feature_1["github-sync"]
+  check_1["tests/test_sync.py#35;def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift("]
+  goal -->|criterion| criterion
+  criterion -->|tracked by| issue_127
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  click issue_127 "https://github.com/Ltilak13/ubiq/issues/127"
+  click feature_1 "../../src/ubiq/features/github-sync.md"
+  click check_1 "../../tests/test_sync.py#L249"
+```
+
+**Open the records**
+
+- [Tracking issue #127](https://github.com/Ltilak13/ubiq/issues/127)
+- [github-sync](../../src/ubiq/features/github-sync.md)
+- [tests/test_sync.py#def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(](../../tests/test_sync.py#L249)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
+<summary>AC6 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC6 -->
+```mermaid
+flowchart TD
+  accTitle: Does work-tracking-goal meet AC6, and what supports it?
+  accDescr {
+    AC6 is partial.
+    Supported by github-sync, which cites tests/test_sync.py test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix.
+    Supported by github-sync, which cites tests/test_sync.py test_pull_request_workflow_checks_base_code_and_previews_head_code.
+  }
+  goal["work-tracking-goal"]
+  criterion["AC6 (partial)"]
+  feature_1["github-sync"]
+  check_1["tests/test_sync.py#35;def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix("]
+  check_2["tests/test_sync.py#35;def test_pull_request_workflow_checks_base_code_and_previews_head_code("]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
+  click feature_1 "../../src/ubiq/features/github-sync.md"
+  click check_1 "../../tests/test_sync.py#L716"
+  click check_2 "../../tests/test_sync.py#L519"
+```
+
+**Open the records**
+
+- [github-sync](../../src/ubiq/features/github-sync.md)
+- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L716)
+- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L519)
+<!-- /ubiq:map -->
+
+</details>

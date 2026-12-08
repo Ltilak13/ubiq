@@ -25,14 +25,16 @@ def maps(root, *args):
 def test_dogfood_diagrams_match_records():
     status, out, err = maps(ROOT)
     assert status == 0, out + err
-    assert out.count(", current)") == 2, out
+    # Decision 0018: every view the presets select has a current map in its owner's file.
+    assert out.count(", current)") >= 2, out
+    assert "prospective" not in out and "stale" not in out, out
 
 
 def _copy_pilot(root, tmp_path):
     """A temporary copy of what the generator reads: config, records and cited files."""
     from shutil import copyfile, copytree
 
-    for name in _cited_paths(root):
+    for name in _all_cited_paths(root):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         copyfile(root / name, tmp_path / name)
     for name in ("docs/plans", "docs/goals", "src/ubiq/features"):
@@ -63,6 +65,20 @@ def _cited_paths(root):
 
     goal = load_data(root / "docs/goals/no-code-spec-goal.md", frontmatter=True)
     return sorted({s["check"]["path"] for s in goal["criteria"]["AC6"]["support"]})
+
+
+def _all_cited_paths(root):
+    """Every check path a goal criterion cites, so each goal's evidence map resolves."""
+    from ubiq.schemas import load_data
+
+    paths = set()
+    for goal in sorted((root / "docs/goals").glob("*-goal.md")):
+        data = load_data(goal, frontmatter=True) or {}
+        for criterion in (data.get("criteria") or {}).values():
+            for support in criterion.get("support") or []:
+                if "check" in support:
+                    paths.add(support["check"]["path"])
+    return sorted(paths)
 
 
 def _write(path, text):
@@ -275,8 +291,10 @@ def _assert_links_match_diagram(block):
 
 
 def test_pilot_map_links_are_the_diagram_click_targets():
-    for name in ("docs/plans/no-code-dogfood.md", "docs/goals/no-code-spec-goal.md"):
-        [block] = record_maps.MAP.parse((ROOT / name).read_text(encoding="utf-8"))
+    names = sorted(str(p.relative_to(ROOT)) for d in ("docs/plans", "docs/goals") for p in (ROOT / d).glob("*.md"))
+    blocks = [b for name in names for b in record_maps.MAP.parse((ROOT / name).read_text(encoding="utf-8"))]
+    assert len(blocks) >= 2
+    for block in blocks:
         _assert_links_match_diagram("\n".join(block.body))
 
 
@@ -466,7 +484,8 @@ def test_preview_lists_each_view_and_writes_nothing_without_write(tmp_path):
     # Only the managed block changed: the text outside the markers is what it was.
     outside = re.compile(r"<!-- ubiq:map .*?<!-- /ubiq:map -->", re.DOTALL)
     assert outside.sub("", after[plan]) == outside.sub("", before[plan])
-    assert maps(tmp_path)[1].count("edges, current)") == 2
+    out = maps(tmp_path)[1]
+    assert "prospective" not in out and "stale" not in out and out.count("edges, current)") >= 2, out
 
 
 

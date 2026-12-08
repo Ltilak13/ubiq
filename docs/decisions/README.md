@@ -23,7 +23,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:symbol-records]] | #140 | accepted | 2026-11-27 |
 | [[decision:feature-interactions]] | #156 | accepted | 2026-11-27 |
 | [[decision:jsonpath-selection]] | #154 | accepted | 2026-11-27 |
-| [[decision:record-map-placement]] | #218 | accepted | 2026-11-30 |
+| [[decision:record-map-placement]] | #218 | superseded by [[decision:record-map-coverage]] | 2026-11-30 |
 | [[decision:record-owned-phrases]] | #137 | accepted | 2026-12-03 |
 | [[decision:english-source]] | #137 | accepted | 2026-12-05 |
 | [[decision:function-forms]] | #137 | accepted | 2026-12-05 |
@@ -35,6 +35,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:skill-procedures]] | #151 | accepted | 2026-12-05 |
 | [[decision:gherkin-migration-order]] | #143 | accepted | 2026-12-05 |
 | [[decision:one-record-index-per-run]] | #437 | accepted | 2026-12-07 |
+| [[decision:record-map-coverage]] | #218 | accepted | 2026-12-08 |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq decisions --write`, and
