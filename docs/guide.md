@@ -555,6 +555,15 @@ flowchart LR
   apply_ubiq -->|invoke| domain_modeling
   apply_ubiq -->|route| maintain_ubiq
   apply_ubiq -->|invoke| validate_change
+  click diagnostic_fixes "https://github.com/Ltilak13/ubiq/blob/HEAD/skills/references/fix-diagnostics.md"
+  click domain_review "https://github.com/Ltilak13/ubiq/blob/HEAD/skills/references/domain-review.md"
+  click schema_change_workflow "https://github.com/Ltilak13/ubiq/blob/HEAD/skills/references/schema-workflow.md"
+  click unlinked_mention_triage "https://github.com/Ltilak13/ubiq/blob/HEAD/skills/references/unlinked-mentions.md"
+  click validate_repository_changes "https://github.com/Ltilak13/ubiq/blob/HEAD/skills/references/validate-changes.md"
+  click apply_ubiq "https://github.com/Ltilak13/ubiq/blob/HEAD/skills/apply-ubiq/SKILL.md"
+  click domain_modeling "https://github.com/Ltilak13/ubiq/blob/HEAD/.ubiq/glossary/domain-modeling.md"
+  click maintain_ubiq "https://github.com/Ltilak13/ubiq/blob/HEAD/skills/maintain-ubiq/SKILL.md"
+  click validate_change "https://github.com/Ltilak13/ubiq/blob/HEAD/.ubiq/glossary/validate-change.md"
 ```
 <!-- /ubiq:graph -->
 

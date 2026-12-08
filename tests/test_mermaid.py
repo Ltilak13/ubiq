@@ -134,3 +134,28 @@ def test_priority_classes_use_effective_fields_and_sanitized_ids(tmp_path, capsy
         "  class added priorityP3",
         "  class skill_end priorityP2",
     ]
+
+
+def test_a_configured_repository_gives_each_record_a_click_to_its_file(tmp_path, capsys):
+    """GitHub draws a diagram in a frame on another host, so a click needs an absolute address."""
+    graph_repo(tmp_path, "x\n")
+    _, lines = mermaid_out(tmp_path, capsys, "--kind", "include")
+    assert not [line for line in lines if "click" in line]  # no repository is named
+    with (tmp_path / "ubiq.yaml").open("a") as config:
+        config.write('sync: {repo: o/r, records: [{glob: "plans/*.md", kind: plan}]}\n')
+    _, lines = mermaid_out(tmp_path, capsys, "--kind", "include")
+    assert lines[-2:] == ['  click checkout "https://github.com/o/r/blob/HEAD/skills/_shared/checkout.md"',
+                          '  click push "https://github.com/o/r/blob/HEAD/skills/push/SKILL.md"']
+
+
+def test_a_record_of_another_repository_or_outside_the_root_has_no_click(tmp_path):
+    from types import SimpleNamespace
+
+    from ubiq import mermaid
+
+    address = mermaid.addresses("o/r", tmp_path)
+    assert address(SimpleNamespace(file=tmp_path / "a b.md", repository=None)) == \
+        "https://github.com/o/r/blob/HEAD/a%20b.md"
+    assert address(SimpleNamespace(file=tmp_path / "a.md", repository="upstream")) is None
+    assert address(SimpleNamespace(file=tmp_path.parent / "a.md", repository=None)) is None
+    assert mermaid.addresses(None, tmp_path)(SimpleNamespace(file=tmp_path / "a.md", repository=None)) is None

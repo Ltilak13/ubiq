@@ -34,6 +34,7 @@ from .build import (
     UnknownEdgeKind,
     build,
     check,
+    record_addresses,
 )
 from .candidates import find_candidates
 from .check import Diagnostic
@@ -384,7 +385,7 @@ def cmd_graph(args) -> int:
         if args.json:
             print("error: --format mermaid cannot be combined with --json", file=sys.stderr)
             return 2
-        print("\n".join(mermaid.render(shown, start, args.callers)))
+        print("\n".join(mermaid.render(shown, start, args.callers, record_addresses(built.config))))
         return 0
     if args.json:
         print(json.dumps({"target": start.qualified if start else None,

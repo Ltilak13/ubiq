@@ -286,6 +286,9 @@ flowchart LR
   step_pr_drift --> plan_records
   classDef priorityP2 stroke-width:2px
   class step_pr_drift priorityP2
+  click github_sync "https://github.com/Ltilak13/ubiq/blob/HEAD/src/ubiq/features/github-sync.md"
+  click plan_records "https://github.com/Ltilak13/ubiq/blob/HEAD/src/ubiq/features/plan-records.md"
+  click step_pr_drift "https://github.com/Ltilak13/ubiq/blob/HEAD/src/ubiq/features/step-pr-drift.md"
 ```
 
 <!-- /ubiq:graph -->

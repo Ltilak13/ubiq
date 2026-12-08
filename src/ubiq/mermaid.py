@@ -21,6 +21,7 @@ import re
 import shlex
 from collections.abc import Callable
 from pathlib import Path
+from urllib.parse import quote
 
 from .blocks import FENCE, Block, Marker, closes
 from .check import Diagnostic
@@ -83,11 +84,33 @@ def single_line(text: str) -> str:
     return " ".join(text.split())
 
 
-def render(edges: list[Edge], start: Term | None = None, callers: bool = False) -> list[str]:
+Address = Callable[[Term], "str | None"]
+
+
+def addresses(repo: str | None, root: Path) -> Address:
+    """Where a record's file opens on GitHub, for `click` lines.
+
+    The address is absolute, on the default branch of `repo` (`owner/name`): GitHub draws a
+    diagram in a frame on another host, where a relative path leaves the repository. A record
+    has no address without `repo`, in another repository, or outside `root`.
+    """
+    base = root.resolve()
+
+    def address(term: Term) -> str | None:
+        file = term.file.resolve()
+        if not repo or term.repository is not None or not file.is_relative_to(base):
+            return None
+        return f"https://github.com/{repo}/blob/HEAD/{quote(file.relative_to(base).as_posix(), safe='/')}"
+    return address
+
+
+def render(edges: list[Edge], start: Term | None = None, callers: bool = False,
+           address: Address | None = None) -> list[str]:
     """A flowchart of `edges`: nodes and edges sorted, duplicates dropped.
 
     `accTitle` names the selection from `start` and `callers`; `accDescr` counts its
     records and edges. The edge kind labels an arrow only when the selection mixes kinds.
+    A record that `address` gives an address gets a `click` line, so its node opens its file.
     """
     terms = {t.qualified: t for e in edges for t in (e.source, e.target)}
     ids, labelled = _node_ids(terms)
@@ -103,6 +126,8 @@ def render(edges: list[Edge], start: Term | None = None, callers: bool = False) 
         lines.append(f"  classDef priority{priority} stroke-width:{_PRIORITY_WIDTHS[priority]}px")
     for q, priority in priorities.items():
         lines.append(f"  class {ids[q]} priority{priority}")
+    if address is not None:
+        lines += [f'  click {ids[q]} "{url}"' for q in sorted(terms) if (url := address(terms[q]))]
     return lines
 
 

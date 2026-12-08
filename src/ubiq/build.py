@@ -401,6 +401,11 @@ def _live_docs(built: Build) -> list[Path]:
     return [p for p in built.docs if p not in built.historical and p.is_relative_to(built.config.root)]
 
 
+def record_addresses(cfg: Config) -> mermaid.Address:
+    """Where each record of this repository opens on GitHub, when `sync.repo` names it."""
+    return mermaid.addresses(cfg.sync.repo if cfg.sync else None, cfg.root)
+
+
 def _graph_blocks(built: Build) -> list[Diagnostic]:
     """W009: marked mermaid blocks in this repository's live docs that differ from its graph."""
     from functools import cache
@@ -432,7 +437,7 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
         callers = "callers" in attrs
         depth = int(attrs["depth"]) if "depth" in attrs else None
         start, edges = built.select_edges(attrs.get("target"), kinds, callers, depth)
-        return mermaid.render(edges, start, callers)
+        return mermaid.render(edges, start, callers, record_addresses(built.config))
     diags = mermaid.check(_live_docs(built), generate)
     return diags + [Diagnostic("W009", f"state diagram: {message}", file, line)
                     for file, line, message in problems]

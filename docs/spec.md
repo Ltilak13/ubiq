@@ -519,6 +519,12 @@ lists each styled record and its priority in qualified-name order. Other values 
 unstyled. Each node represents the whole record and uses its effective frontmatter,
 including overlays. Nested criteria and plan steps are not separate graph nodes.
 
+When `sync.repo` names the repository, each selected record whose file is in this
+repository gets a last line `click <id> "https://github.com/<repo>/blob/HEAD/<path>"`, in
+qualified-name order, so its node opens its file. The address is absolute because GitHub
+draws a diagram in a frame on another host, where a relative path leaves the repository.
+A record of another repository gets no `click` line, and without `sync.repo` none does.
+
 A Markdown document keeps a generated diagram between markers, each on its own
 line:
 
