@@ -895,6 +895,30 @@ def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(tmp_path)
     assert '"action": "close"' in (tmp_path / 'summary').read_text()
 
 
+@pytest.mark.parametrize('event, status, expected', [
+    ('push', '1', 1), ('workflow_dispatch', '1', 1), ('pull_request', '1', 0),
+    ('push', '0', 0), ('pull_request', '0', 0),
+])
+def test_pull_request_apply_reports_main_findings_without_failing(tmp_path, event, status, expected):
+    """A pull request run syncs `main`'s records, so drift on `main` must not fail the pull request."""
+    jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
+    script = next(s['run'] for s in jobs['apply']['steps'] if s.get('name') == 'Create and close issues')
+    ubiq = tmp_path / 'ubiq'
+    ubiq.write_text('#!/usr/bin/env bash\nprintf \'[{"action": "orphan"}]\\n\'\nexit "$SYNC_STATUS"\n')
+    ubiq.chmod(0o755)
+    summary = tmp_path / 'summary'
+    env = {**os.environ, 'PATH': f"{tmp_path}{os.pathsep}{os.environ['PATH']}", 'RUNNER_TEMP': str(tmp_path),
+           'GITHUB_STEP_SUMMARY': str(summary), 'FENCE': '```', 'GITHUB_EVENT_NAME': event,
+           'SYNC_STATUS': status}
+    done = subprocess.run(['bash', '-eo', 'pipefail', '-c', script], cwd=ROOT, env=env,
+                          text=True, capture_output=True, check=False)
+    assert done.returncode == expected, done.stderr
+    assert '"action": "orphan"' in summary.read_text()
+    reported = event == 'pull_request' and status != '0'
+    assert ('::notice' in done.stdout) is reported
+    assert ('sync-check judges' in summary.read_text()) is reported
+
+
 def test_apply_runs_queue_in_one_group():
     """Concurrent applies read the same issues and post the same comments twice."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']

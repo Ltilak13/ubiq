@@ -42,6 +42,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # A pull request run also syncs the records on `main`, not the pull request's:
+          # it updates derived labels such as `status: in review`.
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -62,6 +64,8 @@ jobs:
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
       # Every run syncs every record, so a later run covers a skipped one. A record
       # with no parent issue can still be created twice while GitHub's issue list lags.
+      # Findings in a pull request run come from `main`, so they do not fail the pull
+      # request: the push run on `main` judges them, and `sync-check` judges the pull request.
       - name: Create and close issues
         shell: bash
         env:
@@ -73,6 +77,12 @@ jobs:
           export GITHUB_SHA
           ubiq sync github --apply --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/plan.json" || status=$?
           { echo "${FENCE}json"; cat "$RUNNER_TEMP/plan.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            note="Sync of main exited $status. The push run on main judges drift on main; sync-check judges this pull request's drift."
+            echo "::notice title=Sync findings come from main::$note"
+            echo "$note" >> "$GITHUB_STEP_SUMMARY"
+            status=0
+          fi
           exit "$status"
 
   # Reports edits made on GitHub (a closed or deleted issue, a stray number).

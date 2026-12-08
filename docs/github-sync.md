@@ -580,3 +580,8 @@ daily schedule runs `--check --ignore-derived` against `main`, reports edits mad
 the step summary, and may fail the run; it never applies. The apply and scheduled
 check run scenarios from their own checkout. Apply names that checkout commit in
 closure comments, including for pull request events where the event SHA can differ.
+
+A pull request run checks out `main`, not the pull request, so its findings are drift on
+`main`. It still applies and writes the plan to the step summary, but it exits 0 with a
+notice: the push run on `main` fails on drift there, and `sync-check` fails on drift
+the pull request adds. Runs on `main` (push and manual dispatch) fail on findings.
