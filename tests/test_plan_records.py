@@ -246,6 +246,35 @@ def test_pr_only_step_with_a_marked_open_issue_is_one_warn_not_an_orphan():
                    "would never close; add issue: 6 to the step"}]
 
 
+MOVED = {"plan": "old-plan", "step": "first", "reason": "split", "description": "The plan was split."}
+
+
+def marked(number, marker):
+    return {**issue(number), "body": f"x\n<!-- {marker} -->"}
+
+
+def test_a_moved_step_adopts_its_issue_and_rewrites_the_old_marker_without_an_orphan():
+    steps = record()["steps"] | {"first": {"issue": 11, "requires": [], "moved_from": MOVED}}
+    desired = plan_desired(record(steps=steps))
+    actions = plan(desired, [plan_parent(11), marked(11, "ubiq-plan: old-plan first")])
+    assert [a for a in actions if a["action"] == "orphan"] == []
+    [body] = [a for a in actions if a["action"] == "body"]
+    assert (body["issue"], body["body"]) == (11, "x\n<!-- ubiq-plan: demo first -->")
+    rewritten = plan(desired, [plan_parent(11), marked(11, "ubiq-plan: demo first")])
+    assert [a for a in rewritten if a["action"] in ("orphan", "body")] == []
+
+
+def test_an_old_step_marker_stays_an_orphan_unless_moved_from_names_it_on_that_issue():
+    steps = record()["steps"] | {"first": {"issue": 11, "requires": [], "moved_from": MOVED}}
+    snapshot = [plan_parent(11), marked(11, "ubiq-plan: old-plan first"),
+                marked(6, "ubiq-plan: old-plan first"), marked(7, "ubiq-plan: old-plan second")]
+    orphans = [(a["issue"], a["marker"]) for a in plan(plan_desired(record(steps=steps)), snapshot)
+               if a["action"] == "orphan"]
+    assert orphans == [(6, "ubiq-plan: old-plan first"), (7, "ubiq-plan: old-plan second")]
+    unmoved = [plan_parent(11), marked(11, "ubiq-plan: old-plan first")]
+    assert [a["action"] for a in plan(plan_desired(record()), unmoved) if a["action"] == "orphan"] == ["orphan"]
+
+
 def blocked_step(number, *links):
     return {**bot_issue(number, "second" if number == 12 else "first"), "id": 1000 + number,
             "blocked_by": [{"number": n, "id": 1000 + n} for n in links]}
