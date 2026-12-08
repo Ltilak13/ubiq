@@ -71,6 +71,10 @@ pure function that returns actions:
 
 Everything except `noop`, `stale`, `needs-attention`, and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
 `--apply` performs actionable changes, but reports `orphan` and other warnings for manual resolution.
+Every entry in its `warnings` output fails the run, and a failed run ends with one stderr line that
+counts them by action and names the first few, such as
+`apply failed: 2 findings a sync cannot fix: 1 step-pr: simplification/file-helpers (#458); 1 unbacked: #460`.
+The `drift:` line of a failed `--check` names its differences the same way.
 Each mirrored fact is one small function in `FACTS` (`src/ubiq/sync.py`); a new
 fact adds a function and an adapter handler, and the planner, drift check, and
 command stay as they are.

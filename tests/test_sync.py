@@ -464,6 +464,42 @@ def test_apply_exits_nonzero_on_a_warning_after_the_other_actions(tmp_path, monk
     assert json.loads(capsys.readouterr().out)['warnings'][0]['issue'] == 99
 
 
+def test_a_failed_apply_names_each_finding_that_fails_it(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path, issues='    issues: [99]\n')
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    fake = Fake({READ: [issue(9, marker='AC2')]})
+    assert cmd_sync(flags(root, apply=True), fake, 0) == 1
+    out = capsys.readouterr()
+    [line] = [x for x in out.err.splitlines() if x.startswith('apply failed:')]
+    assert line == ('apply failed: 2 findings a sync cannot fix: '
+                    '1 warn: demo-goal/AC1 (#99); 1 orphan: #9')
+    # The line names exactly the findings that set the exit status: the JSON warnings.
+    assert len(json.loads(out.out)['warnings']) == 2
+
+
+def test_a_passing_apply_prints_no_failure_line(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path)
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    assert cmd_sync(flags(root, apply=True), Fake({READ: [issue(3, marker='AC1'), issue(9)]}), 0) == 0
+    assert 'failed' not in capsys.readouterr().err
+
+
+def test_a_failed_check_names_its_differences(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path)
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    assert cmd_sync(flags(root, check=True), Fake({READ: [issue(9, marker='AC2')]}), 0) == 1
+    assert 'drift: 2 difference(s) between the records and o/r: 1 create: demo-goal/AC1; 1 orphan: #9' \
+        in capsys.readouterr().err
+
+
+def test_a_long_failure_line_counts_each_action_and_names_the_first_few(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path)
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    orphans = [issue(n, marker=f'AC{n}') for n in range(5, 10)]
+    assert cmd_sync(flags(root, apply=True), Fake({READ: [issue(3, marker='AC1'), *orphans]}), 0) == 1
+    assert 'apply failed: 5 findings a sync cannot fix: 5 orphan: #5, #6, #7, +2 more' in capsys.readouterr().err
+
+
 @pytest.mark.parametrize('text, message', [
     ('sync: []\n', 'expected a mapping'),
     ('sync: {records: []}\n', r'sync\.records'),

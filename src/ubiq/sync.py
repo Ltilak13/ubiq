@@ -2069,6 +2069,32 @@ def _report_stale(actions: Sequence[Action]) -> None:
         print('stale: ' + ', '.join(f"#{a['issue']} ({a['idle_days']}d)" for a in stale), file=sys.stderr)
 
 
+_NAMED = ('goal', 'criterion', 'plan', 'step', 'decision', 'feature', 'record')
+
+
+def _finding(action: Action) -> str:
+    """One finding as its record name and its issue or pull request number, e.g. `plan/step (#458)`."""
+    name = '/'.join(action[k] for k in _NAMED if isinstance(action.get(k), str))
+    numbers = [action['issue']] if 'issue' in action else action.get('issues') or (
+        [action['pr']] if 'pr' in action else [])
+    refs = ' '.join(f'#{n}' for n in numbers)
+    return f'{name} ({refs})' if name and refs else name or refs or '?'
+
+
+def _summary(found: Sequence[Action], shown: int = 3) -> str:
+    """The findings counted by action, with the first `shown` of each named."""
+    groups: dict[str, list[Action]] = {}
+    for action in found:
+        groups.setdefault(action['action'], []).append(action)
+    parts = []
+    for name, group in groups.items():
+        listed = [_finding(a) for a in group[:shown]]
+        if len(group) > shown:
+            listed.append(f'+{len(group) - shown} more')
+        parts.append(f"{len(group)} {name}: {', '.join(listed)}")
+    return '; '.join(parts)
+
+
 def _sync(args, root: Path, source: Path, transport: Transport, pause: float) -> int:
     cfg = load_config(source)
     if cfg.sync is None and getattr(args, 'ref', None):
@@ -2145,7 +2171,8 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
             found = _compare_drift(baseline, found)
         _dump(found)
         if found:
-            print(f'drift: {len(found)} difference(s) between the records and {repo}', file=sys.stderr)
+            print(f'drift: {len(found)} difference(s) between the records and {repo}: {_summary(found)}',
+                  file=sys.stderr)
         _report_unbacked(actions)
         _report_stale(actions)
         _report_attention(actions)
@@ -2163,4 +2190,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         github.apply(actions, done)
     finally:
         _dump({'completed': done, 'warnings': warnings})
+    if warnings:
+        count = f"{len(warnings)} finding{'s' if len(warnings) > 1 else ''}"
+        print(f'apply failed: {count} a sync cannot fix: {_summary(warnings)}', file=sys.stderr)
     return 1 if warnings else 0
