@@ -214,7 +214,10 @@ def _schema_data(path: Path, check: bool = False):
         while len(_parsed) > _PARSED_MAX:
             _checked.discard(_parsed.popitem(last=False)[0])
     if check and key not in _checked:
-        Draft202012Validator.check_schema(value)
+        try:
+            Draft202012Validator.check_schema(value)
+        except SchemaError as exc:  # its location is relative to this file, not the bound schema
+            raise SchemaError(f"{path}: {exc}") from exc
         _checked.add(key)
     return value
 

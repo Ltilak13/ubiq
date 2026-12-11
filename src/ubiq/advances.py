@@ -20,7 +20,7 @@ from . import xref
 from .check import Diagnostic
 from .globs import GlobError
 from .records import DEFAULT_NS, FRONTMATTER_RE, normalize
-from .schemas import _annotations, load_data
+from .schemas import _readable_annotations, load_data
 
 EDGE = "advances"
 
@@ -31,11 +31,9 @@ def advances_diagnostics(cfg) -> list[Diagnostic]:
     for spec in cfg.schemas:
         if spec.format != "frontmatter":
             continue
-        try:
-            annotations = [a for a in _annotations(cfg.root, spec.schema)
-                           if a.ref.edge == EDGE and a.steps and a.steps[-1] == ("key", "goal")]
-        except (OSError, UnicodeError, ValueError, TypeError, KeyError, yaml.YAMLError, RecursionError):
-            continue  # an unreadable schema is E008
+        # An unreadable schema has no annotations: it is E008.
+        annotations = [a for a in _readable_annotations(cfg.root, spec.schema)
+                       if a.ref.edge == EDGE and a.steps and a.steps[-1] == ("key", "goal")]
         if not annotations:
             continue
         for annotation in annotations:
