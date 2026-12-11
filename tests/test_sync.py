@@ -220,7 +220,7 @@ def test_deferred_criterion_never_creates_or_reopens_and_is_noop_once_closed():
     [action] = run([goal(AC1=deferred(issues=[5]))], closed)
     assert (action['action'], action['issues']) == ('noop', [5])
     # No second "deferred" comment on an issue the owner already closed.
-    done = {**closed[0], 'bot_markers': set()}
+    done = {**closed[0], 'ubiq_comments': []}
     assert drift(plan(goal_desired(goal(AC1=deferred(issues=[5]))), [done])) == []
 
 
@@ -462,6 +462,42 @@ def test_apply_exits_nonzero_on_a_warning_after_the_other_actions(tmp_path, monk
     monkeypatch.setenv('GITHUB_TOKEN', 't')
     assert cmd_sync(flags(root, apply=True), Fake({READ: []}), 0) == 1
     assert json.loads(capsys.readouterr().out)['warnings'][0]['issue'] == 99
+
+
+def test_a_failed_apply_names_each_finding_that_fails_it(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path, issues='    issues: [99]\n')
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    fake = Fake({READ: [issue(9, marker='AC2')]})
+    assert cmd_sync(flags(root, apply=True), fake, 0) == 1
+    out = capsys.readouterr()
+    [line] = [x for x in out.err.splitlines() if x.startswith('apply failed:')]
+    assert line == ('apply failed: 2 findings a sync cannot fix: '
+                    '1 warn: demo-goal/AC1 (#99); 1 orphan: #9')
+    # The line names exactly the findings that set the exit status: the JSON warnings.
+    assert len(json.loads(out.out)['warnings']) == 2
+
+
+def test_a_passing_apply_prints_no_failure_line(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path)
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    assert cmd_sync(flags(root, apply=True), Fake({READ: [issue(3, marker='AC1'), issue(9)]}), 0) == 0
+    assert 'failed' not in capsys.readouterr().err
+
+
+def test_a_failed_check_names_its_differences(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path)
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    assert cmd_sync(flags(root, check=True), Fake({READ: [issue(9, marker='AC2')]}), 0) == 1
+    assert 'drift: 2 difference(s) between the records and o/r: 1 create: demo-goal/AC1; 1 orphan: #9' \
+        in capsys.readouterr().err
+
+
+def test_a_long_failure_line_counts_each_action_and_names_the_first_few(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path)
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    orphans = [issue(n, marker=f'AC{n}') for n in range(5, 10)]
+    assert cmd_sync(flags(root, apply=True), Fake({READ: [issue(3, marker='AC1'), *orphans]}), 0) == 1
+    assert 'apply failed: 5 findings a sync cannot fix: 5 orphan: #5, #6, #7, +2 more' in capsys.readouterr().err
 
 
 @pytest.mark.parametrize('text, message', [
@@ -812,12 +848,13 @@ def test_a_closing_keyword_on_an_unmet_criterions_own_issue_warns():
 
 def test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once():
     [item] = goal_desired(goal(AC1=met(issues=[7])), 'abc')
-    closed = {**issue(7, state='closed'), 'bot_markers': set()}
+    closed = {**issue(7, state='closed'), 'ubiq_comments': []}
     [comment] = [a for a in plan([item], [closed]) if a['action'] == 'comment']
     assert comment['issue'] == 7 and 'met` at abc' in comment['comment']
-    done = {**closed, 'bot_markers': {'ubiq-goal-closed: demo-goal AC1'}}
+    proof = {'user': {'login': 'github-actions[bot]'}, 'body': '<!-- ubiq-goal-closed: demo-goal AC1 -->'}
+    done = {**closed, 'ubiq_comments': [proof]}
     assert not [a for a in plan([item], [done]) if a['action'] == 'comment']
-    # Without the markers read, nothing is known and nothing is posted.
+    # Without the comments read, nothing is known and nothing is posted.
     assert not [a for a in plan([item], [issue(7, state='closed')]) if a['action'] == 'comment']
     from ubiq.sync import confirmable, drift
     assert confirmable([item], [issue(7, state='closed')]) == [7]
@@ -827,6 +864,21 @@ def test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once():
 def test_github_has_no_unused_bot_markers_reader():
     # The sync reads proof markers from each issue's comments; nothing called this reader.
     assert not hasattr(GitHub, 'bot_markers')
+
+
+def test_a_closed_issue_is_confirmed_only_from_its_fetched_comments():
+    # `with_comments` is the one source of proof; a snapshot key that no reader sets is not.
+    [item] = goal_desired(goal(AC1=met(issues=[7])), 'abc')
+    stale = {**issue(7, state='closed'), 'bot_markers': set()}
+    assert not [a for a in plan([item], [stale]) if a['action'] == 'comment']
+    proof = '<!-- ubiq-goal-closed: demo-goal AC1 -->'
+    by_person = {'user': {'login': 'someone'}, 'body': proof}
+    fake = Fake({('GET', '/7/comments?per_page=100&page=1'): [by_person]})
+    snapshot = GitHub('o/r', 't', fake, 0).with_comments([issue(7, state='closed')], [7])
+    assert [a['issue'] for a in plan([item], snapshot) if a['action'] == 'comment'] == [7]
+    fake.answers[('GET', '/7/comments?per_page=100&page=1')] = [by_person, {'user': {'login': 'github-actions[bot]'}, 'body': proof}]
+    snapshot = GitHub('o/r', 't', fake, 0).with_comments([issue(7, state='closed')], [7])
+    assert not [a for a in plan([item], snapshot) if a['action'] == 'comment']
 
 
 def test_proof_comments_are_paginated_and_only_bot_comments_count():
@@ -895,6 +947,30 @@ def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(tmp_path)
     assert '"action": "close"' in (tmp_path / 'summary').read_text()
 
 
+@pytest.mark.parametrize('event, status, expected', [
+    ('push', '1', 1), ('workflow_dispatch', '1', 1), ('pull_request', '1', 0),
+    ('push', '0', 0), ('pull_request', '0', 0),
+])
+def test_pull_request_apply_reports_main_findings_without_failing(tmp_path, event, status, expected):
+    """A pull request run syncs `main`'s records, so drift on `main` must not fail the pull request."""
+    jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
+    script = next(s['run'] for s in jobs['apply']['steps'] if s.get('name') == 'Create and close issues')
+    ubiq = tmp_path / 'ubiq'
+    ubiq.write_text('#!/usr/bin/env bash\nprintf \'[{"action": "orphan"}]\\n\'\nexit "$SYNC_STATUS"\n')
+    ubiq.chmod(0o755)
+    summary = tmp_path / 'summary'
+    env = {**os.environ, 'PATH': f"{tmp_path}{os.pathsep}{os.environ['PATH']}", 'RUNNER_TEMP': str(tmp_path),
+           'GITHUB_STEP_SUMMARY': str(summary), 'FENCE': '```', 'GITHUB_EVENT_NAME': event,
+           'SYNC_STATUS': status}
+    done = subprocess.run(['bash', '-eo', 'pipefail', '-c', script], cwd=ROOT, env=env,
+                          text=True, capture_output=True, check=False)
+    assert done.returncode == expected, done.stderr
+    assert '"action": "orphan"' in summary.read_text()
+    reported = event == 'pull_request' and status != '0'
+    assert ('::notice' in done.stdout) is reported
+    assert ('sync-check judges' in summary.read_text()) is reported
+
+
 def test_apply_runs_queue_in_one_group():
     """Concurrent applies read the same issues and post the same comments twice."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
@@ -919,10 +995,17 @@ def _pr_event(action, merged=False, base='main', stack_base=None):
     (_pr_event('closed', merged=True, base='lower', stack_base='main'), False),
     (_pr_event('closed', merged=True, base='trunk'), True),
     (_pr_event('closed', merged=True, base='lower', stack_base='trunk'), True),
+    ({**_pr_event('opened'), 'top': 'false'}, False),
+    ({**_pr_event('edited'), 'top': 'false'}, False),
+    ({**_pr_event('closed'), 'top': 'false'}, True),
 ])
 def test_merge_into_main_applies_only_from_the_push(github, runs):
-    """Merging a stack closes every pull request in it; the one push to main covers them all."""
+    """Merging a stack closes every pull request in it; the one push to main covers them all.
+    A pull request below the top of a stack skips the apply, because the top's run syncs the same
+    `main`, unless it closes: closing it changes its label and no push to main follows."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
+    assert jobs['apply']['needs'] == 'stack'
+    assert jobs['stack']['uses'] == './.github/workflows/stack-top.yml'
 
     def read(match):
         value = github
@@ -932,6 +1015,7 @@ def test_merge_into_main_applies_only_from_the_push(github, runs):
 
     # The expression uses only operators that map onto Python's.
     expression = jobs['apply']['if'].replace('&&', ' and ').replace('||', ' or ').replace('!(', ' not (')
+    expression = expression.replace('needs.stack.outputs.top', repr(github.get('top', 'true')))
     expression = re.sub(r'github\.([a-z_.]+)', read, ' '.join(expression.split()))
     assert bool(eval(expression)) is runs, expression
 
