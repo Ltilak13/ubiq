@@ -94,7 +94,6 @@ UNROUTED_STEPS = {
     ("frontmatter-tracking", "sync-check-pending"),
     ("frontmatter-tracking", "cited-checks-fail-on-base"),
     ("frontmatter-tracking", "cited-test-edit-guard"),
-    ("frontmatter-tracking", "pinned-markdownlint"),
     ("no-code-dogfood", "restate-criteria"),
     ("no-code-dogfood", "readme-generation"),
     ("no-code-dogfood", "scoped-record-maps"),

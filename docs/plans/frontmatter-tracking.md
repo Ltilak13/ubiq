@@ -251,6 +251,10 @@ steps:
   pinned-markdownlint:
     priority: P2
     requires: []
+    checks:
+      - tests/test_markdownlint_config.py::test_the_hook_lints_changed_markdown_through_the_pinned_pre_commit_hook_and_blocks_on_a_finding
+      - tests/test_markdownlint_config.py::test_the_hook_says_how_to_set_up_when_pre_commit_is_not_installed_and_lets_the_edit_stand
+      - tests/test_markdownlint_config.py::test_the_hook_lets_the_edit_stand_when_pre_commit_itself_fails
     advances:
       - goal: human-agent-readability-goal
         criterion: AC8
