@@ -14,7 +14,13 @@ steps:
       reason: split
       description: Its design is settled and plan simplification is done, so the step continues in this plan.
   schema-check-once:
+    issue: 494
     requires: []
+    branch: s2/schema-check-once
+    base: main
+    pr: 501
+    checks:
+      - tests/test_schema_cache.py::test_a_check_checks_each_schema_file_against_the_metaschema_once
   index-frontmatter:
     requires: []
   index-vocabulary:
