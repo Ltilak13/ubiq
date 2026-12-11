@@ -418,6 +418,8 @@ inputs of parts here only. W005 counts the edge as declared, but references here
 resolve only to records here, so it never asks for an edge to another
 repository's record; a glossary stub that stands for an upstream skill is a
 separate record. While a repository is unreadable, links into it make no edge.
+The checks that another repository's `sync` adds (E016, E019, E020, W011, W012, W014,
+W017) run in its own `ubiq check`, not in a check here.
 
 `graph --json` returns `target`, `view` (`dependencies` or `callers`), `count`,
 and `edges`, each with `kind`, `source`, `target`, `file`, and `line`. Without a
@@ -774,6 +776,18 @@ namespace. Context output qualifies names when the glossary contains a collision
 
 
 ## Command output
+
+Text diagnostics from `check` fold repeats. When three or more diagnostics
+share a file, a code, and a severity, `check` prints one header: the first
+diagnostic as it would print, with its message replaced by `×N` and the words
+that every message shares, and `…` where the words differ. One indented `- `
+item for each diagnostic follows, with the differing words. The header shows
+the line when all items share it; otherwise each item starts with its line.
+When the messages and lines are all the same, the header prints alone. When
+some messages differ and one is only the shared words, the group does not fold.
+A folded group prints where its first diagnostic would, and every other
+diagnostic prints in place. `check --no-group` prints one line for each
+diagnostic. `--json` never groups.
 
 `refs TERM --json` returns `query`, `definitions`, `references`, and `count`.
 Definitions include the canonical term, namespace, qualified name, optional ID,
