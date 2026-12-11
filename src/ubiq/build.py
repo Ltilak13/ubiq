@@ -288,7 +288,9 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         from .moves import move_diagnostics
         extra.extend(move_diagnostics(cfg))
         extra.extend(single_diagnostics(cfg))
-    if cfg.sync is not None:
+    # Tracking records belong to their own repository's sync: a dependency's are checked
+    # by its own `ubiq check`, not by each repository that composes it.
+    if cfg.sync is not None and _namespace is None:
         from .scenarios import diagnostics as scenario_diagnostics
         from .schemas import record_files
 
