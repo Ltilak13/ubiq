@@ -55,6 +55,7 @@ pure function that returns actions:
 | `decision-comment-update` | The generated comment differs from the record; PATCH it. |
 | `stack` | A pull request is not based on the branch of its required record's pull request. Report only. |
 | `plan-complete` | Every step of a plan is proved and its status is not `done`. A note, like `needs-attention`: printed, never drift, and never fails a run. |
+| `contested-step` | Two or more open pull requests work on one plan step: each references one of its issues (`Refs`, a closing keyword, an `issue-<n>` branch), carries its marker in the body, or edits the step in the plan's frontmatter. Names the plan, the step, and every pull request. Quiet when the step's `pr` lists them all. A note: printed, never drift, and never fails a run. |
 | `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
 | `step-pr` | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. A landed step's branch is spent: a pull request created after it landed is not reported. Drift. |
 | `pr-landed` | A merged stacked pull request said it closes an issue that is still open, and its commits reached the trunk. Names the issue, the pull request, and its record. Drift. |
@@ -69,7 +70,7 @@ pure function that returns actions:
 | `needs-attention` | A proved plan step lists `advances` for a criterion that is neither met nor deferred. Listed on stderr, never drift. |
 | `noop` | The issue already matches. |
 
-Everything except `noop`, `stale`, `needs-attention`, and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
+Everything except `noop`, `stale`, the notes (`needs-attention`, `plan-complete`, `contested-step`), and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
 `--apply` performs actionable changes, but reports `orphan` and other warnings for manual resolution.
 Every entry in its `warnings` output fails the run, and a failed run ends with one stderr line that
 counts them by action and names the first few, such as

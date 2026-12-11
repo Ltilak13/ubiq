@@ -23,6 +23,7 @@ title.
 """
 from __future__ import annotations
 
+import base64
 import contextlib
 import json
 import os
@@ -1196,6 +1197,73 @@ def relanded_numbers(body: str | None, repo: str = '') -> tuple[int, ...]:
     return _body_numbers(RELANDS_RE, body, repo)
 
 
+HUNK_RE = re.compile(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@')
+
+
+def edited_steps(text: str, patch: str) -> set[str]:
+    """The steps whose frontmatter lines a unified diff `patch` changes; `text` is the file after it.
+
+    A deleted line counts for the line above it, so deleting a whole step names the step before.
+    """
+    touched: set[int] = set()
+    line = 0
+    for row in patch.splitlines():
+        hunk = HUNK_RE.match(row)
+        if hunk:
+            line = int(hunk.group(1))
+        elif row.startswith('-'):
+            touched.add(line - 1)
+        elif row.startswith('+'):
+            touched.add(line)
+            line += 1
+        elif not row.startswith('\\'):  # `\ No newline at end of file` is not a line
+            line += 1
+    lines = text.splitlines()
+    owner: dict[int, str] = {}
+    if not lines or lines[0].strip() != '---':
+        return set()
+    in_steps, indent, step = False, '', ''
+    for number, row in enumerate(lines[1:], start=2):
+        if row.strip() == '---':
+            break
+        if row and not row[0].isspace():
+            in_steps, indent, step = row.startswith('steps:'), '', ''
+            continue
+        if in_steps and row.strip() and not row.lstrip().startswith('#'):
+            indent = indent or row[:len(row) - len(row.lstrip())]
+            key = re.match(rf'{indent}([^\s#][^:]*):', row)
+            step = key.group(1).strip('\'"') if key else step
+        if step:
+            owner[number] = step
+    return {owner[n] for n in touched if n in owner}
+
+
+def _contested_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapping[int, Pull]) -> list[Action]:
+    """A `contested-step` note for each plan step that two or more open pull requests work on.
+
+    A pull request works on a step when it references one of the step's issues (`Refs`, a closing
+    keyword, an `issue-<n>` branch), carries the step's marker in its body, or edits the step in the
+    plan's frontmatter. Pull requests the step lists in its `pr` are expected, so a step whose working
+    pull requests are all listed is quiet.
+    """
+    notes: list[Action] = []
+    for item, tracked in items:
+        if item.kind != 'plan-step':
+            continue
+        own = _record_marker('plan', item.ident['plan'], item.ident['step'])
+        working = [n for n, pull in sorted(pulls.items())
+                   if set(tracked) & {i for k in ('closes', 'keyword_closes', 'closing_intent', 'refs', 'mentions')
+                                      for i in pull.get(k, ())}
+                   or own in pull.get('markers', ())
+                   or (item.ident['plan'], item.ident['step']) in pull.get('steps', ())]
+        if len(working) > 1 and not set(working) <= set(item.prs):
+            names = ', '.join(f'#{n}' for n in working)
+            notes.append({'action': 'contested-step', **item.ident, 'prs': working,
+                          'reason': f"open pull requests {names} all work on step {item.ident['step']} of plan "
+                                    f"{item.ident['plan']}; agree which one goes on, or list them in its pr"})
+    return notes
+
+
 def _stack_of(item: Desired) -> Stack:
     return Stack(item.ident, item.prs, item.required_prs)
 
@@ -1586,6 +1654,7 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
             actions.append({'action': 'noop', **item.ident, 'reason': reason, 'issues': tracked})
     actions += _landing_findings(closed_pulls, open_pulls, by_number, tracker)
     actions += _keyword_warnings((item for item, _ in items), by_marker, open_pulls)
+    actions += _contested_steps(items, open_pulls)
     current_markers = set(known_markers) | {item.marker for item, _ in items if item.marker}
     # A step tracked by its pull request alone still owns its marker; its warn above names the issue.
     current_markers |= {_record_marker('plan', item.ident['plan'], item.ident['step'])
@@ -1647,7 +1716,7 @@ def _derived_status(action: Action) -> bool:
 
 # Notes ask a person for a judgment that no record states yet. They are printed, never drift,
 # and never fail a run.
-NOTES = ('needs-attention', 'plan-complete')
+NOTES = ('needs-attention', 'plan-complete', 'contested-step')
 
 
 def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Action]:
@@ -1798,8 +1867,12 @@ class GitHub:
                 return found
             page += 1
 
-    def pulls(self) -> list[Pull]:
-        """Every open pull request, with separate closing and stacked-review references."""
+    def pulls(self, plan_paths: Mapping[str, str] | None = None) -> list[Pull]:
+        """Every open pull request, with separate closing and stacked-review references.
+
+        With `plan_paths` (plan file path -> plan name), `steps` lists the `(plan, step)` pairs whose
+        frontmatter each pull request edits (`_edited_plan_steps`); without it, `steps` is empty.
+        """
         found: list[Pull] = []
         same_repo_heads: set[str] = set()
         pending_intent: list[tuple[dict[str, Any], tuple[int, ...]]] = []
@@ -1827,7 +1900,11 @@ class GitHub:
                     # or `issue-<n>` in the branch name.
                     'refs': tuple(dict.fromkeys([
                         *(branch_numbers(head) if head_repo.casefold() == self.repo.casefold() else ()),
-                        *(n for m in messages for n in referenced_numbers(m, self.repo))]))}
+                        *(n for m in messages for n in referenced_numbers(m, self.repo))])),
+                    # What the body says it works on, for `_contested_steps`: `Refs #n`, and record markers.
+                    'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
+                    'markers': tuple(MARKER_RE.findall(pull.get('body') or '')),
+                    'steps': self._edited_plan_steps(pull, plan_paths) if plan_paths else ()}
                 found.append(entry)
                 if base != default and references:
                     pending_intent.append((entry, references))
@@ -1838,6 +1915,26 @@ class GitHub:
             if entry['base'] in same_repo_heads:
                 entry['closing_intent'] = references
         return found
+
+    def _edited_plan_steps(self, pull: Mapping[str, Any], plan_paths: Mapping[str, str]) -> tuple[tuple[str, str], ...]:
+        """The `(plan, step)` pairs whose frontmatter the pull request's diff changes."""
+        found: list[tuple[str, str]] = []
+        page = 1
+        while True:
+            batch = self._call('GET', f"https://api.github.com/repos/{self.repo}/pulls/{pull['number']}"
+                                      f"/files?per_page=100&page={page}")
+            batch = batch if isinstance(batch, list) else []
+            for changed in batch:
+                name = plan_paths.get(changed.get('filename', ''))
+                if name is None or not changed.get('patch') or changed.get('status') == 'removed':
+                    continue
+                head = self._call('GET', f"https://api.github.com/repos/{self.repo}/contents/"
+                                         f"{urllib.parse.quote(changed['filename'])}?ref={pull['head'].get('sha', '')}")
+                text = base64.b64decode(head.get('content', '')).decode('utf-8', 'replace')
+                found += [(name, step) for step in sorted(edited_steps(text, changed['patch']))]
+            if len(batch) < 100:
+                return tuple(found)
+            page += 1
 
     def closed_pulls(self, pages: int = CLOSED_PULL_PAGES) -> list[Pull]:
         """The most recently updated closed pull requests (`pages` of 100), for the landing checks.
@@ -2096,6 +2193,8 @@ def _report_attention(actions: Sequence[Action]) -> None:
             print(describe(action), file=sys.stderr)
         elif action['action'] == 'plan-complete':
             print(f"plan complete: {action['plan']}: {action['reason']}", file=sys.stderr)
+        elif action['action'] == 'contested-step':
+            print(f"contested step: {action['plan']}/{action['step']}: {action['reason']}", file=sys.stderr)
 
 
 def _report_stale(actions: Sequence[Action]) -> None:
@@ -2176,7 +2275,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         snapshot = github.snapshot(d.parent_issue for d in desired if d.parent_issue)
         comment_issues = [n for d in desired if d.comment for n in d.listed]
         snapshot = github.with_comments(snapshot, [*comment_issues, *confirmable(desired, snapshot)])
-        pulls = github.pulls()
+        pulls = github.pulls({p['path']: p['name'] for p in records.of(_Plans())})
         open_numbers = {pull['number'] for pull in pulls}
         merged = github.merged_pulls(n for item in desired if item.trunk and item.state == 'open'
                                      for n in item.prs if n not in open_numbers)
