@@ -405,7 +405,7 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
-          "source": "docs/decisions/0017-record-index.md",
+          "source": "docs/decisions/0019-record-index.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
