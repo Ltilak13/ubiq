@@ -233,6 +233,9 @@ steps:
   sync-check-pending:
     priority: P2
     requires: []
+    checks:
+      - tests/test_sync.py::test_check_baseline_labels_differences_that_a_sync_fixes_as_pending
+      - tests/test_plan_records.py::test_a_required_step_without_an_issue_fails_the_check_only_when_no_run_creates_one
     advances:
       - goal: work-tracking-goal
         criterion: AC6

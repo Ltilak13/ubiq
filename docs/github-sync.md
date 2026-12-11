@@ -300,9 +300,15 @@ replaces it once a pull request opens.
   counts both.
 - Pull request CI (`sync-check`) runs `--check` on the base revision, then on the pull
   request with `--baseline` set to the base's output. It fails only on a difference that
-  the pull request adds and `--apply` cannot fix, such as `step-landed` or `stack`. Differences that `--apply` fixes are pending on merge. It lists
-  differences that the pull request removes, and ones already on the base, without
-  failing. When the pull request check fails, the job reads the base again and compares
+  the pull request adds and `--apply` cannot fix, such as `step-landed` or `stack`. It
+  lists the other differences on stderr without failing: `pending on merge` for what
+  `--apply` fixes and only the pull request adds; `pending on the base` for what `--apply`
+  fixes and the base already has, such as an issue the apply run on `main` has not created
+  yet (that run also reverts a fact edited by hand on GitHub, which the scheduled drift job
+  reports); `already on the base` for what `--apply` cannot fix and the base already has;
+  `fixed by this change` for what `--apply` cannot fix and the pull request removes; and
+  `no longer pending` for what `--apply` fixes and the head no longer has, because the pull
+  request removed it or an apply run finished between the two reads. When the pull request check fails, the job reads the base again and compares
   once more, because another pull request can merge and change GitHub between the two
   reads. The scheduled drift job still fails on every difference.
 
@@ -482,7 +488,9 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   blocked-by link on the step's open issue. A required step is found by its `issue`, in this
   plan or another (`<plan>/<step>`), or, when it has none, by the marker of the issue the sync
   opened for it (`requires_markers`). If neither exists yet, the plan has a `warn` and that
-  step's links are left alone until the issue exists; nothing is unlinked meanwhile. A step
+  step's links are left alone until the issue exists; nothing is unlinked meanwhile. When the
+  same run creates that issue, the `warn` carries `pending: true`: the next run links it, so
+  it fails neither `--apply` nor a pull request's sync check. A step
   that has only a `pr` makes no link. A step that omits `requires` leaves its links alone;
   `requires: []` means no blockers, so a link added by hand is drift. An active plan is
   compared with GitHub. A `proposed` plan mirrors nothing, so its links are not compared.
