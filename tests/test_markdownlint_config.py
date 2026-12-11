@@ -256,7 +256,8 @@ def _repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _run_hook(repo: Path, lint_status: int | None) -> tuple[subprocess.CompletedProcess, str]:
+def _run_hook(repo: Path, lint_status: int | None,
+              output: str = "MD001 stub finding") -> tuple[subprocess.CompletedProcess, str]:
     """Run the hook with a stub `.venv/bin/pre-commit` that exits `lint_status`, or with none.
 
     A markdownlint-cli2 on PATH records `unpinned` if the hook calls it instead of the pinned hook."""
@@ -272,7 +273,7 @@ def _run_hook(repo: Path, lint_status: int | None) -> tuple[subprocess.Completed
     stub.parent.mkdir(parents=True, exist_ok=True)
     stub.unlink(missing_ok=True)
     if lint_status is not None:
-        stub.write_text(f'#!/usr/bin/env bash\necho "$@" > "{repo}/args"\necho "MD001 stub finding"\n'
+        stub.write_text(f'#!/usr/bin/env bash\necho "$@" > "{repo}/args"\nprintf \'%s\\n\' "{output}"\n'
                         f"exit {lint_status}\n")
         stub.chmod(stub.stat().st_mode | stat.S_IEXEC)
     (repo / "args").unlink(missing_ok=True)
@@ -310,6 +311,14 @@ def test_the_hook_lets_the_edit_stand_when_pre_commit_itself_fails(tmp_path):
     result, _ = _run_hook(_repo(tmp_path), 3)
     assert result.returncode == 0
     assert "MD001 stub finding" in result.stderr and "not linted" in result.stderr
+
+
+@needs_tools
+def test_the_hook_does_not_ask_for_markdown_fixes_when_markdownlint_itself_fails(tmp_path):
+    # markdownlint-cli2 exits 2 on its own failure, such as an unreadable config; pre-commit still exits 1.
+    result, _ = _run_hook(_repo(tmp_path), 1, "Error: bad config\n- exit code: 2")
+    assert result.returncode == 0
+    assert "bad config" in result.stderr and "not linted" in result.stderr and "Fix these" not in result.stderr
 
 
 @needs_tools

@@ -31,11 +31,15 @@ if [[ ! -x .venv/bin/pre-commit ]]; then
 fi
 
 # The hook's args (--no-globs) lint only these files; the rules and ignores in .markdownlint-cli2.jsonc still apply.
-# pre-commit exits 1 when the hook finds an issue; any other failure is pre-commit's own, such as a
-# failed linter install, and leaves the edit standing.
+# pre-commit exits 1 when the hook fails. markdownlint-cli2 exits 1 on findings and 2 on its own
+# failure, such as an unreadable config, which pre-commit reports as "- exit code: 2". That and any
+# failure of pre-commit itself, such as a failed linter install, leave the edit standing.
 status=0
 output=$(.venv/bin/pre-commit run markdownlint-cli2 --files "${files[@]}" 2>&1) || status=$?
-if [[ $status -eq 1 ]]; then
+if [[ $status -eq 1 && $output == *"- exit code: 2"* ]]; then
+  printf '%s\n' "$output" >&2
+  echo "markdownlint-cli2 failed (exit 2), so the changed Markdown was not linted." >&2
+elif [[ $status -eq 1 ]]; then
   printf '%s\n' "$output" >&2
   echo "Fix these Markdown issues before continuing." >&2
   exit 2
