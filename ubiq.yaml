@@ -53,6 +53,11 @@ catalogs:
     items: skills
     term: basename
     cover: ["skills/**/SKILL.md"]
+  # GitHub validates workflow YAML, so each workflow, the action, and the hooks are described here.
+  - file: ".ubiq/catalogs/workflows.json"
+    items: "workflows[*].file"
+    term: path
+    cover: [".github/workflows/*.yml", "action.yml", ".pre-commit-hooks.yaml"]
 
 # Mirror goal criteria to GitHub issues (`ubiq sync github`).
 sync:
@@ -123,6 +128,14 @@ schemas:
     format: frontmatter
   - schema: ".ubiq/schemas/skill-catalog.json"
     files: [".ubiq/catalogs/skills.json"]
+  - schema: ".ubiq/schemas/workflow-catalog.json"
+    files: [".ubiq/catalogs/workflows.json"]
+  - schema: ".ubiq/schemas/github-config.json#/$defs/workflow"
+    files: [".github/workflows/*.yml"]
+  - schema: ".ubiq/schemas/github-config.json#/$defs/action"
+    files: ["action.yml"]
+  - schema: ".ubiq/schemas/github-config.json#/$defs/hooks"
+    files: [".pre-commit-hooks.yaml"]
   - schema: ".ubiq/schemas/agent-interface.json"
     files: ["skills/*/agents/*.yaml"]
   - schema: ".ubiq/schemas/cursor-rule.json"
@@ -139,9 +152,9 @@ schemas:
 
 # Every owned asset family must stay typed (`ubiq coverage --since <base>` in CI).
 # Families are files that carry metadata: records, skills, overlays, catalogs,
-# agent and rule files, and the schemas. Prose a skill owns (references/,
-# examples/) and tool configuration (.github/, .codex/,
-# action.yml, .pre-commit-hooks.yaml) are outside the selection for now;
+# agent and rule files, the schemas, the GitHub workflows, the action, and the
+# pre-commit hooks. Prose a skill owns (references/, examples/) and other tool
+# configuration (.codex/, the rest of .github/) are outside the selection for now;
 # selecting one later means adding its schema, not an exclusion.
 coverage:
   files:
@@ -166,6 +179,9 @@ coverage:
     - ".ubiq/catalogs/*.json"
     - ".ubiq/schemas/*.json"
     - ".cursor/rules/*.mdc"
+    - ".github/workflows/*.yml"
+    - "action.yml"
+    - ".pre-commit-hooks.yaml"
   exclude:
     - glob: "tests/fixtures/**"
       reason: "Pinned upstream skill repositories and synthetic test inputs; their metadata belongs to their sources."

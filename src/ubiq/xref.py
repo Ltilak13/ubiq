@@ -169,6 +169,14 @@ def line_of(frontmatter: str, keys: tuple[str, ...]) -> int:
     return at + 2
 
 
+def value_line(text: str, value: str, start: int = 0) -> int:
+    """The index of the first line from `start` that holds `value` as a whole token
+    (not inside a longer name or path); `start` when no line does."""
+    pattern = re.compile(rf"(?<![\w./-]){re.escape(value)}(?![\w./-])")
+    lines = text.splitlines()
+    return next((i for i in range(start, len(lines)) if pattern.search(lines[i])), start)
+
+
 def groups(data: Any, steps: tuple[Step, ...], keys: tuple[str, ...] = ()
            ) -> Iterator[tuple[tuple[str, ...], list[str]]]:
     """The values of each annotated property in `data`, one list per property.

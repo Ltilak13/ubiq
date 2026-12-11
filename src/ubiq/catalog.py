@@ -1,8 +1,8 @@
 """JSON/YAML catalogs: an inventory of terms that must resolve, and optionally
 cover a set of records (every matching record must appear in the inventory).
 
-E006 — catalog entry with no defining record
-E007 — a record in `cover` is missing from the catalog
+E006 — catalog entry with no defining record (with `term: path`, no file)
+E007 — a record in `cover` is missing from the catalog (with `term: path`, a file)
 """
 
 from __future__ import annotations
@@ -121,4 +121,33 @@ def catalog_cover_gaps(refs: list[Ref], file: Path, glossary: Glossary,
         if id(t) not in listed:
             diags += reported(policy, "E007",
                               f"'{t.qualified}' not listed in catalog {file.name}", file)
+    return diags
+
+
+def catalog_path_gaps(spec: CatalogSpec, root: Path, cover_files: set[Path], policy: Policy,
+                      errors: list[str]) -> list[Diagnostic]:
+    """`term: path`: each entry names a repository file (E006 at the entry's line when it
+    does not exist), and each file matching `cover` must be listed (E007).
+    Entries that are not strings are appended to `errors` (E005)."""
+    items, _ = _items(spec)
+    lines = spec.file.read_text(encoding="utf-8").splitlines()
+    root = root.resolve()
+    listed: set[Path] = set()
+    diags: list[Diagnostic] = []
+    at = 0
+    for i, item in enumerate(items):
+        if not isinstance(item, str):
+            errors.append(f"{spec.items}[{i}]: expected a string")
+            continue
+        # Entries come in document order, so each is searched for after the one before.
+        at = next((n for n in range(at, len(lines)) if item in lines[n]), at)
+        path = (root / item).resolve()
+        if path.is_relative_to(root) and path.is_file():
+            listed.add(path)
+        else:
+            diags += reported(policy, "E006", f"catalog entry '{item}' names no file", spec.file, at + 1)
+    for path in sorted(p.resolve() for p in cover_files):
+        if path not in listed:
+            diags += reported(policy, "E007", f"'{path.relative_to(root).as_posix()}' not listed "
+                              f"in catalog {spec.file.name}", spec.file)
     return diags
