@@ -102,15 +102,16 @@ def test_only_an_apply_run_reads_each_pull_requests_files(tmp_path, monkeypatch)
     repo = {'full_name': 'o/r', 'default_branch': 'main'}
     open_pulls = [{'number': 5, 'head': {'ref': 'x', 'sha': 'abc', 'repo': repo},
                    'base': {'ref': 'main', 'repo': repo}, 'body': ''}]
+    urls = []
+
+    def transport(method, url, token, payload=None):
+        urls.append(url)
+        if method == 'POST':
+            return {'number': 99, 'id': 1}
+        return open_pulls if '/pulls?state=open' in url else []
+
     for mode, reads in (('check', False), ('dry_run', False), ('apply', True)):
-        urls = []
-
-        def transport(method, url, token, payload=None):
-            urls.append(url)
-            if method == 'POST':
-                return {'number': 99, 'id': 1}
-            return open_pulls if '/pulls?state=open' in url else []
-
+        urls.clear()
         args = SimpleNamespace(root=str(tmp_path), repo=None, apply=False, check=False, dry_run=False)
         setattr(args, mode, True)
         cmd_sync(args, transport, 0)
