@@ -1,9 +1,9 @@
 ---
 name: schema-contract
 question: 89
-status: proposed
+status: accepted
 decided: 2026-12-11
-by: proposed by Claude for Lucas to review
+by: Lucas accepted it after reviewing pull request 486
 options: [JSON Schema written as JSON, JSON Schema written as YAML, Pkl as the source, Zod as the source, CUE as the source, LinkML as the source]
 outcome:
   - JSON Schema 2020-12 stays the contract that ubiq validates and exports. Decisions 0001, 0003, 0007, and 0011 stand.
