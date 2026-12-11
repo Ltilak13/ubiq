@@ -45,3 +45,33 @@ prove it. See [plan behavior](../github-sync.md#plan-behavior) for how each step
   [research](../research/schema-languages.md#why-linkml-is-worth-a-trial). The
   result is a decision that adopts or rejects LinkML as a source. No binding changes
   in this step.
+
+## Step map
+
+<details>
+<summary>Dependency diagram</summary>
+
+Arrows point from prerequisites to the steps they unlock. The links below the
+diagram open the tracked steps and prerequisite plans. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites -->
+```mermaid
+flowchart LR
+  accTitle: Which schema-authoring steps wait on which?
+  accDescr {
+    schema-authoring has 3 steps.
+    No prerequisites: schema-contract.
+    linkml-trial waits on schema-contract.
+    yaml-schemas waits on schema-contract.
+    Nothing waits on linkml-trial and yaml-schemas.
+  }
+  step_1["linkml-trial"]
+  step_2["schema-contract"]
+  step_3["yaml-schemas"]
+  step_2 --> step_1
+  step_2 --> step_3
+```
+<!-- /ubiq:map -->
+
+</details>

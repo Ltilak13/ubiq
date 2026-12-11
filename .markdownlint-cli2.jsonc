@@ -45,7 +45,7 @@
       }
     },
     {
-      "filter": ["docs/goals/no-code-spec-goal.md", "docs/plans/no-code-dogfood.md"],
+      "filter": ["docs/goals/*.md", "docs/plans/*.md"],
       "combine": "merge",
       "config": {
         "MD036": false // a bold "Open the records" line is a lead-in above a record list, not a section heading

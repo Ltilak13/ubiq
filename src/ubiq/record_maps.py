@@ -14,8 +14,8 @@ kinds it draws. The selector fixes the traversal boundary:
 `ubiq maps` lists every view the presets select. A view that `worth_a_map` rejects is
 empty: it is reported and never generated (decision 0006: a single link or a flat list
 stays a link or a table). A
-non-empty view without a managed block is a prospective addition. A managed block sits in
-the owner's file, beside the record:
+non-empty view without a managed block is a prospective addition, or a missing map when its
+preset sets `required: true`. A managed block sits in the owner's file, beside the record:
 
     <!-- ubiq:map preset=criterion-evidence key=AC6 -->
     ```mermaid
@@ -30,7 +30,7 @@ the owner's file, beside the record:
 
 The diagram's click targets and the link list come from the same selected nodes.
 `ubiq maps --write` rewrites only the managed blocks; `ubiq check` reports W016 for a block
-that differs from its records or cannot be generated.
+that differs from its records or cannot be generated, and for a missing map.
 
 `ubiq maps --release <tag>` lists each plan step with a `pr` and whether the tag contains
 that pull request's merge commit, from local Git history alone (`unknown` when it cannot tell;
@@ -82,6 +82,7 @@ class Preset:
     question: str
     edges: tuple[str, ...]
     features: str = "feature"       # criterion-support: the supporting records' namespace
+    required: bool = False          # a selected view without a managed block is W016
 
     @property
     def selector(self) -> Selector:
@@ -99,7 +100,7 @@ def presets(raw: object) -> list[Preset]:
         where = f"maps.{name}"
         if not isinstance(spec, Mapping):
             raise TypeError(f"{where}: expected a mapping")
-        unknown = sorted(set(spec) - {"select", "owner", "question", "edges", "features"})
+        unknown = sorted(set(spec) - {"select", "owner", "question", "edges", "features", "required"})
         if unknown:
             raise ValueError(f"{where}: unknown setting {unknown[0]}")
         select = spec.get("select")
@@ -112,11 +113,13 @@ def presets(raw: object) -> list[Preset]:
         for key in ("owner", "question", "features"):
             if key in spec and not (isinstance(spec[key], str) and spec[key].strip()):
                 raise ValueError(f"{where}.{key}: expected text")
+        if not isinstance(spec.get("required", False), bool):
+            raise TypeError(f"{where}.required: expected true or false")
         if "owner" not in spec:
             raise ValueError(f"{where}.owner: give the namespace of the owning records")
         found.append(Preset(str(name), select, normalize(spec["owner"]),
                             spec.get("question", selector.question), tuple(edges),
-                            normalize(spec.get("features", "feature"))))
+                            normalize(spec.get("features", "feature")), spec.get("required", False)))
     return found
 
 
@@ -443,6 +446,15 @@ class Candidate:
         assert self.view is not None
         return body(self.view, self.preset.question)
 
+    @property
+    def marker(self) -> str:
+        return f"<!-- ubiq:map preset={self.preset.name}{f' key={self.key}' if self.key else ''} -->"
+
+    @property
+    def missing(self) -> bool:
+        """A required preset selects this view and its owner has no managed block."""
+        return self.preset.required and self.view is not None and not self.blocks
+
 
 def _repo_url(built, section: str) -> str | None:
     """The GitHub URL of the sync repository's `issues` or `pull` pages."""
@@ -584,7 +596,8 @@ def rewrite(candidates_: list[Candidate]) -> dict[Path, str]:
 
 
 def check(built) -> list[Diagnostic]:
-    """W016 for each managed map that cannot be generated or differs from its records."""
+    """W016 for each managed map that cannot be generated or differs from its records, and for
+    each view a required preset selects that has no managed block."""
     if not built.config.maps and not any(True for _ in MAP.find(
             p for p in built.docs if p.is_relative_to(built.config.root))):
         return []
@@ -600,6 +613,11 @@ def check(built) -> list[Diagnostic]:
             else:
                 continue
             diags.append(Diagnostic(MAP.code, message, candidate.owner.file, block.line))
+        if candidate.missing:
+            diags.append(Diagnostic(MAP.code, (f"{MAP.label} for {candidate.name} is missing: preset "
+                                               f"{candidate.preset.name} is required — add {candidate.marker} "
+                                               "beside the record and run `ubiq maps --write`"),
+                                    candidate.owner.file, 1))
     return diags
 
 

@@ -31,3 +31,58 @@ Dependencies outside this plan are symbol ownership (#155) for deriving
 interactions, PR tracking (#125) for collision detection, scenario results
 (#67) for mapping breaking changes, and tracking fields (#120) for declaring
 feature conflicts.
+
+## Step map
+
+<details>
+<summary>Dependency diagram</summary>
+
+Arrows point from prerequisites to the steps they unlock. The links below the
+diagram open the tracked steps and prerequisite plans. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites -->
+```mermaid
+flowchart LR
+  accTitle: Which feature-interactions steps wait on which?
+  accDescr {
+    feature-interactions has 5 steps.
+    No prerequisites: declare-feature-conflicts and derive-interactions.
+    detect-pr-collisions waits on frontmatter-tracking/pr-stacks and report-change-impact.
+    map-breaking-changes waits on no-code-dogfood/criterion-scenarios and report-change-impact.
+    report-change-impact waits on derive-interactions.
+    Nothing waits on declare-feature-conflicts, detect-pr-collisions and map-breaking-changes.
+  }
+  ext_1["frontmatter-tracking/pr-stacks"]
+  ext_2["no-code-dogfood/criterion-scenarios"]
+  step_1["declare-feature-conflicts (#35;161)"]
+  step_2["derive-interactions (#35;157)"]
+  step_3["detect-pr-collisions (#35;159)"]
+  step_4["map-breaking-changes (#35;160)"]
+  step_5["report-change-impact (#35;158)"]
+  ext_1 --> step_3
+  step_5 --> step_3
+  ext_2 --> step_4
+  step_5 --> step_4
+  step_2 --> step_5
+  click ext_1 "frontmatter-tracking.md"
+  click ext_2 "no-code-dogfood.md"
+  click step_1 "https://github.com/Ltilak13/ubiq/issues/161"
+  click step_2 "https://github.com/Ltilak13/ubiq/issues/157"
+  click step_3 "https://github.com/Ltilak13/ubiq/issues/159"
+  click step_4 "https://github.com/Ltilak13/ubiq/issues/160"
+  click step_5 "https://github.com/Ltilak13/ubiq/issues/158"
+```
+
+**Open the records**
+
+- [frontmatter-tracking/pr-stacks](frontmatter-tracking.md)
+- [no-code-dogfood/criterion-scenarios](no-code-dogfood.md)
+- [declare-feature-conflicts (#161)](https://github.com/Ltilak13/ubiq/issues/161)
+- [derive-interactions (#157)](https://github.com/Ltilak13/ubiq/issues/157)
+- [detect-pr-collisions (#159)](https://github.com/Ltilak13/ubiq/issues/159)
+- [map-breaking-changes (#160)](https://github.com/Ltilak13/ubiq/issues/160)
+- [report-change-impact (#158)](https://github.com/Ltilak13/ubiq/issues/158)
+<!-- /ubiq:map -->
+
+</details>

@@ -339,3 +339,106 @@ Lucas decided these on 2026-12-02:
   open pull request red, and a fix can pass its own check.
 - `plan-missing-field-diagnostic`: a plan without a required field, such as `issue`,
   gets a diagnostic from `ubiq check` instead of a `SyncError` traceback.
+
+## Step map
+
+<details>
+<summary>Dependency diagram</summary>
+
+Arrows point from prerequisites to the steps they unlock. The links below the
+diagram open the tracked steps and prerequisite plans. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites -->
+```mermaid
+flowchart LR
+  accTitle: Which init-apply steps wait on which?
+  accDescr {
+    init-apply has 20 steps.
+    No prerequisites: adoption-since-noise, catalog-jsonpath, delimiter-qualified-refs, double-colon-split, fold-upgrade, init-family-globs, init-no-invented-inventory, overlap-own-records, overlay-heading-source, path-term-names, plan-missing-field-diagnostic, rejected-candidates, sync-check-pr-drift, term-from-stem and unlinked-mention-false-positives.
+    apply-thin waits on catalog-jsonpath, commands-family, init-family-globs and init-no-invented-inventory.
+    commands-family waits on term-from-stem.
+    delimiter-default-ns waits on delimiter-qualified-refs.
+    skill-references waits on apply-thin and fold-upgrade.
+    trial-rerun waits on delimiter-default-ns, double-colon-split and skill-references.
+    Nothing waits on adoption-since-noise, overlap-own-records, overlay-heading-source, path-term-names, plan-missing-field-diagnostic, rejected-candidates, sync-check-pr-drift, trial-rerun and unlinked-mention-false-positives.
+    Implemented by pull requests: catalog-jsonpath (#346), delimiter-qualified-refs (#304), double-colon-split (#305), fold-upgrade (#342), init-family-globs (#309), plan-missing-field-diagnostic (#341), sync-check-pr-drift (#348) and term-from-stem (#308).
+  }
+  step_1["adoption-since-noise"]
+  step_2["apply-thin"]
+  step_3["catalog-jsonpath (#35;312)"]
+  step_4["commands-family"]
+  step_5["delimiter-default-ns"]
+  step_6["delimiter-qualified-refs"]
+  step_7["double-colon-split"]
+  step_8["fold-upgrade (#35;316)"]
+  step_9["init-family-globs"]
+  step_10["init-no-invented-inventory"]
+  step_11["overlap-own-records"]
+  step_12["overlay-heading-source"]
+  step_13["path-term-names"]
+  step_14["plan-missing-field-diagnostic (#35;324)"]
+  step_15["rejected-candidates"]
+  step_16["skill-references"]
+  step_17["sync-check-pr-drift (#35;344)"]
+  step_18["term-from-stem"]
+  step_19["trial-rerun"]
+  step_20["unlinked-mention-false-positives"]
+  pr_346["Pull request #35;346"]
+  pr_304["Pull request #35;304"]
+  pr_305["Pull request #35;305"]
+  pr_342["Pull request #35;342"]
+  pr_309["Pull request #35;309"]
+  pr_341["Pull request #35;341"]
+  pr_348["Pull request #35;348"]
+  pr_308["Pull request #35;308"]
+  step_3 --> step_2
+  step_4 --> step_2
+  step_9 --> step_2
+  step_10 --> step_2
+  step_18 --> step_4
+  step_6 --> step_5
+  step_2 --> step_16
+  step_8 --> step_16
+  step_5 --> step_19
+  step_7 --> step_19
+  step_16 --> step_19
+  step_3 -->|implemented by| pr_346
+  step_6 -->|implemented by| pr_304
+  step_7 -->|implemented by| pr_305
+  step_8 -->|implemented by| pr_342
+  step_9 -->|implemented by| pr_309
+  step_14 -->|implemented by| pr_341
+  step_17 -->|implemented by| pr_348
+  step_18 -->|implemented by| pr_308
+  click step_3 "https://github.com/Ltilak13/ubiq/issues/312"
+  click step_8 "https://github.com/Ltilak13/ubiq/issues/316"
+  click step_14 "https://github.com/Ltilak13/ubiq/issues/324"
+  click step_17 "https://github.com/Ltilak13/ubiq/issues/344"
+  click pr_346 "https://github.com/Ltilak13/ubiq/pull/346"
+  click pr_304 "https://github.com/Ltilak13/ubiq/pull/304"
+  click pr_305 "https://github.com/Ltilak13/ubiq/pull/305"
+  click pr_342 "https://github.com/Ltilak13/ubiq/pull/342"
+  click pr_309 "https://github.com/Ltilak13/ubiq/pull/309"
+  click pr_341 "https://github.com/Ltilak13/ubiq/pull/341"
+  click pr_348 "https://github.com/Ltilak13/ubiq/pull/348"
+  click pr_308 "https://github.com/Ltilak13/ubiq/pull/308"
+```
+
+**Open the records**
+
+- [catalog-jsonpath (#312)](https://github.com/Ltilak13/ubiq/issues/312)
+- [fold-upgrade (#316)](https://github.com/Ltilak13/ubiq/issues/316)
+- [plan-missing-field-diagnostic (#324)](https://github.com/Ltilak13/ubiq/issues/324)
+- [sync-check-pr-drift (#344)](https://github.com/Ltilak13/ubiq/issues/344)
+- [Pull request #346](https://github.com/Ltilak13/ubiq/pull/346)
+- [Pull request #304](https://github.com/Ltilak13/ubiq/pull/304)
+- [Pull request #305](https://github.com/Ltilak13/ubiq/pull/305)
+- [Pull request #342](https://github.com/Ltilak13/ubiq/pull/342)
+- [Pull request #309](https://github.com/Ltilak13/ubiq/pull/309)
+- [Pull request #341](https://github.com/Ltilak13/ubiq/pull/341)
+- [Pull request #348](https://github.com/Ltilak13/ubiq/pull/348)
+- [Pull request #308](https://github.com/Ltilak13/ubiq/pull/308)
+<!-- /ubiq:map -->
+
+</details>

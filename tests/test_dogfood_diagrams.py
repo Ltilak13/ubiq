@@ -25,14 +25,16 @@ def maps(root, *args):
 def test_dogfood_diagrams_match_records():
     status, out, err = maps(ROOT)
     assert status == 0, out + err
-    assert out.count(", current)") == 2, out
+    # Decision 0018: every view the presets select has a current map in its owner's file.
+    assert out.count(", current)") >= 2, out
+    assert "prospective" not in out and "stale" not in out, out
 
 
 def _copy_pilot(root, tmp_path):
     """A temporary copy of what the generator reads: config, records and cited files."""
     from shutil import copyfile, copytree
 
-    for name in _cited_paths(root):
+    for name in _all_cited_paths(root):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         copyfile(root / name, tmp_path / name)
     for name in ("docs/plans", "docs/goals", "src/ubiq/features"):
@@ -63,6 +65,20 @@ def _cited_paths(root):
 
     goal = load_data(root / "docs/goals/no-code-spec-goal.md", frontmatter=True)
     return sorted({s["check"]["path"] for s in goal["criteria"]["AC6"]["support"]})
+
+
+def _all_cited_paths(root):
+    """Every check path a goal criterion cites, so each goal's evidence map resolves."""
+    from ubiq.schemas import load_data
+
+    paths = set()
+    for goal in sorted((root / "docs/goals").glob("*-goal.md")):
+        data = load_data(goal, frontmatter=True) or {}
+        for criterion in (data.get("criteria") or {}).values():
+            for support in criterion.get("support") or []:
+                if "check" in support:
+                    paths.add(support["check"]["path"])
+    return sorted(paths)
 
 
 def _write(path, text):
@@ -275,8 +291,10 @@ def _assert_links_match_diagram(block):
 
 
 def test_pilot_map_links_are_the_diagram_click_targets():
-    for name in ("docs/plans/no-code-dogfood.md", "docs/goals/no-code-spec-goal.md"):
-        [block] = record_maps.MAP.parse((ROOT / name).read_text(encoding="utf-8"))
+    names = sorted(str(p.relative_to(ROOT)) for d in ("docs/plans", "docs/goals") for p in (ROOT / d).glob("*.md"))
+    blocks = [b for name in names for b in record_maps.MAP.parse((ROOT / name).read_text(encoding="utf-8"))]
+    assert len(blocks) >= 2
+    for block in blocks:
         _assert_links_match_diagram("\n".join(block.body))
 
 
@@ -466,7 +484,8 @@ def test_preview_lists_each_view_and_writes_nothing_without_write(tmp_path):
     # Only the managed block changed: the text outside the markers is what it was.
     outside = re.compile(r"<!-- ubiq:map .*?<!-- /ubiq:map -->", re.DOTALL)
     assert outside.sub("", after[plan]) == outside.sub("", before[plan])
-    assert maps(tmp_path)[1].count("edges, current)") == 2
+    out = maps(tmp_path)[1]
+    assert "prospective" not in out and "stale" not in out and out.count("edges, current)") >= 2, out
 
 
 
@@ -557,3 +576,42 @@ def test_a_map_in_a_plan_without_steps_names_the_missing_steps(tmp_path):
     [w016] = [d for d in _check(tmp_path) if d["code"] == "W016"]
     assert w016["message"] == "record map: plan:work has no `steps` mapping"
     assert "None" not in w016["message"]
+
+
+def _chain_repo(tmp_path, required):
+    """A plan whose steps chain three deep, so `plan-steps` selects it, with no map block."""
+    flag = f", required: {required}" if required is not None else ""
+    _write(tmp_path / "ubiq.yaml", "glossary:\n  - {glob: 'plans/*.md', term_field: name, ns: plan}\n"
+           f"docs: ['plans/*.md']\nmaps:\n  steps: {{select: plan-steps, owner: plan{flag}}}\n")
+    _write(tmp_path / "plans/work.md", "---\nname: work\nsteps:\n  a: {requires: []}\n"
+           "  b: {requires: [a]}\n  c: {requires: [b]}\n---\n\n# Work\n")
+
+
+def test_a_required_preset_reports_a_view_without_a_block_as_missing(tmp_path):
+    _chain_repo(tmp_path, "true")
+    [w016] = [d for d in _check(tmp_path) if d["code"] == "W016"]
+    assert (w016["file"], w016["line"]) == ("plans/work.md", 1)
+    assert w016["message"] == ("record map for plan:work is missing: preset steps is required — add "
+                               "<!-- ubiq:map preset=steps --> beside the record and run `ubiq maps --write`")
+    status, out, _ = maps(tmp_path)
+    assert status == 1 and "missing; add <!-- ubiq:map preset=steps -->" in out, out
+    # Adding the block and generating it clears both.
+    plan = tmp_path / "plans/work.md"
+    plan.write_text(plan.read_text() + "\n<!-- ubiq:map preset=steps -->\n<!-- /ubiq:map -->\n")
+    assert maps(tmp_path, "--write")[0] == 0
+    assert maps(tmp_path)[0] == 0
+    assert [d for d in _check(tmp_path) if d["code"] == "W016"] == []
+
+
+def test_without_required_a_view_without_a_block_stays_prospective(tmp_path):
+    for required in (None, "false"):
+        _chain_repo(tmp_path, required)
+        assert [d for d in _check(tmp_path) if d["code"] == "W016"] == []
+        status, out, _ = maps(tmp_path)
+        assert status == 0 and "prospective; add <!-- ubiq:map preset=steps -->" in out, out
+
+
+def test_a_required_setting_that_is_not_a_boolean_is_e008(tmp_path):
+    _chain_repo(tmp_path, "'yes'")
+    status, out, err = maps(tmp_path)
+    assert status == 1 and "E008 maps.steps.required: expected true or false" in out + err

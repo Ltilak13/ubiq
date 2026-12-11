@@ -429,6 +429,10 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "docs/decisions/0020-record-map-coverage.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
           "source": "src/ubiq/features/decision-records.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
