@@ -82,4 +82,4 @@ fails a block that lacks either (#224).
 
 A map preset can set `required: true`, so `ubiq check` reports W016 when a view it
 selects has no map. This repository requires both of its presets, as the
-[map coverage decision](../decisions/0018-record-map-coverage.md) asks.
+[map coverage decision](../decisions/0020-record-map-coverage.md) asks.
