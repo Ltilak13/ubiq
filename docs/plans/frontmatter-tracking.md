@@ -112,6 +112,7 @@ steps:
       - tests/test_workflow_records.py::test_this_repository_catalogs_and_types_every_workflow_the_action_and_the_hooks
     branch: frontmatter-tracking-finish
     base: main
+    pr: 502
   view-sync:
     issue: 134
     priority: P3
@@ -233,6 +234,7 @@ steps:
       - tests/test_contested_step.py::test_github_pulls_read_body_refs_markers_and_plan_step_edits
     branch: frontmatter-tracking-finish
     base: main
+    pr: 502
   rate-limit-errors:
     priority: P2
     requires: [sync-github]
@@ -253,6 +255,7 @@ steps:
       - tests/test_ready_work.py::test_the_report_never_fails
     branch: frontmatter-tracking-finish
     base: main
+    pr: 502
   environment-doctor:
     priority: P2
     requires: []
@@ -262,6 +265,7 @@ steps:
       - tests/test_doctor.py::test_doctor_outside_a_ubiq_checkout_says_so_without_failing
     branch: frontmatter-tracking-finish
     base: main
+    pr: 502
   sync-check-pending:
     priority: P2
     requires: []
@@ -273,6 +277,7 @@ steps:
         criterion: AC6
     branch: frontmatter-tracking-finish
     base: main
+    pr: 502
   cited-checks-fail-on-base:
     priority: P2
     requires: []
@@ -285,6 +290,7 @@ steps:
         criterion: AC7
     branch: frontmatter-tracking-finish
     base: main
+    pr: 502
   cited-test-edit-guard:
     priority: P2
     requires: []
@@ -299,6 +305,7 @@ steps:
         criterion: AC7
     branch: frontmatter-tracking-finish
     base: main
+    pr: 502
   pinned-markdownlint:
     priority: P2
     requires: []
@@ -311,6 +318,7 @@ steps:
         criterion: AC8
     branch: frontmatter-tracking-finish
     base: main
+    pr: 502
   workflow-records-rest:
     issue: 133
     priority: P2
@@ -434,7 +442,7 @@ flowchart LR
     workflow-records waits on schema-edge-diagrams and tracking-fields.
     workflow-records-rest waits on workflow-records.
     Nothing waits on backfill, cited-checks-fail-on-base, cited-test-edit-guard, cited-tests, closed-without-proof, contested-step, environment-doctor, landed-base-check, pinned-markdownlint, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, ready-work-report, stacked-closing-drift, sync-check-pending, unbacked-drift, unrouted-steps, view-sync and workflow-records-rest.
-    Implemented by pull requests: backfill (#196), detect-plan-step-cycles (#165), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), mermaid-blocks (#117), part-of-sub-issues (#148), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-github (#132) and tracking-fields (#135).
+    Implemented by pull requests: backfill (#196), cited-checks-fail-on-base (#502), cited-test-edit-guard (#502), contested-step (#502), detect-plan-step-cycles (#165), environment-doctor (#502), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), mermaid-blocks (#117), part-of-sub-issues (#148), pinned-markdownlint (#502), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), ready-work-report (#502), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-check-pending (#502), sync-github (#132), tracking-fields (#135) and workflow-records (#502).
   }
   step_1["backfill (#35;127)"]
   step_2["base-revision-drift-check (#35;171)"]
@@ -474,6 +482,7 @@ flowchart LR
   step_36["workflow-records"]
   step_37["workflow-records-rest (#35;133)"]
   pr_196["Pull request #35;196"]
+  pr_502["Pull request #35;502"]
   pr_165["Pull request #35;165"]
   pr_146["Pull request #35;146"]
   pr_116["Pull request #35;116"]
@@ -530,25 +539,33 @@ flowchart LR
   step_31 --> step_36
   step_36 --> step_37
   step_1 -->|implemented by| pr_196
+  step_3 -->|implemented by| pr_502
+  step_4 -->|implemented by| pr_502
+  step_7 -->|implemented by| pr_502
   step_8 -->|implemented by| pr_165
+  step_9 -->|implemented by| pr_502
   step_10 -->|implemented by| pr_146
   step_11 -->|implemented by| pr_116
   step_12 -->|implemented by| pr_114
   step_13 -->|implemented by| pr_260
   step_14 -->|implemented by| pr_117
   step_15 -->|implemented by| pr_148
+  step_16 -->|implemented by| pr_502
   step_17 -->|implemented by| pr_258
   step_18 -->|implemented by| pr_147
   step_19 -->|implemented by| pr_162
   step_20 -->|implemented by| pr_166
+  step_23 -->|implemented by| pr_502
   step_24 -->|implemented by| pr_145
   step_25 -->|implemented by| pr_369
   step_26 -->|implemented by| pr_260
   step_27 -->|implemented by| pr_253
   step_28 -->|implemented by| pr_247
   step_28 -->|implemented by| pr_255
+  step_29 -->|implemented by| pr_502
   step_30 -->|implemented by| pr_132
   step_31 -->|implemented by| pr_135
+  step_36 -->|implemented by| pr_502
   click step_1 "https://github.com/Ltilak13/ubiq/issues/127"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/171"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/241"
@@ -575,6 +592,7 @@ flowchart LR
   click step_35 "https://github.com/Ltilak13/ubiq/issues/134"
   click step_37 "https://github.com/Ltilak13/ubiq/issues/133"
   click pr_196 "https://github.com/Ltilak13/ubiq/pull/196"
+  click pr_502 "https://github.com/Ltilak13/ubiq/pull/502"
   click pr_165 "https://github.com/Ltilak13/ubiq/pull/165"
   click pr_146 "https://github.com/Ltilak13/ubiq/pull/146"
   click pr_116 "https://github.com/Ltilak13/ubiq/pull/116"
@@ -623,6 +641,7 @@ flowchart LR
 - [view-sync (#134)](https://github.com/Ltilak13/ubiq/issues/134)
 - [workflow-records-rest (#133)](https://github.com/Ltilak13/ubiq/issues/133)
 - [Pull request #196](https://github.com/Ltilak13/ubiq/pull/196)
+- [Pull request #502](https://github.com/Ltilak13/ubiq/pull/502)
 - [Pull request #165](https://github.com/Ltilak13/ubiq/pull/165)
 - [Pull request #146](https://github.com/Ltilak13/ubiq/pull/146)
 - [Pull request #116](https://github.com/Ltilak13/ubiq/pull/116)
