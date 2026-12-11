@@ -112,6 +112,13 @@ UNROUTED_STEPS = {
     ("simplification", "bot-markers"),
     ("simplification-2", "unreferenced-symbols"),
     ("simplification", "schema-table"),
+    ("simplification-2", "schema-check-once"),
+    ("simplification-2", "index-frontmatter"),
+    ("simplification-2", "index-vocabulary"),
+    ("simplification-2", "index-documents"),
+    ("simplification-2", "index-walk"),
+    ("simplification-2", "index-schemas"),
+    ("simplification-2", "index-query"),
 }
 STEP = re.compile(r"^plan (\S+) step (\S+) ")
 
