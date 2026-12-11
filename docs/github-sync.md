@@ -56,7 +56,7 @@ pure function that returns actions:
 | `stack` | A pull request is not based on the branch of its required record's pull request. Report only. |
 | `plan-complete` | Every step of a plan is proved and its status is not `done`. A note, like `needs-attention`: printed, never drift, and never fails a run. |
 | `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
-| `step-pr` | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. Drift. |
+| `step-pr` | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. A landed step's branch is spent: a pull request created after it landed is not reported. Drift. |
 | `pr-landed` | A merged stacked pull request said it closes an issue that is still open, and its commits reached the trunk. Names the issue, the pull request, and its record. Drift. |
 | `stranded` | A pull request merged into a branch that had already landed, so its head is not on the trunk. Names the pull request, base, and commit. Drift. |
 | `base-landed` | An open pull request is based on a branch that already landed; change its base to the trunk. In a pull request's check only its own base counts. Drift. |
@@ -71,6 +71,10 @@ pure function that returns actions:
 
 Everything except `noop`, `stale`, `needs-attention`, and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
 `--apply` performs actionable changes, but reports `orphan` and other warnings for manual resolution.
+Every entry in its `warnings` output fails the run, and a failed run ends with one stderr line that
+counts them by action and names the first few, such as
+`apply failed: 2 findings a sync cannot fix: 1 step-pr: simplification/file-helpers (#458); 1 unbacked: #460`.
+The `drift:` line of a failed `--check` names its differences the same way.
 Each mirrored fact is one small function in `FACTS` (`src/ubiq/sync.py`); a new
 fact adds a function and an adapter handler, and the planner, drift check, and
 command stay as they are.
@@ -232,6 +236,10 @@ stays the source, so prove it or add one.
 - `base-landed`: an open pull request still targets such a branch. Delete merged head
   branches, or change the base to the trunk.
 - `step-pr`: a plan step with a `branch` whose branch has a pull request the step's `pr` does not list.
+  A closed step whose listed pull requests all merged landed at the latest of those merges. Its
+  branch is then spent, so a pull request created from it later (a session reusing the branch
+  name) is not reported. While a listed merge is outside the closed pull requests the sync reads,
+  the landing time is unknown and every unlisted pull request is reported.
 
 ### Derived status: in review
 
@@ -281,6 +289,8 @@ replaces it once a pull request opens.
   synchronized, closed, ready for review, converted to draft) for pull requests from this
   repository, with the default branch checked out, so the label follows pull requests.
   A pull request merged into the default branch is the exception: the push to `main` updates its label.
+  In a stack, only the top pull request runs it, because every run syncs `main` alike. A
+  closed pull request runs it at any layer, since no push to `main` follows to fix its label.
   Fork pull requests get a read-only token and no label update until a push to `main`.
 - Pull request CI runs `--check --ignore-derived`: the label is the one fact that a
   pull request's own opening changes, so the check skips it. The scheduled drift job also
@@ -353,7 +363,9 @@ only be an issue"), so it becomes text.
   the step it was in `moved_from` ([plan records](spec.md#plan-records)) and adopts the
   issue it lists in `issue`: the old step marker on that issue is no orphan, and `_fact_body`
   plans a `body` action that replaces it with the step's own marker. The old marker on
-  any other issue is still an orphan.
+  any other issue is still an orphan. When a step lists the orphan's issue but its
+  `moved_from` does not name the old step, the finding names that step and says to add
+  `moved_from` to it.
 - An open issue that no record names (not as `issue`, `issues`, or `question`, and with no marker
   from the bot) is an `unbacked` action in the plan. It is information, not drift: `--check` still
   passes and prints the numbers on stderr (`--apply` prints them too), so file a record for the
@@ -580,3 +592,8 @@ daily schedule runs `--check --ignore-derived` against `main`, reports edits mad
 the step summary, and may fail the run; it never applies. The apply and scheduled
 check run scenarios from their own checkout. Apply names that checkout commit in
 closure comments, including for pull request events where the event SHA can differ.
+
+A pull request run checks out `main`, not the pull request, so its findings are drift on
+`main`. It still applies and writes the plan to the step summary, but it exits 0 with a
+notice: the push run on `main` fails on drift there, and `sync-check` fails on drift
+the pull request adds. Runs on `main` (push and manual dispatch) fail on findings.

@@ -123,6 +123,10 @@ criteria:
     support: []
     gap: The inventory example has separate Markdown requirements and executable scenarios. A repeatable agentless change from an approved record through generation and behavioral verification is still needed.
     issues: [213]
+  AC11:
+    assessment: unassessed
+    support: []
+    gap: No check reads what uses a schema field. The constant-field warning and declared field readers are steps in the no-code dogfood plan.
 ---
 
 # Goal: no-code specs
@@ -197,6 +201,7 @@ The goal is achieved when:
 8. AC8: Each generated file or section names the command that writes it, and pre-commit and CI fail when it is stale.
 9. AC9: A check reports a section that other files link to by name, or that has checked fields, when it is not its own record file.
 10. AC10: Starting with a Markdown-only author edit for a bug, a policy change, or a new feature, a clean checkout can regenerate or interpret each supported change and run its new and affected existing checks without an agent. The inventory demonstration rejects a rewrite that satisfies the new return value and violates an existing stock invariant.
+11. AC11: Each schema field names what reads it: a check, a generator, or people. `ubiq check` fails on a field with no reader or a reader that does not exist, and warns on a field that has the same value in every record.
 
 Each evidence diagram shows what a criterion tracks and what evidence its
 record cites. The issue links track the work. The criterion's cited tests

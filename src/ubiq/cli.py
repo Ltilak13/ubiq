@@ -15,6 +15,7 @@
                                      select complete declared records with source evidence
   ubiq coverage [--since REV] [--root DIR] [--json | --markdown]
                                      how much selected content has typed metadata
+  ubiq new PATH [--root DIR]         write a stub record from the schema bound to PATH
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ from pathlib import Path
 
 import yaml
 
-from . import __version__, coverage, mermaid, query, related, review
+from . import __version__, coverage, mermaid, new, query, related, review
 from .build import (
     Build,
     UnknownEdgeKind,
@@ -915,6 +916,20 @@ def cmd_candidates(args) -> int:
     return 0
 
 
+def cmd_new(args) -> int:
+    root = Path(args.root).resolve()
+    path = (root / args.path).resolve()
+    try:
+        todo = new.write(load_config(root), path)
+    except (new.NewError, ValueError) as exc:
+        print(f"ubiq new: {exc}", file=sys.stderr)
+        return 1
+    print(f"created {path.relative_to(root).as_posix()}")
+    for item in todo:
+        print(f"  fill in {item}")
+    return 0
+
+
 def _positive(value: str) -> int:
     number = int(value)
     if number < 1:
@@ -1124,6 +1139,11 @@ def main(argv: list[str] | None = None) -> int:
     o.add_argument("--min-similarity", type=_fraction, default=0.5,
                    help="word-shingle Jaccard similarity to join a cluster (default 0.5)")
     o.set_defaults(fn=cmd_overlap)
+
+    n = sub.add_parser("new", help="write a stub record from the schema bound to a path")
+    n.add_argument("path", help="where the record goes, relative to --root")
+    n.add_argument("--root", default=".")
+    n.set_defaults(fn=cmd_new)
 
     args = p.parse_args(argv)
     if args.cmd == "query" and (args.direction is not None or args.relation is not None) and args.id is None:

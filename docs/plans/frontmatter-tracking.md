@@ -213,6 +213,9 @@ steps:
       - tests/test_unrouted_steps.py::test_an_abandoned_or_done_plan_does_not_warn
       - tests/test_unrouted_steps.py::test_a_pull_request_step_with_an_open_marked_issue_is_drift_naming_the_issue
       - tests/test_unrouted_steps.py::test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet
+  contested-step:
+    priority: P2
+    requires: [pr-stacks]
   rate-limit-errors:
     priority: P2
     requires: [sync-github]
@@ -227,6 +230,30 @@ steps:
   environment-doctor:
     priority: P2
     requires: []
+  sync-check-pending:
+    priority: P2
+    requires: []
+    advances:
+      - goal: work-tracking-goal
+        criterion: AC6
+  cited-checks-fail-on-base:
+    priority: P2
+    requires: []
+    advances:
+      - goal: work-tracking-goal
+        criterion: AC7
+  cited-test-edit-guard:
+    priority: P2
+    requires: []
+    advances:
+      - goal: work-tracking-goal
+        criterion: AC7
+  pinned-markdownlint:
+    priority: P2
+    requires: []
+    advances:
+      - goal: human-agent-readability-goal
+        criterion: AC8
 ---
 
 # Plan: frontmatter tracking
@@ -253,6 +280,15 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   while an open issue carries its marker. `UNROUTED_STEPS` in
   [test_unrouted_steps.py](../../tests/test_unrouted_steps.py) lists the steps of this repository
   that W017 reports today, so a new one fails the tests until it is added there on purpose.
+- `contested-step` makes `ubiq sync github` warn when two or more open pull requests
+  work on the same plan step: each references the step's issue (`Refs`, a closing keyword, or
+  the step's marker), or each edits that step in its plan's frontmatter. The warning names the
+  plan, the step, and every pull request, and it is never drift. Pull requests #458 and #461
+  both designed one step with rival decision records, and neither author saw the other.
+  [Detect collisions between open pull requests](https://github.com/Ltilak13/ubiq/issues/159)
+  compares features and symbols, so it does not report a shared step. The step's PR adds
+  `tests/test_contested_step.py::test_two_open_pull_requests_on_one_step_warn_naming_both` and
+  cites it in `checks:`; it is not cited yet because a citation must name a test that exists.
 - `rate-limit-errors` names a GitHub rate-limit refusal with the quota left and its reset
   time, so a failed sync check says why it could not read the issues.
 - `ready-work-report` adds `ubiq next`, a deterministic report of the work that can start.
@@ -270,6 +306,30 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   same import check while it sets up a worktree's virtual environment. `ubiq doctor` does not
   depend on it: it checks whichever environment runs it, and the script could call it once
   both exist.
+- `sync-check-pending` closes the two gaps that work-tracking AC6 names. The pull
+  request sync check labels a difference that the apply run on `main` has not reached
+  as pending, not as `already on the base` or `fixed by this change`. And a `warn` that
+  `--apply` cannot fix, such as a `requires` that names a step with no issue yet (#374),
+  no longer fails the check.
+- `cited-checks-fail-on-base` and `cited-test-edit-guard` advance work-tracking AC7. A
+  record closes on the tests it cites, and that proof holds only if the tests failed
+  before the work and still state the criterion after it.
+- `cited-checks-fail-on-base`: a test that a pull request newly cites in a record's
+  `checks:` proves nothing if it already passed before the change. A CI script finds each
+  node id the pull request adds to a `checks:` list, runs it at the merge base, and fails
+  when that test exists there and passes. A cited test that does not exist at the merge
+  base is new and passes this check.
+- `cited-test-edit-guard`: a cited test is the proof of the record that cites it, so
+  weakening or deleting it can close that record without the work. CI fails when a pull
+  request edits or deletes a test that a record cites in `checks:`, unless the same pull
+  request also changes that record, which puts the edit in front of its reviewer.
+- `pinned-markdownlint` advances human and agent usability AC8, markdownlint in CI and in
+  the agent edit hooks. Pull request #442 lints Markdown for agents and CI through a
+  pinned hook in [.pre-commit-config.yaml](../../.pre-commit-config.yaml), so parallel runs
+  don't each fetch markdownlint from the npm registry and hang. The
+  [edit hook](../../.codex/hooks/markdownlint.sh) still runs whatever `markdownlint-cli2` is
+  on `PATH`, unpinned, and skips linting when none is. This step moves the edit hook onto the
+  command that pre-commit hook pins.
 
 <details>
 <summary>Dependency diagram</summary>
@@ -283,11 +343,12 @@ diagram open the tracked steps and prerequisite plans. Refresh this view with
 flowchart LR
   accTitle: Which frontmatter-tracking steps wait on which?
   accDescr {
-    frontmatter-tracking has 31 steps.
-    No prerequisites: closed-without-proof, environment-doctor, feature-records, goal-issue-hardening, landed-base-check, stacked-closing-drift, step-proof, unbacked-drift and unreachable-criteria.
+    frontmatter-tracking has 36 steps.
+    No prerequisites: cited-checks-fail-on-base, cited-test-edit-guard, closed-without-proof, environment-doctor, feature-records, goal-issue-hardening, landed-base-check, pinned-markdownlint, stacked-closing-drift, step-proof, sync-check-pending, unbacked-drift and unreachable-criteria.
     backfill waits on detect-plan-step-cycles, feature-lifecycle, part-of-sub-issues, plan-records, pr-stacks and priority-inheritance.
     base-revision-drift-check waits on sync-github.
     cited-tests waits on step-proof-closing.
+    contested-step waits on pr-stacks.
     detect-plan-step-cycles waits on plan-records and requires-links.
     feature-lifecycle waits on tracking-fields.
     mermaid-blocks waits on feature-records.
@@ -307,40 +368,45 @@ flowchart LR
     unrouted-steps waits on unreachable-criteria.
     view-sync waits on schema-edge-diagrams and tracking-fields.
     workflow-records waits on schema-edge-diagrams and tracking-fields.
-    Nothing waits on backfill, cited-tests, closed-without-proof, environment-doctor, landed-base-check, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, ready-work-report, stacked-closing-drift, unbacked-drift, unrouted-steps, view-sync and workflow-records.
+    Nothing waits on backfill, cited-checks-fail-on-base, cited-test-edit-guard, cited-tests, closed-without-proof, contested-step, environment-doctor, landed-base-check, pinned-markdownlint, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, ready-work-report, stacked-closing-drift, sync-check-pending, unbacked-drift, unrouted-steps, view-sync and workflow-records.
     Implemented by pull requests: backfill (#196), detect-plan-step-cycles (#165), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), mermaid-blocks (#117), part-of-sub-issues (#148), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-github (#132) and tracking-fields (#135).
   }
   step_1["backfill (#35;127)"]
   step_2["base-revision-drift-check (#35;171)"]
-  step_3["cited-tests"]
-  step_4["closed-without-proof (#35;241)"]
-  step_5["detect-plan-step-cycles (#35;149)"]
-  step_6["environment-doctor"]
-  step_7["feature-lifecycle (#35;123)"]
-  step_8["feature-records (#35;70)"]
-  step_9["goal-issue-hardening"]
-  step_10["landed-base-check (#35;240)"]
-  step_11["mermaid-blocks (#35;59)"]
-  step_12["part-of-sub-issues (#35;122)"]
-  step_13["plan-issue-closing (#35;238)"]
-  step_14["plan-records (#35;124)"]
-  step_15["pr-stacks (#35;125)"]
-  step_16["priority-inheritance (#35;150)"]
-  step_17["proposed-plan-mirroring (#35;237)"]
-  step_18["rate-limit-errors"]
-  step_19["ready-work-report"]
-  step_20["requires-links (#35;121)"]
-  step_21["schema-edge-diagrams (#35;126)"]
-  step_22["stacked-closing-drift (#35;239)"]
-  step_23["step-proof (#35;234)"]
-  step_24["step-proof-closing (#35;236)"]
-  step_25["sync-github (#35;119)"]
-  step_26["tracking-fields (#35;120)"]
-  step_27["unbacked-drift (#35;235)"]
-  step_28["unreachable-criteria (#35;242)"]
-  step_29["unrouted-steps"]
-  step_30["view-sync (#35;134)"]
-  step_31["workflow-records (#35;133)"]
+  step_3["cited-checks-fail-on-base"]
+  step_4["cited-test-edit-guard"]
+  step_5["cited-tests"]
+  step_6["closed-without-proof (#35;241)"]
+  step_7["contested-step"]
+  step_8["detect-plan-step-cycles (#35;149)"]
+  step_9["environment-doctor"]
+  step_10["feature-lifecycle (#35;123)"]
+  step_11["feature-records (#35;70)"]
+  step_12["goal-issue-hardening"]
+  step_13["landed-base-check (#35;240)"]
+  step_14["mermaid-blocks (#35;59)"]
+  step_15["part-of-sub-issues (#35;122)"]
+  step_16["pinned-markdownlint"]
+  step_17["plan-issue-closing (#35;238)"]
+  step_18["plan-records (#35;124)"]
+  step_19["pr-stacks (#35;125)"]
+  step_20["priority-inheritance (#35;150)"]
+  step_21["proposed-plan-mirroring (#35;237)"]
+  step_22["rate-limit-errors"]
+  step_23["ready-work-report"]
+  step_24["requires-links (#35;121)"]
+  step_25["schema-edge-diagrams (#35;126)"]
+  step_26["stacked-closing-drift (#35;239)"]
+  step_27["step-proof (#35;234)"]
+  step_28["step-proof-closing (#35;236)"]
+  step_29["sync-check-pending"]
+  step_30["sync-github (#35;119)"]
+  step_31["tracking-fields (#35;120)"]
+  step_32["unbacked-drift (#35;235)"]
+  step_33["unreachable-criteria (#35;242)"]
+  step_34["unrouted-steps"]
+  step_35["view-sync (#35;134)"]
+  step_36["workflow-records (#35;133)"]
   pr_196["Pull request #35;196"]
   pr_165["Pull request #35;165"]
   pr_146["Pull request #35;146"]
@@ -360,86 +426,87 @@ flowchart LR
   pr_255["Pull request #35;255"]
   pr_132["Pull request #35;132"]
   pr_135["Pull request #35;135"]
-  step_5 --> step_1
-  step_7 --> step_1
-  step_12 --> step_1
-  step_14 --> step_1
+  step_8 --> step_1
+  step_10 --> step_1
   step_15 --> step_1
-  step_16 --> step_1
-  step_25 --> step_2
-  step_24 --> step_3
-  step_14 --> step_5
-  step_20 --> step_5
-  step_26 --> step_7
-  step_8 --> step_11
-  step_26 --> step_12
-  step_24 --> step_13
-  step_26 --> step_14
-  step_20 --> step_15
-  step_2 --> step_16
-  step_14 --> step_16
-  step_26 --> step_16
-  step_24 --> step_17
-  step_25 --> step_18
-  step_14 --> step_19
-  step_15 --> step_19
-  step_26 --> step_20
-  step_11 --> step_21
-  step_26 --> step_21
-  step_23 --> step_24
-  step_8 --> step_25
-  step_9 --> step_25
-  step_25 --> step_26
-  step_28 --> step_29
-  step_21 --> step_30
-  step_26 --> step_30
-  step_21 --> step_31
-  step_26 --> step_31
+  step_18 --> step_1
+  step_19 --> step_1
+  step_20 --> step_1
+  step_30 --> step_2
+  step_28 --> step_5
+  step_19 --> step_7
+  step_18 --> step_8
+  step_24 --> step_8
+  step_31 --> step_10
+  step_11 --> step_14
+  step_31 --> step_15
+  step_28 --> step_17
+  step_31 --> step_18
+  step_24 --> step_19
+  step_2 --> step_20
+  step_18 --> step_20
+  step_31 --> step_20
+  step_28 --> step_21
+  step_30 --> step_22
+  step_18 --> step_23
+  step_19 --> step_23
+  step_31 --> step_24
+  step_14 --> step_25
+  step_31 --> step_25
+  step_27 --> step_28
+  step_11 --> step_30
+  step_12 --> step_30
+  step_30 --> step_31
+  step_33 --> step_34
+  step_25 --> step_35
+  step_31 --> step_35
+  step_25 --> step_36
+  step_31 --> step_36
   step_1 -->|implemented by| pr_196
-  step_5 -->|implemented by| pr_165
-  step_7 -->|implemented by| pr_146
-  step_8 -->|implemented by| pr_116
-  step_9 -->|implemented by| pr_114
-  step_10 -->|implemented by| pr_260
-  step_11 -->|implemented by| pr_117
-  step_12 -->|implemented by| pr_148
-  step_13 -->|implemented by| pr_258
-  step_14 -->|implemented by| pr_147
-  step_15 -->|implemented by| pr_162
-  step_16 -->|implemented by| pr_166
-  step_20 -->|implemented by| pr_145
-  step_21 -->|implemented by| pr_369
-  step_22 -->|implemented by| pr_260
-  step_23 -->|implemented by| pr_253
-  step_24 -->|implemented by| pr_247
-  step_24 -->|implemented by| pr_255
-  step_25 -->|implemented by| pr_132
-  step_26 -->|implemented by| pr_135
+  step_8 -->|implemented by| pr_165
+  step_10 -->|implemented by| pr_146
+  step_11 -->|implemented by| pr_116
+  step_12 -->|implemented by| pr_114
+  step_13 -->|implemented by| pr_260
+  step_14 -->|implemented by| pr_117
+  step_15 -->|implemented by| pr_148
+  step_17 -->|implemented by| pr_258
+  step_18 -->|implemented by| pr_147
+  step_19 -->|implemented by| pr_162
+  step_20 -->|implemented by| pr_166
+  step_24 -->|implemented by| pr_145
+  step_25 -->|implemented by| pr_369
+  step_26 -->|implemented by| pr_260
+  step_27 -->|implemented by| pr_253
+  step_28 -->|implemented by| pr_247
+  step_28 -->|implemented by| pr_255
+  step_30 -->|implemented by| pr_132
+  step_31 -->|implemented by| pr_135
   click step_1 "https://github.com/Ltilak13/ubiq/issues/127"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/171"
-  click step_4 "https://github.com/Ltilak13/ubiq/issues/241"
-  click step_5 "https://github.com/Ltilak13/ubiq/issues/149"
-  click step_7 "https://github.com/Ltilak13/ubiq/issues/123"
-  click step_8 "https://github.com/Ltilak13/ubiq/issues/70"
-  click step_10 "https://github.com/Ltilak13/ubiq/issues/240"
-  click step_11 "https://github.com/Ltilak13/ubiq/issues/59"
-  click step_12 "https://github.com/Ltilak13/ubiq/issues/122"
-  click step_13 "https://github.com/Ltilak13/ubiq/issues/238"
-  click step_14 "https://github.com/Ltilak13/ubiq/issues/124"
-  click step_15 "https://github.com/Ltilak13/ubiq/issues/125"
-  click step_16 "https://github.com/Ltilak13/ubiq/issues/150"
-  click step_17 "https://github.com/Ltilak13/ubiq/issues/237"
-  click step_20 "https://github.com/Ltilak13/ubiq/issues/121"
-  click step_21 "https://github.com/Ltilak13/ubiq/issues/126"
-  click step_22 "https://github.com/Ltilak13/ubiq/issues/239"
-  click step_23 "https://github.com/Ltilak13/ubiq/issues/234"
-  click step_24 "https://github.com/Ltilak13/ubiq/issues/236"
-  click step_25 "https://github.com/Ltilak13/ubiq/issues/119"
-  click step_26 "https://github.com/Ltilak13/ubiq/issues/120"
-  click step_27 "https://github.com/Ltilak13/ubiq/issues/235"
-  click step_28 "https://github.com/Ltilak13/ubiq/issues/242"
-  click step_30 "https://github.com/Ltilak13/ubiq/issues/134"
-  click step_31 "https://github.com/Ltilak13/ubiq/issues/133"
+  click step_6 "https://github.com/Ltilak13/ubiq/issues/241"
+  click step_8 "https://github.com/Ltilak13/ubiq/issues/149"
+  click step_10 "https://github.com/Ltilak13/ubiq/issues/123"
+  click step_11 "https://github.com/Ltilak13/ubiq/issues/70"
+  click step_13 "https://github.com/Ltilak13/ubiq/issues/240"
+  click step_14 "https://github.com/Ltilak13/ubiq/issues/59"
+  click step_15 "https://github.com/Ltilak13/ubiq/issues/122"
+  click step_17 "https://github.com/Ltilak13/ubiq/issues/238"
+  click step_18 "https://github.com/Ltilak13/ubiq/issues/124"
+  click step_19 "https://github.com/Ltilak13/ubiq/issues/125"
+  click step_20 "https://github.com/Ltilak13/ubiq/issues/150"
+  click step_21 "https://github.com/Ltilak13/ubiq/issues/237"
+  click step_24 "https://github.com/Ltilak13/ubiq/issues/121"
+  click step_25 "https://github.com/Ltilak13/ubiq/issues/126"
+  click step_26 "https://github.com/Ltilak13/ubiq/issues/239"
+  click step_27 "https://github.com/Ltilak13/ubiq/issues/234"
+  click step_28 "https://github.com/Ltilak13/ubiq/issues/236"
+  click step_30 "https://github.com/Ltilak13/ubiq/issues/119"
+  click step_31 "https://github.com/Ltilak13/ubiq/issues/120"
+  click step_32 "https://github.com/Ltilak13/ubiq/issues/235"
+  click step_33 "https://github.com/Ltilak13/ubiq/issues/242"
+  click step_35 "https://github.com/Ltilak13/ubiq/issues/134"
+  click step_36 "https://github.com/Ltilak13/ubiq/issues/133"
   click pr_196 "https://github.com/Ltilak13/ubiq/pull/196"
   click pr_165 "https://github.com/Ltilak13/ubiq/pull/165"
   click pr_146 "https://github.com/Ltilak13/ubiq/pull/146"

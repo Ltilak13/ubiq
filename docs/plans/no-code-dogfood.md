@@ -114,6 +114,16 @@ steps:
   reusable-issue-sync:
     issue: 112
     requires: [tracking-proof, starter]
+  constant-field-warning:
+    requires: []
+  field-readers:
+    requires: [constant-field-warning]
+  vale-vocabulary-export:
+    requires: []
+  maps-pre-commit:
+    requires: []
+  evidence-anchor-hash:
+    requires: []
 ---
 
 # Plan: no-code dogfood
@@ -125,8 +135,7 @@ blockers, and the branch and pull request of each step, so an agent can check ou
 the repository and pick up the next step.
 
 The plan is `proposed`: `ubiq sync github` mirrors nothing for it. Set it to `active`
-to create issues for the steps that have none (`cli-spec-slice`,
-`no-code-authoring-proof`, and `tracking-proof`) as sub-issues of #113.
+to create issues for the steps that have none as sub-issues of #113.
 
 ## Steps
 
@@ -173,7 +182,7 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
 - `starter`: ship the versioned goal and feature starter (#111) once its prerequisites
   pass, and try it on a second repository. It comes before the tracking proof
   so that an outside adoption tests the record shapes while they are still cheap to change.
-  Choose which records get a map by the [map coverage decision](../decisions/0018-record-map-coverage.md).
+  Choose which records get a map by the [map coverage decision](../decisions/0020-record-map-coverage.md).
   In a shared skill collection and an application, record time to the first useful finding,
   the effort to maintain a later change, and whether the maintainer keeps the checks enabled
   after several real pull requests. Include the agentless commands used in each pilot.
@@ -192,6 +201,27 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   case where missing review leaves the issue open.
 - `reusable-issue-sync`: make the issue sync reusable in consumer repositories (#112),
   using what the starter and the tracking proof found.
+- `constant-field-warning`: `ubiq check` warns when a schema field has the same value
+  in every record that sets it, because the field holds no information. A field that
+  fewer than two records set is exempt. This is the first part of AC11.
+- `field-readers`: each schema property names its readers in its `x-ubiq` annotation,
+  as symbol IDs or `people` for a field that only people read. `ubiq check` reports a
+  property with no reader and a reader that names no symbol. A declared reader does not
+  prove that the code reads the field; a scenario that covers the reader does. Change
+  the schemas by the [schema change workflow](../schema-workflow.md). This completes AC11.
+- `vale-vocabulary-export`: export the vocabulary as Vale rules, for AC5. AC5 tracks #68. Terms
+  and aliases, read from glossary records and overlays, become Vale's accept list. A
+  new `use_instead` glossary field lists the words that prose replaces with the term,
+  and each becomes a substitution rule. Which styles run on which files stays in
+  `.vale.ini`. Then run Vale on Ubiq's own prose, which closes the rationale gap in AC1.
+  A part-of-speech field waits until a check reads it, as AC11 requires.
+- `maps-pre-commit`: a pre-commit hook runs `ubiq maps --write`, so a stale map is
+  rewritten instead of reported, as the [fact homes policy](../policies/fact-homes.md)
+  says for derived sections. CI still fails on a stale map, for AC8.
+- `evidence-anchor-hash`: an evidence `sha256` covers the paragraph that holds its
+  `anchor`, not the whole file. An edit elsewhere in the file no longer reports E010,
+  so the drift error means the supporting text changed and needs review. The hash is
+  never refreshed automatically.
 
 ### Inventory change from Markdown
 
@@ -239,11 +269,12 @@ diagram open the tracked steps and prerequisite plans. Refresh this view with
 flowchart LR
   accTitle: Which no-code-dogfood steps wait on which?
   accDescr {
-    no-code-dogfood has 16 steps.
-    No prerequisites: inventory-change-from-markdown.
+    no-code-dogfood has 21 steps.
+    No prerequisites: constant-field-warning, evidence-anchor-hash, inventory-change-from-markdown, maps-pre-commit and vale-vocabulary-export.
     Waiting only on other plans, for frontmatter-tracking/feature-records: candidate-scope-review, fence-field-checks, readme-membership, relationship-navigation and release-adoption-smoke-test.
     cli-spec-slice waits on readme-membership.
     criterion-scenarios waits on fence-field-checks and frontmatter-tracking/feature-records.
+    field-readers waits on constant-field-warning.
     map-link-targets waits on scoped-record-maps.
     no-code-authoring-proof waits on cli-spec-slice.
     readme-generation waits on readme-membership.
@@ -252,68 +283,74 @@ flowchart LR
     scoped-record-maps waits on relationship-navigation.
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
-    Nothing waits on inventory-change-from-markdown, map-link-targets, no-code-authoring-proof, readme-generation, restate-criteria and reusable-issue-sync.
+    Nothing waits on evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, no-code-authoring-proof, readme-generation, restate-criteria, reusable-issue-sync and vale-vocabulary-export.
     Implemented by pull requests: criterion-scenarios (#187), relationship-navigation (#263) and release-adoption-smoke-test (#169).
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
   step_1["candidate-scope-review (#35;219)"]
   step_2["cli-spec-slice"]
-  step_3["criterion-scenarios (#35;67)"]
-  step_4["fence-field-checks (#35;66)"]
-  step_5["inventory-change-from-markdown (#35;213)"]
-  step_6["map-link-targets (#35;221)"]
-  step_7["no-code-authoring-proof"]
-  step_8["readme-generation (#35;173)"]
-  step_9["readme-membership (#35;65)"]
-  step_10["relationship-navigation (#35;174)"]
-  step_11["release-adoption-smoke-test (#35;163)"]
-  step_12["restate-criteria (#35;186)"]
-  step_13["reusable-issue-sync (#35;112)"]
-  step_14["scoped-record-maps (#35;218)"]
-  step_15["starter (#35;111)"]
-  step_16["tracking-proof"]
+  step_3["constant-field-warning"]
+  step_4["criterion-scenarios (#35;67)"]
+  step_5["evidence-anchor-hash"]
+  step_6["fence-field-checks (#35;66)"]
+  step_7["field-readers"]
+  step_8["inventory-change-from-markdown (#35;213)"]
+  step_9["map-link-targets (#35;221)"]
+  step_10["maps-pre-commit"]
+  step_11["no-code-authoring-proof"]
+  step_12["readme-generation (#35;173)"]
+  step_13["readme-membership (#35;65)"]
+  step_14["relationship-navigation (#35;174)"]
+  step_15["release-adoption-smoke-test (#35;163)"]
+  step_16["restate-criteria (#35;186)"]
+  step_17["reusable-issue-sync (#35;112)"]
+  step_18["scoped-record-maps (#35;218)"]
+  step_19["starter (#35;111)"]
+  step_20["tracking-proof"]
+  step_21["vale-vocabulary-export"]
   pr_187["Pull request #35;187"]
   pr_263["Pull request #35;263"]
   pr_169["Pull request #35;169"]
   ext_1 --> step_1
-  step_9 --> step_2
-  step_4 --> step_3
-  ext_1 --> step_3
+  step_13 --> step_2
+  step_6 --> step_4
   ext_1 --> step_4
-  step_14 --> step_6
-  step_2 --> step_7
-  step_9 --> step_8
-  ext_1 --> step_9
-  ext_1 --> step_10
-  ext_1 --> step_11
-  step_3 --> step_12
-  step_15 --> step_13
-  step_16 --> step_13
-  step_10 --> step_14
-  step_1 --> step_15
-  step_11 --> step_15
-  step_14 --> step_15
-  step_2 --> step_16
-  ext_2 --> step_16
-  step_3 -->|implemented by| pr_187
-  step_10 -->|implemented by| pr_263
-  step_11 -->|implemented by| pr_169
+  ext_1 --> step_6
+  step_3 --> step_7
+  step_18 --> step_9
+  step_2 --> step_11
+  step_13 --> step_12
+  ext_1 --> step_13
+  ext_1 --> step_14
+  ext_1 --> step_15
+  step_4 --> step_16
+  step_19 --> step_17
+  step_20 --> step_17
+  step_14 --> step_18
+  step_1 --> step_19
+  step_15 --> step_19
+  step_18 --> step_19
+  step_2 --> step_20
+  ext_2 --> step_20
+  step_4 -->|implemented by| pr_187
+  step_14 -->|implemented by| pr_263
+  step_15 -->|implemented by| pr_169
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
-  click step_3 "https://github.com/Ltilak13/ubiq/issues/67"
-  click step_4 "https://github.com/Ltilak13/ubiq/issues/66"
-  click step_5 "https://github.com/Ltilak13/ubiq/issues/213"
-  click step_6 "https://github.com/Ltilak13/ubiq/issues/221"
-  click step_8 "https://github.com/Ltilak13/ubiq/issues/173"
-  click step_9 "https://github.com/Ltilak13/ubiq/issues/65"
-  click step_10 "https://github.com/Ltilak13/ubiq/issues/174"
-  click step_11 "https://github.com/Ltilak13/ubiq/issues/163"
-  click step_12 "https://github.com/Ltilak13/ubiq/issues/186"
-  click step_13 "https://github.com/Ltilak13/ubiq/issues/112"
-  click step_14 "https://github.com/Ltilak13/ubiq/issues/218"
-  click step_15 "https://github.com/Ltilak13/ubiq/issues/111"
+  click step_4 "https://github.com/Ltilak13/ubiq/issues/67"
+  click step_6 "https://github.com/Ltilak13/ubiq/issues/66"
+  click step_8 "https://github.com/Ltilak13/ubiq/issues/213"
+  click step_9 "https://github.com/Ltilak13/ubiq/issues/221"
+  click step_12 "https://github.com/Ltilak13/ubiq/issues/173"
+  click step_13 "https://github.com/Ltilak13/ubiq/issues/65"
+  click step_14 "https://github.com/Ltilak13/ubiq/issues/174"
+  click step_15 "https://github.com/Ltilak13/ubiq/issues/163"
+  click step_16 "https://github.com/Ltilak13/ubiq/issues/186"
+  click step_17 "https://github.com/Ltilak13/ubiq/issues/112"
+  click step_18 "https://github.com/Ltilak13/ubiq/issues/218"
+  click step_19 "https://github.com/Ltilak13/ubiq/issues/111"
   click pr_187 "https://github.com/Ltilak13/ubiq/pull/187"
   click pr_263 "https://github.com/Ltilak13/ubiq/pull/263"
   click pr_169 "https://github.com/Ltilak13/ubiq/pull/169"

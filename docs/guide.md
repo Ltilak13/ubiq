@@ -13,7 +13,7 @@ shows which prerequisites unlock work. The
 shows where a reader can check a claim. The links below each diagram work in
 ordinary Markdown. The diagram and links are regenerated from the same records.
 
-The [map coverage decision](decisions/0018-record-map-coverage.md) records
+The [map coverage decision](decisions/0020-record-map-coverage.md) records
 which views have a map, which stay a link or table, and where each map lives.
 The [fact homes policy](policies/fact-homes.md#diagrams) says when a table or
 list serves the reader better than a map.
