@@ -775,6 +775,18 @@ namespace. Context output qualifies names when the glossary contains a collision
 
 ## Command output
 
+Text diagnostics from `check` fold repeats. When three or more diagnostics
+share a file, a code, and a severity, `check` prints one header: the first
+diagnostic as it would print, with its message replaced by `×N` and the words
+that every message shares, and `…` where the words differ. One indented `- `
+item for each diagnostic follows, with the differing words. The header shows
+the line when all items share it; otherwise each item starts with its line.
+When the messages and lines are all the same, the header prints alone. When
+some messages differ and one is only the shared words, the group does not fold.
+A folded group prints where its first diagnostic would, and every other
+diagnostic prints in place. `check --no-group` prints one line for each
+diagnostic. `--json` never groups.
+
 `refs TERM --json` returns `query`, `definitions`, `references`, and `count`.
 Definitions include the canonical term, namespace, qualified name, optional ID,
 aliases, and file. References include kind, policy (the kind's row in the
