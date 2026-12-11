@@ -2,8 +2,8 @@
   "workflows": [
     {
       "file": ".github/workflows/ci.yml",
-      "purpose": "Lint, type-check, test on the supported matrix, run ubiq check, hold typed coverage, and dry-run the GitHub sync for each pull request.",
-      "implements": ["support-matrix", "typed-coverage", "github-sync"]
+      "purpose": "Lint, type-check, test on the supported matrix, run ubiq check, hold typed coverage, review the change and overlapping records, guard cited tests, and dry-run the GitHub sync for each pull request.",
+      "implements": ["support-matrix", "typed-coverage", "change-review", "overlap", "cited-tests", "github-sync"]
     },
     {
       "file": ".github/workflows/github-sync.yml",
