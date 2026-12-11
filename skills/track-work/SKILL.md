@@ -21,8 +21,10 @@ Run `python3 -m ubiq.cli` if `ubiq` is not on `PATH`.
 | A capability | A feature record (`status: planned` until it is proved) |
 | An answer to an open question | A decision that names the issue it answers in `question` |
 
-Copy the fields from a neighboring record of the same kind. `ubiq check` names a missing
-field. The repository's own instructions may limit new goals or open pull requests; follow
+For a record that is a new file (a feature, a decision, a plan), run `ubiq new PATH`.
+It writes the required fields of the schema bound to that path and lists the values to
+fill in. For a criterion or a step inside an existing record, copy the fields from a
+neighboring one. `ubiq check` names a missing field. The repository's own instructions may limit new goals or open pull requests; follow
 them.
 
 ## 2. Write the proof first
@@ -73,6 +75,7 @@ and the sync closed its issue without anyone touching it.
 ## Commands
 
 ```sh
+ubiq new PATH                                # a stub record from the schema bound to PATH
 ubiq check                                   # E020: a cited test that does not exist
 python3 -m pytest <cited node ids>           # the proof, locally
 ubiq sync github --dry-run --results FILE    # what the sync would do with a run's results
