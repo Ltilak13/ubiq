@@ -635,6 +635,37 @@ symbols:
       required: ["args"]
     result: {"type": "integer", "x-python-type": "int"}
     errors: false
+  ready_work:
+    id: symbol:ubiq.sync.ready_work
+    feature: github-sync
+    term: ready work
+    form: bound
+    scenarios: [tests/test_ready_work.py::test_ready_steps_are_open_steps_whose_requires_are_all_proved]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        plans: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Mapping[str, Any]]"}
+        open_pulls: {"x-python-kind": "positional-or-keyword", "x-python-type": "Sequence[Pull] | None", "x-python-default": "None"}
+        results: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[tuple[str, str], str] | None", "x-python-default": "None"}
+      required: ["plans"]
+    result: {"type": "array", "x-python-type": "list[dict[str, Any]]"}
+    errors: false
+  cmd_next:
+    id: symbol:ubiq.sync.cmd_next
+    feature: github-sync
+    term: cmd next
+    form: bound
+    scenarios: [tests/test_ready_work.py::test_an_open_pull_request_covers_a_step_through_its_pr_or_its_branch]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        args: {"x-python-kind": "positional-or-keyword"}
+        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "_urllib_transport"}
+      required: ["args"]
+    result: {"type": "integer", "x-python-type": "int"}
+    errors: false
 ---
 
 # sync.py
