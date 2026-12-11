@@ -937,6 +937,22 @@ def _positive(value: str) -> int:
     return number
 
 
+def cmd_doctor(args) -> int:
+    running = Path(__file__).resolve().parent
+    start = Path(args.root).resolve()
+    checkout = next((d for d in (start, *start.parents) if (d / "src" / "ubiq" / "__init__.py").is_file()), None)
+    if checkout is None:
+        print(f"ubiq doctor: no ubiq checkout at or above {start}; ubiq imports from {running}")
+        return 0
+    expected = (checkout / "src" / "ubiq").resolve()
+    if running != expected:
+        print(f"ubiq doctor: ubiq imports from {running}, expected {expected}. "
+              "Another install shadows this checkout; run scripts/dev-env.sh.", file=sys.stderr)
+        return 1
+    print(f"ubiq doctor: ok, ubiq imports from {running}")
+    return 0
+
+
 def _fraction(value: str) -> float:
     number = float(value)
     if not 0 < number <= 1:
@@ -1144,6 +1160,10 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("path", help="where the record goes, relative to --root")
     n.add_argument("--root", default=".")
     n.set_defaults(fn=cmd_new)
+
+    dr = sub.add_parser("doctor", help="fail when the running ubiq is not imported from this checkout's src/")
+    dr.add_argument("--root", default=".", help="a directory inside the checkout to check")
+    dr.set_defaults(fn=cmd_doctor)
 
     args = p.parse_args(argv)
     if args.cmd == "query" and (args.direction is not None or args.relation is not None) and args.id is None:

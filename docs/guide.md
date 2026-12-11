@@ -322,6 +322,7 @@ ubiq impact --since main              # changed records and the callers they aff
 ubiq compare --since main --markdown  # new and resolved findings for a PR comment
 ubiq coverage                          # how many selected files have typed metadata
 ubiq coverage --since main --markdown  # coverage change and policies for a PR comment
+ubiq doctor                            # fail if ubiq imports from outside this checkout's src/
 ```
 
 `--kind` is repeatable: results include any selected kind (`explicit`, `id`,

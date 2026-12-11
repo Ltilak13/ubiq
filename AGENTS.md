@@ -45,8 +45,8 @@ before you change what it covers, and link to it instead of restating it
 
 CI is the source of truth ([ci.yml](.github/workflows/ci.yml)). In each new
 checkout or worktree, run [dev-env.sh](scripts/dev-env.sh) once. It creates
-`.venv` in that worktree and fails if `ubiq` imports from another one; a shared
-venv tests whichever worktree installed last. Then run the tools from
+`.venv` in that worktree and runs `ubiq doctor`, which fails if `ubiq` imports
+from another one; a shared venv tests whichever worktree installed last. Then run the tools from
 `.venv/bin`, because an activated venv does not carry over between agent shell
 calls:
 
