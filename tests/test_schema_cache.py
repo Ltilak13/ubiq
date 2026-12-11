@@ -84,3 +84,20 @@ def test_the_cache_keeps_at_most_its_bound_of_parsed_files(tmp_path, monkeypatch
         (tmp_path / f"{name}.json").write_text(json.dumps({"title": name}))
         ubiq.schemas.load_schema(tmp_path, tmp_path / f"{name}.json")
     assert [Path(path).stem for path, _ in ubiq.schemas._parsed] == ["two", "three"]
+
+
+def test_a_check_checks_each_schema_file_against_the_metaschema_once(tmp_path, capsys, monkeypatch):
+    repo(tmp_path)
+    files = {name: json.loads((tmp_path / name).read_text()) for name in ("a.json", "b.json", "shared.json")}
+    checked = []
+    original = ubiq.schemas.Draft202012Validator.check_schema
+
+    def counting(schema, *args, **kwargs):
+        checked.append(schema)
+        return original(schema, *args, **kwargs)
+
+    monkeypatch.setattr(ubiq.schemas.Draft202012Validator, "check_schema", counting)
+    status, report = check(tmp_path, capsys)
+    assert status == 0, report
+    assert len(checked) == len(files), checked
+    assert all(checked.count(value) == 1 for value in files.values())

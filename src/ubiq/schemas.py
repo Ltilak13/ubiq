@@ -179,6 +179,7 @@ def _pointer(parts):
 
 _PARSED_MAX = 64  # parsed schema files kept; more than any repository declares
 _parsed: OrderedDict[tuple[str, str], Any] = OrderedDict()
+_checked: set[tuple[str, str]] = set()  # keys of `_parsed` whose value passed the metaschema
 
 
 def _parse_schema(text: str, path: Path):
@@ -189,8 +190,11 @@ def _parse_schema(text: str, path: Path):
         raise LoadError(str(exc)) from exc
 
 
-def _schema_data(path: Path):
+def _schema_data(path: Path, check: bool = False):
     """`load_data(path)`, parsed once per distinct content.
+
+    With `check`, the value is also checked against the Draft 2020-12 metaschema once per
+    distinct content (raises `SchemaError`).
 
     The file is read on every call. The key is its resolved path and a SHA-256 of the text just
     read, so any change to the contents is a miss and no timestamp is trusted. The result is
@@ -204,18 +208,21 @@ def _schema_data(path: Path):
     key = (str(path), hashlib.sha256(text.encode("utf-8")).hexdigest())
     if key in _parsed:
         _parsed.move_to_end(key)
-        return _parsed[key]
-    value = _parse_schema(text, path)
-    _parsed[key] = value
-    while len(_parsed) > _PARSED_MAX:
-        _parsed.popitem(last=False)
+        value = _parsed[key]
+    else:
+        value = _parsed[key] = _parse_schema(text, path)
+        while len(_parsed) > _PARSED_MAX:
+            _checked.discard(_parsed.popitem(last=False)[0])
+    if check and key not in _checked:
+        Draft202012Validator.check_schema(value)
+        _checked.add(key)
     return value
 
 
 BUNDLED = "ubiq-file:"  # prefix of the $defs keys under which load_schema inlines files
 
 
-def load_schema(root: Path, path: Path):
+def load_schema(root: Path, path: Path, *, check: bool = False):
     """A schema with each relative-file `$ref` inlined, so every reference is same-document.
 
     `"$ref": "tracking.json#/properties/pr"` names a schema file next to this one. Its
@@ -223,10 +230,11 @@ def load_schema(root: Path, path: Path):
     the file's repository path) and the reference is
     rewritten to point there; the copied file's own references are rewritten the same way.
     Only files inside `root` can be referenced, and a reference with a scheme (`https:`)
-    stays as written, which the validator rejects (E008).
+    stays as written, which the validator rejects (E008). With `check`, each file is
+    checked against the metaschema, so the bundle conforms to it too.
     """
     root = Path(root).resolve()
-    schema = _schema_data(path)
+    schema = _schema_data(path, check)
     files: dict[str, Any] = {}
 
     def key_of(base: Path, target: str) -> str:
@@ -236,7 +244,7 @@ def load_schema(root: Path, path: Path):
         name = resolved.relative_to(root).as_posix()
         if name not in files:
             files[name] = None  # reserve the key first, so a reference cycle ends
-            files[name] = rewrite(_schema_data(resolved), resolved, f"/$defs/{_escape(BUNDLED + name)}")
+            files[name] = rewrite(_schema_data(resolved, check), resolved, f"/$defs/{_escape(BUNDLED + name)}")
         return name
 
     def rewrite(node: Any, base: Path, prefix: str) -> Any:
@@ -272,6 +280,11 @@ def _escape(name: str) -> str:
 def validate_schema(schema):
     """Validate a Draft 2020-12 schema and index its local reference targets."""
     Draft202012Validator.check_schema(schema)
+    return _index_refs(schema)
+
+
+def _index_refs(schema):
+    """The resolver and local reference targets of a schema that conforms to the metaschema."""
     resource = DRAFT202012.create_resource(schema)
     resolver = Registry().resolver_with_root(resource)
     locations = _schema_locations(resource)
@@ -283,8 +296,8 @@ def bound_schema(root: Path, location: str):
     """The selected schema, its reference resolver and validator for a configured location."""
     filename, separator, fragment = location.partition("#")
     path = root / filename
-    schema = load_schema(root, path)
-    resolver, locations = validate_schema(schema)
+    schema = load_schema(root, path, check=True)
+    resolver, locations = _index_refs(schema)
     validator: Validator = Draft202012Validator(schema, registry=Registry())
     selected = schema
     if separator:
@@ -294,7 +307,6 @@ def bound_schema(root: Path, location: str):
         resolved, resolver = result.contents, result.resolver
         if id(resolved) not in locations:
             raise ValueError("schema fragment must select a declared schema location")
-        Draft202012Validator.check_schema(resolved)
         selected = resolved
         validator = validator.evolve(schema={"$ref": reference})
     return selected, resolver, validator
@@ -308,9 +320,8 @@ def _validator(root: Path, location: str):
 def _annotations(root: Path, location: str) -> list[xref.Annotation]:
     """The `x-ubiq-ref` annotations of the schema (or fragment) at `location`."""
     filename, _, fragment = location.partition("#")
-    document = load_schema(root, root / filename)
     # The walk in xref assumes the metaschema's shapes (for example, `properties` is a mapping).
-    Draft202012Validator.check_schema(document)
+    document = load_schema(root, root / filename, check=True)
     selected = xref.pointer(document, "#" + fragment) if fragment else document
     return xref.collect(selected, document)
 

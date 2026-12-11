@@ -15,6 +15,8 @@ steps:
       description: Its design is settled and plan simplification is done, so the step continues in this plan.
   schema-check-once:
     requires: []
+    checks:
+      - tests/test_schema_cache.py::test_a_check_checks_each_schema_file_against_the_metaschema_once
   index-frontmatter:
     requires: []
   index-vocabulary:
