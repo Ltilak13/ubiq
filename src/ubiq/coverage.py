@@ -17,6 +17,7 @@ from pathlib import Path
 from .check import Diagnostic
 from .config import Config, CoverageSpec
 from .files import display_path
+from .index import Index
 from .integrity import Finding
 from .records import Glossary, InvalidRecord
 from .review import compare_findings
@@ -212,14 +213,16 @@ def _suggestions(root: Path, spec: CoverageSpec, scope: _Scope, git: bool) -> li
 
 
 def measure(cfg: Config, glossary: Glossary, *, git: bool = True,
-            suggest: bool = True) -> dict:
-    """The coverage report for one side. `git` filters files git ignores."""
+            suggest: bool = True, index: Index | None = None) -> dict:
+    """The coverage report for one side, read through `index` (a new one when omitted).
+    `git` filters files git ignores."""
     spec = cfg.coverage
     if spec is None:
         raise MeasurementError("coverage is not configured")
     root = cfg.root
     scope = _Scope(cfg, spec, git)
-    bindings = assess_schemas(cfg, glossary)
+    index = index or Index(cfg)
+    bindings = assess_schemas(index, glossary)
     via, checks, gaps = _typing(cfg, bindings, set(scope.eligible))
 
     files = []
@@ -240,7 +243,7 @@ def measure(cfg: Config, glossary: Glossary, *, git: bool = True,
 
     typed = sum(f["classification"] == "typed" for f in files)
     eligible = len(scope.eligible)
-    diagnostics = [finding(d, root) for d in check_schemas(cfg, glossary, bindings)]
+    diagnostics = [finding(d, root) for d in check_schemas(index, glossary, bindings)]
     diagnostics += [finding(Diagnostic("W006", f"coverage pattern matched no files: {p}",
                                        root / "ubiq.yaml"), root) for p in scope.unmatched]
     diagnostics += [finding(Diagnostic("W006", f"coverage exclusion matched no selected file: {p}",

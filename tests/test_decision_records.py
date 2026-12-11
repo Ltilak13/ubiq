@@ -10,6 +10,7 @@ from test_unrouted_steps import untracked_diagnostics
 from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.decisions import index_block, load_decisions
+from ubiq.index import Index
 from ubiq.sync import (
     GitHub,
     cmd_sync,
@@ -43,9 +44,9 @@ def test_repository_decisions_validate_and_the_index_is_current(capsys):
     assert main(["check", "--root", str(ROOT), "--json"]) == 0
     assert untracked_diagnostics(json.loads(capsys.readouterr().out)["diagnostics"]) == []
     cfg = load_config(ROOT)
-    names = [d["name"] for d in load_decisions(cfg)]
+    names = [d["name"] for d in load_decisions(Index(cfg))]
     assert "rule-language" in names and "feature-interactions" in names
-    assert index_block(load_decisions(cfg)) in (ROOT / "docs/decisions/README.md").read_text()
+    assert index_block(load_decisions(Index(cfg))) in (ROOT / "docs/decisions/README.md").read_text()
 
 
 def test_repository_decisions_are_desired_items_with_comments():

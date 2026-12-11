@@ -8,6 +8,7 @@ import pytest
 from ubiq import schemas, sync
 from ubiq.cli import main
 from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.schemas import LoadError, load_data, schema_files
 
 
@@ -257,7 +258,7 @@ def test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annot
     walked_repo(tmp_path)
     cfg = load_config(tmp_path)
     # Frontmatter bindings only, in path order; the unreadable file is skipped.
-    a, b, unannotated_b = schema_files(cfg)
+    a, b, unannotated_b = schema_files(Index(cfg))
     assert [(f.spec.schema, f.path.name) for f in (a, b, unannotated_b)] == [
         ("schema.json", "a.md"), ("schema.json", "b.md"), ("missing.json", "b.md")]
     assert a.data["steps"]["x"] == {"requires": ["y"]}
@@ -266,11 +267,11 @@ def test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annot
     assert unannotated_b.annotations == () and unannotated_b.data == b.data  # its schema cannot load
 
     single = [(f.path.name, [x.ref.edge for x in f.annotations])
-              for f in schema_files(cfg, lambda x: x.ref.single)]
+              for f in schema_files(Index(cfg), lambda x: x.ref.single)]
     assert single == [("a.md", ["part_of"]), ("b.md", ["part_of"])]
 
     (tmp_path / "items/b.md").write_text("---\nname: b\npart_of: [c]\n---\n")
-    assert [f.data for f in schema_files(load_config(tmp_path)) if f.path.name == "b.md"] == [
+    assert [f.data for f in schema_files(Index(load_config(tmp_path))) if f.path.name == "b.md"] == [
         {"name": "b", "part_of": ["c"]}] * 2
 
 

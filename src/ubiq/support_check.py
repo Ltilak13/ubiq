@@ -17,6 +17,7 @@ import datetime
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
 
@@ -25,6 +26,9 @@ from .check import Diagnostic
 from .config import Config, SupportSpec
 from .schemas import LoadError, read_frontmatter
 from .support import parse_specifier, satisfies
+
+if TYPE_CHECKING:
+    from .index import Index
 
 BEGIN = "<!-- ubiq:support-table -->"
 END = "<!-- /ubiq:support-table -->"
@@ -51,15 +55,18 @@ def _diag(code: str, message: str, file: Path) -> Diagnostic:
     return Diagnostic(code, message, file)
 
 
-def load_entries(cfg: Config, spec: SupportSpec) -> tuple[list[Entry], list[Diagnostic]]:
-    """The support records that load and carry every field; schema validation reports the rest."""
+def load_entries(cfg: Config, spec: SupportSpec,
+                 index: Index | None = None) -> tuple[list[Entry], list[Diagnostic]]:
+    """The support records that load and carry every field; schema validation reports the rest.
+
+    Records are read through `index` when given, else read again."""
     entries: list[Entry] = []
     diags: list[Diagnostic] = []
     for path in sorted(spec.records.walk(cfg.ignore)):
         if not path.is_file():
             continue
         try:
-            data, _ = read_frontmatter(path, cfg.index)
+            data, _ = read_frontmatter(path, index)
         except LoadError as exc:
             diags.append(Diagnostic("E005", f"cannot read support record: {exc}", path))
             continue
@@ -223,7 +230,7 @@ def _check_workflow(cfg: Config, spec: SupportSpec, python: list[Entry]) -> list
     return diags
 
 
-def _check_features(cfg: Config, spec: SupportSpec) -> list[Diagnostic]:
+def _check_features(cfg: Config, spec: SupportSpec, index: Index | None) -> list[Diagnostic]:
     if not spec.features:
         return []
     diags: list[Diagnostic] = []
@@ -234,7 +241,7 @@ def _check_features(cfg: Config, spec: SupportSpec) -> list[Diagnostic]:
             if not path.is_file():
                 continue
             try:
-                data, _ = read_frontmatter(path, cfg.index)
+                data, _ = read_frontmatter(path, index)
             except LoadError:
                 continue  # parse errors belong to the record's own schema and E005
             runtime = data.get("runtime")
@@ -318,18 +325,19 @@ def _eol(entries: list[Entry], today: datetime.date) -> list[Diagnostic]:
     return diags
 
 
-def check_support(cfg: Config, today: datetime.date | None = None) -> list[Diagnostic]:
-    """Drift between support records and the views derived from them."""
+def check_support(cfg: Config, today: datetime.date | None = None, *,
+                  index: Index | None = None) -> list[Diagnostic]:
+    """Drift between support records and the views derived from them, read through `index` when given."""
     spec = cfg.support
     if spec is None:
         return []
-    entries, diags = load_entries(cfg, spec)
+    entries, diags = load_entries(cfg, spec, index)
     diags += _check_records(entries)
     python = [e for e in entries if e.runtime == "python"]
     if python:
         diags += _check_requires(cfg, spec, python)
         diags += _check_workflow(cfg, spec, python)
     diags += _check_table(cfg, spec, entries)
-    diags += _check_features(cfg, spec)
+    diags += _check_features(cfg, spec, index)
     diags += _eol(entries, today or datetime.datetime.now(datetime.timezone.utc).date())
     return diags

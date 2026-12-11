@@ -52,6 +52,7 @@ from .files import ScanTrace, display_path, installed
 from .globs import GlobError
 from .glossary import load_glossary
 from .graph import build_edges, owners
+from .index import Index
 from .kinds import KINDS
 from .overlap import find_overlap
 from .plan import cmd_plan
@@ -565,7 +566,7 @@ def _coverage_baseline(root: Path, rev: str) -> tuple[dict, dict | None]:
             return {**summary, "status": "unconfigured"}, None
         try:
             built = build(base_root, cfg=replace(cfg, edges=replace(cfg.edges, external=())))
-            report = coverage.measure(built.config, built.glossary, git=False, suggest=False)
+            report = coverage.measure(built.config, built.glossary, git=False, suggest=False, index=built.index)
         except (GlobError, ConflictingGlossary, coverage.MeasurementError) as exc:
             raise RevisionError(f"baseline cannot be measured: {exc}") from exc
         _as_head(report["diagnostics"], base_root, baseline, root, renamed)
@@ -586,7 +587,7 @@ def cmd_coverage(args) -> int:
             report = coverage.unavailable("coverage is not configured", coverage.GUIDANCE)
         else:
             built = build(root, cfg=replace(cfg, edges=replace(cfg.edges, external=())))
-            report = coverage.measure(built.config, built.glossary)
+            report = coverage.measure(built.config, built.glossary, index=built.index)
             if args.since:
                 summary, base = _coverage_baseline(root, args.since)
                 coverage.attach_baseline(report, summary, base)
@@ -687,7 +688,7 @@ def _query_repositories(cfg: Config, args) -> dict:
         entries.append(entry)
         try:
             glossary, _ = load_glossary(cfg)
-            bindings = assess_schemas(cfg, glossary, retain_scan_errors=True)
+            bindings = assess_schemas(Index(cfg), glossary, retain_scan_errors=True)
         except LOAD_ERRORS as exc:
             loads[cfg.root, None] = exc
             unavailable(entry, str(exc))

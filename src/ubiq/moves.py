@@ -14,12 +14,15 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from . import xref
 from .check import Diagnostic
 from .records import FRONTMATTER_RE
 from .schemas import record_files
+
+if TYPE_CHECKING:
+    from .index import Index
 
 FIELD = "moved_from"
 SAME_PLAN = "renamed"
@@ -36,9 +39,9 @@ def moves(plan: Mapping[str, Any]) -> Iterable[tuple[str, Mapping[str, Any]]]:
             yield step, spec[FIELD]
 
 
-def move_diagnostics(cfg) -> list[Diagnostic]:
+def move_diagnostics(index: Index) -> list[Diagnostic]:
     """E009 for each `moved_from` that the old plan's end contradicts."""
-    plans = [(file.path, file.data) for file in record_files(cfg, "plan", skip_unreadable=True)]
+    plans = [(file.path, file.data) for file in record_files(index, "plan", skip_unreadable=True)]
     by_name = {data["name"]: data for _, data in plans if isinstance(data.get("name"), str)}
     claimed: dict[tuple[str, str], str] = {}
     found: list[Diagnostic] = []

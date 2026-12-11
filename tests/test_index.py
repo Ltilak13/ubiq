@@ -1,4 +1,4 @@
-"""One index per command reads and parses each file once, and shares read-only values."""
+"""One index per repository and command reads and parses each file once, and shares read-only values."""
 import copy
 import json
 from collections import Counter
@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from ubiq.build import build
 from ubiq.cli import main
-from ubiq.config import load_config
 from ubiq.schemas import read_frontmatter, record_files, schema_files
 
 SCHEMA = {"type": "object", "properties": {
@@ -58,10 +58,10 @@ def test_a_check_reads_each_schema_bound_file_once(tmp_path, capsys, monkeypatch
 
 def test_a_rule_cannot_change_a_shared_parsed_value(tmp_path):
     repo(tmp_path)
-    cfg = load_config(tmp_path)
-    [file] = schema_files(cfg)
-    [record] = record_files(cfg, "plan")
-    data, _ = read_frontmatter(tmp_path / "plans/demo.md", cfg.index)
+    index = build(tmp_path).index  # the index every rule of the build reads through
+    [file] = schema_files(index)
+    [record] = record_files(index, "plan")
+    data, _ = read_frontmatter(tmp_path / "plans/demo.md", index)
     assert file.data is record.data is data  # one parse, shared by every reader
     for change in (lambda: data.__setitem__("name", "x"), lambda: data.pop("name"),
                    lambda: data.update(name="x"), lambda: data["requires"].append("x"),

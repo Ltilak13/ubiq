@@ -9,10 +9,8 @@ from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
 from difflib import get_close_matches
-from functools import cached_property
 from glob import escape
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import yaml
 
@@ -20,9 +18,6 @@ from .candidates import Shape
 from .globs import Glob
 from .kinds import POLICIES, Context, Policies, Severity, broken_guarantees
 from .scan import Delimiter, compile_delimiter
-
-if TYPE_CHECKING:
-    from .index import Index
 
 
 class InvalidConfig(ValueError):
@@ -255,12 +250,6 @@ class Config:
     agent_imports: bool = False
     spec_kit: bool = False
     maps: dict | None = None
-
-    @cached_property
-    def index(self) -> Index:
-        """The one index of this configuration's repository, for the command that loaded it."""
-        from .index import Index
-        return Index()
 
     @property
     def part_rules(self) -> tuple[GlossaryRule, ...]:

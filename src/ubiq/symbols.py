@@ -6,7 +6,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from importlib.util import resolve_name
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from jsonschema.exceptions import SchemaError
 from referencing.exceptions import Unresolvable
@@ -17,6 +17,9 @@ from .config import Config
 from .files import display_path
 from .globs import Glob, GlobError, first_match
 from .schemas import LoadError, read_frontmatter, validate_schema
+
+if TYPE_CHECKING:
+    from .index import Index
 
 _MODULE_METADATA = frozenset({
     "__annotations__", "__builtins__", "__cached__", "__class__", "__dict__", "__doc__",
@@ -248,13 +251,13 @@ def _record(root: Path, path: Path, module: str, name: str, spec: Any, line: int
     return Symbol(expected_id, path, name, feature, tuple(scenarios), sidecar, line)
 
 
-def _read_module(cfg: Config, path: Path, definitions: dict[str, _Definition],
+def _read_module(cfg: Config, index: Index | None, path: Path, definitions: dict[str, _Definition],
                  diagnostics: list[Diagnostic]) -> tuple[set[str], list[Symbol]]:
     sidecar = path.with_suffix(".md")
     try:
         if not sidecar.resolve().is_relative_to(cfg.root):
             raise ValueError("symbol sidecar resolves outside the repository")
-        data, frontmatter = read_frontmatter(sidecar, cfg.index)
+        data, frontmatter = read_frontmatter(sidecar, index)
         symbols = data["symbols"]
         if not isinstance(symbols, dict):
             raise TypeError("symbols must be a mapping")
@@ -469,13 +472,13 @@ def _walk(cfg: Config, globs: tuple[Glob, ...], diagnostics: list[Diagnostic]) -
     return sorted(paths)
 
 
-def _check_orphan_records(cfg: Config, diagnostics: list[Diagnostic]) -> None:
+def _check_orphan_records(cfg: Config, index: Index | None, diagnostics: list[Diagnostic]) -> None:
     for sidecar in _walk(cfg, (Glob.parse("**/*.md", cfg.root),), diagnostics):
         source = sidecar.with_suffix(".py")
         if first_match(cfg.symbol_coverage, source) is None or source.is_file():
             continue
         try:
-            data, _ = read_frontmatter(sidecar, cfg.index)
+            data, _ = read_frontmatter(sidecar, index)
         except LoadError:
             continue  # only a recognizable symbol sidecar is in scope here
         if "symbols" in data:
@@ -483,8 +486,10 @@ def _check_orphan_records(cfg: Config, diagnostics: list[Diagnostic]) -> None:
                                           f"{_display(source, cfg.root)}", sidecar))
 
 
-def load_symbols(cfg: Config) -> SymbolRegistry:
-    """Return the checked records for covered modules and diagnostics from static inspection."""
+def load_symbols(cfg: Config, index: Index | None = None) -> SymbolRegistry:
+    """Return the checked records for covered modules and diagnostics from static inspection.
+
+    Sidecars are read through `index` when given, else read again."""
     if not cfg.symbol_coverage:
         return SymbolRegistry()
     diagnostics: list[Diagnostic] = []
@@ -492,7 +497,7 @@ def load_symbols(cfg: Config) -> SymbolRegistry:
     names: dict[str, set[str]] = {}
     tables: _Tables = {}
     trees: dict[Path, ast.Module] = {}
-    _check_orphan_records(cfg, diagnostics)
+    _check_orphan_records(cfg, index, diagnostics)
     for path in _walk(cfg, (Glob.parse("**/*.py", cfg.root),), diagnostics):
         covered = first_match(cfg.symbol_coverage, path) is not None
         try:
@@ -515,7 +520,7 @@ def load_symbols(cfg: Config) -> SymbolRegistry:
                                               path))
                 continue
             tables[name] = definitions
-            names[name], found = _read_module(cfg, path, definitions, diagnostics)
+            names[name], found = _read_module(cfg, index, path, definitions, diagnostics)
             records.extend(found)
 
     for path, tree in trees.items():

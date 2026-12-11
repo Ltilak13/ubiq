@@ -189,13 +189,14 @@ def test_a_criterion_that_cites_tests_stores_no_assessment():
 
 
 def test_a_citation_that_names_no_test_is_e020_at_its_line(suite):
+    from ubiq.config import load_config
     from ubiq.index import Index
     from ubiq.proof import diagnostics
 
     record = suite / "p.md"
     record.write_text("---\nsteps:\n  a:\n    checks: [tests/test_demo.py::test_demo, tests/test_demo.py::test_gone]\n---\n")
     data = {"steps": {"a": {"checks": [TEST, "tests/test_demo.py::test_gone"]}}}
-    [found] = diagnostics(suite, "plan", [(record, data)], Index())
+    [found] = diagnostics(suite, "plan", [(record, data)], Index(load_config(suite)))
     assert (found.code, found.line) == ("E020", 4)
     assert found.message == ("step a cites tests/test_demo.py::test_gone, which names no test function "
                              "test_gone in tests/test_demo.py")

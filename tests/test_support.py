@@ -8,6 +8,7 @@ import pytest
 
 from ubiq import cli, schemas
 from ubiq.config import InvalidConfig, load_config
+from ubiq.index import Index
 from ubiq.support import RuntimeUnmet, declared, require, satisfies, skip_reason, unmet
 from ubiq.support_check import BEGIN, END, check_support, extras, requires_python
 
@@ -368,10 +369,11 @@ def test_support_and_feature_records_share_the_schema_walk_parse(tmp_path, monke
 
     monkeypatch.setattr(schemas, "_parse", counting_parse)
     cfg = load_config(root)
+    index = Index(cfg)
     paths = [*(root / ".ubiq/support").glob("*.md"), root / "features/jsonpath.md"]
     for path in paths:  # what the schema walk of `ubiq check` has already read
-        schemas.read_frontmatter(path, cfg.index)
-    assert check_support(cfg, TODAY) == []
+        schemas.read_frontmatter(path, index)
+    assert check_support(cfg, TODAY, index=index) == []
     assert len(parsed) == len(paths)
     assert set(parsed.values()) == {1}
 

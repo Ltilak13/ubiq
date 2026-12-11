@@ -18,6 +18,7 @@ from .config import Config, Dependency, InvalidConfig, load_config
 from .files import close_docs, expand, installed
 from .globs import Glob, first_match
 from .glossary import load_glossary
+from .index import Index
 from .records import ConflictingGlossary, Glossary
 from .revision import Baseline, RevisionError, checkout, git
 from .schemas import Binding, assess_schemas, declared_inputs
@@ -65,7 +66,7 @@ def pinned_inputs(cfg: Config, glossary: Glossary, bindings: list[Binding] | Non
     seeds = [*expand((*cfg.docs, *cfg.historical, *cfg.overlays), cfg.ignore), *readme_files]
     docs = close_docs(cfg.root, seeds, cfg.ignore, agent_imports=cfg.agent_imports)
     if bindings is None:
-        bindings = assess_schemas(cfg, glossary, retain_scan_errors=True)
+        bindings = assess_schemas(Index(cfg), glossary, retain_scan_errors=True)
     return [*docs, *readme_files, *installed(cfg), *(t.file for t in glossary.terms),
             *glossary.overlay_sources, *glossary.overlay_sources.values(),
             *declared_inputs(cfg.root, bindings)]
@@ -114,7 +115,7 @@ def load_dependency(dependency: Dependency, namespace: str | None = None, *,
         if dependency.name is not None and records.invalid:
             raise InvalidConfig(f"dependency {dependency.name!r}: {records.invalid}")
         if assess and bindings is None:
-            bindings = assess_schemas(cfg, records, retain_scan_errors=True)
+            bindings = assess_schemas(Index(cfg), records, retain_scan_errors=True)
             loads[key] = (cfg, records, bindings)
         if not assess:
             bindings = None

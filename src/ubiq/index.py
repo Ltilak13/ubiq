@@ -1,9 +1,10 @@
 """One command's view of a repository's files, each read and parsed once (decision 0017).
 
-A command's `Config` holds one `Index` (`cfg.index`), so every reader that gets the
-configuration reads through the same index. There is no module-level cache: the next
-command loads the configuration again and gets a new index, so an index never has to
-notice an edit, and it never sees the writes of its own command.
+`build` makes one `Index` for each repository in the composition and keeps it on the
+`Build`, so every rule reads through the index of the build it receives. `check` and the
+sync accept a shared `index=`. There is no module-level cache: the next command makes a
+new index, so an index never has to notice an edit, and it never sees the writes of its
+own command.
 
 `Index.entry` returns the same `Entry` for the same resolved path, and each view of an
 entry is computed on first use and kept. A view never raises: a file that cannot be read
@@ -16,10 +17,13 @@ from __future__ import annotations
 
 from functools import cached_property
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from . import schemas
 from .schemas import LoadError
+
+if TYPE_CHECKING:
+    from .config import Config
 
 
 def _read_only(self, *args, **kwargs):
@@ -99,7 +103,8 @@ class Entry:
 class Index:
     """The files one command reads from one repository; see the module docstring."""
 
-    def __init__(self) -> None:
+    def __init__(self, config: Config):
+        self.config = config
         self._entries: dict[Path, Entry] = {}
 
     def entry(self, path: Path) -> Entry:

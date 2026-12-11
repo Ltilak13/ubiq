@@ -20,13 +20,16 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from . import xref
 from .blocks import Pair, replace
 from .check import Diagnostic
 from .records import FRONTMATTER_RE
 from .schemas import RecordError, RecordFile, record_files, record_paths
+
+if TYPE_CHECKING:
+    from .index import Index
 
 INDEX = Pair("ubiq-decisions")
 INDEX_START = INDEX.start
@@ -44,10 +47,10 @@ def decision_record(file: RecordFile) -> dict[str, Any]:
             "path": file.relative, "file": file.path}
 
 
-def load_decisions(cfg) -> list[dict[str, Any]]:
+def load_decisions(index: Index) -> list[dict[str, Any]]:
     """Readable decision records in file order. Unreadable or malformed ones are skipped (E005/E009 report them)."""
     found = []
-    for file in record_files(cfg, "decision", skip_unreadable=True):
+    for file in record_files(index, "decision", skip_unreadable=True):
         try:
             found.append(decision_record(file))
         except RecordError:
@@ -109,9 +112,10 @@ def render_index(text: str, decisions: Sequence[Mapping[str, Any]]) -> str | Non
     return replace(text, found[0], index_rows(decisions))
 
 
-def decision_diagnostics(cfg) -> list[Diagnostic]:
+def decision_diagnostics(index: Index) -> list[Diagnostic]:
     """E009 for a broken supersession and for a missing or stale index block."""
-    decisions = load_decisions(cfg)
+    cfg = index.config
+    decisions = load_decisions(index)
     if not decisions:
         return []
     found: list[Diagnostic] = []
@@ -185,8 +189,9 @@ def _rejection_diagnostics(decisions: Sequence[Mapping[str, Any]],
 def cmd_decisions(args) -> int:
     """`ubiq decisions`: print the generated list, or `--write` it into the README."""
     from .config import load_config
+    from .index import Index
     cfg = load_config(Path(args.root).resolve())
-    decisions = load_decisions(cfg)
+    decisions = load_decisions(Index(cfg))
     if not args.write:
         print(index_block(decisions))
         return 0

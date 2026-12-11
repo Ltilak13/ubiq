@@ -10,6 +10,7 @@ from .check import Diagnostic
 from .config import Config
 from .coverage import _assessed, _integrity
 from .files import display_path
+from .index import Index
 from .records import Glossary
 from .revision import RevisionError, git
 from .schemas import (
@@ -180,14 +181,15 @@ def _follow(seed: dict, direction: str, relation: str | None, kind: str | None,
 def select(cfg: Config, glossary: Glossary, *, kind: str | None = None,
            domain: str | None = None, ident: str | None = None,
            document: str | None = None, direction: str | None = None,
-           relation: str | None = None, bindings: list[Binding] | None = None) -> dict:
+           relation: str | None = None, bindings: list[Binding] | None = None,
+           index: Index | None = None) -> dict:
     """Select local declarations. Integrity diagnostics do not assert semantic truth."""
     if direction is None and relation is not None:
         direction = 'outgoing'
     if direction not in (None, 'incoming', 'outgoing') or direction is not None and ident is None:
         raise ValueError('relationship queries require an ID and an incoming or outgoing direction')
     if bindings is None:
-        bindings = assess_schemas(cfg, glossary, retain_scan_errors=True)
+        bindings = assess_schemas(index or Index(cfg), glossary, retain_scan_errors=True)
     repository = _repository(cfg.root)
     diagnostics: list[dict] = []
     complete = True
@@ -224,20 +226,20 @@ def select(cfg: Config, glossary: Glossary, *, kind: str | None = None,
                 items = target.data.get(collection)
                 if not isinstance(items, list):
                     continue
-                for index, record in enumerate(items):
+                for position, record in enumerate(items):
                     if not isinstance(record, dict) or not isinstance(record.get('id'), str):
                         continue
-                    pointer = _pointer((collection, index))
+                    pointer = _pointer((collection, position))
                     records.setdefault((file, pointer), _wrap(record, file, pointer, repository))
                     record_bindings.setdefault((file, pointer), set()).add(binding.index)
             if direction is not None:
                 collection = binding.extension['relationships']
                 items = target.data.get(collection)
                 if isinstance(items, list):
-                    for index, edge in enumerate(items):
+                    for position, edge in enumerate(items):
                         if not isinstance(edge, dict):
                             continue
-                        pointer = _pointer((collection, index))
+                        pointer = _pointer((collection, position))
                         edges.setdefault((file, pointer), _wrap(edge, file, pointer, repository))
                         edge_bindings.setdefault((file, pointer), set()).add(binding.index)
 

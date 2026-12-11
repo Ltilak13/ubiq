@@ -363,14 +363,16 @@ class SchemaFile:
     annotations: tuple[xref.Annotation, ...]
 
 
-def schema_files(cfg, where: Callable[[xref.Annotation], bool] | None = None) -> Iterator[SchemaFile]:
-    """Each readable file that a frontmatter binding selects, binding by binding, in path order.
+def schema_files(index: Index, where: Callable[[xref.Annotation], bool] | None = None) -> Iterator[SchemaFile]:
+    """Each readable file that a frontmatter binding of `index.config` selects, binding by binding,
+    in path order, read through `index`.
 
     With `where`, a file carries only the annotations that `where` accepts, and a
     binding with none of them is skipped unread. A schema that cannot load gives
     its files no annotations; a pattern or file that cannot be read is skipped.
     `check_schemas` reports each of these (E005, E008, E009).
     """
+    cfg = index.config
     for spec in cfg.schemas:
         if spec.format != "frontmatter":
             continue
@@ -385,7 +387,7 @@ def schema_files(cfg, where: Callable[[xref.Annotation], bool] | None = None) ->
                 continue
         for path in sorted(paths):
             try:
-                data, text = _read(cfg.index, path, frontmatter=True)
+                data, text = _read(index, path, frontmatter=True)
             except LoadError:
                 continue
             yield SchemaFile(spec, path, data, text, annotations)
@@ -421,7 +423,7 @@ class RecordFile:
     data: dict[str, Any]
 
     @classmethod
-    def read(cls, kind: str, path: Path, root: Path, index: Index | None = None) -> RecordFile:
+    def read(cls, kind: str, path: Path, root: Path, index: Index) -> RecordFile:
         """Read `path` as a `kind` record of the repository at `root`, through `index`; raises `RecordError`."""
         try:
             data, _ = read_frontmatter(path, index)
@@ -463,15 +465,16 @@ def record_paths(cfg, kind: str, *, skip_unreadable: bool = False) -> list[Path]
     return sorted(paths)
 
 
-def record_files(cfg, kind: str, *, skip_unreadable: bool = False) -> Iterator[RecordFile]:
-    """Each file that `sync.records` selects as `kind`, in path order, read as `schema_files` reads it.
+def record_files(index: Index, kind: str, *, skip_unreadable: bool = False) -> Iterator[RecordFile]:
+    """Each file that `sync.records` of `index.config` selects as `kind`, in path order, read
+    through `index` as `schema_files` reads it.
 
     A file or pattern that cannot be read raises `RecordError`. With `skip_unreadable` it
     is skipped instead, for `ubiq check`, which reports it from its schema binding (E005, E009).
     """
-    for path in record_paths(cfg, kind, skip_unreadable=skip_unreadable):
+    for path in record_paths(index.config, kind, skip_unreadable=skip_unreadable):
         try:
-            file = RecordFile.read(kind, path, cfg.root, cfg.index)
+            file = RecordFile.read(kind, path, index.config.root, index)
         except RecordError:
             if skip_unreadable:
                 continue
@@ -500,7 +503,7 @@ def edge_inverses(cfg) -> dict[str, str]:
     return names
 
 
-def xref_refs(cfg) -> list[Ref]:
+def xref_refs(index: Index) -> list[Ref]:
     """A field reference for each value of an `x-ubiq-ref` property in a bound file.
 
     Each resolves to a record in the annotation's namespace (E006 when none does) and
@@ -509,9 +512,10 @@ def xref_refs(cfg) -> list[Ref]:
     that cannot be read, or do not conform, are reported (E005, E008, E009) elsewhere.
     Names in the same file (`within`) are step_refs.py's to check.
     """
+    cfg = index.config
     refs: list[Ref] = []
     policy = replace(cfg.policies["field"], resolve=_in_namespace)
-    for file in schema_files(cfg, lambda a: not a.ref.within):
+    for file in schema_files(index, lambda a: not a.ref.within):
         for annotation in file.annotations:
             for keys, value in xref.values(file.data, annotation.steps):
                 value = value.strip().strip("'\"")
@@ -527,14 +531,14 @@ def xref_refs(cfg) -> list[Ref]:
     return refs
 
 
-def single_diagnostics(cfg) -> list[Diagnostic]:
+def single_diagnostics(index: Index) -> list[Diagnostic]:
     """E009 for a `single` property that names more than one record, at the field's line.
 
     Reads the same files as `xref_refs`; unreadable files and schemas are reported
     elsewhere. Values that are not strings are the schema's to report.
     """
     found: list[Diagnostic] = []
-    for file in schema_files(cfg, lambda a: a.ref.single):
+    for file in schema_files(index, lambda a: a.ref.single):
         for annotation in file.annotations:
             for keys, names in xref.groups(file.data, annotation.steps):
                 if len(names) > 1:
@@ -568,11 +572,13 @@ class Binding:
     scan_errors: list[tuple[str, GlobError]] = field(default_factory=list)
 
 
-def assess_schemas(cfg, glossary, *, retain_scan_errors: bool = False) -> list[Binding]:
-    """Assess bindings. Opt-in scan recovery retains targets discovered before failure."""
+def assess_schemas(index: Index, glossary, *, retain_scan_errors: bool = False) -> list[Binding]:
+    """Assess the bindings of `index.config`, reading through `index`. Opt-in scan recovery
+    retains targets discovered before failure."""
+    cfg = index.config
     bindings = []
-    for index, spec in enumerate(cfg.schemas):
-        binding = Binding(index, spec)
+    for position, spec in enumerate(cfg.schemas):
+        binding = Binding(position, spec)
         bindings.append(binding)
         try:
             schema, validator = _validator(cfg.root, spec.schema)
@@ -601,7 +607,7 @@ def assess_schemas(cfg, glossary, *, retain_scan_errors: bool = False) -> list[B
             target = Target(path)
             binding.targets.append(target)
             try:
-                target.data, _ = _read(cfg.index, path, frontmatter=spec.format == "frontmatter")
+                target.data, _ = _read(index, path, frontmatter=spec.format == "frontmatter")
                 target.loaded = True
                 target.errors = [f"{_pointer(e.absolute_path)}: {e.message}"
                                  for e in validator.iter_errors(target.data)]
@@ -639,11 +645,11 @@ def target_diagnostics(target: Target) -> list[tuple[Diagnostic, Details]]:
               for f in target.integrity or [])]
 
 
-def check_schemas(cfg, glossary, bindings: list[Binding] | None = None) -> list[Diagnostic]:
+def check_schemas(index: Index, glossary, bindings: list[Binding] | None = None) -> list[Diagnostic]:
     """The diagnostics of each binding and of each file it selects (E005, E008, E009, E010)."""
     diagnostics = []
-    for binding in assess_schemas(cfg, glossary) if bindings is None else bindings:
-        found = binding_diagnostics(cfg, binding)
+    for binding in assess_schemas(index, glossary) if bindings is None else bindings:
+        found = binding_diagnostics(index.config, binding)
         found += [item for target in binding.targets for item in target_diagnostics(target)]
         diagnostics += [diagnostic for diagnostic, _ in found]
     return diagnostics

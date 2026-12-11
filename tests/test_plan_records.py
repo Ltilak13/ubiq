@@ -11,6 +11,7 @@ from test_unrouted_steps import untracked_diagnostics
 from ubiq import xref
 from ubiq.cli import main
 from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.schemas import RecordError, RecordFile
 from ubiq.sync import (
     GitHub,
@@ -487,11 +488,11 @@ def test_apply_creates_the_step_issue():
 
 def test_load_plan_reads_frontmatter_and_rejects_unreadable(tmp_path):
     (tmp_path / "demo.md").write_text(PLAN)
-    loaded = load_plan(RecordFile.read("plan", tmp_path / "demo.md", tmp_path))
+    loaded = load_plan(RecordFile.read("plan", tmp_path / "demo.md", tmp_path, Index(load_config(tmp_path))))
     assert loaded["path"] == "demo.md" and loaded["issue"] == 10 and set(loaded["steps"]) == {"first", "second"}
     (tmp_path / "bad.md").write_text("---\nname: bad\n---\n")
     with pytest.raises(RecordError, match="bad.md: not a readable plan .missing field 'status'."):
-        load_plan(RecordFile.read("plan", tmp_path / "bad.md", tmp_path))
+        load_plan(RecordFile.read("plan", tmp_path / "bad.md", tmp_path, Index(load_config(tmp_path))))
 
 
 # -- a plan without its required issue ---------------------------------------------
