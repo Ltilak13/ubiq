@@ -35,6 +35,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:skill-procedures]] | #151 | accepted | 2026-12-05 |
 | [[decision:gherkin-migration-order]] | #143 | accepted | 2026-12-05 |
 | [[decision:one-record-index-per-run]] | #437 | accepted | 2026-12-07 |
+| [[decision:schema-contract]] | #89 | proposed | 2026-12-11 |
 | [[decision:record-map-coverage]] | #218 | accepted | 2026-12-08 |
 <!-- ubiq-decisions:end -->
 

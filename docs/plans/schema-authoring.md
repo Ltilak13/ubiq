@@ -1,0 +1,77 @@
+---
+name: schema-authoring
+status: proposed
+issue: 89
+priority: P3
+trunk: main
+steps:
+  schema-contract:
+    requires: []
+  yaml-schemas:
+    requires: [schema-contract]
+    advances:
+      - goal: domain-schema-goal
+        criterion: AC4
+  linkml-trial:
+    requires: [schema-contract]
+    advances:
+      - goal: domain-schema-goal
+        criterion: AC2
+---
+
+# Make ubiq's schemas easier to write
+
+The [schema languages research](../research/schema-languages.md) keeps JSON Schema
+as the contract and finds that the cost is in writing and reading the schemas.
+This plan acts on [decision 0018](../decisions/0018-schema-contract.md). No other
+plan carries work for the [domain model goal](../goals/domain-schema-goal.md).
+
+The plan is `proposed`, so the sync mirrors nothing. Its `issue` is #89, the AC2
+criterion issue of the domain model goal, until the plan has its own issue. A step
+gets `checks:` in the pull request that starts its work, which cites the tests that
+prove it. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
+
+- `schema-contract`: Accept decision 0018, or replace it. The research is the
+  evidence. The other steps start after it.
+- `yaml-schemas`: Rewrite each schema in `.ubiq/schemas/` as YAML, with the same
+  content. Update the `schemas:` bindings in [ubiq.yaml](../../ubiq.yaml), the
+  cross-file `$ref` names such as `tracking.json#/properties/status`, and the docs
+  that name a `.json` schema file. The test is that `ubiq check` reports the same
+  findings on the repository before and after, and that `ubiq schema-diagram` and
+  `ubiq new` read YAML schemas. `ubiq new` is in pull request #466, so this step
+  starts after that pull request lands.
+- `linkml-trial`: Write the plan record schema in LinkML, generate JSON Schema from
+  it, and compare the result with `plan.json`. Answer the trial questions in the
+  [research](../research/schema-languages.md#why-linkml-is-worth-a-trial). The
+  result is a decision that adopts or rejects LinkML as a source. No binding changes
+  in this step.
+
+## Step map
+
+<details>
+<summary>Dependency diagram</summary>
+
+Arrows point from prerequisites to the steps they unlock. The links below the
+diagram open the tracked steps and prerequisite plans. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites -->
+```mermaid
+flowchart LR
+  accTitle: Which schema-authoring steps wait on which?
+  accDescr {
+    schema-authoring has 3 steps.
+    No prerequisites: schema-contract.
+    linkml-trial waits on schema-contract.
+    yaml-schemas waits on schema-contract.
+    Nothing waits on linkml-trial and yaml-schemas.
+  }
+  step_1["linkml-trial"]
+  step_2["schema-contract"]
+  step_3["yaml-schemas"]
+  step_2 --> step_1
+  step_2 --> step_3
+```
+<!-- /ubiq:map -->
+
+</details>

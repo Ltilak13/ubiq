@@ -181,6 +181,10 @@
           "reason": "Repository agent instructions; no domain classification claimed."
         },
         {
+          "source": "docs/agents/stacks.md",
+          "reason": "Repository agent instructions; no domain classification claimed."
+        },
+        {
           "source": "skills/compose-ubiq/SKILL.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
@@ -305,6 +309,10 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "docs/plans/schema-authoring.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
           "source": "src/ubiq/features/plan-records.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
@@ -417,7 +425,11 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
-          "source": "docs/decisions/0018-record-map-coverage.md",
+          "source": "docs/decisions/0018-schema-contract.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
+          "source": "docs/decisions/0020-record-map-coverage.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {

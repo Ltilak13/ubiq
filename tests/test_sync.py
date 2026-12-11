@@ -220,7 +220,7 @@ def test_deferred_criterion_never_creates_or_reopens_and_is_noop_once_closed():
     [action] = run([goal(AC1=deferred(issues=[5]))], closed)
     assert (action['action'], action['issues']) == ('noop', [5])
     # No second "deferred" comment on an issue the owner already closed.
-    done = {**closed[0], 'bot_markers': set()}
+    done = {**closed[0], 'ubiq_comments': []}
     assert drift(plan(goal_desired(goal(AC1=deferred(issues=[5]))), [done])) == []
 
 
@@ -848,12 +848,13 @@ def test_a_closing_keyword_on_an_unmet_criterions_own_issue_warns():
 
 def test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once():
     [item] = goal_desired(goal(AC1=met(issues=[7])), 'abc')
-    closed = {**issue(7, state='closed'), 'bot_markers': set()}
+    closed = {**issue(7, state='closed'), 'ubiq_comments': []}
     [comment] = [a for a in plan([item], [closed]) if a['action'] == 'comment']
     assert comment['issue'] == 7 and 'met` at abc' in comment['comment']
-    done = {**closed, 'bot_markers': {'ubiq-goal-closed: demo-goal AC1'}}
+    proof = {'user': {'login': 'github-actions[bot]'}, 'body': '<!-- ubiq-goal-closed: demo-goal AC1 -->'}
+    done = {**closed, 'ubiq_comments': [proof]}
     assert not [a for a in plan([item], [done]) if a['action'] == 'comment']
-    # Without the markers read, nothing is known and nothing is posted.
+    # Without the comments read, nothing is known and nothing is posted.
     assert not [a for a in plan([item], [issue(7, state='closed')]) if a['action'] == 'comment']
     from ubiq.sync import confirmable, drift
     assert confirmable([item], [issue(7, state='closed')]) == [7]
@@ -863,6 +864,21 @@ def test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once():
 def test_github_has_no_unused_bot_markers_reader():
     # The sync reads proof markers from each issue's comments; nothing called this reader.
     assert not hasattr(GitHub, 'bot_markers')
+
+
+def test_a_closed_issue_is_confirmed_only_from_its_fetched_comments():
+    # `with_comments` is the one source of proof; a snapshot key that no reader sets is not.
+    [item] = goal_desired(goal(AC1=met(issues=[7])), 'abc')
+    stale = {**issue(7, state='closed'), 'bot_markers': set()}
+    assert not [a for a in plan([item], [stale]) if a['action'] == 'comment']
+    proof = '<!-- ubiq-goal-closed: demo-goal AC1 -->'
+    by_person = {'user': {'login': 'someone'}, 'body': proof}
+    fake = Fake({('GET', '/7/comments?per_page=100&page=1'): [by_person]})
+    snapshot = GitHub('o/r', 't', fake, 0).with_comments([issue(7, state='closed')], [7])
+    assert [a['issue'] for a in plan([item], snapshot) if a['action'] == 'comment'] == [7]
+    fake.answers[('GET', '/7/comments?per_page=100&page=1')] = [by_person, {'user': {'login': 'github-actions[bot]'}, 'body': proof}]
+    snapshot = GitHub('o/r', 't', fake, 0).with_comments([issue(7, state='closed')], [7])
+    assert not [a for a in plan([item], snapshot) if a['action'] == 'comment']
 
 
 def test_proof_comments_are_paginated_and_only_bot_comments_count():
