@@ -22,7 +22,11 @@ steps:
     checks:
       - tests/test_schema_cache.py::test_a_check_checks_each_schema_file_against_the_metaschema_once
   index-frontmatter:
+    issue: 495
     requires: []
+    branch: s2/index-frontmatter
+    base: s2/schema-check-once
+    pr: 507
     checks:
       - tests/test_index.py::test_a_check_reads_each_schema_bound_file_once
       - tests/test_index.py::test_a_rule_cannot_change_a_shared_parsed_value
