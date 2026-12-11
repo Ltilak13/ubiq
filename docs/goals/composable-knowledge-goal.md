@@ -433,3 +433,37 @@ invoking an upstream skill still needs a glossary stub here, and E012 does not
 read the inputs of another repository's parts. Paths written in code spans, such
 as the public collection's `` `../retro/SKILL.md` ``, are not links, so W004 does
 not check them.
+
+Each evidence diagram shows what a criterion tracks and what evidence its
+record cites. The issue links track the work. The criterion's cited tests
+decide whether it holds. Refresh these views with `ubiq maps --write`.
+
+<details>
+<summary>AC3 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC3 -->
+```mermaid
+flowchart TD
+  accTitle: Does composable-knowledge-goal meet AC3, and what supports it?
+  accDescr {
+    AC3 is partial.
+    Supported by overlap, which cites tests/test_survey.py test_public_collection_overlap_is_pinned.
+  }
+  goal["composable-knowledge-goal"]
+  criterion["AC3 (partial)"]
+  feature_1["overlap"]
+  check_1["tests/test_survey.py#35;def test_public_collection_overlap_is_pinned("]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  click feature_1 "../../src/ubiq/features/overlap.md"
+  click check_1 "../../tests/test_survey.py#L31"
+```
+
+**Open the records**
+
+- [overlap](../../src/ubiq/features/overlap.md)
+- [tests/test_survey.py#def test_public_collection_overlap_is_pinned(](../../tests/test_survey.py#L31)
+<!-- /ubiq:map -->
+
+</details>

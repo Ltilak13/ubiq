@@ -182,7 +182,7 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
 - `starter`: ship the versioned goal and feature starter (#111) once its prerequisites
   pass, and try it on a second repository. It comes before the tracking proof
   so that an outside adoption tests the record shapes while they are still cheap to change.
-  Choose which records get a map by the [map placement decision](../decisions/0006-record-map-placement.md).
+  Choose which records get a map by the [map coverage decision](../decisions/0020-record-map-coverage.md).
   In a shared skill collection and an application, record time to the first useful finding,
   the effort to maintain a later change, and whether the maintainer keeps the checks enabled
   after several real pull requests. Include the agentless commands used in each pilot.

@@ -276,7 +276,8 @@ membership. `ubiq check` reports discrepancies without editing the README.
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
-  at the opening marker.
+  at the opening marker. A view that a `required: true` preset selects and whose owner
+  has no block is also W016, reported at line 1 of the owner's file.
 - `E011` include cycle — a [[shared part]] includes itself through Markdown links
   to other parts. The agent would read the same files forever.
 - `E012` part input — an include names no value, or an undeclared value, for an
@@ -616,16 +617,19 @@ warning names (without its heading line). Markers inside fenced code blocks are 
 `maps:` in `ubiq.yaml` names presets. Each preset sets `select` (`plan-steps` or
 `criterion-support`), `owner` (the namespace of the records that own its views),
 `question` (formatted with `{owner}` and `{key}`), `edges` (the edge kinds it draws),
-and, for `criterion-support`, `features` (the namespace of the supporting records).
+`required` (`true` or `false`, the default), and, for `criterion-support`, `features`
+(the namespace of the supporting records).
 `plan-steps` selects a plan's steps, the steps of other plans that they require
 directly, and the pull requests each step records in `pr` (edges `requires` and
 `implemented_by`). `criterion-support` selects one goal criterion, its tracking issues, the
 features that support it, and the check each support cites. A malformed preset (an
-unknown setting or selector, a missing `owner`, or an edge kind its selector does not
-draw) is E008, so `ubiq check` and `ubiq maps` both fail on it.
+unknown setting or selector, a missing `owner`, a `required` that is not `true` or
+`false`, or an edge kind its selector does not draw) is E008, so `ubiq check` and `ubiq maps` both fail on it.
 
 `ubiq maps` lists each view the presets select, with its owner, question, destination,
 and state: `current`, `stale`, or `prospective` when the owner has no managed block.
+A preset that sets `required: true` turns `prospective` into `missing`: `ubiq maps`
+exits 1 and `ubiq check` reports W016, so each view it selects needs a block.
 Following [decision 0006](decisions/0006-record-map-placement.md), a single link or a
 flat list stays a link or a table. A criterion needs a supporting feature that cites a
 check. A plan needs a step that branches (it waits on two steps, or two steps wait on

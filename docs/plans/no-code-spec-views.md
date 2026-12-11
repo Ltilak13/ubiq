@@ -56,6 +56,13 @@ steps:
       - tests/test_mermaid_accessibility.py::test_repository_mermaid_blocks_have_accessible_title_and_description
       - tests/test_mermaid.py::test_title_names_callers_and_empty_selection_says_so
       - tests/test_dogfood_diagrams.py::test_accessibility_text_cannot_break_out_of_its_block
+  required-maps:
+    requires: []
+    pr: 478
+    checks:
+      - tests/test_dogfood_diagrams.py::test_a_required_preset_reports_a_view_without_a_block_as_missing
+      - tests/test_dogfood_diagrams.py::test_without_required_a_view_without_a_block_stays_prospective
+      - tests/test_dogfood_diagrams.py::test_a_required_setting_that_is_not_a_boolean_is_e008
 ---
 
 # Checked views of repository facts
@@ -72,3 +79,7 @@ the tagged package to catch drift between the README, query guide, and example.
 Mermaid diagrams carry `accTitle` and `accDescr`, as the
 [fact homes policy](../policies/fact-homes.md) asks. The generators emit them and a check
 fails a block that lacks either (#224).
+
+A map preset can set `required: true`, so `ubiq check` reports W016 when a view it
+selects has no map. This repository requires both of its presets, as the
+[map coverage decision](../decisions/0020-record-map-coverage.md) asks.

@@ -232,3 +232,37 @@ The goal is achieved when:
 Set numerical targets and the evaluation sample during design. Implementation
 choices remain open until the evidence identifies which changes help both
 audiences. A new renderer or authoring format needs evidence beyond this goal.
+
+Each evidence diagram shows what a criterion tracks and what evidence its
+record cites. The issue links track the work. The criterion's cited tests
+decide whether it holds. Refresh these views with `ubiq maps --write`.
+
+<details>
+<summary>AC10 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC10 -->
+```mermaid
+flowchart TD
+  accTitle: Does human-agent-readability-goal meet AC10, and what supports it?
+  accDescr {
+    AC10 is partial.
+    Supported by adoption-scorecard, which cites tests/test_adoption.py test_view_shows_counts_but_stays_stable_across_them.
+  }
+  goal["human-agent-readability-goal"]
+  criterion["AC10 (partial)"]
+  feature_1["adoption-scorecard"]
+  check_1["tests/test_adoption.py#35;def test_view_shows_counts_but_stays_stable_across_them("]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  click feature_1 "../../src/ubiq/features/adoption-scorecard.md"
+  click check_1 "../../tests/test_adoption.py#L86"
+```
+
+**Open the records**
+
+- [adoption-scorecard](../../src/ubiq/features/adoption-scorecard.md)
+- [tests/test_adoption.py#def test_view_shows_counts_but_stays_stable_across_them(](../../tests/test_adoption.py#L86)
+<!-- /ubiq:map -->
+
+</details>

@@ -260,8 +260,11 @@ def cmd_maps(args) -> int:
             else:
                 print(f"{c.preset.name} {c.name}: {c.problem}")
             continue
-        if not c.blocks:
-            state = f"prospective; add <!-- ubiq:map preset={c.preset.name}{f' key={c.key}' if c.key else ''} -->"
+        if c.missing:
+            failed = True
+            state = f"missing; add {c.marker}"
+        elif not c.blocks:
+            state = f"prospective; add {c.marker}"
         else:
             state = "stale" if any(record_maps.stale(c, b) for b in c.blocks) else "current"
         print(f"{c.preset.name} {c.name}: {record_maps.question(c.view, c.preset.question)} -> {where} "

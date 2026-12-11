@@ -51,7 +51,7 @@ Warnings (reported, exit 0):
                               output, or cannot be read (related.py)
   W015 authored-diagram       an opted-in Mermaid diagram makes an unsupported assertion or fails to match its records
   W016 record-map             a `<!-- ubiq:map -->` block that differs from `ubiq maps`
-                              output, selects nothing, or names no view (record_maps.py)
+                              output, selects nothing, names no view, or is missing (record_maps.py)
 
 A reference kind's policy (kinds.py) sets the severity of what its refs report:
 `references.id.severity: warn` keeps E004 visible without failing the build.
