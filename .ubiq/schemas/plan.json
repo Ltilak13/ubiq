@@ -17,6 +17,7 @@
         "^[a-z0-9]+(-[a-z0-9]+)*$": {
           "type": "object",
           "required": ["requires"],
+          "dependentRequired": {"moved_from": ["issue"]},
           "additionalProperties": false,
           "properties": {
             "issue": {"$ref": "tracking.json#/properties/issue"},
@@ -62,7 +63,23 @@
               },
               "additionalProperties": false
             },
-            "pr": {"$ref": "tracking.json#/properties/pr"}
+            "pr": {"$ref": "tracking.json#/properties/pr"},
+            "moved_from": {
+              "description": "The step this one was before it moved from another plan or was renamed, and why. The step adopts the issue it names in `issue`: the sync rewrites that issue's old step marker, which is no orphan meanwhile.",
+              "type": "object",
+              "required": ["plan", "step", "reason", "description"],
+              "properties": {
+                "plan": {"$ref": "primitives.json#/$defs/slug",
+                         "x-ubiq-ref": {"ns": "plan", "edge": "moved_from", "inverse": "moved steps to"}},
+                "step": {"$ref": "primitives.json#/$defs/slug"},
+                "reason": {
+                  "description": "split: the old plan was split and the step continues here. merged: the old plan was folded into this one. rescoped: the step belongs to this plan's scope. renamed: the same step under a new name, in the same plan.",
+                  "enum": ["split", "merged", "rescoped", "renamed"]
+                },
+                "description": {"$ref": "primitives.json#/$defs/nonBlankText"}
+              },
+              "additionalProperties": false
+            }
           }
         }
       }

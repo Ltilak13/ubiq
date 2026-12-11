@@ -106,10 +106,10 @@ UNROUTED_STEPS = {
     ("simplification", "file-helpers"),
     ("simplification", "glossary-module"),
     ("simplification", "dependency-load"),
-    ("simplification", "record-index"),
+    ("simplification-2", "record-index"),
     ("simplification", "module-map"),
     ("simplification", "bot-markers"),
-    ("simplification", "unreferenced-symbols"),
+    ("simplification-2", "unreferenced-symbols"),
     ("simplification", "schema-table"),
 }
 STEP = re.compile(r"^plan (\S+) step (\S+) ")

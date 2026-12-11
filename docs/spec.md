@@ -994,13 +994,26 @@ frontmatter is the source for the order, branches, and pull requests of each ste
 | `issue` | the issue the plan coordinates; each step's issue is a sub-issue of it |
 | `priority` | optional `P1`, `P2`, or `P3`; the default for steps without their own |
 | `trunk` | the branch the work lands on |
-| `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario`, `advances` |
+| `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario`, `advances`, `moved_from` |
 
 A step's `advances` is an optional list of `{goal, criterion}` entries naming the goal criteria
 the step moves forward. The schema annotates `goal` with `{"ns": "goal", "edge": "advances"}`, so
 a missing goal is E006 at the field's line, and a goal that lacks the criterion is E006 at the
 entry's line. When a proved step advances a criterion that is neither met nor deferred, the sync
 reports `needs-attention` (never drift); see [plan behavior](github-sync.md#plan-behavior).
+
+A step's `moved_from` names the step it was before it moved from another plan or was
+renamed: `{plan, step, reason, description}`, declared once, on the step that moved. `reason`
+is `split` (the old plan was split and the step continues here), `merged` (the old plan was
+folded into this one), `rescoped` (the step belongs to this plan's scope), or `renamed` (the
+same step under a new name, in its own plan), and `description` says why in prose. The step
+must list its `issue`, which it adopts. The schema annotates `plan` with
+`{"ns": "plan", "edge": "moved_from", "inverse": "moved steps to"}`, so an unknown plan is
+E006, and `ubiq related plan:<old> --edge moved_from` lists the steps that left it. The old
+plan's end is checked too (E009): the old plan no longer has the step, `renamed` names its
+own plan and the other reasons another plan, a plan that was `merged` into another is `done`
+or `abandoned`, and no two steps move from the same step. The sync rewrites the old step
+marker on the adopted issue; see [orphans](github-sync.md#goal-behavior).
 
 A step's `requires` lists other step names of the same plan, or `<plan>/<step>` for a
 step of another plan, so a step shared by two plans is defined once. A step's `pr` is one

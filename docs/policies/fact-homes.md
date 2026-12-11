@@ -41,6 +41,31 @@ of these is true:
 Otherwise it is a section in the document that owns it. A section stays
 linkable: Ubiq resolves links to GitHub heading slugs.
 
+## Directory READMEs and AGENTS.md
+
+A directory does not get a README or AGENTS.md because it has children.
+A file that describes a directory's contents restates them and goes stale.
+
+| Directory | README.md | AGENTS.md |
+| --- | --- | --- |
+| A collection of records, such as goals or decisions | Only when its records are otherwise unreachable, as their index | No |
+| An example under `examples/` | Yes, to say what it shows and how to run it | No |
+| Code or tooling, such as `src`, `tests`, or `scripts` | No | No |
+
+Test fixtures are inputs to tests, so this table does not apply to them. A
+fixture gets a README only when its provenance or refresh steps need a home.
+
+The root AGENTS.md is the only agent entry file. The root CLAUDE.md only
+imports it. When a path needs its own agent rule, add a row to the routing
+table or a rule scoped to that path. Add a nested AGENTS.md only when neither
+can express the rule.
+
+A collection's records are unreachable when no relative-link path leads to
+them from the root README. The
+[human-agent readability goal](../goals/human-agent-readability-goal.md)
+states that requirement in AC9. Generate the index from the records when you
+can, as a derived file.
+
 ## Derived files
 
 A derived file is any file a command writes from its sources, such as a

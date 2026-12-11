@@ -285,6 +285,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(step_cycle_diagnostics(cfg))
         from .decisions import decision_diagnostics
         extra.extend(decision_diagnostics(cfg))
+        from .moves import move_diagnostics
+        extra.extend(move_diagnostics(cfg))
         extra.extend(single_diagnostics(cfg))
     if cfg.sync is not None:
         from .scenarios import diagnostics as scenario_diagnostics

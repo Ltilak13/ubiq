@@ -62,6 +62,12 @@ criteria:
       - tests/test_advances.py::test_a_missing_goal_is_e006_at_the_goal_field
       - tests/test_advances.py::test_a_missing_criterion_is_e006_at_the_entry
       - tests/test_advances.py::test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet
+      - tests/test_moves.py::test_a_step_moved_from_another_plan_passes_and_related_lists_it_from_the_old_plan
+      - tests/test_moves.py::test_moved_from_an_unknown_plan_is_e006
+      - tests/test_moves.py::test_a_step_the_old_plan_still_has_did_not_move
+      - tests/test_moves.py::test_renamed_stays_in_its_plan_and_the_other_reasons_leave_it
+      - tests/test_moves.py::test_a_plan_merged_into_another_is_done_or_abandoned
+      - tests/test_plan_records.py::test_an_old_step_marker_stays_an_orphan_unless_moved_from_names_it_on_that_issue
 ---
 
 # Goal: composable knowledge
@@ -412,7 +418,7 @@ The goal is achieved when:
 10. AC10: A declared relationship is navigable from both records with its inverse named correctly. Tests verify both lookups, a moved relationship, and an unresolved target. A separate check catches a stale generated view.
 11. AC11: When two named dependencies install a directory with the same name, moving either checkout preserves the resolution or the ambiguity diagnostic. The result identifies the chosen owner or both conflicting owners.
 12. AC12: A field link to an externally installed skill resolves against the installed record. A matching field and value pass, and a stale value, missing field, or missing heading produces a diagnostic that identifies the caller and target.
-13. AC13: When the two ends of a relationship constrain each other, Ubiq checks the relationship from both ends, as [AC10](#acceptance-evidence) makes it navigable from both ends. A link whose target is missing or in the wrong state fails `ubiq check`, and so does a status that needs a link that no record makes, such as a `rejected` decision that no accepted or superseded decision names. Only a state that the other end has not caught up with yet, such as a proved plan step whose criterion is not yet met, is reported as needing attention and fails nothing. Decision `rejects` and plan-step `advances` are the first relationships checked this way. Tests cover a missing target, a target in the wrong state, a rejected decision that nobody names or two name, a rejecting decision that a later decision supersedes, a valid pair that `ubiq related` shows from both records, a rejected decision whose question the sync closes with a comment naming the rejecting decision, a missing goal or criterion for an `advances` entry, and a proved step that leaves its criterion unmet.
+13. AC13: When the two ends of a relationship constrain each other, Ubiq checks the relationship from both ends, as [AC10](#acceptance-evidence) makes it navigable from both ends. A link whose target is missing or in the wrong state fails `ubiq check`, and so does a status that needs a link that no record makes, such as a `rejected` decision that no accepted or superseded decision names. Only a state that the other end has not caught up with yet, such as a proved plan step whose criterion is not yet met, is reported as needing attention and fails nothing. Decision `rejects`, plan-step `advances`, and plan-step `moved_from` are the relationships checked this way. Tests cover a missing target, a target in the wrong state, a rejected decision that nobody names or two name, a rejecting decision that a later decision supersedes, a valid pair that `ubiq related` shows from both records, a rejected decision whose question the sync closes with a comment naming the rejecting decision, a missing goal or criterion for an `advances` entry, a proved step that leaves its criterion unmet, a `moved_from` that names an unknown plan, a step its old plan still has, a reason that contradicts the plans, or a merged plan that is still open, a move that `ubiq related` shows from the old plan, and an old step marker that only the moved step's own issue may keep.
 
 Criteria 1, 2, 4, and 6 are accepted by the scenarios tagged with their labels in
 [composable-knowledge-goal.feature](composable-knowledge-goal.feature). Each one is
