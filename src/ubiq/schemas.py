@@ -125,7 +125,7 @@ def _read(index: Index, path: Path, *, frontmatter: bool) -> tuple[Any, str]:
     entry = index.entry(path)
     result = entry.frontmatter if frontmatter else entry.data
     if isinstance(result, LoadError):
-        raise result
+        raise LoadError(str(result))  # a fresh one: the cached error must not gather tracebacks
     return result
 
 

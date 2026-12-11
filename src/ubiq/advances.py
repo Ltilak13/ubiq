@@ -12,21 +12,23 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any
-
-import yaml
+from typing import TYPE_CHECKING, Any
 
 from . import xref
 from .check import Diagnostic
 from .globs import GlobError
-from .records import DEFAULT_NS, FRONTMATTER_RE, normalize
-from .schemas import _readable_annotations, load_data
+from .records import DEFAULT_NS, normalize
+from .schemas import _readable_annotations, read_frontmatter
+
+if TYPE_CHECKING:
+    from .index import Index
 
 EDGE = "advances"
 
 
-def advances_diagnostics(cfg) -> list[Diagnostic]:
-    """E006 for each `advances` entry whose goal exists but has no such criterion."""
+def advances_diagnostics(index: Index) -> list[Diagnostic]:
+    """E006 for each `advances` entry whose goal exists but has no such criterion, read through `index`."""
+    cfg = index.config
     found: list[Diagnostic] = []
     for spec in cfg.schemas:
         if spec.format != "frontmatter":
@@ -37,22 +39,20 @@ def advances_diagnostics(cfg) -> list[Diagnostic]:
         if not annotations:
             continue
         for annotation in annotations:
-            criteria = _criteria(cfg, annotation.ref.ns)
+            criteria = _criteria(index, annotation.ref.ns)
             for path in _files(cfg, spec):
                 try:
-                    data = load_data(path, frontmatter=True)
-                    match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-                except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
+                    data, text = read_frontmatter(path, index)
+                except ValueError:
                     continue  # E005 and E009 report it
-                text = match.group(1) if match else ""
                 for keys, entries in _entries(data, annotation.steps[:-1]):
-                    for index, entry in enumerate(entries):
+                    for position, entry in enumerate(entries):
                         goal, criterion = entry.get("goal"), entry.get("criterion")
                         if (isinstance(goal, str) and isinstance(criterion, str) and goal in criteria
                                 and criterion not in criteria[goal]):
                             found.append(Diagnostic(
                                 "E006", f"{EDGE}: '{criterion}' names no criterion of {goal} "
-                                        f"(expected a criterion)", path, _entry_line(text, keys, index)))
+                                        f"(expected a criterion)", path, _entry_line(text, keys, position)))
     return found
 
 
@@ -105,8 +105,9 @@ def _files(cfg, spec) -> list[Path]:
     return sorted(paths)
 
 
-def _criteria(cfg, namespace: str) -> dict[str, set[str]]:
+def _criteria(index: Index, namespace: str) -> dict[str, set[str]]:
     """The criterion labels of each record in `namespace` that has a `criteria` mapping, by name."""
+    cfg = index.config
     wanted = normalize(namespace)
     found: dict[str, set[str]] = {}
     for rule in cfg.glossary:
@@ -118,8 +119,8 @@ def _criteria(cfg, namespace: str) -> dict[str, set[str]]:
             continue
         for path in paths:
             try:
-                data = load_data(path, frontmatter=True)
-            except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError, RecursionError):
+                data, _ = read_frontmatter(path, index)
+            except ValueError:
                 continue
             if isinstance(data, Mapping) and isinstance(data.get("name"), str) \
                     and isinstance(data.get("criteria"), Mapping):

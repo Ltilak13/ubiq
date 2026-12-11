@@ -14,11 +14,14 @@ SCHEMA = {"type": "object", "properties": {
     "name": {"type": "string"},
     "requires": {"type": "array", "items": {"type": "string"},
                  "x-ubiq-ref": {"ns": "term", "edge": "requires", "acyclic": True, "single": True}},
+    "advances": {"type": "array", "items": {"type": "object", "properties": {
+        "goal": {"type": "string", "x-ubiq-ref": {"ns": "term", "edge": "advances"}},
+        "criterion": {"type": "string"}}}},
     "steps": {"type": "object", "patternProperties": {"^[a-z]+$": {"type": "object", "properties": {
         "requires": {"type": "array", "items": {"type": "string"},
                      "x-ubiq-ref": {"ns": "plan-step", "edge": "requires", "acyclic": True,
                                     "within": "steps"}}}}}}}}
-PLAN = "name: demo\nstatus: active\nissue: 10\nrequires: [alpha]\nsteps:\n  x:\n    requires: [y]\n  y:\n    requires: []\n"
+PLAN = "name: demo\nstatus: active\nissue: 10\nrequires: [alpha]\nadvances: [{goal: alpha, criterion: AC1}]\nsteps:\n  x:\n    requires: [y]\n  y:\n    requires: []\n"
 
 
 def repo(root):

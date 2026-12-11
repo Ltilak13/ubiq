@@ -286,7 +286,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         from .step_refs import step_cycle_diagnostics, within_diagnostics
         extra.extend(within_diagnostics(index))
         from .advances import advances_diagnostics
-        extra.extend(advances_diagnostics(cfg))
+        extra.extend(advances_diagnostics(index))
         extra.extend(step_cycle_diagnostics(index))
         from .decisions import decision_diagnostics
         extra.extend(decision_diagnostics(index))
