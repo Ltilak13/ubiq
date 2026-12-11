@@ -464,6 +464,42 @@ def test_apply_exits_nonzero_on_a_warning_after_the_other_actions(tmp_path, monk
     assert json.loads(capsys.readouterr().out)['warnings'][0]['issue'] == 99
 
 
+def test_a_failed_apply_names_each_finding_that_fails_it(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path, issues='    issues: [99]\n')
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    fake = Fake({READ: [issue(9, marker='AC2')]})
+    assert cmd_sync(flags(root, apply=True), fake, 0) == 1
+    out = capsys.readouterr()
+    [line] = [x for x in out.err.splitlines() if x.startswith('apply failed:')]
+    assert line == ('apply failed: 2 findings a sync cannot fix: '
+                    '1 warn: demo-goal/AC1 (#99); 1 orphan: #9')
+    # The line names exactly the findings that set the exit status: the JSON warnings.
+    assert len(json.loads(out.out)['warnings']) == 2
+
+
+def test_a_passing_apply_prints_no_failure_line(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path)
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    assert cmd_sync(flags(root, apply=True), Fake({READ: [issue(3, marker='AC1'), issue(9)]}), 0) == 0
+    assert 'failed' not in capsys.readouterr().err
+
+
+def test_a_failed_check_names_its_differences(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path)
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    assert cmd_sync(flags(root, check=True), Fake({READ: [issue(9, marker='AC2')]}), 0) == 1
+    assert 'drift: 2 difference(s) between the records and o/r: 1 create: demo-goal/AC1; 1 orphan: #9' \
+        in capsys.readouterr().err
+
+
+def test_a_long_failure_line_counts_each_action_and_names_the_first_few(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path)
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    orphans = [issue(n, marker=f'AC{n}') for n in range(5, 10)]
+    assert cmd_sync(flags(root, apply=True), Fake({READ: [issue(3, marker='AC1'), *orphans]}), 0) == 1
+    assert 'apply failed: 5 findings a sync cannot fix: 5 orphan: #5, #6, #7, +2 more' in capsys.readouterr().err
+
+
 @pytest.mark.parametrize('text, message', [
     ('sync: []\n', 'expected a mapping'),
     ('sync: {records: []}\n', r'sync\.records'),
@@ -895,6 +931,30 @@ def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(tmp_path)
     assert '"action": "close"' in (tmp_path / 'summary').read_text()
 
 
+@pytest.mark.parametrize('event, status, expected', [
+    ('push', '1', 1), ('workflow_dispatch', '1', 1), ('pull_request', '1', 0),
+    ('push', '0', 0), ('pull_request', '0', 0),
+])
+def test_pull_request_apply_reports_main_findings_without_failing(tmp_path, event, status, expected):
+    """A pull request run syncs `main`'s records, so drift on `main` must not fail the pull request."""
+    jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
+    script = next(s['run'] for s in jobs['apply']['steps'] if s.get('name') == 'Create and close issues')
+    ubiq = tmp_path / 'ubiq'
+    ubiq.write_text('#!/usr/bin/env bash\nprintf \'[{"action": "orphan"}]\\n\'\nexit "$SYNC_STATUS"\n')
+    ubiq.chmod(0o755)
+    summary = tmp_path / 'summary'
+    env = {**os.environ, 'PATH': f"{tmp_path}{os.pathsep}{os.environ['PATH']}", 'RUNNER_TEMP': str(tmp_path),
+           'GITHUB_STEP_SUMMARY': str(summary), 'FENCE': '```', 'GITHUB_EVENT_NAME': event,
+           'SYNC_STATUS': status}
+    done = subprocess.run(['bash', '-eo', 'pipefail', '-c', script], cwd=ROOT, env=env,
+                          text=True, capture_output=True, check=False)
+    assert done.returncode == expected, done.stderr
+    assert '"action": "orphan"' in summary.read_text()
+    reported = event == 'pull_request' and status != '0'
+    assert ('::notice' in done.stdout) is reported
+    assert ('sync-check judges' in summary.read_text()) is reported
+
+
 def test_apply_runs_queue_in_one_group():
     """Concurrent applies read the same issues and post the same comments twice."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
@@ -919,10 +979,17 @@ def _pr_event(action, merged=False, base='main', stack_base=None):
     (_pr_event('closed', merged=True, base='lower', stack_base='main'), False),
     (_pr_event('closed', merged=True, base='trunk'), True),
     (_pr_event('closed', merged=True, base='lower', stack_base='trunk'), True),
+    ({**_pr_event('opened'), 'top': 'false'}, False),
+    ({**_pr_event('edited'), 'top': 'false'}, False),
+    ({**_pr_event('closed'), 'top': 'false'}, True),
 ])
 def test_merge_into_main_applies_only_from_the_push(github, runs):
-    """Merging a stack closes every pull request in it; the one push to main covers them all."""
+    """Merging a stack closes every pull request in it; the one push to main covers them all.
+    A pull request below the top of a stack skips the apply, because the top's run syncs the same
+    `main`, unless it closes: closing it changes its label and no push to main follows."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
+    assert jobs['apply']['needs'] == 'stack'
+    assert jobs['stack']['uses'] == './.github/workflows/stack-top.yml'
 
     def read(match):
         value = github
@@ -932,6 +999,7 @@ def test_merge_into_main_applies_only_from_the_push(github, runs):
 
     # The expression uses only operators that map onto Python's.
     expression = jobs['apply']['if'].replace('&&', ' and ').replace('||', ' or ').replace('!(', ' not (')
+    expression = expression.replace('needs.stack.outputs.top', repr(github.get('top', 'true')))
     expression = re.sub(r'github\.([a-z_.]+)', read, ' '.join(expression.split()))
     assert bool(eval(expression)) is runs, expression
 

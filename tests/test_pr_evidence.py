@@ -11,9 +11,9 @@ def closed(number, base, head, merged=True, trunk=False, closes=(), reachable=No
             'closes': closes, 'reachable': reachable}
 
 
-def step(prs=()):
+def step(prs=(), state='open'):
     return Desired(kind='plan-step', ident={'plan': 'p', 'step': 's'}, marker='', title='t', body='b',
-                   state='open', listed=(), branch='feat-a', prs=tuple(prs), creates=False)
+                   state=state, listed=(), branch='feat-a', prs=tuple(prs), creates=False)
 
 
 def kinds(actions, name):
@@ -30,6 +30,25 @@ def test_unlisted_pull_request_on_a_step_branch_is_drift_and_listed_is_not():
 def test_open_pull_request_on_a_step_branch_counts_too():
     opened = [{'number': 41, 'head': 'feat-a', 'base': 'main', 'closes': ()}]
     assert [a['pr'] for a in kinds(plan([step()], [], opened), 'step-pr')] == [41]
+
+
+def test_a_landed_step_branch_is_spent_so_later_pull_requests_from_it_are_not_drift():
+    landed = {**closed(40, 'main', 'feat-a', trunk=True), 'merged_at': '2026-05-01T10:00:00Z'}
+    reused = [{'number': 58, 'head': 'feat-a', 'base': 'main', 'closes': (), 'created_at': '2026-05-02T09:00:00Z'}]
+    later_closed = {**closed(59, 'main', 'feat-a', merged=False), 'created_at': '2026-05-03T09:00:00Z'}
+    assert not kinds(plan([step([40], 'closed')], [], reused, closed_pulls=[landed, later_closed]), 'step-pr')
+    # An open step has not landed: its branch is still its own.
+    assert [a['pr'] for a in kinds(plan([step([40])], [], reused, closed_pulls=[landed]), 'step-pr')] == [58]
+
+
+def test_a_pull_request_opened_before_the_step_landed_is_still_drift():
+    landed = {**closed(40, 'main', 'feat-a', trunk=True), 'merged_at': '2026-05-01T10:00:00Z'}
+    earlier = {**closed(39, 'main', 'feat-a', merged=False), 'created_at': '2026-04-30T09:00:00Z'}
+    [a] = kinds(plan([step([40], 'closed')], [], closed_pulls=[landed, earlier]), 'step-pr')
+    assert a['pr'] == 39
+    # Without the listed merge among the closed pull requests, the landing time is unknown.
+    reused = [{'number': 58, 'head': 'feat-a', 'base': 'main', 'closes': (), 'created_at': '2026-05-02T09:00:00Z'}]
+    assert [a['pr'] for a in kinds(plan([step([40], 'closed')], [], reused), 'step-pr')] == [58]
 
 
 def test_landed_stacked_pull_request_leaves_its_issue_open():
