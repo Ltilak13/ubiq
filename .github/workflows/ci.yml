@@ -151,6 +151,23 @@ jobs:
         shell: bash
         run: python scripts/review_freshness.py | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # A test that the pull request newly cites in `checks:` must not already pass at the base.
+  cited-checks-fail-on-base:
+    needs: stack
+    if: needs.stack.outputs.top == 'true' && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the base is the first parent of the PR merge commit
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[dev]'
+      - run: python scripts/cited_checks_fail_on_base.py HEAD^1
+
   # Use the pull request head to show pending changes in its own runner.
   sync-preview:
     needs: stack

@@ -443,6 +443,11 @@ criteria:
 - `ubiq check` reports E020 for a cited test that names no test function or method in the
   repository, at the line that cites it, so a renamed test fails the pull request that
   renames it.
+- In this repository, CI runs `scripts/cited_checks_fail_on_base.py` on each pull request.
+  It fails when a test that the pull request newly cites in a record's `checks:` exists at
+  the merge base and passes there, because that test proves nothing about the change. A
+  newly cited test that does not exist at the merge base passes. Renaming a step or moving
+  a record makes its cited tests count as new.
 - The pytest plugin records the outcome of every test it runs beside the scenario
   outcomes, and `scripts/run_sync_scenarios.py` adds every cited test to the scenario run,
   so one results file holds every proof.
