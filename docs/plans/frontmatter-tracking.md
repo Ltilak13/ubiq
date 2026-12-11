@@ -216,6 +216,12 @@ steps:
   contested-step:
     priority: P2
     requires: [pr-stacks]
+    checks:
+      - tests/test_contested_step.py::test_two_open_pull_requests_on_one_step_warn_naming_both
+      - tests/test_contested_step.py::test_each_way_of_working_on_a_step_counts_and_one_pull_request_alone_is_quiet
+      - tests/test_contested_step.py::test_pull_requests_the_step_lists_in_its_pr_are_not_contested
+      - tests/test_contested_step.py::test_edited_steps_maps_changed_frontmatter_lines_to_their_step
+      - tests/test_contested_step.py::test_github_pulls_read_body_refs_markers_and_plan_step_edits
   rate-limit-errors:
     priority: P2
     requires: [sync-github]
@@ -288,7 +294,7 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   [Detect collisions between open pull requests](https://github.com/Ltilak13/ubiq/issues/159)
   compares features and symbols, so it does not report a shared step. The step's PR adds
   `tests/test_contested_step.py::test_two_open_pull_requests_on_one_step_warn_naming_both` and
-  cites it in `checks:`; it is not cited yet because a citation must name a test that exists.
+  cites it in `checks:`.
 - `rate-limit-errors` names a GitHub rate-limit refusal with the quota left and its reset
   time, so a failed sync check says why it could not read the issues.
 - `ready-work-report` adds `ubiq next`, a deterministic report of the work that can start.
