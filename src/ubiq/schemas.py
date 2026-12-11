@@ -363,9 +363,13 @@ class SchemaFile:
     annotations: tuple[xref.Annotation, ...]
 
 
-def schema_files(index: Index, where: Callable[[xref.Annotation], bool] | None = None) -> Iterator[SchemaFile]:
+def schema_files(index: Index, where: Callable[[xref.Annotation], bool] | None = None, *,
+                 documents: bool = False) -> Iterator[SchemaFile]:
     """Each readable file that a frontmatter binding of `index.config` selects, binding by binding,
     in path order, read through `index`.
+
+    With `documents`, the files of document bindings (JSON or YAML) come too, and their
+    `text` is the whole file.
 
     With `where`, a file carries only the annotations that `where` accepts, and a
     binding with none of them is skipped unread. A schema that cannot load gives
@@ -374,7 +378,8 @@ def schema_files(index: Index, where: Callable[[xref.Annotation], bool] | None =
     """
     cfg = index.config
     for spec in cfg.schemas:
-        if spec.format != "frontmatter":
+        frontmatter = spec.format == "frontmatter"
+        if not (frontmatter or documents):
             continue
         annotations = tuple(a for a in _readable_annotations(cfg.root, spec.schema) if where is None or where(a))
         if where is not None and not annotations:
@@ -387,7 +392,7 @@ def schema_files(index: Index, where: Callable[[xref.Annotation], bool] | None =
                 continue
         for path in sorted(paths):
             try:
-                data, text = _read(index, path, frontmatter=True)
+                data, text = _read(index, path, frontmatter=frontmatter)
             except LoadError:
                 continue
             yield SchemaFile(spec, path, data, text, annotations)
@@ -515,8 +520,10 @@ def xref_refs(index: Index) -> list[Ref]:
     cfg = index.config
     refs: list[Ref] = []
     policy = replace(cfg.policies["field"], resolve=_in_namespace)
-    for file in schema_files(index, lambda a: not a.ref.within):
+    for file in schema_files(index, lambda a: not a.ref.within, documents=True):
+        document = file.spec.format != "frontmatter"
         for annotation in file.annotations:
+            at = 0
             for keys, value in xref.values(file.data, annotation.steps):
                 value = value.strip().strip("'\"")
                 if (not value or value.lower() in SKIP_FIELD_VALUES
@@ -526,8 +533,14 @@ def xref_refs(index: Index) -> list[Ref]:
                 if ref.edge == "requires" and xref.pr_entry(value) is not None:
                     continue  # `pr: <n>` names a pull request, not a record
                 field_name = keys[-1] if keys else ref.edge
+                if document:
+                    # Array items repeat their keys, so find the value itself, in document order.
+                    at = xref.value_line(file.text, value, at)
+                    line = at + 1
+                else:
+                    line = xref.line_of(file.text, keys)
                 refs.append(Ref(policy, f"{field_name}: {value}", normalize(value), ref.ns,
-                                file.path, xref.line_of(file.text, keys), target=value, edge=ref.edge))
+                                file.path, line, target=value, edge=ref.edge))
     return refs
 
 

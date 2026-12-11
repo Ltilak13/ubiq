@@ -1,7 +1,7 @@
 """ubiq CLI.
 
   ubiq init  [--root DIR]            infer asset schemas and scaffold grouped glossary metadata
-  ubiq check [--root DIR] [--json]   lint the vocabulary; exit 1 on errors
+  ubiq check [--root DIR] [--json] [--no-group]   lint the vocabulary; exit 1 on errors
   ubiq terms [--root DIR] [--format list|context] [--ns NS]
   ubiq refs TERM [--root DIR]        every place a term is used (traceability = search)
   ubiq discover [--root DIR] [--json] groups, schema proposals, and candidate contexts
@@ -37,7 +37,7 @@ from .build import (
     check,
 )
 from .candidates import find_candidates
-from .check import Diagnostic
+from .check import Diagnostic, render_grouped
 from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
 from .dependencies import (
@@ -59,7 +59,7 @@ from .plan import cmd_plan
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schemas import assess_schemas
-from .sync import cmd_sync
+from .sync import cmd_next, cmd_sync
 
 INIT_CONFIG = """\
 # ubiq — a linker for prose. Docs: https://github.com/Ltilak13/ubiq
@@ -200,7 +200,7 @@ def cmd_discover(args) -> int:
 
 
 def _report(diags: list[Diagnostic], root: Path, as_json: bool,
-            terms: int = 0, refs: int = 0) -> int:
+            terms: int = 0, refs: int = 0, group: bool = False) -> int:
     errors = sum(d.is_error for d in diags)
     if as_json:
         print(json.dumps({
@@ -209,8 +209,8 @@ def _report(diags: list[Diagnostic], root: Path, as_json: bool,
             "diagnostics": [d.as_json(root) for d in diags],
         }, indent=2))
     else:
-        for diag in diags:
-            print(diag.render())
+        for line in render_grouped(diags) if group else (d.render() for d in diags):
+            print(line)
         print(f"{'FAIL' if errors else 'OK'}: {terms} terms, {refs} refs, "
               f"{errors} errors, {len(diags) - errors} warnings")
     return 1 if errors else 0
@@ -225,7 +225,8 @@ def cmd_check(args) -> int:
     result = check(root)
     # JSON stays a single document on stdout, so the scan line goes to stderr there.
     print(_scan_text(result.scanned, result.markdown), file=sys.stderr if args.json else sys.stdout)
-    return _report(result.diagnostics, root, args.json, result.terms, result.refs)
+    return _report(result.diagnostics, root, args.json, result.terms, result.refs,
+                   group=not args.no_group)
 
 
 def cmd_maps(args) -> int:
@@ -938,6 +939,22 @@ def _positive(value: str) -> int:
     return number
 
 
+def cmd_doctor(args) -> int:
+    running = Path(__file__).resolve().parent
+    start = Path(args.root).resolve()
+    checkout = next((d for d in (start, *start.parents) if (d / "src" / "ubiq" / "__init__.py").is_file()), None)
+    if checkout is None:
+        print(f"ubiq doctor: no ubiq checkout at or above {start}; ubiq imports from {running}")
+        return 0
+    expected = (checkout / "src" / "ubiq").resolve()
+    if running != expected:
+        print(f"ubiq doctor: ubiq imports from {running}, expected {expected}. "
+              "Another install shadows this checkout; run scripts/dev-env.sh.", file=sys.stderr)
+        return 1
+    print(f"ubiq doctor: ok, ubiq imports from {running}")
+    return 0
+
+
 def _fraction(value: str) -> float:
     number = float(value)
     if not 0 < number <= 1:
@@ -963,6 +980,8 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="lint the vocabulary")
     c.add_argument("--root", default=".")
     c.add_argument("--json", action="store_true")
+    c.add_argument("--no-group", action="store_true",
+                   help="print each diagnostic on its own line instead of folding repeats")
     c.set_defaults(fn=cmd_check)
 
     t = sub.add_parser("terms", help="list the glossary")
@@ -1069,6 +1088,16 @@ def main(argv: list[str] | None = None) -> int:
                          "`scenario: true` is met when its tagged scenarios passed")
     gh.set_defaults(fn=cmd_sync)
 
+    nx = sub.add_parser("next", help="report the plan steps that can start; never fails")
+    nx.add_argument("--root", default=".")
+    nx.add_argument("--json", action="store_true")
+    nx.add_argument("--repo", metavar="OWNER/NAME",
+                    help="repository whose open pull requests cover steps (default: sync.repo, then $GITHUB_REPOSITORY)")
+    nx.add_argument("--results", metavar="FILE",
+                    help="outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`; without it a step "
+                         "that declares tests or scenarios is undecided")
+    nx.set_defaults(fn=cmd_next)
+
     dc = sub.add_parser("decisions", help="print or write the generated list of decision records")
     dc.add_argument("--root", default=".")
     dc.add_argument("--write", action="store_true", help="rewrite the block in the decisions README")
@@ -1145,6 +1174,10 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("path", help="where the record goes, relative to --root")
     n.add_argument("--root", default=".")
     n.set_defaults(fn=cmd_new)
+
+    dr = sub.add_parser("doctor", help="fail when the running ubiq is not imported from this checkout's src/")
+    dr.add_argument("--root", default=".", help="a directory inside the checkout to check")
+    dr.set_defaults(fn=cmd_doctor)
 
     args = p.parse_args(argv)
     if args.cmd == "query" and (args.direction is not None or args.relation is not None) and args.id is None:

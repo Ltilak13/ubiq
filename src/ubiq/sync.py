@@ -23,6 +23,7 @@ title.
 """
 from __future__ import annotations
 
+import base64
 import contextlib
 import json
 import os
@@ -34,7 +35,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1206,6 +1207,73 @@ def relanded_numbers(body: str | None, repo: str = '') -> tuple[int, ...]:
     return _body_numbers(RELANDS_RE, body, repo)
 
 
+HUNK_RE = re.compile(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@')
+
+
+def edited_steps(text: str, patch: str) -> set[str]:
+    """The steps whose frontmatter lines a unified diff `patch` changes; `text` is the file after it.
+
+    A deleted line counts for the line above it, so deleting a whole step names the step before.
+    """
+    touched: set[int] = set()
+    line = 0
+    for row in patch.splitlines():
+        hunk = HUNK_RE.match(row)
+        if hunk:
+            line = int(hunk.group(1))
+        elif row.startswith('-'):
+            touched.add(line - 1)
+        elif row.startswith('+'):
+            touched.add(line)
+            line += 1
+        elif not row.startswith('\\'):  # `\ No newline at end of file` is not a line
+            line += 1
+    lines = text.splitlines()
+    owner: dict[int, str] = {}
+    if not lines or lines[0].strip() != '---':
+        return set()
+    in_steps, indent, step = False, '', ''
+    for number, row in enumerate(lines[1:], start=2):
+        if row.strip() == '---':
+            break
+        if row and not row[0].isspace():
+            in_steps, indent, step = row.startswith('steps:'), '', ''
+            continue
+        if in_steps and row.strip() and not row.lstrip().startswith('#'):
+            indent = indent or row[:len(row) - len(row.lstrip())]
+            key = re.match(rf'{indent}([^\s#][^:]*):', row)
+            step = key.group(1).strip('\'"') if key else step
+        if step:
+            owner[number] = step
+    return {owner[n] for n in touched if n in owner}
+
+
+def _contested_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapping[int, Pull]) -> list[Action]:
+    """A `contested-step` note for each plan step that two or more open pull requests work on.
+
+    A pull request works on a step when it references one of the step's issues (`Refs`, a closing
+    keyword, an `issue-<n>` branch), carries the step's marker in its body, or edits the step in the
+    plan's frontmatter. Pull requests the step lists in its `pr` are expected, so a step whose working
+    pull requests are all listed is quiet.
+    """
+    notes: list[Action] = []
+    for item, tracked in items:
+        if item.kind != 'plan-step':
+            continue
+        own = _record_marker('plan', item.ident['plan'], item.ident['step'])
+        working = [n for n, pull in sorted(pulls.items())
+                   if set(tracked) & {i for k in ('closes', 'keyword_closes', 'closing_intent', 'refs', 'mentions')
+                                      for i in pull.get(k, ())}
+                   or own in pull.get('markers', ())
+                   or (item.ident['plan'], item.ident['step']) in pull.get('steps', ())]
+        if len(working) > 1 and not set(working) <= set(item.prs):
+            names = ', '.join(f'#{n}' for n in working)
+            notes.append({'action': 'contested-step', **item.ident, 'prs': working,
+                          'reason': f"open pull requests {names} all work on step {item.ident['step']} of plan "
+                                    f"{item.ident['plan']}; agree which one goes on, or list them in its pr"})
+    return notes
+
+
 def _stack_of(item: Desired) -> Stack:
     return Stack(item.ident, item.prs, item.required_prs)
 
@@ -1463,16 +1531,19 @@ def _disagreements(items: Sequence[tuple[Desired, Sequence[int]]]) -> tuple[list
     return warns, skip
 
 
-def _resolve_requires(item: Desired, by_marker: Mapping[str, list[Issue]]) -> tuple[Desired, list[Action]]:
+def _resolve_requires(item: Desired, by_marker: Mapping[str, list[Issue]],
+                      coming: Collection[str] = ()) -> tuple[Desired, list[Action]]:
     """Add the issues that carry `requires_markers` to `requires`. A marker no issue carries
-    is a `warn`, and that item's links are left alone until it does."""
+    is a `warn`, and that item's links are left alone until it does. When this run creates
+    an issue for every missing marker (`coming`), the warn is `pending`: the next run links it."""
     if not item.requires_markers:
         return item, []
     found = {m: _tracking_marked(by_marker.get(m, [])) for m in item.requires_markers}
     missing = [m for m, numbers in found.items() if not numbers]
     if missing:
         reason = f"required step has no issue yet ({', '.join(missing)}); links left alone"
-        return replace(item, requires=None), [{'action': 'warn', **item.ident, 'reason': reason}]
+        pending = {'pending': True} if set(missing) <= set(coming) else {}
+        return replace(item, requires=None), [{'action': 'warn', **item.ident, 'reason': reason, **pending}]
     numbers = [n for ns in found.values() for n in ns]
     return replace(item, requires=tuple(dict.fromkeys([*(item.requires or ()), *numbers]))), []
 
@@ -1539,11 +1610,12 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     started = {n for b in branches for n in branch_numbers(b)}
     items: list[tuple[Desired, list[int]]] = []
     unresolved: list[Action] = []
-    for item in desired:
-        item, warns = _resolve_requires(item, by_marker)
+    tracked_by = [(item, list(dict.fromkeys([*item.listed, *_tracking_marked(by_marker.get(item.marker, []))])))
+                  for item in desired]
+    coming = {item.marker for item, tracked in tracked_by if _fact_exists(item, tracked, by_number)}
+    for item, tracked in tracked_by:
+        item, warns = _resolve_requires(item, by_marker, coming)
         unresolved += warns
-        marked = _tracking_marked(by_marker.get(item.marker, []))
-        tracked = list(dict.fromkeys([*item.listed, *marked]))
         items.append((item, tracked))
         if any(pr in open_pulls for pr in item.prs):
             in_review.update(tracked)
@@ -1596,6 +1668,7 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
             actions.append({'action': 'noop', **item.ident, 'reason': reason, 'issues': tracked})
     actions += _landing_findings(closed_pulls, open_pulls, by_number, tracker)
     actions += _keyword_warnings((item for item, _ in items), by_marker, open_pulls)
+    actions += _contested_steps(items, open_pulls)
     current_markers = set(known_markers) | {item.marker for item, _ in items if item.marker}
     # A step tracked by its pull request alone still owns its marker; its warn above names the issue.
     current_markers |= {_record_marker('plan', item.ident['plan'], item.ident['step'])
@@ -1657,7 +1730,7 @@ def _derived_status(action: Action) -> bool:
 
 # Notes ask a person for a judgment that no record states yet. They are printed, never drift,
 # and never fail a run.
-NOTES = ('needs-attention', 'plan-complete')
+NOTES = ('needs-attention', 'plan-complete', 'contested-step')
 
 
 def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Action]:
@@ -1670,13 +1743,15 @@ def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Actio
 
 
 # What `--apply` cannot fix: a person has to change a record or a pull request. An
-# `unbacked` action is also one when the settings make it drift.
+# `unbacked` action is also one when the settings make it drift. A `pending` warn is
+# not: it waits on an issue that the same run creates.
 REPORT_ONLY = ('warn', 'stack', 'orphan', 'step-landed', 'closed-unproved', 'pr-landed',
                'stranded', 'base-landed', 'step-pr')
 
 
 def _report_only(action: Action) -> bool:
-    return action['action'] in REPORT_ONLY or bool(action['action'] == 'unbacked' and action.get('drift'))
+    return ((action['action'] in REPORT_ONLY and not action.get('pending'))
+            or bool(action['action'] == 'unbacked' and action.get('drift')))
 
 
 def _compare_drift(base: Sequence[Action], head: Sequence[Action]) -> list[Action]:
@@ -1808,8 +1883,12 @@ class GitHub:
                 return found
             page += 1
 
-    def pulls(self) -> list[Pull]:
-        """Every open pull request, with separate closing and stacked-review references."""
+    def pulls(self, plan_paths: Mapping[str, str] | None = None) -> list[Pull]:
+        """Every open pull request, with separate closing and stacked-review references.
+
+        With `plan_paths` (plan file path -> plan name), `steps` lists the `(plan, step)` pairs whose
+        frontmatter each pull request edits (`_edited_plan_steps`); without it, `steps` is empty.
+        """
         found: list[Pull] = []
         same_repo_heads: set[str] = set()
         pending_intent: list[tuple[dict[str, Any], tuple[int, ...]]] = []
@@ -1837,7 +1916,11 @@ class GitHub:
                     # or `issue-<n>` in the branch name.
                     'refs': tuple(dict.fromkeys([
                         *(branch_numbers(head) if head_repo.casefold() == self.repo.casefold() else ()),
-                        *(n for m in messages for n in referenced_numbers(m, self.repo))]))}
+                        *(n for m in messages for n in referenced_numbers(m, self.repo))])),
+                    # What the body says it works on, for `_contested_steps`: `Refs #n`, and record markers.
+                    'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
+                    'markers': tuple(MARKER_RE.findall(pull.get('body') or '')),
+                    'steps': self._edited_plan_steps(pull, plan_paths) if plan_paths else ()}
                 found.append(entry)
                 if base != default and references:
                     pending_intent.append((entry, references))
@@ -1848,6 +1931,26 @@ class GitHub:
             if entry['base'] in same_repo_heads:
                 entry['closing_intent'] = references
         return found
+
+    def _edited_plan_steps(self, pull: Mapping[str, Any], plan_paths: Mapping[str, str]) -> tuple[tuple[str, str], ...]:
+        """The `(plan, step)` pairs whose frontmatter the pull request's diff changes."""
+        found: list[tuple[str, str]] = []
+        page = 1
+        while True:
+            batch = self._call('GET', f"https://api.github.com/repos/{self.repo}/pulls/{pull['number']}"
+                                      f"/files?per_page=100&page={page}")
+            batch = batch if isinstance(batch, list) else []
+            for changed in batch:
+                name = plan_paths.get(changed.get('filename', ''))
+                if name is None or not changed.get('patch') or changed.get('status') == 'removed':
+                    continue
+                head = self._call('GET', f"https://api.github.com/repos/{self.repo}/contents/"
+                                         f"{urllib.parse.quote(changed['filename'])}?ref={pull['head'].get('sha', '')}")
+                text = base64.b64decode(head.get('content', '')).decode('utf-8', 'replace')
+                found += [(name, step) for step in sorted(edited_steps(text, changed['patch']))]
+            if len(batch) < 100:
+                return tuple(found)
+            page += 1
 
     def closed_pulls(self, pages: int = CLOSED_PULL_PAGES) -> list[Pull]:
         """The most recently updated closed pull requests (`pages` of 100), for the landing checks.
@@ -2106,12 +2209,101 @@ def _report_attention(actions: Sequence[Action]) -> None:
             print(describe(action), file=sys.stderr)
         elif action['action'] == 'plan-complete':
             print(f"plan complete: {action['plan']}: {action['reason']}", file=sys.stderr)
+        elif action['action'] == 'contested-step':
+            print(f"contested step: {action['plan']}/{action['step']}: {action['reason']}", file=sys.stderr)
 
 
 def _report_stale(actions: Sequence[Action]) -> None:
     stale = [a for a in actions if a['action'] == 'stale']
     if stale:
         print('stale: ' + ', '.join(f"#{a['issue']} ({a['idle_days']}d)" for a in stale), file=sys.stderr)
+
+
+def ready_work(plans: Sequence[Mapping[str, Any]], open_pulls: Sequence[Pull] | None = None,
+               results: Mapping[tuple[str, str], str] | None = None) -> list[dict[str, Any]]:
+    """The work that can start in each `active` or `proposed` plan, for `ubiq next`.
+
+    A step is done when `_step_proof` proves it, as the sync closes its issue. `ready` lists
+    the open steps whose `requires` are all done, each with the open pull requests that cover
+    it: its `pr`, or one whose head is its `branch`. With `open_pulls` None (GitHub not read),
+    every `pr` counts. `undecided` lists the steps that would be ready but declare executable
+    proof that no `results` decide. `no_issue` lists a proposed plan's steps without an issue.
+    """
+    proved = {(p['name'], step): bool(_step_proof(p, step, '', results)) for p in plans for step in p['steps']}
+    open_numbers = None if open_pulls is None else {pull['number'] for pull in open_pulls}
+    report = []
+    for p in plans:
+        if p['status'] not in ('active', 'proposed'):
+            continue
+        ready, undecided = [], []
+        for step, spec in p['steps'].items():
+            needed = [tuple(r.split('/', 1)) if '/' in r else (p['name'], r) for r in spec.get('requires', [])]
+            if proved[p['name'], step] or not all(proved.get(key) for key in needed):
+                continue
+            if results is None and proof.executable(spec):
+                undecided.append(step)
+                continue
+            branch = spec.get('branch')
+            covered = [n for n in xref.pr_numbers(spec.get('pr', [])) if open_numbers is None or n in open_numbers]
+            covered += [pull['number'] for pull in open_pulls or () if branch and pull['head'] == branch
+                        and pull['number'] not in covered]
+            ready.append({'step': step, 'issue': spec.get('issue'), 'priority': resolve_priority(spec, p),
+                          'covered_by': covered})
+        report.append({'plan': p['name'], 'status': p['status'], 'ready': ready, 'undecided': undecided,
+                       'no_issue': [s for s, spec in p['steps'].items()
+                                    if p['status'] == 'proposed' and not spec.get('issue')]})
+    return report
+
+
+def _ready_text(report: Sequence[Mapping[str, Any]]) -> str:
+    lines = []
+    for p in report:
+        lines.append(f"{p['plan']} ({p['status']})")
+        for s in p['ready']:
+            issue = f" #{s['issue']}" if s['issue'] else ''
+            priority = f" [{s['priority']}]" if s['priority'] else ''
+            covered = ', '.join(f'#{n}' for n in s['covered_by'])
+            lines.append(f"  {s['step']}{issue}{priority}: {f'pr {covered}' if covered else 'ready'}")
+        if p['undecided']:
+            lines.append(f"  undecided without --results: {', '.join(p['undecided'])}")
+        if p['no_issue']:
+            lines.append(f"  no issue: {', '.join(p['no_issue'])}")
+    return '\n'.join(lines)
+
+
+def cmd_next(args, transport: Transport = _urllib_transport) -> int:
+    """`ubiq next`: print `ready_work`. A report: it always exits 0 and names what it could not read."""
+    root = Path(args.root).resolve()
+    cfg = load_config(root)
+    try:
+        plans = _Plans().load(Index(cfg))
+    except SyncError as exc:
+        print(f'note: cannot read the plans: {exc}', file=sys.stderr)
+        return 0
+    if not plans:
+        print('note: no plan records; add a `kind: plan` entry under sync.records', file=sys.stderr)
+        return 0
+    results = None
+    if args.results:
+        from .scenarios import load_results
+        try:
+            results = load_results(Path(args.results), root, plan_tags=True)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(f'note: --results ignored: {exc}', file=sys.stderr)
+    repo = args.repo or (cfg.sync.repo if cfg.sync else '') or os.environ.get('GITHUB_REPOSITORY')
+    token = os.environ.get('GITHUB_TOKEN', '')
+    pulls = None
+    if repo and token:
+        try:
+            pulls = GitHub(repo, token, transport, 0).pulls()
+        except (OSError, SyncError) as exc:
+            print(f'note: cannot read the pull requests of {repo}: {exc}', file=sys.stderr)
+    if pulls is None:
+        print("note: open pull requests not read (that needs GITHUB_TOKEN and a repository); "
+              "a step's `pr` counts as covering it, open or not", file=sys.stderr)
+    report = ready_work(plans, pulls, results)
+    print(json.dumps(report, indent=2) if args.json else _ready_text(report))
+    return 0
 
 
 _NAMED = ('goal', 'criterion', 'plan', 'step', 'decision', 'feature', 'record')
@@ -2187,7 +2379,9 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         snapshot = github.snapshot(d.parent_issue for d in desired if d.parent_issue)
         comment_issues = [n for d in desired if d.comment for n in d.listed]
         snapshot = github.with_comments(snapshot, [*comment_issues, *confirmable(desired, snapshot)])
-        pulls = github.pulls()
+        # Reading each pull request's files costs calls per pull request; only the apply run,
+        # which posts the contested-step note, needs the frontmatter-edit signal.
+        pulls = github.pulls({p['path']: p['name'] for p in records.of(_Plans())} if args.apply else None)
         open_numbers = {pull['number'] for pull in pulls}
         merged = github.merged_pulls(n for item in desired if item.trunk and item.state == 'open'
                                      for n in item.prs if n not in open_numbers)
@@ -2210,8 +2404,16 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         actions = [a for a in actions if not (a['action'] == 'base-landed' and mine and a['base'] != mine)]
         found = drift(actions, getattr(args, 'ignore_derived', False))
         if baseline is not None:
-            for label, listed in (('fixed by this change', [a for a in baseline if a not in found]),
-                                  ('already on the base', [a for a in found if a in baseline])):
+            # What `--apply` fixes is pending: on merge for the head's own differences, and on
+            # the apply run that the base waits for (or a later one) for the base's.
+            gone = [a for a in baseline if a not in found]
+            shared = [a for a in found if a in baseline]
+            for label, listed in (('fixed by this change', [a for a in gone if _report_only(a)]),
+                                  ('no longer pending', [a for a in gone if not _report_only(a)]),
+                                  ('already on the base', [a for a in shared if _report_only(a)]),
+                                  ('pending on the base', [a for a in shared if not _report_only(a)]),
+                                  ('pending on merge', [a for a in found
+                                                        if a not in baseline and not _report_only(a)])):
                 if listed:
                     print(f'{label}: {json.dumps(listed)}', file=sys.stderr)
             found = _compare_drift(baseline, found)

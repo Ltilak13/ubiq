@@ -126,7 +126,7 @@ flowchart TD
   m_new --> m_schemas
   m_overlap --> m_graph
   m_plan --> m_schemas
-  m_proof --> m_check
+  m_proof --> m_schemas
   m_pytest_plugin --> m_scenarios
   m_query --> m_coverage
   m_readmes --> m_check
@@ -178,6 +178,7 @@ flowchart TD
   m_config -.-> m_record_maps
   m_coverage -.-> m_discovery
   m_decisions -.-> m_index
+  m_proof -.-> m_index
   m_pytest_plugin -.-> m_adoption
   m_records -.-> m_markdown
   m_sync -.-> m_advances

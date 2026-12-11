@@ -55,6 +55,7 @@ pure function that returns actions:
 | `decision-comment-update` | The generated comment differs from the record; PATCH it. |
 | `stack` | A pull request is not based on the branch of its required record's pull request. Report only. |
 | `plan-complete` | Every step of a plan is proved and its status is not `done`. A note, like `needs-attention`: printed, never drift, and never fails a run. |
+| `contested-step` | Two or more open pull requests work on one plan step: each references one of its issues (`Refs`, a closing keyword, an `issue-<n>` branch), carries its marker in the body, or edits the step in the plan's frontmatter. Only an `--apply` run reads each pull request's files to find frontmatter edits, which costs calls per open pull request; check, preview, and dry runs use the references and markers alone. Names the plan, the step, and every pull request. Quiet when the step's `pr` lists them all. A note: printed, never drift, and never fails a run. |
 | `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
 | `step-pr` | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. A landed step's branch is spent: a pull request created after it landed is not reported. Drift. |
 | `pr-landed` | A merged stacked pull request said it closes an issue that is still open, and its commits reached the trunk. Names the issue, the pull request, and its record. Drift. |
@@ -69,7 +70,7 @@ pure function that returns actions:
 | `needs-attention` | A proved plan step lists `advances` for a criterion that is neither met nor deferred. Listed on stderr, never drift. |
 | `noop` | The issue already matches. |
 
-Everything except `noop`, `stale`, `needs-attention`, and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
+Everything except `noop`, `stale`, the notes (`needs-attention`, `plan-complete`, `contested-step`), and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
 `--apply` performs actionable changes, but reports `orphan` and other warnings for manual resolution.
 Every entry in its `warnings` output fails the run, and a failed run ends with one stderr line that
 counts them by action and names the first few, such as
@@ -300,9 +301,15 @@ replaces it once a pull request opens.
   counts both.
 - Pull request CI (`sync-check`) runs `--check` on the base revision, then on the pull
   request with `--baseline` set to the base's output. It fails only on a difference that
-  the pull request adds and `--apply` cannot fix, such as `step-landed` or `stack`. Differences that `--apply` fixes are pending on merge. It lists
-  differences that the pull request removes, and ones already on the base, without
-  failing. When the pull request check fails, the job reads the base again and compares
+  the pull request adds and `--apply` cannot fix, such as `step-landed` or `stack`. It
+  lists the other differences on stderr without failing: `pending on merge` for what
+  `--apply` fixes and only the pull request adds; `pending on the base` for what `--apply`
+  fixes and the base already has, such as an issue the apply run on `main` has not created
+  yet (that run also reverts a fact edited by hand on GitHub, which the scheduled drift job
+  reports); `already on the base` for what `--apply` cannot fix and the base already has;
+  `fixed by this change` for what `--apply` cannot fix and the pull request removes; and
+  `no longer pending` for what `--apply` fixes and the head no longer has, because the pull
+  request removed it or an apply run finished between the two reads. When the pull request check fails, the job reads the base again and compares
   once more, because another pull request can merge and change GitHub between the two
   reads. The scheduled drift job still fails on every difference.
 
@@ -443,6 +450,16 @@ criteria:
 - `ubiq check` reports E020 for a cited test that names no test function or method in the
   repository, at the line that cites it, so a renamed test fails the pull request that
   renames it.
+- CI fails a pull request that edits or deletes a test function, decorators included,
+  that a record cites at the merge base, unless the pull request also changes that
+  criterion, step, or feature, so its reviewer sees the edit
+  ([cited_test_edits.py](../scripts/cited_test_edits.py)). Helpers and fixtures that the
+  test calls are not compared.
+- In this repository, CI runs `scripts/cited_checks_fail_on_base.py` on each pull request.
+  It fails when a test that the pull request newly cites in a record's `checks:` exists at
+  the merge base and passes there, because that test proves nothing about the change. A
+  newly cited test that does not exist at the merge base passes. Renaming a step or moving
+  a record makes its cited tests count as new.
 - The pytest plugin records the outcome of every test it runs beside the scenario
   outcomes, and `scripts/run_sync_scenarios.py` adds every cited test to the scenario run,
   so one results file holds every proof.
@@ -482,7 +499,9 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   blocked-by link on the step's open issue. A required step is found by its `issue`, in this
   plan or another (`<plan>/<step>`), or, when it has none, by the marker of the issue the sync
   opened for it (`requires_markers`). If neither exists yet, the plan has a `warn` and that
-  step's links are left alone until the issue exists; nothing is unlinked meanwhile. A step
+  step's links are left alone until the issue exists; nothing is unlinked meanwhile. When the
+  same run creates that issue, the `warn` carries `pending: true`: the next run links it, so
+  it fails neither `--apply` nor a pull request's sync check. A step
   that has only a `pr` makes no link. A step that omits `requires` leaves its links alone;
   `requires: []` means no blockers, so a link added by hand is drift. An active plan is
   compared with GitHub. A `proposed` plan mirrors nothing, so its links are not compared.
@@ -493,6 +512,29 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   criterion that is neither met nor deferred gets a `needs-attention` action and a stderr line.
   A criterion proved by tests or scenarios that have no results yet is not reported.
   It is not drift, so `--check`, `--baseline`, and `--apply` do not fail on it.
+
+### Work that can start
+
+`ubiq next` reports the work that can start, from the same plan records and proof. It
+writes nothing and always exits 0; it names on stderr what it could not read.
+
+```sh
+ubiq next                      # each active or proposed plan's startable steps
+ubiq next --json               # the same report as JSON
+ubiq next --results FILE       # decide the steps that cite tests or tag scenarios
+```
+
+- A step is done when it has the proof that closes its issue. A step is ready when it is
+  not done and every step in its `requires`, in this plan or another (`<plan>/<step>`), is done.
+- With `GITHUB_TOKEN` and a repository (`--repo`, `sync.repo`, or `GITHUB_REPOSITORY`), each
+  ready step lists the open pull requests that cover it: its `pr`, or one whose head is its
+  `branch`. Without them, every `pr` the step lists counts, open or not.
+- Without `--results`, a step that declares tests or scenarios cannot be decided. It is
+  listed as undecided instead of ready, and a step that requires it is not ready.
+- A proposed plan also lists its steps that have no `issue`.
+
+[`ubiq query`](query.md) selects records by exact field values, so it cannot work out which
+prerequisites are done. `ubiq plan --next` lists the ubiq features a repository has not adopted.
 
 ## Feature records
 

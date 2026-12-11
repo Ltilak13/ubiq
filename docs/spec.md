@@ -31,7 +31,13 @@ a plain key such as `skills`, or a JSONPath subset of dotted member names with `
 leading `$.`, such as `plugins[*].name` or `$.capabilities.skills[*].id`. Each selected value must be a
 string, or E005 names the catalog and path. Filters, slices, indexes, `..`, and quoted names are config
 errors. The subset is valid RFC 9535; the library choice in
-[decision 0005](decisions/0005-jsonpath-selection.md) applies if full JSONPath is needed. Docs listed under `historical`
+[decision 0005](decisions/0005-jsonpath-selection.md) applies if full JSONPath is needed.
+With `term: path`, each entry is a repository-relative file path, not a record: an entry
+that names no file is E006 at its line, and a file matching `cover` that no entry lists is
+E007. This repository describes its GitHub workflows, `action.yml`, and
+`.pre-commit-hooks.yaml` this way in `.ubiq/catalogs/workflows.json`, because GitHub
+validates workflow YAML and the description cannot live inside it; each entry's
+`implements` names the feature records it implements, through [[x-ubiq-ref]]. Docs listed under `historical`
 are scanned for mentions and resolved refs. Unresolved vocabulary links,
 `[[old]]`, and `/old-name` do not fail the build.
 
@@ -204,10 +210,10 @@ membership. `ubiq check` reports discrepancies without editing the README.
   entry that is not a string or number are E005 too.
 - `E006` unresolved field ref — a value in a configured `ref_fields` frontmatter field,
   a value of a schema property annotated [[x-ubiq-ref]] (the message names its namespace),
-  or a [[catalog]] entry with no defining [[record]] by id or name;
+  or a [[catalog]] entry with no defining [[record]] by id or name (with `term: path`, no file);
   `external_id_patterns` whitelists ids defined outside records.
 - `E007` catalog cover gap — a [[record]] matching a [[catalog]]'s `cover` globs is
-  not listed in the inventory.
+  not listed in the inventory (with `term: path`, a file).
 - `E008` invalid configuration — invalid YAML, unknown settings, field shapes, regular
   expressions, delimiter or `references:` settings, a delimiter `ns` that names no namespace
   in the glossary, conflicting glossary rules, or a setting that contradicts a guarantee. The message names the field or rules.
@@ -418,6 +424,8 @@ inputs of parts here only. W005 counts the edge as declared, but references here
 resolve only to records here, so it never asks for an edge to another
 repository's record; a glossary stub that stands for an upstream skill is a
 separate record. While a repository is unreadable, links into it make no edge.
+The checks that another repository's `sync` adds (E016, E019, E020, W011, W012, W014,
+W017) run in its own `ubiq check`, not in a check here.
 
 `graph --json` returns `target`, `view` (`dependencies` or `callers`), `count`,
 and `edges`, each with `kind`, `source`, `target`, `file`, and `line`. Without a
@@ -775,6 +783,18 @@ namespace. Context output qualifies names when the glossary contains a collision
 
 ## Command output
 
+Text diagnostics from `check` fold repeats. When three or more diagnostics
+share a file, a code, and a severity, `check` prints one header: the first
+diagnostic as it would print, with its message replaced by `×N` and the words
+that every message shares, and `…` where the words differ. One indented `- `
+item for each diagnostic follows, with the differing words. The header shows
+the line when all items share it; otherwise each item starts with its line.
+When the messages and lines are all the same, the header prints alone. When
+some messages differ and one is only the shared words, the group does not fold.
+A folded group prints where its first diagnostic would, and every other
+diagnostic prints in place. `check --no-group` prints one line for each
+diagnostic. `--json` never groups.
+
 `refs TERM --json` returns `query`, `definitions`, `references`, and `count`.
 Definitions include the canonical term, namespace, qualified name, optional ID,
 aliases, and file. References include kind, policy (the kind's row in the
@@ -961,9 +981,9 @@ names:
 
 `x-ubiq-ref` sits on a property whose value is a string or a list of strings, anywhere
 a schema reaches (nested properties, `patternProperties`, `items`, `allOf`, `$ref`
-within the document or to another schema file of the repository, which is inlined first). `ubiq check` reads each file a frontmatter binding selects, and
+within the document or to another schema file of the repository, which is inlined first). `ubiq check` reads each file a frontmatter or document binding selects, and
 each value must name a record in `ns` by name or id: otherwise E006, at the line of the
-field. A bad annotation (an unknown member, a missing `ns`, a reserved `edge`) is E008. Each
+field (in a JSON or YAML document, the line of the value). A bad annotation (an unknown member, a missing `ns`, a reserved `edge`) is E008. Each
 value makes an edge from the record that owns the file to its target, and the edge's kind
 is `edge`, so `ubiq graph --kind requires` selects it.
 

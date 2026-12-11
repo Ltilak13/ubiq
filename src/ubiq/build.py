@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from . import authored_mermaid, mermaid, readmes, record_maps, related, spec_kit
-from .catalog import CatalogError, catalog_cover_gaps, catalog_refs
+from .catalog import CatalogError, catalog_cover_gaps, catalog_path_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
 from .dependencies import UnavailableDependency, load_dependency
@@ -271,12 +271,15 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             continue
         try:
             entry_errors: list[str] = []
-            catalog_entries = catalog_refs(spec, catalog, entry_errors)
-            extra.extend(Diagnostic("E005", msg, spec.file) for msg in entry_errors)
-            refs.extend(catalog_entries)
             cover = expand(spec.cover, cfg.ignore, trace, "cover")
-            extra.extend(catalog_cover_gaps(catalog_entries, spec.file, glossary,
-                                            set(cover), catalog))
+            if spec.term == "path":
+                extra.extend(catalog_path_gaps(spec, cfg.root, set(cover), catalog, entry_errors))
+            else:
+                catalog_entries = catalog_refs(spec, catalog, entry_errors)
+                refs.extend(catalog_entries)
+                extra.extend(catalog_cover_gaps(catalog_entries, spec.file, glossary,
+                                                set(cover), catalog))
+            extra.extend(Diagnostic("E005", msg, spec.file) for msg in entry_errors)
         except CatalogError as e:
             extra.append(Diagnostic("E005", str(e), spec.file))
 
@@ -293,7 +296,9 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         from .moves import move_diagnostics
         extra.extend(move_diagnostics(index))
         extra.extend(single_diagnostics(index))
-    if cfg.sync is not None:
+    # Tracking records belong to their own repository's sync: a dependency's are checked
+    # by its own `ubiq check`, not by each repository that composes it.
+    if cfg.sync is not None and _namespace is None:
         from .scenarios import diagnostics as scenario_diagnostics
         from .schemas import record_files
 

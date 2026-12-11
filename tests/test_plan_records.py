@@ -364,6 +364,24 @@ def test_a_required_step_that_cannot_be_resolved_warns_and_unlinks_nothing():
     assert "first" in warn["reason"]
 
 
+@pytest.mark.parametrize("first, code", [
+    ({"requires": []}, 0),  # this run creates its issue and the next run links it
+    ({"requires": [], "status": "done", "review": {"by": "Lucas", "note": "Checked by hand.", "at": "a" * 40,
+                                                   "date": "2026-11-30"}}, 1),  # no run creates one
+])
+def test_a_required_step_without_an_issue_fails_the_check_only_when_no_run_creates_one(
+        tmp_path, monkeypatch, capsys, first, code):
+    steps = {"first": first, "second": {"issue": 12, "requires": ["first"]}}
+    cfg = sync_repo(tmp_path, ("demo", plan_text("demo", 10, textwrap.indent(yaml.safe_dump(steps), "  "))))
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    (tmp_path / "base.json").write_text("[]")
+    fake = Fake({READ: [plan_parent(12), bot_issue(12, "second")],
+                 ("GET", "/10/sub_issues?per_page=100&page=1"): [{"number": 12}]})
+    assert cmd_sync(flags(cfg.root, check=True, baseline=str(tmp_path / "base.json")), fake, 0) == code
+    out = capsys.readouterr()
+    assert "required step has no issue yet" in (out.err if code == 0 else out.out)
+
+
 def test_step_without_an_issue_is_created_once():
     [noop, create] = plan(plan_desired(record()), [plan_parent(11), issue(11)])
     assert create["action"] == "create" and create["step"] == "second"

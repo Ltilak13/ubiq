@@ -4,9 +4,8 @@
 #   scripts/dev-env.sh
 #   .venv/bin/pre-commit install
 #
-# The ubiq hook runs the `ubiq` on PATH. CI and AGENTS.md lint Markdown through
-# the markdownlint-cli2 hook, so its rev pins their version. The Codex edit hook
-# runs whatever markdownlint-cli2 is on PATH and is not pinned.
+# The ubiq hook runs the `ubiq` on PATH. CI, AGENTS.md, and the agent edit hook
+# lint Markdown through the markdownlint-cli2 hook, so its rev pins their version.
 repos:
   - repo: local
     hooks:

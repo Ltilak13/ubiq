@@ -407,6 +407,21 @@ symbols:
       required: ["body"]
     result: {"type": "array", "x-python-type": "tuple[int, ...]"}
     errors: false
+  edited_steps:
+    id: symbol:ubiq.sync.edited_steps
+    feature: github-sync
+    term: edited steps
+    form: bound
+    scenarios: [tests/test_contested_step.py::test_edited_steps_maps_changed_frontmatter_lines_to_their_step]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        text: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
+        patch: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
+      required: ["text", "patch"]
+    result: {"type": "array", "x-python-type": "set[str]"}
+    errors: false
   relanded_numbers:
     id: symbol:ubiq.sync.relanded_numbers
     feature: step-pr-drift
@@ -504,7 +519,9 @@ symbols:
     params:
       type: object
       additionalProperties: false
-      properties: {}
+      properties:
+        plan_paths: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[str, str] | None", "x-python-default": "None"}
+      required: []
     result: {"type": "array", "x-python-type": "list[Pull]"}
     errors: false
   GitHub.closed_pulls:
@@ -619,6 +636,37 @@ symbols:
         args: {"x-python-kind": "positional-or-keyword"}
         transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "_urllib_transport"}
         pause: {"x-python-kind": "positional-or-keyword", "type": "number", "x-python-type": "float", "x-python-default": "1.0"}
+      required: ["args"]
+    result: {"type": "integer", "x-python-type": "int"}
+    errors: false
+  ready_work:
+    id: symbol:ubiq.sync.ready_work
+    feature: github-sync
+    term: ready work
+    form: bound
+    scenarios: [tests/test_ready_work.py::test_ready_steps_are_open_steps_whose_requires_are_all_proved]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        plans: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Mapping[str, Any]]"}
+        open_pulls: {"x-python-kind": "positional-or-keyword", "x-python-type": "Sequence[Pull] | None", "x-python-default": "None"}
+        results: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[tuple[str, str], str] | None", "x-python-default": "None"}
+      required: ["plans"]
+    result: {"type": "array", "x-python-type": "list[dict[str, Any]]"}
+    errors: false
+  cmd_next:
+    id: symbol:ubiq.sync.cmd_next
+    feature: github-sync
+    term: cmd next
+    form: bound
+    scenarios: [tests/test_ready_work.py::test_an_open_pull_request_covers_a_step_through_its_pr_or_its_branch]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        args: {"x-python-kind": "positional-or-keyword"}
+        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "_urllib_transport"}
       required: ["args"]
     result: {"type": "integer", "x-python-type": "int"}
     errors: false
@@ -747,13 +795,17 @@ Issue numbers a branch name carries as `issue-<n>`.
 
 Issue numbers a pull request body closes in the repository.
 
+## `edited_steps`
+
+The plan steps whose frontmatter lines a pull request's diff changes, so `contested-step` sees two pull requests that edit one step.
+
 ## `relanded_numbers`
 
 Pull request numbers a pull request body says it re-lands (`Re-lands #n`), so a stranded pull request whose work reached the trunk again is not reported.
 
 ## `GitHub.pulls`
 
-The open pull requests, with their bases, heads, and closing intent.
+The open pull requests, with their bases, heads, closing intent, body references and markers, and, given the plan paths, the plan steps each one edits.
 
 ## `GitHub.closed_pulls`
 

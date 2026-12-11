@@ -86,15 +86,7 @@ UNROUTED_STEPS = {
     ("feature-interactions", "detect-pr-collisions"),
     ("feature-interactions", "map-breaking-changes"),
     ("feature-interactions", "declare-feature-conflicts"),
-    ("frontmatter-tracking", "contested-step"),
-    ("frontmatter-tracking", "workflow-records"),
-    ("frontmatter-tracking", "view-sync"),
-    ("frontmatter-tracking", "ready-work-report"),
-    ("frontmatter-tracking", "environment-doctor"),
-    ("frontmatter-tracking", "sync-check-pending"),
-    ("frontmatter-tracking", "cited-checks-fail-on-base"),
-    ("frontmatter-tracking", "cited-test-edit-guard"),
-    ("frontmatter-tracking", "pinned-markdownlint"),
+    ("frontmatter-tracking", "workflow-records-rest"),
     ("no-code-dogfood", "restate-criteria"),
     ("no-code-dogfood", "readme-generation"),
     ("no-code-dogfood", "scoped-record-maps"),
@@ -135,3 +127,17 @@ def untracked_diagnostics(diagnostics: list[dict]) -> list[dict]:
     assert all(steps)
     assert {m.groups() for m in steps if m} <= UNROUTED_STEPS
     return [d for d in diagnostics if d["code"] not in ("W012", "W017")]
+
+
+def test_a_dependency_s_unrouted_steps_warn_in_its_own_check_only(tmp_path, capsys):
+    """A named dependency's tracking records belong to its own sync, so a repository that
+    composes it gets none of its W012 or W017 warnings."""
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    repo(shared, plan_text=PLAN.format(status="active", step=", issue: 6"))
+    assert [name for name, _ in codes(shared, capsys, "W017")] == ["p.md"]
+    app = tmp_path / "app"
+    app.mkdir()
+    (app / "ubiq.yaml").write_text(
+        "edges:\n  external:\n    - {name: shared, path: ../shared, required: true}\n")
+    assert codes(app, capsys, "W017") == []
