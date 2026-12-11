@@ -43,6 +43,31 @@ The list above is generated from the records by `ubiq decisions --write`, and
 section can show the same list; mirroring it into that issue body is follow-up
 work.
 
+## Propose and accept a decision
+
+A decision that needs review before it holds lands in two pull requests. A
+decision made before it is written lands in one, already `accepted`.
+
+1. Propose. Add the record with `status: proposed`, run `ubiq new PATH` for the
+   stub, and run `ubiq decisions --write`. `decided` holds the date of the
+   proposal, because the schema requires a date, and `by` says who proposed it.
+   A proposed decision mirrors nothing, so it can name its `question` issue
+   before anyone agrees. Merging the proposal does not accept it.
+2. Accept. In its own pull request, set `status: accepted`, set `decided` to the
+   date of acceptance, and set `by` to who accepted it and where, such as
+   "Lucas accepted it after reviewing pull request 486". Run
+   `ubiq decisions --write` again, because the list shows the status and date.
+3. Close the step. When a plan step tracks the decision, the same pull request
+   sets the step's `status: done` and its `review`: who accepted it, a note,
+   `at` (the commit that holds the reviewed record), the date, and
+   `untestable`, because no test can decide a judgment
+   ([plan behavior](../github-sync.md#plan-behavior)).
+4. Merge. The sync on `main` then mirrors the decision as its
+   [decision behavior](../github-sync.md#decision-behavior) says.
+
+To turn a proposal down, set `status: rejected` in the same way. A later
+decision that takes another option names it in `rejects`.
+
 ## Fields
 
 | Field | Meaning |
