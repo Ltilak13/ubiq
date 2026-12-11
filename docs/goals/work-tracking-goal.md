@@ -49,6 +49,13 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
+    - feature: github-sync
+      implementation:
+        path: src/ubiq/sync.py
+        anchor: "('pending on the base',"
+      check:
+        path: tests/test_sync.py
+        anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
     issues: [171]
     checks:
       - tests/test_sync.py::test_check_exits_nonzero_on_drift_and_zero_when_in_sync
@@ -274,6 +281,7 @@ flowchart TD
     AC3 is checked by cited tests.
     Tracked by issue #171.
     Supported by github-sync, which cites tests/test_sync.py test_check_exits_nonzero_on_drift_and_zero_when_in_sync.
+    Supported by github-sync, which cites tests/test_sync.py test_pull_request_workflow_checks_base_code_and_previews_head_code.
     Supported by github-sync, which cites tests/test_sync.py test_pull_request_workflow_checks_base_code_and_previews_head_code.
   }
   goal["work-tracking-goal"]

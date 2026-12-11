@@ -37,6 +37,11 @@ steps:
     requires: [sync-github]
     checks:
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+    review:
+      by: Claude
+      note: 'The cited test now expects the check to label a difference the base has not applied as pending on the base, where it said already on the base (Refs #489). It still proves this step.'
+      at: cea320728e093fea2911a5e6729d832a829aaf46
+      date: 2026-12-11
   priority-inheritance:
     issue: 150
     requires: [tracking-fields, plan-records, base-revision-drift-check]
