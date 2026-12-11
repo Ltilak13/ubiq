@@ -243,6 +243,10 @@ steps:
   cited-checks-fail-on-base:
     priority: P2
     requires: []
+    checks:
+      - tests/test_cited_checks_fail_on_base.py::test_newly_cited_ids_compare_each_record_at_base_and_head
+      - tests/test_cited_checks_fail_on_base.py::test_a_newly_cited_test_that_passes_at_the_base_fails
+      - tests/test_cited_checks_fail_on_base.py::test_main_runs_the_cited_tests_at_the_base_with_pytest
     advances:
       - goal: work-tracking-goal
         criterion: AC7

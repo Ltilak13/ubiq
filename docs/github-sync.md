@@ -448,6 +448,11 @@ criteria:
   criterion, step, or feature, so its reviewer sees the edit
   ([cited_test_edits.py](../scripts/cited_test_edits.py)). Helpers and fixtures that the
   test calls are not compared.
+- In this repository, CI runs `scripts/cited_checks_fail_on_base.py` on each pull request.
+  It fails when a test that the pull request newly cites in a record's `checks:` exists at
+  the merge base and passes there, because that test proves nothing about the change. A
+  newly cited test that does not exist at the merge base passes. Renaming a step or moving
+  a record makes its cited tests count as new.
 - The pytest plugin records the outcome of every test it runs beside the scenario
   outcomes, and `scripts/run_sync_scenarios.py` adds every cited test to the scenario run,
   so one results file holds every proof.
