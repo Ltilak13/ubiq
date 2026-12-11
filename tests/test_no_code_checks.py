@@ -49,7 +49,7 @@ def test_ci_runs_the_recipe_on_every_push_and_pull_request():
     workflow = yaml.safe_load((ROOT / '.github/workflows/no-code-checks.yml').read_text())
     triggers = workflow[True] if True in workflow else workflow['on']  # YAML 1.1 reads `on` as true
     assert triggers['push']['branches'] == ['main'] and 'pull_request' in triggers
-    runs = [step.get('run', '') for job in workflow['jobs'].values() for step in job['steps']]
+    runs = [step.get('run', '') for job in workflow['jobs'].values() for step in job.get('steps', [])]
     assert 'scripts/check_no_code_recipe.sh' in runs
 
 
