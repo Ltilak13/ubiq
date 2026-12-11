@@ -19,34 +19,18 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from ubiq.config import load_config
-from ubiq.proof import cited, defined, records
+from ubiq.proof import cited, defined, record_parts
 from ubiq.revision import checkout, resolve_baseline
-from ubiq.schemas import record_files
 
 ROOT = Path(__file__).resolve().parents[1]
 Citation = tuple[str, str, str]  # (record file, record label, node id)
 
 
-def citations(root: Path) -> list[Citation]:
-    """Every (file, label, node id) that the records under `root` cite, in order."""
-    cfg = load_config(root)
-    return [(file.relative, label, node)
-            for kind in ("goal", "plan", "feature")
-            for file in record_files(cfg, kind, skip_unreadable=True)
-            for label, spec in records(kind, file.data)
-            for node in cited(spec)]
-
-
 def _new(root: Path, base_root: Path) -> list[Citation]:
-    before = set(citations(base_root))
-    return [item for item in citations(root) if item not in before]
-
-
-def newly_cited(root: Path, base: str) -> list[Citation]:
-    """The citations under `root` that the same record does not make at the merge base with `base`."""
-    with checkout(resolve_baseline(root, base)) as base_root:
-        return _new(root, base_root)
+    """The citations under `root` that the same record does not make under `base_root`, in order."""
+    before = {(path, label, node) for path, label, spec in record_parts(base_root) for node in cited(spec)}
+    return [(path, label, node) for path, label, spec in record_parts(root) for node in cited(spec)
+            if (path, label, node) not in before]
 
 
 def run_pytest(base_root: Path, node: str) -> bool:

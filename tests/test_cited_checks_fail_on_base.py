@@ -47,12 +47,12 @@ def test_newly_cited_ids_compare_each_record_at_base_and_head(tmp_path):
     root = repo(tmp_path)
     commit(root, {"plans/demo.md": plan({
         "one": ["tests/test_a.py::test_old"],  # cited before: not new
-        "two": ["tests/test_a.py::test_old", "tests/test_a.py::test_new"],
+        "two": ["tests/test_a.py::test_old", "tests/test_a.py::test_new"],  # test_new: absent at base
     })}, "cite")
-    assert script.newly_cited(root, "main") == [
-        ("plans/demo.md", "step two", "tests/test_a.py::test_old"),
-        ("plans/demo.md", "step two", "tests/test_a.py::test_new"),
-    ]
+    ran = []
+    assert script.passing_at_base(root, "main", run=lambda base_root, node: ran.append(node) or True) == [
+        ("plans/demo.md", "step two", "tests/test_a.py::test_old")]
+    assert ran == ["tests/test_a.py::test_old"]
 
 
 def test_a_newly_cited_test_that_passes_at_the_base_fails(tmp_path):

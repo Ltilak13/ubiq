@@ -97,3 +97,12 @@ def test_changing_another_record_in_the_same_file_does_not_pass(tmp_path):
     change(root, "plans/p.md", plan().replace("b: {requires: []}", "b: {requires: [], priority: P1}"))
     assert cited_test_edits.findings(root, base) == VIOLATION
 
+
+
+def test_an_edit_on_the_base_after_the_branch_point_is_not_the_changes(tmp_path):
+    root, _ = repo(tmp_path)
+    work = git(root, "rev-parse", "--abbrev-ref", "HEAD")
+    git(root, "checkout", "-qb", "base")
+    change(root, "tests/test_demo.py", TESTS.replace("1 + 1 == 2", "2 + 2 == 4"))
+    git(root, "checkout", "-q", work)
+    assert cited_test_edits.findings(root, "base") == []

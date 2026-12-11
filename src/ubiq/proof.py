@@ -21,6 +21,8 @@ from pathlib import Path
 from typing import Any
 
 from .check import Diagnostic
+from .config import load_config
+from .schemas import record_files
 
 CHECK_RE = re.compile(r"^(?P<path>[^\s:]+\.py)(?P<names>(?:::[A-Za-z_][A-Za-z0-9_]*){1,2})$")
 # Results key namespace for cited tests: (CHECKS, node id) -> outcome.
@@ -69,6 +71,12 @@ def describe(ids: Sequence[str], sha: str = "") -> str:
 
 def defined(root: Path, node: str) -> str:
     """Why a node id names no test under `root`, or '' when it does."""
+    found = _locate(root, node)
+    return found if isinstance(found, str) else ""
+
+
+def _locate(root: Path, node: str) -> tuple[str, ast.FunctionDef | ast.AsyncFunctionDef] | str:
+    """(file text, test function) that a node id names under `root`, or why it names none."""
     match = CHECK_RE.match(node)
     if not match:
         return "is not a pytest node id (path.py::test or path.py::Class::test)"
@@ -80,11 +88,12 @@ def defined(root: Path, node: str) -> str:
     if not path.is_file():
         return f"names {match['path']}, which does not exist"
     try:
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        text = path.read_text(encoding="utf-8")
+        tree = ast.parse(text, filename=str(path))
     except (OSError, SyntaxError, UnicodeError) as exc:
         return f"names {match['path']}, which cannot be parsed ({exc.__class__.__name__})"
     found = _definition(tree, match["names"].split("::")[1:])
-    return f"names no {found} in {match['path']}" if isinstance(found, str) else ""
+    return f"names no {found} in {match['path']}" if isinstance(found, str) else (text, found)
 
 
 def _definition(tree: ast.Module, names: Sequence[str]) -> ast.FunctionDef | ast.AsyncFunctionDef | str:
@@ -103,14 +112,12 @@ def _definition(tree: ast.Module, names: Sequence[str]) -> ast.FunctionDef | ast
 
 def source(root: Path, node: str) -> str | None:
     """The source of the test a node id names, decorators included, or None when it names none."""
-    match = CHECK_RE.match(node)
-    if not match or defined(root, node):
+    found = _locate(root, node)
+    if isinstance(found, str):
         return None
-    text = (root / match["path"]).read_text(encoding="utf-8")
-    found = _definition(ast.parse(text), match["names"].split("::")[1:])
-    assert not isinstance(found, str)
-    start = min([found.lineno, *(item.lineno for item in found.decorator_list)])
-    return "".join(text.splitlines(keepends=True)[start - 1:found.end_lineno])
+    text, function = found
+    start = min([function.lineno, *(item.lineno for item in function.decorator_list)])
+    return "".join(text.splitlines(keepends=True)[start - 1:function.end_lineno])
 
 
 def records(kind: str, data: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[str, Any]]]:
@@ -125,6 +132,16 @@ def records(kind: str, data: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[s
             yield from ((f"step {name}", spec) for name, spec in steps.items() if isinstance(spec, Mapping))
     elif kind == "feature":
         yield f"feature {data.get('name', '')}", data
+
+
+def record_parts(root: Path) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
+    """(record file, label, spec) for each goal criterion, plan step, and feature record under `root`
+    that can cite tests: what the cited-test scripts compare between two revisions."""
+    cfg = load_config(root)
+    for kind in ("goal", "plan", "feature"):
+        for file in record_files(cfg, kind, skip_unreadable=True):
+            for label, spec in records(kind, file.data):
+                yield file.relative, label, spec
 
 
 def diagnostics(root: Path, kind: str, files: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
