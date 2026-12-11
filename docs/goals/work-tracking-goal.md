@@ -242,9 +242,9 @@ flowchart TD
   click issue_124 "https://github.com/Ltilak13/ubiq/issues/124"
   click issue_150 "https://github.com/Ltilak13/ubiq/issues/150"
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L182"
+  click check_1 "../../tests/test_sync.py#L183"
   click feature_2 "../../src/ubiq/features/plan-records.md"
-  click check_2 "../../tests/test_plan_records.py#L314"
+  click check_2 "../../tests/test_plan_records.py#L315"
 ```
 
 **Open the records**
@@ -256,9 +256,9 @@ flowchart TD
 - [Tracking issue #124](https://github.com/Ltilak13/ubiq/issues/124)
 - [Tracking issue #150](https://github.com/Ltilak13/ubiq/issues/150)
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_planning_is_idempotent_after_its_own_actions(](../../tests/test_sync.py#L182)
+- [tests/test_sync.py#def test_planning_is_idempotent_after_its_own_actions(](../../tests/test_sync.py#L183)
 - [plan-records](../../src/ubiq/features/plan-records.md)
-- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L314)
+- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L315)
 <!-- /ubiq:map -->
 
 </details>
@@ -289,16 +289,16 @@ flowchart TD
   feature_1 -->|cites| check_2
   click issue_171 "https://github.com/Ltilak13/ubiq/issues/171"
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L370"
-  click check_2 "../../tests/test_sync.py#L555"
+  click check_1 "../../tests/test_sync.py#L371"
+  click check_2 "../../tests/test_sync.py#L556"
 ```
 
 **Open the records**
 
 - [Tracking issue #171](https://github.com/Ltilak13/ubiq/issues/171)
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_check_exits_nonzero_on_drift_and_zero_when_in_sync(](../../tests/test_sync.py#L370)
-- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L555)
+- [tests/test_sync.py#def test_check_exits_nonzero_on_drift_and_zero_when_in_sync(](../../tests/test_sync.py#L371)
+- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L556)
 <!-- /ubiq:map -->
 
 </details>
@@ -361,14 +361,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_127 "https://github.com/Ltilak13/ubiq/issues/127"
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L249"
+  click check_1 "../../tests/test_sync.py#L250"
 ```
 
 **Open the records**
 
 - [Tracking issue #127](https://github.com/Ltilak13/ubiq/issues/127)
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(](../../tests/test_sync.py#L249)
+- [tests/test_sync.py#def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(](../../tests/test_sync.py#L250)
 <!-- /ubiq:map -->
 
 </details>
@@ -395,15 +395,15 @@ flowchart TD
   feature_1 -->|cites| check_1
   feature_1 -->|cites| check_2
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L752"
-  click check_2 "../../tests/test_sync.py#L555"
+  click check_1 "../../tests/test_sync.py#L753"
+  click check_2 "../../tests/test_sync.py#L556"
 ```
 
 **Open the records**
 
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L752)
-- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L555)
+- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L753)
+- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L556)
 <!-- /ubiq:map -->
 
 </details>

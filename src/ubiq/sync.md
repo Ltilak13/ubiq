@@ -162,6 +162,7 @@ symbols:
       additionalProperties: false
       properties:
         cfg: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Config"}
+        index: {"x-python-kind": "keyword-only", "x-python-type": "Index | None", "x-python-default": "None"}
       required: ["cfg"]
     result: {"type": "object", "x-python-type": "dict[str, Tracked]"}
     errors: false
@@ -176,6 +177,7 @@ symbols:
       additionalProperties: false
       properties:
         cfg: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Config"}
+        index: {"x-python-kind": "keyword-only", "x-python-type": "Index | None", "x-python-default": "None"}
       required: ["cfg"]
     result: {"type": "array", "x-python-type": "list[tuple[str, dict[str, Any]]]"}
     errors: {"type": "string", "enum": ["SyncError"]}
@@ -254,6 +256,7 @@ symbols:
       additionalProperties: false
       properties:
         cfg: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Config"}
+        index: {"x-python-kind": "keyword-only", "x-python-type": "Index | None", "x-python-default": "None"}
       required: ["cfg"]
     result: {"type": "array", "x-python-type": "set[int]"}
     errors: false
@@ -302,6 +305,7 @@ symbols:
         sha: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
         records: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[str, Tracked] | None", "x-python-default": "None"}
         results: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[tuple[str, str], str] | None", "x-python-default": "None"}
+        index: {"x-python-kind": "keyword-only", "x-python-type": "Index | None", "x-python-default": "None"}
       required: ["cfg"]
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: {"type": "string", "enum": ["SyncError"]}
