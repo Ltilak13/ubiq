@@ -20,18 +20,27 @@ if [[ ${#files[@]} -eq 0 ]]; then
   exit 0
 fi
 
-# Without the linter the edit stands, but say so on stderr: a silent exit reads as a clean lint.
-# Claude Code does not show the agent the stderr of a hook that exits 0, so this notice is not agent feedback.
-if ! command -v markdownlint-cli2 >/dev/null 2>&1; then
-  echo "markdownlint-cli2 is not on PATH, so the changed Markdown was not linted." \
-    "Install it (npm install --global markdownlint-cli2) or run: npx markdownlint-cli2" >&2
+# Lint through the pinned markdownlint-cli2 hook in .pre-commit-config.yaml, as CI and AGENTS.md do,
+# so agents and CI run one version. Without the worktree venv the edit stands, but say so on stderr:
+# a silent exit reads as a clean lint. Claude Code does not show the agent the stderr of a hook that
+# exits 0, so this notice is not agent feedback.
+if [[ ! -x .venv/bin/pre-commit ]]; then
+  echo "The changed Markdown was not linted: .venv/bin/pre-commit is missing." \
+    "Set up this worktree with scripts/dev-env.sh." >&2
   exit 0
 fi
 
-# --no-globs lints only these files; the rules and ignores in .markdownlint-cli2.jsonc still apply.
-if ! output=$(markdownlint-cli2 --no-globs -- "${files[@]}" 2>&1); then
+# The hook's args (--no-globs) lint only these files; the rules and ignores in .markdownlint-cli2.jsonc still apply.
+# pre-commit exits 1 when the hook finds an issue; any other failure is pre-commit's own, such as a
+# failed linter install, and leaves the edit standing.
+status=0
+output=$(.venv/bin/pre-commit run markdownlint-cli2 --files "${files[@]}" 2>&1) || status=$?
+if [[ $status -eq 1 ]]; then
   printf '%s\n' "$output" >&2
   echo "Fix these Markdown issues before continuing." >&2
   exit 2
+elif [[ $status -ne 0 ]]; then
+  printf '%s\n' "$output" >&2
+  echo "pre-commit failed (exit $status), so the changed Markdown was not linted." >&2
 fi
 exit 0

@@ -63,5 +63,6 @@ as CI does, use `--all-files` instead of `--files <paths>`. Don't lint with
 npx: pre-commit pins the version, installs it once, and serializes parallel
 runs.
 
-The Codex and Claude Code edit hooks run markdownlint on each Markdown file you
-change ([hook script](.codex/hooks/markdownlint.sh)).
+The Codex and Claude Code edit hooks run the same pinned pre-commit hook on each
+Markdown file you change ([hook script](.codex/hooks/markdownlint.sh)). Without
+`.venv/bin/pre-commit` they skip linting and say to run `scripts/dev-env.sh`.
