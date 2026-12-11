@@ -101,3 +101,12 @@ def test_a_check_checks_each_schema_file_against_the_metaschema_once(tmp_path, c
     assert status == 0, report
     assert len(checked) == len(files), checked
     assert all(checked.count(value) == 1 for value in files.values())
+
+
+def test_a_metaschema_error_names_the_file_that_failed(tmp_path, capsys):
+    repo(tmp_path)
+    (tmp_path / "shared.json").write_text(json.dumps({"$defs": {"word": {"type": 5}}}))
+    status, report = check(tmp_path, capsys)
+    errors = [d["message"] for d in report["diagnostics"] if d["code"] == "E008"]
+    assert status == 1 and errors, report
+    assert all("shared.json" in message.split("schema ['$defs']")[0] for message in errors), errors
