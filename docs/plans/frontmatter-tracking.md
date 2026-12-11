@@ -230,6 +230,10 @@ steps:
   environment-doctor:
     priority: P2
     requires: []
+    checks:
+      - tests/test_doctor.py::test_doctor_passes_when_ubiq_imports_from_the_checkout
+      - tests/test_doctor.py::test_doctor_fails_and_names_both_paths_when_another_ubiq_shadows_the_checkout
+      - tests/test_doctor.py::test_doctor_outside_a_ubiq_checkout_says_so_without_failing
   sync-check-pending:
     priority: P2
     requires: []
