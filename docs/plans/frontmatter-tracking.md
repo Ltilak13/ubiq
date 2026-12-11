@@ -238,6 +238,13 @@ steps:
   ready-work-report:
     priority: P2
     requires: [plan-records, pr-stacks]
+    checks:
+      - tests/test_ready_work.py::test_ready_steps_are_open_steps_whose_requires_are_all_proved
+      - tests/test_ready_work.py::test_an_open_pull_request_covers_a_step_through_its_pr_or_its_branch
+      - tests/test_ready_work.py::test_without_github_the_coverage_comes_from_each_steps_pr
+      - tests/test_ready_work.py::test_a_proposed_plan_lists_its_steps_that_have_no_issue
+      - tests/test_ready_work.py::test_a_step_with_executable_proof_is_undecided_until_results_decide_it
+      - tests/test_ready_work.py::test_the_report_never_fails
   environment-doctor:
     priority: P2
     requires: []

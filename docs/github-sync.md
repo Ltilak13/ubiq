@@ -505,6 +505,29 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   A criterion proved by tests or scenarios that have no results yet is not reported.
   It is not drift, so `--check`, `--baseline`, and `--apply` do not fail on it.
 
+### Work that can start
+
+`ubiq next` reports the work that can start, from the same plan records and proof. It
+writes nothing and always exits 0; it names on stderr what it could not read.
+
+```sh
+ubiq next                      # each active or proposed plan's startable steps
+ubiq next --json               # the same report as JSON
+ubiq next --results FILE       # decide the steps that cite tests or tag scenarios
+```
+
+- A step is done when it has the proof that closes its issue. A step is ready when it is
+  not done and every step in its `requires`, in this plan or another (`<plan>/<step>`), is done.
+- With `GITHUB_TOKEN` and a repository (`--repo`, `sync.repo`, or `GITHUB_REPOSITORY`), each
+  ready step lists the open pull requests that cover it: its `pr`, or one whose head is its
+  `branch`. Without them, every `pr` the step lists counts, open or not.
+- Without `--results`, a step that declares tests or scenarios cannot be decided. It is
+  listed as undecided instead of ready, and a step that requires it is not ready.
+- A proposed plan also lists its steps that have no `issue`.
+
+[`ubiq query`](query.md) selects records by exact field values, so it cannot work out which
+prerequisites are done. `ubiq plan --next` lists the ubiq features a repository has not adopted.
+
 ## Feature records
 
 A `kind: feature` entry mirrors [feature records](features.md) (`src/ubiq/features/*.md`),

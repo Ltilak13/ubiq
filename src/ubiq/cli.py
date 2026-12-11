@@ -58,7 +58,7 @@ from .plan import cmd_plan
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schemas import assess_schemas
-from .sync import cmd_sync
+from .sync import cmd_next, cmd_sync
 
 INIT_CONFIG = """\
 # ubiq — a linker for prose. Docs: https://github.com/Ltilak13/ubiq
@@ -1083,6 +1083,16 @@ def main(argv: list[str] | None = None) -> int:
                     help="scenario outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`; a criterion with "
                          "`scenario: true` is met when its tagged scenarios passed")
     gh.set_defaults(fn=cmd_sync)
+
+    nx = sub.add_parser("next", help="report the plan steps that can start; never fails")
+    nx.add_argument("--root", default=".")
+    nx.add_argument("--json", action="store_true")
+    nx.add_argument("--repo", metavar="OWNER/NAME",
+                    help="repository whose open pull requests cover steps (default: sync.repo, then $GITHUB_REPOSITORY)")
+    nx.add_argument("--results", metavar="FILE",
+                    help="outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`; without it a step "
+                         "that declares tests or scenarios is undecided")
+    nx.set_defaults(fn=cmd_next)
 
     dc = sub.add_parser("decisions", help="print or write the generated list of decision records")
     dc.add_argument("--root", default=".")
