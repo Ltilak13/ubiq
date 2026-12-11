@@ -1,6 +1,6 @@
 ---
 name: simplification
-status: active
+status: done
 issue: 373
 priority: P2
 trunk: main
@@ -70,8 +70,6 @@ steps:
   file-helpers:
     issue: 434
     requires: []
-    branch: claude/kind-tesla-ttd6zl
-    base: main
     pr: 447
     checks:
       - tests/test_files.py::test_file_helpers_are_defined_in_files_and_not_in_build
@@ -79,8 +77,6 @@ steps:
   glossary-module:
     issue: 435
     requires: [file-helpers]
-    branch: claude/kind-tesla-ttd6zl
-    base: main
     pr: 447
     checks:
       - tests/test_glossary.py::test_load_glossary_takes_only_the_configuration_and_the_namespace
@@ -89,8 +85,6 @@ steps:
   dependency-load:
     issue: 436
     requires: [glossary-module]
-    branch: claude/kind-tesla-ttd6zl
-    base: main
     pr: 447
     checks:
       - tests/test_dependencies.py::test_load_dependency_returns_the_loaded_dependency_or_why_it_is_unavailable
@@ -133,28 +127,9 @@ steps:
       - tests/test_symbols.py::test_a_check_parses_each_symbol_sidecar_once
       - tests/test_symbols.py::test_a_sidecar_without_symbols_names_the_module_and_the_missing_key
       - tests/test_symbols.py::test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error
-  record-index:
-    issue: 437
-    requires: []
-  schema-check-once:
-    requires: []
-  index-frontmatter:
-    requires: []
-  index-vocabulary:
-    requires: []
-  index-documents:
-    requires: []
-  index-walk:
-    requires: []
-  index-schemas:
-    requires: []
-  index-query:
-    requires: []
   module-map:
     issue: 438
     requires: []
-    branch: claude/kind-tesla-ttd6zl
-    base: main
     pr: 447
     checks:
       - tests/test_module_map.py::test_the_committed_module_map_matches_the_imports
@@ -163,20 +138,13 @@ steps:
   bot-markers:
     issue: 439
     requires: []
-    branch: claude/kind-tesla-ttd6zl
-    base: main
     pr: 447
     checks:
       - tests/test_sync.py::test_github_has_no_unused_bot_markers_reader
       - tests/test_sync.py::test_proof_comments_are_paginated_and_only_bot_comments_count
-  unreferenced-symbols:
-    issue: 440
-    requires: []
   schema-table:
     issue: 441
     requires: []
-    branch: claude/kind-tesla-ttd6zl
-    base: main
     pr: 447
     checks:
       - tests/test_schema_diagram.py::test_table_lists_each_field_with_its_constraints_and_links
@@ -187,7 +155,7 @@ steps:
 
 An architecture review found the same responsibilities implemented in several modules. Each step gives one responsibility one owner, and the first step fixes a crash found during the review. A step gets `checks:`, `status`, and `review` in the pull request that starts its work, which cites the tests that prove it, so no step is proved, and closed, before the work lands. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
 
-`schema-file-walk` starts after `load-data-errors`, and `record-kind-readers` starts after `schema-file-walk`. Their step issues are open, so the pull requests for those two steps set `requires` to name the step before each. `glossary-module` starts after `file-helpers`, and `dependency-load` starts after `glossary-module`; their issues are open, so their `requires` name the step before each. `display-path`, `annotation-errors`, `schema-cache`, and `remaining-readers` are tracked by their pull requests and have no issue. `record-index` and `unreferenced-symbols` have issues and no blocker yet, so their `requires` stay empty.
+`schema-file-walk` starts after `load-data-errors`, and `record-kind-readers` starts after `schema-file-walk`. Their step issues are open, so the pull requests for those two steps set `requires` to name the step before each. `glossary-module` starts after `file-helpers`, and `dependency-load` starts after `glossary-module`; their issues are open, so their `requires` name the step before each. `display-path`, `annotation-errors`, `schema-cache`, and `remaining-readers` are tracked by their pull requests and have no issue. `record-index` and `unreferenced-symbols` moved to plan [simplification-2](simplification-2.md), so this plan is done.
 
 - `load-data-errors`: [schemas.py](../../src/ubiq/schemas.py) `load_data` can raise five kinds of error, and its callers catch twelve different sets of them. The tuple `cycles.READ_ERRORS` and the tuple `decisions.LOAD_ERRORS` are the same, and each is defined separately. The review found a crash: with `sync` and `adoption` configured, a schema-bound frontmatter file with invalid YAML or a non-string key stops `ubiq check` with a traceback instead of reporting E009, because `tracked_records` in [sync.py](../../src/ubiq/sync.py) catches only `ValueError` and `OSError`, and the adoption rule in [build.py](../../src/ubiq/build.py) does not catch the rest. Make `load_data` raise one error type, and have each caller catch that type. A regression test shows E009 and no crash for this case.
 - `schema-file-walk`: The loop that walks a schema binding's files and parses their frontmatter lives in `assess_schemas` in [schemas.py](../../src/ubiq/schemas.py), and seven copies repeat it: two in [step_refs.py](../../src/ubiq/step_refs.py), one in [cycles.py](../../src/ubiq/cycles.py), `xref_refs` and `single_diagnostics` in schemas.py, and `tracked_records` and `_part_of_records` in sync.py. One `ubiq check` of this repository parses each goal and plan file about 16 times with two YAML loaders. Add one helper that yields each schema-bound file with its data, frontmatter text, and annotations, and make the seven copies use it.
@@ -204,24 +172,6 @@ An architecture review found the same responsibilities implemented in several mo
 - `annotation-errors`: `_annotations` in schemas.py raises an uncaught `AttributeError`, and `ubiq check` stops with a traceback, when a schema's `properties` value is not a mapping. Report that case as a schema error instead, and add a regression test.
 - `schema-cache`: `ubiq check` loads a schema file again for every binding that uses it, so one check of this repository loads `primitives.json` about 181 times. Load each schema once per check and share the result. The same step checks each schema against the metaschema once per check. Today `_annotations` in schemas.py calls `Draft202012Validator.check_schema` again on a schema that `bound_schema` already checked, about 150 times in one check of this repository.
 - `remaining-readers`: [support_check.py](../../src/ubiq/support_check.py) and symbols.py still read their records with `load_data`. After `record-kind-readers`, make them read through `record_files` and `read_frontmatter`, so every record reader shares one path and one error type.
-- `record-index`: One `ubiq check` should parse each file once. Build one index of the corpus in `build`, and pass it to every rule. The index replaces the text-keyed `_read` cache that `schema-file-walk` adds. A cache keyed on text still reads each file and hashes its text on every call, so the single parse depends on each rule going through it. An index built once in `build` and passed to the rules makes the single parse structural, and it gives every rule one shared view of the corpus from a single tree walk. The [record index decision](../decisions/0019-record-index.md) holds the design, and `record-index` is the umbrella for the [record index steps](#record-index-steps) below.
 - `module-map`: A Mermaid flowchart shows the import hierarchy of the modules in `src/ubiq`: the core load path `config` to `glossary` to `records` and `schemas` to `build` to `rules`. A small `ast` script generates it from the Python imports, and CI compares the output to the committed diagram, so the diagram cannot drift from the code, as [record_maps.py](../../src/ubiq/record_maps.py) keeps record maps in step with their records. Later it could become a `view=imports` on the `ubiq:graph` marker.
 - `bot-markers`: Remove the dead `GitHub.bot_markers` in sync.py and its entry in `vulture_whitelist.py`. The whitelist comes from PR #410, which adds vulture to CI. Do this after the open pull requests that edit sync.py land.
-- `unreferenced-symbols`: A ubiq check reports every public symbol of a module under `symbols.coverage` that has no reference in code, tests, or a record, unless its record says why not, for example `form: entry-point`. It builds on the use graph `_uses` in symbols.py. It first widens `symbols.coverage`, which covers only sync.py, plan.py, and readmes.py today. It starts as a warning, and over time it replaces the vulture whitelist. Its shape may follow a pending design decision on per-tool overlays and schemas, where rules own their schema, so this step states the outcome and leaves the mechanism open.
-- `schema-table`: `ubiq schema-diagram` ([cli.py](../../src/ubiq/cli.py), [schema class diagrams](../spec.md#schema-class-diagrams)) prints a Mermaid class diagram with field names and `x-ubiq-ref` links only. Add a table form, `--format table` or a sibling `schema-table` command, that prints one table per bound schema in `.ubiq/schemas/`. Each table has these columns: field, type, required, expected values (enum, const, or pattern), description, and links to (`x-ubiq-ref`). A later "used by" column, with record counts and the rules that read the field, waits for `record-index`. The table could also be a generated view behind a `<!-- ubiq:schema-table -->` marker in the docs.
-
-## Record index steps
-
-Lucas approved the record index design on 2026-12-07, and the [record index decision](../decisions/0019-record-index.md) records it: what the index holds, its guarantees, the alternatives, and how it interacts with `query`, dependencies, and explain. The steps below carry it out. They land later through one integration pull request, which follows [integration pull request](../agents/add-work.md#integration-pull-request): it names itself in each step's `pr`, keeps `issue` on every step that has one, `record-index` (#437) included, and cites each step's tests in `checks:`. `record-index` is proved when its seven steps are.
-
-The order matters, but these steps have no issues yet, so their `requires` stay empty until the sync opens them, and the order is stated here. `schema-check-once` lands first. `index-frontmatter` follows it and adds the index. `index-vocabulary`, `index-documents`, and `index-walk` follow in that order. `index-schemas` and `index-query` need only `index-frontmatter`. `index-frontmatter`, `index-vocabulary`, and `index-documents` change readers only; `index-walk` changes selection, which carries the most risk, so it comes after the reads are settled.
-
-Each step keeps the suite green and cites a test that fails on `main`. The counting tests patch `Path.read_text`, `yaml.load`, `ast.parse`, `Glob.walk`, or `check_schema` on a fixture repository, so they fail on `main` and pass after the step.
-
-- `schema-check-once`: The `schema-cache` step was to check each schema against the metaschema once per check, but a check of this repository on 981fb11 makes 361 metaschema checks for 18 schema files. Find the paths that check a schema again, such as `_annotations` and `bound_schema` in [schemas.py](../../src/ubiq/schemas.py), and check each schema file once per check. Check: `test_a_check_checks_each_schema_file_against_the_metaschema_once`.
-- `index-frontmatter`: Add `src/ubiq/index.py` with `Entry.text` and `Entry.frontmatter`. `schema_files`, `record_files`, `read_frontmatter`, and `assess_schemas` read through it, so every record reader does. Remove `_parse_once`. Each file is read and parsed at most once per index, and the parsed values are read-only. Checks: `test_a_check_reads_each_schema_bound_file_once` and `test_a_rule_cannot_change_a_shared_parsed_value`.
-- `index-vocabulary`: Add `Entry.vocabulary`. The glossary (`parse_record`, `shared_fields`), `discover`, `restated_values`, `readmes.declarations`, and `graph._meta` read through it. Remove `_read_fields` and `stamp`. Check: `test_a_check_parses_each_frontmatter_once_per_loader`.
-- `index-documents`: Add `Entry.document` and `Entry.syntax`. `scan_file`, `Block.find`, `markdown.read` and `anchors`, and `record_maps` read documents through it, and `proof.defined` and `symbols` read Python sources through it. Remove the `interpret` and `_cached_anchors` caches. Checks: `test_a_check_reads_each_file_once` and `test_a_check_parses_each_python_source_once`.
-- `index-walk`: `Index.files` serves `expand`, `_selected`, `record_paths`, and `markdown_files` from one walk, and `ScanTrace` takes its reasons from it. The explain tests stay as they are and pin the output. Check: `test_a_check_walks_each_repository_once`.
-- `index-schemas`: `Index.schema` loads and bundles each schema location once, and keeps the single metaschema check from `schema-check-once`. Remove `_schema_data`'s cache. Check: `test_a_check_loads_each_schema_location_once`.
-- `index-query`: `ubiq query`, `load_dependency`, and its `loads` mapping keep an index per checkout, and `query.Corpus` holds it. Check: `test_query_of_all_repositories_reads_each_file_once`.
+- `schema-table`: `ubiq schema-diagram` ([cli.py](../../src/ubiq/cli.py), [schema class diagrams](../spec.md#schema-class-diagrams)) prints a Mermaid class diagram with field names and `x-ubiq-ref` links only. Add a table form, `--format table` or a sibling `schema-table` command, that prints one table per bound schema in `.ubiq/schemas/`. Each table has these columns: field, type, required, expected values (enum, const, or pattern), description, and links to (`x-ubiq-ref`). A later "used by" column, with record counts and the rules that read the field, waits for `record-index` in plan [simplification-2](simplification-2.md). The table could also be a generated view behind a `<!-- ubiq:schema-table -->` marker in the docs.

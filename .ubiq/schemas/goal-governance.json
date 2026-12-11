@@ -101,6 +101,10 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "docs/goals/checked-examples-goal.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
           "source": "glossary/contract.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
@@ -174,6 +178,10 @@
         },
         {
           "source": "docs/agents/add-work.md",
+          "reason": "Repository agent instructions; no domain classification claimed."
+        },
+        {
+          "source": "docs/agents/stacks.md",
           "reason": "Repository agent instructions; no domain classification claimed."
         },
         {
@@ -297,6 +305,14 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "docs/plans/simplification-2.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
+          "source": "docs/plans/schema-authoring.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
           "source": "src/ubiq/features/plan-records.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
@@ -402,6 +418,14 @@
         },
         {
           "source": "docs/decisions/0016-gherkin-migration-order.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
+          "source": "docs/decisions/0017-one-record-index-per-run.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
+          "source": "docs/decisions/0018-schema-contract.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {

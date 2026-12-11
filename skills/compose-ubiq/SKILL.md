@@ -28,6 +28,9 @@ Record one decision for each cluster in a table with three columns: cluster, dec
 
 - **Extract a part** when the cluster holds one rule that must change together.
   An example is a precondition that six skills repeat in different words.
+- **Extract a script** when the cluster holds a procedure that a command can run:
+  the same commands in the same order, with no decision between them.
+  Keep the text when a caller changes a step on purpose, or when the reader must judge a result.
 - **Invoke the composite skill** when the repeated text only calls other skills.
   If the composite blocks model invocation (W003), keep the text and record that reason.
 - **Keep the copies** when one of these conditions is true. Record the condition.
@@ -50,13 +53,21 @@ Record one decision for each cluster in a table with three columns: cluster, dec
 3. Replace each copy with an include link. Write the mode after the link:
    ``Follow the [tracker setup](../setup/parts/tracker-setup.md) in `labels` mode.``
 4. Keep text that only one caller needs in that caller.
+5. For a cluster you decided to extract as a script, write one script that runs the procedure.
+   Put it where every caller can reach it after installation, by the rule in step 1.
+   Make it stop with a message that names the failed step.
+   Replace each copy with a relative Markdown link to the script and the command that runs it:
+   ``Run [check-hooks.sh](../setup/scripts/check-hooks.sh) from the repository root.``
+   Keep in each caller the text that says when to run it and what to do when it fails.
 
-**Done when:** each extracted cluster is one registered part, and every caller includes it.
+**Done when:** each extracted cluster is one registered part or one script, and every caller links to it.
 
 ## 4. Check against the baseline
 
 1. Run `ubiq check`. Compare the result with the baseline.
-   The only differences must be the new part records and their include edges. Fix E002, E012, and W004.
+   The only differences must be the new part records, their include edges, and the links to new scripts.
+   Fix E002, E012, W004, and W007. W007 reports a link to a script that does not exist.
+   W004 reports a link to a script that installers do not copy.
 2. Run `ubiq overlap` again. Check that each extracted cluster is gone.
    Run `ubiq graph <part> --callers` to see the new edges.
 3. For each W005, declare the reference in one edge field.

@@ -11,13 +11,14 @@ outcome:
   - Shared parsed values are read-only. The index returns frozen values, and where a value cannot be frozen, a test fails when a rule changes it.
   - The index holds Python sources too, read and parsed lazily like other files, so `proof.defined` and `symbols` parse each test and module once.
   - The `schema-cache` regression, 361 metaschema checks for 18 schema files on 981fb11, is fixed first as its own plan step, before any index step.
-  - The migration is six plan steps of the simplification plan, after the schema fix, and they land through one integration pull request.
+  - The migration is six plan steps of plan simplification-2, after the schema fix, and they land through one integration pull request.
 closes: false
+supersedes: one-record-index-per-run
 ---
 
 # One index of the corpus per command
 
-The `record-index` step of the [simplification plan](../plans/simplification.md#record-index-steps)
+The `record-index` step of the [simplification-2 plan](../plans/simplification-2.md#record-index-steps)
 asks that one `ubiq check` parse each file once. This record holds the design. The
 plan holds its steps and their order.
 
