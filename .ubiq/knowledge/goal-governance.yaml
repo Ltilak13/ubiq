@@ -7,7 +7,7 @@ domains:
 - id: fact-placement
   evidence:
   - path: docs/policies/fact-homes.md
-    sha256: 61707e709b0f38d5a642d7fdec9eb12a03b7adf269b92bfa993c8c9704777478
+    sha256: ec3c3b5439dbeb82a8b417952e4868f1296d176d2ff89ec121a2a95f34f0c56e
     anchor: This policy governs the [no-code spec goal]
 policies:
 - id: ubiq:goal-evidence-policy
@@ -32,7 +32,7 @@ policies:
   governs: ubiq:no-code-spec-goal
   evidence:
   - path: docs/policies/fact-homes.md
-    sha256: 61707e709b0f38d5a642d7fdec9eb12a03b7adf269b92bfa993c8c9704777478
+    sha256: ec3c3b5439dbeb82a8b417952e4868f1296d176d2ff89ec121a2a95f34f0c56e
     anchor: This policy governs the [no-code spec goal]
 goals:
 - id: ubiq:domain-schema-goal
@@ -66,6 +66,6 @@ relationships:
   kind: governs
   evidence:
     path: docs/policies/fact-homes.md
-    sha256: 61707e709b0f38d5a642d7fdec9eb12a03b7adf269b92bfa993c8c9704777478
+    sha256: ec3c3b5439dbeb82a8b417952e4868f1296d176d2ff89ec121a2a95f34f0c56e
     anchor: This policy governs the [no-code spec goal]
 interactions: []
