@@ -33,11 +33,14 @@ reverses a decision of that plan's spec (#118).
 ## How to read the steps
 
 - `write-command-rule` documents in [the spec](../spec.md) the rule every writing command
-  follows: a dry run by default that prints a unified diff and exits 1 when there is
-  something to change; `--write` edits files and `--apply` changes an external service;
-  one direction per fact per run, no symlinks out of the repository, idempotent. `ubiq maps
-  --write` and `ubiq adoption --write` already write files, so the step records the rule
-  they follow and checks that they follow it, rather than inventing one.
+  follows: a dry run by default that prints a unified diff and exits 0 when there is nothing
+  to change and 1 when there is; `--write` edits files and `--apply` changes an external
+  service, and neither is the default; one direction per fact per run, no symlinks out of
+  the repository, idempotent. `ubiq sync github` (#119) already follows it, and `ubiq init`
+  is the noted exception (it creates files and refuses to overwrite). `ubiq maps`,
+  `ubiq adoption`, `ubiq support`, and `ubiq decisions` already take `--write` but do not
+  all follow the rule (for example, `maps` reports a stale map instead of printing a diff),
+  so this step brings them under it.
 - `view-baseline` decides how a run tells which side changed. Comparing a view with what
   frontmatter would generate today shows that they differ, not whether the view or the
   frontmatter was edited. A run needs the last state it generated or adopted. The step
@@ -45,11 +48,11 @@ reverses a decision of that plan's spec (#118).
   record, so the conflict rule in #134 ("both changed and disagree") can be tested.
 - `diagram-edits`: an added or removed arrow in a marked Mermaid block becomes an added or
   removed `requires` or `part_of` value, using the edge names that `schema-edge-diagrams`
-  gave each field. An arrow that names no record is reported, not invented.
+  gave each field. An arrow that names no record is reported, not invented (#128).
 - `field-link-edits`: a changed label in a checked field link (#61) becomes the field's
   value, typed through the record's schema. Related: prose-first values (#63).
 - `readme-line-edits`: a changed copy of a field in a composed README line updates that
-  field. README generation itself is #173.
+  field (#65). README generation itself is #173.
 - `github-adoption`: `ubiq sync --from github` prints the frontmatter patch that would
   adopt a hand edit on GitHub (a priority label, a blocked-by link, a sub-issue). CI never
   writes to git. This step reverses #118's rule that the GitHub mirror is one-directional
