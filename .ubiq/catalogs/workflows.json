@@ -1,0 +1,46 @@
+{
+  "workflows": [
+    {
+      "file": ".github/workflows/ci.yml",
+      "purpose": "Lint, type-check, test on the supported matrix, run ubiq check, hold typed coverage, and dry-run the GitHub sync for each pull request.",
+      "implements": ["support-matrix", "typed-coverage", "github-sync"]
+    },
+    {
+      "file": ".github/workflows/github-sync.yml",
+      "purpose": "Mirror records to GitHub issues on main and report drift on a schedule.",
+      "implements": ["github-sync"]
+    },
+    {
+      "file": ".github/workflows/inventory-example.yml",
+      "purpose": "Check and mutation-test the inventory example of schema-declared record graphs.",
+      "implements": ["record-graphs"]
+    },
+    {
+      "file": ".github/workflows/no-code-checks.yml",
+      "purpose": "Run the no-code checks recipe and the self-adoption scenarios.",
+      "implements": ["no-code-checks", "adoption-scorecard"]
+    },
+    {
+      "file": ".github/workflows/pr-title.yml",
+      "purpose": "Require a Conventional Commits pull request title."
+    },
+    {
+      "file": ".github/workflows/release-version.yml",
+      "purpose": "Bump the version, update the install pins, and tag a release."
+    },
+    {
+      "file": ".github/workflows/stack-top.yml",
+      "purpose": "Reusable gate that skips checks on pull requests below the top of a stack."
+    },
+    {
+      "file": "action.yml",
+      "purpose": "Composite action that installs ubiq and runs ubiq check in another repository.",
+      "implements": ["glossary", "frontmatter-schemas"]
+    },
+    {
+      "file": ".pre-commit-hooks.yaml",
+      "purpose": "Pre-commit hook that runs ubiq check in another repository.",
+      "implements": ["glossary", "frontmatter-schemas"]
+    }
+  ]
+}

@@ -151,7 +151,7 @@ class CatalogSpec:
     file: Path
     path: str  # as written, for messages
     items: str
-    term: str  # basename | name | literal
+    term: str  # basename | name | literal | path
     cover: tuple[Glob, ...]
 
 
@@ -700,8 +700,8 @@ def load_config(root: Path) -> Config:
                 f"{field}.items: '{items}' is not a supported path for {file}; use dotted "
                 "keys with [*], such as plugins[*].name or $.capabilities.skills[*].id") from None
         term = spec.get("term") or "basename"
-        if term not in ("basename", "name", "literal"):
-            raise InvalidConfig(f"{field}.term: expected basename, name, or literal")
+        if term not in ("basename", "name", "literal", "path"):
+            raise InvalidConfig(f"{field}.term: expected basename, name, literal, or path")
         cover = _strings(spec.get("cover", []), f"{field}.cover", scalar=True)
         catalogs.append(CatalogSpec(root / file, file, items, term, globs(cover)))
 

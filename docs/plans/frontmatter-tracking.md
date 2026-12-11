@@ -101,6 +101,11 @@ steps:
     issue: 133
     priority: P2
     requires: [tracking-fields, schema-edge-diagrams]
+    checks:
+      - tests/test_workflow_records.py::test_a_workflow_without_a_catalog_entry_fails_naming_it
+      - tests/test_workflow_records.py::test_an_entry_naming_a_missing_file_fails_at_its_line
+      - tests/test_workflow_records.py::test_an_entry_naming_a_missing_feature_fails_at_its_line
+      - tests/test_workflow_records.py::test_this_repository_catalogs_and_types_every_workflow_the_action_and_the_hooks
     branch: claude/ecstatic-mendel-nkgz6t-workflow-records
     base: claude/ecstatic-mendel-nkgz6t-tracking-fields
   view-sync:
