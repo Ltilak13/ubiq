@@ -1013,18 +1013,16 @@ def _fact_confirm(item: Desired, tracked: Sequence[int], issues: Mapping[int, Is
 
     GitHub closes an issue when a pull request that names it with a closing keyword
     merges, before the sync runs, and a person can close one by hand. The comment records
-    the proof. It needs comments or trusted markers from the snapshot; without
-    them nothing is known, so nothing is done.
+    the proof. It reads the comments that `with_comments` added to the snapshot
+    (`ubiq_comments`); without them nothing is known, so nothing is done.
     """
     if item.state != 'closed' or not item.confirm_closed or not item.close_comment:
         return []
-    marker = _closed_marker(item.close_comment)
     return [{'action': 'comment', **item.ident, 'issue': n, 'comment': item.close_comment}
             for n in tracked
             if issues.get(n, {}).get('state') == 'closed'
-            and ('ubiq_comments' in issues[n] or 'bot_markers' in issues[n])
-            and marker not in issues[n].get('bot_markers', ())
-            and not _has_proof_comment(item.close_comment, issues[n].get('ubiq_comments', ()))]
+            and 'ubiq_comments' in issues[n]
+            and not _has_proof_comment(item.close_comment, issues[n]['ubiq_comments'])]
 
 
 def confirmable(desired: Iterable[Desired], snapshot: Sequence[Issue]) -> list[int]:
