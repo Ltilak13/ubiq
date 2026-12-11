@@ -106,8 +106,8 @@ steps:
       - tests/test_workflow_records.py::test_an_entry_naming_a_missing_file_fails_at_its_line
       - tests/test_workflow_records.py::test_an_entry_naming_a_missing_feature_fails_at_its_line
       - tests/test_workflow_records.py::test_this_repository_catalogs_and_types_every_workflow_the_action_and_the_hooks
-    branch: claude/ecstatic-mendel-nkgz6t-workflow-records
-    base: claude/ecstatic-mendel-nkgz6t-tracking-fields
+    branch: frontmatter-tracking-finish
+    base: main
   view-sync:
     issue: 134
     priority: P3
@@ -227,6 +227,8 @@ steps:
       - tests/test_contested_step.py::test_pull_requests_the_step_lists_in_its_pr_are_not_contested
       - tests/test_contested_step.py::test_edited_steps_maps_changed_frontmatter_lines_to_their_step
       - tests/test_contested_step.py::test_github_pulls_read_body_refs_markers_and_plan_step_edits
+    branch: frontmatter-tracking-finish
+    base: main
   rate-limit-errors:
     priority: P2
     requires: [sync-github]
@@ -245,6 +247,8 @@ steps:
       - tests/test_ready_work.py::test_a_proposed_plan_lists_its_steps_that_have_no_issue
       - tests/test_ready_work.py::test_a_step_with_executable_proof_is_undecided_until_results_decide_it
       - tests/test_ready_work.py::test_the_report_never_fails
+    branch: frontmatter-tracking-finish
+    base: main
   environment-doctor:
     priority: P2
     requires: []
@@ -252,6 +256,8 @@ steps:
       - tests/test_doctor.py::test_doctor_passes_when_ubiq_imports_from_the_checkout
       - tests/test_doctor.py::test_doctor_fails_and_names_both_paths_when_another_ubiq_shadows_the_checkout
       - tests/test_doctor.py::test_doctor_outside_a_ubiq_checkout_says_so_without_failing
+    branch: frontmatter-tracking-finish
+    base: main
   sync-check-pending:
     priority: P2
     requires: []
@@ -261,6 +267,8 @@ steps:
     advances:
       - goal: work-tracking-goal
         criterion: AC6
+    branch: frontmatter-tracking-finish
+    base: main
   cited-checks-fail-on-base:
     priority: P2
     requires: []
@@ -271,6 +279,8 @@ steps:
     advances:
       - goal: work-tracking-goal
         criterion: AC7
+    branch: frontmatter-tracking-finish
+    base: main
   cited-test-edit-guard:
     priority: P2
     requires: []
@@ -283,6 +293,8 @@ steps:
     advances:
       - goal: work-tracking-goal
         criterion: AC7
+    branch: frontmatter-tracking-finish
+    base: main
   pinned-markdownlint:
     priority: P2
     requires: []
@@ -293,6 +305,11 @@ steps:
     advances:
       - goal: human-agent-readability-goal
         criterion: AC8
+    branch: frontmatter-tracking-finish
+    base: main
+  workflow-records-rest:
+    priority: P2
+    requires: [workflow-records]
 ---
 
 # Plan: frontmatter tracking
@@ -341,10 +358,9 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   repository has not adopted.
 - `environment-doctor` adds `ubiq doctor`, which fails when the running `ubiq` is imported
   from somewhere other than the checkout's `src/`, for example a non-editable install that
-  shadows the editable one. Pull request #442 proposes `scripts/dev-env.sh`, which makes the
-  same import check while it sets up a worktree's virtual environment. `ubiq doctor` does not
-  depend on it: it checks whichever environment runs it, and the script could call it once
-  both exist.
+  shadows the editable one. `scripts/dev-env.sh` (#442) calls
+  `ubiq doctor` after it sets up a worktree's virtual environment, so the import check lives
+  once. Outside a ubiq checkout it reports that there is nothing to compare and passes.
 - `sync-check-pending` closes the two gaps that work-tracking AC6 names. The pull
   request sync check labels a difference that the apply run on `main` has not reached
   as pending, not as `already on the base` or `fixed by this change`. And a `warn` that
@@ -369,6 +385,10 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   [edit hook](../../.codex/hooks/markdownlint.sh) still runs whatever `markdownlint-cli2` is
   on `PATH`, unpinned, and skips linting when none is. This step moves the edit hook onto the
   command that pre-commit hook pins.
+- `workflow-records-rest` finishes what `workflow-records` (#133) left out: a pinned,
+  vendored GitHub workflow schema in place of the hand-written `github-config.json`, the
+  checked diagram of features, workflows, and records, the `reads` field (records a workflow
+  reads, across namespaces), and the `@workflow-records` scenarios.
 
 <details>
 <summary>Dependency diagram</summary>
@@ -382,7 +402,7 @@ diagram open the tracked steps and prerequisite plans. Refresh this view with
 flowchart LR
   accTitle: Which frontmatter-tracking steps wait on which?
   accDescr {
-    frontmatter-tracking has 36 steps.
+    frontmatter-tracking has 37 steps.
     No prerequisites: cited-checks-fail-on-base, cited-test-edit-guard, closed-without-proof, environment-doctor, feature-records, goal-issue-hardening, landed-base-check, pinned-markdownlint, stacked-closing-drift, step-proof, sync-check-pending, unbacked-drift and unreachable-criteria.
     backfill waits on detect-plan-step-cycles, feature-lifecycle, part-of-sub-issues, plan-records, pr-stacks and priority-inheritance.
     base-revision-drift-check waits on sync-github.
@@ -407,7 +427,8 @@ flowchart LR
     unrouted-steps waits on unreachable-criteria.
     view-sync waits on schema-edge-diagrams and tracking-fields.
     workflow-records waits on schema-edge-diagrams and tracking-fields.
-    Nothing waits on backfill, cited-checks-fail-on-base, cited-test-edit-guard, cited-tests, closed-without-proof, contested-step, environment-doctor, landed-base-check, pinned-markdownlint, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, ready-work-report, stacked-closing-drift, sync-check-pending, unbacked-drift, unrouted-steps, view-sync and workflow-records.
+    workflow-records-rest waits on workflow-records.
+    Nothing waits on backfill, cited-checks-fail-on-base, cited-test-edit-guard, cited-tests, closed-without-proof, contested-step, environment-doctor, landed-base-check, pinned-markdownlint, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, ready-work-report, stacked-closing-drift, sync-check-pending, unbacked-drift, unrouted-steps, view-sync and workflow-records-rest.
     Implemented by pull requests: backfill (#196), detect-plan-step-cycles (#165), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), mermaid-blocks (#117), part-of-sub-issues (#148), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-github (#132) and tracking-fields (#135).
   }
   step_1["backfill (#35;127)"]
@@ -446,6 +467,7 @@ flowchart LR
   step_34["unrouted-steps"]
   step_35["view-sync (#35;134)"]
   step_36["workflow-records (#35;133)"]
+  step_37["workflow-records-rest"]
   pr_196["Pull request #35;196"]
   pr_165["Pull request #35;165"]
   pr_146["Pull request #35;146"]
@@ -501,6 +523,7 @@ flowchart LR
   step_31 --> step_35
   step_25 --> step_36
   step_31 --> step_36
+  step_36 --> step_37
   step_1 -->|implemented by| pr_196
   step_8 -->|implemented by| pr_165
   step_10 -->|implemented by| pr_146
