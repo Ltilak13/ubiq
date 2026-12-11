@@ -2368,7 +2368,9 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         snapshot = github.snapshot(d.parent_issue for d in desired if d.parent_issue)
         comment_issues = [n for d in desired if d.comment for n in d.listed]
         snapshot = github.with_comments(snapshot, [*comment_issues, *confirmable(desired, snapshot)])
-        pulls = github.pulls({p['path']: p['name'] for p in records.of(_Plans())})
+        # Reading each pull request's files costs calls per pull request; only the apply run,
+        # which posts the contested-step note, needs the frontmatter-edit signal.
+        pulls = github.pulls({p['path']: p['name'] for p in records.of(_Plans())} if args.apply else None)
         open_numbers = {pull['number'] for pull in pulls}
         merged = github.merged_pulls(n for item in desired if item.trunk and item.state == 'open'
                                      for n in item.prs if n not in open_numbers)

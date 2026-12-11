@@ -88,3 +88,31 @@ def test_github_pulls_read_body_refs_markers_and_plan_step_edits():
     assert (found['mentions'], found['markers'], found['steps']) == ((21,), (MARKER,), (('p', 'first'),))
     [plain] = GitHub('o/r', 't', transport, 0).pulls()
     assert plain['steps'] == ()
+
+
+def test_only_an_apply_run_reads_each_pull_requests_files(tmp_path, monkeypatch):
+    """The frontmatter-edit signal costs calls per open pull request, so check and preview runs skip it."""
+    from types import SimpleNamespace
+
+    from ubiq.sync import cmd_sync
+    (tmp_path / 'docs/plans').mkdir(parents=True)
+    (tmp_path / 'docs/plans/p.md').write_text(PLAN.replace('name: p\n', 'name: p\nissue: 20\n'))
+    (tmp_path / 'ubiq.yaml').write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "docs/plans/*.md", kind: plan}\n')
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    repo = {'full_name': 'o/r', 'default_branch': 'main'}
+    open_pulls = [{'number': 5, 'head': {'ref': 'x', 'sha': 'abc', 'repo': repo},
+                   'base': {'ref': 'main', 'repo': repo}, 'body': ''}]
+    for mode, reads in (('check', False), ('dry_run', False), ('apply', True)):
+        urls = []
+
+        def transport(method, url, token, payload=None):
+            urls.append(url)
+            if method == 'POST':
+                return {'number': 99, 'id': 1}
+            return open_pulls if '/pulls?state=open' in url else []
+
+        args = SimpleNamespace(root=str(tmp_path), repo=None, apply=False, check=False, dry_run=False)
+        setattr(args, mode, True)
+        cmd_sync(args, transport, 0)
+        assert any('/pulls?state=open' in url for url in urls), mode
+        assert any('/pulls/5/files' in url for url in urls) is reads, mode
