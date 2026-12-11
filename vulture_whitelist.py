@@ -16,4 +16,5 @@ skip_reason  # support.py: reads the `runtime` pytest marker; tests/test_support
 
 # Kept for a reason the call graph cannot see.
 sidecar_version  # records.py _read_fields: part of the lru_cache key, so a changed sidecar is re-read
+clear, insert, reverse  # index.py FrozenDict and FrozenList: overrides that make a change raise TypeError
 call  # pytest_runtest_makereport: pytest passes `call` to the hook by name

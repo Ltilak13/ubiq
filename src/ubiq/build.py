@@ -301,13 +301,13 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         extra.extend(judged_diagnostics(goals))
         from .proof import diagnostics as proof_diagnostics
-        extra.extend(proof_diagnostics(cfg.root, "goal", goals))
+        extra.extend(proof_diagnostics(cfg.root, "goal", goals, cfg.index))
         from .scenarios import record_diagnostics, unproved_diagnostics
         for kind in ("feature", "plan"):
             records = records_of(kind)
             extra.extend(record_diagnostics(kind, records))
             extra.extend(unproved_diagnostics(kind, records))
-            extra.extend(proof_diagnostics(cfg.root, kind, records))
+            extra.extend(proof_diagnostics(cfg.root, kind, records, cfg.index))
             if kind == "plan":
                 from .scenarios import unrouted_step_diagnostics
                 extra.extend(unrouted_step_diagnostics(records))

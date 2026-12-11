@@ -9,7 +9,6 @@ import re
 from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
-from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -31,6 +30,8 @@ from .scan import SKIP_FIELD_VALUES, Ref
 
 if TYPE_CHECKING:
     from jsonschema.protocols import Validator
+
+    from .index import Index
 
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
@@ -108,29 +109,28 @@ def load_data(path: Path, *, frontmatter: bool = False):
 
     Every failure, from reading the file to checking its values, raises `LoadError`.
     """
-    return _read(path, frontmatter=frontmatter, cached=False)[0]
+    return _load(path, frontmatter)[0]
 
 
-def _read(path: Path, *, frontmatter: bool, cached: bool = True) -> tuple[Any, str]:
-    """What `load_data` returns, and the text it parsed: the frontmatter block in frontmatter mode.
-
-    When `cached`, each distinct text is parsed once, however many rules read the file,
-    so callers share the returned value and must not change it.
-    """
-    parse = _parse_once if cached else _parse
+def _load(path: Path, frontmatter: bool) -> tuple[Any, str]:
+    """What `load_data` returns, and the text it parsed: the frontmatter block in frontmatter mode."""
     try:
-        return parse(path.read_text(encoding="utf-8"), frontmatter, _is_json(path, frontmatter))
+        return _parse(path.read_text(encoding="utf-8"), frontmatter, _is_json(path, frontmatter))
     except _LOAD_FAILURES as exc:
         raise LoadError(str(exc)) from exc
 
 
+def _read(index: Index, path: Path, *, frontmatter: bool) -> tuple[Any, str]:
+    """`_load` through `index`: the value is frozen and shared with every reader of the index."""
+    entry = index.entry(path)
+    result = entry.frontmatter if frontmatter else entry.data
+    if isinstance(result, LoadError):
+        raise result
+    return result
+
+
 def _is_json(path: Path, frontmatter: bool) -> bool:
     return path.suffix.lower() == ".json" and not frontmatter
-
-
-@lru_cache(maxsize=4096)
-def _parse_once(text: str, frontmatter: bool, is_json: bool) -> tuple[Any, str]:
-    return _parse(text, frontmatter, is_json)
 
 
 def _parse(text: str, frontmatter: bool, is_json: bool) -> tuple[Any, str]:
@@ -348,8 +348,8 @@ def _selected(cfg, pattern) -> Iterator[Path]:
 class SchemaFile:
     """One readable file of a frontmatter binding.
 
-    `data` is the parsed frontmatter mapping, shared with every other reader of the
-    same text, so do not change it. `text` is the frontmatter block, which
+    `data` is the parsed frontmatter mapping, read-only and shared with every other
+    reader of the index. `text` is the frontmatter block, which
     `xref.line_of` counts lines in. `annotations` are the binding's `x-ubiq-ref`
     annotations.
     """
@@ -382,19 +382,19 @@ def schema_files(cfg, where: Callable[[xref.Annotation], bool] | None = None) ->
                 continue
         for path in sorted(paths):
             try:
-                data, text = _read(path, frontmatter=True)
+                data, text = _read(cfg.index, path, frontmatter=True)
             except LoadError:
                 continue
             yield SchemaFile(spec, path, data, text, annotations)
 
 
-def read_frontmatter(path: Path) -> tuple[dict[str, Any], str]:
+def read_frontmatter(path: Path, index: Index | None = None) -> tuple[dict[str, Any], str]:
     """A Markdown file's frontmatter mapping and block, read as `schema_files` reads them.
 
-    Each distinct text is parsed once, so the mapping is shared: do not change it.
-    Raises `LoadError`.
+    Through `index`, the mapping is read-only and shared with every reader of the index;
+    without one, the file is read again and the mapping is the caller's. Raises `LoadError`.
     """
-    return _read(path, frontmatter=True)
+    return _load(path, True) if index is None else _read(index, path, frontmatter=True)
 
 
 class RecordError(ValueError):
@@ -408,8 +408,8 @@ _TYPE_NAMES: dict[type, str] = {str: "string", list: "list", dict: "mapping"}
 class RecordFile:
     """One readable file of a record kind (`goal`, `plan`, `feature`, `decision`).
 
-    `data` is its frontmatter mapping, shared with `schema_files` and every other
-    reader of the same text, so do not change it. `relative` is its path from the
+    `data` is its frontmatter mapping, read-only and shared with `schema_files` and
+    every other reader of the index. `relative` is its path from the
     repository root, as records show it.
     """
     kind: str
@@ -418,10 +418,10 @@ class RecordFile:
     data: dict[str, Any]
 
     @classmethod
-    def read(cls, kind: str, path: Path, root: Path) -> RecordFile:
-        """Read `path` as a `kind` record of the repository at `root`; raises `RecordError`."""
+    def read(cls, kind: str, path: Path, root: Path, index: Index | None = None) -> RecordFile:
+        """Read `path` as a `kind` record of the repository at `root`, through `index`; raises `RecordError`."""
         try:
-            data, _ = read_frontmatter(path)
+            data, _ = read_frontmatter(path, index)
             relative = Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
         except ValueError as exc:  # a LoadError, or a path outside the repository
             raise RecordError(f"{path}: not a readable {kind} ({exc})") from exc
@@ -468,7 +468,7 @@ def record_files(cfg, kind: str, *, skip_unreadable: bool = False) -> Iterator[R
     """
     for path in record_paths(cfg, kind, skip_unreadable=skip_unreadable):
         try:
-            file = RecordFile.read(kind, path, cfg.root)
+            file = RecordFile.read(kind, path, cfg.root, cfg.index)
         except RecordError:
             if skip_unreadable:
                 continue
@@ -598,7 +598,7 @@ def assess_schemas(cfg, glossary, *, retain_scan_errors: bool = False) -> list[B
             target = Target(path)
             binding.targets.append(target)
             try:
-                target.data, _ = _read(path, frontmatter=spec.format == "frontmatter")
+                target.data, _ = _read(cfg.index, path, frontmatter=spec.format == "frontmatter")
                 target.loaded = True
                 target.errors = [f"{_pointer(e.absolute_path)}: {e.message}"
                                  for e in validator.iter_errors(target.data)]

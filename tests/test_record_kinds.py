@@ -8,6 +8,7 @@ import pytest
 
 from ubiq import schemas
 from ubiq.adoption import criterion_inventory
+from ubiq.build import check
 from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.decisions import load_decisions
@@ -50,9 +51,9 @@ def test_every_record_reader_shares_the_schema_walk_parse(tmp_path, capsys, monk
         parsed[text] += 1
         return parse(text, frontmatter, is_json)
 
-    def recording_read(path, *, frontmatter):
+    def recording_read(index, path, *, frontmatter):
         read.append(path.relative_to(root).as_posix())
-        return read_once(path, frontmatter=frontmatter)
+        return read_once(index, path, frontmatter=frontmatter)
 
     def reads(call):
         read.clear()
@@ -61,17 +62,15 @@ def test_every_record_reader_shares_the_schema_walk_parse(tmp_path, capsys, monk
 
     monkeypatch.setattr(schemas, "_parse", counting_parse)
     monkeypatch.setattr(schemas, "_read", recording_read)
-    schemas._parse_once.cache_clear()
-    main(["check", "--root", str(root), "--json"])
-    capsys.readouterr()
     cfg = load_config(root)
+    check(root, cfg)
     paths = {kind: path for kind, (path, _) in FILES.items()}
-    # Each reader reads through the cache that the schema walk filled.
+    # Each reader reads through the index that the check's schema walk filled.
     assert reads(lambda: desired_from_config(cfg)) >= set(paths.values())
     assert reads(lambda: tracked_kinds_and_records(cfg)) >= {paths["goal"], paths["plan"], paths["feature"]}
     assert reads(lambda: load_decisions(cfg)) == {paths["decision"]}
-    assert reads(lambda: load_features(root / "src/ubiq/features")) == {paths["feature"]}
-    assert reads(lambda: criterion_inventory(root, root / paths["goal"], {"alpha"})) == {paths["goal"]}
+    assert reads(lambda: load_features(root / "src/ubiq/features", cfg.index)) == {paths["feature"]}
+    assert reads(lambda: criterion_inventory(root, root / paths["goal"], {"alpha"}, cfg.index)) == {paths["goal"]}
     # So one check plus every reader parses each record once.
     assert [sum(n for text, n in parsed.items() if frontmatter in text)
             for _, frontmatter in FILES.values()] == [1, 1, 1, 1]

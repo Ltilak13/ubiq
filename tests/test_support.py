@@ -367,11 +367,11 @@ def test_support_and_feature_records_share_the_schema_walk_parse(tmp_path, monke
         return parse(text, frontmatter, is_json)
 
     monkeypatch.setattr(schemas, "_parse", counting_parse)
-    schemas._parse_once.cache_clear()
+    cfg = load_config(root)
     paths = [*(root / ".ubiq/support").glob("*.md"), root / "features/jsonpath.md"]
     for path in paths:  # what the schema walk of `ubiq check` has already read
-        schemas.read_frontmatter(path)
-    assert drift(root) == []
+        schemas.read_frontmatter(path, cfg.index)
+    assert check_support(cfg, TODAY) == []
     assert len(parsed) == len(paths)
     assert set(parsed.values()) == {1}
 

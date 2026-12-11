@@ -59,7 +59,7 @@ def load_entries(cfg: Config, spec: SupportSpec) -> tuple[list[Entry], list[Diag
         if not path.is_file():
             continue
         try:
-            data, _ = read_frontmatter(path)
+            data, _ = read_frontmatter(path, cfg.index)
         except LoadError as exc:
             diags.append(Diagnostic("E005", f"cannot read support record: {exc}", path))
             continue
@@ -234,7 +234,7 @@ def _check_features(cfg: Config, spec: SupportSpec) -> list[Diagnostic]:
             if not path.is_file():
                 continue
             try:
-                data, _ = read_frontmatter(path)
+                data, _ = read_frontmatter(path, cfg.index)
             except LoadError:
                 continue  # parse errors belong to the record's own schema and E005
             runtime = data.get("runtime")

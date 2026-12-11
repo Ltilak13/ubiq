@@ -21,7 +21,7 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    48 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    49 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
@@ -46,6 +46,7 @@ flowchart TD
   m_globs["globs"]
   m_glossary["glossary"]
   m_graph["graph"]
+  m_index["index"]
   m_integrity["integrity"]
   m_kinds["kinds"]
   m_markdown["markdown"]
@@ -117,6 +118,7 @@ flowchart TD
   m_glossary --> m_files
   m_graph --> m_check
   m_graph --> m_config
+  m_index --> m_schemas
   m_integrity --> m_check
   m_markdown --> m_records
   m_mermaid --> m_graph
@@ -172,6 +174,7 @@ flowchart TD
   m_cli -.-> m_schema_diagram
   m_cli -.-> m_state_diagram
   m_cli -.-> m_support_check
+  m_config -.-> m_index
   m_config -.-> m_record_maps
   m_coverage -.-> m_discovery
   m_pytest_plugin -.-> m_adoption

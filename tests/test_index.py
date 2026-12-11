@@ -1,0 +1,74 @@
+"""One index per command reads and parses each file once, and shares read-only values."""
+import copy
+import json
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.schemas import read_frontmatter, record_files, schema_files
+
+SCHEMA = {"type": "object", "properties": {
+    "name": {"type": "string"},
+    "requires": {"type": "array", "items": {"type": "string"},
+                 "x-ubiq-ref": {"ns": "term", "edge": "requires", "acyclic": True, "single": True}},
+    "steps": {"type": "object", "patternProperties": {"^[a-z]+$": {"type": "object", "properties": {
+        "requires": {"type": "array", "items": {"type": "string"},
+                     "x-ubiq-ref": {"ns": "plan-step", "edge": "requires", "acyclic": True,
+                                    "within": "steps"}}}}}}}}
+PLAN = "name: demo\nstatus: active\nissue: 10\nrequires: [alpha]\nsteps:\n  x:\n    requires: [y]\n  y:\n    requires: []\n"
+
+
+def repo(root):
+    """Bound files that no glossary rule or docs glob reads, so only the schema readers read them."""
+    (root / "schema.json").write_text(json.dumps(SCHEMA))
+    (root / "any.json").write_text(json.dumps({"type": "object"}))
+    (root / "terms").mkdir()
+    (root / "terms/alpha.md").write_text("---\nname: alpha\n---\n\nAlpha.\n")
+    (root / "plans").mkdir()
+    (root / "plans/demo.md").write_text(f"---\n{PLAN}---\n\nDemo.\n")
+    (root / "data.yaml").write_text("name: data\nitems: [1, 2]\n")
+    (root / "ubiq.yaml").write_text(
+        'glossary:\n  - {glob: "terms/*.md", term_field: name, ns: term}\ndocs: ["terms/*.md"]\n'
+        'schemas:\n'
+        '  - {schema: schema.json, files: ["plans/*.md"], format: frontmatter}\n'
+        '  - {schema: any.json, files: [data.yaml]}\n'
+        'sync:\n  repo: o/r\n  records:\n    - {glob: "plans/*.md", kind: plan}\n')
+    return [root / "plans/demo.md", root / "data.yaml"]
+
+
+def test_a_check_reads_each_schema_bound_file_once(tmp_path, capsys, monkeypatch):
+    bound = {path.resolve() for path in repo(tmp_path)}
+    reads: Counter[Path] = Counter()
+    original = Path.read_text
+
+    def counting(self, *args, **kwargs):
+        if self.resolve() in bound:
+            reads[self.resolve()] += 1
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", counting)
+    status = main(["check", "--root", str(tmp_path), "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert status == 0, report
+    assert reads == Counter(bound), reads
+
+
+def test_a_rule_cannot_change_a_shared_parsed_value(tmp_path):
+    repo(tmp_path)
+    cfg = load_config(tmp_path)
+    [file] = schema_files(cfg)
+    [record] = record_files(cfg, "plan")
+    data, _ = read_frontmatter(tmp_path / "plans/demo.md", cfg.index)
+    assert file.data is record.data is data  # one parse, shared by every reader
+    for change in (lambda: data.__setitem__("name", "x"), lambda: data.pop("name"),
+                   lambda: data.update(name="x"), lambda: data["requires"].append("x"),
+                   lambda: data["steps"]["x"]["requires"].clear()):
+        with pytest.raises(TypeError):
+            change()
+    assert data["name"] == "demo" and data["requires"] == ["alpha"]
+    copied = copy.deepcopy(data)  # a copy is the caller's own to change
+    copied["requires"].append("beta")
+    assert copied["requires"] == ["alpha", "beta"] and data["requires"] == ["alpha"]

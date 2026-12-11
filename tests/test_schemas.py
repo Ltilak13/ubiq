@@ -270,11 +270,13 @@ def test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annot
     assert single == [("a.md", ["part_of"]), ("b.md", ["part_of"])]
 
     (tmp_path / "items/b.md").write_text("---\nname: b\npart_of: [c]\n---\n")
-    assert [f.data for f in schema_files(cfg) if f.path.name == "b.md"] == [
+    assert [f.data for f in schema_files(load_config(tmp_path)) if f.path.name == "b.md"] == [
         {"name": "b", "part_of": ["c"]}] * 2
 
 
 def test_check_and_sync_parse_each_bound_file_once(tmp_path, capsys, monkeypatch):
+    from ubiq.build import check
+
     walked_repo(tmp_path)
     parsed: Counter[str] = Counter()
     parse = schemas._parse
@@ -284,10 +286,8 @@ def test_check_and_sync_parse_each_bound_file_once(tmp_path, capsys, monkeypatch
         return parse(text, frontmatter, is_json)
 
     monkeypatch.setattr(schemas, "_parse", counting)
-    schemas._parse_once.cache_clear()
-    main(["check", "--root", str(tmp_path), "--json"])
-    capsys.readouterr()
     cfg = load_config(tmp_path)
+    check(tmp_path, cfg)
     assert set(sync.tracked_records(cfg)) == {"a", "b"}
     assert [d.parent for d in sync.desired_from_config(cfg)] == ["a"]  # b is part of a
     assert [sum(n for text, n in parsed.items() if item in text) for item in (ITEM_A, ITEM_B)] == [1, 1]

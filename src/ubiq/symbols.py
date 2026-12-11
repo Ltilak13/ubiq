@@ -254,7 +254,7 @@ def _read_module(cfg: Config, path: Path, definitions: dict[str, _Definition],
     try:
         if not sidecar.resolve().is_relative_to(cfg.root):
             raise ValueError("symbol sidecar resolves outside the repository")
-        data, frontmatter = read_frontmatter(sidecar)
+        data, frontmatter = read_frontmatter(sidecar, cfg.index)
         symbols = data["symbols"]
         if not isinstance(symbols, dict):
             raise TypeError("symbols must be a mapping")
@@ -475,7 +475,7 @@ def _check_orphan_records(cfg: Config, diagnostics: list[Diagnostic]) -> None:
         if first_match(cfg.symbol_coverage, source) is None or source.is_file():
             continue
         try:
-            data, _ = read_frontmatter(sidecar)
+            data, _ = read_frontmatter(sidecar, cfg.index)
         except LoadError:
             continue  # only a recognizable symbol sidecar is in scope here
         if "symbols" in data:

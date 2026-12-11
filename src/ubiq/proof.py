@@ -18,9 +18,12 @@ import ast
 import re
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .check import Diagnostic
+
+if TYPE_CHECKING:
+    from .index import Index
 
 CHECK_RE = re.compile(r"^(?P<path>[^\s:]+\.py)(?P<names>(?:::[A-Za-z_][A-Za-z0-9_]*){1,2})$")
 # Results key namespace for cited tests: (CHECKS, node id) -> outcome.
@@ -111,16 +114,15 @@ def records(kind: str, data: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[s
         yield f"feature {data.get('name', '')}", data
 
 
-def diagnostics(root: Path, kind: str, files: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
-    """E020 for each cited test that names no test function in this repository."""
+def diagnostics(root: Path, kind: str, files: Iterable[tuple[Path, Mapping[str, Any]]],
+                index: Index) -> list[Diagnostic]:
+    """E020 for each cited test that names no test function in this repository; records are read through `index`."""
     found: list[Diagnostic] = []
     for path, data in files:
         if not isinstance(data, Mapping):
             continue
-        try:
-            lines = path.read_text(encoding="utf-8").splitlines()
-        except (OSError, UnicodeError):
-            lines = []
+        text = index.entry(path).text
+        lines = text.splitlines() if isinstance(text, str) else []
         for label, spec in records(kind, data):
             for node in cited(spec):
                 reason = defined(root, node)

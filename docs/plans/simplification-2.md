@@ -19,6 +19,9 @@ steps:
       - tests/test_schema_cache.py::test_a_check_checks_each_schema_file_against_the_metaschema_once
   index-frontmatter:
     requires: []
+    checks:
+      - tests/test_index.py::test_a_check_reads_each_schema_bound_file_once
+      - tests/test_index.py::test_a_rule_cannot_change_a_shared_parsed_value
   index-vocabulary:
     requires: []
   index-documents:
