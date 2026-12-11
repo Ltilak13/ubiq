@@ -275,6 +275,26 @@ def test_an_old_step_marker_stays_an_orphan_unless_moved_from_names_it_on_that_i
     assert [a["action"] for a in plan(plan_desired(record()), unmoved) if a["action"] == "orphan"] == ["orphan"]
 
 
+def test_an_orphan_step_marker_on_an_issue_a_step_lists_points_to_moved_from():
+    snapshot = [plan_parent(11), marked(11, "ubiq-plan: old-plan first")]
+    [orphan] = [a for a in plan(plan_desired(record()), snapshot) if a["action"] == "orphan"]
+    assert orphan == {"action": "orphan", "issue": 11, "marker": "ubiq-plan: old-plan first",
+                      "plan": "demo", "step": "first",
+                      "reason": "marker has no current record; step demo/first lists this issue, so if it "
+                                "moved from old-plan/first, add moved_from to it"}
+
+
+def test_an_orphan_marker_no_step_lists_keeps_the_plain_reason():
+    snapshot = [plan_parent(11), issue(11), marked(6, "ubiq-plan: old-plan first"),
+                marked(11, "ubiq-plan: old-plan")]
+    orphans = [a for a in plan(plan_desired(record()), snapshot) if a["action"] == "orphan"]
+    assert orphans == [
+        {"action": "orphan", "issue": 6, "marker": "ubiq-plan: old-plan first",
+         "reason": "marker has no current record"},
+        {"action": "orphan", "issue": 11, "marker": "ubiq-plan: old-plan",
+         "reason": "marker has no current record"}]
+
+
 def blocked_step(number, *links):
     return {**bot_issue(number, "second" if number == 12 else "first"), "id": 1000 + number,
             "blocked_by": [{"number": n, "id": 1000 + n} for n in links]}

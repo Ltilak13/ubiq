@@ -27,6 +27,7 @@ only by the pull request, so its issue never closes
 ([plan behavior](../github-sync.md#plan-behavior)). Open the pull request first, then
 commit each step's `branch`, `pr`, and `checks` together. A pushed head with a step's
 `branch` but not its `pr` is `step-pr` drift ([landing checks](../github-sync.md#landing-checks)).
+Once the step is proved and its pull requests merged, its branch name may be reused.
 
 ## Commands
 
