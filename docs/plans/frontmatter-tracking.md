@@ -113,12 +113,6 @@ steps:
     branch: frontmatter-tracking-finish
     base: main
     pr: 502
-  view-sync:
-    issue: 134
-    priority: P3
-    requires: [tracking-fields, schema-edge-diagrams]
-    branch: claude/ecstatic-mendel-nkgz6t-view-sync
-    base: claude/ecstatic-mendel-nkgz6t-tracking-fields
   backfill:
     issue: 127
     priority: P1
@@ -398,6 +392,7 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   [edit hook](../../.codex/hooks/markdownlint.sh) still runs whatever `markdownlint-cli2` is
   on `PATH`, unpinned, and skips linting when none is. This step moves the edit hook onto the
   command that pre-commit hook pins.
+- `view-sync` (#134) moved to its own plan, [view sync](view-sync.md), on 2026-12-11.
 - `workflow-records-rest` (#133) finishes what `workflow-records` left out: a pinned,
   vendored GitHub workflow schema in place of the hand-written `github-config.json`, the
   checked diagram of features, workflows, and records, the `reads` field (records a workflow
@@ -415,7 +410,7 @@ diagram open the tracked steps and prerequisite plans. Refresh this view with
 flowchart LR
   accTitle: Which frontmatter-tracking steps wait on which?
   accDescr {
-    frontmatter-tracking has 37 steps.
+    frontmatter-tracking has 36 steps.
     No prerequisites: cited-checks-fail-on-base, cited-test-edit-guard, closed-without-proof, environment-doctor, feature-records, goal-issue-hardening, landed-base-check, pinned-markdownlint, stacked-closing-drift, step-proof, sync-check-pending, unbacked-drift and unreachable-criteria.
     backfill waits on detect-plan-step-cycles, feature-lifecycle, part-of-sub-issues, plan-records, pr-stacks and priority-inheritance.
     base-revision-drift-check waits on sync-github.
@@ -438,10 +433,9 @@ flowchart LR
     sync-github waits on feature-records and goal-issue-hardening.
     tracking-fields waits on sync-github.
     unrouted-steps waits on unreachable-criteria.
-    view-sync waits on schema-edge-diagrams and tracking-fields.
     workflow-records waits on schema-edge-diagrams and tracking-fields.
     workflow-records-rest waits on workflow-records.
-    Nothing waits on backfill, cited-checks-fail-on-base, cited-test-edit-guard, cited-tests, closed-without-proof, contested-step, environment-doctor, landed-base-check, pinned-markdownlint, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, ready-work-report, stacked-closing-drift, sync-check-pending, unbacked-drift, unrouted-steps, view-sync and workflow-records-rest.
+    Nothing waits on backfill, cited-checks-fail-on-base, cited-test-edit-guard, cited-tests, closed-without-proof, contested-step, environment-doctor, landed-base-check, pinned-markdownlint, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, ready-work-report, stacked-closing-drift, sync-check-pending, unbacked-drift, unrouted-steps and workflow-records-rest.
     Implemented by pull requests: backfill (#196), cited-checks-fail-on-base (#502), cited-test-edit-guard (#502), contested-step (#502), detect-plan-step-cycles (#165), environment-doctor (#502), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), mermaid-blocks (#117), part-of-sub-issues (#148), pinned-markdownlint (#502), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), ready-work-report (#502), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-check-pending (#502), sync-github (#132), tracking-fields (#135) and workflow-records (#502).
   }
   step_1["backfill (#35;127)"]
@@ -478,9 +472,8 @@ flowchart LR
   step_32["unbacked-drift (#35;235)"]
   step_33["unreachable-criteria (#35;242)"]
   step_34["unrouted-steps"]
-  step_35["view-sync (#35;134)"]
-  step_36["workflow-records"]
-  step_37["workflow-records-rest (#35;133)"]
+  step_35["workflow-records"]
+  step_36["workflow-records-rest (#35;133)"]
   pr_196["Pull request #35;196"]
   pr_502["Pull request #35;502"]
   pr_165["Pull request #35;165"]
@@ -535,9 +528,7 @@ flowchart LR
   step_33 --> step_34
   step_25 --> step_35
   step_31 --> step_35
-  step_25 --> step_36
-  step_31 --> step_36
-  step_36 --> step_37
+  step_35 --> step_36
   step_1 -->|implemented by| pr_196
   step_3 -->|implemented by| pr_502
   step_4 -->|implemented by| pr_502
@@ -565,7 +556,7 @@ flowchart LR
   step_29 -->|implemented by| pr_502
   step_30 -->|implemented by| pr_132
   step_31 -->|implemented by| pr_135
-  step_36 -->|implemented by| pr_502
+  step_35 -->|implemented by| pr_502
   click step_1 "https://github.com/Ltilak13/ubiq/issues/127"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/171"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/241"
@@ -589,8 +580,7 @@ flowchart LR
   click step_31 "https://github.com/Ltilak13/ubiq/issues/120"
   click step_32 "https://github.com/Ltilak13/ubiq/issues/235"
   click step_33 "https://github.com/Ltilak13/ubiq/issues/242"
-  click step_35 "https://github.com/Ltilak13/ubiq/issues/134"
-  click step_37 "https://github.com/Ltilak13/ubiq/issues/133"
+  click step_36 "https://github.com/Ltilak13/ubiq/issues/133"
   click pr_196 "https://github.com/Ltilak13/ubiq/pull/196"
   click pr_502 "https://github.com/Ltilak13/ubiq/pull/502"
   click pr_165 "https://github.com/Ltilak13/ubiq/pull/165"
@@ -638,7 +628,6 @@ flowchart LR
 - [tracking-fields (#120)](https://github.com/Ltilak13/ubiq/issues/120)
 - [unbacked-drift (#235)](https://github.com/Ltilak13/ubiq/issues/235)
 - [unreachable-criteria (#242)](https://github.com/Ltilak13/ubiq/issues/242)
-- [view-sync (#134)](https://github.com/Ltilak13/ubiq/issues/134)
 - [workflow-records-rest (#133)](https://github.com/Ltilak13/ubiq/issues/133)
 - [Pull request #196](https://github.com/Ltilak13/ubiq/pull/196)
 - [Pull request #502](https://github.com/Ltilak13/ubiq/pull/502)

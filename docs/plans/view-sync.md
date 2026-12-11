@@ -1,0 +1,102 @@
+---
+name: view-sync
+status: proposed
+issue: 134
+priority: P3
+trunk: main
+steps:
+  write-command-rule:
+    requires: []
+  view-baseline:
+    requires: []
+  diagram-edits:
+    requires: [view-baseline, write-command-rule]
+  field-link-edits:
+    requires: [view-baseline, write-command-rule]
+  readme-line-edits:
+    requires: [view-baseline, write-command-rule]
+  github-adoption:
+    requires: [view-baseline, write-command-rule]
+---
+
+# Plan: view sync
+
+This plan sequences the work in [Edit any view and sync it back to frontmatter](https://github.com/Ltilak13/ubiq/issues/134).
+Frontmatter stays the only store. A person or a model can change a fact in a generated
+view (a diagram arrow, a field-link label, a README line, a GitHub issue), and one run of
+`ubiq sync` turns that change into a frontmatter edit and regenerates every other view.
+
+The work used to be the `view-sync` step of [frontmatter tracking](frontmatter-tracking.md).
+It became its own plan on 2026-12-11 because it is several features, and because one part
+reverses a decision of that plan's spec (#118).
+
+## How to read the steps
+
+- `write-command-rule` documents in [the spec](../spec.md) the rule every writing command
+  follows: a dry run by default that prints a unified diff and exits 1 when there is
+  something to change; `--write` edits files and `--apply` changes an external service;
+  one direction per fact per run, no symlinks out of the repository, idempotent. `ubiq maps
+  --write` and `ubiq adoption --write` already write files, so the step records the rule
+  they follow and checks that they follow it, rather than inventing one.
+- `view-baseline` decides how a run tells which side changed. Comparing a view with what
+  frontmatter would generate today shows that they differ, not whether the view or the
+  frontmatter was edited. A run needs the last state it generated or adopted. The step
+  records where that state lives (for example, a hash in the view's marker) in a decision
+  record, so the conflict rule in #134 ("both changed and disagree") can be tested.
+- `diagram-edits`: an added or removed arrow in a marked Mermaid block becomes an added or
+  removed `requires` or `part_of` value, using the edge names that `schema-edge-diagrams`
+  gave each field. An arrow that names no record is reported, not invented.
+- `field-link-edits`: a changed label in a checked field link (#61) becomes the field's
+  value, typed through the record's schema. Related: prose-first values (#63).
+- `readme-line-edits`: a changed copy of a field in a composed README line updates that
+  field. README generation itself is #173.
+- `github-adoption`: `ubiq sync --from github` prints the frontmatter patch that would
+  adopt a hand edit on GitHub (a priority label, a blocked-by link, a sub-issue). CI never
+  writes to git. This step reverses #118's rule that the GitHub mirror is one-directional
+  and that `--apply` restores drifted facts, so it starts only after a decision record
+  changes that rule.
+- Conflicts: in every step, when a view and its frontmatter both changed and disagree, the
+  run stops, names both locations, and writes nothing. Only facts carry back; layout,
+  styling, and the prose around a value stay as written.
+
+Each step cites the tests that prove it in `checks:` before its work starts, following
+[adding work](../agents/add-work.md). #134's acceptance criteria and its example scenarios
+are the starting point for those tests.
+
+<details>
+<summary>Dependency diagram</summary>
+
+Arrows point from prerequisites to the steps they unlock. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites -->
+```mermaid
+flowchart LR
+  accTitle: Which view-sync steps wait on which?
+  accDescr {
+    view-sync has 6 steps.
+    No prerequisites: view-baseline and write-command-rule.
+    diagram-edits waits on view-baseline and write-command-rule.
+    field-link-edits waits on view-baseline and write-command-rule.
+    github-adoption waits on view-baseline and write-command-rule.
+    readme-line-edits waits on view-baseline and write-command-rule.
+    Nothing waits on diagram-edits, field-link-edits, github-adoption and readme-line-edits.
+  }
+  step_1["diagram-edits"]
+  step_2["field-link-edits"]
+  step_3["github-adoption"]
+  step_4["readme-line-edits"]
+  step_5["view-baseline"]
+  step_6["write-command-rule"]
+  step_5 --> step_1
+  step_6 --> step_1
+  step_5 --> step_2
+  step_6 --> step_2
+  step_5 --> step_3
+  step_6 --> step_3
+  step_5 --> step_4
+  step_6 --> step_4
+```
+<!-- /ubiq:map -->
+
+</details>
