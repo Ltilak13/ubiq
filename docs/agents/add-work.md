@@ -18,6 +18,8 @@ that prove it before the work starts, and let the sync close the issue when they
   can decide the criterion, and its `untestable` says why
   ([cited tests](../github-sync.md#cited-tests)).
 - Each record kind's schema in `.ubiq/schemas/` names its fields.
+- Propose a decision and accept it in separate pull requests when it needs review
+  ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
 
 ## Integration pull request
 

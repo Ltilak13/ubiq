@@ -7,6 +7,13 @@ trunk: main
 steps:
   schema-contract:
     requires: []
+    status: done
+    review:
+      by: Lucas
+      note: Decision 0018 is accepted as proposed in pull request 486.
+      at: 525b6c6fcc10248002d7a93f5645bf6b54dfb012
+      date: 2026-12-11
+      untestable: Accepting a decision is a judgment; no executable test can decide it.
   yaml-schemas:
     requires: [schema-contract]
     advances:
