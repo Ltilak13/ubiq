@@ -1,7 +1,7 @@
 ---
 name: record-map-placement
 question: 218
-status: accepted
+status: superseded
 decided: 2026-11-30
 by: Ltilak13
 options: [map every record with a relationship, map only where the chain is worth inspecting, keep every view as a table]

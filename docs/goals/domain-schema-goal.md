@@ -240,3 +240,67 @@ Set the numerical coverage targets and representative repositories during design
 The measurements and acceptance criteria must stay visible when the implementation
 is evaluated. This document defines the goal; it does not claim that these
 capabilities are available today.
+
+Each evidence diagram shows what a criterion tracks and what evidence its
+record cites. The issue links track the work. The criterion's cited tests
+decide whether it holds. Refresh these views with `ubiq maps --write`.
+
+<details>
+<summary>AC2 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC2 -->
+```mermaid
+flowchart TD
+  accTitle: Does domain-schema-goal meet AC2, and what supports it?
+  accDescr {
+    AC2 is partial.
+    Supported by frontmatter-schemas, which cites tests/test_schemas.py test_native_schema_validates_domain_contract_and_reports_pointer.
+  }
+  goal["domain-schema-goal"]
+  criterion["AC2 (partial)"]
+  feature_1["frontmatter-schemas"]
+  check_1["tests/test_schemas.py#35;def test_native_schema_validates_domain_contract_and_reports_pointer("]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  click feature_1 "../../src/ubiq/features/frontmatter-schemas.md"
+  click check_1 "../../tests/test_schemas.py#L27"
+```
+
+**Open the records**
+
+- [frontmatter-schemas](../../src/ubiq/features/frontmatter-schemas.md)
+- [tests/test_schemas.py#def test_native_schema_validates_domain_contract_and_reports_pointer(](../../tests/test_schemas.py#L27)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
+<summary>AC5 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC5 -->
+```mermaid
+flowchart TD
+  accTitle: Does domain-schema-goal meet AC5, and what supports it?
+  accDescr {
+    AC5 is partial.
+    Supported by record-graphs, which cites tests/test_integrity.py test_graph_rejects_invalid_constraints.
+  }
+  goal["domain-schema-goal"]
+  criterion["AC5 (partial)"]
+  feature_1["record-graphs"]
+  check_1["tests/test_integrity.py#35;def test_graph_rejects_invalid_constraints("]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  click feature_1 "../../src/ubiq/features/record-graphs.md"
+  click check_1 "../../tests/test_integrity.py#L36"
+```
+
+**Open the records**
+
+- [record-graphs](../../src/ubiq/features/record-graphs.md)
+- [tests/test_integrity.py#def test_graph_rejects_invalid_constraints(](../../tests/test_integrity.py#L36)
+<!-- /ubiq:map -->
+
+</details>

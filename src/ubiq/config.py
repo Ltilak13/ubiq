@@ -130,7 +130,7 @@ DEFAULT_CONFIG: dict = {
     "support": None,
     "agent_imports": False,
     # Record maps (`ubiq maps`, W016): preset name -> {select, owner, question, edges,
-    # features}. record_maps.py documents the selectors; a malformed preset is E008.
+    # features, required}. record_maps.py documents the selectors; a malformed preset is E008.
     "maps": None,
     # Enable checks for GitHub Spec Kit's specs/<feature> artifacts.
     "spec_kit": False,

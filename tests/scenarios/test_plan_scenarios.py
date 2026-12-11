@@ -627,7 +627,10 @@ def _(repo):
 
     _copy_pilot(PLANS.parents[1], repo["root"])
     run_maps(repo)
-    assert repo["status"] == 0 and repo["out"].count(", current)") == 2, repo["out"] + repo["err"]
+    out = repo["out"]
+    assert repo["status"] == 0, out + repo["err"]
+    assert "no-code-dogfood.md (" in out and "goal/AC6:" in out and "prospective" not in out, out
+    assert out.count(", current)") >= 2, out
 
 
 PILOT_GOAL = "docs/goals/no-code-spec-goal.md"
@@ -656,7 +659,8 @@ def _(repo):
 
 @then("two paths to the same record produce one node")
 def _(repo):
-    goal = "".join(MANAGED.findall((repo["root"] / PILOT_GOAL).read_text()))
+    goal = "".join(block for block in MANAGED.findall((repo["root"] / PILOT_GOAL).read_text())
+                   if "meet AC6," in block)
     # AC6 cites feature-planning twice, once per check: one feature node, two check nodes.
     assert re.findall(r'^  (feature_\d+)\[', goal, re.MULTILINE) == ["feature_1"]
     assert len(re.findall(r'^  (check_\d+)\[', goal, re.MULTILINE)) == 2
