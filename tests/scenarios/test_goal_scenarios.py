@@ -544,11 +544,15 @@ def adoption_met_at(adoption_build):
     assert met
     item = met[0]
     number = item.listed[0]
-    closed = {'number': number, 'state': 'closed', 'body': 'x', 'user': {'login': 'someone'}, 'bot_markers': set()}
+    closed = {'number': number, 'state': 'closed', 'body': 'x', 'user': {'login': 'someone'}, 'ubiq_comments': []}
     [comment] = [a for a in plan([item], [closed]) if a['action'] == 'comment']
     assert comment['issue'] == number and 'met` at' in comment['comment']
-    marker = comment['comment'].rsplit('<!-- ', 1)[1].split(' -->', 1)[0]
-    assert not [a for a in plan([item], [{**closed, 'bot_markers': {marker}}]) if a['action'] == 'comment']
+    marker = '<!-- ' + comment['comment'].rsplit('<!-- ', 1)[1]
+    by_person = {'user': {'login': 'someone'}, 'body': marker}
+    assert [a for a in plan([item], [{**closed, 'ubiq_comments': [by_person]}]) if a['action'] == 'comment']
+    by_bot = {'user': {'login': 'github-actions[bot]'}, 'body': marker}
+    assert not [a for a in plan([item], [{**closed, 'ubiq_comments': [by_person, by_bot]}])
+                if a['action'] == 'comment']
 
 
 @then("this repository's records cite tests that exist, and the scenario run includes every one")

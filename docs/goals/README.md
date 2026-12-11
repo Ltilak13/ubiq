@@ -11,6 +11,7 @@ Ubiq helps repositories make their knowledge explicit, connected, and checkable.
 | [Safe adoption and evolution](safe-adoption-evolution-goal.md) | Setup, migration, maintenance, and recovery |
 | [No-code specs](no-code-spec-goal.md) | Records that are the spec, docs, and tests, checked with no agent |
 | [Code as records](code-records-goal.md) | One rule defined as data (AC4) and change impact derived from records (AC9) |
+| [Checked examples](checked-examples-goal.md) | Fenced code examples as records: resolved references, source drift, and run evidence |
 | [Work tracking](work-tracking-goal.md) | Issues, priority, order, and pull requests as frontmatter facts that GitHub mirrors |
 | [Adoption in minutes](quick-adoption-goal.md) | The cost of starting and of each later record: derived registrations, fast paths, light installs |
 | [Executable prose](executable-prose-goal.md) | Agent context and spec-driven development artifacts as one checked graph |
