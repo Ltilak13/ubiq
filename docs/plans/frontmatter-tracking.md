@@ -37,6 +37,11 @@ steps:
     requires: [sync-github]
     checks:
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+    review:
+      by: Claude
+      note: 'The cited test now expects the check to label a difference the base has not applied as pending on the base, where it said already on the base (Refs #489). It still proves this step.'
+      at: cea320728e093fea2911a5e6729d832a829aaf46
+      date: 2026-12-11
   priority-inheritance:
     issue: 150
     requires: [tracking-fields, plan-records, base-revision-drift-check]
@@ -98,17 +103,16 @@ steps:
     base: main
     pr: 117
   workflow-records:
-    issue: 133
     priority: P2
     requires: [tracking-fields, schema-edge-diagrams]
-    branch: claude/ecstatic-mendel-nkgz6t-workflow-records
-    base: claude/ecstatic-mendel-nkgz6t-tracking-fields
-  view-sync:
-    issue: 134
-    priority: P3
-    requires: [tracking-fields, schema-edge-diagrams]
-    branch: claude/ecstatic-mendel-nkgz6t-view-sync
-    base: claude/ecstatic-mendel-nkgz6t-tracking-fields
+    checks:
+      - tests/test_workflow_records.py::test_a_workflow_without_a_catalog_entry_fails_naming_it
+      - tests/test_workflow_records.py::test_an_entry_naming_a_missing_file_fails_at_its_line
+      - tests/test_workflow_records.py::test_an_entry_naming_a_missing_feature_fails_at_its_line
+      - tests/test_workflow_records.py::test_this_repository_catalogs_and_types_every_workflow_the_action_and_the_hooks
+    branch: frontmatter-tracking-finish
+    base: main
+    pr: 502
   backfill:
     issue: 127
     priority: P1
@@ -216,6 +220,15 @@ steps:
   contested-step:
     priority: P2
     requires: [pr-stacks]
+    checks:
+      - tests/test_contested_step.py::test_two_open_pull_requests_on_one_step_warn_naming_both
+      - tests/test_contested_step.py::test_each_way_of_working_on_a_step_counts_and_one_pull_request_alone_is_quiet
+      - tests/test_contested_step.py::test_pull_requests_the_step_lists_in_its_pr_are_not_contested
+      - tests/test_contested_step.py::test_edited_steps_maps_changed_frontmatter_lines_to_their_step
+      - tests/test_contested_step.py::test_github_pulls_read_body_refs_markers_and_plan_step_edits
+    branch: frontmatter-tracking-finish
+    base: main
+    pr: 502
   rate-limit-errors:
     priority: P2
     requires: [sync-github]
@@ -227,33 +240,83 @@ steps:
   ready-work-report:
     priority: P2
     requires: [plan-records, pr-stacks]
+    checks:
+      - tests/test_ready_work.py::test_ready_steps_are_open_steps_whose_requires_are_all_proved
+      - tests/test_ready_work.py::test_an_open_pull_request_covers_a_step_through_its_pr_or_its_branch
+      - tests/test_ready_work.py::test_without_github_the_coverage_comes_from_each_steps_pr
+      - tests/test_ready_work.py::test_a_proposed_plan_lists_its_steps_that_have_no_issue
+      - tests/test_ready_work.py::test_a_step_with_executable_proof_is_undecided_until_results_decide_it
+      - tests/test_ready_work.py::test_the_report_never_fails
+    branch: frontmatter-tracking-finish
+    base: main
+    pr: 502
   environment-doctor:
     priority: P2
     requires: []
+    checks:
+      - tests/test_doctor.py::test_doctor_passes_when_ubiq_imports_from_the_checkout
+      - tests/test_doctor.py::test_doctor_fails_and_names_both_paths_when_another_ubiq_shadows_the_checkout
+      - tests/test_doctor.py::test_doctor_outside_a_ubiq_checkout_says_so_without_failing
+    branch: frontmatter-tracking-finish
+    base: main
+    pr: 502
   sync-check-pending:
     priority: P2
     requires: []
+    checks:
+      - tests/test_sync.py::test_check_baseline_labels_differences_that_a_sync_fixes_as_pending
+      - tests/test_plan_records.py::test_a_required_step_without_an_issue_fails_the_check_only_when_no_run_creates_one
     advances:
       - goal: work-tracking-goal
         criterion: AC6
+    branch: frontmatter-tracking-finish
+    base: main
+    pr: 502
   cited-checks-fail-on-base:
     priority: P2
     requires: []
+    checks:
+      - tests/test_cited_checks_fail_on_base.py::test_newly_cited_ids_compare_each_record_at_base_and_head
+      - tests/test_cited_checks_fail_on_base.py::test_a_newly_cited_test_that_passes_at_the_base_fails
+      - tests/test_cited_checks_fail_on_base.py::test_main_runs_the_cited_tests_at_the_base_with_pytest
     advances:
       - goal: work-tracking-goal
         criterion: AC7
+    branch: frontmatter-tracking-finish
+    base: main
+    pr: 502
   cited-test-edit-guard:
     priority: P2
     requires: []
+    checks:
+      - tests/test_cited_test_edits.py::test_editing_a_cited_test_fails
+      - tests/test_cited_test_edits.py::test_deleting_a_cited_test_or_its_file_fails
+      - tests/test_cited_test_edits.py::test_other_tests_in_the_same_file_may_change
+      - tests/test_cited_test_edits.py::test_changing_the_citing_record_too_passes
+      - tests/test_cited_test_edits.py::test_changing_another_record_in_the_same_file_does_not_pass
     advances:
       - goal: work-tracking-goal
         criterion: AC7
+    branch: frontmatter-tracking-finish
+    base: main
+    pr: 502
   pinned-markdownlint:
     priority: P2
     requires: []
+    checks:
+      - tests/test_markdownlint_config.py::test_the_hook_lints_changed_markdown_through_the_pinned_pre_commit_hook_and_blocks_on_a_finding
+      - tests/test_markdownlint_config.py::test_the_hook_says_how_to_set_up_when_pre_commit_is_not_installed_and_lets_the_edit_stand
+      - tests/test_markdownlint_config.py::test_the_hook_lets_the_edit_stand_when_pre_commit_itself_fails
     advances:
       - goal: human-agent-readability-goal
         criterion: AC8
+    branch: frontmatter-tracking-finish
+    base: main
+    pr: 502
+  workflow-records-rest:
+    issue: 133
+    priority: P2
+    requires: [workflow-records]
 ---
 
 # Plan: frontmatter tracking
@@ -288,7 +351,7 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   [Detect collisions between open pull requests](https://github.com/Ltilak13/ubiq/issues/159)
   compares features and symbols, so it does not report a shared step. The step's PR adds
   `tests/test_contested_step.py::test_two_open_pull_requests_on_one_step_warn_naming_both` and
-  cites it in `checks:`; it is not cited yet because a citation must name a test that exists.
+  cites it in `checks:`.
 - `rate-limit-errors` names a GitHub rate-limit refusal with the quota left and its reset
   time, so a failed sync check says why it could not read the issues.
 - `ready-work-report` adds `ubiq next`, a deterministic report of the work that can start.
@@ -302,10 +365,9 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   repository has not adopted.
 - `environment-doctor` adds `ubiq doctor`, which fails when the running `ubiq` is imported
   from somewhere other than the checkout's `src/`, for example a non-editable install that
-  shadows the editable one. Pull request #442 proposes `scripts/dev-env.sh`, which makes the
-  same import check while it sets up a worktree's virtual environment. `ubiq doctor` does not
-  depend on it: it checks whichever environment runs it, and the script could call it once
-  both exist.
+  shadows the editable one. `scripts/dev-env.sh` (#442) calls
+  `ubiq doctor` after it sets up a worktree's virtual environment, so the import check lives
+  once. Outside a ubiq checkout it reports that there is nothing to compare and passes.
 - `sync-check-pending` closes the two gaps that work-tracking AC6 names. The pull
   request sync check labels a difference that the apply run on `main` has not reached
   as pending, not as `already on the base` or `fixed by this change`. And a `warn` that
@@ -330,6 +392,11 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   [edit hook](../../.codex/hooks/markdownlint.sh) still runs whatever `markdownlint-cli2` is
   on `PATH`, unpinned, and skips linting when none is. This step moves the edit hook onto the
   command that pre-commit hook pins.
+- `view-sync` (#134) moved to its own plan, [view sync](view-sync.md), on 2026-12-11.
+- `workflow-records-rest` (#133) finishes what `workflow-records` left out: a pinned,
+  vendored GitHub workflow schema in place of the hand-written `github-config.json`, the
+  checked diagram of features, workflows, and records, the `reads` field (records a workflow
+  reads, across namespaces), and the `@workflow-records` scenarios.
 
 <details>
 <summary>Dependency diagram</summary>
@@ -366,10 +433,10 @@ flowchart LR
     sync-github waits on feature-records and goal-issue-hardening.
     tracking-fields waits on sync-github.
     unrouted-steps waits on unreachable-criteria.
-    view-sync waits on schema-edge-diagrams and tracking-fields.
     workflow-records waits on schema-edge-diagrams and tracking-fields.
-    Nothing waits on backfill, cited-checks-fail-on-base, cited-test-edit-guard, cited-tests, closed-without-proof, contested-step, environment-doctor, landed-base-check, pinned-markdownlint, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, ready-work-report, stacked-closing-drift, sync-check-pending, unbacked-drift, unrouted-steps, view-sync and workflow-records.
-    Implemented by pull requests: backfill (#196), detect-plan-step-cycles (#165), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), mermaid-blocks (#117), part-of-sub-issues (#148), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-github (#132) and tracking-fields (#135).
+    workflow-records-rest waits on workflow-records.
+    Nothing waits on backfill, cited-checks-fail-on-base, cited-test-edit-guard, cited-tests, closed-without-proof, contested-step, environment-doctor, landed-base-check, pinned-markdownlint, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, ready-work-report, stacked-closing-drift, sync-check-pending, unbacked-drift, unrouted-steps and workflow-records-rest.
+    Implemented by pull requests: backfill (#196), cited-checks-fail-on-base (#502), cited-test-edit-guard (#502), contested-step (#502), detect-plan-step-cycles (#165), environment-doctor (#502), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), mermaid-blocks (#117), part-of-sub-issues (#148), pinned-markdownlint (#502), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), ready-work-report (#502), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-check-pending (#502), sync-github (#132), tracking-fields (#135) and workflow-records (#502).
   }
   step_1["backfill (#35;127)"]
   step_2["base-revision-drift-check (#35;171)"]
@@ -405,9 +472,10 @@ flowchart LR
   step_32["unbacked-drift (#35;235)"]
   step_33["unreachable-criteria (#35;242)"]
   step_34["unrouted-steps"]
-  step_35["view-sync (#35;134)"]
-  step_36["workflow-records (#35;133)"]
+  step_35["workflow-records"]
+  step_36["workflow-records-rest (#35;133)"]
   pr_196["Pull request #35;196"]
+  pr_502["Pull request #35;502"]
   pr_165["Pull request #35;165"]
   pr_146["Pull request #35;146"]
   pr_116["Pull request #35;116"]
@@ -460,28 +528,35 @@ flowchart LR
   step_33 --> step_34
   step_25 --> step_35
   step_31 --> step_35
-  step_25 --> step_36
-  step_31 --> step_36
+  step_35 --> step_36
   step_1 -->|implemented by| pr_196
+  step_3 -->|implemented by| pr_502
+  step_4 -->|implemented by| pr_502
+  step_7 -->|implemented by| pr_502
   step_8 -->|implemented by| pr_165
+  step_9 -->|implemented by| pr_502
   step_10 -->|implemented by| pr_146
   step_11 -->|implemented by| pr_116
   step_12 -->|implemented by| pr_114
   step_13 -->|implemented by| pr_260
   step_14 -->|implemented by| pr_117
   step_15 -->|implemented by| pr_148
+  step_16 -->|implemented by| pr_502
   step_17 -->|implemented by| pr_258
   step_18 -->|implemented by| pr_147
   step_19 -->|implemented by| pr_162
   step_20 -->|implemented by| pr_166
+  step_23 -->|implemented by| pr_502
   step_24 -->|implemented by| pr_145
   step_25 -->|implemented by| pr_369
   step_26 -->|implemented by| pr_260
   step_27 -->|implemented by| pr_253
   step_28 -->|implemented by| pr_247
   step_28 -->|implemented by| pr_255
+  step_29 -->|implemented by| pr_502
   step_30 -->|implemented by| pr_132
   step_31 -->|implemented by| pr_135
+  step_35 -->|implemented by| pr_502
   click step_1 "https://github.com/Ltilak13/ubiq/issues/127"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/171"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/241"
@@ -505,9 +580,9 @@ flowchart LR
   click step_31 "https://github.com/Ltilak13/ubiq/issues/120"
   click step_32 "https://github.com/Ltilak13/ubiq/issues/235"
   click step_33 "https://github.com/Ltilak13/ubiq/issues/242"
-  click step_35 "https://github.com/Ltilak13/ubiq/issues/134"
   click step_36 "https://github.com/Ltilak13/ubiq/issues/133"
   click pr_196 "https://github.com/Ltilak13/ubiq/pull/196"
+  click pr_502 "https://github.com/Ltilak13/ubiq/pull/502"
   click pr_165 "https://github.com/Ltilak13/ubiq/pull/165"
   click pr_146 "https://github.com/Ltilak13/ubiq/pull/146"
   click pr_116 "https://github.com/Ltilak13/ubiq/pull/116"
@@ -553,9 +628,9 @@ flowchart LR
 - [tracking-fields (#120)](https://github.com/Ltilak13/ubiq/issues/120)
 - [unbacked-drift (#235)](https://github.com/Ltilak13/ubiq/issues/235)
 - [unreachable-criteria (#242)](https://github.com/Ltilak13/ubiq/issues/242)
-- [view-sync (#134)](https://github.com/Ltilak13/ubiq/issues/134)
-- [workflow-records (#133)](https://github.com/Ltilak13/ubiq/issues/133)
+- [workflow-records-rest (#133)](https://github.com/Ltilak13/ubiq/issues/133)
 - [Pull request #196](https://github.com/Ltilak13/ubiq/pull/196)
+- [Pull request #502](https://github.com/Ltilak13/ubiq/pull/502)
 - [Pull request #165](https://github.com/Ltilak13/ubiq/pull/165)
 - [Pull request #146](https://github.com/Ltilak13/ubiq/pull/146)
 - [Pull request #116](https://github.com/Ltilak13/ubiq/pull/116)

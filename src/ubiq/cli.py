@@ -58,7 +58,7 @@ from .plan import cmd_plan
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schemas import assess_schemas
-from .sync import cmd_sync
+from .sync import cmd_next, cmd_sync
 
 INIT_CONFIG = """\
 # ubiq — a linker for prose. Docs: https://github.com/Ltilak13/ubiq
@@ -938,6 +938,22 @@ def _positive(value: str) -> int:
     return number
 
 
+def cmd_doctor(args) -> int:
+    running = Path(__file__).resolve().parent
+    start = Path(args.root).resolve()
+    checkout = next((d for d in (start, *start.parents) if (d / "src" / "ubiq" / "__init__.py").is_file()), None)
+    if checkout is None:
+        print(f"ubiq doctor: no ubiq checkout at or above {start}; ubiq imports from {running}")
+        return 0
+    expected = (checkout / "src" / "ubiq").resolve()
+    if running != expected:
+        print(f"ubiq doctor: ubiq imports from {running}, expected {expected}. "
+              "Another install shadows this checkout; run scripts/dev-env.sh.", file=sys.stderr)
+        return 1
+    print(f"ubiq doctor: ok, ubiq imports from {running}")
+    return 0
+
+
 def _fraction(value: str) -> float:
     number = float(value)
     if not 0 < number <= 1:
@@ -1071,6 +1087,16 @@ def main(argv: list[str] | None = None) -> int:
                          "`scenario: true` is met when its tagged scenarios passed")
     gh.set_defaults(fn=cmd_sync)
 
+    nx = sub.add_parser("next", help="report the plan steps that can start; never fails")
+    nx.add_argument("--root", default=".")
+    nx.add_argument("--json", action="store_true")
+    nx.add_argument("--repo", metavar="OWNER/NAME",
+                    help="repository whose open pull requests cover steps (default: sync.repo, then $GITHUB_REPOSITORY)")
+    nx.add_argument("--results", metavar="FILE",
+                    help="outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`; without it a step "
+                         "that declares tests or scenarios is undecided")
+    nx.set_defaults(fn=cmd_next)
+
     dc = sub.add_parser("decisions", help="print or write the generated list of decision records")
     dc.add_argument("--root", default=".")
     dc.add_argument("--write", action="store_true", help="rewrite the block in the decisions README")
@@ -1147,6 +1173,10 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("path", help="where the record goes, relative to --root")
     n.add_argument("--root", default=".")
     n.set_defaults(fn=cmd_new)
+
+    dr = sub.add_parser("doctor", help="fail when the running ubiq is not imported from this checkout's src/")
+    dr.add_argument("--root", default=".", help="a directory inside the checkout to check")
+    dr.set_defaults(fn=cmd_doctor)
 
     args = p.parse_args(argv)
     if args.cmd == "query" and (args.direction is not None or args.relation is not None) and args.id is None:

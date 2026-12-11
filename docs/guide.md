@@ -318,10 +318,12 @@ ubiq graph skill:ship                  # invoke, include, and route edges from a
 ubiq graph part:checkout --callers     # who reuses a shared part
 ubiq overlap --unit line               # prose that several records repeat
 ubiq plan --next                       # ubiq features to adopt next (docs/features.md)
+ubiq next                              # plan steps that can start (docs/github-sync.md)
 ubiq impact --since main              # changed records and the callers they affect
 ubiq compare --since main --markdown  # new and resolved findings for a PR comment
 ubiq coverage                          # how many selected files have typed metadata
 ubiq coverage --since main --markdown  # coverage change and policies for a PR comment
+ubiq doctor                            # fail if ubiq imports from outside this checkout's src/
 ```
 
 `--kind` is repeatable: results include any selected kind (`explicit`, `id`,

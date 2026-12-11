@@ -124,7 +124,7 @@ flowchart TD
   m_new --> m_schemas
   m_overlap --> m_graph
   m_plan --> m_schemas
-  m_proof --> m_check
+  m_proof --> m_schemas
   m_pytest_plugin --> m_scenarios
   m_query --> m_coverage
   m_readmes --> m_check

@@ -12,10 +12,5 @@ cd "$root"
 .venv/bin/python -m pip install -q --upgrade pip
 .venv/bin/python -m pip install -q -e '.[dev]'
 
-actual="$(.venv/bin/python -c 'import ubiq, pathlib; print(pathlib.Path(ubiq.__file__).resolve().parent)')"
-expected="$(cd src/ubiq && pwd -P)"
-if [[ "$actual" != "$expected" ]]; then
-  echo "dev-env: .venv imports ubiq from $actual, expected $expected" >&2
-  exit 1
-fi
+.venv/bin/ubiq doctor --root "$root"
 echo "dev-env: ready. Use .venv/bin/python, .venv/bin/ubiq, and .venv/bin/pre-commit."
