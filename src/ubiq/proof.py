@@ -83,18 +83,34 @@ def defined(root: Path, node: str) -> str:
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     except (OSError, SyntaxError, UnicodeError) as exc:
         return f"names {match['path']}, which cannot be parsed ({exc.__class__.__name__})"
-    names = match["names"].split("::")[1:]
+    found = _definition(tree, match["names"].split("::")[1:])
+    return f"names no {found} in {match['path']}" if isinstance(found, str) else ""
+
+
+def _definition(tree: ast.Module, names: Sequence[str]) -> ast.FunctionDef | ast.AsyncFunctionDef | str:
+    """The test function that `names` ([Class,] test) resolves to, or what is missing."""
+    *classes, test = names
     scope: list[ast.stmt] = tree.body
-    for depth, name in enumerate(names):
-        last = depth == len(names) - 1
-        kinds = (ast.FunctionDef, ast.AsyncFunctionDef) if last else (ast.ClassDef,)
-        found = next((node for node in scope if isinstance(node, kinds) and node.name == name), None)
+    for name in classes:
+        found = next((node for node in scope if isinstance(node, ast.ClassDef) and node.name == name), None)
         if found is None:
-            what = "test function" if last else "test class"
-            return f"names no {what} {name} in {match['path']}"
-        if not last:
-            scope = found.body
-    return ""
+            return f"test class {name}"
+        scope = found.body
+    function = next((node for node in scope
+                     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == test), None)
+    return function or f"test function {test}"
+
+
+def source(root: Path, node: str) -> str | None:
+    """The source of the test a node id names, decorators included, or None when it names none."""
+    match = CHECK_RE.match(node)
+    if not match or defined(root, node):
+        return None
+    text = (root / match["path"]).read_text(encoding="utf-8")
+    found = _definition(ast.parse(text), match["names"].split("::")[1:])
+    assert not isinstance(found, str)
+    start = min([found.lineno, *(item.lineno for item in found.decorator_list)])
+    return "".join(text.splitlines(keepends=True)[start - 1:found.end_lineno])
 
 
 def records(kind: str, data: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[str, Any]]]:

@@ -249,6 +249,12 @@ steps:
   cited-test-edit-guard:
     priority: P2
     requires: []
+    checks:
+      - tests/test_cited_test_edits.py::test_editing_a_cited_test_fails
+      - tests/test_cited_test_edits.py::test_deleting_a_cited_test_or_its_file_fails
+      - tests/test_cited_test_edits.py::test_other_tests_in_the_same_file_may_change
+      - tests/test_cited_test_edits.py::test_changing_the_citing_record_too_passes
+      - tests/test_cited_test_edits.py::test_changing_another_record_in_the_same_file_does_not_pass
     advances:
       - goal: work-tracking-goal
         criterion: AC7

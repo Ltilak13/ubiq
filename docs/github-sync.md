@@ -443,6 +443,11 @@ criteria:
 - `ubiq check` reports E020 for a cited test that names no test function or method in the
   repository, at the line that cites it, so a renamed test fails the pull request that
   renames it.
+- CI fails a pull request that edits or deletes a test function, decorators included,
+  that a record cites at the merge base, unless the pull request also changes that
+  criterion, step, or feature, so its reviewer sees the edit
+  ([cited_test_edits.py](../scripts/cited_test_edits.py)). Helpers and fixtures that the
+  test calls are not compared.
 - The pytest plugin records the outcome of every test it runs beside the scenario
   outcomes, and `scripts/run_sync_scenarios.py` adds every cited test to the scenario run,
   so one results file holds every proof.
