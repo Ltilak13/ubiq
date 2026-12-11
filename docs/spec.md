@@ -418,6 +418,8 @@ inputs of parts here only. W005 counts the edge as declared, but references here
 resolve only to records here, so it never asks for an edge to another
 repository's record; a glossary stub that stands for an upstream skill is a
 separate record. While a repository is unreadable, links into it make no edge.
+The checks that another repository's `sync` adds (E016, E019, E020, W011, W012, W014,
+W017) run in its own `ubiq check`, not in a check here.
 
 `graph --json` returns `target`, `view` (`dependencies` or `callers`), `count`,
 and `edges`, each with `kind`, `source`, `target`, `file`, and `line`. Without a
