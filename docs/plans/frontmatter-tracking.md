@@ -103,7 +103,6 @@ steps:
     base: main
     pr: 117
   workflow-records:
-    issue: 133
     priority: P2
     requires: [tracking-fields, schema-edge-diagrams]
     checks:
@@ -313,6 +312,7 @@ steps:
     branch: frontmatter-tracking-finish
     base: main
   workflow-records-rest:
+    issue: 133
     priority: P2
     requires: [workflow-records]
 ---
@@ -390,7 +390,7 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   [edit hook](../../.codex/hooks/markdownlint.sh) still runs whatever `markdownlint-cli2` is
   on `PATH`, unpinned, and skips linting when none is. This step moves the edit hook onto the
   command that pre-commit hook pins.
-- `workflow-records-rest` finishes what `workflow-records` (#133) left out: a pinned,
+- `workflow-records-rest` (#133) finishes what `workflow-records` left out: a pinned,
   vendored GitHub workflow schema in place of the hand-written `github-config.json`, the
   checked diagram of features, workflows, and records, the `reads` field (records a workflow
   reads, across namespaces), and the `@workflow-records` scenarios.
@@ -471,8 +471,8 @@ flowchart LR
   step_33["unreachable-criteria (#35;242)"]
   step_34["unrouted-steps"]
   step_35["view-sync (#35;134)"]
-  step_36["workflow-records (#35;133)"]
-  step_37["workflow-records-rest"]
+  step_36["workflow-records"]
+  step_37["workflow-records-rest (#35;133)"]
   pr_196["Pull request #35;196"]
   pr_165["Pull request #35;165"]
   pr_146["Pull request #35;146"]
@@ -573,7 +573,7 @@ flowchart LR
   click step_32 "https://github.com/Ltilak13/ubiq/issues/235"
   click step_33 "https://github.com/Ltilak13/ubiq/issues/242"
   click step_35 "https://github.com/Ltilak13/ubiq/issues/134"
-  click step_36 "https://github.com/Ltilak13/ubiq/issues/133"
+  click step_37 "https://github.com/Ltilak13/ubiq/issues/133"
   click pr_196 "https://github.com/Ltilak13/ubiq/pull/196"
   click pr_165 "https://github.com/Ltilak13/ubiq/pull/165"
   click pr_146 "https://github.com/Ltilak13/ubiq/pull/146"
@@ -621,7 +621,7 @@ flowchart LR
 - [unbacked-drift (#235)](https://github.com/Ltilak13/ubiq/issues/235)
 - [unreachable-criteria (#242)](https://github.com/Ltilak13/ubiq/issues/242)
 - [view-sync (#134)](https://github.com/Ltilak13/ubiq/issues/134)
-- [workflow-records (#133)](https://github.com/Ltilak13/ubiq/issues/133)
+- [workflow-records-rest (#133)](https://github.com/Ltilak13/ubiq/issues/133)
 - [Pull request #196](https://github.com/Ltilak13/ubiq/pull/196)
 - [Pull request #165](https://github.com/Ltilak13/ubiq/pull/165)
 - [Pull request #146](https://github.com/Ltilak13/ubiq/pull/146)
