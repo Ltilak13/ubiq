@@ -35,7 +35,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1521,16 +1521,19 @@ def _disagreements(items: Sequence[tuple[Desired, Sequence[int]]]) -> tuple[list
     return warns, skip
 
 
-def _resolve_requires(item: Desired, by_marker: Mapping[str, list[Issue]]) -> tuple[Desired, list[Action]]:
+def _resolve_requires(item: Desired, by_marker: Mapping[str, list[Issue]],
+                      coming: Collection[str] = ()) -> tuple[Desired, list[Action]]:
     """Add the issues that carry `requires_markers` to `requires`. A marker no issue carries
-    is a `warn`, and that item's links are left alone until it does."""
+    is a `warn`, and that item's links are left alone until it does. When this run creates
+    an issue for every missing marker (`coming`), the warn is `pending`: the next run links it."""
     if not item.requires_markers:
         return item, []
     found = {m: _tracking_marked(by_marker.get(m, [])) for m in item.requires_markers}
     missing = [m for m, numbers in found.items() if not numbers]
     if missing:
         reason = f"required step has no issue yet ({', '.join(missing)}); links left alone"
-        return replace(item, requires=None), [{'action': 'warn', **item.ident, 'reason': reason}]
+        pending = {'pending': True} if set(missing) <= set(coming) else {}
+        return replace(item, requires=None), [{'action': 'warn', **item.ident, 'reason': reason, **pending}]
     numbers = [n for ns in found.values() for n in ns]
     return replace(item, requires=tuple(dict.fromkeys([*(item.requires or ()), *numbers]))), []
 
@@ -1597,11 +1600,12 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     started = {n for b in branches for n in branch_numbers(b)}
     items: list[tuple[Desired, list[int]]] = []
     unresolved: list[Action] = []
-    for item in desired:
-        item, warns = _resolve_requires(item, by_marker)
+    tracked_by = [(item, list(dict.fromkeys([*item.listed, *_tracking_marked(by_marker.get(item.marker, []))])))
+                  for item in desired]
+    coming = {item.marker for item, tracked in tracked_by if _fact_exists(item, tracked, by_number)}
+    for item, tracked in tracked_by:
+        item, warns = _resolve_requires(item, by_marker, coming)
         unresolved += warns
-        marked = _tracking_marked(by_marker.get(item.marker, []))
-        tracked = list(dict.fromkeys([*item.listed, *marked]))
         items.append((item, tracked))
         if any(pr in open_pulls for pr in item.prs):
             in_review.update(tracked)
@@ -1729,13 +1733,15 @@ def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Actio
 
 
 # What `--apply` cannot fix: a person has to change a record or a pull request. An
-# `unbacked` action is also one when the settings make it drift.
+# `unbacked` action is also one when the settings make it drift. A `pending` warn is
+# not: it waits on an issue that the same run creates.
 REPORT_ONLY = ('warn', 'stack', 'orphan', 'step-landed', 'closed-unproved', 'pr-landed',
                'stranded', 'base-landed', 'step-pr')
 
 
 def _report_only(action: Action) -> bool:
-    return action['action'] in REPORT_ONLY or bool(action['action'] == 'unbacked' and action.get('drift'))
+    return ((action['action'] in REPORT_ONLY and not action.get('pending'))
+            or bool(action['action'] == 'unbacked' and action.get('drift')))
 
 
 def _compare_drift(base: Sequence[Action], head: Sequence[Action]) -> list[Action]:
@@ -2385,8 +2391,16 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         actions = [a for a in actions if not (a['action'] == 'base-landed' and mine and a['base'] != mine)]
         found = drift(actions, getattr(args, 'ignore_derived', False))
         if baseline is not None:
-            for label, listed in (('fixed by this change', [a for a in baseline if a not in found]),
-                                  ('already on the base', [a for a in found if a in baseline])):
+            # What `--apply` fixes is pending: on merge for the head's own differences, and on
+            # the apply run that the base waits for (or a later one) for the base's.
+            gone = [a for a in baseline if a not in found]
+            shared = [a for a in found if a in baseline]
+            for label, listed in (('fixed by this change', [a for a in gone if _report_only(a)]),
+                                  ('no longer pending', [a for a in gone if not _report_only(a)]),
+                                  ('already on the base', [a for a in shared if _report_only(a)]),
+                                  ('pending on the base', [a for a in shared if not _report_only(a)]),
+                                  ('pending on merge', [a for a in found
+                                                        if a not in baseline and not _report_only(a)])):
                 if listed:
                     print(f'{label}: {json.dumps(listed)}', file=sys.stderr)
             found = _compare_drift(baseline, found)

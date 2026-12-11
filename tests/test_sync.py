@@ -679,12 +679,12 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
         base_read.write_text(read_again)
         result = step(compare['run'], root, raced)
         assert result.returncode == code and 'Reading the base drift again' in result.stderr, result
-    # Drift on the base is recorded, not failed: the head shares it.
+    # Drift on the base is recorded, not failed: the head shares it, and the apply run fixes it.
     drifted = {**env, 'ISSUE_SNAPSHOT': '[]'}
     result = step(check['run'], base_tree, drifted)
     assert result.returncode == 0 and json.loads(result.stdout)[0]['action'] == 'create', result
     result = step(compare['run'], root, drifted)
-    assert result.returncode == 0 and 'already on the base' in result.stderr, result
+    assert result.returncode == 0 and 'pending on the base' in result.stderr, result
     crashed = step(check['run'], base_tree, {**drifted, 'ISSUE_SNAPSHOT': 'not json'})
     assert crashed.returncode != 0, crashed
 
@@ -768,6 +768,29 @@ def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(tmp
     code, out = check(json.dumps([{'action': 'step-landed', 'pr': 1}]))
     assert code == 1 and 'fixed by this change' in out.err
     assert check('not json')[0] == 2
+
+
+def test_check_baseline_labels_differences_that_a_sync_fixes_as_pending(tmp_path, monkeypatch, capsys):
+    root = write_repo(tmp_path)
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    baseline = tmp_path / 'base.json'
+
+    def check(before, snapshot=()):
+        baseline.write_text(before)
+        code = cmd_sync(flags(root, check=True, baseline=str(baseline)), Fake({READ: list(snapshot)}), 0)
+        return code, capsys.readouterr()
+
+    # The head adds a record whose issue only `--apply` creates: pending on merge.
+    code, out = check('')
+    assert code == 0 and 'pending on merge' in out.err and 'already on the base' not in out.err
+    # The base has the same record and the apply run on it has not created the issue yet.
+    assert cmd_sync(flags(root, check=True), Fake({READ: []}), 0) == 1
+    code, out = check(capsys.readouterr().out)
+    assert code == 0 and 'pending on the base' in out.err and 'already on the base' not in out.err
+    # The apply run creates the issue between the base read and the head read.
+    code, out = check(json.dumps([{'action': 'create', 'goal': 'demo-goal', 'criterion': 'AC1'}]),
+                      [issue(3, marker='AC1')])
+    assert code == 0 and 'no longer pending' in out.err and 'fixed by this change' not in out.err
 
 
 def test_baseline_matches_pr_landed_after_a_record_names_its_issue(tmp_path, monkeypatch, capsys):
