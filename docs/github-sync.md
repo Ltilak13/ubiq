@@ -281,6 +281,8 @@ replaces it once a pull request opens.
   synchronized, closed, ready for review, converted to draft) for pull requests from this
   repository, with the default branch checked out, so the label follows pull requests.
   A pull request merged into the default branch is the exception: the push to `main` updates its label.
+  In a stack, only the top pull request runs it, because every run syncs `main` alike. A
+  closed pull request runs it at any layer, since no push to `main` follows to fix its label.
   Fork pull requests get a read-only token and no label update until a push to `main`.
 - Pull request CI runs `--check --ignore-derived`: the label is the one fact that a
   pull request's own opening changes, so the check skips it. The scheduled drift job also

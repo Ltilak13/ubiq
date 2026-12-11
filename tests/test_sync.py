@@ -943,10 +943,17 @@ def _pr_event(action, merged=False, base='main', stack_base=None):
     (_pr_event('closed', merged=True, base='lower', stack_base='main'), False),
     (_pr_event('closed', merged=True, base='trunk'), True),
     (_pr_event('closed', merged=True, base='lower', stack_base='trunk'), True),
+    ({**_pr_event('opened'), 'top': 'false'}, False),
+    ({**_pr_event('edited'), 'top': 'false'}, False),
+    ({**_pr_event('closed'), 'top': 'false'}, True),
 ])
 def test_merge_into_main_applies_only_from_the_push(github, runs):
-    """Merging a stack closes every pull request in it; the one push to main covers them all."""
+    """Merging a stack closes every pull request in it; the one push to main covers them all.
+    A pull request below the top of a stack skips the apply, because the top's run syncs the same
+    `main`, unless it closes: closing it changes its label and no push to main follows."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
+    assert jobs['apply']['needs'] == 'stack'
+    assert jobs['stack']['uses'] == './.github/workflows/stack-top.yml'
 
     def read(match):
         value = github
@@ -956,6 +963,7 @@ def test_merge_into_main_applies_only_from_the_push(github, runs):
 
     # The expression uses only operators that map onto Python's.
     expression = jobs['apply']['if'].replace('&&', ' and ').replace('||', ' or ').replace('!(', ' not (')
+    expression = expression.replace('needs.stack.outputs.top', repr(github.get('top', 'true')))
     expression = re.sub(r'github\.([a-z_.]+)', read, ' '.join(expression.split()))
     assert bool(eval(expression)) is runs, expression
 

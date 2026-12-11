@@ -17,14 +17,24 @@ permissions:
   contents: read
 
 jobs:
+  stack:
+    uses: ./.github/workflows/stack-top.yml
+    permissions:
+      pull-requests: read
+
   # No `paths:` filter: GitHub cannot read `sync.records` from ubiq.yaml, and
   # planning with nothing to do is cheap and idempotent.
   apply:
     # A pull request merged into the default branch, alone or in a stack, is covered by
     # the run for the push, so its closed event does not apply. GitHub sets `github.ref`
     # to the target branch for that event, so the second clause excludes pull requests.
+    # A pull request run syncs `main`, so one run per stack is enough: only the top
+    # pull request runs it. A closed pull request still runs, because closing a lower
+    # layer changes its labels and no push to `main` follows.
+    needs: stack
     if: >-
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      (needs.stack.outputs.top == 'true' || github.event.action == 'closed') &&
       !(github.event.action == 'closed' && github.event.pull_request.merged &&
       (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) == github.event.repository.default_branch)) ||
       (github.event_name != 'pull_request' && github.event_name != 'schedule' && github.ref == 'refs/heads/main')
