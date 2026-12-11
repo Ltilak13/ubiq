@@ -17,7 +17,12 @@ def test_adoption_check_is_unfiltered_and_required():
     assert events["push"] == {"branches": ["main"]}
 
     job = workflow["jobs"]["self-adoption-proof"]
-    assert "if" not in job and "continue-on-error" not in job
+    # It runs at the top of each pull request stack, whose branch holds every lower layer,
+    # and on every push to main: the gate counts a pull request as lower only when another
+    # open pull request targets its head branch.
+    assert workflow["jobs"]["stack"]["uses"] == "./.github/workflows/stack-top.yml"
+    assert job["needs"] == "stack" and job["if"] == "needs.stack.outputs.top == 'true'"
+    assert "continue-on-error" not in job
     commands = [step.get("run", "") for step in job["steps"]]
     assert any("pytest tests/scenarios" in command for command in commands)
     assert any("scripts/check_no_code_recipe.sh" in command for command in commands)
