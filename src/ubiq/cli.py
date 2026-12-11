@@ -1,7 +1,7 @@
 """ubiq CLI.
 
   ubiq init  [--root DIR]            infer asset schemas and scaffold grouped glossary metadata
-  ubiq check [--root DIR] [--json]   lint the vocabulary; exit 1 on errors
+  ubiq check [--root DIR] [--json] [--no-group]   lint the vocabulary; exit 1 on errors
   ubiq terms [--root DIR] [--format list|context] [--ns NS]
   ubiq refs TERM [--root DIR]        every place a term is used (traceability = search)
   ubiq discover [--root DIR] [--json] groups, schema proposals, and candidate contexts
@@ -37,7 +37,7 @@ from .build import (
     check,
 )
 from .candidates import find_candidates
-from .check import Diagnostic
+from .check import Diagnostic, render_grouped
 from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
 from .dependencies import (
@@ -199,7 +199,7 @@ def cmd_discover(args) -> int:
 
 
 def _report(diags: list[Diagnostic], root: Path, as_json: bool,
-            terms: int = 0, refs: int = 0) -> int:
+            terms: int = 0, refs: int = 0, group: bool = False) -> int:
     errors = sum(d.is_error for d in diags)
     if as_json:
         print(json.dumps({
@@ -208,8 +208,8 @@ def _report(diags: list[Diagnostic], root: Path, as_json: bool,
             "diagnostics": [d.as_json(root) for d in diags],
         }, indent=2))
     else:
-        for diag in diags:
-            print(diag.render())
+        for line in render_grouped(diags) if group else (d.render() for d in diags):
+            print(line)
         print(f"{'FAIL' if errors else 'OK'}: {terms} terms, {refs} refs, "
               f"{errors} errors, {len(diags) - errors} warnings")
     return 1 if errors else 0
@@ -224,7 +224,8 @@ def cmd_check(args) -> int:
     result = check(root)
     # JSON stays a single document on stdout, so the scan line goes to stderr there.
     print(_scan_text(result.scanned, result.markdown), file=sys.stderr if args.json else sys.stdout)
-    return _report(result.diagnostics, root, args.json, result.terms, result.refs)
+    return _report(result.diagnostics, root, args.json, result.terms, result.refs,
+                   group=not args.no_group)
 
 
 def cmd_maps(args) -> int:
@@ -962,6 +963,8 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="lint the vocabulary")
     c.add_argument("--root", default=".")
     c.add_argument("--json", action="store_true")
+    c.add_argument("--no-group", action="store_true",
+                   help="print each diagnostic on its own line instead of folding repeats")
     c.set_defaults(fn=cmd_check)
 
     t = sub.add_parser("terms", help="list the glossary")

@@ -113,6 +113,48 @@ class Diagnostic:
                 "line": self.line, "severity": self.label}
 
 
+# Fewer repeats print one line each: a header would not shorten them.
+GROUP_MIN = 3
+
+
+def render_grouped(diags: Sequence[Diagnostic]) -> list[str]:
+    """Text lines with repeats of a code in one file folded under a header.
+
+    The header is the first diagnostic's rendering with the words every message
+    shares; each item below it shows the words that differ. Diagnostics that do
+    not fold print in place.
+    """
+    groups: dict[tuple, list[int]] = {}
+    for i, d in enumerate(diags):
+        groups.setdefault((d.file, d.code, d.severity), []).append(i)
+    blocks: dict[int, list[str]] = {}
+    for idx in groups.values():
+        if len(idx) >= GROUP_MIN and (block := _fold([diags[i] for i in idx])):
+            blocks |= {i: [] for i in idx} | {idx[0]: block}
+    return [line for i, d in enumerate(diags) for line in blocks.get(i, [d.render()])]
+
+
+def _fold(group: list[Diagnostic]) -> list[str]:
+    """The header and items for one group, or nothing when its items would not tell it apart."""
+    words = [d.message.split() for d in group]
+    short = min(map(len, words))
+    head = next((i for i in range(short) if len({w[i] for w in words}) > 1), short)
+    tail = next((i for i in range(short - head) if len({w[-1 - i] for w in words}) > 1),
+                short - head)
+    middles = [" ".join(w[head:len(w) - tail]) for w in words]
+    if any(middles) and not all(middles):
+        return []  # an empty item would hide which diagnostic it is
+    shared = " ".join(words[0][:head]), " ".join(words[0][len(words[0]) - tail:])
+    same_line = len({d.line for d in group}) == 1
+    summary = f"{shared[0]} … {shared[1]}".strip() if any(middles) else shared[0]
+    header = replace(group[0], line=group[0].line if same_line else 0,
+                     message=f"×{len(group)} {summary}").render()
+    if same_line and not any(middles):
+        return [header]
+    return [header] + [f"  - {m if same_line else f'{d.line}: {m}' if m else d.line}"
+                       for d, m in zip(group, middles)]
+
+
 def at(severity: Severity | None, diags: list[Diagnostic]) -> list[Diagnostic]:
     """`diags` at a configured severity: none when off, unchanged when unset."""
     if severity is None:
