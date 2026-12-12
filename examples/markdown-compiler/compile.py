@@ -1205,13 +1205,13 @@ def main() -> int:
         inst = m.instance_json(spec["value"], ("ref", spec["type"]))
         jsonschema.Draft202012Validator({**schema, "$ref": f"#/$defs/{pascal(spec['type'])}"}).validate(inst)
     symbols = m.symbols()
-    root = next((p for p in a.module.resolve().parents if (p / ".ubiq/schemas/symbol.json").exists()), None)
+    root = next((p for p in a.module.resolve().parents if (p / ".ubiq/schemas/symbol.yaml").exists()), None)
     if root:
         from referencing import Registry, Resource
-        docs = {p.name: json.loads(p.read_text()) for p in (root / ".ubiq/schemas").glob("*.json")}
+        docs = {p.name: yaml.safe_load(p.read_text()) for p in (root / ".ubiq/schemas").glob("*.yaml")}
         registry = Registry().with_resources((n, Resource.from_contents(d)) for n, d in docs.items())
-        jsonschema.Draft202012Validator(docs["symbol.json"], registry=registry).validate(symbols)
-    print("checked: feature parses, schema is valid, instances fit, symbol records fit .ubiq/schemas/symbol.json" if root
+        jsonschema.Draft202012Validator(docs["symbol.yaml"], registry=registry).validate(symbols)
+    print("checked: feature parses, schema is valid, instances fit, symbol records fit .ubiq/schemas/symbol.yaml" if root
           else "checked: feature parses, schema is valid, instances fit")
     mode = "write" if a.write else "check" if a.check else ""
     ok = True
