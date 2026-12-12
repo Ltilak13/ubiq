@@ -55,7 +55,7 @@ def test_dependency_change_requires_regeneration(tmp_path):
     plan.write_text(text.replace("requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]", "requires: [cli-spec-slice]"))
     status, out, err = maps(tmp_path)
     assert status == 1, out + err
-    assert "no-code-dogfood.md: stale map" in out
+    assert "+++ b/docs/plans/no-code-dogfood.md" in out
     assert maps(tmp_path, "--write")[0] == 0
     assert maps(tmp_path)[0] == 0
 
@@ -313,7 +313,7 @@ def test_moving_a_cited_test_makes_the_diagram_stale_until_regenerated(tmp_path)
     cited.write_text("# moved\n" + cited.read_text(encoding="utf-8"), encoding="utf-8")
     status, out, err = maps(tmp_path)
     assert status == 1, out + err
-    assert "no-code-spec-goal.md: stale map" in out
+    assert "+++ b/docs/goals/no-code-spec-goal.md" in out
     assert maps(tmp_path, "--write")[0] == 0
     assert maps(tmp_path)[0] == 0
 

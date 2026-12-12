@@ -111,6 +111,11 @@ UNROUTED_STEPS = {
     ("simplification-2", "index-walk"),
     ("simplification-2", "index-schemas"),
     ("simplification-2", "index-query"),
+    ("view-sync", "view-baseline"),
+    ("view-sync", "diagram-edits"),
+    ("view-sync", "field-link-edits"),
+    ("view-sync", "readme-line-edits"),
+    ("view-sync", "github-adoption"),
 }
 STEP = re.compile(r"^plan (\S+) step (\S+) ")
 

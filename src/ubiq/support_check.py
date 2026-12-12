@@ -8,7 +8,7 @@ Records under `support.records` (one per runtime version) are the single source.
                        declaration is inconsistent
   W010 support-eol     a record says `supported` after its end-of-life date
 
-`ubiq support` prints the table; `--write` refreshes the marked block.
+`ubiq support` prints the diff that `--write` would make to the marked block; `--write` refreshes it.
 """
 
 from __future__ import annotations
@@ -281,17 +281,12 @@ def _table(text: str) -> Block | None:
     return found[0] if found and not found[0].problem else None
 
 
-def write_table(path: Path, entries: list[Entry]) -> bool:
-    """Refresh (or fail to find) the marked block. True when the file changed."""
-    text = path.read_text(encoding="utf-8")
+def rewrite_table(text: str, path: Path, entries: list[Entry]) -> str:
+    """`text` (the file at `path`) with its marked block refreshed, or ValueError when it has none."""
     block = _table(text)
     if block is None:
         raise ValueError(f"{path} has no {BEGIN} ... {END} block")
-    new = replace(text, block, table_rows(entries))
-    if new == text:
-        return False
-    path.write_text(new, encoding="utf-8")
-    return True
+    return replace(text, block, table_rows(entries))
 
 
 def _check_table(cfg: Config, spec: SupportSpec, entries: list[Entry]) -> list[Diagnostic]:

@@ -21,15 +21,16 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    51 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    55 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
-    These modules import no other ubiq module: globs, kinds, revision, support.
+    These modules import no other ubiq module: baseline, globs, kinds, revision, support, writes.
   }
   m_adoption["adoption"]
   m_advances["advances"]
   m_authored_mermaid["authored_mermaid"]
+  m_baseline["baseline"]
   m_blocks["blocks"]
   m_build["build"]
   m_candidates["candidates"]
@@ -43,6 +44,7 @@ flowchart TD
   m_dependencies["dependencies"]
   m_discovery["discovery"]
   m_feature_impact["feature_impact"]
+  m_field_edits["field_edits"]
   m_files["files"]
   m_globs["globs"]
   m_glossary["glossary"]
@@ -77,6 +79,8 @@ flowchart TD
   m_support_check["support_check"]
   m_symbols["symbols"]
   m_sync["sync"]
+  m_view_edits["view_edits"]
+  m_writes["writes"]
   m_xref["xref"]
   m_adoption --> m_coverage
   m_adoption --> m_mermaid
@@ -103,6 +107,7 @@ flowchart TD
   m_cli --> m_overlap
   m_cli --> m_query
   m_cli --> m_sync
+  m_cli --> m_view_edits
   m_config --> m_candidates
   m_config --> m_globs
   m_config --> m_scan
@@ -116,6 +121,8 @@ flowchart TD
   m_discovery --> m_config
   m_feature_impact --> m_interactions
   m_feature_impact --> m_scenarios
+  m_field_edits --> m_baseline
+  m_field_edits --> m_scan
   m_files --> m_globs
   m_files --> m_scan
   m_glossary --> m_index
@@ -136,6 +143,7 @@ flowchart TD
   m_query --> m_coverage
   m_readmes --> m_check
   m_readmes --> m_config
+  m_record_maps --> m_baseline
   m_record_maps --> m_mermaid
   m_record_maps --> m_schemas
   m_related --> m_graph
@@ -158,6 +166,9 @@ flowchart TD
   m_sync --> m_plan
   m_sync --> m_proof
   m_sync --> m_revision
+  m_view_edits --> m_authored_mermaid
+  m_view_edits --> m_field_edits
+  m_view_edits --> m_writes
   m_xref --> m_config
   m_adoption -.-> m_query
   m_adoption -.-> m_sync
@@ -188,6 +199,8 @@ flowchart TD
   m_config -.-> m_record_maps
   m_coverage -.-> m_discovery
   m_decisions -.-> m_index
+  m_decisions -.-> m_writes
+  m_field_edits -.-> m_schemas
   m_files -.-> m_schemas
   m_markdown -.-> m_index
   m_proof -.-> m_index
@@ -202,6 +215,8 @@ flowchart TD
   m_sync -.-> m_advances
   m_sync -.-> m_decisions
   m_sync -.-> m_scenarios
+  m_view_edits -.-> m_build
+  m_view_edits -.-> m_record_maps
   classDef core stroke-width:3px
   class m_config,m_glossary,m_records,m_schemas,m_build core
 ```
