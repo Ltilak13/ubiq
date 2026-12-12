@@ -32,6 +32,9 @@ steps:
       - tests/test_index.py::test_a_rule_cannot_change_a_shared_parsed_value
   index-vocabulary:
     requires: []
+    branch: claude/sleepy-feynman-060cf5
+    base: main
+    pr: 508
     checks:
       - tests/test_index.py::test_a_check_parses_each_frontmatter_once_per_loader
   index-documents:
