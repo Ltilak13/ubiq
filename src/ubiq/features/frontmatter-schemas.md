@@ -1,7 +1,7 @@
 ---
 name: frontmatter-schemas
 requires: [glossary]
-codes: [E009]
+codes: [E009, E021, W018]
 config: [schemas]
 docs: docs/schema-validation.md
 summary: JSON Schema contracts for frontmatter and structured files.

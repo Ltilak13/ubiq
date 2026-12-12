@@ -5,8 +5,8 @@ from pathlib import Path
 from ubiq.cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = (ROOT / ".ubiq/schemas/plan.json").read_text()
-TRACKING = (ROOT / ".ubiq/schemas/tracking.json").read_text()
+SCHEMA = (ROOT / ".ubiq/schemas/plan.yaml").read_text()
+TRACKING = (ROOT / ".ubiq/schemas/tracking.yaml").read_text()
 
 
 def plan(name, **steps):
@@ -15,15 +15,15 @@ def plan(name, **steps):
 
 
 def repo(root, **plans):
-    (root / "schema.json").write_text(SCHEMA)
-    (root / "tracking.json").write_text(TRACKING)
-    (root / "primitives.json").write_bytes((ROOT / ".ubiq/schemas/primitives.json").read_bytes())
+    (root / "schema.yaml").write_text(SCHEMA)
+    (root / "tracking.yaml").write_text(TRACKING)
+    (root / "primitives.yaml").write_bytes((ROOT / ".ubiq/schemas/primitives.yaml").read_bytes())
     (root / "plans").mkdir()
     for name, text in plans.items():
         (root / f"plans/{name}.md").write_text(text)
     (root / "ubiq.yaml").write_text(
         'glossary:\n  - {glob: "plans/*.md", term_field: name, ns: plan}\ndocs: ["plans/*.md"]\n'
-        'schemas:\n  - schema: schema.json\n    files: ["plans/*.md"]\n    format: frontmatter\n')
+        'schemas:\n  - schema: schema.yaml\n    files: ["plans/*.md"]\n    format: frontmatter\n')
 
 
 def e014(root, capsys):

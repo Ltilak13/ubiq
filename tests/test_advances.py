@@ -157,7 +157,7 @@ def test_apply_does_not_exit_one_for_needs_attention(tmp_path, token, capsys, mo
 # -- integrity (E006) -----------------------------------------------------------------------
 
 def check_repo(root, entry):
-    for name in ("plan.json", "tracking.json", "primitives.json"):
+    for name in ("plan.yaml", "tracking.yaml", "primitives.yaml"):
         (root / name).write_bytes((ROOT / ".ubiq/schemas" / name).read_bytes())
     (root / "goals").mkdir()
     (root / "plans").mkdir()
@@ -170,7 +170,7 @@ def check_repo(root, entry):
     (root / "ubiq.yaml").write_text(
         'glossary:\n  - {glob: "goals/*-goal.md", term_field: name, ns: goal}\n'
         '  - {glob: "plans/*.md", term_field: name, ns: plan}\ndocs: ["plans/*.md", "goals/*.md"]\n'
-        'schemas:\n  - schema: plan.json\n    files: ["plans/*.md"]\n    format: frontmatter\n')
+        'schemas:\n  - schema: plan.yaml\n    files: ["plans/*.md"]\n    format: frontmatter\n')
 
 
 def e006(root, capsys):

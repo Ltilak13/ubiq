@@ -116,8 +116,24 @@ steps:
     requires: [tracking-proof, starter]
   constant-field-warning:
     requires: []
+    pr: 522
+    checks:
+      - tests/test_constant_fields.py::test_a_field_with_one_value_in_every_record_that_sets_it_warns_at_the_first
+      - tests/test_constant_fields.py::test_a_field_with_two_values_or_set_by_one_record_does_not_warn
+      - tests/test_constant_fields.py::test_a_field_whose_schema_fixes_its_value_does_not_warn
+      - tests/test_constant_fields.py::test_a_nested_field_counts_each_file_as_one_record
   field-readers:
     requires: [constant-field-warning]
+    branch: claude/no-code-field-readers
+    base: claude/no-code-constant-field-warning
+    pr: 523
+    checks:
+      - tests/test_field_readers.py::test_every_field_with_a_symbol_or_people_reader_passes
+      - tests/test_field_readers.py::test_a_field_with_no_reader_fails_at_its_line_in_the_schema
+      - tests/test_field_readers.py::test_a_reader_that_names_no_symbol_fails
+      - tests/test_field_readers.py::test_a_schema_that_declares_no_readers_is_not_checked
+      - tests/test_field_readers.py::test_a_nested_field_takes_the_readers_of_the_field_that_contains_it
+      - tests/test_field_readers.py::test_the_feature_schema_names_a_reader_for_every_field
   vale-vocabulary-export:
     requires: []
   maps-pre-commit:
@@ -129,6 +145,12 @@ steps:
       - tests/test_pre_commit_config.py::test_the_hook_rewrites_a_stale_map_that_the_ci_command_reports
   evidence-anchor-hash:
     requires: []
+    pr: 524
+    checks:
+      - tests/test_integrity.py::test_the_anchored_paragraph_is_the_run_of_lines_around_the_anchor_that_are_not_blank
+      - tests/test_integrity.py::test_an_edit_outside_the_anchored_paragraph_is_not_drift
+      - tests/test_integrity.py::test_an_edit_inside_the_anchored_paragraph_is_drift_that_names_the_new_digest
+      - tests/test_integrity.py::test_ubiq_check_never_refreshes_the_digest
 ---
 
 # Plan: no-code dogfood
@@ -209,11 +231,22 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
 - `constant-field-warning`: `ubiq check` warns when a schema field has the same value
   in every record that sets it, because the field holds no information. A field that
   fewer than two records set is exempt. This is the first part of AC11.
+  Records and fixed values (decided by implementer): each bound file is one record, so
+  two steps of one plan that share a value count once, and a field whose schema allows
+  one value (`const` or a one-item `enum`) is exempt, because setting it is the
+  information. The fields W018 reports in this repository are listed in
+  `tests/test_unrouted_steps.py`, so a new one fails the tests until it is added.
 - `field-readers`: each schema property names its readers in its `x-ubiq` annotation,
   as symbol IDs or `people` for a field that only people read. `ubiq check` reports a
   property with no reader and a reader that names no symbol. A declared reader does not
   prove that the code reads the field; a scenario that covers the reader does. Change
   the schemas by the [schema change workflow](../schema-workflow.md). This completes AC11.
+  Scope (decided by implementer): the check is opt-in per schema, so a schema that names
+  one reader must name one for every field, and a nested field takes the readers of the
+  field that contains it. The feature schema names its readers first, because its
+  readers in `plan.py` and `sync.py` have symbol records. The other schemas wait on
+  symbol records for the modules that read them, and on the `yaml-schemas` step of the
+  [schema authoring plan](schema-authoring.md), which rewrites every schema file.
 - `vale-vocabulary-export`: export the vocabulary as Vale rules, for AC5. AC5 tracks #68. Terms
   and aliases, read from glossary records and overlays, become Vale's accept list. A
   new `use_instead` glossary field lists the words that prose replaces with the term,
@@ -227,6 +260,10 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   `anchor`, not the whole file. An edit elsewhere in the file no longer reports E010,
   so the drift error means the supporting text changed and needs review. The hash is
   never refreshed automatically.
+  Paragraph (decided by implementer): the run of lines around the first occurrence of
+  the anchor that are not blank, joined with newlines, so a file with no blank lines,
+  such as a JSON schema, is still hashed whole. The drift error names the paragraph's
+  current digest for the reviewer to record.
 
 ### Inventory change from Markdown
 
@@ -289,7 +326,7 @@ flowchart LR
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
     Nothing waits on evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, no-code-authoring-proof, readme-generation, restate-criteria, reusable-issue-sync and vale-vocabulary-export.
-    Implemented by pull requests: criterion-scenarios (#187), maps-pre-commit (#525), relationship-navigation (#263) and release-adoption-smoke-test (#169).
+    Implemented by pull requests: constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), field-readers (#523), maps-pre-commit (#525), relationship-navigation (#263) and release-adoption-smoke-test (#169).
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
@@ -314,7 +351,10 @@ flowchart LR
   step_19["starter (#35;111)"]
   step_20["tracking-proof"]
   step_21["vale-vocabulary-export"]
+  pr_522["Pull request #35;522"]
   pr_187["Pull request #35;187"]
+  pr_524["Pull request #35;524"]
+  pr_523["Pull request #35;523"]
   pr_525["Pull request #35;525"]
   pr_263["Pull request #35;263"]
   pr_169["Pull request #35;169"]
@@ -339,7 +379,10 @@ flowchart LR
   step_18 --> step_19
   step_2 --> step_20
   ext_2 --> step_20
+  step_3 -->|implemented by| pr_522
   step_4 -->|implemented by| pr_187
+  step_5 -->|implemented by| pr_524
+  step_7 -->|implemented by| pr_523
   step_10 -->|implemented by| pr_525
   step_14 -->|implemented by| pr_263
   step_15 -->|implemented by| pr_169
@@ -358,7 +401,10 @@ flowchart LR
   click step_17 "https://github.com/Ltilak13/ubiq/issues/112"
   click step_18 "https://github.com/Ltilak13/ubiq/issues/218"
   click step_19 "https://github.com/Ltilak13/ubiq/issues/111"
+  click pr_522 "https://github.com/Ltilak13/ubiq/pull/522"
   click pr_187 "https://github.com/Ltilak13/ubiq/pull/187"
+  click pr_524 "https://github.com/Ltilak13/ubiq/pull/524"
+  click pr_523 "https://github.com/Ltilak13/ubiq/pull/523"
   click pr_525 "https://github.com/Ltilak13/ubiq/pull/525"
   click pr_263 "https://github.com/Ltilak13/ubiq/pull/263"
   click pr_169 "https://github.com/Ltilak13/ubiq/pull/169"
@@ -381,7 +427,10 @@ flowchart LR
 - [reusable-issue-sync (#112)](https://github.com/Ltilak13/ubiq/issues/112)
 - [scoped-record-maps (#218)](https://github.com/Ltilak13/ubiq/issues/218)
 - [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)
+- [Pull request #522](https://github.com/Ltilak13/ubiq/pull/522)
 - [Pull request #187](https://github.com/Ltilak13/ubiq/pull/187)
+- [Pull request #524](https://github.com/Ltilak13/ubiq/pull/524)
+- [Pull request #523](https://github.com/Ltilak13/ubiq/pull/523)
 - [Pull request #525](https://github.com/Ltilak13/ubiq/pull/525)
 - [Pull request #263](https://github.com/Ltilak13/ubiq/pull/263)
 - [Pull request #169](https://github.com/Ltilak13/ubiq/pull/169)
