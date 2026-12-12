@@ -312,10 +312,10 @@ membership. `ubiq check` reports discrepancies without editing the README.
   closes its issue, so the issue would stay open after the work lands. A step tracked by its `pr`
   alone, a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
   not reported.
-- `W018` unrecorded pull request — a step of an active or done plan names no `pr` while it landed:
+- `W019` unrecorded pull request — a step of an active or done plan names no `pr` while it landed:
   its proof passed in `ubiq check --results FILE`, or its `issue` is closed on GitHub with
   `ubiq check --github`. The step looks free to start though its work merged. Plain `ubiq check`
-  reads neither, so it does not report W018. `ubiq sync github --record-prs` writes the missing `pr`.
+  reads neither, so it does not report W019. `ubiq sync github --record-prs` writes the missing `pr`.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves

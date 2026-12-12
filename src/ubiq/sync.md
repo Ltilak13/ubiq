@@ -851,4 +851,4 @@ The snapshot with comments read for the named issues.
 
 ## `unrecorded_pr_diagnostics`
 
-W018 for each plan step that landed, by its results or its closed issue, and names no `pr`.
+W019 for each plan step that landed, by its results or its closed issue, and names no `pr`.

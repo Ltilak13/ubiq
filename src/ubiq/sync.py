@@ -2494,7 +2494,7 @@ def _record_prs(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], 
 
 def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github: bool,
                               transport: Transport = _urllib_transport) -> list[Any]:
-    """W018 for `ubiq check --results FILE` and `--github`: each step of an active or done plan that
+    """W019 for `ubiq check --results FILE` and `--github`: each step of an active or done plan that
     landed (its proof passed in the results, or its issue is closed on GitHub) and names no `pr`."""
     cfg = load_config(root)
     if cfg.sync is None:

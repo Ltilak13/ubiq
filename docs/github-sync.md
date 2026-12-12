@@ -523,7 +523,7 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   it wrote, and what it could not match, as JSON. It edits only the plan files in the checkout.
   In this repository the `record-prs` job of the sync workflow runs it on `main` and commits the
   change once the required checks pass on it. `ubiq check --results FILE --github` reports each
-  step it would fill as [W018](spec.md#diagnostics).
+  step it would fill as [W019](spec.md#diagnostics).
 - A proved step that lists `advances` entries ([plan records](spec.md#plan-records)) for a
   criterion that is neither met nor deferred gets a `needs-attention` action and a stderr line.
   A criterion proved by tests or scenarios that have no results yet is not reported.

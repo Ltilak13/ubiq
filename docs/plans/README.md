@@ -15,7 +15,7 @@ anyone recording the pull request. Before you call a step free and start it:
    `landed` already has merged work: prove it or record it, don't start it again.
 2. Search the open and the merged pull requests for the step's issue, its branch, and its name.
    An open one means someone else holds it, and a merged one means it landed.
-3. Run `ubiq check --results FILE --github`. A W018 names a step that landed, by its proof or its
+3. Run `ubiq check --results FILE --github`. A W019 names a step that landed, by its proof or its
    closed issue, and names no `pr`.
 
 Nobody has to fill in `pr` by hand. The `record-prs` job in the

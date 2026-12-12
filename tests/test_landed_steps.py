@@ -1,4 +1,4 @@
-"""Landed plan steps that name no pr: W018, `--record-prs`, `restarted-step`, and `ubiq next`."""
+"""Landed plan steps that name no pr: W019, `--record-prs`, `restarted-step`, and `ubiq next`."""
 import json
 import subprocess
 from types import SimpleNamespace
@@ -60,7 +60,7 @@ def test_w018_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr(t
                      ("q", plan_text("q", 2, STEPS).replace("status: active", "status: proposed"))).root
     fake = Fake({("GET", "/12"): {"number": 12, "state": "closed"}, ("GET", "/14"): {"number": 14, "state": "open"}})
     found = unrecorded_pr_diagnostics(root, None, True, fake)
-    assert [(d.code, d.file.name, d.line) for d in found] == [("W018", "p.md", 7), ("W018", "p.md", 11)]
+    assert [(d.code, d.file.name, d.line) for d in found] == [("W019", "p.md", 7), ("W019", "p.md", 11)]
     assert "step reviewed landed (its proof passed)" in found[0].message
     assert "step closed landed (its issue #12 is closed)" in found[1].message
     assert {c[1] for c in fake.calls} == {"/12", "/14"}  # a step with a pr is not read

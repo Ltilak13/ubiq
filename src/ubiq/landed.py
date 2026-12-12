@@ -1,7 +1,7 @@
 """Plan steps whose work landed but whose `pr` does not say so.
 
 A step's `pr` is how a reader, and `ubiq next` without GitHub, sees that its work merged. A step
-that is proved, or whose issue is closed, and names no `pr` looks free to start: W018 reports it.
+that is proved, or whose issue is closed, and names no `pr` looks free to start: W019 reports it.
 `covers` decides which merged pull requests did a step's work, for `ubiq sync github --record-prs`
 and the `restarted-step` finding, and `set_step_pr` writes the number into the plan's frontmatter,
 so no person has to.
@@ -133,7 +133,7 @@ def unrecorded(plans: Iterable[Mapping[str, Any]], proved: Mapping[tuple[str, st
 
 
 def diagnostics(root: Path, found: Iterable[tuple[Mapping[str, Any], str, str]]) -> list[Diagnostic]:
-    """W018 for each step `unrecorded` returns, at the step's line in its plan file."""
+    """W019 for each step `unrecorded` returns, at the step's line in its plan file."""
     out = []
     for plan, step, why in found:
         path = root / plan['path']
@@ -143,7 +143,7 @@ def diagnostics(root: Path, found: Iterable[tuple[Mapping[str, Any], str, str]])
             line = 1
         state = ('its proof passed' if why == 'proved'
                  else f"its issue #{plan['steps'][step]['issue']} is closed")
-        out.append(Diagnostic('W018', f"plan {plan['name']} step {step} landed ({state}) but names no pr, so it "
+        out.append(Diagnostic('W019', f"plan {plan['name']} step {step} landed ({state}) but names no pr, so it "
                                       f"looks free to start; add the merged pull request as pr (`ubiq sync github "
                                       f"--record-prs` does this on main)", path, line))
     return out

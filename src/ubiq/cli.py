@@ -228,7 +228,7 @@ def cmd_check(args) -> int:
         try:
             result.diagnostics.extend(unrecorded_pr_diagnostics(root, args.results, args.github))
         except (OSError, ValueError, KeyError, TypeError, SyncError) as exc:
-            print(f"error: W018 not checked: {exc}", file=sys.stderr)
+            print(f"error: W019 not checked: {exc}", file=sys.stderr)
             return 2
     # JSON stays a single document on stdout, so the scan line goes to stderr there.
     print(_scan_text(result.scanned, result.markdown), file=sys.stderr if args.json else sys.stdout)
@@ -991,10 +991,10 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--no-group", action="store_true",
                    help="print each diagnostic on its own line instead of folding repeats")
     c.add_argument("--results", metavar="FILE",
-                   help="outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`: W018 reports each plan "
+                   help="outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`: W019 reports each plan "
                         "step they prove that names no pr")
     c.add_argument("--github", action="store_true",
-                   help="read the issues of plan steps without a pr (GITHUB_TOKEN, sync.repo): W018 reports each "
+                   help="read the issues of plan steps without a pr (GITHUB_TOKEN, sync.repo): W019 reports each "
                         "step whose issue is closed")
     c.set_defaults(fn=cmd_check)
 
