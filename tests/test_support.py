@@ -285,7 +285,8 @@ def test_expired_supported_record_warns(tmp_path):
 # --- table ------------------------------------------------------------------
 
 def test_table_is_generated_newest_first_and_escapes_pipes(tmp_path, capsys):
-    root = repo(tmp_path)
+    # Without `support.table`, there is no file to write, so `ubiq support` prints the table.
+    root = repo(tmp_path, table=False)
     capsys.readouterr()
     assert cli.main(["support", "--root", str(root)]) == 0
     out = capsys.readouterr().out.splitlines()
@@ -298,11 +299,14 @@ def test_a_stale_table_is_drift_until_rewritten(tmp_path, capsys):
     root = repo(tmp_path)
     record(root, "3.11", "deprecated")
     assert any("support table is out of date" in m for m in messages(root))
+    capsys.readouterr()
+    assert cli.main(["support", "--root", str(root)]) == 1
+    assert "+| Python | 3.11 | deprecated |" in capsys.readouterr().out
     assert cli.main(["support", "--root", str(root), "--write"]) == 0
-    assert "updated" in capsys.readouterr().out
+    assert capsys.readouterr().out == "updated: guide.md\n"
     assert drift(root) == []
     assert cli.main(["support", "--root", str(root), "--write"]) == 0
-    assert "unchanged" in capsys.readouterr().out
+    assert capsys.readouterr().out == ""
 
 
 def test_missing_table_block_is_drift_and_write_fails(tmp_path, capsys):

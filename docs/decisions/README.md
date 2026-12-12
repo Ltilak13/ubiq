@@ -36,7 +36,10 @@ earlier record's `status` becomes `superseded`.
 | [[decision:gherkin-migration-order]] | #143 | accepted | 2026-12-05 |
 | [[decision:one-record-index-per-run]] | #437 | accepted | 2026-12-07 |
 | [[decision:schema-contract]] | #89 | accepted | 2026-12-11 |
+| [[decision:linkml-source]] | #89 | accepted | 2026-12-12 |
 | [[decision:record-map-coverage]] | #218 | accepted | 2026-12-08 |
+| [[decision:view-baseline]] | #134 | proposed | 2026-12-12 |
+| [[decision:github-adoption]] | #134 | proposed | 2026-12-12 |
 | [[decision:trials-outside-ci]] | #76 | proposed | 2026-12-12 |
 <!-- ubiq-decisions:end -->
 

@@ -70,13 +70,13 @@ def percent(typed: int, eligible: int) -> float | None:
 class _Scope:
     """Selected files minus ignores, then exclusions, keyed by resolved relative path."""
 
-    def __init__(self, cfg: Config, spec: CoverageSpec, git: bool):
+    def __init__(self, cfg: Config, spec: CoverageSpec, git: bool, index: Index):
         root = cfg.root
         candidates: dict[str, set[str]] = {}  # resolved file -> include patterns
         names: dict[str, set[str]] = {}  # resolved file -> every path that selected it
         outside: dict[str, str] = {}
         for glob in spec.files:
-            for path in glob.walk(cfg.ignore):
+            for path in glob.walk(cfg.ignore, index=index):
                 if not path.is_file() or any(g.matches(path) for g in cfg.ignore):
                     continue
                 real = path.resolve()
@@ -220,8 +220,8 @@ def measure(cfg: Config, glossary: Glossary, *, git: bool = True,
     if spec is None:
         raise MeasurementError("coverage is not configured")
     root = cfg.root
-    scope = _Scope(cfg, spec, git)
     index = index or Index(cfg)
+    scope = _Scope(cfg, spec, git, index)
     bindings = assess_schemas(index, glossary)
     via, checks, gaps = _typing(cfg, bindings, set(scope.eligible))
 
