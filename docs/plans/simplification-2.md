@@ -401,7 +401,13 @@ steps:
     priority: P1
     requires: []
   release-dry-run:
+    issue: 593
     requires: []
+    branch: s2/release-dry-run
+    base: s2/workflow-code-to-scripts
+    pr: 617
+    checks:
+      - tests/test_release_version.py::test_release_dry_run_covers_what_the_release_pins_and_runs
 ---
 
 # Simplify ubiq's internals, part 2
