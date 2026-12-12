@@ -24,8 +24,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .base import Diagnostic
-from .blocks import FENCE, Block, Marker, closes
+from .blocks import Block, Marker
 from .graph import Edge
+from .markdown import fence_lines
 from .records import Term
 
 if TYPE_CHECKING:
@@ -131,11 +132,11 @@ GRAPH = Marker("graph", "W009", "graph marker", ("target", "kind", "depth", "cal
 def _fenced(block: Block) -> tuple[list[str], int, str]:
     """The mermaid fence's lines, its opening fence's line, and why it cannot be read."""
     lines = block.body
+    roles = [(role, language) for _, role, language in fence_lines(lines)]
     first = next((n for n, text in enumerate(lines) if text.strip()), None)
-    opening = FENCE.match(lines[first]) if first is not None else None
-    if first is None or not opening or opening["info"].strip() != "mermaid":
+    if first is None or roles[first] != ("open", "mermaid"):
         return [], 0, "the marker must enclose a fenced mermaid block"
-    tail = next((n for n in range(first + 1, len(lines)) if closes(lines[n], opening["mark"])), None)
+    tail = next((n for n in range(first + 1, len(lines)) if roles[n][0] == "close"), None)
     if tail is None or any(text.strip() for text in lines[tail + 1:]):
         return [], 0, "the marker must enclose exactly one fenced mermaid block"
     return lines[first + 1:tail], block.line + first + 1, ""

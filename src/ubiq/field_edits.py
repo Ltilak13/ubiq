@@ -30,6 +30,7 @@ import yaml
 from .base import FRONTMATTER_RE
 from .baseline import Problem, Verdict, verdict
 from .index import Index
+from .markdown import fence_lines
 from .scan import label_text as plain
 from .schemas import bound_schema
 
@@ -82,13 +83,9 @@ def links(text: str, path: Path) -> list[Link]:
     """The field links in `text`, the document at `path`, outside fenced code."""
     found: list[Link] = []
     seen: dict[tuple[Path, str], int] = {}
-    offset, fence = 0, ""
-    for number, line in enumerate(text.splitlines(keepends=True), 1):
-        stripped = line.strip()
-        marker = re.match(r"(`{3,}|~{3,})", stripped)
-        if marker and (not fence or stripped.startswith(fence)):
-            fence = "" if fence else marker[1]
-        elif not fence:
+    offset = 0
+    for number, (line, role, _) in enumerate(fence_lines(text.splitlines(keepends=True)), 1):
+        if not role:
             for match in LINK.finditer(line):
                 record = (path.parent / unquote(match["dest"])).resolve() if match["dest"] else path.resolve()
                 key = (record, match["field"])

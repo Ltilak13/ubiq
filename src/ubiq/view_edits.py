@@ -35,6 +35,7 @@ from .baseline import Problem, Verdict, digest, verdict
 from .blocks import Block
 from .build import build
 from .field_edits import Edits, plan_field_links
+from .markdown import fence_lines
 from .schemas import load_data
 from .writes import Change, OutsideRoot, finish, inside, relative
 
@@ -59,13 +60,10 @@ def read_arrows(block: Block, path: Path, labels: dict[str, str]) -> tuple[set[F
     generate is read as a step name, without the issue number a step's label carries.
     """
     diagram, problems = Diagram(), []
-    fenced = describing = False
-    for number, raw in enumerate(block.body, block.line + 1):
+    describing = False
+    for number, (raw, role, language) in enumerate(fence_lines(block.body), block.line + 1):
         text = raw.strip()
-        if text.startswith("```"):
-            fenced = not fenced and text[3:].strip() == "mermaid"
-            continue
-        if not fenced or not text:
+        if role != "body" or language != "mermaid" or not text:
             continue
         if describing:
             describing = text != "}"

@@ -16,7 +16,7 @@ import os
 import re
 from bisect import bisect_left, bisect_right
 from collections import Counter
-from collections.abc import Container
+from collections.abc import Container, Iterable, Iterator
 from functools import cached_property
 from html import unescape
 from html.entities import html5
@@ -157,33 +157,53 @@ class _AnyLanguage:
 _ANY_LANGUAGE = _AnyLanguage()
 
 
+def fence_lines(lines: Iterable[str]) -> Iterator[tuple[str, str, str]]:
+    """Each line with its place in fenced code, as (line, role, language).
+
+    The role is "open" for a line that opens a fence, "body" for a line inside one,
+    "close" for the line that closes it, and "" outside. The language is the first word
+    of the opening line's info string, on every line of the fence. An opening fence
+    stands at most three spaces in, and a backtick fence's info string holds no backtick.
+    A closing fence repeats the opening character at least as often and carries no info
+    string. A fence the text never closes runs to the end.
+    """
+    fence = language = ""
+    for line in lines:
+        match = FENCE_RE.match(line.rstrip("\r\n"))
+        if fence:
+            closing = bool(match and match[1][0] == fence[0] and len(match[1]) >= len(fence)
+                           and not match[2].strip())
+            yield line, "close" if closing else "body", language
+            if closing:
+                fence = language = ""
+        elif match and not (match[1][0] == "`" and "`" in match[2]):
+            fence = match[1]
+            tokens = match[2].split(maxsplit=1)
+            language = tokens[0] if tokens else ""
+            yield line, "open", language
+        else:
+            yield line, "", ""
+
+
 def _blank_fences(text: str, languages: Container[str] = (),
                   blocks: list[Block] | None = None) -> str:
     """Mask fences and optionally collect the body offsets of selected languages."""
-    fence = ""
-    language = ""
     offset = start = 0
     lines: list[str] = []
-    for line in text.splitlines(keepends=True):
-        match = FENCE_RE.match(line.rstrip("\r\n"))
-        if fence:
+    previous = ""
+    language = ""
+    for line, role, language_now in fence_lines(text.splitlines(keepends=True)):
+        if role:
             lines.append(blank(line))
-            if (match and match[1][0] == fence[0] and len(match[1]) >= len(fence)
-                    and not match[2].strip()):
-                if blocks is not None and language in languages:
-                    blocks.append((language, start, offset))
-                fence = ""
-        elif match and not (match[1][0] == "`" and "`" in match[2]):
-            fence = match[1]
-            if blocks is not None:
-                tokens = match[2].split(maxsplit=1)
-                language = tokens[0] if tokens else ""
+            if role == "open":
                 start = offset + len(line)
-            lines.append(blank(line))
+            elif role == "close" and blocks is not None and language_now in languages:
+                blocks.append((language_now, start, offset))
         else:
             lines.append(line)
+        previous, language = role, language_now
         offset += len(line)
-    if fence and blocks is not None and language in languages:
+    if previous in ("open", "body") and blocks is not None and language in languages:
         blocks.append((language, start, offset))
     return "".join(lines)
 

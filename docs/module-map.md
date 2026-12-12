@@ -94,7 +94,7 @@ flowchart TD
   m_advances --> m_schemas
   m_authored_mermaid --> m_graph
   m_base --> m_kinds
-  m_blocks --> m_base
+  m_blocks --> m_markdown
   m_build --> m_authored_mermaid
   m_build --> m_catalog
   m_build --> m_coverage
@@ -172,7 +172,6 @@ flowchart TD
   m_review --> m_graph
   m_review --> m_revision
   m_scan --> m_blocks
-  m_scan --> m_markdown
   m_scan --> m_records
   m_scenarios --> m_proof
   m_schema_diagram --> m_schemas
