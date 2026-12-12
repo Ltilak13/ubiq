@@ -23,13 +23,11 @@ from __future__ import annotations
 import os
 import re
 from bisect import bisect_right
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlsplit
-
-import yaml
 
 from .blocks import Pair
 from .kinds import Context, Policy
@@ -51,8 +49,6 @@ from .records import (
     Glossary,
     InvalidRecord,
     Term,
-    _parse_lenient,
-    load_vocabulary_yaml,
     normalize,
     shared_fields,
 )
@@ -324,19 +320,13 @@ def _readme_sections(text: str, comments: Sequence[tuple[int, int]]) -> list[tup
     return sections
 
 
-def _field_refs(fm_text: str, path: Path, ref_fields: tuple[str, ...],
-                lenient: bool, policy: Policy, errors: list[str]) -> list[Ref]:
-    """Field refs, appending malformed declarations to `errors` (E005)."""
+def _field_refs(fm_text: str, meta: Mapping | Exception, path: Path, ref_fields: tuple[str, ...],
+                policy: Policy, errors: list[str]) -> list[Ref]:
+    """Field refs from the parsed frontmatter `meta` (`Entry.vocabulary`), appending a
+    malformed declaration, or the parse error, to `errors` (E005)."""
     refs: list[Ref] = []
-    try:
-        meta = load_vocabulary_yaml(fm_text) or {}
-    except yaml.YAMLError as exc:
-        if not lenient:
-            errors.append(f"invalid YAML frontmatter: {str(exc).splitlines()[0]}")
-            return refs
-        meta = _parse_lenient(fm_text)
-    if not isinstance(meta, dict):
-        errors.append("frontmatter must be a mapping")
+    if isinstance(meta, Exception):
+        errors.append(str(meta))
         return refs
     lines = fm_text.splitlines()
     for fld in ref_fields:
@@ -380,8 +370,10 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
     fm = FRONTMATTER_RE.match(text)
     if fm and cfg.ref_fields:
         errors: list[str] = []
-        refs += _field_refs(fm.group(1), path, cfg.ref_fields, cfg.lenient,
-                            policies["field"], errors)
+        parsed = entry(path, index or glossary.index)
+        loaded = parsed.lenient_vocabulary if cfg.lenient else parsed.vocabulary
+        meta = loaded if isinstance(loaded, Exception) else loaded[0]
+        refs += _field_refs(fm.group(1), meta, path, cfg.ref_fields, policies["field"], errors)
         if invalid is not None:
             # A record's own parse error is already reported once.
             reported = {(p.resolve(), msg) for p, msg in invalid}

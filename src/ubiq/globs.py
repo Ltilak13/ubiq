@@ -54,20 +54,30 @@ class Glob:
         base = Path(os.path.normpath(os.path.join(root, *parts[:cut])))
         return cls(pattern, base, parts[cut:])
 
+    def _below(self, path: Path) -> tuple[str, ...] | None:
+        """Segments of `path` under the base, or None outside it.
+
+        Compares strings: building a `Path` for every test was the cost of a check.
+        """
+        base = str(self.base)
+        text = os.path.abspath(path)
+        if text == base:
+            return ()
+        prefix = base if base.endswith(os.sep) else base + os.sep
+        if not text.startswith(prefix):
+            return None
+        return tuple(text[len(prefix):].split(os.sep))
+
     def matches(self, path: Path) -> bool:
-        try:
-            parts = Path(os.path.abspath(path)).relative_to(self.base).parts
-        except ValueError:
-            return False
-        return _match(parts, self.tail)
+        parts = self._below(path)
+        return parts is not None and _match(parts, self.tail)
 
     def covers_dir(self, path: Path) -> bool:
         """Whether every path under the directory `path` matches (`dir/**`)."""
         if not self.tail or self.tail[-1] != "**":
             return False
-        try:
-            parts = Path(os.path.abspath(path)).relative_to(self.base).parts
-        except ValueError:
+        parts = self._below(path)
+        if parts is None:
             return False
         # `node_modules/x` is covered because its ancestor `node_modules` is.
         return any(_match(parts[:k], self.tail[:-1]) for k in range(len(parts) + 1))

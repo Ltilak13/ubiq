@@ -81,13 +81,15 @@ def criterion_inventory(root: Path, goal: Path, shipped: set[str],
     return criteria, errors
 
 
-def criterion_proofs(root: Path, goal: Path, criteria: dict, results: Path) -> dict:
-    """Accept exactly one result for the one declared scenario for each criterion."""
+def criterion_proofs(root: Path, goal: Path, criteria: dict, results: Path, raw: dict | None = None) -> dict:
+    """Accept exactly one result for the one declared scenario for each criterion.
+    `raw` is the parsed results file, read from `results` when omitted."""
     import json
+    if raw is None:
+        raw = json.loads(results.read_text())
     feature = goal.with_suffix(".feature")
     cases = parse(feature.read_text())
     outcomes = load_results(results, root)
-    raw = json.loads(results.read_text())
     proofs: dict[str, tuple[str, str | None]] = {}
     for label, criterion in criteria.items():
         matched = [s for s in cases if label in s.labels]
@@ -223,7 +225,7 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
         if goal_name:
             goal = root / goal_name
             all_criteria = {label: criterion for label, criterion in criteria.values()}
-            proof_results = criterion_proofs(root, goal, all_criteria, results)
+            proof_results = criterion_proofs(root, goal, all_criteria, results, payload)
         stamp = source_stamp(root, results)
         fresh = bool(stamp and payload.get("source", {}).get("sha256") == stamp)
     rows = []

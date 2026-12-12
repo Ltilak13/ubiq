@@ -35,7 +35,14 @@ if TYPE_CHECKING:
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
 
-class _TypedLoader(yaml.SafeLoader):
+# libyaml parses several times faster; the pure-Python loader is the fallback.
+if TYPE_CHECKING:
+    _BaseLoader = yaml.SafeLoader
+else:
+    _BaseLoader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+class _TypedLoader(_BaseLoader):
     """JSON scalar types in YAML; legacy spellings such as `on` stay strings."""
 
 
@@ -43,7 +50,7 @@ _TypedLoader.yaml_implicit_resolvers = {
     first: [(tag, regex) for tag, regex in resolvers
             if tag not in {"tag:yaml.org,2002:bool", "tag:yaml.org,2002:int",
                            "tag:yaml.org,2002:float", "tag:yaml.org,2002:timestamp"}]
-    for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    for first, resolvers in _BaseLoader.yaml_implicit_resolvers.items()
 }
 _TypedLoader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile(r"^(?:true|false)$"), list("tf"))
 _TypedLoader.add_implicit_resolver("tag:yaml.org,2002:int", re.compile(r"^-?(?:0|[1-9][0-9]*)$"), list("-0123456789"))
@@ -722,8 +729,11 @@ class Binding:
 def assess_schemas(index: Index, glossary, *, retain_scan_errors: bool = False) -> list[Binding]:
     """Assess the bindings of `index.config`, reading through `index`. Opt-in scan recovery
     retains targets discovered before failure."""
+    cached = index.assessments.get(retain_scan_errors)
+    if cached is not None:
+        return cached
     cfg = index.config
-    bindings = []
+    bindings: list[Binding] = []
     for position, spec in enumerate(cfg.schemas):
         binding = Binding(position, spec)
         bindings.append(binding)
@@ -763,6 +773,7 @@ def assess_schemas(index: Index, glossary, *, retain_scan_errors: bool = False) 
                                                         cfg.root, glossary)
             except (LoadError, OSError, ValueError, TypeError, Unresolvable, RecursionError) as exc:
                 target.errors = [f"schema validation failed: {exc}"]
+    index.assessments[retain_scan_errors] = bindings
     return bindings
 
 

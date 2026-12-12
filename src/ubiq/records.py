@@ -30,7 +30,14 @@ FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?", re.DOTALL)
 DEFAULT_NS = "core"
 
 
-class _VocabularyLoader(yaml.SafeLoader):
+# libyaml parses several times faster; the pure-Python loader is the fallback.
+if TYPE_CHECKING:
+    _BaseLoader = yaml.SafeLoader
+else:
+    _BaseLoader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+class _VocabularyLoader(_BaseLoader):
     """SafeLoader that keeps scalars as written.
 
     Vocabulary is text: `term: No`, `id: 007`, and `id: 1.10` must not become
@@ -42,7 +49,7 @@ class _VocabularyLoader(yaml.SafeLoader):
 _KEEP_IMPLICIT = {"tag:yaml.org,2002:null", "tag:yaml.org,2002:merge"}
 _VocabularyLoader.yaml_implicit_resolvers = {
     first: [(tag, regexp) for tag, regexp in resolvers if tag in _KEEP_IMPLICIT]
-    for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    for first, resolvers in _BaseLoader.yaml_implicit_resolvers.items()
 }
 
 
