@@ -178,6 +178,7 @@ steps:
     priority: P3
     requires: []
   stability-page:
+    priority: P1
     requires: []
   reachable-indexes:
     requires: []
@@ -187,10 +188,13 @@ steps:
   record-index-proof:
     requires: []
   status-follows-proof:
+    priority: P1
     requires: []
   decisions-log-state:
+    priority: P1
     requires: []
   criteria-without-route:
+    priority: P1
     requires: []
   gap-fields:
     priority: P3
@@ -203,14 +207,29 @@ steps:
     priority: P3
     requires: []
   adoption-board:
+    priority: P1
     requires: []
   pinned-docs-match-release:
+    priority: P1
     requires: []
   first-run-finding:
+    priority: P1
     requires: []
     advances:
       - goal: quick-adoption-goal
         criterion: AC4
+  malformed-input-guard:
+    requires: []
+  cli-parser-guard:
+    requires: []
+  structure-lint-ratchet:
+    requires: []
+  generated-reference-blocks:
+    requires: []
+  status-proof-warnings:
+    requires: []
+  ci-health-flag:
+    requires: []
 ---
 
 # Simplify ubiq's internals, part 2
@@ -242,7 +261,7 @@ Each step keeps the suite green and cites a test that fails on `main`. The count
 
 ## Audit steps
 
-An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows, and the docs, ran the tools, and read the public Actions history. Each finding is a step below. Counts, timings, and line numbers describe that commit, so check them again before you start a step. Like the steps above, a step gets `checks:` in the pull request that starts its work, which cites the tests that prove it. The steps need no order unless a step says so, and their `requires` stay empty until the sync opens their issues.
+An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows, and the docs, ran the tools, and read the public Actions history. Each finding is a step below. Counts, timings, and line numbers describe that commit, so check them again before you start a step. Like the steps above, a step gets `checks:` in the pull request that starts its work, which cites the tests that prove it. The steps need no order unless a step says so, and their `requires` stay empty until the sync opens their issues. Seven steps carry `priority: P1`: the two under Release and first run, `stability-page`, and the four under Records that make a record say what its proof shows (`criteria-without-route`, `status-follows-proof`, `decisions-log-state` and `adoption-board`).
 
 ### Bugs
 
@@ -319,3 +338,14 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 
 - `pinned-docs-match-release`: The docs on `main` pin a release that lacks commands they describe. `main` is 848 commits ahead of v0.16.1, which was released on 2026-11-30 after 18 releases in nine days, and that tag's CLI has no `maps`, `new`, `next`, `doctor`, `related`, `state-diagram` or `schema-diagram`. [track-work](../../skills/track-work/SKILL.md) tells the reader to run `ubiq new`, `guide.md` lists `ubiq next` and `ubiq doctor`, and the header of [.pre-commit-hooks.yaml](../../.pre-commit-hooks.yaml) shows `rev: v0.16.1` with the hook id `ubiq-maps`, which that tag's hook file does not define. `README.md` pins the CLI to v0.16.1 and offers the skills from this checkout, so a reader gets a CLI older than the skills. Extend `check_release_docs.py` so that a doc that pins a tag cannot name a subcommand or hook id the tag lacks, and release; `AGENTS.md` leaves the version to the release workflow.
 - `first-run-finding`: The first run on a fresh repository says nothing about that repository. In a new repository with a README and one doc, `ubiq init` takes 0.3 s, and the first `ubiq check` prints one diagnostic: `W001 orphan term 'core:glossary record'`, for the example record that `init` wrote. `ubiq candidates` reports 0 candidates when two docs mark the single word `order` in backticks, because the default `code` shape in [candidates.py](../../src/ubiq/candidates.py) counts only hyphenated identifiers such as `line-item`, and the `bold` shape is opt-in. The quick start in `README.md` does not mention the warning. Do not warn about the scaffold record, or do not write it, and have `init` print the candidate terms it found or say why none qualified, so the first run ends with a finding about the user's own files.
+
+### Guards
+
+A step above is proved by the tests it cites, and those tests cover that one finding. Each step here adds a check for a class of finding, so that the next instance fails a check before an audit has to find it. Two classes already have their guard in a step above: `symbols-once` adds a counting test, and `test-git-isolation` adds the fixture.
+
+- `malformed-input-guard`: The audit found `malformed-record-crash` and `results-and-apply-errors` by hand, one field at a time. One test can find the class. For each record kind that a command loads through a schema in `.ubiq/schemas/` (goal, plan, feature, decision), start from a valid record, then drop, blank and retype each field in turn, and run `ubiq check`, `ubiq next`, and `ubiq sync github --check` with a stub transport; do the same for the results file of `--results`. The test asserts that no exception leaves `main` in [cli.py](../../src/ubiq/cli.py) and that the exit code is one that [spec.md](../spec.md) names. The suite has no property-testing library, so the cases come from the schema. On 27dd8ba a criterion with `assessment: met` and no `review` still fails it. Add the test with `malformed-record-crash`.
+- `cli-parser-guard`: `sync-root-flag` is one instance of a class: an option defined on a parser and again on its subparser, where the inner default overwrites the parsed value. One test can walk the tree that `parser()` in [cli.py](../../src/ubiq/cli.py) builds (25 subcommands, and `github` under `sync`) and assert that no option is defined at two levels unless the inner default is `argparse.SUPPRESS`. The same walk yields the list of subcommands, which nothing compares with the docs today: the module docstring of `cli.py` lists 11 of the 25. Add the walk as a test, and have it fail when a subcommand is missing from the command reference that `generated-reference-blocks` writes.
+- `structure-lint-ratchet`: No lint rule limits the shapes that the Structure steps undo. With the pinned ruff 0.17.6 and its default thresholds, `ruff check src --select PLC0415,PLR0913,C901,PLR0915` reports 178 findings on 27dd8ba: 79 imports inside functions, 57 functions over complexity 10, 26 with more than five arguments, and 16 with more than 50 statements. [pyproject.toml](../../pyproject.toml) has no `[tool.ruff]` section, so none of the four rules is on (see `lint-type-scope`). Select the four rules, record today's findings as per-file ignores or as thresholds set at today's maximum, and lower them as `hoist-lazy-imports`, `sync-plan-shape` and `load-config-sections` land, so that a new lazy import or long function fails the lint.
+- `generated-reference-blocks`: A hand-written list of things that the code or the records already list goes stale. The command block in [guide.md](../guide.md) covers 14 of the 25 subcommands, the docstring of `cli.py` lists 11, [features.md](../features.md) names 26 of the 32 feature records, and the Diagnostics list in `spec.md` has no entry for W012 (`guide-stale-sections`, `one-home-for-repeated-facts`, `spec-stale-statements`). A test that pins the text is the wrong guard, because it fails on every edit (`repo-tests-marker`). The guard this repository already uses is a marked block that a command writes and a check compares, as `ubiq maps` and `ubiq decisions` do. Step `diagnostic-table` of plan [no-code-spec-views](no-code-spec-views.md) does that for the diagnostics. Generate the command reference from `parser()` and the feature list from the feature records in the same way, so that a new subcommand or feature fails the check until the block is written again.
+- `status-proof-warnings`: No check reports a record whose `status` contradicts its proof. `status-follows-proof` and `decisions-log-state` list the cases that the audit found by reading: four `proposed` plans with most of their steps proved, a `proposed` goal whose plan is active, and decision 0021, which is `proposed` while `spec.md` cites it as the rule. Report each of the three cases as a warning in the command that can see it: `ubiq check` where the records alone show it, and the notes of `ubiq next --results` and the sync where it needs the proof results. Do this after `status-follows-proof`, so that the new warnings start at zero.
+- `ci-health-flag`: The Continuous integration findings came from reading the Actions history by hand on 2026-12-12: 30 of the last 100 `ci` runs failed or were cancelled, the `apply` job took 36.9 minutes at the 90th percentile, and `main` was 848 commits past the last release (`sync-check-quota`, `sync-apply-queue`, `pinned-docs-match-release`). No test can see these numbers, and no job reads them: the only scheduled trigger is the sync in [github-sync.yml](../../.github/workflows/github-sync.yml). Add a scheduled job that reads the Actions and releases APIs, writes the failure rate, the run times, the number of waiting runs, and the commits and days since the last release to its summary, and fails when one of them passes a threshold that the workflow states. The failed run is the flag; the job writes no issue.
