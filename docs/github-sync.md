@@ -653,7 +653,11 @@ request can change review labels between pushes to `main`. Use the manual
 `.github/workflows/github-sync.yml` runs `--apply` on every push to `main`, on manual
 dispatch, and on pull request events from this repository. A pull request merged into
 `main`, alone or in a stack, applies only from the push. Apply runs wait in one queue,
-so two never write at once. The workflow has no `paths:` filter, because GitHub path
+so two never write at once. A pull request run that finds a newer run of the workflow
+still waiting for its own `apply` job ends without syncing
+([sync_queue.py](../scripts/sync_queue.py)), because every run syncs every record as
+GitHub is when it starts; pushes and dispatches never end this way. The scenario results
+are cached by the commit of `main`, so runs on one commit run the scenarios once. The workflow has no `paths:` filter, because GitHub path
 filters cannot read `sync.records` from `ubiq.yaml`, and a plan with nothing to do is cheap. A
 daily schedule runs `--check --ignore-derived` against `main`, reports edits made on GitHub in
 the step summary, and may fail the run; it never applies. The apply and scheduled
