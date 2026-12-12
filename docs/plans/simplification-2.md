@@ -115,7 +115,14 @@ steps:
   check-hot-paths:
     requires: []
   self-check-fixture:
+    issue: 540
     requires: []
+    branch: s2/self-check-fixture
+    base: s2/test-git-isolation
+    pr: 614
+    checks:
+      - tests/test_self_check_fixture.py::test_the_self_check_fixtures_are_session_scoped_and_shared
+      - tests/test_self_check_fixture.py::test_tests_of_the_live_checkout_use_the_shared_fixtures
   hoist-lazy-imports:
     requires: []
   leaf-types-module:
