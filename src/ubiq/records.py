@@ -430,20 +430,21 @@ def assemble_glossary(root: Path,
             glossary.invalid.append((location, str(exc)))
     for (source, slug), (path, meta) in sections.items():
         try:
-            glossary.add(_section_record(source, slug, meta))
+            glossary.add(_section_record(source, slug, meta, index))
             glossary.section_overlays[path] = source
         except InvalidRecord as exc:
             glossary.invalid.append((path, str(exc)))
     return glossary
 
 
-def _section_record(source: Path, slug: str, meta: dict) -> Term:
+def _section_record(source: Path, slug: str, meta: dict, index: Index | None = None) -> Term:
     """The record an overlay defines on one heading of `source`, named after the
-    heading unless the overlay sets `term`."""
+    heading unless the overlay sets `term`. `source` is read through `index`."""
     from .markdown import read  # markdown imports this module
+    from .schemas import LoadError
     try:
-        heading = read(source).headings.get(slug)
-    except (OSError, UnicodeError):
+        heading = read(source, index).headings.get(slug)
+    except LoadError:
         raise InvalidRecord(f"overlay source: '{source}' does not exist") from None
     if heading is None:
         raise InvalidRecord(f"overlay source: '{source}' has no heading '#{slug}'")

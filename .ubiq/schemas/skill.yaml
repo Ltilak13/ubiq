@@ -1,0 +1,14 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Skill frontmatter
+type: object
+required:
+  - name
+  - description
+properties:
+  name:
+    $ref: primitives.yaml#/$defs/slug
+  description:
+    $ref: primitives.yaml#/$defs/nonBlankText
+  disable-model-invocation:
+    type: boolean
+additionalProperties: false

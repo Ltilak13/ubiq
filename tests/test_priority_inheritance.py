@@ -1,8 +1,8 @@
 """Priority inheritance: an item without its own `priority` takes its plan's or goal's."""
-import json
 from pathlib import Path
 
 import pytest
+import yaml
 from test_priority_label import labelled
 from test_sync import goal, unmet
 
@@ -95,8 +95,8 @@ def test_loaders_read_the_container_priority(tmp_path):
 
 
 def test_goal_schema_takes_priority_from_the_tracking_fields():
-    schema = json.loads((ROOT / ".ubiq/schemas/goal.json").read_text())
-    assert schema["properties"]["priority"] == {"$ref": "tracking.json#/properties/priority"}
+    schema = yaml.safe_load((ROOT / ".ubiq/schemas/goal.yaml").read_text())
+    assert schema["properties"]["priority"] == {"$ref": "tracking.yaml#/properties/priority"}
 
 
 def test_repository_frontmatter_tracking_steps_inherit_p1_unless_they_set_their_own():
@@ -109,13 +109,13 @@ def test_repository_frontmatter_tracking_steps_inherit_p1_unless_they_set_their_
 def test_invalid_priority_is_a_schema_error(tmp_path, capsys, where, text):
     body = "name: demo\nstatus: active\nissue: 10\ntrunk: main\nsteps:\n  first:\n    requires: []\n"
     body = body.replace("trunk", text + "trunk") if where == "plan" else body + text
-    (tmp_path / "schema.json").write_text((ROOT / ".ubiq/schemas/plan.json").read_text())
-    (tmp_path / "tracking.json").write_text((ROOT / ".ubiq/schemas/tracking.json").read_text())
-    (tmp_path / "primitives.json").write_bytes((ROOT / ".ubiq/schemas/primitives.json").read_bytes())
+    (tmp_path / "schema.yaml").write_text((ROOT / ".ubiq/schemas/plan.yaml").read_text())
+    (tmp_path / "tracking.yaml").write_text((ROOT / ".ubiq/schemas/tracking.yaml").read_text())
+    (tmp_path / "primitives.yaml").write_bytes((ROOT / ".ubiq/schemas/primitives.yaml").read_bytes())
     (tmp_path / "plans").mkdir()
     (tmp_path / "plans/demo.md").write_text(f"---\n{body}---\n")
     (tmp_path / "ubiq.yaml").write_text(
         'glossary:\n  - {glob: "plans/*.md", term_field: name, ns: plan}\ndocs: ["plans/*.md"]\n'
-        'schemas:\n  - schema: schema.json\n    files: ["plans/*.md"]\n    format: frontmatter\n')
+        'schemas:\n  - schema: schema.yaml\n    files: ["plans/*.md"]\n    format: frontmatter\n')
     assert main(["check", "--root", str(tmp_path), "--json"]) == 1
     capsys.readouterr()

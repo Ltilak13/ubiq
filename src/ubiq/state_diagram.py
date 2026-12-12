@@ -5,7 +5,7 @@
       - {from: draft, to: review, on: submit}
       - {from: review, to: done}
 
-`.ubiq/schemas/state-machine.json` declares the shape (E009 where it is bound). Ubiq
+`.ubiq/schemas/state-machine.yaml` declares the shape (E009 where it is bound). Ubiq
 checks what JSON Schema cannot: each transition names a declared state. It also reports
 an empty state name or a missing `from` or `to`, so a record no schema checks cannot
 draw a broken diagram.

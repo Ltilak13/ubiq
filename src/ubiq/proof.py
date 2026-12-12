@@ -72,14 +72,17 @@ def describe(ids: Sequence[str], sha: str = "") -> str:
     return f"Every cited test passed at {sha or 'the merged commit'}: {names}."
 
 
-def defined(root: Path, node: str) -> str:
-    """Why a node id names no test under `root`, or '' when it does."""
-    found = _locate(root, node)
+def defined(root: Path, node: str, index: Index | None = None) -> str:
+    """Why a node id names no test under `root`, or '' when it does. The test file is read
+    and parsed through `index`."""
+    found = _locate(root, node, index)
     return found if isinstance(found, str) else ""
 
 
-def _locate(root: Path, node: str) -> tuple[str, ast.FunctionDef | ast.AsyncFunctionDef] | str:
+def _locate(root: Path, node: str, index: Index | None = None
+            ) -> tuple[str, ast.FunctionDef | ast.AsyncFunctionDef] | str:
     """(file text, test function) that a node id names under `root`, or why it names none."""
+    from .index import entry  # the index imports schemas, which this module imports
     match = CHECK_RE.match(node)
     if not match:
         return "is not a pytest node id (path.py::test or path.py::Class::test)"
@@ -90,11 +93,13 @@ def _locate(root: Path, node: str) -> tuple[str, ast.FunctionDef | ast.AsyncFunc
         return "is outside the repository"
     if not path.is_file():
         return f"names {match['path']}, which does not exist"
-    try:
-        text = path.read_text(encoding="utf-8")
-        tree = ast.parse(text, filename=str(path))
-    except (OSError, SyntaxError, UnicodeError) as exc:
-        return f"names {match['path']}, which cannot be parsed ({exc.__class__.__name__})"
+    item = entry(path, index)
+    text, tree = item.text, item.syntax
+    if isinstance(text, Exception):
+        tree = text
+    if isinstance(tree, Exception):
+        return f"names {match['path']}, which cannot be parsed ({type(tree.__cause__).__name__})"
+    assert isinstance(text, str)
     found = _definition(tree, match["names"].split("::")[1:])
     return f"names no {found} in {match['path']}" if isinstance(found, str) else (text, found)
 
@@ -159,7 +164,7 @@ def diagnostics(root: Path, kind: str, files: Iterable[tuple[Path, Mapping[str, 
         lines = text.splitlines() if isinstance(text, str) else []
         for label, spec in records(kind, data):
             for node in cited(spec):
-                reason = defined(root, node)
+                reason = defined(root, node, index)
                 if reason:
                     line = next((number for number, text in enumerate(lines, 1) if node in text), 1)
                     found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}", path, line))

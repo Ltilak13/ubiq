@@ -312,6 +312,26 @@ membership. `ubiq check` reports discrepancies without editing the README.
   closes its issue, so the issue would stay open after the work lands. A step tracked by its `pr`
   alone, a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
   not reported.
+- `E021` field reader — a schema declares the readers of its fields, and one of its fields
+  names none, or names a reader that is neither `people` nor the id of a symbol record
+  (see Symbol records). A field names its readers with `"x-ubiq": {"readers": [...]}`.
+  A nested field takes the readers of the nearest field that contains it unless it
+  names its own. A schema that declares no readers is not checked. Reported in the
+  schema file, on the first line that names the field. A declared reader does not prove
+  that the code reads the field; a scenario of that symbol does.
+- `W018` constant field — a field of a frontmatter schema binding has the same value in
+  every record that sets it, so it holds no information. A field at any depth counts
+  (`steps.*.priority`), and each bound file is one record. A field that fewer than two
+  records set is exempt, and so is one whose schema allows a single value (`const` or
+  a one-item `enum`). Reported once per binding and field, at the first record that
+  sets it.
+- `W020` unreferenced symbol — a public symbol of a module under `symbols.coverage` has no
+  reference from another Python file, tests included, or from a record (see Python symbol
+  records). Reported at the definition. Entry points are not reported: a script in
+  `pyproject.toml`'s `[project.scripts]`, a function its module puts in the CLI command table
+  (`set_defaults(fn=name)`), and a plugin hook (`pytest_*`). Any other symbol is not reported
+  when its record's `unreferenced` field says why. The check runs alongside vulture, which
+  finds code that nothing uses at all.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
@@ -491,7 +511,7 @@ transitions:
 
 The command prints a Mermaid `stateDiagram-v2` with an `accTitle` and an
 `accDescr`. States and transitions keep their declared order, and a repeated
-transition prints once. [`.ubiq/schemas/state-machine.json`](../.ubiq/schemas/state-machine.json)
+transition prints once. [`.ubiq/schemas/state-machine.yaml`](../.ubiq/schemas/state-machine.yaml)
 declares the shape: a nonempty list of distinct state names, and transitions with
 nonblank `from` and `to` and an optional `on`. Bind it, or a copy, to the state
 records under `schemas:` (or `$ref` its properties from their own schema) and E009
@@ -654,7 +674,9 @@ and never generated. A managed block sits in the owner's own file:
 rewrites only the blocks that differ: a fenced `mermaid` flowchart with `accTitle` and
 `accDescr`, then a list of ordinary Markdown links to the same targets as the
 diagram's `click` lines. `ubiq check` reports W016 for a block that differs or names
-no view. `ubiq maps --release <tag>` prints each plan step that sets `pr` and whether
+no view. The `ubiq-maps` pre-commit hook runs `ubiq maps --write`, so a commit rewrites a
+stale map and stops until the rewrite is staged. Without `--write`, `ubiq maps` exits 1
+on a stale map, which is the check for CI. `ubiq maps --release <tag>` prints each plan step that sets `pr` and whether
 the tag contains the pull request's merge commit (`included`, `not included`, or
 `unknown` when the clone is shallow or no local commit is the pull request's merge).
 Only subject lines of commits reachable from the tag count as included: a body line
@@ -958,7 +980,7 @@ See [native schema validation](schema-validation.md) for the contract and limits
 ### Tracking fields and `x-ubiq-ref`
 
 A [[tracking field]] says what a record of work is, what it waits on, and what holds
-it. The fields are one shared fragment, `.ubiq/schemas/tracking.json`; the goal
+it. The fields are one shared fragment, `.ubiq/schemas/tracking.yaml`; the goal
 and feature schemas carry an exact copy in `$defs.tracking` (a schema cannot
 reference another file, and a test keeps the copies equal) and point each property at it.
 
@@ -986,11 +1008,10 @@ A feature also has a `status`, `planned` or `shipped` (the default), which `ubiq
 A schema declares a relationship once, by annotating the property that holds the
 names:
 
-```json
-"requires": {
-  "$ref": "tracking.json#/properties/requires",
-  "x-ubiq-ref": {"ns": "feature", "edge": "requires", "acyclic": true}
-}
+```yaml
+requires:
+  $ref: tracking.yaml#/properties/requires
+  x-ubiq-ref: {ns: feature, edge: requires, acyclic: true}
 ```
 
 | Member | Meaning |
@@ -1030,14 +1051,14 @@ request, and derives the `status: in review` label (see [GitHub sync](github-syn
 ### Plan records
 
 A *plan record* sequences coordination work: `docs/plans/*.md`, bound to
-`.ubiq/schemas/plan.json`, glossary namespace `plan` (`term_field: name`). Its
+`.ubiq/schemas/plan.yaml`, glossary namespace `plan` (`term_field: name`). Its
 frontmatter is the source for the order, branches, and pull requests of each step.
 [[plan:frontmatter-tracking]] and [[plan:no-code-dogfood]] are the records here.
 
 | Field | Value |
 | --- | --- |
 | `name` | the plan's name (lowercase words joined by `-`) |
-| `status` | `proposed`, `active`, `done`, or `abandoned` (the shared lifecycle in `tracking.json`, which goals use too) |
+| `status` | `proposed`, `active`, `done`, or `abandoned` (the shared lifecycle in `tracking.yaml`, which goals use too) |
 | `issue` | the issue the plan coordinates; each step's issue is a sub-issue of it |
 | `priority` | optional `P1`, `P2`, or `P3`; the default for steps without their own |
 | `trunk` | the branch the work lands on |
@@ -1082,7 +1103,7 @@ different plans never join a loop.
 
 `symbols.coverage` selects repository-relative Python module globs. Each covered
 module has a Markdown sidecar with the same stem. Bind the sidecar frontmatter
-to the [symbol schema](../.ubiq/schemas/symbol.json) to check its shape and resolve
+to the [symbol schema](../.ubiq/schemas/symbol.yaml) to check its shape and resolve
 each `feature` in the feature namespace. See the records for
 [`sync.py`](../src/ubiq/sync.md) and [`plan.py`](../src/ubiq/plan.md).
 
@@ -1106,6 +1127,14 @@ signature has drifted. A record can make a module assignment or a private
 declaration available to other files. The checker follows straight-line
 bindings. Branch-dependent rebinding, dynamic lookups, instance dispatch, and
 inherited constructor parameters are outside this static check.
+
+`ubiq check` reports W020 for a public symbol with a record that nothing outside its
+module references. A Python file references it through the imports and attribute
+references above, a name it gets from `from module import *`, or, for a method, any
+attribute access with the method's name, because a call through an instance cannot be
+resolved statically. A record references it by its ID, such as `symbol:demo.api.command`,
+in any checked document. The defining module and its own sidecar do not count. A record
+can set `unreferenced` to the reason a symbol needs no reference, which exempts it.
 
 ### Feature interactions
 
@@ -1133,7 +1162,7 @@ symbol another feature reads, and shares no code or key, has no interactions.
 ### Decision records
 
 A *decision record* holds one decision: `docs/decisions/[0-9]*.md`, bound to
-`.ubiq/schemas/decision.json`, glossary namespace `decision` (`term_field: name`). The
+`.ubiq/schemas/decision.yaml`, glossary namespace `decision` (`term_field: name`). The
 frontmatter holds the facts and the body the rationale. The fields are listed in
 [docs/decisions/README.md](decisions/README.md).
 
@@ -1211,7 +1240,8 @@ healthy. E008, E009, and E010 diagnostics for the bindings appear under
 gets the findings that name that record; a bound `x-ubiq` data file gets all of
 its own. `evidence` is the worst of `invalid` (an unreadable or non-relative
 snapshot path), `missing` (no snapshot of the primary source, or a missing
-snapshot file), and `stale` (a changed digest or a missing anchor), else `ok`.
+snapshot file), and `stale` (a changed digest of the paragraph that holds the
+anchor, or a missing anchor), else `ok`.
 `relationships` is `unresolved` when a declared endpoint or reference field
 names no record, `invalid` when types are incompatible or the matching
 relationship is not declared, else `ok`. Both are `not_assessed` when nothing
@@ -1299,7 +1329,7 @@ support:
 
 A record has `name` (`<runtime>-<version>`), `runtime` (`python`), `version`
 (quoted, `"3.10"`), `status` (`supported`, `deprecated`, or `unsupported`), `eol`
-(`YYYY-MM-DD`), and `reason`. Bind `.ubiq/schemas/support.json` to validate them.
+(`YYYY-MM-DD`), and `reason`. Bind `.ubiq/schemas/support.yaml` to validate them.
 `ubiq check` then reports `E017` when:
 
 - `requires-python` has no `>=` bound equal to the lowest supported or deprecated
