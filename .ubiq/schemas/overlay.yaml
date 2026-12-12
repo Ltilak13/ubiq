@@ -1,0 +1,17 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Overlay frontmatter
+type: object
+required:
+  - source
+properties:
+  source:
+    $ref: primitives.yaml#/$defs/nonBlankText
+  uses:
+    $ref: primitives.yaml#/$defs/uniqueTextList
+  routes:
+    $ref: primitives.yaml#/$defs/uniqueTextList
+  readme:
+    anyOf:
+      - $ref: primitives.yaml#/$defs/nonBlankText
+      - $ref: primitives.yaml#/$defs/uniqueTextList
+additionalProperties: false

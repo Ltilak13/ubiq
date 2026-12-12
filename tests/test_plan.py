@@ -187,7 +187,7 @@ CONFIG = """glossary:
 docs: ["features/*.md"]
 ref_fields: [requires]
 schemas:
-  - schema: ".ubiq/schemas/feature.json"
+  - schema: ".ubiq/schemas/feature.yaml"
     files: ["features/*.md"]
     format: frontmatter
 """
@@ -195,9 +195,9 @@ schemas:
 
 def feature_repo(tmp_path):
     (tmp_path / ".ubiq" / "schemas").mkdir(parents=True)
-    shutil.copy(ROOT / ".ubiq" / "schemas" / "feature.json", tmp_path / ".ubiq" / "schemas")
-    shutil.copy(ROOT / ".ubiq" / "schemas" / "tracking.json", tmp_path / ".ubiq" / "schemas")
-    shutil.copy(ROOT / ".ubiq" / "schemas" / "primitives.json", tmp_path / ".ubiq" / "schemas")
+    shutil.copy(ROOT / ".ubiq" / "schemas" / "feature.yaml", tmp_path / ".ubiq" / "schemas")
+    shutil.copy(ROOT / ".ubiq" / "schemas" / "tracking.yaml", tmp_path / ".ubiq" / "schemas")
+    shutil.copy(ROOT / ".ubiq" / "schemas" / "primitives.yaml", tmp_path / ".ubiq" / "schemas")
     (tmp_path / "ubiq.yaml").write_text(CONFIG)
     write_feature(tmp_path / "features", "glossary", codes=["E001"])
     return tmp_path

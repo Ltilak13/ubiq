@@ -81,7 +81,7 @@ these files with no model and no network:
 | --- | --- |
 | `inventory.feature` | The official Gherkin parser (`gherkin-official`) |
 | `inventory.schema.json` | The JSON Schema 2020-12 meta-schema. The record's instances validate against it. |
-| `inventory.symbols.json` | Ubiq's own [symbol record schema](../../.ubiq/schemas/symbol.json) |
+| `inventory.symbols.json` | Ubiq's own [symbol record schema](../../.ubiq/schemas/symbol.yaml) |
 | `inventory_model.py` | All six scenarios pass on it. The rules hold for every sequence of up to three actions, which reaches 2,189 distinct stocks. |
 | `Inventory.lean` | Lean 4.36.0. All six scenarios pass as `native_decide` checks. One of the three theorems is proved, and the two conservation theorems end in `sorry`. |
 

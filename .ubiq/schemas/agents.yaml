@@ -1,0 +1,15 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Agent instructions frontmatter
+type: object
+required:
+  - name
+  - description
+  - uses
+properties:
+  name:
+    $ref: primitives.yaml#/$defs/slug
+  description:
+    $ref: primitives.yaml#/$defs/nonBlankText
+  uses:
+    $ref: primitives.yaml#/$defs/uniqueTextList
+additionalProperties: false

@@ -16,11 +16,22 @@ steps:
       untestable: Accepting a decision is a judgment; no executable test can decide it.
   yaml-schemas:
     requires: [schema-contract]
+    checks:
+      - tests/test_new.py::test_this_repository_stubs_a_decision_from_its_yaml_schema
+      - tests/test_new.py::test_a_yaml_schema_gives_the_same_stub_as_its_json_form
+      - tests/test_schema_diagram.py::test_yaml_schema_files_give_the_same_diagram_and_table_as_json
     advances:
       - goal: domain-schema-goal
         criterion: AC4
   linkml-trial:
     requires: [schema-contract]
+    status: done
+    review:
+      by: Lucas
+      note: Decision 0019 is accepted as proposed, keeping LinkML out of ubiq's own schemas.
+      at: b5d8e1a36ece05a8764216c63145639c92527baf
+      date: 2026-12-12
+      untestable: Accepting a decision is a judgment; no executable test can decide it.
     advances:
       - goal: domain-schema-goal
         criterion: AC2
@@ -48,10 +59,11 @@ prove it. See [plan behavior](../github-sync.md#plan-behavior) for how each step
   `ubiq new` read YAML schemas. `ubiq new` is in pull request #466, so this step
   starts after that pull request lands.
 - `linkml-trial`: Write the plan record schema in LinkML, generate JSON Schema from
-  it, and compare the result with `plan.json`. Answer the trial questions in the
+  it, and compare the result with `plan.yaml`. Answer the trial questions in the
   [research](../research/schema-languages.md#why-linkml-is-worth-a-trial). The
   result is a decision that adopts or rejects LinkML as a source. No binding changes
-  in this step.
+  in this step. The trial ran, and [decision 0019](../decisions/0019-linkml-source.md)
+  rejects LinkML as the source of ubiq's own schemas.
 
 ## Step map
 

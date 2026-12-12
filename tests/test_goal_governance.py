@@ -15,7 +15,7 @@ from ubiq.schemas import load_data
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = '.ubiq/knowledge/goal-governance.yaml'
-SCHEMA = '.ubiq/schemas/goal-governance.json'
+SCHEMA = '.ubiq/schemas/goal-governance.yaml'
 POLICY = 'ubiq:goal-evidence-policy'
 GOAL = 'ubiq:domain-schema-goal'
 

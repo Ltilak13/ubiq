@@ -2,9 +2,9 @@
 
 A throwaway generator with two cases, written with the standard library only:
 
-- [.ubiq/schemas/decision.json](../../.ubiq/schemas/decision.json) becomes a
+- [.ubiq/schemas/decision.yaml](../../.ubiq/schemas/decision.yaml) becomes a
   Python dataclass, with its `$ref`s to
-  [primitives.json](../../.ubiq/schemas/primitives.json) resolved.
+  [primitives.yaml](../../.ubiq/schemas/primitives.yaml) resolved.
 - [commands/decisions.json](commands/decisions.json), a minimal command record
   for `ubiq decisions`, becomes an argparse subcommand function.
 
@@ -59,7 +59,7 @@ python examples/codegen-prototype/generate.py --check       # 1: text differs
 
 ## What it does not do
 
-- It supports only the keywords that `decision.json` and `primitives.json`
+- It supports only the keywords that `decision.yaml` and `primitives.yaml`
   use: object properties, `required`, `$ref`, `enum`, `string`, `integer`,
   `boolean`, and `array` with `items`. It refuses `oneOf`, `anyOf`, `allOf`,
   and similar keywords, and it refuses any command argument key it does not know.
