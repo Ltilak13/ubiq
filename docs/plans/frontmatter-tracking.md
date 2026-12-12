@@ -225,6 +225,7 @@ steps:
       - tests/test_unrouted_steps.py::test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet
     pr: 451
   contested-step:
+    issue: 488
     priority: P2
     requires: [pr-stacks]
     checks:
@@ -246,6 +247,7 @@ steps:
       - tests/test_rate_limit.py::test_other_refusals_are_unchanged
     pr: 452
   ready-work-report:
+    issue: 462
     priority: P2
     requires: [plan-records, pr-stacks]
     checks:
@@ -259,6 +261,7 @@ steps:
     base: main
     pr: 502
   environment-doctor:
+    issue: 463
     priority: P2
     requires: []
     checks:
@@ -269,6 +272,7 @@ steps:
     base: main
     pr: 502
   sync-check-pending:
+    issue: 489
     priority: P2
     requires: []
     checks:
@@ -281,6 +285,7 @@ steps:
     base: main
     pr: 502
   cited-checks-fail-on-base:
+    issue: 490
     priority: P2
     requires: []
     checks:
@@ -294,6 +299,7 @@ steps:
     base: main
     pr: 502
   cited-test-edit-guard:
+    issue: 491
     priority: P2
     requires: []
     checks:
@@ -309,6 +315,7 @@ steps:
     base: main
     pr: 502
   pinned-markdownlint:
+    issue: 492
     priority: P2
     requires: []
     checks:
@@ -463,13 +470,13 @@ flowchart LR
   }
   step_1["backfill (#35;127)"]
   step_2["base-revision-drift-check (#35;171)"]
-  step_3["cited-checks-fail-on-base"]
-  step_4["cited-test-edit-guard"]
+  step_3["cited-checks-fail-on-base (#35;490)"]
+  step_4["cited-test-edit-guard (#35;491)"]
   step_5["cited-tests"]
   step_6["closed-without-proof (#35;241)"]
-  step_7["contested-step"]
+  step_7["contested-step (#35;488)"]
   step_8["detect-plan-step-cycles (#35;149)"]
-  step_9["environment-doctor"]
+  step_9["environment-doctor (#35;463)"]
   step_10["feature-lifecycle (#35;123)"]
   step_11["feature-records (#35;70)"]
   step_12["goal-issue-hardening"]
@@ -477,20 +484,20 @@ flowchart LR
   step_14["landed-step-prs"]
   step_15["mermaid-blocks (#35;59)"]
   step_16["part-of-sub-issues (#35;122)"]
-  step_17["pinned-markdownlint"]
+  step_17["pinned-markdownlint (#35;492)"]
   step_18["plan-issue-closing (#35;238)"]
   step_19["plan-records (#35;124)"]
   step_20["pr-stacks (#35;125)"]
   step_21["priority-inheritance (#35;150)"]
   step_22["proposed-plan-mirroring (#35;237)"]
   step_23["rate-limit-errors"]
-  step_24["ready-work-report"]
+  step_24["ready-work-report (#35;462)"]
   step_25["requires-links (#35;121)"]
   step_26["schema-edge-diagrams (#35;126)"]
   step_27["stacked-closing-drift (#35;239)"]
   step_28["step-proof (#35;234)"]
   step_29["step-proof-closing (#35;236)"]
-  step_30["sync-check-pending"]
+  step_30["sync-check-pending (#35;489)"]
   step_31["sync-github (#35;119)"]
   step_32["tracking-fields (#35;120)"]
   step_33["unbacked-drift (#35;235)"]
@@ -602,23 +609,30 @@ flowchart LR
   step_36 -->|implemented by| pr_502
   click step_1 "https://github.com/Ltilak13/ubiq/issues/127"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/171"
+  click step_3 "https://github.com/Ltilak13/ubiq/issues/490"
+  click step_4 "https://github.com/Ltilak13/ubiq/issues/491"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/241"
+  click step_7 "https://github.com/Ltilak13/ubiq/issues/488"
   click step_8 "https://github.com/Ltilak13/ubiq/issues/149"
+  click step_9 "https://github.com/Ltilak13/ubiq/issues/463"
   click step_10 "https://github.com/Ltilak13/ubiq/issues/123"
   click step_11 "https://github.com/Ltilak13/ubiq/issues/70"
   click step_13 "https://github.com/Ltilak13/ubiq/issues/240"
   click step_15 "https://github.com/Ltilak13/ubiq/issues/59"
   click step_16 "https://github.com/Ltilak13/ubiq/issues/122"
+  click step_17 "https://github.com/Ltilak13/ubiq/issues/492"
   click step_18 "https://github.com/Ltilak13/ubiq/issues/238"
   click step_19 "https://github.com/Ltilak13/ubiq/issues/124"
   click step_20 "https://github.com/Ltilak13/ubiq/issues/125"
   click step_21 "https://github.com/Ltilak13/ubiq/issues/150"
   click step_22 "https://github.com/Ltilak13/ubiq/issues/237"
+  click step_24 "https://github.com/Ltilak13/ubiq/issues/462"
   click step_25 "https://github.com/Ltilak13/ubiq/issues/121"
   click step_26 "https://github.com/Ltilak13/ubiq/issues/126"
   click step_27 "https://github.com/Ltilak13/ubiq/issues/239"
   click step_28 "https://github.com/Ltilak13/ubiq/issues/234"
   click step_29 "https://github.com/Ltilak13/ubiq/issues/236"
+  click step_30 "https://github.com/Ltilak13/ubiq/issues/489"
   click step_31 "https://github.com/Ltilak13/ubiq/issues/119"
   click step_32 "https://github.com/Ltilak13/ubiq/issues/120"
   click step_33 "https://github.com/Ltilak13/ubiq/issues/235"
@@ -658,23 +672,30 @@ flowchart LR
 
 - [backfill (#127)](https://github.com/Ltilak13/ubiq/issues/127)
 - [base-revision-drift-check (#171)](https://github.com/Ltilak13/ubiq/issues/171)
+- [cited-checks-fail-on-base (#490)](https://github.com/Ltilak13/ubiq/issues/490)
+- [cited-test-edit-guard (#491)](https://github.com/Ltilak13/ubiq/issues/491)
 - [closed-without-proof (#241)](https://github.com/Ltilak13/ubiq/issues/241)
+- [contested-step (#488)](https://github.com/Ltilak13/ubiq/issues/488)
 - [detect-plan-step-cycles (#149)](https://github.com/Ltilak13/ubiq/issues/149)
+- [environment-doctor (#463)](https://github.com/Ltilak13/ubiq/issues/463)
 - [feature-lifecycle (#123)](https://github.com/Ltilak13/ubiq/issues/123)
 - [feature-records (#70)](https://github.com/Ltilak13/ubiq/issues/70)
 - [landed-base-check (#240)](https://github.com/Ltilak13/ubiq/issues/240)
 - [mermaid-blocks (#59)](https://github.com/Ltilak13/ubiq/issues/59)
 - [part-of-sub-issues (#122)](https://github.com/Ltilak13/ubiq/issues/122)
+- [pinned-markdownlint (#492)](https://github.com/Ltilak13/ubiq/issues/492)
 - [plan-issue-closing (#238)](https://github.com/Ltilak13/ubiq/issues/238)
 - [plan-records (#124)](https://github.com/Ltilak13/ubiq/issues/124)
 - [pr-stacks (#125)](https://github.com/Ltilak13/ubiq/issues/125)
 - [priority-inheritance (#150)](https://github.com/Ltilak13/ubiq/issues/150)
 - [proposed-plan-mirroring (#237)](https://github.com/Ltilak13/ubiq/issues/237)
+- [ready-work-report (#462)](https://github.com/Ltilak13/ubiq/issues/462)
 - [requires-links (#121)](https://github.com/Ltilak13/ubiq/issues/121)
 - [schema-edge-diagrams (#126)](https://github.com/Ltilak13/ubiq/issues/126)
 - [stacked-closing-drift (#239)](https://github.com/Ltilak13/ubiq/issues/239)
 - [step-proof (#234)](https://github.com/Ltilak13/ubiq/issues/234)
 - [step-proof-closing (#236)](https://github.com/Ltilak13/ubiq/issues/236)
+- [sync-check-pending (#489)](https://github.com/Ltilak13/ubiq/issues/489)
 - [sync-github (#119)](https://github.com/Ltilak13/ubiq/issues/119)
 - [tracking-fields (#120)](https://github.com/Ltilak13/ubiq/issues/120)
 - [unbacked-drift (#235)](https://github.com/Ltilak13/ubiq/issues/235)
