@@ -41,7 +41,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import proof, revision, xref
+from . import landed, proof, revision, xref
 from .config import Config, load_config
 from .index import Index
 from .markdown import HTML_COMMENT_RE, blank_code
@@ -1274,6 +1274,38 @@ def _contested_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapp
     return notes
 
 
+def _restarted_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapping[int, Pull],
+                     closed: Sequence[Pull], issues: Mapping[int, Issue]) -> list[Action]:
+    """A `restarted-step` finding for each landed plan step (proved, or one of its issues closed) that
+    an open pull request works on while a merged pull request that covers it is missing from its `pr`.
+
+    A missing `pr` makes a landed step look free, so an agent can start it again. The open pull request
+    works on the step when the step lists it in `pr`, or `landed.covers` it; a merged one landed the
+    step when it reached the trunk and covers it. Listing the merged pull request in the step's `pr`
+    answers it: the step then says its work landed, and the open one adds to it. A step still in
+    progress, whose work lands across several pull requests, is not reported.
+    """
+    found: list[Action] = []
+    for item, tracked in items:
+        if item.kind != 'plan-step' or not (
+                item.state == 'closed' or any(issues.get(n, {}).get('state') == 'closed' for n in tracked)):
+            continue
+        plan_name, step = item.ident['plan'], item.ident['step']
+        merged = sorted(p['number'] for p in closed if landed.landed(p) and p['number'] not in item.prs
+                        and landed.covers(p, plan_name, step, item.branch, tracked))
+        working = sorted(n for n, pull in pulls.items()
+                         if n in item.prs or landed.covers(pull, plan_name, step, item.branch, tracked))
+        if merged and working:
+            done = ', '.join(f'#{n}' for n in merged)
+            names = ', '.join(f'#{n}' for n in working)
+            found.append({'action': 'restarted-step', **item.ident, 'prs': working, 'landed': merged,
+                          'listed': list(item.prs),
+                          'reason': f"step {step} of plan {plan_name} already landed in {done}, which its pr does "
+                                    f"not list, and open pull request {names} works on it; check the merged work "
+                                    f"before starting, then list {done} in the step's pr or close {names}"})
+    return found
+
+
 def _stack_of(item: Desired) -> Stack:
     return Stack(item.ident, item.prs, item.required_prs)
 
@@ -1669,6 +1701,7 @@ def plan(desired: Iterable[Desired], snapshot: Sequence[Issue],
     actions += _landing_findings(closed_pulls, open_pulls, by_number, tracker)
     actions += _keyword_warnings((item for item, _ in items), by_marker, open_pulls)
     actions += _contested_steps(items, open_pulls)
+    actions += _restarted_steps(items, open_pulls, closed_pulls, by_number)
     current_markers = set(known_markers) | {item.marker for item, _ in items if item.marker}
     # A step tracked by its pull request alone still owns its marker; its warn above names the issue.
     current_markers |= {_record_marker('plan', item.ident['plan'], item.ident['step'])
@@ -1746,7 +1779,7 @@ def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Actio
 # `unbacked` action is also one when the settings make it drift. A `pending` warn is
 # not: it waits on an issue that the same run creates.
 REPORT_ONLY = ('warn', 'stack', 'orphan', 'step-landed', 'closed-unproved', 'pr-landed',
-               'stranded', 'base-landed', 'step-pr')
+               'stranded', 'base-landed', 'step-pr', 'restarted-step')
 
 
 def _report_only(action: Action) -> bool:
@@ -1956,7 +1989,7 @@ class GitHub:
         """The most recently updated closed pull requests (`pages` of 100), for the landing checks.
 
         Each has `head`, `sha`, `base`, `merged`, `merged_at`, `created_at`, `trunk` (based on the
-        default branch) and its closing references. A merged stacked one also has `reachable`:
+        default branch), its closing references, and what it says it works on (`refs`, `mentions`, `markers`). A merged stacked one also has `reachable`:
         whether its head is on the trunk, read only when it names issues or its base landed, to
         keep the compare calls few.
         """
@@ -1972,7 +2005,12 @@ class GitHub:
                               'merged': bool(pull.get('merged_at')), 'merged_at': pull.get('merged_at') or '',
                               'created_at': pull.get('created_at', ''),
                               'closes': closing_numbers(pull.get('body'), self.repo),
-                              'relands': relanded_numbers(pull.get('body'), self.repo)})
+                              'relands': relanded_numbers(pull.get('body'), self.repo),
+                              # What it worked on, for `landed.covers`: an `issue-<n>` head, `Refs #n`
+                              # in the body, and record markers.
+                              'refs': branch_numbers(pull['head']['ref']),
+                              'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
+                              'markers': tuple(MARKER_RE.findall(pull.get('body') or ''))})
             if len(batch) < 100:
                 break
         landed = {p['head'] for p in found if p['merged'] and p['trunk']}
@@ -2220,7 +2258,8 @@ def _report_stale(actions: Sequence[Action]) -> None:
 
 
 def ready_work(plans: Sequence[Mapping[str, Any]], open_pulls: Sequence[Pull] | None = None,
-               results: Mapping[tuple[str, str], str] | None = None) -> list[dict[str, Any]]:
+               results: Mapping[tuple[str, str], str] | None = None,
+               closed_pulls: Sequence[Pull] | None = None) -> list[dict[str, Any]]:
     """The work that can start in each `active` or `proposed` plan, for `ubiq next`.
 
     A step is done when `_step_proof` proves it, as the sync closes its issue. `ready` lists
@@ -2228,6 +2267,9 @@ def ready_work(plans: Sequence[Mapping[str, Any]], open_pulls: Sequence[Pull] | 
     it: its `pr`, or one whose head is its `branch`. With `open_pulls` None (GitHub not read),
     every `pr` counts. `undecided` lists the steps that would be ready but declare executable
     proof that no `results` decide. `no_issue` lists a proposed plan's steps without an issue.
+    With `closed_pulls`, a step that would be ready but whose work already merged goes in `landed`
+    instead, with those pull requests: one it lists in `pr`, or one that `landed.covers` it. A missing
+    `pr` is not evidence that a step is free.
     """
     proved = {(p['name'], step): bool(_step_proof(p, step, '', results)) for p in plans for step in p['steps']}
     open_numbers = None if open_pulls is None else {pull['number'] for pull in open_pulls}
@@ -2235,7 +2277,7 @@ def ready_work(plans: Sequence[Mapping[str, Any]], open_pulls: Sequence[Pull] | 
     for p in plans:
         if p['status'] not in ('active', 'proposed'):
             continue
-        ready, undecided = [], []
+        ready, undecided, merged = [], [], []
         for step, spec in p['steps'].items():
             needed = [tuple(r.split('/', 1)) if '/' in r else (p['name'], r) for r in spec.get('requires', [])]
             if proved[p['name'], step] or not all(proved.get(key) for key in needed):
@@ -2244,12 +2286,20 @@ def ready_work(plans: Sequence[Mapping[str, Any]], open_pulls: Sequence[Pull] | 
                 undecided.append(step)
                 continue
             branch = spec.get('branch')
+            listed = xref.pr_numbers(spec.get('pr', []))
+            issues = [spec['issue']] if spec.get('issue') else []
+            done_by = sorted(pull['number'] for pull in closed_pulls or () if landed.landed(pull) and (
+                pull['number'] in listed or landed.covers(pull, p['name'], step, branch or '', issues)))
+            if done_by:
+                merged.append({'step': step, 'issue': spec.get('issue'), 'merged': done_by})
+                continue
             covered = [n for n in xref.pr_numbers(spec.get('pr', [])) if open_numbers is None or n in open_numbers]
             covered += [pull['number'] for pull in open_pulls or () if branch and pull['head'] == branch
                         and pull['number'] not in covered]
             ready.append({'step': step, 'issue': spec.get('issue'), 'priority': resolve_priority(spec, p),
                           'covered_by': covered})
         report.append({'plan': p['name'], 'status': p['status'], 'ready': ready, 'undecided': undecided,
+                       'landed': merged,
                        'no_issue': [s for s, spec in p['steps'].items()
                                     if p['status'] == 'proposed' and not spec.get('issue')]})
     return report
@@ -2264,6 +2314,10 @@ def _ready_text(report: Sequence[Mapping[str, Any]]) -> str:
             priority = f" [{s['priority']}]" if s['priority'] else ''
             covered = ', '.join(f'#{n}' for n in s['covered_by'])
             lines.append(f"  {s['step']}{issue}{priority}: {f'pr {covered}' if covered else 'ready'}")
+        for s in p['landed']:
+            issue = f" #{s['issue']}" if s['issue'] else ''
+            merged = ', '.join(f'#{n}' for n in s['merged'])
+            lines.append(f"  {s['step']}{issue}: landed in {merged} without proof; not free, prove it or record it")
         if p['undecided']:
             lines.append(f"  undecided without --results: {', '.join(p['undecided'])}")
         if p['no_issue']:
@@ -2292,18 +2346,180 @@ def cmd_next(args, transport: Transport = _urllib_transport) -> int:
             print(f'note: --results ignored: {exc}', file=sys.stderr)
     repo = args.repo or (cfg.sync.repo if cfg.sync else '') or os.environ.get('GITHUB_REPOSITORY')
     token = os.environ.get('GITHUB_TOKEN', '')
-    pulls = None
+    pulls = closed = None
     if repo and token:
         try:
-            pulls = GitHub(repo, token, transport, 0).pulls()
+            github = GitHub(repo, token, transport, 0)
+            pulls, closed = github.pulls(), github.closed_pulls()
         except (OSError, SyncError) as exc:
             print(f'note: cannot read the pull requests of {repo}: {exc}', file=sys.stderr)
     if pulls is None:
-        print("note: open pull requests not read (that needs GITHUB_TOKEN and a repository); "
-              "a step's `pr` counts as covering it, open or not", file=sys.stderr)
-    report = ready_work(plans, pulls, results)
+        print("note: pull requests not read (that needs GITHUB_TOKEN and a repository); a step's `pr` "
+              "counts as covering it, open or not, and merged work that no `pr` names is not seen, so "
+              "check the merged pull requests before calling a step free", file=sys.stderr)
+    report = ready_work(plans, pulls, results, closed)
     print(json.dumps(report, indent=2) if args.json else _ready_text(report))
     return 0
+
+
+# A cited test (`tests/x.py::test_y`), `scenario: true`, or `status: done` line in a step: the work that proves it.
+PROOF_LINE_RE = re.compile(r'^\s+(?:-\s+\S+::\S+|scenario:\s*true|status:\s*done)\s*(?:#.*)?$')
+
+
+def _proof_commits(root: Path, path: str, step: str) -> dict[str, set[str]]:
+    """The commits that last changed each line of a step that states its proof, from `git blame`,
+    each with the lines it wrote there (stripped)."""
+    try:
+        text = (root / path).read_text(encoding='utf-8')
+    except OSError:
+        return {}
+    span = landed.step_span(text.split('\n'), step)
+    if span is None:
+        return {}
+    done = subprocess.run(['git', 'blame', '--line-porcelain', '-L', f'{span[0] + 1},{span[1]}', '--', path],
+                          cwd=root, capture_output=True, text=True, check=False)
+    commits: dict[str, set[str]] = {}
+    sha = ''
+    for row in done.stdout.splitlines():
+        if re.match(r'^[0-9a-f]{40} ', row):
+            sha = row.split(' ', 1)[0]
+        elif row.startswith('\t') and PROOF_LINE_RE.match(row[1:]) and sha.strip('0'):
+            commits.setdefault(sha, set()).add(row[1:].strip())
+    return commits
+
+
+def _adds_lines(github: GitHub, number: int, path: str, lines: set[str]) -> bool:
+    """Whether a pull request's own diff (against its base) adds one of `lines` to `path`."""
+    page = 1
+    while True:
+        batch = github._call('GET', f'https://api.github.com/repos/{github.repo}/pulls/{number}/files'
+                                    f'?per_page=100&page={page}')
+        batch = batch if isinstance(batch, list) else []
+        for changed in batch:
+            if changed.get('filename') == path and any(
+                    row.startswith('+') and row[1:].strip() in lines
+                    for row in (changed.get('patch') or '').splitlines()):
+                return True
+        if len(batch) < 100:
+            return False
+        page += 1
+
+
+def _commit_pulls(github: GitHub, sha: str, path: str, lines: set[str]) -> list[int]:
+    """The merged pull request that brought a commit's `lines` to `path`.
+
+    A squash merge names one pull request. Once a stack merges upward, every layer below the commit's
+    own holds it too, so among several only those whose own diff adds the lines count, and of those
+    the first to merge.
+    """
+    try:
+        batch = github._call('GET', f'https://api.github.com/repos/{github.repo}/commits/{sha}/pulls')
+    except urllib.error.HTTPError as exc:
+        if exc.code in (404, 422):
+            return []
+        raise
+    merged = [p for p in batch if isinstance(p, dict) and p.get('merged_at')] if isinstance(batch, list) else []
+    if len(merged) > 1:
+        merged = [p for p in merged if _adds_lines(github, p['number'], path, lines)]
+    return [min(merged, key=lambda p: (p['merged_at'], p['number']))['number']] if merged else []
+
+
+def _stacked_source(github: GitHub, closed: Sequence[Pull], number: int, path: str, lines: set[str]) -> list[int]:
+    """The layers of a stack merged into pull request `number` whose own diff adds `lines` to `path`.
+
+    A stack that merges upward lands through its bottom pull request, which GitHub may name alone
+    for the commit. The layer that wrote the lines did the work, so it is the one to record.
+    """
+    heads = {p['number']: p['head'] for p in closed}
+    found: list[int] = []
+    bases, seen = [heads.get(number)], {number}
+    while bases:
+        base = bases.pop()
+        for pull in closed:
+            if pull.get('merged') and pull['base'] == base and pull['number'] not in seen:
+                seen.add(pull['number'])
+                bases.append(pull['head'])
+                if _adds_lines(github, pull['number'], path, lines):
+                    found.append(pull['number'])
+    return sorted(found)
+
+
+def _record_prs(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], sha: str,
+                results: Mapping[tuple[str, str], str] | None, snapshot: Sequence[Issue],
+                closed_pulls: Sequence[Pull]) -> int:
+    """`ubiq sync github --record-prs`: write `pr:` into each step `landed.unrecorded` finds.
+
+    A step's pull requests are the merged ones that reached the trunk and `landed.covers` it, read
+    from the recent closed pull requests. When none does, they are the pull requests that brought
+    the commits which last changed the step's cited tests, `scenario: true`, or `status: done` line on
+    this checkout, or the layer of a stack merged into one of them that wrote those lines.
+    A step with neither is printed as unmatched and left alone. A step with no `issue` whose marker an
+    issue the sync opened carries also gets that `issue`, since a step with a `pr` and no `issue`
+    tracks no issue. Prints what it wrote as JSON.
+    """
+    proved = {(p['name'], step): bool(_step_proof(p, step, sha, results)) for p in plans for step in p['steps']}
+    closed_issues = {i['number'] for i in snapshot if i.get('state') == 'closed'}
+    marked = _marked(snapshot)
+    recorded, unmatched = [], []
+    for plan_record, step, why in landed.unrecorded(plans, proved, closed_issues):
+        spec = plan_record['steps'][step]
+        # The issue the sync opened for a step with no `issue`: keep tracking it once the step has a pr.
+        opened = None if spec.get('issue') else next(
+            iter(_tracking_marked(marked.get(_record_marker('plan', plan_record['name'], step), []))), None)
+        issues = [spec['issue']] if spec.get('issue') else [opened] if opened else []
+        prs = sorted(p['number'] for p in closed_pulls if landed.landed(p)
+                     and landed.covers(p, plan_record['name'], step, spec.get('branch', ''), issues))
+        if not prs:
+            found: set[int] = set()
+            for commit, lines in _proof_commits(root, plan_record['path'], step).items():
+                for n in _commit_pulls(github, commit, plan_record['path'], lines):
+                    found.update(_stacked_source(github, closed_pulls, n, plan_record['path'], lines) or [n])
+            prs = sorted(found)
+        entry = {'plan': plan_record['name'], 'step': step, 'path': plan_record['path'], 'why': why}
+        if not prs:
+            unmatched.append({**entry, 'reason': 'no merged pull request covers the step'})
+            continue
+        path = root / plan_record['path']
+        try:
+            path.write_text(landed.set_step_pr(path.read_text(encoding='utf-8'), step, prs, opened), encoding='utf-8')
+        except (OSError, ValueError) as exc:
+            unmatched.append({**entry, 'reason': str(exc)})
+            continue
+        recorded.append({**entry, 'pr': prs, **({'issue': opened} if opened else {})})
+    _dump({'recorded': recorded, 'unmatched': unmatched})
+    for entry in unmatched:
+        print(f"unmatched: {entry['plan']}/{entry['step']} ({entry['why']}): {entry['reason']}", file=sys.stderr)
+    return 0
+
+
+def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github: bool,
+                              transport: Transport = _urllib_transport) -> list[Any]:
+    """W018 for `ubiq check --results FILE` and `--github`: each step of an active or done plan that
+    landed (its proof passed in the results, or its issue is closed on GitHub) and names no `pr`."""
+    cfg = load_config(root)
+    if cfg.sync is None:
+        return []
+    records = _Records(cfg)
+    plans = records.of(_Plans())
+    results = None
+    if results_path:
+        from .scenarios import load_results
+        results = load_results(Path(results_path), root, plan_tags=records.named_tags())
+    proved = {(p['name'], step): bool(_step_proof(p, step, '', results)) for p in plans for step in p['steps']}
+    closed: set[int] = set()
+    if read_github:
+        repo = cfg.sync.repo or os.environ.get('GITHUB_REPOSITORY', '')
+        if not repo:
+            raise SyncError('--github needs sync.repo or GITHUB_REPOSITORY')
+        github = GitHub(repo, os.environ.get('GITHUB_TOKEN', ''), transport, 0)
+        candidates = {spec['issue'] for p in plans if p['status'] in ('active', 'done')
+                      for spec in p['steps'].values()
+                      if isinstance(spec, Mapping) and spec.get('issue') and not spec.get('pr')}
+        for number in sorted(candidates):
+            issue = github._issue(number)
+            if issue and issue.get('state') == 'closed':
+                closed.add(number)
+    return landed.diagnostics(root, landed.unrecorded(plans, proved, closed))
 
 
 _NAMED = ('goal', 'criterion', 'plan', 'step', 'decision', 'feature', 'record')
@@ -2348,6 +2564,9 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
     if args.apply and not token:
         print('error: --apply needs GITHUB_TOKEN', file=sys.stderr)
         return 2
+    if getattr(args, 'record_prs', False) and getattr(args, 'ref', None):
+        print('error: --record-prs edits the plan files in the checkout, so it reads no --ref', file=sys.stderr)
+        return 2
     if args.check and not token:
         print(f'skipped: --check needs GITHUB_TOKEN to read {repo}; the mirror was not compared',
               file=sys.stderr)
@@ -2385,12 +2604,15 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         open_numbers = {pull['number'] for pull in pulls}
         merged = github.merged_pulls(n for item in desired if item.trunk and item.state == 'open'
                                      for n in item.prs if n not in open_numbers)
+        closed_pulls = github.closed_pulls()
+        if getattr(args, 'record_prs', False):
+            return _record_prs(root, github, records.of(_Plans()), sha, results, snapshot, closed_pulls)
         actions = plan(desired, snapshot, pulls, record_stacks(tracked), tracked.values(),
                        backed_issue_numbers(cfg, index=index), github.branches(), records.markers(), merged_pulls=merged,
                        unbacked_drift=cfg.sync.unbacked == 'drift',
                        unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
                        stale_after_days=cfg.sync.stale_after_days,
-                       closed_pulls=github.closed_pulls())
+                       closed_pulls=closed_pulls)
         actions += _attention(records.of(_Plans()), records.of(_Goals()), sha, results)
     except SyncError as exc:
         print(f'error: {exc}', file=sys.stderr)

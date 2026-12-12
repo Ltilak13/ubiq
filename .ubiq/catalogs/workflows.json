@@ -7,7 +7,7 @@
     },
     {
       "file": ".github/workflows/github-sync.yml",
-      "purpose": "Mirror records to GitHub issues on main and report drift on a schedule.",
+      "purpose": "Mirror records to GitHub issues on main, record the pull requests of landed plan steps, and report drift on a schedule.",
       "implements": ["github-sync"]
     },
     {

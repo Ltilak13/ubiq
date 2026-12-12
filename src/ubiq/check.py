@@ -45,6 +45,8 @@ Warnings (reported, exit 0):
   W017 unrouted-step          a plan step with an issue (its own, or one the sync opens) and no
                               `checks:`, `scenario: true`, or `status: done`, so its issue cannot
                               close (scenarios.py)
+  W018 unrecorded-pr          a plan step that landed (its proof passed, or its issue is closed) and
+                              names no `pr`; only `ubiq check --results FILE` or `--github` (landed.py)
   W009 graph-block           a `<!-- ubiq:graph -->` block that differs from `ubiq graph`
                               output, or cannot be read (mermaid.py)
   W013 related-view           a `<!-- ubiq:related -->` table that differs from `ubiq related`

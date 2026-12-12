@@ -19,7 +19,7 @@ glossary:
   - glob: "src/ubiq/features/*.md"
     term_field: name
     ns: feature
-  - glob: "docs/plans/*.md"
+  - glob: "docs/plans/[a-z]*.md"
     term_field: name
     ns: plan
   - glob: "docs/decisions/[0-9]*.md"
@@ -73,7 +73,7 @@ sync:
   records:
     - glob: "docs/goals/*-goal.md"
       kind: goal
-    - glob: "docs/plans/*.md"
+    - glob: "docs/plans/[a-z]*.md"
       kind: plan
     - glob: "docs/decisions/[0-9]*.md"
       kind: decision
@@ -112,7 +112,7 @@ schemas:
     files: ["src/ubiq/features/*.md"]
     format: frontmatter
   - schema: ".ubiq/schemas/plan.json"
-    files: ["docs/plans/*.md"]
+    files: ["docs/plans/[a-z]*.md"]
     format: frontmatter
   - schema: ".ubiq/schemas/symbol.json"
     files: ["src/ubiq/sync.md", "src/ubiq/plan.md", "src/ubiq/readmes.md"]
@@ -172,7 +172,7 @@ coverage:
     - "src/ubiq/sync.md"
     - "src/ubiq/plan.md"
     - "src/ubiq/readmes.md"
-    - "docs/plans/*.md"
+    - "docs/plans/[a-z]*.md"
     - "docs/decisions/[0-9]*.md"
     - ".ubiq/glossary/*.md"
     - ".ubiq/overlays/*.md"

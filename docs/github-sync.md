@@ -29,6 +29,7 @@ ubiq sync github --repo o/n  # override sync.repo
 ubiq sync github --check --ref origin/main  # read the records as they are at a revision
 ubiq sync github --check --ignore-derived   # do not count the derived status labels
 ubiq sync github --check --baseline base.json  # fail only on what is new since base.json
+ubiq sync github --record-prs --results FILE   # write `pr:` into plan steps that landed without one
 ```
 
 A dry run needs only read access. It reads public repositories without a token.
@@ -56,6 +57,7 @@ pure function that returns actions:
 | `stack` | A pull request is not based on the branch of its required record's pull request. Report only. |
 | `plan-complete` | Every step of a plan is proved and its status is not `done`. A note, like `needs-attention`: printed, never drift, and never fails a run. |
 | `contested-step` | Two or more open pull requests work on one plan step: each references one of its issues (`Refs`, a closing keyword, an `issue-<n>` branch), carries its marker in the body, or edits the step in the plan's frontmatter. Only an `--apply` run reads each pull request's files to find frontmatter edits, which costs calls per open pull request; check, preview, and dry runs use the references and markers alone. Names the plan, the step, and every pull request. Quiet when the step's `pr` lists them all. A note: printed, never drift, and never fails a run. |
+| `restarted-step` | An open pull request works on a plan step that landed (it is proved, or its issue is closed): the step lists it in `pr`, it works on the step as in `contested-step`, or its head is the step's `branch`. A merged pull request that reached the trunk covers the step, and the step's `pr` does not list it. A step still in progress, whose work lands across several pull requests, is not reported. A missing `pr` made landed work look free. Check the merged work, then list it in the step's `pr`, or close the open one. Drift, so a pull request that adds itself to such a step fails its sync check. |
 | `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
 | `step-pr` | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. A landed step's branch is spent: a pull request created after it landed is not reported. Drift. |
 | `pr-landed` | A merged stacked pull request said it closes an issue that is still open, and its commits reached the trunk. Names the issue, the pull request, and its record. Drift. |
@@ -508,6 +510,20 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   Two plans with the same `name` make a `<plan>/<step>` name ambiguous; the sync warns on stderr.
 - A step's `priority` is optional. A step without one takes the plan's (see
   [Priority inheritance](#priority-inheritance)).
+- A step's `pr` records that its work merged. `ubiq sync github --record-prs` writes it, so no
+  person has to: for each step of an active or done plan that names no `pr` while it is proved or
+  its `issue` is closed, it finds the merged pull requests that reached the trunk and cover the
+  step (its `branch`, a closing keyword or `Refs #n` for its issue, an `issue-<n>` branch, or its
+  marker in the body), among the 300 most recently updated closed ones. When none does, it uses
+  the pull requests that brought the commits that last changed the step's cited tests,
+  `scenario: true`, or `status: done` line (`git blame`, then
+  `GET repos/{o}/{r}/commits/{sha}/pulls`). When a stack landed through its bottom pull request,
+  it names the layer merged into it whose own diff wrote those lines. A step with no `issue` whose
+  marker is on an issue the sync opened also gets that `issue`, so it keeps tracking it. It adds `pr` as the step's last field and prints what
+  it wrote, and what it could not match, as JSON. It edits only the plan files in the checkout.
+  In this repository the `record-prs` job of the sync workflow runs it on `main` and commits the
+  change once the required checks pass on it. `ubiq check --results FILE --github` reports each
+  step it would fill as [W018](spec.md#diagnostics).
 - A proved step that lists `advances` entries ([plan records](spec.md#plan-records)) for a
   criterion that is neither met nor deferred gets a `needs-attention` action and a stderr line.
   A criterion proved by tests or scenarios that have no results yet is not reported.
@@ -532,6 +548,10 @@ ubiq next --results FILE       # decide the steps that cite tests or tag scenari
 - Without `--results`, a step that declares tests or scenarios cannot be decided. It is
   listed as undecided instead of ready, and a step that requires it is not ready.
 - A proposed plan also lists its steps that have no `issue`.
+- With GitHub, the closed pull requests are read too. A step that would be ready but whose work
+  merged, through a pull request in its `pr` or one that covers it as `--record-prs` reads it, is
+  listed under `landed` instead: prove it or record it, don't start it again. A missing `pr` is not
+  evidence that a step is free ([picking free work](plans/README.md#picking-free-work)).
 
 [`ubiq query`](query.md) selects records by exact field values, so it cannot work out which
 prerequisites are done. `ubiq plan --next` lists the ubiq features a repository has not adopted.
