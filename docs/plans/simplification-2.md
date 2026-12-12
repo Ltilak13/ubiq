@@ -199,8 +199,14 @@ steps:
       - tests/test_plan_records.py::test_a_proposed_plan_has_no_step_with_proof
       - tests/test_plan_records.py::test_a_goal_that_an_active_plan_advances_is_not_proposed
   decisions-log-state:
+    issue: 577
     priority: P1
     requires: []
+    branch: s2/decisions-log-state
+    base: s2/status-proof-warnings
+    pr: 597
+    checks:
+      - tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
   criteria-without-route:
     priority: P1
     requires: []
