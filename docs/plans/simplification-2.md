@@ -187,7 +187,15 @@ steps:
       - tests/test_repo_marker.py::test_the_repo_marker_selects_the_self_check_and_not_a_library_test
       - tests/test_repo_marker.py::test_a_replacement_that_changes_nothing_fails
   workflow-code-to-scripts:
+    issue: 557
     requires: []
+    branch: s2/workflow-code-to-scripts
+    base: s2/repo-tests-marker
+    pr: 616
+    checks:
+      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+      - tests/test_release_version.py::test_release_workflow_runs_its_logic_from_the_script
+      - tests/test_release_version.py::test_release_version_update
   scripts-into-cli:
     priority: P3
     requires: []
