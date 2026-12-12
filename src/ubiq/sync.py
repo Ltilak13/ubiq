@@ -1884,7 +1884,8 @@ class GitHub:
     def __init__(self, repo: str, token: str = '', transport: Transport = _urllib_transport,
                  pause: float = 1.0) -> None:
         self.repo, self.token, self.transport, self.pause = repo, token, transport, pause
-        self.base = f'https://api.github.com/repos/{repo}/issues'
+        self.api = f'https://api.github.com/repos/{repo}'
+        self.base = f'{self.api}/issues'
         self.handlers: dict[str, Callable[[Action], None]] = {
             'create': self._create, 'close': self._close, 'label': self._label,
             'link': self._link, 'unlink': self._unlink, 'body': self._body, 'comment': self._comment,
@@ -1894,16 +1895,26 @@ class GitHub:
     def _call(self, method: str, url: str, payload: dict | None = None) -> Any:
         return self.transport(method, url, self.token, payload)
 
+    def _paged(self, path: str, query: str = '', pages: int | None = None) -> Iterator[Any]:
+        """Every item of a list endpoint under the repository (`path`), page by page, 100 to a page.
+
+        `query` is added before the paging parameters. A short page, or a reply that is not a list,
+        ends the read; `pages` stops it after that many pages.
+        """
+        prefix = f'{self.api}{path}?{query}&' if query else f'{self.api}{path}?'
+        page = 1
+        while pages is None or page <= pages:
+            batch = self._call('GET', f'{prefix}per_page=100&page={page}')
+            if not isinstance(batch, list):
+                return
+            yield from batch
+            if len(batch) < 100:
+                return
+            page += 1
+
     def snapshot(self, parents: Iterable[int] = ()) -> list[Issue]:
         """Every issue (not pull request) in the repository, open or closed."""
-        issues: list[Issue] = []
-        page = 1
-        while True:
-            batch = self._call('GET', f'{self.base}?state=all&per_page=100&page={page}')
-            issues += [self._with_links(i) for i in batch if 'pull_request' not in i]
-            if len(batch) < 100:
-                break
-            page += 1
+        issues: list[Issue] = [self._with_links(i) for i in self._paged('/issues', 'state=all') if 'pull_request' not in i]
         by_number: dict[int, Any] = {i['number']: i for i in issues}
         for parent in dict.fromkeys(parents):
             if parent in by_number:
@@ -1927,14 +1938,7 @@ class GitHub:
         return self._with_links(issue)
 
     def _sub_issues(self, parent: int) -> list[int]:
-        found: list[int] = []
-        page = 1
-        while True:
-            batch = self._call('GET', f'{self.base}/{parent}/sub_issues?per_page=100&page={page}')
-            found += [i['number'] for i in batch]
-            if len(batch) < 100:
-                return found
-            page += 1
+        return [i['number'] for i in self._paged(f'/issues/{parent}/sub_issues')]
 
     def _attach(self, parent: int, sub_issue_id: Any) -> None:
         # One parent per issue: replace_parent moves an issue that has another parent.
@@ -1943,14 +1947,7 @@ class GitHub:
 
     def branches(self) -> list[str]:
         """The names of every branch in the repository."""
-        found: list[str] = []
-        page = 1
-        while True:
-            batch = self._call('GET', f'https://api.github.com/repos/{self.repo}/branches?per_page=100&page={page}')
-            found += [b['name'] for b in batch]
-            if len(batch) < 100:
-                return found
-            page += 1
+        return [b['name'] for b in self._paged('/branches')]
 
     def pulls(self, plan_paths: Mapping[str, str] | None = None) -> list[Pull]:
         """Every open pull request, with separate closing and stacked-review references.
@@ -1961,41 +1958,35 @@ class GitHub:
         found: list[Pull] = []
         same_repo_heads: set[str] = set()
         pending_intent: list[tuple[dict[str, Any], tuple[int, ...]]] = []
-        page = 1
-        while True:
-            batch = self._call('GET', f'https://api.github.com/repos/{self.repo}/pulls'
-                                      f'?state=open&per_page=100&page={page}')
-            for pull in batch:
-                head = pull['head']['ref']
-                base = pull['base']['ref']
-                head_repo = (pull['head'].get('repo') or {}).get('full_name', '')
-                if head_repo.casefold() == self.repo.casefold():
-                    same_repo_heads.add(head)
-                default = (pull['base'].get('repo') or {}).get('default_branch', base)
-                references = closing_numbers(pull.get('body'), self.repo)
-                messages = [((c.get('commit') or {}).get('message') or '') for c in self._commits(pull['number'])]
-                entry: dict[str, Any] = {
-                    'number': pull['number'], 'head': head, 'base': base, 'created_at': pull.get('created_at', ''),
-                    'closes': references if base == default else (),
-                    # Issues that GitHub closes by keyword when this merges (body, or commits
-                    # that reach the default branch), for the keyword warning.
-                    'keyword_closes': tuple(dict.fromkeys([*references, *(
-                        n for m in messages for n in closing_numbers(m, self.repo))])),
-                    # Issues it implements without closing them: `Refs #n` in a commit message,
-                    # or `issue-<n>` in the branch name.
-                    'refs': tuple(dict.fromkeys([
-                        *(branch_numbers(head) if head_repo.casefold() == self.repo.casefold() else ()),
-                        *(n for m in messages for n in referenced_numbers(m, self.repo))])),
-                    # What the body says it works on, for `_contested_steps`: `Refs #n`, and record markers.
-                    'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
-                    'markers': tuple(MARKER_RE.findall(pull.get('body') or '')),
-                    'steps': self._edited_plan_steps(pull, plan_paths) if plan_paths else ()}
-                found.append(entry)
-                if base != default and references:
-                    pending_intent.append((entry, references))
-            if len(batch) < 100:
-                break
-            page += 1
+        for pull in self._paged('/pulls', 'state=open'):
+            head = pull['head']['ref']
+            base = pull['base']['ref']
+            head_repo = (pull['head'].get('repo') or {}).get('full_name', '')
+            if head_repo.casefold() == self.repo.casefold():
+                same_repo_heads.add(head)
+            default = (pull['base'].get('repo') or {}).get('default_branch', base)
+            references = closing_numbers(pull.get('body'), self.repo)
+            messages = [((c.get('commit') or {}).get('message') or '')
+                            for c in self._paged(f"/pulls/{pull['number']}/commits") if isinstance(c, dict)]
+            entry: dict[str, Any] = {
+                'number': pull['number'], 'head': head, 'base': base, 'created_at': pull.get('created_at', ''),
+                'closes': references if base == default else (),
+                # Issues that GitHub closes by keyword when this merges (body, or commits
+                # that reach the default branch), for the keyword warning.
+                'keyword_closes': tuple(dict.fromkeys([*references, *(
+                    n for m in messages for n in closing_numbers(m, self.repo))])),
+                # Issues it implements without closing them: `Refs #n` in a commit message,
+                # or `issue-<n>` in the branch name.
+                'refs': tuple(dict.fromkeys([
+                    *(branch_numbers(head) if head_repo.casefold() == self.repo.casefold() else ()),
+                    *(n for m in messages for n in referenced_numbers(m, self.repo))])),
+                # What the body says it works on, for `_contested_steps`: `Refs #n`, and record markers.
+                'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
+                'markers': tuple(MARKER_RE.findall(pull.get('body') or '')),
+                'steps': self._edited_plan_steps(pull, plan_paths) if plan_paths else ()}
+            found.append(entry)
+            if base != default and references:
+                pending_intent.append((entry, references))
         for entry, references in pending_intent:
             if entry['base'] in same_repo_heads:
                 entry['closing_intent'] = references
@@ -2004,22 +1995,15 @@ class GitHub:
     def _edited_plan_steps(self, pull: Mapping[str, Any], plan_paths: Mapping[str, str]) -> tuple[tuple[str, str], ...]:
         """The `(plan, step)` pairs whose frontmatter the pull request's diff changes."""
         found: list[tuple[str, str]] = []
-        page = 1
-        while True:
-            batch = self._call('GET', f"https://api.github.com/repos/{self.repo}/pulls/{pull['number']}"
-                                      f"/files?per_page=100&page={page}")
-            batch = batch if isinstance(batch, list) else []
-            for changed in batch:
-                name = plan_paths.get(changed.get('filename', ''))
-                if name is None or not changed.get('patch') or changed.get('status') == 'removed':
-                    continue
-                head = self._call('GET', f"https://api.github.com/repos/{self.repo}/contents/"
-                                         f"{urllib.parse.quote(changed['filename'])}?ref={pull['head'].get('sha', '')}")
-                text = base64.b64decode(head.get('content', '')).decode('utf-8', 'replace')
-                found += [(name, step) for step in sorted(edited_steps(text, changed['patch']))]
-            if len(batch) < 100:
-                return tuple(found)
-            page += 1
+        for changed in self._paged(f"/pulls/{pull['number']}/files"):
+            name = plan_paths.get(changed.get('filename', ''))
+            if name is None or not changed.get('patch') or changed.get('status') == 'removed':
+                continue
+            head = self._call('GET', f"{self.api}/contents/"
+                                     f"{urllib.parse.quote(changed['filename'])}?ref={pull['head'].get('sha', '')}")
+            text = base64.b64decode(head.get('content', '')).decode('utf-8', 'replace')
+            found += [(name, step) for step in sorted(edited_steps(text, changed['patch']))]
+        return tuple(found)
 
     def closed_pulls(self, pages: int = CLOSED_PULL_PAGES) -> list[Pull]:
         """The most recently updated closed pull requests (`pages` of 100), for the landing checks.
@@ -2030,30 +2014,25 @@ class GitHub:
         keep the compare calls few.
         """
         found: list[Pull] = []
-        for page in range(1, pages + 1):
-            batch = self._call('GET', f'https://api.github.com/repos/{self.repo}/pulls'
-                                      f'?state=closed&sort=updated&direction=desc&per_page=100&page={page}')
-            for pull in batch:
-                base = pull['base']['ref']
-                default = (pull['base'].get('repo') or {}).get('default_branch', base)
-                found.append({'number': pull['number'], 'head': pull['head']['ref'], 'sha': pull['head'].get('sha', ''),
-                              'base': base, 'default': default, 'trunk': base == default,
-                              'merged': bool(pull.get('merged_at')), 'merged_at': pull.get('merged_at') or '',
-                              'created_at': pull.get('created_at', ''),
-                              'closes': closing_numbers(pull.get('body'), self.repo),
-                              'relands': relanded_numbers(pull.get('body'), self.repo),
-                              # What it worked on, for `landed.covers`: an `issue-<n>` head, `Refs #n`
-                              # in the body, and record markers.
-                              'refs': branch_numbers(pull['head']['ref']),
-                              'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
-                              'markers': tuple(MARKER_RE.findall(pull.get('body') or ''))})
-            if len(batch) < 100:
-                break
+        for pull in self._paged('/pulls', 'state=closed&sort=updated&direction=desc', pages):
+            base = pull['base']['ref']
+            default = (pull['base'].get('repo') or {}).get('default_branch', base)
+            found.append({'number': pull['number'], 'head': pull['head']['ref'], 'sha': pull['head'].get('sha', ''),
+                          'base': base, 'default': default, 'trunk': base == default,
+                          'merged': bool(pull.get('merged_at')), 'merged_at': pull.get('merged_at') or '',
+                          'created_at': pull.get('created_at', ''),
+                          'closes': closing_numbers(pull.get('body'), self.repo),
+                          'relands': relanded_numbers(pull.get('body'), self.repo),
+                          # What it worked on, for `landed.covers`: an `issue-<n>` head, `Refs #n`
+                          # in the body, and record markers.
+                          'refs': branch_numbers(pull['head']['ref']),
+                          'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
+                          'markers': tuple(MARKER_RE.findall(pull.get('body') or ''))})
         landed = {p['head'] for p in found if p['merged'] and p['trunk']}
         for index, pull in enumerate(found):
             if pull['merged'] and not pull['trunk'] and (pull['closes'] or pull['base'] in landed):
                 try:
-                    status = self._call('GET', f"https://api.github.com/repos/{self.repo}/compare/"
+                    status = self._call('GET', f"{self.api}/compare/"
                                                f"{pull['default']}...{pull['sha']}").get('status')
                 except urllib.error.HTTPError as exc:
                     if exc.code != 404:
@@ -2067,7 +2046,7 @@ class GitHub:
         found = {}
         for number in dict.fromkeys(numbers):
             try:
-                pull = self._call('GET', f'https://api.github.com/repos/{self.repo}/pulls/{number}')
+                pull = self._call('GET', f'{self.api}/pulls/{number}')
             except urllib.error.HTTPError as exc:
                 if exc.code == 404:  # A listed number may be missing or name an issue.
                     continue
@@ -2075,10 +2054,6 @@ class GitHub:
             if pull.get('merged') is True:
                 found[number] = pull['base']['ref']
         return found
-
-    def _commits(self, number: int) -> list[dict[str, Any]]:
-        batch = self._call('GET', f'https://api.github.com/repos/{self.repo}/pulls/{number}/commits?per_page=100')
-        return [c for c in batch if isinstance(c, dict)] if isinstance(batch, list) else []
 
     def _comment(self, action: Action) -> None:
         number = action['issue']
@@ -2094,15 +2069,8 @@ class GitHub:
         summary = issue.get('issue_dependencies_summary') or {}
         if not (summary.get('total_blocked_by') or summary.get('blocked_by')):
             return issue
-        links: list[Issue] = []
-        page = 1
-        while True:
-            batch = self._call('GET', f"{self.base}/{issue['number']}/dependencies/blocked_by"
-                                      f'?per_page=100&page={page}')
-            links += batch
-            if len(batch) < 100:
-                return {**issue, 'blocked_by': [{'number': b['number'], 'id': b.get('id')} for b in links]}
-            page += 1
+        links = self._paged(f"/issues/{issue['number']}/dependencies/blocked_by")
+        return {**issue, 'blocked_by': [{'number': b['number'], 'id': b.get('id')} for b in links]}
 
     def _link(self, action: Action) -> None:
         if 'parent' in action:
@@ -2127,14 +2095,7 @@ class GitHub:
 
     def comments(self, number: int) -> list[Issue]:
         """Every comment on one issue."""
-        found: list[Issue] = []
-        page = 1
-        while True:
-            batch = self._call('GET', f'{self.base}/{number}/comments?per_page=100&page={page}')
-            found += batch
-            if len(batch) < 100:
-                return found
-            page += 1
+        return list(self._paged(f'/issues/{number}/comments'))
 
     def with_comments(self, snapshot: Sequence[Issue], numbers: Iterable[int]) -> list[Issue]:
         """`snapshot` with `ubiq_comments` added to the issues in `numbers`, for `_fact_comment`."""
@@ -2452,19 +2413,11 @@ def _proof_commits(root: Path, path: str, step: str) -> dict[str, set[str]]:
 
 def _adds_lines(github: GitHub, number: int, path: str, lines: set[str]) -> bool:
     """Whether a pull request's own diff (against its base) adds one of `lines` to `path`."""
-    page = 1
-    while True:
-        batch = github._call('GET', f'https://api.github.com/repos/{github.repo}/pulls/{number}/files'
-                                    f'?per_page=100&page={page}')
-        batch = batch if isinstance(batch, list) else []
-        for changed in batch:
-            if changed.get('filename') == path and any(
-                    row.startswith('+') and row[1:].strip() in lines
-                    for row in (changed.get('patch') or '').splitlines()):
-                return True
-        if len(batch) < 100:
-            return False
-        page += 1
+    return any(
+        changed.get('filename') == path and any(
+            row.startswith('+') and row[1:].strip() in lines
+            for row in (changed.get('patch') or '').splitlines())
+        for changed in github._paged(f'/pulls/{number}/files'))
 
 
 def _commit_pulls(github: GitHub, sha: str, path: str, lines: set[str]) -> list[int]:
@@ -2475,7 +2428,7 @@ def _commit_pulls(github: GitHub, sha: str, path: str, lines: set[str]) -> list[
     the first to merge.
     """
     try:
-        batch = github._call('GET', f'https://api.github.com/repos/{github.repo}/commits/{sha}/pulls')
+        batch = github._call('GET', f'{github.api}/commits/{sha}/pulls')
     except urllib.error.HTTPError as exc:
         if exc.code in (404, 422):
             return []

@@ -76,7 +76,7 @@ def test_github_pulls_read_body_refs_markers_and_plan_step_edits():
     content = base64.b64encode(PLAN.encode()).decode()
 
     def transport(method, url, token, payload=None):
-        if url.endswith('/commits?per_page=100'):
+        if '/pulls/5/commits?' in url:
             return []
         if '/pulls/5/files' in url:
             return [{'filename': 'docs/plans/p.md', 'patch': patch}, {'filename': 'README.md', 'patch': patch}]
@@ -137,3 +137,19 @@ def test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback(tmp_path, 
     args = SimpleNamespace(root=str(tmp_path), repo=None, apply=True, check=False, dry_run=False)
     assert cmd_sync(args, transport, 0) == 2
     assert 'error: apply stopped' in capsys.readouterr().err
+
+
+def test_github_pulls_read_every_page_of_a_pull_requests_commits():
+    repo = {'full_name': 'o/r', 'default_branch': 'main'}
+    pull = {'number': 5, 'head': {'ref': 'x', 'sha': 'abc', 'repo': repo}, 'base': {'ref': 'main', 'repo': repo},
+            'body': ''}
+    first = [{'commit': {'message': f'work {n}'}} for n in range(100)]
+    last = [{'commit': {'message': 'Refs #21\n\nFixes #22'}}]
+
+    def transport(method, url, token, payload=None):
+        if '/pulls/5/commits?' in url:
+            return last if url.endswith('page=2') else first
+        return [pull]
+
+    [found] = GitHub('o/r', 't', transport, 0).pulls()
+    assert 21 in found['refs'] and found['keyword_closes'] == (22,)
