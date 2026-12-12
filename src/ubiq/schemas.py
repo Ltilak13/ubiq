@@ -200,8 +200,8 @@ BUNDLED = "ubiq-file:"  # prefix of the $defs keys under which load_schema inlin
 def load_schema(root: Path, path: Path, *, check: bool = False, index: Index | None = None):
     """A schema with each relative-file `$ref` inlined, so every reference is same-document.
 
-    `"$ref": "tracking.json#/properties/pr"` names a schema file next to this one. Its
-    contents are copied to `$defs["ubiq-file:.ubiq/schemas/tracking.json"]` (the key is
+    `"$ref": "tracking.yaml#/properties/pr"` names a schema file next to this one. Its
+    contents are copied to `$defs["ubiq-file:.ubiq/schemas/tracking.yaml"]` (the key is
     the file's repository path) and the reference is
     rewritten to point there; the copied file's own references are rewritten the same way.
     Only files inside `root` can be referenced, and a reference with a scheme (`https:`)
@@ -573,6 +573,115 @@ def single_diagnostics(index: Index) -> list[Diagnostic]:
                         "E009", f"{'.'.join(keys)}: {annotation.ref.edge} names {len(names)} "
                         f"records ({', '.join(names)}); at most one is allowed",
                         file.path, xref.line_of(file.text, keys)))
+    return found
+
+
+def _field_positions(index: Index, location: str) -> dict[tuple[xref.Step, ...], list[dict]]:
+    """The schema objects at each field (a position that ends in an object key) of `location`."""
+    schema = index.schema(location)
+    fields: dict[tuple[xref.Step, ...], list[dict]] = {}
+    for steps, node in xref.positions(schema.bound[0], schema.document):
+        if steps and steps[-1][0] == "key":
+            fields.setdefault(steps, []).append(node)
+    return fields
+
+
+def _fixed(node: dict) -> bool:
+    """Whether a schema position allows one value only, so a record says something by setting it."""
+    return "const" in node or (isinstance(node.get("enum"), list) and len(node["enum"]) == 1)
+
+
+def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
+    """W018 for a frontmatter schema field that has one value in every record that sets it.
+
+    A field at any depth counts: `status`, `steps.*.priority`, or `advances[].goal`. Each
+    bound file is one record, so two steps of one plan that set `priority` are one record.
+    A field that fewer than two records set is exempt, and so is one whose schema fixes its
+    value (`const` or a one-item `enum`): there, setting the field is the information.
+    Reported once per binding and field, at the first record that sets it. A schema that
+    cannot load is E008 elsewhere.
+    """
+    found: list[Diagnostic] = []
+    files: dict[int, list[SchemaFile]] = {}
+    for file in schema_files(index):
+        files.setdefault(id(file.spec), []).append(file)
+    for spec in index.config.schemas:
+        if spec.format != "frontmatter" or not files.get(id(spec)):
+            continue
+        try:
+            fields = _field_positions(index, spec.schema)
+        except (OSError, ValueError, TypeError, KeyError, RecursionError, SchemaError, Unresolvable):
+            continue
+        for steps, nodes in fields.items():
+            if any(map(_fixed, nodes)):
+                continue
+            seen = [(file, keys, json.dumps(value, sort_keys=True))
+                    for file in files[id(spec)] for keys, value in xref.instances(file.data, steps)]
+            records = {file.path for file, _, _ in seen}
+            if len(records) < 2 or len({value for _, _, value in seen}) > 1:
+                continue
+            file, keys, value = seen[0]
+            found.append(Diagnostic(
+                "W018", f"field {xref.field_path(steps)} is {value} in all {len(records)} records of "
+                f"{spec.schema} that set it, so it holds no information", file.path,
+                xref.line_of(file.text, keys)))
+    return found
+
+
+PEOPLE = "people"  # the reader of a field that only people read
+
+
+def _readers(nodes: list[dict]) -> list[Any] | None:
+    """The `x-ubiq.readers` that a field's schema objects declare, or None when none declares any."""
+    declared = [node["x-ubiq"]["readers"] for node in nodes
+                if isinstance(node.get("x-ubiq"), dict) and "readers" in node["x-ubiq"]]
+    return [reader for value in declared for reader in (value if isinstance(value, list) else [value])] \
+        if declared else None
+
+
+def _reader_findings(readers: dict[tuple[xref.Step, ...], list[Any] | None],
+                     symbols: Callable[[], set[str]]) -> Iterator[tuple[tuple[xref.Step, ...], str]]:
+    """Each field of one schema that names no reader or a wrong one, with what is wrong."""
+    for steps, value in readers.items():
+        if value is None:
+            if not any(readers.get(steps[:i]) for i in range(1, len(steps))):
+                yield steps, "names no reader; declare x-ubiq.readers with symbol ids or people"
+        elif not value or not all(isinstance(reader, str) for reader in value):
+            yield steps, "x-ubiq.readers must be a non-empty list of symbol ids or people"
+        else:
+            for reader in value:
+                if reader != PEOPLE and reader not in symbols():
+                    yield steps, f"names reader {reader}, which is neither people nor a symbol record"
+
+
+def field_reader_diagnostics(index: Index, symbols: Callable[[], set[str]]) -> list[Diagnostic]:
+    """E021 for a field of a schema that declares readers when the field has none, or a reader
+    that is neither `people` nor the id of a symbol record (`symbols` gives the ids).
+
+    A field declares its readers with `"x-ubiq": {"readers": [...]}`. A schema with no
+    readers anywhere is not checked. A nested field takes the readers of the nearest field
+    that contains it unless it declares its own, so `review` covers `review.by`. Reported
+    at the binding's schema file, on the first line that names the field.
+    """
+    found: list[Diagnostic] = []
+    for location in dict.fromkeys(spec.schema for spec in index.config.schemas):
+        try:
+            fields = _field_positions(index, location)
+        except (OSError, ValueError, TypeError, KeyError, RecursionError, SchemaError, Unresolvable):
+            continue  # E008 elsewhere
+        readers = {steps: _readers(nodes) for steps, nodes in fields.items()}
+        if not any(value is not None for value in readers.values()):
+            continue
+        path = index.config.root / location.partition("#")[0]
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            lines = []
+        for steps, message in _reader_findings(readers, symbols):
+            name = re.escape(steps[-1][1])
+            key = re.compile(rf'(?:^|[\s{{,])(?:"{name}"|{name})\s*:')
+            line = next((i + 1 for i, row in enumerate(lines) if key.search(row)), 0)
+            found.append(Diagnostic("E021", f"field {xref.field_path(steps)} of {location} {message}", path, line))
     return found
 
 

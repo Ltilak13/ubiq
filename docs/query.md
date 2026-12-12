@@ -40,7 +40,7 @@ Kind selection returns one record each. Incoming traversal returns
 Both traversals return the declared edge with its metadata pointer and evidence.
 Expected initial results have valid conformance, fresh evidence, and a resolved edge.
 
-The [model schema](../.ubiq/schemas/goal-governance.json) permits `governs` only
+The [model schema](../.ubiq/schemas/goal-governance.yaml) permits `governs` only
 from a policy to a goal. Its reference rule requires exactly one matching edge
 for the policy's `governs` field. Other registered sources have explicit coverage
 exclusions because this example makes no domain classification claims about them.

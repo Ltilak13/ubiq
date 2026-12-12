@@ -1,6 +1,6 @@
 """Decision records: the cross-record checks and the generated index.
 
-A decision record (`docs/decisions/NNNN-name.md`, bound to `.ubiq/schemas/decision.json`)
+A decision record (`docs/decisions/NNNN-name.md`, bound to `.ubiq/schemas/decision.yaml`)
 is validated one file at a time by its schema. This module checks what a schema
 cannot see across files, and generates the list of decisions that the map shows as
 "Decisions so far":
