@@ -148,7 +148,7 @@ class Build:
         edges = self.edges()
         if kinds:
             from .schemas import edge_names
-            known = {*EDGE_KINDS, *self.config.ref_fields, *edge_names(self.config),
+            known = {*EDGE_KINDS, *self.config.ref_fields, *edge_names(self.index),
                      *(e.kind for e in edges), *(e.name for e in edges if e.name)}
             unknown = sorted(set(kinds) - known)
             if unknown:
@@ -451,7 +451,7 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
 def _related_views(built: Build) -> list[Diagnostic]:
     """W013: marked relationship tables in this repository's live docs that differ from its records."""
     from .schemas import edge_inverses
-    return related.check(_live_docs(built), built.config.root, built.related, edge_inverses(built.config))
+    return related.check(_live_docs(built), built.config.root, built.related, edge_inverses(built.index))
 
 
 class Checked(NamedTuple):

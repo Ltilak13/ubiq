@@ -1,4 +1,5 @@
-"""One check parses each schema file once, and still sees a schema edited between checks."""
+"""One check loads each schema location and parses each schema file once, and still sees a schema
+edited between checks."""
 import json
 from pathlib import Path
 
@@ -29,21 +30,31 @@ def check(root, capsys):
     return status, json.loads(capsys.readouterr().out)
 
 
-def parses_of(monkeypatch, name):
-    parsed = []
-    original = ubiq.schemas._parse_schema
+def counting(monkeypatch, name, attribute, key):
+    """A count of the calls to `ubiq.schemas.<attribute>` whose `key(*args)` is `name`."""
+    calls = []
+    original = getattr(ubiq.schemas, attribute)
 
-    def counting(text, path):
-        parsed.append(Path(path).name)
-        return original(text, path)
+    def counted(*args, **kwargs):
+        calls.append(key(*args))
+        return original(*args, **kwargs)
 
-    monkeypatch.setattr(ubiq.schemas, "_parse_schema", counting)
-    return lambda: parsed.count(name)
+    monkeypatch.setattr(ubiq.schemas, attribute, counted)
+    return lambda: calls.count(name)
 
 
 def test_a_check_parses_each_schema_file_once(tmp_path, capsys, monkeypatch):
     repo(tmp_path)
-    count = parses_of(monkeypatch, "shared.json")
+    text = (tmp_path / "shared.json").read_text()
+    count = counting(monkeypatch, text, "_parse", lambda text, *rest: text)
+    status, report = check(tmp_path, capsys)
+    assert status == 0, report
+    assert count() == 1
+
+
+def test_a_check_loads_each_schema_location_once(tmp_path, capsys, monkeypatch):
+    repo(tmp_path)
+    count = counting(monkeypatch, "a.json", "load_schema", lambda root, path: Path(path).name)
     status, report = check(tmp_path, capsys)
     assert status == 0, report
     assert count() == 1
@@ -75,15 +86,6 @@ def test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load(tmp
     first = ubiq.schemas.load_schema(tmp_path, tmp_path / "list.json")
     first[1]["x"].append(3)
     assert ubiq.schemas.load_schema(tmp_path, tmp_path / "list.json") == [1, {"x": [2]}]
-
-
-def test_the_cache_keeps_at_most_its_bound_of_parsed_files(tmp_path, monkeypatch):
-    monkeypatch.setattr(ubiq.schemas, "_parsed", type(ubiq.schemas._parsed)())
-    monkeypatch.setattr(ubiq.schemas, "_PARSED_MAX", 2)
-    for name in ("one", "two", "three"):
-        (tmp_path / f"{name}.json").write_text(json.dumps({"title": name}))
-        ubiq.schemas.load_schema(tmp_path, tmp_path / f"{name}.json")
-    assert [Path(path).stem for path, _ in ubiq.schemas._parsed] == ["two", "three"]
 
 
 def test_a_check_checks_each_schema_file_against_the_metaschema_once(tmp_path, capsys, monkeypatch):

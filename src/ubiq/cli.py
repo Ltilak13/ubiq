@@ -328,7 +328,7 @@ def cmd_related(args) -> int:
     except LookupError as exc:
         print(json.dumps({"error": str(exc)}) if args.json else f"error: {exc}")
         return 1
-    label = args.edge if args.forward else related.phrase(args.edge, edge_inverses(built.config))
+    label = args.edge if args.forward else related.phrase(args.edge, edge_inverses(built.index))
     if args.json:
         print(json.dumps({"target": record.qualified, "relationship": label,
                           "related": [{"record": (e.target if args.forward else e.source).qualified,
