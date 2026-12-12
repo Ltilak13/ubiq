@@ -237,7 +237,16 @@ steps:
       - tests/test_toolchain_deadlines.py::test_remote_actions_are_pinned_by_commit
       - tests/test_toolchain_deadlines.py::test_an_updater_covers_github_actions
   local-checks-match-ci:
+    issue: 564
     requires: []
+    branch: s2/local-checks-match-ci
+    base: s2/toolchain-deadlines
+    pr: 622
+    checks:
+      - tests/test_local_checks_match_ci.py::test_pytest_options_live_in_pyproject
+      - tests/test_local_checks_match_ci.py::test_agents_md_lists_each_quality_command_of_ci[scripts/module_map.py --check]
+      - tests/test_local_checks_match_ci.py::test_agents_md_lists_each_quality_command_of_ci[ubiq maps]
+      - tests/test_local_checks_match_ci.py::test_recipe_script_installs_into_its_own_environment_with_the_pinned_pre_commit
   lint-type-scope:
     priority: P3
     requires: []
