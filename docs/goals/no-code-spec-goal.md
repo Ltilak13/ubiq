@@ -381,7 +381,7 @@ flowchart TD
 <details>
 <summary>AC6 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC6 -->
+<!-- ubiq:map preset=criterion-evidence key=AC6 base=0ed98f982465 -->
 ```mermaid
 flowchart TD
   accTitle: Does no-code-spec-goal meet AC6, and what supports it?
@@ -404,16 +404,16 @@ flowchart TD
   feature_1 -->|cites| check_2
   click issue_70 "https://github.com/Ltilak13/ubiq/issues/70"
   click feature_1 "../../src/ubiq/features/feature-planning.md"
-  click check_1 "../../tests/test_plan.py#L160"
-  click check_2 "../../tests/test_plan.py#L113"
+  click check_1 "../../tests/test_plan.py#L161"
+  click check_2 "../../tests/test_plan.py#L114"
 ```
 
 **Open the records**
 
 - [Tracking issue #70](https://github.com/Ltilak13/ubiq/issues/70)
 - [feature-planning](../../src/ubiq/features/feature-planning.md)
-- [tests/test_plan.py#def test_shipped_features_form_a_valid_order(](../../tests/test_plan.py#L160)
-- [tests/test_plan.py#def test_plan_next_for_a_repo_using_some_features(](../../tests/test_plan.py#L113)
+- [tests/test_plan.py#def test_shipped_features_form_a_valid_order(](../../tests/test_plan.py#L161)
+- [tests/test_plan.py#def test_plan_next_for_a_repo_using_some_features(](../../tests/test_plan.py#L114)
 <!-- /ubiq:map -->
 
 </details>
