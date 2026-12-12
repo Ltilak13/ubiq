@@ -42,11 +42,13 @@ from pathlib import Path
 from typing import Any
 
 from . import landed, proof, revision, xref
-from .config import Config, load_config
+from .config import Config, InvalidConfig, load_config
+from .files import fail
+from .globs import GlobError
 from .index import Index
 from .markdown import HTML_COMMENT_RE, blank_code
 from .plan import PlanError, feature_status
-from .records import DEFAULT_NS, normalize
+from .records import DEFAULT_NS, ConflictingGlossary, normalize
 from .schemas import RecordError, RecordFile, record_files, schema_files
 
 # A criterion line and its indented continuation lines.
@@ -2227,14 +2229,13 @@ def cmd_sync(args, transport: Transport = _urllib_transport, pause: float = 1.0)
     """
     root = Path(args.root).resolve()
     ref = getattr(args, 'ref', None)
-    if not ref:
-        return _sync(args, root, root, transport, pause)
     try:
+        if not ref:
+            return _sync(args, root, root, transport, pause)
         with revision_root(root, ref) as snapshot:
             return _sync(args, root, snapshot, transport, pause)
-    except SyncError as exc:
-        print(f'error: {exc}', file=sys.stderr)
-        return 2
+    except (SyncError, InvalidConfig, ConflictingGlossary, GlobError) as exc:
+        return fail(str(exc), code=2)
 
 
 def _report_unbacked(actions: Sequence[Action]) -> None:
@@ -2363,10 +2364,10 @@ def _ready_text(report: Sequence[Mapping[str, Any]]) -> str:
 def cmd_next(args, transport: Transport = _urllib_transport) -> int:
     """`ubiq next`: print `ready_work`. A report: it always exits 0 and names what it could not read."""
     root = Path(args.root).resolve()
-    cfg = load_config(root)
     try:
+        cfg = load_config(root)
         plans = _Plans().load(Index(cfg))
-    except SyncError as exc:
+    except (SyncError, InvalidConfig, ConflictingGlossary) as exc:
         print(f'note: cannot read the plans: {exc}', file=sys.stderr)
         return 0
     if not plans:

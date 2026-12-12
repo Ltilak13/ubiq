@@ -29,7 +29,8 @@ def setup(root, record=RECORD):
 
 def output(root, capsys, code=0):
     assert main(["state-diagram", "order", "--root", str(root)]) == code
-    return capsys.readouterr().out
+    captured = capsys.readouterr()
+    return captured.out + captured.err
 
 
 def w009(root, capsys):

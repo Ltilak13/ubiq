@@ -93,7 +93,8 @@ def test_empty_config_does_not_count_as_a_glossary(tmp_path):
 
 def run(capsys, *argv):
     status = main(["plan", *argv])
-    return status, capsys.readouterr().out
+    captured = capsys.readouterr()
+    return status, captured.out + captured.err
 
 
 def test_plan_lists_every_feature_in_order(tmp_path, capsys):

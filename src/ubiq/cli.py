@@ -35,7 +35,7 @@ from .dependencies import (
     load_dependency,
 )
 from .discovery import discover, init_assets, markdown_files, starter_sources
-from .files import ScanTrace, display_path, installed
+from .files import ScanTrace, display_path, fail, installed
 from .globs import GlobError
 from .glossary import read_glossary
 from .graph import build_edges, owners
@@ -298,8 +298,7 @@ def cmd_support(args) -> int:
     try:
         cfg = load_config(root)
     except InvalidConfig as exc:
-        print(f"E008 invalid configuration: {exc}", file=sys.stderr)
-        return 1
+        return fail(f"E008 invalid configuration: {exc}")
     if cfg.support is None:
         print("no `support:` section in ubiq.yaml; see docs/spec.md#support-matrix",
               file=sys.stderr)
@@ -337,8 +336,7 @@ def cmd_related(args) -> int:
     try:
         record, found = built.related(args.target, args.edge, args.forward)
     except LookupError as exc:
-        print(json.dumps({"error": str(exc)}) if args.json else f"error: {exc}")
-        return 1
+        return fail(str(exc), args.json)
     label = args.edge if args.forward else related.phrase(args.edge, edge_inverses(built.index))
     if args.json:
         print(json.dumps({"target": record.qualified, "relationship": label,
@@ -372,13 +370,12 @@ def cmd_state_diagram(args) -> int:
     except Problem as exc:
         problems = [exc]
     except LookupError as exc:
-        print(f"error: {exc}")
-        return 1
+        return fail(str(exc))
     if not problems:
         print("\n".join(render(term.file, term.qualified)))
         return 0
     for problem in problems:
-        print(f"error: {display_path(problem.file, root)}:{problem.line}: {problem.message}")
+        fail(f"{display_path(problem.file, root)}:{problem.line}: {problem.message}")
     return 1
 
 
@@ -393,8 +390,7 @@ def cmd_graph(args) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except LookupError as exc:
-        print(json.dumps({"error": str(exc)}) if args.json else f"error: {exc}")
-        return 1
+        return fail(str(exc), args.json)
     if args.format == "mermaid":
         if args.json:
             print("error: --format mermaid cannot be combined with --json", file=sys.stderr)
@@ -485,11 +481,6 @@ def _baseline(root: Path, rev: str) -> Iterator[_Base]:
         yield _Base(baseline, stack.enter_context(checkout(baseline)), stack)
 
 
-def _review_error(message: str, as_json: bool) -> int:
-    print(json.dumps({"error": message}, indent=2) if as_json else f"error: {message}")
-    return 2
-
-
 def _feature_impact(args, root: Path) -> int:
     """`ubiq impact --features`: the features a change involves, and what to run."""
     from . import feature_impact
@@ -511,7 +502,7 @@ def _feature_impact(args, root: Path) -> int:
             rel = (lambda p: display_path(p, root))
             clashes = feature_impact.conflicts(items, rel)
     except RevisionError as exc:
-        return _review_error(str(exc), args.json)
+        return fail(str(exc), args.json, 2)
     if args.json:
         print(json.dumps({"baseline": baseline.as_json(),
                           "features": [item.as_json(rel) for item in items],
@@ -554,7 +545,7 @@ def cmd_impact(args) -> int:
             affected = review.affected(changes, base, head, args.depth)
             gaps = review.incomplete(base, head)
     except RevisionError as exc:
-        return _review_error(str(exc), args.json)
+        return fail(str(exc), args.json, 2)
     if args.json:
         print(json.dumps({"baseline": baseline.as_json(), "complete": not gaps,
                           "incomplete": gaps,
