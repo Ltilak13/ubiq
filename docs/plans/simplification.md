@@ -46,27 +46,37 @@ steps:
       - tests/test_mermaid.py::test_invalid_markers_warn_and_fenced_examples_are_skipped
       - tests/test_related.py::test_a_stale_view_names_the_view_and_declaration_and_passes_after_regeneration
       - tests/test_related.py::test_an_unreadable_view_is_reported
+    issue: 378
+    pr: 401
   dependency-loader:
     requires: []
     checks:
       - tests/test_dependencies.py::test_dirty_pinned_input_fails_check_and_query
+    issue: 379
+    pr: [400, 423, 431]
   diagnostic-shape:
     requires: []
     checks:
       - tests/test_ubiq.py::test_a_diagnostic_severity_is_the_policy_severity_type
       - tests/test_review.py::test_compare_and_check_report_a_diagnostic_in_one_json_form
       - tests/test_query.py::test_query_reports_the_schema_diagnostics_that_check_reports
+    issue: 380
+    pr: 403
   edge-field-kinds:
     requires: []
     checks:
       - tests/test_graph.py::test_edge_fields_map_each_field_to_its_kind
       - tests/test_graph.py::test_an_edge_field_declares_one_kind
       - tests/test_tracking.py::test_annotation_cannot_reuse_a_built_in_edge_kind
+    issue: 381
+    pr: 399
   build-namespace:
     requires: []
     checks:
       - tests/test_external_traversal.py::test_dependency_without_records_keeps_its_namespace
       - tests/test_external_review.py::test_transitive_pin_upgrade_reaches_local_caller
+    issue: 382
+    pr: 398
   file-helpers:
     issue: 434
     requires: []
@@ -185,7 +195,7 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites -->
+<!-- ubiq:map preset=plan-prerequisites base=912b0975855e -->
 ```mermaid
 flowchart LR
   accTitle: Which simplification steps wait on which?
@@ -197,20 +207,20 @@ flowchart LR
     record-kind-readers waits on schema-file-walk.
     schema-file-walk waits on load-data-errors.
     Nothing waits on annotation-errors, bot-markers, build-namespace, dependency-load, dependency-loader, diagnostic-shape, display-path, edge-field-kinds, marked-blocks, module-map, record-kind-readers, remaining-readers, schema-cache and schema-table.
-    Implemented by pull requests: annotation-errors (#407), bot-markers (#447), dependency-load (#447), display-path (#409), file-helpers (#447), glossary-module (#447), load-data-errors (#402), module-map (#447), record-kind-readers (#405), remaining-readers (#408), schema-cache (#406), schema-file-walk (#404) and schema-table (#447).
+    Implemented by pull requests: annotation-errors (#407), bot-markers (#447), build-namespace (#398), dependency-load (#447), dependency-loader (#400), dependency-loader (#423), dependency-loader (#431), diagnostic-shape (#403), display-path (#409), edge-field-kinds (#399), file-helpers (#447), glossary-module (#447), load-data-errors (#402), marked-blocks (#401), module-map (#447), record-kind-readers (#405), remaining-readers (#408), schema-cache (#406), schema-file-walk (#404) and schema-table (#447).
   }
   step_1["annotation-errors"]
   step_2["bot-markers (#35;439)"]
-  step_3["build-namespace"]
+  step_3["build-namespace (#35;382)"]
   step_4["dependency-load (#35;436)"]
-  step_5["dependency-loader"]
-  step_6["diagnostic-shape"]
+  step_5["dependency-loader (#35;379)"]
+  step_6["diagnostic-shape (#35;380)"]
   step_7["display-path"]
-  step_8["edge-field-kinds"]
+  step_8["edge-field-kinds (#35;381)"]
   step_9["file-helpers (#35;434)"]
   step_10["glossary-module (#35;435)"]
   step_11["load-data-errors (#35;375)"]
-  step_12["marked-blocks"]
+  step_12["marked-blocks (#35;378)"]
   step_13["module-map (#35;438)"]
   step_14["record-kind-readers (#35;377)"]
   step_15["remaining-readers"]
@@ -219,8 +229,15 @@ flowchart LR
   step_18["schema-table (#35;441)"]
   pr_407["Pull request #35;407"]
   pr_447["Pull request #35;447"]
+  pr_398["Pull request #35;398"]
+  pr_400["Pull request #35;400"]
+  pr_423["Pull request #35;423"]
+  pr_431["Pull request #35;431"]
+  pr_403["Pull request #35;403"]
   pr_409["Pull request #35;409"]
+  pr_399["Pull request #35;399"]
   pr_402["Pull request #35;402"]
+  pr_401["Pull request #35;401"]
   pr_405["Pull request #35;405"]
   pr_408["Pull request #35;408"]
   pr_406["Pull request #35;406"]
@@ -231,11 +248,18 @@ flowchart LR
   step_11 --> step_17
   step_1 -->|implemented by| pr_407
   step_2 -->|implemented by| pr_447
+  step_3 -->|implemented by| pr_398
   step_4 -->|implemented by| pr_447
+  step_5 -->|implemented by| pr_400
+  step_5 -->|implemented by| pr_423
+  step_5 -->|implemented by| pr_431
+  step_6 -->|implemented by| pr_403
   step_7 -->|implemented by| pr_409
+  step_8 -->|implemented by| pr_399
   step_9 -->|implemented by| pr_447
   step_10 -->|implemented by| pr_447
   step_11 -->|implemented by| pr_402
+  step_12 -->|implemented by| pr_401
   step_13 -->|implemented by| pr_447
   step_14 -->|implemented by| pr_405
   step_15 -->|implemented by| pr_408
@@ -243,18 +267,30 @@ flowchart LR
   step_17 -->|implemented by| pr_404
   step_18 -->|implemented by| pr_447
   click step_2 "https://github.com/Ltilak13/ubiq/issues/439"
+  click step_3 "https://github.com/Ltilak13/ubiq/issues/382"
   click step_4 "https://github.com/Ltilak13/ubiq/issues/436"
+  click step_5 "https://github.com/Ltilak13/ubiq/issues/379"
+  click step_6 "https://github.com/Ltilak13/ubiq/issues/380"
+  click step_8 "https://github.com/Ltilak13/ubiq/issues/381"
   click step_9 "https://github.com/Ltilak13/ubiq/issues/434"
   click step_10 "https://github.com/Ltilak13/ubiq/issues/435"
   click step_11 "https://github.com/Ltilak13/ubiq/issues/375"
+  click step_12 "https://github.com/Ltilak13/ubiq/issues/378"
   click step_13 "https://github.com/Ltilak13/ubiq/issues/438"
   click step_14 "https://github.com/Ltilak13/ubiq/issues/377"
   click step_17 "https://github.com/Ltilak13/ubiq/issues/376"
   click step_18 "https://github.com/Ltilak13/ubiq/issues/441"
   click pr_407 "https://github.com/Ltilak13/ubiq/pull/407"
   click pr_447 "https://github.com/Ltilak13/ubiq/pull/447"
+  click pr_398 "https://github.com/Ltilak13/ubiq/pull/398"
+  click pr_400 "https://github.com/Ltilak13/ubiq/pull/400"
+  click pr_423 "https://github.com/Ltilak13/ubiq/pull/423"
+  click pr_431 "https://github.com/Ltilak13/ubiq/pull/431"
+  click pr_403 "https://github.com/Ltilak13/ubiq/pull/403"
   click pr_409 "https://github.com/Ltilak13/ubiq/pull/409"
+  click pr_399 "https://github.com/Ltilak13/ubiq/pull/399"
   click pr_402 "https://github.com/Ltilak13/ubiq/pull/402"
+  click pr_401 "https://github.com/Ltilak13/ubiq/pull/401"
   click pr_405 "https://github.com/Ltilak13/ubiq/pull/405"
   click pr_408 "https://github.com/Ltilak13/ubiq/pull/408"
   click pr_406 "https://github.com/Ltilak13/ubiq/pull/406"
@@ -264,18 +300,30 @@ flowchart LR
 **Open the records**
 
 - [bot-markers (#439)](https://github.com/Ltilak13/ubiq/issues/439)
+- [build-namespace (#382)](https://github.com/Ltilak13/ubiq/issues/382)
 - [dependency-load (#436)](https://github.com/Ltilak13/ubiq/issues/436)
+- [dependency-loader (#379)](https://github.com/Ltilak13/ubiq/issues/379)
+- [diagnostic-shape (#380)](https://github.com/Ltilak13/ubiq/issues/380)
+- [edge-field-kinds (#381)](https://github.com/Ltilak13/ubiq/issues/381)
 - [file-helpers (#434)](https://github.com/Ltilak13/ubiq/issues/434)
 - [glossary-module (#435)](https://github.com/Ltilak13/ubiq/issues/435)
 - [load-data-errors (#375)](https://github.com/Ltilak13/ubiq/issues/375)
+- [marked-blocks (#378)](https://github.com/Ltilak13/ubiq/issues/378)
 - [module-map (#438)](https://github.com/Ltilak13/ubiq/issues/438)
 - [record-kind-readers (#377)](https://github.com/Ltilak13/ubiq/issues/377)
 - [schema-file-walk (#376)](https://github.com/Ltilak13/ubiq/issues/376)
 - [schema-table (#441)](https://github.com/Ltilak13/ubiq/issues/441)
 - [Pull request #407](https://github.com/Ltilak13/ubiq/pull/407)
 - [Pull request #447](https://github.com/Ltilak13/ubiq/pull/447)
+- [Pull request #398](https://github.com/Ltilak13/ubiq/pull/398)
+- [Pull request #400](https://github.com/Ltilak13/ubiq/pull/400)
+- [Pull request #423](https://github.com/Ltilak13/ubiq/pull/423)
+- [Pull request #431](https://github.com/Ltilak13/ubiq/pull/431)
+- [Pull request #403](https://github.com/Ltilak13/ubiq/pull/403)
 - [Pull request #409](https://github.com/Ltilak13/ubiq/pull/409)
+- [Pull request #399](https://github.com/Ltilak13/ubiq/pull/399)
 - [Pull request #402](https://github.com/Ltilak13/ubiq/pull/402)
+- [Pull request #401](https://github.com/Ltilak13/ubiq/pull/401)
 - [Pull request #405](https://github.com/Ltilak13/ubiq/pull/405)
 - [Pull request #408](https://github.com/Ltilak13/ubiq/pull/408)
 - [Pull request #406](https://github.com/Ltilak13/ubiq/pull/406)

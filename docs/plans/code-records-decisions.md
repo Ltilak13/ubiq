@@ -14,6 +14,7 @@ steps:
       at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
       date: 2026-12-04
       untestable: This is a design choice; no executable test can decide the vocabulary rule.
+    pr: 388
   code-generation-prototype:
     issue: 142
     requires: []
@@ -24,6 +25,7 @@ steps:
       at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
       date: 2026-12-04
       untestable: This is exploratory research; no executable test can decide whether the prototype is sufficient.
+    pr: 388
   test-migration-order:
     issue: 143
     requires: [identifier-vocabulary]
@@ -34,6 +36,7 @@ steps:
       at: 16546588333ab06170b5d65de4448f99818662e1
       date: 2026-12-04
       untestable: This is a migration policy; no executable test can decide the ordering.
+    pr: 387
   skill-procedures:
     issue: 151
     requires: []
@@ -44,6 +47,7 @@ steps:
       at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
       date: 2026-12-04
       untestable: This is a design choice; no executable test can decide the record placement.
+    pr: 388
   record-owned-phrases:
     priority: P2
     requires: []
@@ -54,6 +58,8 @@ steps:
       at: e27aea28a805002b037ba6966e4d9c3181af61cc
       date: 2026-12-03
       untestable: The question is a design choice, and no test can decide it. The decision record is the proof.
+    issue: 354
+    pr: 353
   english-source:
     requires: []
     status: done
@@ -63,6 +69,8 @@ steps:
       at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
       date: 2026-12-04
       untestable: This is a design choice; no executable test can decide the source policy.
+    issue: 355
+    pr: 388
   function-forms:
     requires: []
     status: done
@@ -72,6 +80,8 @@ steps:
       at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
       date: 2026-12-04
       untestable: This is a design choice; no executable test can decide the migration form.
+    issue: 356
+    pr: 388
   compiled-form:
     requires: []
     status: done
@@ -81,6 +91,8 @@ steps:
       at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
       date: 2026-12-04
       untestable: This is a design choice; no executable test can decide the representation.
+    issue: 357
+    pr: 388
   total-procedures:
     requires: []
     status: done
@@ -90,6 +102,8 @@ steps:
       at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
       date: 2026-12-04
       untestable: This is a design choice; no executable test can decide the termination policy.
+    issue: 358
+    pr: 388
   grammar-modules:
     requires: []
     status: done
@@ -99,6 +113,8 @@ steps:
       at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
       date: 2026-12-04
       untestable: This is a design choice; no executable test can decide the grammar boundary.
+    issue: 359
+    pr: 388
   attempto-research:
     requires: []
     status: done
@@ -108,6 +124,8 @@ steps:
       at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
       date: 2026-12-04
       untestable: This is a research conclusion; no local executable test can reproduce the external comparison.
+    issue: 360
+    pr: 388
   pronoun-references:
     requires: []
     status: done
@@ -117,6 +135,8 @@ steps:
       at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
       date: 2026-12-04
       untestable: This is a language design choice; no executable test can decide the interpretation rule.
+    issue: 361
+    pr: 388
 ---
 
 # Investigations for code as records
