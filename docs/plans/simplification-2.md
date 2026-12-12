@@ -243,7 +243,15 @@ steps:
   generated-reference-blocks:
     requires: []
   status-proof-warnings:
+    issue: 590
     requires: []
+    branch: s2/status-proof-warnings
+    base: s2/status-follows-proof
+    pr: 596
+    checks:
+      - tests/test_status_proof_warnings.py::test_a_proposed_goal_that_an_active_plan_advances_is_w021
+      - tests/test_status_proof_warnings.py::test_a_proposed_decision_that_a_document_cites_is_w022
+      - tests/test_status_proof_warnings.py::test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved
   ci-health-flag:
     requires: []
   release-recipe-tag:
