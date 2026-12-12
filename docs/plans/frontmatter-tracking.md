@@ -321,7 +321,7 @@ steps:
     priority: P1
     requires: [ready-work-report, contested-step]
     checks:
-      - tests/test_landed_steps.py::test_w018_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr
+      - tests/test_landed_steps.py::test_w019_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr
       - tests/test_landed_steps.py::test_record_prs_writes_the_merged_pull_request_that_closed_the_steps_issue
       - tests/test_landed_steps.py::test_record_prs_falls_back_to_the_pull_request_that_cited_the_steps_tests
       - tests/test_landed_steps.py::test_record_prs_names_the_stack_layer_that_wrote_the_steps_lines

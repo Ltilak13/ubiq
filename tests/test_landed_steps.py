@@ -55,7 +55,7 @@ def test_set_step_pr_adds_the_field_as_the_last_one_of_the_step():
         set_step_pr(text, "missing", [8])
 
 
-def test_w018_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr(tmp_path):
+def test_w019_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr(tmp_path):
     root = sync_repo(tmp_path, ("p", plan_text("p", 1, STEPS)),
                      ("q", plan_text("q", 2, STEPS).replace("status: active", "status: proposed"))).root
     fake = Fake({("GET", "/12"): {"number": 12, "state": "closed"}, ("GET", "/14"): {"number": 14, "state": "open"}})

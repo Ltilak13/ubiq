@@ -678,7 +678,7 @@ symbols:
     feature: github-sync
     term: unrecorded pr diagnostics
     form: bound
-    scenarios: [tests/test_landed_steps.py::test_w018_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr]
+    scenarios: [tests/test_landed_steps.py::test_w019_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr]
     params:
       type: object
       additionalProperties: false
