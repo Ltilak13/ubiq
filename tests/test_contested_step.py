@@ -117,3 +117,23 @@ def test_only_an_apply_run_reads_each_pull_requests_files(tmp_path, monkeypatch)
         cmd_sync(args, transport, 0)
         assert any('/pulls?state=open' in url for url in urls), mode
         assert any('/pulls/5/files' in url for url in urls) is reads, mode
+
+
+def test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback(tmp_path, monkeypatch, capsys):
+    from types import SimpleNamespace
+    from urllib.error import HTTPError
+
+    from ubiq.sync import cmd_sync
+    (tmp_path / 'docs/plans').mkdir(parents=True)
+    (tmp_path / 'docs/plans/p.md').write_text(PLAN.replace('name: p\n', 'name: p\nissue: 20\n'))
+    (tmp_path / 'ubiq.yaml').write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "docs/plans/*.md", kind: plan}\n')
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+
+    def transport(method, url, token, payload=None):
+        if method != 'GET':
+            raise HTTPError(url, 403, 'rate limit exceeded', {}, None)
+        return []
+
+    args = SimpleNamespace(root=str(tmp_path), repo=None, apply=True, check=False, dry_run=False)
+    assert cmd_sync(args, transport, 0) == 2
+    assert 'error: apply stopped' in capsys.readouterr().err

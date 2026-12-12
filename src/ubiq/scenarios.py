@@ -328,6 +328,10 @@ def _declarations(text: str, *, plan_tags: bool = False) -> tuple[list[tuple[int
     return cases, scenarios
 
 
+class ResultsError(ValueError):
+    """A results file that is not valid JSON of the expected shape."""
+
+
 def load_results(path: Path, root: Path, declaration_root: Path | None = None, *,
                  plan_tags: bool = False) -> dict[tuple[str, str], str]:
     """Return evidence only when reported cases match declarations exactly.
@@ -340,12 +344,14 @@ def load_results(path: Path, root: Path, declaration_root: Path | None = None, *
     """
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, Mapping) or data.get("version") != RESULTS_VERSION:
-        raise ValueError(f"{path}: not a ubiq scenario results file (version {RESULTS_VERSION})")
+        raise ResultsError(f"{path}: not a ubiq scenario results file (version {RESULTS_VERSION})")
     if not isinstance(data.get("results"), list):
-        raise TypeError(f"{path}: results must be a list")
+        raise ResultsError(f"{path}: results must be a list")
     root = Path(root).resolve()
     grouped: dict[str, list[Mapping[str, Any]]] = {}
     for result in data["results"]:
+        if not isinstance(result, Mapping) or not isinstance(result.get("feature"), str):
+            raise ResultsError(f"{path}: each result needs a string `feature`")
         feature = Path(result["feature"])
         try:
             rel = (feature if feature.is_absolute() else root / feature).resolve().relative_to(root).as_posix()
@@ -397,7 +403,7 @@ def load_results(path: Path, root: Path, declaration_root: Path | None = None, *
                 outcomes[(rel, label)] = "passed"
     checks = data.get("checks", [])
     if not isinstance(checks, list):
-        raise TypeError(f"{path}: checks must be a list")
+        raise ResultsError(f"{path}: checks must be a list")
     broken = data.get("execution_error", False) is not False
     for row in checks:
         if not isinstance(row, Mapping) or not isinstance(row.get("test"), str):

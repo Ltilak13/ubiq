@@ -2725,6 +2725,9 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
     done: list[Action] = []
     try:
         github.apply(actions, done)
+    except OSError as exc:  # URLError and HTTPError are OSErrors, as for a rate-limit 403.
+        print(f'error: apply stopped after {len(done)} action(s): {exc}', file=sys.stderr)
+        return 2
     finally:
         _dump({'completed': done, 'warnings': warnings})
     if warnings:

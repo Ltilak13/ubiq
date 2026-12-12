@@ -112,3 +112,14 @@ def test_report_requires_the_recipes_success_receipt(adoption_input, monkeypatch
     assert checker.main() == expected
     report = json.loads(capsys.readouterr().out)
     assert ("no-code recipe has not passed" in report["errors"]) == bool(expected)
+
+
+@pytest.mark.parametrize("payload", [{"version": 1, "results": {}}, {"version": 1, "results": [{}]},
+                                     {"version": 1, "results": [3]}, {"version": 1, "results": [], "checks": {}}])
+def test_adoption_reports_a_malformed_results_file_without_a_traceback(adoption_input, payload, capsys):
+    from ubiq import cli
+    root, _, results, _ = adoption_input
+    (root / "ubiq.yaml").write_text("adoption:\n  goal: docs/goals/self-adoption-goal.md\n")
+    results.write_text(json.dumps(payload))
+    assert cli.main(["adoption", "--root", str(root), "--results", str(results)]) == 2
+    assert "adoption unavailable" in capsys.readouterr().err

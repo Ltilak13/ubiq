@@ -86,8 +86,8 @@ def criterion_proofs(root: Path, goal: Path, criteria: dict, results: Path) -> d
     import json
     feature = goal.with_suffix(".feature")
     cases = parse(feature.read_text())
-    raw = json.loads(results.read_text())
     outcomes = load_results(results, root)
+    raw = json.loads(results.read_text())
     proofs: dict[str, tuple[str, str | None]] = {}
     for label, criterion in criteria.items():
         matched = [s for s in cases if label in s.labels]
