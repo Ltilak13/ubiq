@@ -209,6 +209,8 @@ def test_a_rule_cannot_change_a_shared_document_or_syntax_tree(tmp_path):
             [fresh.line(n) for n in range(len(fresh.text))]), path
     for path, tree in trees.items():
         assert ast.dump(tree) == ast.dump(ast.parse(path.read_text(encoding="utf-8"))), path
+
+
 def test_a_check_walks_each_repository_once(tmp_path, capsys, monkeypatch):
     repo(tmp_path)
     listed: Counter[str] = Counter()

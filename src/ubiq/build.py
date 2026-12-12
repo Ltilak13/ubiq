@@ -224,7 +224,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     index = index or Index(cfg)
     glossary, overlay_files = read_glossary(index, _namespace)
     if trace is not None:
-        glossary_sources(cfg, trace)
+        glossary_sources(cfg, trace, index)
     result = Build(glossary, [], cfg, [], [], set(), Layout([]), index, namespace=_namespace)
     loaded[root] = result
 
