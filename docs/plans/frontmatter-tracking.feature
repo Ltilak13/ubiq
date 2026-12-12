@@ -368,7 +368,7 @@ Feature: Frontmatter tracking
         - {glob: "plans/*.md", term_field: name, ns: plan}
       docs: ["plans/*.md"]
       schemas:
-        - schema: .ubiq/schemas/plan.json
+        - schema: .ubiq/schemas/plan.yaml
           files: ["plans/*.md"]
           format: frontmatter
       """

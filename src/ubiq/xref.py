@@ -3,7 +3,8 @@
 A property annotated `{"x-ubiq-ref": {"ns": "feature", "edge": "requires"}}` holds a
 record name (or a list of them) that must resolve to a record in `ns` (E006). The
 resolved link is a composition edge named `edge`, so `ubiq graph --kind requires`
-selects it. cycles.py enforces `acyclic` (E014), and schemas.py enforces `single` (E009).
+selects it. cycles.py enforces `acyclic` (E014) and `symmetric` (E009), and schemas.py
+enforces `single` (E009).
 
 This module reads schemas and walks instance data. It does not touch the glossary.
 """
@@ -19,7 +20,7 @@ from referencing.jsonschema import DRAFT202012
 from .config import EDGE_KINDS
 
 KEY = "x-ubiq-ref"
-FIELDS = ("ns", "edge", "acyclic", "single", "within", "inverse")
+FIELDS = ("ns", "edge", "acyclic", "single", "within", "inverse", "symmetric")
 EDGE_RE = re.compile(r"[a-z][a-z0-9_]*(?:-[a-z0-9_]+)*")
 
 # One step from a schema position to a value: an object key, any key that matches
@@ -35,6 +36,7 @@ class XRef:
     single: bool = False
     within: str = ""  # a top-level mapping in the same file whose keys are the valid values
     inverse: str = ""  # how the target names the relationship, e.g. "required by"
+    symmetric: bool = False  # the target must name the source back (cycles.py)
 
 
 @dataclass(frozen=True)
@@ -57,7 +59,7 @@ def parse(value: Any) -> XRef:
         raise ValueError(f"{KEY}.edge: {value['edge']!r} must be lowercase words joined by - or _")
     if value["edge"] in EDGE_KINDS:
         raise ValueError(f"{KEY}.edge: {value['edge']!r} is a built-in edge kind")
-    for name in ("acyclic", "single"):
+    for name in ("acyclic", "single", "symmetric"):
         if not isinstance(value.get(name, False), bool):
             raise TypeError(f"{KEY}.{name}: expected true or false")
     within = value.get("within", "")
@@ -67,7 +69,8 @@ def parse(value: Any) -> XRef:
     if not isinstance(inverse, str) or (inverse and not inverse.strip()):
         raise TypeError(f"{KEY}.inverse: expected the phrase the target uses, such as 'required by'")
     return XRef(value["ns"].strip(), value["edge"], value.get("acyclic", False),
-                value.get("single", False), within.strip(), inverse.strip())
+                value.get("single", False), within.strip(), inverse.strip(),
+                value.get("symmetric", False))
 
 
 def pointer(root: Any, ref: str) -> Any:
@@ -151,6 +154,30 @@ def values(data: Any, steps: tuple[Step, ...], keys: tuple[str, ...] = ()
         for key, item in data.items():
             if (kind == "key" and key == name) or (kind == "pattern" and re.search(name, key)):
                 yield from values(item, rest, (*keys, key))
+
+
+def instances(data: Any, steps: tuple[Step, ...], keys: tuple[str, ...] = ()
+              ) -> Iterator[tuple[tuple[str, ...], Any]]:
+    """Each value at `steps` in `data`, of any type, with the object keys on the way."""
+    if not steps:
+        yield keys, data
+        return
+    (kind, name), rest = steps[0], steps[1:]
+    if kind == "items":
+        for item in data if isinstance(data, list) else []:
+            yield from instances(item, rest, keys)
+    elif isinstance(data, Mapping):
+        for key, item in data.items():
+            if (kind == "key" and key == name) or (kind == "pattern" and re.search(name, key)):
+                yield from instances(item, rest, (*keys, key))
+
+
+def field_path(steps: tuple[Step, ...]) -> str:
+    """`steps` as a field path: `steps.*.priority`, with `*` for any key and `[]` for each item."""
+    path = ""
+    for kind, name in steps:
+        path += "[]" if kind == "items" else f"{'.' if path else ''}{name if kind == 'key' else '*'}"
+    return path
 
 
 def line_of(frontmatter: str, keys: tuple[str, ...]) -> int:

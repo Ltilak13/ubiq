@@ -15,11 +15,15 @@ are shared by every reader, so they are frozen: a change raises `TypeError`, and
 
 from __future__ import annotations
 
+import ast
+import os
+from collections.abc import Callable, Iterator
 from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import records, schemas
+from .markdown import Document
 from .schemas import LoadError
 
 if TYPE_CHECKING:
@@ -53,6 +57,13 @@ class FrozenList(list):
         return [_thaw(value, memo) for value in self]
 
 
+def _failure(exc: BaseException) -> LoadError:
+    """`exc` as the index's one error type; `__cause__` keeps the original for its details."""
+    error = LoadError(str(exc))
+    error.__cause__ = exc
+    return error
+
+
 def _thaw(value: Any, memo: dict) -> Any:
     return value.__deepcopy__(memo) if isinstance(value, (FrozenDict, FrozenList)) else value
 
@@ -78,7 +89,7 @@ class Entry:
         try:
             return self.path.read_text(encoding="utf-8")
         except (OSError, ValueError) as exc:
-            return LoadError(str(exc))
+            return _failure(exc)
 
     def _typed(self, frontmatter: bool) -> tuple[Any, str] | LoadError:
         if isinstance(self.text, LoadError):
@@ -116,9 +127,30 @@ class Entry:
         return strict if not isinstance(strict, LoadError) else self._vocabulary(True)
 
     @cached_property
+    def document(self) -> Document | LoadError:
+        """The file as a Markdown `Document`. A `Document` is not frozen: no reader may change one."""
+        return self.text if isinstance(self.text, LoadError) else Document(self.text)
+
+    @cached_property
+    def syntax(self) -> ast.Module | LoadError:
+        """The file parsed as Python source. The tree is not frozen: no reader may change it.
+        A `SyntaxError` stays as the error's `__cause__`, with its line."""
+        if isinstance(self.text, LoadError):
+            return self.text
+        try:
+            return ast.parse(self.text.removeprefix("\ufeff"), filename=str(self.path))
+        except (SyntaxError, ValueError, RecursionError) as exc:
+            return _failure(exc)
+
+    @cached_property
     def data(self) -> tuple[Any, str] | LoadError:
         """The whole file as JSON-compatible data (`schemas.load_data`), and its text."""
         return self._typed(False)
+
+
+def entry(path: Path, index: Index | None) -> Entry:
+    """`path`'s entry in `index`, or, without one, an entry of its own that no other reader shares."""
+    return index.entry(path) if index is not None else Entry(Path(path).resolve())
 
 
 class Index:
@@ -128,7 +160,53 @@ class Index:
         self.config = config
         self._entries: dict[Path, Entry] = {}
         self._schemas: dict[str, schemas.Schema] = {}
+        self._listings: dict[str, tuple[tuple[str, ...], tuple[str, ...], frozenset[str]] | OSError] = {}
         self.checked: set[Path] = set()  # schema files that passed the metaschema
+
+    def walk(self, top: str | os.PathLike[str], *, followlinks: bool = False,
+             onerror: Callable[[OSError], None] | None = None) -> Iterator[tuple[str, list[str], list[str]]]:
+        """`os.walk(top, followlinks=followlinks, onerror=onerror)`, top-down, over directory
+        listings read once per index, so every walk of a command shares one walk of the tree.
+
+        As with `os.walk`, the caller may prune the `dirnames` list it is given. A directory that
+        cannot be listed is passed to `onerror` as the same `OSError` each time."""
+        stack = [os.fspath(top)]
+        while stack:
+            directory = stack.pop()
+            listing = self._listing(directory)
+            if isinstance(listing, OSError):
+                if onerror is not None:
+                    onerror(listing)
+                continue
+            dirs, files, links = listing
+            dirnames = list(dirs)
+            yield directory, dirnames, list(files)
+            stack.extend(os.path.join(directory, name) for name in reversed(dirnames)
+                         if followlinks or name not in links)
+
+    def _listing(self, directory: str):
+        """(directory names, other names, symlinked directory names) in `directory`, or its error."""
+        if directory not in self._listings:
+            try:
+                dirs: list[str] = []
+                files: list[str] = []
+                links: set[str] = set()
+                with os.scandir(directory) as entries:
+                    for entry in entries:
+                        try:
+                            is_dir = entry.is_dir()
+                        except OSError:
+                            is_dir = False
+                        (dirs if is_dir else files).append(entry.name)
+                        try:
+                            if is_dir and entry.is_symlink():
+                                links.add(entry.name)
+                        except OSError:  # as os.walk: then it is walked into
+                            pass
+                self._listings[directory] = (tuple(dirs), tuple(files), frozenset(links))
+            except OSError as exc:
+                self._listings[directory] = exc
+        return self._listings[directory]
 
     def schema(self, location: str) -> schemas.Schema:
         """The one `Schema` for a configured location (`file.json#fragment`): loaded, bundled,

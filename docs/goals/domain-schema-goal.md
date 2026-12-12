@@ -294,13 +294,13 @@ flowchart TD
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
   click feature_1 "../../src/ubiq/features/record-graphs.md"
-  click check_1 "../../tests/test_integrity.py#L36"
+  click check_1 "../../tests/test_integrity.py#L35"
 ```
 
 **Open the records**
 
 - [record-graphs](../../src/ubiq/features/record-graphs.md)
-- [tests/test_integrity.py#def test_graph_rejects_invalid_constraints(](../../tests/test_integrity.py#L36)
+- [tests/test_integrity.py#def test_graph_rejects_invalid_constraints(](../../tests/test_integrity.py#L35)
 <!-- /ubiq:map -->
 
 </details>

@@ -1,6 +1,6 @@
 """Decision records: the cross-record checks and the generated index.
 
-A decision record (`docs/decisions/NNNN-name.md`, bound to `.ubiq/schemas/decision.json`)
+A decision record (`docs/decisions/NNNN-name.md`, bound to `.ubiq/schemas/decision.yaml`)
 is validated one file at a time by its schema. This module checks what a schema
 cannot see across files, and generates the list of decisions that the map shows as
 "Decisions so far":
@@ -94,9 +94,9 @@ def index_rows(decisions: Sequence[Mapping[str, Any]]) -> list[str]:
     return rows
 
 
-def index_path(cfg) -> Path:
+def index_path(cfg, index: Index | None = None) -> Path:
     """The README beside the decision records, which holds the generated block."""
-    paths = record_paths(cfg, "decision", skip_unreadable=True)
+    paths = record_paths(cfg, "decision", skip_unreadable=True, index=index)
     return (paths[0].parent if paths else cfg.root / "docs/decisions") / "README.md"
 
 
@@ -135,7 +135,7 @@ def decision_diagnostics(index: Index) -> list[Diagnostic]:
         if d["status"] == "superseded" and d["name"] not in replaced:
             found.append(Diagnostic("E009", "status is superseded but no decision supersedes it", d["file"]))
     found.extend(_rejection_diagnostics(decisions, by_name))
-    readme = index_path(cfg)
+    readme = index_path(cfg, index)
     try:
         text = readme.read_text(encoding="utf-8")
     except OSError:

@@ -1,7 +1,6 @@
 import copy
-import hashlib
 
-from ubiq.integrity import check_integrity, validate_spec
+from ubiq.integrity import check_integrity, evidence_digest, validate_spec
 from ubiq.records import Glossary, Term
 
 
@@ -9,8 +8,8 @@ def example(root):
     (root / 's.md').write_text('source evidence')
     (root / 'h.md').write_text('hook evidence')
     def evidence(path):
-        body = (root / path).read_bytes()
-        return {'path': path, 'sha256': hashlib.sha256(body).hexdigest(), 'anchor': 'evidence'}
+        return {'path': path, 'sha256': evidence_digest((root / path).read_text(), 'evidence'),
+                'anchor': 'evidence'}
     data = {
         'domains': [{'id': 'delivery', 'evidence': [evidence('s.md')]}],
         'scripts': [{'id': 's', 'kind': 'script', 'domain': 'delivery', 'source': 's.md',
@@ -168,8 +167,8 @@ def test_build_with_named_dependency_and_native_coverage(tmp_path):
     root.mkdir()
     data, spec, _ = example(root)
     (root / 's.md').write_text('---\nterm: source\n---\nsource evidence')
-    data['scripts'][0]['evidence'][0]['sha256'] = hashlib.sha256(
-        (root / 's.md').read_bytes()).hexdigest()
+    data['scripts'][0]['evidence'][0]['sha256'] = evidence_digest(
+        (root / 's.md').read_text(), 'evidence')
     data['domains'][0]['evidence'] = copy.deepcopy(data['scripts'][0]['evidence'])
     data['relationships'][0]['evidence'] = copy.deepcopy(data['scripts'][0]['evidence'][0])
     (root / 'model.json').write_text(json.dumps(data))
@@ -185,3 +184,73 @@ def test_build_with_named_dependency_and_native_coverage(tmp_path):
     }))
     diagnostics = check(root).diagnostics
     assert not [d for d in diagnostics if d.is_error]
+
+
+# -- evidence-anchor-hash: a snapshot's sha256 covers the paragraph that holds its anchor ------
+
+SOURCE = 'Intro paragraph.\n\nFirst line\nholds the evidence here\nlast line.\n\nOutro paragraph.\n'
+
+
+def snapshot_repo(root):
+    """A repository whose script record snapshots `s.md`, and whose hook snapshots `h.md`, at `evidence`."""
+    import json
+
+    data, spec, _ = example(root)
+    (root / 's.md').write_text('---\nterm: source\n---\n' + SOURCE)
+    (root / 'h.md').write_text('---\nterm: hook\n---\nhook evidence')
+
+    def snapshot(path):
+        return {'path': path, 'sha256': evidence_digest((root / path).read_text(), 'evidence'),
+                'anchor': 'evidence'}
+    data['domains'][0]['evidence'] = [snapshot('s.md')]
+    data['scripts'][0]['evidence'] = [snapshot('s.md')]
+    data['hooks'][0]['evidence'] = [snapshot('h.md')]
+    data['relationships'][0]['evidence'] = snapshot('s.md')
+    (root / 'model.json').write_text(json.dumps(data))
+    (root / 'schema.json').write_text(json.dumps({'x-ubiq': spec}))
+    (root / 'ubiq.yaml').write_text(
+        'glossary: [s.md, h.md]\ndocs: []\nschemas:\n'
+        '  - {schema: schema.json, files: [model.json], format: document}\n')
+
+
+def e010(root):
+    from ubiq.build import check
+    return [d.message for d in check(root).diagnostics if d.code == 'E010']
+
+
+def test_the_anchored_paragraph_is_the_run_of_lines_around_the_anchor_that_are_not_blank():
+    from ubiq.integrity import anchored_paragraph
+    assert anchored_paragraph(SOURCE, 'evidence') == 'First line\nholds the evidence here\nlast line.'
+    assert anchored_paragraph(SOURCE.replace('\n', '\r\n'), 'evidence') == \
+        'First line\nholds the evidence here\nlast line.'
+    assert anchored_paragraph(SOURCE, 'paragraph.\n\nFirst') == 'Intro paragraph.\n\nFirst line\n' \
+        'holds the evidence here\nlast line.'
+    assert anchored_paragraph('no blank lines\nat all', 'all') == 'no blank lines\nat all'
+    assert anchored_paragraph(SOURCE, 'absent') is None
+
+
+def test_an_edit_outside_the_anchored_paragraph_is_not_drift(tmp_path):
+    snapshot_repo(tmp_path)
+    assert e010(tmp_path) == []
+    source = tmp_path / 's.md'
+    source.write_text(source.read_text().replace('Outro paragraph.', 'A rewritten outro.\n\nAnd more.'))
+    assert e010(tmp_path) == []
+
+
+def test_an_edit_inside_the_anchored_paragraph_is_drift_that_names_the_new_digest(tmp_path):
+    snapshot_repo(tmp_path)
+    source = tmp_path / 's.md'
+    source.write_text(source.read_text().replace('last line.', 'a changed last line.'))
+    digest = evidence_digest(source.read_text(), 'evidence')
+    assert set(e010(tmp_path)) == {
+        f"evidence drift: s.md: the paragraph that holds 'evidence' changed; review it, then record sha256 {digest}"}
+
+
+def test_ubiq_check_never_refreshes_the_digest(tmp_path):
+    from ubiq.cli import main
+    snapshot_repo(tmp_path)
+    source = tmp_path / 's.md'
+    source.write_text(source.read_text().replace('last line.', 'a changed last line.'))
+    model = (tmp_path / 'model.json').read_bytes()
+    assert main(['check', '--root', str(tmp_path)]) == 1
+    assert (tmp_path / 'model.json').read_bytes() == model

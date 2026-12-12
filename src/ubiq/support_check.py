@@ -62,7 +62,7 @@ def load_entries(cfg: Config, spec: SupportSpec,
     Records are read through `index` when given, else read again."""
     entries: list[Entry] = []
     diags: list[Diagnostic] = []
-    for path in sorted(spec.records.walk(cfg.ignore)):
+    for path in sorted(spec.records.walk(cfg.ignore, index=index)):
         if not path.is_file():
             continue
         try:
@@ -237,7 +237,7 @@ def _check_features(cfg: Config, spec: SupportSpec, index: Index | None) -> list
     text = _read(cfg.root / spec.pyproject, spec.pyproject, diags, cfg)
     known = extras(text) if text is not None else set()
     for glob in spec.features:
-        for path in sorted(glob.walk(cfg.ignore)):
+        for path in sorted(glob.walk(cfg.ignore, index=index)):
             if not path.is_file():
                 continue
             try:
