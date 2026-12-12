@@ -28,10 +28,11 @@ include the domain review and validation relevant to the change.
 ```mermaid
 flowchart TD
     accTitle: What steps does adopting or maintaining Ubiq follow?
-    accDescr: First-time setup and ongoing changes both start by discovering files, then resolve terms and boundaries, update records, stage and promote any schema change, validate with ubiq check, and report open questions before the next project change.
+    accDescr: First-time setup and ongoing changes both start by discovering files and running a first check, then resolve terms and boundaries, update records, stage and promote any schema change, validate with ubiq check, and report open questions before the next project change.
     A["First-time setup: apply-ubiq"] --> D["Discover files and review the existing model"]
     M["Ongoing changes: maintain-ubiq"] --> D
-    D --> Q{"Terms or boundaries need work?"}
+    D --> K["First check: ubiq check and the scanned count"]
+    K --> Q{"Terms or boundaries need work?"}
     Q -->|Yes| B["Domain modeling: resolve meanings and relationships"]
     Q -->|No| C["Update configuration and records"]
     B --> C
@@ -75,7 +76,7 @@ and domain boundaries, and creates the configuration and supporting metadata.
 Existing source files stay intact; overlays attach aliases and relationships
 where needed. Setup finishes with a passing check and CI integration.
 
-For a manual setup, follow the [quick start](#quick-start-with-the-cli) below.
+For a manual setup, follow the [README quick start](../README.md#quick-start-with-the-cli).
 `ubiq init` creates a starting configuration. Review its discoveries before
 treating them as your domain model.
 
@@ -123,23 +124,10 @@ The maintenance report should say what changed, what was checked, and what
 still needs a decision. Linking mentions inside existing prose is opt-in.
 Commits and pushes are separate actions.
 
-## Quick start with the CLI
+## Link records and prose
 
-Install from a local Ubiq checkout (Python 3.10 or later):
-
-```bash
-pip install -e /path/to/ubiq
-```
-
-Then initialize the repository you want to check:
-
-```bash
-cd /path/to/your/repo
-ubiq init
-ubiq check
-```
-
-Add a record at `.ubiq/glossary/session.md`:
+Install and initialize with the [README quick start](../README.md#quick-start-with-the-cli).
+Then add a record at `.ubiq/glossary/session.md`:
 
 ```markdown
 ---
@@ -324,6 +312,18 @@ ubiq compare --since main --markdown  # new and resolved findings for a PR comme
 ubiq coverage                          # how many selected files have typed metadata
 ubiq coverage --since main --markdown  # coverage change and policies for a PR comment
 ubiq doctor                            # fail if ubiq imports from outside this checkout's src/
+ubiq init --preset spec-kit            # scaffold configuration (--preset agent-config for agent files)
+ubiq new .ubiq/glossary/term.md        # write a stub record from the schema bound to the path
+ubiq related skill:ship --edge uses    # records whose uses field names it
+ubiq query --kind plan --json          # select complete records from declared collections
+ubiq state-diagram plan:my-plan        # Mermaid state diagram of a record's states
+ubiq schema-diagram --format table     # the bound schemas as Mermaid or field tables
+ubiq sync                              # carry edited views back to frontmatter
+ubiq sync github                       # mirror records to issues (docs/github-sync.md)
+ubiq maps                              # preview the record maps; --write rewrites them
+ubiq adoption                          # feature adoption scorecard (--write updates its README)
+ubiq decisions                         # preview the generated decision list (--write)
+ubiq support                           # preview the support table (--write)
 ```
 
 `--kind` is repeatable: results include any selected kind (`explicit`, `id`,
@@ -374,26 +374,9 @@ catalog checks and historical-document exceptions. Ubiq checks its own docs.
 
 ## PR validation
 
-Install the development dependencies and run the local checks before publishing:
-
-```bash
-python -m pip install -e ".[dev]"
-python -m mypy
-ruff check src tests
-vulture
-python -m pytest tests/ -q
-ubiq check
-python -m pip check
-```
-
-Mypy checks all production modules, including bodies without annotations, against
-Python 3.10. This is a gradual typing baseline; it does not require every function
-to have annotations. Tool and stub versions are pinned in `pyproject.toml`.
-
-CI also runs actionlint 1.7.12 on the workflows, tests Python 3.10 through 3.14
-on Linux and Python 3.14 on macOS, builds and validates the source archive and
-wheel, tests a clean wheel installation, and exercises the bundled GitHub Action.
-For local workflow validation, install actionlint 1.7.12 and run `actionlint`.
+Run the checks in [AGENTS.md](../AGENTS.md#before-you-finish) before publishing,
+and set up the checkout with [dev-env.sh](../scripts/dev-env.sh). CI is the source
+of truth ([ci.yml](../.github/workflows/ci.yml)).
 
 Pull request titles must follow [Conventional Commits](https://www.conventionalcommits.org/):
 `type(optional-scope)!: description`, for example `feat(sync): add retries`. The
@@ -482,18 +465,6 @@ interpreter or extra is missing. Feature records will declare the same data as
 `[project.optional-dependencies]` and each specifier parses. The [spec](spec.md#support-matrix)
 defines the contract.
 
-## Roadmap
-
-Ubiq adopts its own features before it recommends them. [Feature adoption](../.ubiq/knowledge/feature-adoption.md)
-lists which ones this repository uses and why it leaves the rest.
-
-The current focus is deterministic checks: readable Markdown, consistent
-resolution, and errors that explain how to fix a broken reference.
-
-Later options include a code-symbol map, advisory semantic checks, external-doc
-adapters, and editor navigation. Each needs useful results on real repositories
-before it becomes a required check.
-
 ## Composable skills
 
 Register shared parts as records so skills include them by link instead of
@@ -531,7 +502,7 @@ existing]}`; each include then names one after the link, as in ``Follow
 and `check` reports include cycles (E011). The
 [composable knowledge goal](goals/composable-knowledge-goal.md) covers what is still open.
 
-This repository checks its own skills the same way. `apply-ubiq` includes three shared
+This repository checks its own skills the same way. `apply-ubiq` includes five shared
 procedures, invokes two optional skills, and routes to `maintain-ubiq`:
 
 <!-- ubiq:graph target=apply-ubiq -->
