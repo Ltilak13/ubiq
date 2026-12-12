@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def test_features_page_keeps_no_hand_list_of_records() -> None:
     text = (ROOT / "docs/features.md").read_text(encoding="utf-8")
     outside = re.sub(
-        r"<!-- ubiq:readme:start -->.*?<!-- ubiq:readme:end -->",
+        r"<!-- ubiq:(readme:start|reference[^>]*) -->.*?<!-- (ubiq:readme:end|/ubiq:reference) -->",
         "",
         text,
         flags=re.DOTALL,

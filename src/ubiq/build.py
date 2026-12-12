@@ -20,7 +20,15 @@ from functools import cache
 from pathlib import Path
 from typing import NamedTuple
 
-from . import authored_mermaid, mermaid, readmes, record_maps, related, spec_kit
+from . import (
+    authored_mermaid,
+    mermaid,
+    readmes,
+    record_maps,
+    reference_blocks,
+    related,
+    spec_kit,
+)
 from .catalog import CatalogError, catalog_cover_gaps, catalog_path_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
@@ -508,6 +516,7 @@ def check(root: Path, cfg: Config | None = None,
               [d for d in cycles if d.file in item.docs])]
     diags.extend(_graph_blocks(result))
     diags.extend(_related_views(result))
+    diags.extend(reference_blocks.check(_live_docs(result), result.index))
     diags.extend(record_maps.check(result))
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges(), result.index))
     if result.config.spec_kit:

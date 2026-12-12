@@ -343,6 +343,9 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   (`set_defaults(fn=name)`), and a plugin hook (`pytest_*`). Any other symbol is not reported
   when its record's `unreferenced` field says why. The check runs alongside vulture, which
   finds code that nothing uses at all.
+- `W021` reference block — a `<!-- ubiq:reference view=NAME -->` block lists the subcommands
+  (`view=commands`) or the feature records (`view=features`) and differs from the parser or the
+  records, names another view, or has no closing marker. `ubiq reference --write` rewrites it.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
@@ -932,6 +935,7 @@ The commands that follow the rule:
 | `ubiq adoption` | the block in `adoption.readme` | prints the scorecard |
 | `ubiq decisions` | the generated list in the decisions README | |
 | `ubiq plans` | the generated list in the plans README | |
+| `ubiq reference` | the `<!-- ubiq:reference -->` blocks | |
 | `ubiq sync github` | GitHub issues, with `--apply` | |
 
 `ubiq adoption --json`, `--since`, and `--results` print a report and no diff; with

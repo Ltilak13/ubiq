@@ -25,6 +25,7 @@ COMMANDS = {
     "decisions": "d/README.md",
     "plans": "plans/README.md",
     "sync": "plans/fork.md",
+    "reference": "ref.md",
 }
 # Commands that create files and refuse to overwrite one, the rule's noted exception.
 CREATORS = {"init", "new"}
@@ -64,6 +65,7 @@ def repository(root: Path) -> Path:
           "by: me\noptions: [a, b]\noutcome:\n  - Use a.\n---\n\nWhy.\n")
     write(root / "plans/README.md", "# Plans\n\n<!-- ubiq-plans:start -->\nstale\n<!-- ubiq-plans:end -->\n")
     write(root / "d/README.md", "# Decisions\n\n<!-- ubiq-decisions:start -->\nstale\n<!-- ubiq-decisions:end -->\n")
+    write(root / "ref.md", "# Ref\n\n<!-- ubiq:reference view=commands -->\nstale\n<!-- /ubiq:reference -->\n")
     return root
 
 
@@ -121,9 +123,10 @@ def test_no_command_writes_through_a_symlink_out_of_the_repository(tmp_path, com
     for argv in ((), ("--write",)):
         status, out, err = run(command, "--root", str(root), *argv)
         assert "+++ b/" not in out
-        if command in ("maps", "sync"):
+        if command in ("maps", "sync", "reference"):
             # A record map's destination is its owner's file, and maps are generated only
-            # for owners inside the repository, so the block outside is not looked at.
+            # for owners inside the repository, so the block outside is not looked at; a reference
+            # block is read only in a document inside the repository.
             assert status == 0, out + err
         else:
             # A configured destination outside the repository is an error.

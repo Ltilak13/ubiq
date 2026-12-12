@@ -1,22 +1,7 @@
 """ubiq CLI.
 
-  ubiq init  [--root DIR]            infer asset schemas and scaffold grouped glossary metadata
-  ubiq check [--root DIR] [--json] [--no-group]   lint the vocabulary; exit 1 on errors
-  ubiq terms [--root DIR] [--format list|context] [--ns NS]
-  ubiq refs TERM [--root DIR]        every place a term is used (traceability = search)
-  ubiq discover [--root DIR] [--json] groups, schema proposals, and candidate contexts
-  ubiq candidates [--root DIR] [--json] [--min-files N]
-                                     marked names (candidate_shapes) in N+ docs with no record
-  ubiq impact --since REV [--root DIR] [--json] [--depth N] [--features [--markdown]]
-                                     changed records and the callers they affect, or the
-                                     features the change involves
-  ubiq compare --since REV [--root DIR] [--json | --markdown]
-                                     new, resolved, and unchanged findings
-  ubiq query [--kind KIND] [--domain DOMAIN] [--id ID] [--root DIR] [--json]
-                                     select complete declared records with source evidence
-  ubiq coverage [--since REV] [--root DIR] [--json | --markdown]
-                                     how much selected content has typed metadata
-  ubiq new PATH [--root DIR]         write a stub record from the schema bound to PATH
+`ubiq --help` lists the subcommands, and `ubiq COMMAND --help` their options. The
+command reference in docs/guide.md is generated from `parser()` (`ubiq reference`).
 """
 
 from __future__ import annotations
@@ -59,6 +44,7 @@ from .overlap import find_overlap
 from .plan import cmd_plan
 from .plan_index import cmd_plans
 from .records import ConflictingGlossary, InvalidRecord, normalize
+from .reference_blocks import cmd_reference
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schemas import assess_schemas
 from .sync import cmd_next, cmd_sync
@@ -1282,6 +1268,12 @@ def parser() -> argparse.ArgumentParser:
     n.add_argument("path", help="where the record goes, relative to --root")
     n.add_argument("--root", default=".")
     n.set_defaults(fn=cmd_new)
+
+    rf = sub.add_parser("reference", help="preview or write the generated command and feature lists in the docs")
+    rf.add_argument("--root", default=".")
+    rf.add_argument("--write", action="store_true",
+                    help="rewrite the stale `ubiq:reference` blocks (default: print the diff it would make)")
+    rf.set_defaults(fn=cmd_reference)
 
     dr = sub.add_parser("doctor", help="fail when the running ubiq is not imported from this checkout's src/")
     dr.add_argument("--root", default=".", help="a directory inside the checkout to check")

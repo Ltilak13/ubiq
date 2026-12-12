@@ -324,8 +324,43 @@ ubiq maps                              # preview the record maps; --write rewrit
 ubiq adoption                          # feature adoption scorecard (--write updates its README)
 ubiq decisions                         # preview the generated decision list (--write)
 ubiq plans                             # preview the generated plan list (--write)
+ubiq reference                         # preview the generated command and feature lists (--write)
 ubiq support                           # preview the support table (--write)
 ```
+
+Every subcommand, generated from the command parser by `ubiq reference --write`:
+
+<!-- ubiq:reference view=commands -->
+| Command | What it does |
+| --- | --- |
+| `ubiq init` | infer asset schemas and scaffold grouped glossary metadata |
+| `ubiq discover` | group assets and propose contexts from repository structure |
+| `ubiq check` | lint the vocabulary |
+| `ubiq terms` | list the glossary |
+| `ubiq refs` | find every use of a term |
+| `ubiq explain` | explain discovered files and their inclusion rules |
+| `ubiq candidates` | list names marked as vocabulary across docs with no record |
+| `ubiq state-diagram` | print a Mermaid state diagram of one record's states and transitions |
+| `ubiq schema-diagram` | print a Mermaid class diagram of the bound schemas |
+| `ubiq graph` | show composition edges: invoke, include, route, and reference, or derived feature interactions with --kind interacts |
+| `ubiq related` | list the records that declare an edge to a record (or with --forward, the records it declares) |
+| `ubiq plan` | list ubiq's features in adoption order, or the next ones to adopt |
+| `ubiq adoption` | derive a feature adoption scorecard |
+| `ubiq sync` | carry edited views back to frontmatter, or mirror records to a tracker |
+| `ubiq next` | report the plan steps that can start; never fails |
+| `ubiq decisions` | preview or write the generated list of decision records |
+| `ubiq plans` | preview or write the generated list of plan records |
+| `ubiq impact` | records a change touches and the callers it affects |
+| `ubiq compare` | new, resolved, and unchanged findings since a baseline |
+| `ubiq maps` | preview or write the record maps that the maps: presets select |
+| `ubiq support` | preview or refresh the support table generated from support records |
+| `ubiq coverage` | how much selected repository content has typed metadata |
+| `ubiq query` | select complete records from declared metadata collections |
+| `ubiq overlap` | list near-duplicate prose shared across records |
+| `ubiq new` | write a stub record from the schema bound to a path |
+| `ubiq reference` | preview or write the generated command and feature lists in the docs |
+| `ubiq doctor` | fail when the running ubiq is not imported from this checkout's src/ |
+<!-- /ubiq:reference -->
 
 `--kind` is repeatable: results include any selected kind (`explicit`, `id`,
 `field`, `mention`, `catalog`, `markdown`, `value`, or `link`) or policy (`wiki` or `delimiter`,
