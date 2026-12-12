@@ -178,7 +178,14 @@ steps:
     priority: P3
     requires: []
   repo-tests-marker:
+    issue: 556
     requires: []
+    branch: s2/repo-tests-marker
+    base: s2/self-check-fixture
+    pr: 615
+    checks:
+      - tests/test_repo_marker.py::test_the_repo_marker_selects_the_self_check_and_not_a_library_test
+      - tests/test_repo_marker.py::test_a_replacement_that_changes_nothing_fails
   workflow-code-to-scripts:
     requires: []
   scripts-into-cli:
