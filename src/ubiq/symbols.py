@@ -36,6 +36,7 @@ class Symbol:
     scenarios: tuple[str, ...]
     record: Path
     line: int
+    lines: tuple[int, int] = (0, 0)  # first and last line of the definition in `module`
 
 
 @dataclass(frozen=True)
@@ -73,6 +74,7 @@ class _Definition:
     result: str | None = None
     required: bool = True
     is_class: bool = False
+    end: int = 0
 
 
 _Function = ast.FunctionDef | ast.AsyncFunctionDef
@@ -163,29 +165,35 @@ def _constructor(cls: ast.ClassDef, methods: dict[str, _Function]) -> tuple[_Par
     return tuple(sorted(parameters, key=lambda parameter: parameter.kind == "keyword-only"))
 
 
+def _end(node: ast.stmt) -> int:
+    return node.end_lineno or node.lineno
+
+
 def _definitions(tree: ast.Module) -> dict[str, _Definition]:
     definitions: dict[str, _Definition] = {}
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             definitions[node.name] = _Definition(node.lineno, _parameters(node.args, receiver=False),
-                                                 _text(node.returns), not node.name.startswith("_"))
+                                                 _text(node.returns), not node.name.startswith("_"),
+                                                 end=_end(node))
         elif isinstance(node, ast.ClassDef):
             methods = {item.name: item for item in node.body
                        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))}
             public = not node.name.startswith("_")
             definitions[node.name] = _Definition(node.lineno, _constructor(node, methods), required=public,
-                                                 is_class=True)
+                                                 is_class=True, end=_end(node))
             for name, method in methods.items():
                 receiver = not any(_called(d, "staticmethod") for d in method.decorator_list)
                 definitions[f"{node.name}.{name}"] = _Definition(
                     method.lineno, _parameters(method.args, receiver=receiver), _text(method.returns),
-                    public and not name.startswith("_"))
+                    public and not name.startswith("_"), end=_end(method))
         elif isinstance(node, (ast.Assign, ast.AnnAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             for target in targets:
                 if isinstance(target, ast.Name):
                     annotation = _text(node.annotation) if isinstance(node, ast.AnnAssign) else None
-                    definitions[target.id] = _Definition(node.lineno, result=annotation, required=False)
+                    definitions[target.id] = _Definition(node.lineno, result=annotation, required=False,
+                                                         end=_end(node))
     return definitions
 
 
@@ -299,7 +307,8 @@ def _record(root: Path, path: Path, module: str, name: str, spec: Any, line: int
         diagnostics.append(Diagnostic("E009", f"{expected_id}: expected a feature name and scenario list",
                                       sidecar, line))
         return None
-    return Symbol(expected_id, path, name, feature, tuple(scenarios), sidecar, line)
+    return Symbol(expected_id, path, name, feature, tuple(scenarios), sidecar, line,
+                  (definition.line, definition.end))
 
 
 def _read_module(cfg: Config, index: Index | None, path: Path, definitions: dict[str, _Definition],

@@ -39,6 +39,10 @@ class FeatureFacts:
     codes: tuple[str, ...] = ()
     config: tuple[str, ...] = ()
     lines: Mapping[str, int] | None = None  # field -> line of the field in the record
+    name: str = ""  # the record's `name`, as written
+    requires: tuple[str, ...] = ()
+    checks: tuple[str, ...] = ()
+    scenario: bool = False
 
 
 def _strings(value: object) -> tuple[str, ...]:
@@ -56,8 +60,11 @@ def feature_facts(glossary: Glossary, index: Index | None = None) -> dict[str, F
         except LoadError:
             continue  # an unreadable record is already E005
         lines = {key: xref.line_of(frontmatter, (key,)) for key in ("codes", "config")}
-        facts[normalize(term.term)] = FeatureFacts(term, _strings(meta.get("codes")),
-                                                   _strings(meta.get("config")), lines)
+        name = meta.get("name")
+        facts[normalize(term.term)] = FeatureFacts(
+            term, _strings(meta.get("codes")), _strings(meta.get("config")), lines,
+            name if isinstance(name, str) else term.term, _strings(meta.get("requires")),
+            _strings(meta.get("checks")), meta.get("scenario") is True)
     return facts
 
 

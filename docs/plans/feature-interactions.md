@@ -19,6 +19,12 @@ steps:
   report-change-impact:
     issue: 158
     requires: [derive-interactions]
+    checks:
+      - tests/test_feature_impact.py::test_a_changed_symbol_lists_its_feature_as_direct_and_dependents_as_indirect_with_the_path
+      - tests/test_feature_impact.py::test_a_change_outside_any_symbol_involves_no_feature
+      - tests/test_feature_impact.py::test_a_removed_symbol_and_an_edited_feature_record_are_direct
+      - tests/test_feature_impact.py::test_the_report_lists_the_scenarios_and_tests_of_every_involved_feature
+      - tests/test_feature_impact.py::test_ci_shows_the_feature_report_on_pull_requests_without_failing_the_job
   detect-pr-collisions:
     issue: 159
     requires: [report-change-impact, frontmatter-tracking/pr-stacks]

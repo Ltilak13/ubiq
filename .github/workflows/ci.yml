@@ -141,6 +141,14 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: ubiq compare --since "$BASE_SHA" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+      # Advisory: the features a pull request involves, and the tests and scenarios to run.
+      - name: Feature impact
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: ubiq impact --since "$BASE_SHA" --features --markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Find overlapping records
         shell: bash
         run: ubiq overlap | tee -a "$GITHUB_STEP_SUMMARY"

@@ -903,6 +903,29 @@ callers".
 lists the changed records, then each affected record with its path. It exits 0
 unless the review is invalid.
 
+**Feature impact.** `impact --features` reports the [feature interactions](#feature-interactions)
+a change reaches instead of its records. A changed line maps to the symbol whose
+definition, or whose entry in a symbol sidecar, holds it: added and edited lines in
+the head registry, removed and edited lines in the baseline one, so a removed symbol
+still names its feature. A removal with no head lines touches the head lines on both
+sides of it. A changed feature record involves its own feature. These features are
+`direct`, each with its `causes` (`kind` `symbol` or `record`, `item`, `file`, and
+`side`; a symbol changed on both sides is named once, from the head). Every feature
+that requires an involved feature, or interacts with one, is `indirect`, with
+`path`, the shortest list of hops from a direct feature (`kind` `requires` or
+`interacts`, `from`, `to`, and an interaction's `reason`). Among equally short paths,
+the one whose features sort first by qualified name wins. `--depth` limits hops. Each
+involved feature lists `tests`, its own `checks` and its symbols' `scenarios`, and
+`scenarios`, the cases tagged with its name in the `.feature` file beside its record
+when it sets `scenario: true` (`file`, `line`, `name`).
+
+`impact --features --json` returns `baseline` and `features`, direct features first,
+then indirect ones by path length, then by qualified name. The readable output lists
+each feature with its causes or path, then every test and scenario to run.
+`--markdown` prints the same as a pull-request summary: a table of features, then the
+tests and scenarios. CI appends it to the step summary of every pull request and
+never fails the job on it.
+
 **Finding comparison.** `compare` runs the checker on both sides. A finding's
 identity is its `code`, its `file`, and its `message`, not its line, so moved
 text stays the same finding. A baseline file that git reports as renamed takes
