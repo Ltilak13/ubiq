@@ -493,7 +493,7 @@ def _check_orphan_records(cfg: Config, index: Index | None, diagnostics: list[Di
 
 
 _SYMBOL_ID = re.compile(r"symbol:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+")
-_SCRIPT = re.compile(r'^\s*(?:"[^"]+"|[\w.-]+)\s*=\s*"([\w.]+):([\w.]+)')
+_SCRIPT = re.compile(r"""^\s*(?:"[^"]+"|'[^']+'|[\w.-]+)\s*=\s*["']([\w.]+):([\w.]+)""")
 
 
 def _scripts(cfg: Config, index: Index | None) -> set[tuple[str, str]]:
@@ -541,22 +541,24 @@ def _unreferenced(cfg: Config, index: Index | None, modules: dict[str, Path], ta
     the CLI command table, and plugin hooks (`pytest_*`). Any other symbol is exempt when its
     record's `unreferenced` field says why."""
     from .index import entry
-    sidecars = {path.with_suffix(".md").resolve() for path in modules.values()}
-    mentioned: set[str] = set()
+    mentioned: dict[str, set[Path]] = {}  # symbol ID -> the documents that name it
     for document in documents:
         text = entry(document, index).text
-        if document.resolve() not in sidecars and not isinstance(text, LoadError):
-            mentioned.update(_SYMBOL_ID.findall(text))
+        if not isinstance(text, LoadError):
+            for ident in _SYMBOL_ID.findall(text):
+                mentioned.setdefault(ident, set()).add(document.resolve())
     scripts = _scripts(cfg, index)
+    commands = {path: _commands(tree) for path, tree in trees.items()}
     diagnostics: list[Diagnostic] = []
     for record in records:
         module = _name(record.module, cfg.root)
         definition = tables[module][record.name]
         method = record.name.rpartition(".")[2]
-        if (not definition.required or record.unreferenced or record.id in mentioned
+        if (not definition.required or record.unreferenced
+                or mentioned.get(record.id, set()) - {record.record.resolve()}
                 or (module, record.name) in referenced or ("." in record.name and attributes.get(method, set()) - {module})
                 or (module, record.name) in scripts or record.name.startswith("pytest_")
-                or record.name in _commands(trees[record.module])):
+                or record.name in commands.get(record.module, ())):
             continue
         diagnostics.append(Diagnostic(
             "W018", f"Public symbol {module}.{record.name} has no reference in another module, a test, "

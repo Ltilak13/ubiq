@@ -398,6 +398,7 @@ def append(path, text):
     "a call from its own module",
     "its ID in its own sidecar",
     "an empty reason",
+    "a method only its own module calls",
 ])
 def test_a_public_symbol_no_other_module_test_or_record_names_is_a_warning(repository, capsys, change):
     source, sidecar = repository / "src/demo/api.py", repository / "src/demo/api.md"
@@ -410,6 +411,13 @@ def test_a_public_symbol_no_other_module_test_or_record_names_is_a_warning(repos
     elif change == "an empty reason":
         sidecar.write_text(sidecar.read_text().replace("    form: bound\n", '    form: bound\n    unreferenced: " "\n'))
     expected = [("src/demo/api.py", 1)]
+    if change == "a method only its own module calls":
+        append(source, "\nclass C:\n    def public(self):\n        pass\n\n\ndef _use(c):\n    c.public()\n")
+        sidecar.write_text(sidecar.read_text().removesuffix("---\n") + class_contract("demo.api", "C")
+                           + class_contract("demo.api", "C.public") + "---\n")
+        (repository / "tests").mkdir()
+        (repository / "tests/test_api.py").write_text("from demo.api import C, command\n")
+        expected = [("src/demo/api.py", source.read_text().splitlines().index("    def public(self):") + 1)]
     if change == "an empty reason":  # the schema rejects a blank reason, and it exempts nothing
         _, findings = run_check(repository, capsys)
         assert [(f["file"], f["line"]) for f in findings if f["code"] == "W018"] == expected
@@ -422,8 +430,10 @@ def test_a_public_symbol_no_other_module_test_or_record_names_is_a_warning(repos
     "an import from a test",
     "a call under a star import",
     "its ID in another record",
+    "its ID in another module's sidecar",
     "a reason in its record",
     "a script in pyproject.toml",
+    "a single-quoted script in pyproject.toml",
     "the CLI command table",
     "a plugin hook",
     "a method called through an instance",
@@ -438,11 +448,18 @@ def test_a_reference_or_an_entry_point_or_a_reason_clears_the_warning(repository
         (tests / "test_api.py").write_text("from demo.api import *\ncommand('.')\n")
     elif change == "its ID in another record":
         append(repository / "features/owner.md", "\nIt owns symbol:demo.api.command.\n")
+    elif change == "its ID in another module's sidecar":
+        (repository / "ubiq.yaml").write_text((repository / "ubiq.yaml").read_text().replace(
+            'docs: ["*.md", "features/*.md"]', 'docs: ["*.md", "features/*.md", "src/demo/*.md"]'))
+        (repository / "src/demo/other.py").write_text("_PRIVATE = 1\n")
+        (repository / "src/demo/other.md").write_text("---\nsymbols: {}\n---\n\nIt calls symbol:demo.api.command.\n")
     elif change == "a reason in its record":
         sidecar.write_text(sidecar.read_text().replace(
             "    form: bound\n", "    form: bound\n    unreferenced: Hosts call it by name.\n"))
     elif change == "a script in pyproject.toml":
         (repository / "pyproject.toml").write_text('[project.scripts]\ndemo = "demo.api:command"\n')
+    elif change == "a single-quoted script in pyproject.toml":
+        (repository / "pyproject.toml").write_text("[project.scripts]\n'demo' = 'demo.api:command'\n")
     elif change == "the CLI command table":
         append(source, "\ndef _parser(sub):\n    sub.add_parser('run').set_defaults(fn=command)\n")
     elif change == "a plugin hook":
