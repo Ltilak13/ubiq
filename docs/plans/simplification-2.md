@@ -219,10 +219,18 @@ steps:
     priority: P1
     requires: []
   reachable-indexes:
+    issue: 574
     requires: []
     advances:
       - goal: human-agent-readability-goal
         criterion: AC9
+    branch: s2/reachable-indexes
+    base: s2/one-home-for-repeated-facts
+    pr: 605
+    checks:
+      - tests/test_reachable_indexes.py::test_the_decision_list_links_each_record_by_a_relative_path
+      - tests/test_reachable_indexes.py::test_a_stale_plan_list_fails_the_check_and_write_fixes_it
+      - tests/test_reachable_indexes.py::test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links
   record-index-proof:
     requires: []
   status-follows-proof:
