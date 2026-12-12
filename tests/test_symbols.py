@@ -14,14 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def repository(tmp_path):
-    schema = ROOT / ".ubiq/schemas/symbol.json"
+    schema = ROOT / ".ubiq/schemas/symbol.yaml"
     (tmp_path / schema.name).write_bytes(schema.read_bytes())
-    (tmp_path / "primitives.json").write_bytes((schema.parent / "primitives.json").read_bytes())
+    (tmp_path / "primitives.yaml").write_bytes((schema.parent / "primitives.yaml").read_bytes())
     (tmp_path / "ubiq.yaml").write_text(
         'glossary: [{glob: "features/*.md", term_field: name, ns: feature}]\n'
         'docs: ["*.md", "features/*.md"]\n'
         'symbols: {coverage: ["src/demo/*.py"]}\n'
-        'schemas: [{schema: symbol.json, files: ["src/demo/*.md"], format: frontmatter}]\n'
+        'schemas: [{schema: symbol.yaml, files: ["src/demo/*.md"], format: frontmatter}]\n'
     )
     (tmp_path / "features").mkdir()
     (tmp_path / "features/owner.md").write_text("---\nname: owner\n---\n\nOwner.\n")

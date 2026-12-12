@@ -1,0 +1,67 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Feature frontmatter
+type: object
+required:
+  - name
+  - requires
+  - codes
+  - config
+  - docs
+  - summary
+properties:
+  name:
+    $ref: primitives.yaml#/$defs/slug
+  requires:
+    type: array
+    uniqueItems: true
+    items:
+      $ref: primitives.yaml#/$defs/slug
+    x-ubiq-ref:
+      ns: feature
+      edge: requires
+      acyclic: true
+  codes:
+    type: array
+    uniqueItems: true
+    items:
+      type: string
+      pattern: ^[EW][0-9]{3}$
+  config:
+    type: array
+    uniqueItems: true
+    items:
+      type: string
+      pattern: ^[a-z_]+(\.[a-z_]+)*$
+  docs:
+    type: string
+    pattern: ^docs/[A-Za-z0-9_./-]+\.md(#[a-z0-9-]+)?$
+  summary:
+    $ref: primitives.yaml#/$defs/nonBlankText
+  status:
+    enum:
+      - planned
+      - shipped
+    default: shipped
+    description: 'planned: work in flight, not yet adoptable; shipped (the default when absent): released.
+      A planned feature''s codes need not be documented in the spec until it ships.'
+  scenario:
+    const: true
+    description: 'True when scenarios tagged with this feature''s name in <feature>.feature prove it:
+      the feature ships when every one passes on main.'
+  checks:
+    $ref: tracking.yaml#/properties/checks
+  review:
+    $ref: tracking.yaml#/properties/review
+  issue:
+    $ref: tracking.yaml#/properties/issue
+  priority:
+    $ref: tracking.yaml#/properties/priority
+  part_of:
+    $ref: tracking.yaml#/properties/part_of
+    x-ubiq-ref:
+      ns: feature
+      edge: part_of
+      single: true
+  pr:
+    $ref: tracking.yaml#/properties/pr
+additionalProperties: false

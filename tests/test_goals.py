@@ -13,7 +13,7 @@ GOALS = (
     "checkable-contracts-evidence", "safe-adoption-evolution", "no-code-spec",
     "code-records", "work-tracking",
 )
-SCHEMA = load_schema(ROOT, ROOT / '.ubiq/schemas/goal.json')
+SCHEMA = load_schema(ROOT, ROOT / '.ubiq/schemas/goal.yaml')
 
 
 @pytest.mark.parametrize('name', GOALS)

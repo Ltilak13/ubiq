@@ -1,0 +1,131 @@
+# The plan schema (.ubiq/schemas/plan.yaml, tracking.yaml, primitives.yaml) written in LinkML
+# for the linkml-trial step of docs/plans/schema-authoring.md. Not bound: ubiq checks plan.yaml.
+# LinkML annotation values must be scalars, so each x-ubiq-ref is a JSON string here.
+id: https://ubiq.example/schemas/plan
+name: plan
+prefixes:
+  linkml: https://w3id.org/linkml/
+  ubiq: https://ubiq.example/
+default_prefix: ubiq
+default_range: string
+imports:
+  - linkml:types
+
+types:
+  NonBlankText:
+    typeof: string
+    pattern: '\S'
+  Slug:
+    typeof: string
+    pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+  IssueNumber:
+    typeof: integer
+    minimum_value: 1
+
+enums:
+  Lifecycle:
+    permissible_values: {proposed: {}, active: {}, done: {}, abandoned: {}}
+  Priority:
+    permissible_values: {P1: {}, P2: {}, P3: {}}
+  StepStatus:
+    permissible_values: {done: {}}
+  MoveReason:
+    description: >-
+      split: the old plan was split and the step continues here. merged: the old
+      plan was folded into this one. rescoped: the step belongs to this plan's scope.
+      renamed: the same step under a new name, in the same plan.
+    permissible_values: {split: {}, merged: {}, rescoped: {}, renamed: {}}
+
+slots:
+  issue: {range: IssueNumber}
+  priority: {range: Priority}
+
+classes:
+  Plan:
+    tree_root: true
+    title: Plan frontmatter
+    attributes:
+      name: {range: Slug, required: true}
+      status: {range: Lifecycle, required: true}
+      trunk: {range: NonBlankText, required: true}
+      steps:
+        range: Step
+        multivalued: true
+        inlined_as_list: false
+        inlined: true
+        required: true
+        minimum_cardinality: 1
+    slots: [issue, priority]
+    slot_usage:
+      issue: {required: true}
+
+  Step:
+    attributes:
+      id:
+        identifier: true
+        range: Slug
+      requires:
+        multivalued: true
+        required: true
+        pattern: '^([a-z0-9]+(-[a-z0-9]+)*/)?[a-z0-9]+(-[a-z0-9]+)*$'
+        annotations:
+          x-ubiq-ref: '{"ns": "plan-step", "edge": "requires", "acyclic": true, "within": "steps"}'
+      advances:
+        description: >-
+          The goal criteria this step advances. A proved step whose criterion is
+          neither met nor deferred is reported as needs-attention.
+        range: Advance
+        multivalued: true
+        inlined_as_list: true
+      branch: {range: NonBlankText}
+      base: {range: NonBlankText}
+      status: {range: StepStatus}
+      scenario: {range: boolean, equals_string: "true"}
+      checks:
+        multivalued: true
+        minimum_cardinality: 1
+        pattern: '^[^\s:]+\.py(::[A-Za-z_][A-Za-z0-9_]*){1,2}$'
+      review: {range: Review, inlined: true}
+      pr:
+        description: The implementing pull request, or a list of them.
+        range: IssueNumber
+        multivalued: true
+      moved_from: {range: MovedFrom, inlined: true}
+    slots: [issue, priority]
+    rules:
+      - preconditions:
+          slot_conditions:
+            moved_from: {value_presence: PRESENT}
+        postconditions:
+          slot_conditions:
+            issue: {required: true}
+
+  Advance:
+    attributes:
+      goal:
+        range: Slug
+        required: true
+        annotations:
+          x-ubiq-ref: '{"ns": "goal", "edge": "advances"}'
+      criterion: {required: true, pattern: '^AC[1-9][0-9]*$'}
+
+  Review:
+    attributes:
+      by: {range: NonBlankText, required: true}
+      note: {range: NonBlankText, required: true}
+      at: {required: true, pattern: '^[0-9a-f]{40}$'}
+      date: {required: true, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'}
+      untestable:
+        range: NonBlankText
+        description: Why no test or scenario can prove the record. A review without it is reported as W014.
+
+  MovedFrom:
+    attributes:
+      plan:
+        range: Slug
+        required: true
+        annotations:
+          x-ubiq-ref: '{"ns": "plan", "edge": "moved_from", "inverse": "moved steps to"}'
+      step: {range: Slug, required: true}
+      reason: {range: MoveReason, required: true}
+      description: {range: NonBlankText, required: true}
