@@ -227,3 +227,26 @@ def test_a_check_walks_each_repository_once(tmp_path, capsys, monkeypatch):
     inside = {path: n for path, n in listed.items() if Path(path).is_relative_to(tmp_path)}
     assert {str(tmp_path), str(tmp_path / "plans"), str(tmp_path / "terms")} <= set(inside), inside
     assert {path: n for path, n in inside.items() if n > 1} == {}
+
+
+def test_a_check_analyses_the_python_sources_once(tmp_path, capsys, monkeypatch):
+    """The schema rule and the symbol rule share one `load_symbols` run."""
+    import ubiq.symbols
+    documents_repo(tmp_path)
+    (tmp_path / "any.json").write_text(json.dumps({"type": "object", "properties": {
+        "owner": {"type": "string", "x-ubiq": {"readers": ["symbol:demo.api.command"]}}}}))
+    (tmp_path / "data.yaml").write_text("owner: x\n")
+    with (tmp_path / "ubiq.yaml").open("a") as handle:
+        handle.write("schemas:\n  - {schema: any.json, files: [data.yaml]}\n")
+    runs: list[object] = []
+    original = ubiq.symbols.load_symbols
+
+    def counting(*args, **kwargs):
+        runs.append(args)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(ubiq.symbols, "load_symbols", counting)
+    status = main(["check", "--root", str(tmp_path), "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert status == 0, report
+    assert len(runs) == 1, runs

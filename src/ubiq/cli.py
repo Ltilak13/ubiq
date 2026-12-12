@@ -498,7 +498,7 @@ def _feature_impact(args, root: Path) -> int:
             with _unbuildable("head", "built"):
                 head = build(root)
             facts = feature_facts(head.glossary, head.index)
-            symbols = load_symbols(head.config, head.index)
+            symbols = head.symbols()
             items = feature_impact.involved(
                 facts, derive(facts, symbols), symbols, base_symbols, lines.head, lines.baseline,
                 lambda p: display_path(p, root), lambda p: display_path(p, base_root), args.depth)

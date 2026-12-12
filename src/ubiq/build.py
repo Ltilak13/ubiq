@@ -18,7 +18,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from . import (
     authored_mermaid,
@@ -53,6 +53,9 @@ from .index import Index
 from .records import ConflictingGlossary, Glossary, Term, normalize
 from .scan import Ref, scan_docs
 
+if TYPE_CHECKING:
+    from .symbols import SymbolRegistry
+
 
 class UnknownEdgeKind(LookupError):
     """A graph selection requested an undeclared edge kind or field."""
@@ -71,6 +74,17 @@ class Build:
     dependencies: list[Build] = field(default_factory=list)
     namespace: str | None = None   # `b/c` for dependency `c` of dependency `b`; None at the top
     _edges: list[Edge] | None = field(default=None, init=False, repr=False, compare=False)
+    _symbols: SymbolRegistry | None = field(default=None, init=False, repr=False, compare=False)
+
+    def symbols(self) -> SymbolRegistry:
+        """The symbol registry of this build, with W020 over its documents, analysed once.
+
+        Callers must not change it."""
+        if self._symbols is None:
+            # symbols imports schemas, which build imports
+            from .symbols import load_symbols
+            self._symbols = load_symbols(self.config, self.index, self.docs)
+        return self._symbols
 
     def composition(self) -> list[Build]:
         """This build and every build it composes, each once."""
@@ -180,8 +194,7 @@ class Build:
     def interactions(self) -> list[Edge]:
         """The derived `interacts` edges between this repository's feature records."""
         from .interactions import derive, feature_facts
-        from .symbols import load_symbols
-        return derive(feature_facts(self.glossary, self.index), load_symbols(self.config, self.index))
+        return derive(feature_facts(self.glossary, self.index), self.symbols())
 
     def related(self, target: str, edge: str, forward: bool = False) -> tuple[Term, list[Edge]]:
         """The record `target` names and its forward or inverse lookup over `edge`."""
@@ -389,11 +402,10 @@ def _schema_rule(item: Build) -> list[Diagnostic]:
         constant_field_diagnostics,
         field_reader_diagnostics,
     )
-    from .symbols import load_symbols
 
     @cache
     def symbols() -> set[str]:
-        return {record.id for record in load_symbols(item.config, item.index).records}
+        return {record.id for record in item.symbols().records}
     return [*check_schemas(item.index, item.glossary), *check_cycles(item.index, item.glossary),
             *check_symmetric(item.index, item.glossary),
             *constant_field_diagnostics(item.index), *field_reader_diagnostics(item.index, symbols)]
@@ -402,8 +414,7 @@ def _schema_rule(item: Build) -> list[Diagnostic]:
 def _symbol_rule(item: Build) -> list[Diagnostic]:
     if not item.config.symbol_coverage:
         return []
-    from .symbols import load_symbols
-    return list(load_symbols(item.config, item.index, item.docs).diagnostics)
+    return list(item.symbols().diagnostics)
 
 
 def _support_rule(item: Build) -> list[Diagnostic]:
