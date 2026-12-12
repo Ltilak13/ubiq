@@ -40,6 +40,11 @@ python_version = "3.10"
 check_untyped_defs = true
 warn_unused_ignores = true
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Every Gherkin tag must register as a marker; see tests/conftest.py.
+filterwarnings = ["error::pytest.PytestUnknownMarkWarning"]
+
 [tool.vulture]
 paths = ["src/ubiq", "vulture_whitelist.py"]
 min_confidence = 60

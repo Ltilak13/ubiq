@@ -59,10 +59,17 @@ calls:
 ```sh
 .venv/bin/ruff check src tests && .venv/bin/python -m mypy
 .venv/bin/vulture
+.venv/bin/python scripts/module_map.py --check
 .venv/bin/python -m pytest -n auto
 .venv/bin/ubiq check
+.venv/bin/ubiq maps
 .venv/bin/pre-commit run markdownlint-cli2 --files <paths>
 ```
+
+The `quality` job also runs actionlint on the workflows; run it too when you
+change one. `pyproject.toml` sets the test path and turns an unregistered
+marker into an error, so the bare `pytest` command matches CI, which splits the
+suite with `-m 'not repo'` and `-m repo`.
 
 Pass the Markdown files you changed as `<paths>`. To lint every Markdown file,
 as CI does, use `--all-files` instead of `--files <paths>`. Don't lint with

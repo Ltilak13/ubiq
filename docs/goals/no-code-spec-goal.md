@@ -245,7 +245,7 @@ flowchart TD
 <details>
 <summary>AC2 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC2 -->
+<!-- ubiq:map preset=criterion-evidence key=AC2 base=ae00036e1a80 -->
 ```mermaid
 flowchart TD
   accTitle: Does no-code-spec-goal meet AC2, and what supports it?
@@ -269,7 +269,7 @@ flowchart TD
   click issue_72 "https://github.com/Ltilak13/ubiq/issues/72"
   click feature_1 "../../src/ubiq/features/no-code-checks.md"
   click check_1 "../../tests/test_no_code_checks.py#L17"
-  click check_2 "../../scripts/check_no_code_recipe.sh#L26"
+  click check_2 "../../scripts/check_no_code_recipe.sh#L28"
 ```
 
 **Open the records**
@@ -277,7 +277,7 @@ flowchart TD
 - [Tracking issue #72](https://github.com/Ltilak13/ubiq/issues/72)
 - [no-code-checks](../../src/ubiq/features/no-code-checks.md)
 - [tests/test_no_code_checks.py#def test_sample_passes_ubiq_check(](../../tests/test_no_code_checks.py#L17)
-- [scripts/check_no_code_recipe.sh#npm run cucumber](../../scripts/check_no_code_recipe.sh#L26)
+- [scripts/check_no_code_recipe.sh#npm run cucumber](../../scripts/check_no_code_recipe.sh#L28)
 <!-- /ubiq:map -->
 
 </details>

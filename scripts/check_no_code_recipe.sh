@@ -15,8 +15,10 @@ curl --fail --silent --show-error --location \
   "https://github.com/errata-ai/vale/releases/download/v${vale_version}/vale_${vale_version}_Linux_64-bit.tar.gz" --output "$bin/vale.tgz"
 echo "fbc2eb47d0b8c50220ed1a2c5c611fbe0904ed567d638143d482016a18fd2db0  $bin/vale.tgz" | sha256sum --check
 tar -xzf "$bin/vale.tgz" -C "$bin" vale
-export PATH="$bin:$PATH"
-python -m pip install "$root" pre-commit==4.7.0
+# Install into a private environment: pip into the ambient interpreter would replace its editable install.
+python -m venv "$bin/venv"
+export PATH="$bin/venv/bin:$bin:$PATH"
+python -m pip install --quiet "$root" pre-commit==4.6.0  # the version pyproject.toml pins
 cp -a "$root/examples/no-code-checks/." "$example_root/"
 cd "$example_root"
 npm ci
