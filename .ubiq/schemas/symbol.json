@@ -37,6 +37,10 @@
           "$ref": "primitives.json#/$defs/slug",
           "not": {"enum": ["na", "none", "no", "yes"]},
           "x-ubiq-ref": {"ns": "feature", "edge": "owned-by", "single": true}
+        },
+        "unreferenced": {
+          "$ref": "primitives.json#/$defs/nonBlankText",
+          "description": "Why no other module, test, or record references this public symbol; it exempts the symbol from W018."
         }
       }
     }

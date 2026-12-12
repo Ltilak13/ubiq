@@ -1,7 +1,7 @@
 ---
 name: symbol-records
 requires: [tracking-fields, plan-records, feature-planning]
-codes: []
+codes: [W018]
 config: [symbols.coverage]
 docs: docs/spec.md#python-symbol-records
 summary: Check declared Python symbol contracts and resolve their owning features.

@@ -381,3 +381,77 @@ def test_shipped_contracts_resolve_and_their_test_references_exist():
         for scenario in record.scenarios:
             filename, name = scenario.split("::")
             assert f"def {name}(" in (ROOT / filename).read_text()
+
+
+def unreferenced_warnings(root, capsys):
+    status, findings = run_check(root, capsys)
+    assert status == 0, findings
+    return [(found["file"], found["line"]) for found in findings if found["code"] == "W018"]
+
+
+def append(path, text):
+    path.write_text(path.read_text() + text)
+
+
+@pytest.mark.parametrize("change", [
+    "nothing",
+    "a call from its own module",
+    "its ID in its own sidecar",
+    "an empty reason",
+])
+def test_a_public_symbol_no_other_module_test_or_record_names_is_a_warning(repository, capsys, change):
+    source, sidecar = repository / "src/demo/api.py", repository / "src/demo/api.md"
+    if change == "a call from its own module":
+        append(source, "\ndef _caller():\n    return command('.')\n")
+    elif change == "its ID in its own sidecar":
+        (repository / "ubiq.yaml").write_text((repository / "ubiq.yaml").read_text().replace(
+            'docs: ["*.md", "features/*.md"]', 'docs: ["*.md", "features/*.md", "src/demo/*.md"]'))
+        append(sidecar, "\nSee symbol:demo.api.command.\n")
+    elif change == "an empty reason":
+        sidecar.write_text(sidecar.read_text().replace("    form: bound\n", '    form: bound\n    unreferenced: " "\n'))
+    expected = [("src/demo/api.py", 1)]
+    if change == "an empty reason":  # the schema rejects a blank reason, and it exempts nothing
+        _, findings = run_check(repository, capsys)
+        assert [(f["file"], f["line"]) for f in findings if f["code"] == "W018"] == expected
+        assert any(f["code"] == "E009" and "unreferenced" in f["message"] for f in findings)
+        return
+    assert unreferenced_warnings(repository, capsys) == expected
+
+
+@pytest.mark.parametrize("change", [
+    "an import from a test",
+    "a call under a star import",
+    "its ID in another record",
+    "a reason in its record",
+    "a script in pyproject.toml",
+    "the CLI command table",
+    "a plugin hook",
+    "a method called through an instance",
+])
+def test_a_reference_or_an_entry_point_or_a_reason_clears_the_warning(repository, capsys, change):
+    source, sidecar = repository / "src/demo/api.py", repository / "src/demo/api.md"
+    tests = repository / "tests"
+    tests.mkdir()
+    if change == "an import from a test":
+        (tests / "test_api.py").write_text("from demo.api import command\n")
+    elif change == "a call under a star import":
+        (tests / "test_api.py").write_text("from demo.api import *\ncommand('.')\n")
+    elif change == "its ID in another record":
+        append(repository / "features/owner.md", "\nIt owns symbol:demo.api.command.\n")
+    elif change == "a reason in its record":
+        sidecar.write_text(sidecar.read_text().replace(
+            "    form: bound\n", "    form: bound\n    unreferenced: Hosts call it by name.\n"))
+    elif change == "a script in pyproject.toml":
+        (repository / "pyproject.toml").write_text('[project.scripts]\ndemo = "demo.api:command"\n')
+    elif change == "the CLI command table":
+        append(source, "\ndef _parser(sub):\n    sub.add_parser('run').set_defaults(fn=command)\n")
+    elif change == "a plugin hook":
+        source.write_text(source.read_text().replace("def command(", "def pytest_command("))
+        sidecar.write_text(sidecar.read_text().replace("  command:", "  pytest_command:")
+                           .replace("demo.api.command", "demo.api.pytest_command"))
+    elif change == "a method called through an instance":
+        append(source, "\nclass C:\n    def public(self):\n        pass\n")
+        sidecar.write_text(sidecar.read_text().removesuffix("---\n") + class_contract("demo.api", "C")
+                           + class_contract("demo.api", "C.public") + "---\n")
+        (tests / "test_api.py").write_text("from demo.api import C, command\n\ndef test(c):\n    c.public()\n")
+    assert unreferenced_warnings(repository, capsys) == []

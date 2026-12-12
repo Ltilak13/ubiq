@@ -364,7 +364,7 @@ def _symbol_rule(item: Build) -> list[Diagnostic]:
     if not item.config.symbol_coverage:
         return []
     from .symbols import load_symbols
-    return list(load_symbols(item.config, item.index).diagnostics)
+    return list(load_symbols(item.config, item.index, item.docs).diagnostics)
 
 
 def _support_rule(item: Build) -> list[Diagnostic]:

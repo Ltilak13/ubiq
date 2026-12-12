@@ -147,7 +147,7 @@ flowchart TD
   m_step_refs --> m_schemas
   m_support_check --> m_schemas
   m_support_check --> m_support
-  m_symbols --> m_schemas
+  m_symbols --> m_support_check
   m_sync --> m_index
   m_sync --> m_plan
   m_sync --> m_proof

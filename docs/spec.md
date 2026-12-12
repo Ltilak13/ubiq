@@ -312,6 +312,13 @@ membership. `ubiq check` reports discrepancies without editing the README.
   closes its issue, so the issue would stay open after the work lands. A step tracked by its `pr`
   alone, a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
   not reported.
+- `W018` unreferenced symbol — a public symbol of a module under `symbols.coverage` has no
+  reference from another Python file, tests included, or from a record (see Python symbol
+  records). Reported at the definition. Entry points are not reported: a script in
+  `pyproject.toml`'s `[project.scripts]`, a function its module puts in the CLI command table
+  (`set_defaults(fn=name)`), and a plugin hook (`pytest_*`). Any other symbol is not reported
+  when its record's `unreferenced` field says why. The check runs alongside vulture, which
+  finds code that nothing uses at all.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
@@ -1083,6 +1090,14 @@ signature has drifted. A record can make a module assignment or a private
 declaration available to other files. The checker follows straight-line
 bindings. Branch-dependent rebinding, dynamic lookups, instance dispatch, and
 inherited constructor parameters are outside this static check.
+
+`ubiq check` reports W018 for a public symbol with a record that nothing outside its
+module references. A Python file references it through the imports and attribute
+references above, a name it gets from `from module import *`, or, for a method, any
+attribute access with the method's name, because a call through an instance cannot be
+resolved statically. A record references it by its ID, such as `symbol:demo.api.command`,
+in any checked document. The defining module and its own sidecar do not count. A record
+can set `unreferenced` to the reason a symbol needs no reference, which exempts it.
 
 ### Decision records
 
