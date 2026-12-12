@@ -235,8 +235,15 @@ steps:
     priority: P3
     requires: []
   adoption-board:
+    issue: 583
     priority: P1
     requires: []
+    branch: s2/adoption-board
+    base: s2/governance-example
+    pr: 599
+    checks:
+      - tests/test_adoption.py::test_unknown_row_cites_the_criterion_that_proves_it
+      - tests/test_adoption.py::test_precommit_config_rewrites_the_scorecard
   pinned-docs-match-release:
     priority: P1
     requires: []
