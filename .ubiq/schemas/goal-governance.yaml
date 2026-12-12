@@ -231,6 +231,8 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0022-github-adoption.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: docs/plans/decision-queue.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/plans/trials.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/decision-records.md

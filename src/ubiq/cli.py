@@ -51,7 +51,7 @@ from .dependencies import (
 from .discovery import discover, init_assets, markdown_files, starter_sources
 from .files import ScanTrace, display_path, installed
 from .globs import GlobError
-from .glossary import load_glossary
+from .glossary import read_glossary
 from .graph import build_edges, owners
 from .index import Index
 from .kinds import KINDS
@@ -754,15 +754,16 @@ def _query_repositories(cfg: Config, args) -> dict:
                  'revision': None, 'observed_revision': query._repository(cfg.root)['revision'],
                  'status': 'available'}
         entries.append(entry)
+        index = Index(cfg)
         try:
-            glossary, _ = load_glossary(cfg)
-            bindings = assess_schemas(Index(cfg), glossary, retain_scan_errors=True)
+            glossary, _ = read_glossary(index)
+            bindings = assess_schemas(index, glossary, retain_scan_errors=True)
         except LOAD_ERRORS as exc:
             loads[cfg.root, None] = exc
             unavailable(entry, str(exc))
         else:
-            loads[cfg.root, None] = (cfg, glossary, bindings)
-            accepted[cfg.root] = query.Corpus(cfg, glossary, bindings)
+            loads[cfg.root, None] = (index, glossary, bindings)
+            accepted[cfg.root] = query.Corpus(index, glossary, bindings)
     for dependency in declarations:
         entry = {'name': dependency.name, 'root': str(dependency.path), 'local': False,
                  'required': dependency.required, 'revision': dependency.revision,
@@ -789,7 +790,7 @@ def _query_repositories(cfg: Config, args) -> dict:
             unavailable(entry, f'dependency {dependency.name!r}: {loaded.glossary.invalid}')
             continue
         assert loaded.bindings is not None
-        accepted[root] = query.Corpus(loaded.config, loaded.glossary, loaded.bindings)
+        accepted[root] = query.Corpus(loaded.index, loaded.glossary, loaded.bindings)
     entries.sort(key=lambda e: (not e['local'], e['name'] or '', e['root']))
     return query.select_repositories(cfg.root, accepted, entries, failures,
                                      requested_repository=args.repository, kind=args.kind,
@@ -804,10 +805,11 @@ def cmd_query(args) -> int:
         if args.repository is not None or args.all_repositories:
             report = _query_repositories(cfg, args)
         else:
-            glossary, _ = load_glossary(cfg)
+            index = Index(cfg)
+            glossary, _ = read_glossary(index)
             report = query.select(cfg, glossary, kind=args.kind, domain=args.domain,
                                   ident=args.id, document=args.document,
-                                  direction=args.direction, relation=args.relation)
+                                  direction=args.direction, relation=args.relation, index=index)
     except (InvalidConfig, ConflictingGlossary, GlobError, OSError, UnicodeError) as exc:
         report = query.unavailable(root, str(exc))
         if args.repository is not None or args.all_repositories:
