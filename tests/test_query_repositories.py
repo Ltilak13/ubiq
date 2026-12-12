@@ -3,6 +3,8 @@
 import hashlib
 import json
 import subprocess
+from collections import Counter
+from pathlib import Path
 
 import pytest
 import yaml
@@ -414,13 +416,44 @@ def test_a_checkout_that_two_dependencies_name_loads_once(tmp_path, capsys, monk
     local, dependency, config, entry, *_ = workspace(tmp_path)
     configure(local, config, [entry, {**entry, 'name': 'alias'}])
     loaded = []
-    original = dependencies.load_glossary
+    original = dependencies.read_glossary
 
-    def counting(cfg, namespace=None):
-        loaded.append(cfg.root)
-        return original(cfg, namespace)
+    def counting(index, namespace=None):
+        loaded.append(index.config.root)
+        return original(index, namespace)
 
-    monkeypatch.setattr(dependencies, 'load_glossary', counting)
+    monkeypatch.setattr(dependencies, 'read_glossary', counting)
     code, result = run(local, capsys, '--all-repositories')
     assert code == 0 and len(result['results']) == 4
     assert loaded == [dependency]
+
+
+def test_query_of_all_repositories_reads_each_file_once(tmp_path, capsys, monkeypatch):
+    """Each checkout has one index, which the glossary, the schema assessment, and the pinned
+    inputs share, however many dependencies name the checkout. Schema locations are left out:
+    step index-schemas loads them through the index."""
+    local, dependency, config, entry, _, _, other_config = workspace(tmp_path)
+    for root, cfg in ((local, config), (dependency, other_config)):
+        (root / 'terms').mkdir()
+        (root / 'terms/alpha.md').write_text('---\nname: alpha\n---\n\nThe alpha term.\n')
+        (root / 'term.json').write_text(json.dumps({'type': 'object'}))
+        cfg['glossary'] = [{'glob': 'terms/*.md', 'term_field': 'name', 'ns': 'term'}]
+        cfg['schemas'].append({'schema': 'term.json', 'files': ['terms/*.md'], 'format': 'frontmatter'})
+    (dependency / 'ubiq.yaml').write_text(yaml.safe_dump(other_config))
+    entry['revision'] = commit(dependency)
+    configure(local, config, [entry, {**entry, 'name': 'again'}])
+    reads: Counter[Path] = Counter()
+    original = Path.read_text
+
+    def counting(self, *args, **kwargs):
+        reads[self.resolve()] += 1
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'read_text', counting)
+    code, result = run(local, capsys, '--all-repositories')
+    assert code == 0 and result['complete'], result
+    corpus = {path for path in reads if path.name not in ('ubiq.yaml', 'schema.json', 'term.json')}
+    assert {path.relative_to(tmp_path).as_posix() for path in corpus} == {
+        'local/model.json', 'dependency/model.json', 'local/terms/alpha.md',
+        'dependency/terms/alpha.md'}
+    assert {path: reads[path] for path in corpus} == dict.fromkeys(corpus, 1), reads
