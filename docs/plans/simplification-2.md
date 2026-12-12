@@ -137,7 +137,13 @@ steps:
   split-sync-module:
     requires: []
   cli-shared-setup:
+    issue: 551
     requires: []
+    branch: s2/cli-shared-setup
+    base: s2/cli-parser-guard
+    pr: 609
+    checks:
+      - tests/test_cli_options.py::test_root_and_json_options_share_one_definition
   cli-error-contract:
     requires: []
   dead-code-sweep:
