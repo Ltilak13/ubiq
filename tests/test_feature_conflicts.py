@@ -18,12 +18,14 @@ def feature(name: str, conflicts: str = "") -> str:
 
 @pytest.fixture
 def repository(tmp_path):
-    for name in ("feature.json", "primitives.json", "tracking.json"):
+    from test_field_readers import copy_feature_schema
+    copy_feature_schema(tmp_path)
+    for name in ("primitives.yaml", "tracking.yaml"):
         (tmp_path / name).write_bytes((SCHEMAS / name).read_bytes())
     (tmp_path / "ubiq.yaml").write_text(
         'glossary: [{glob: "features/*.md", term_field: name, ns: feature}]\n'
         'docs: ["features/*.md"]\n'
-        'schemas: [{schema: feature.json, files: ["features/*.md"], format: frontmatter}]\n'
+        'schemas: [{schema: feature.yaml, files: ["features/*.md"], format: frontmatter}]\n'
     )
     (tmp_path / "features").mkdir()
     return tmp_path

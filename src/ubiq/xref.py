@@ -156,6 +156,30 @@ def values(data: Any, steps: tuple[Step, ...], keys: tuple[str, ...] = ()
                 yield from values(item, rest, (*keys, key))
 
 
+def instances(data: Any, steps: tuple[Step, ...], keys: tuple[str, ...] = ()
+              ) -> Iterator[tuple[tuple[str, ...], Any]]:
+    """Each value at `steps` in `data`, of any type, with the object keys on the way."""
+    if not steps:
+        yield keys, data
+        return
+    (kind, name), rest = steps[0], steps[1:]
+    if kind == "items":
+        for item in data if isinstance(data, list) else []:
+            yield from instances(item, rest, keys)
+    elif isinstance(data, Mapping):
+        for key, item in data.items():
+            if (kind == "key" and key == name) or (kind == "pattern" and re.search(name, key)):
+                yield from instances(item, rest, (*keys, key))
+
+
+def field_path(steps: tuple[Step, ...]) -> str:
+    """`steps` as a field path: `steps.*.priority`, with `*` for any key and `[]` for each item."""
+    path = ""
+    for kind, name in steps:
+        path += "[]" if kind == "items" else f"{'.' if path else ''}{name if kind == 'key' else '*'}"
+    return path
+
+
 def line_of(frontmatter: str, keys: tuple[str, ...]) -> int:
     """The file line of the last key in `keys`, searching each key after the one before.
 

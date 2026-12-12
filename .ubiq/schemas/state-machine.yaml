@@ -1,0 +1,25 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Record states and transitions (ubiq state-diagram)
+type: object
+required:
+  - states
+  - transitions
+properties:
+  states:
+    $ref: primitives.yaml#/$defs/uniqueTextList
+    minItems: 1
+  transitions:
+    type: array
+    items:
+      type: object
+      required:
+        - from
+        - to
+      properties:
+        from:
+          $ref: primitives.yaml#/$defs/nonBlankText
+        to:
+          $ref: primitives.yaml#/$defs/nonBlankText
+        'on':
+          $ref: primitives.yaml#/$defs/nonBlankText
+      additionalProperties: false

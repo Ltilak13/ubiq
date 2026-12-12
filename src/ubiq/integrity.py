@@ -38,6 +38,32 @@ _EVIDENCE = _object({'path': _TEXT, 'sha256': {'type': 'string', 'pattern': '^[a
                      'anchor': _TEXT})
 
 
+def anchored_paragraph(text: str, anchor: str) -> str | None:
+    """The paragraph of `text` that holds the first occurrence of `anchor`, or None when none does.
+
+    A paragraph is a run of lines that are not blank, so in a file with no blank lines it is
+    the whole file. An anchor that spans lines takes every paragraph it touches. Lines are
+    joined with `\\n`, so line endings do not change the paragraph.
+    """
+    at = text.find(anchor)
+    if at < 0:
+        return None
+    lines = text.splitlines()
+    first = text.count("\n", 0, at)
+    last = first + anchor.count("\n")
+    while first > 0 and lines[first - 1].strip():
+        first -= 1
+    while last + 1 < len(lines) and lines[last + 1].strip():
+        last += 1
+    return "\n".join(lines[first:last + 1])
+
+
+def evidence_digest(text: str, anchor: str) -> str | None:
+    """The `sha256` an evidence snapshot records: the SHA-256 of its anchored paragraph, as UTF-8."""
+    paragraph = anchored_paragraph(text, anchor)
+    return None if paragraph is None else hashlib.sha256(paragraph.encode("utf-8")).hexdigest()
+
+
 def validate_spec(spec) -> None:
     """Reject malformed or contradictory x-ubiq graph declarations."""
     errors = list(Draft202012Validator(_SPEC).iter_errors(spec))
@@ -233,14 +259,16 @@ def assess_integrity(data, spec, root: Path, glossary: Glossary) -> list[Finding
             continue
         try:
             if path not in snapshots:
-                body = path.read_bytes()
-                snapshots[path] = (hashlib.sha256(body).hexdigest(), body.decode('utf-8'))
-            digest, text = snapshots[path]
+                snapshots[path] = path.read_bytes().decode('utf-8')
+            text = snapshots[path]
         except (OSError, UnicodeError) as exc:
             error('evidence', 'invalid', f"evidence: cannot read {item['path']}: {exc}", owner)
             continue
-        if digest != item['sha256']:
-            error('evidence', 'stale', f"evidence drift: {item['path']}", owner)
-        if item['anchor'] not in text:
+        # Only the anchored paragraph is hashed, so an edit elsewhere in the file is no drift.
+        digest = evidence_digest(text, item['anchor'])
+        if digest is None:
             error('evidence', 'stale', f"evidence anchor missing: {item['path']}", owner)
+        elif digest != item['sha256']:
+            error('evidence', 'stale', f"evidence drift: {item['path']}: the paragraph that holds "
+                  f"{item['anchor']!r} changed; review it, then record sha256 {digest}", owner)
     return found

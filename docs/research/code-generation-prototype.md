@@ -24,8 +24,8 @@ Build a rough generator for two cases, and answer three questions:
 The two cases are:
 
 - **Types.** The JSON Schema for a decision record,
-  [decision.json](../../.ubiq/schemas/decision.json), becomes a Python dataclass.
-  It refers to [primitives.json](../../.ubiq/schemas/primitives.json), so the
+  [decision.yaml](../../.ubiq/schemas/decision.yaml), becomes a Python dataclass.
+  It refers to [primitives.yaml](../../.ubiq/schemas/primitives.yaml), so the
   generator must resolve cross-file references.
 - **A parser.** There is no command record in the repository. The command
   `ubiq decisions` is defined by hand in
@@ -175,7 +175,7 @@ The reading has three costs:
   dataclass describes the shape of a decision. It does not validate it. A check
   needs the schema itself, with `jsonschema` or with ubiq's own checks. The
   prototype does not do that.
-- **Nested objects are refused.** `decision.json` has no nested object, so the
+- **Nested objects are refused.** `decision.yaml` has no nested object, so the
   generator raises an error on one. A class per object would be the next step.
   That was not built.
 
@@ -219,7 +219,7 @@ orphan: generated/decisions_command.py: no input produces it any more  exit 1
 ```
 
 The schema case ran the same way. It added one property to a scratch copy of
-`decision.json`, then checked, then regenerated, then checked again:
+`decision.yaml`, then checked, then regenerated, then checked again:
 
 ```text
 stale: generated/decision_record.py: its sources changed since it was generated
@@ -287,5 +287,5 @@ before this change. `ubiq check` reports none in the example folder.
 
 - [Markdown compiler design](markdown-compiler.md) and its [example](../../examples/markdown-compiler/README.md), the approach this step reuses.
 - [Code-records-decisions plan](../plans/code-records-decisions.md), the step that this document answers.
-- [decision.json](../../.ubiq/schemas/decision.json) and [primitives.json](../../.ubiq/schemas/primitives.json), the schema inputs.
+- [decision.yaml](../../.ubiq/schemas/decision.yaml) and [primitives.yaml](../../.ubiq/schemas/primitives.yaml), the schema inputs.
 - [src/ubiq/cli.py](../../src/ubiq/cli.py#L962-L965), the hand-written `decisions` parser.
