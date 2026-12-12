@@ -19,7 +19,14 @@ from referencing.exceptions import Unresolvable
 from referencing.jsonschema import DRAFT202012
 
 from . import xref
-from .base import FRONTMATTER_RE, Diagnostic, LoadError, load_typed_yaml, unique_mapping
+from .base import (
+    FRONTMATTER_RE,
+    Diagnostic,
+    LoadError,
+    display_path,
+    load_typed_yaml,
+    unique_mapping,
+)
 from .config import SchemaSpec
 from .globs import GlobError
 from .integrity import Finding, assess_integrity, validate_spec
@@ -296,7 +303,7 @@ def _annotations(index: Index, location: str) -> tuple[xref.Annotation, ...]:
     return index.schema(location).annotations
 
 
-def _readable_annotations(index: Index, location: str) -> tuple[xref.Annotation, ...]:
+def readable_annotations(index: Index, location: str) -> tuple[xref.Annotation, ...]:
     """`_annotations`, or none when the schema cannot be read: `check_schemas` reports that (E008)."""
     try:
         return _annotations(index, location)
@@ -304,7 +311,7 @@ def _readable_annotations(index: Index, location: str) -> tuple[xref.Annotation,
         return ()
 
 
-def _in_namespace(glossary, ref: Ref):
+def in_namespace(glossary, ref: Ref):
     """A record id or name that resolves, among the records of the annotation's namespace."""
     return [t for t in by_id(glossary, ref) if t.ns == ref.ns] or by_name(glossary, ref)
 
@@ -314,6 +321,17 @@ def _selected(index: Index, pattern) -> Iterator[Path]:
     through `index`; a failed scan raises GlobError."""
     ignore = index.config.ignore
     return (path for path in pattern.walk(ignore, index=index) if not any(g.matches(path) for g in ignore))
+
+
+def spec_paths(index: Index, spec) -> list[Path]:
+    """The files that the binding `spec` selects, in path order; a pattern that cannot be scanned adds none."""
+    paths: set[Path] = set()
+    for pattern in spec.files:
+        try:
+            paths.update(_selected(index, pattern))
+        except GlobError:
+            continue
+    return sorted(paths)
 
 
 @dataclass(frozen=True)
@@ -350,16 +368,10 @@ def schema_files(index: Index, where: Callable[[xref.Annotation], bool] | None =
         frontmatter = spec.format == "frontmatter"
         if not (frontmatter or documents):
             continue
-        annotations = tuple(a for a in _readable_annotations(index, spec.schema) if where is None or where(a))
+        annotations = tuple(a for a in readable_annotations(index, spec.schema) if where is None or where(a))
         if where is not None and not annotations:
             continue
-        paths: set[Path] = set()
-        for pattern in spec.files:
-            try:
-                paths.update(_selected(index, pattern))
-            except GlobError:
-                continue
-        for path in sorted(paths):
+        for path in spec_paths(index, spec):
             try:
                 data, text = _read(index, path, frontmatter=frontmatter)
             except LoadError:
@@ -407,7 +419,9 @@ class RecordFile:
         """Read `path` as a `kind` record of the repository at `root`, through `index`; raises `RecordError`."""
         try:
             data, frontmatter = read_frontmatter(path, index)
-            relative = Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
+            relative = display_path(path, Path(root).resolve(), resolve=True)
+            if Path(relative).is_absolute():
+                raise ValueError("outside the repository")
         except ValueError as exc:  # a LoadError, or a path outside the repository
             raise RecordError(f"{path}: not a readable {kind} ({exc})") from exc
         text = index.entry(path).text  # read already: the frontmatter was parsed from it
@@ -468,7 +482,7 @@ def edge_names(index: Index) -> set[str]:
     """The edge and field names that the bound schemas of `index.config` declare with `x-ubiq-ref`."""
     names: set[str] = set()
     for spec in index.config.schemas:
-        for annotation in _readable_annotations(index, spec.schema):
+        for annotation in readable_annotations(index, spec.schema):
             names.add(annotation.ref.edge)
             if annotation.steps and annotation.steps[-1][0] == "key":
                 names.add(annotation.steps[-1][1])
@@ -479,7 +493,7 @@ def edge_inverses(index: Index) -> dict[str, str]:
     """The phrase each `x-ubiq-ref` edge's target uses for it (`inverse`), by edge name."""
     names: dict[str, str] = {}
     for spec in index.config.schemas:
-        for annotation in _readable_annotations(index, spec.schema):
+        for annotation in readable_annotations(index, spec.schema):
             if annotation.ref.inverse:
                 names.setdefault(annotation.ref.edge, annotation.ref.inverse)
     return names
@@ -496,7 +510,7 @@ def xref_refs(index: Index) -> list[Ref]:
     """
     cfg = index.config
     refs: list[Ref] = []
-    policy = replace(cfg.policies["field"], resolve=_in_namespace)
+    policy = replace(cfg.policies["field"], resolve=in_namespace)
     for file in schema_files(index, lambda a: not a.ref.within, documents=True):
         document = file.spec.format != "frontmatter"
         for annotation in file.annotations:

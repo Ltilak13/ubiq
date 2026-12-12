@@ -143,7 +143,7 @@ class Build:
         """`path` as `<namespace>/<relative path>` within the composition."""
         for item in self.composition():
             if path.is_relative_to(item.config.root):
-                relative = path.relative_to(item.config.root).as_posix()
+                relative = display_path(path, item.config.root)
                 return f"{item.namespace}/{relative}" if item.namespace else relative
         return str(path)
 

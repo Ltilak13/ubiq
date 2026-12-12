@@ -24,7 +24,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .base import Diagnostic
+from .base import Diagnostic, display_path
 from .blocks import Block, Marker
 from .graph import Edge
 from .records import Term
@@ -59,10 +59,7 @@ def table(found: list[Edge], root: Path, forward: bool = False) -> list[str]:
     rows = ["| Record | Declared in |", "| --- | --- |"]
     for edge in found:
         other = edge.target if forward else edge.source
-        try:
-            where = edge.file.resolve().relative_to(root.resolve()).as_posix()
-        except ValueError:
-            where = edge.file.as_posix()
+        where = display_path(edge.file, root.resolve(), resolve=True)
         rows.append(f"| {other.qualified} | {where}:{edge.line} |")
     return rows
 

@@ -5,7 +5,6 @@ import hashlib
 import json
 import os
 import re
-import subprocess
 from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -19,6 +18,7 @@ from .mermaid import GRAPH
 from .plan import load_features
 from .proof import all_cited
 from .query import select
+from .revision import run_git
 from .scenarios import load_results, parse
 from .schemas import read_frontmatter
 from .sync import desired_from_config, tracked_kinds_and_records
@@ -46,8 +46,7 @@ UNITS = {
 def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
     """Hash the source contents, including untracked inputs, without trusting dates."""
     try:
-        proc = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-                              cwd=root, capture_output=True, check=False)
+        proc = run_git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     except OSError:
         return None
     if proc.returncode:

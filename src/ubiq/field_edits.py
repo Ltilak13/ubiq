@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -31,6 +30,7 @@ from .base import FRONTMATTER_RE
 from .baseline import Problem, Verdict, verdict
 from .index import Index
 from .markdown import fence_lines
+from .revision import run_git
 from .scan import label_text as plain
 from .schemas import bound_schema
 
@@ -122,8 +122,7 @@ class Committed:
         if path not in self._texts:
             try:
                 name = path.resolve().relative_to(self.root).as_posix()
-                shown = subprocess.run(["git", "-C", str(self.root), "show", f"HEAD:{name}"],
-                                       capture_output=True, check=False)
+                shown = run_git(self.root, "show", f"HEAD:{name}")
                 self._texts[path] = shown.stdout.decode("utf-8") if shown.returncode == 0 else None
             except (OSError, ValueError, UnicodeDecodeError):
                 self._texts[path] = None

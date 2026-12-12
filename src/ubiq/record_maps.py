@@ -53,6 +53,7 @@ from .blocks import Block, Marker, replace
 from .config import SELECTORS, Preset, Selector
 from .mermaid import label
 from .records import Glossary, Term, normalize
+from .revision import run_git
 from .schemas import read_frontmatter
 from .xref import pr_numbers
 
@@ -609,7 +610,8 @@ def check(built) -> list[Diagnostic]:
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)
+    done = run_git(root, *args)
+    return subprocess.CompletedProcess(done.args, done.returncode, done.stdout.decode(), done.stderr.decode())
 
 
 def _tag(root: Path, tag: str) -> str:

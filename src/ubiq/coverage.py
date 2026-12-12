@@ -8,7 +8,6 @@ selects it directly, or when a record in an `x-ubiq` collection names it as its
 from __future__ import annotations
 
 import json
-import subprocess
 from dataclasses import replace
 from fractions import Fraction
 from math import floor
@@ -21,6 +20,7 @@ from .index import Index
 from .integrity import Finding
 from .records import Glossary, InvalidRecord
 from .review import compare_findings
+from .revision import run_git
 from .schemas import Binding, Target, assess_schemas, check_schemas
 
 VERSION = 1
@@ -47,17 +47,15 @@ def git_ignored(root: Path, files: list[str]) -> set[str]:
     """The files among `files` (root-relative) that git ignores; none outside git."""
     if not files:
         return set()
-    probe = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=root,
-                           capture_output=True, text=True, check=False)
-    if probe.returncode or probe.stdout.strip() != "true":
+    probe = run_git(root, "rev-parse", "--is-inside-work-tree")
+    if probe.returncode or probe.stdout.decode().strip() != "true":
         return set()
-    proc = subprocess.run(["git", "check-ignore", "-z", "--stdin"], cwd=root,
-                          input="".join(f"{f}\0" for f in files),
-                          capture_output=True, text=True, check=False)
+    proc = run_git(root, "check-ignore", "-z", "--stdin",
+                   stdin="".join(f"{f}\0" for f in files).encode())
     if proc.returncode not in (0, 1):  # 1: nothing ignored
-        raise MeasurementError(f"git check-ignore failed: {proc.stderr.strip()} "
+        raise MeasurementError(f"git check-ignore failed: {proc.stderr.decode().strip()} "
                                "(exclude such paths in coverage.exclude)")
-    return {f for f in proc.stdout.split("\0") if f}
+    return {f for f in proc.stdout.decode().split("\0") if f}
 
 
 def percent(typed: int, eligible: int) -> float | None:

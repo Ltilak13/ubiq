@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import yaml
 
-from .base import FRONTMATTER_RE, Diagnostic
+from .base import FRONTMATTER_RE, Diagnostic, display_path
 from .config import Config
 from .globs import first_match
 from .markdown import DOC_SUFFIXES
@@ -128,7 +128,7 @@ def check_membership(cfg: Config, glossary: Glossary, declarations: list[Members
             continue
         linked.add((readme, record))
         if record not in expected.get(readme, {}):
-            name = record.relative_to(cfg.root) if record.is_relative_to(cfg.root) else record
+            name = display_path(record, cfg.root)
             diagnostics.append(Diagnostic(
                 "E015", f"{name} does not declare this README in {cfg.readme_field}",
                 readme, ref.line))
@@ -138,7 +138,7 @@ def check_membership(cfg: Config, glossary: Glossary, declarations: list[Members
             continue
         for record, declaration in records.items():
             if (readme, record) not in linked:
-                name = declaration.readme.relative_to(cfg.root)
+                name = display_path(declaration.readme, cfg.root)
                 diagnostics.append(Diagnostic(
                     "E015", f"{name} has no field link to this record in a managed section",
                     declaration.source, declaration.line))

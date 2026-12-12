@@ -25,7 +25,7 @@ flowchart TD
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
-    These modules import no other ubiq module: baseline, globs, kinds, revision, support, writes.
+    These modules import no other ubiq module: globs, kinds, revision, support.
   }
   m_adoption["adoption"]
   m_advances["advances"]
@@ -94,6 +94,7 @@ flowchart TD
   m_advances --> m_schemas
   m_authored_mermaid --> m_graph
   m_base --> m_kinds
+  m_baseline --> m_base
   m_blocks --> m_markdown
   m_build --> m_authored_mermaid
   m_build --> m_catalog
@@ -138,6 +139,7 @@ flowchart TD
   m_feature_impact --> m_scenarios
   m_field_edits --> m_baseline
   m_field_edits --> m_index
+  m_field_edits --> m_revision
   m_files --> m_globs
   m_files --> m_scan
   m_glossary --> m_files
@@ -164,6 +166,7 @@ flowchart TD
   m_readmes --> m_config
   m_record_maps --> m_baseline
   m_record_maps --> m_mermaid
+  m_record_maps --> m_revision
   m_record_maps --> m_schemas
   m_records --> m_base
   m_reference_blocks --> m_plan
@@ -191,6 +194,7 @@ flowchart TD
   m_sync --> m_revision
   m_view_edits --> m_build
   m_view_edits --> m_field_edits
+  m_writes --> m_base
   m_xref --> m_config
   m_build -.-> m_adoption
   m_build -.-> m_scenarios
