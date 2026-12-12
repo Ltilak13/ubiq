@@ -6,6 +6,10 @@
       "implements": ["support-matrix", "typed-coverage", "change-review", "overlap", "cited-tests", "github-sync"]
     },
     {
+      "file": ".github/workflows/ci-health.yml",
+      "purpose": "Read the Actions and releases APIs daily and fail when the CI failure rate, run times, waiting runs, or the commits and days since the last release pass a stated limit."
+    },
+    {
       "file": ".github/workflows/github-sync.yml",
       "purpose": "Mirror records to GitHub issues on main, record the pull requests of landed plan steps, and report drift on a schedule.",
       "implements": ["github-sync"]
