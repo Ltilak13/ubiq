@@ -7,6 +7,9 @@ steps:
   derive-interactions:
     issue: 157
     requires: []
+    branch: claude/festive-shannon-vs6luk-derive-interactions
+    base: main
+    pr: 516
     checks:
       - tests/test_interactions.py::test_interaction_edges_are_derived_and_name_what_is_shared
       - tests/test_interactions.py::test_a_feature_that_shares_nothing_has_no_interactions
@@ -58,6 +61,7 @@ flowchart LR
     map-breaking-changes waits on no-code-dogfood/criterion-scenarios and report-change-impact.
     report-change-impact waits on derive-interactions.
     Nothing waits on declare-feature-conflicts, detect-pr-collisions and map-breaking-changes.
+    Implemented by pull requests: derive-interactions (#516).
   }
   ext_1["frontmatter-tracking/pr-stacks"]
   ext_2["no-code-dogfood/criterion-scenarios"]
@@ -66,11 +70,13 @@ flowchart LR
   step_3["detect-pr-collisions (#35;159)"]
   step_4["map-breaking-changes (#35;160)"]
   step_5["report-change-impact (#35;158)"]
+  pr_516["Pull request #35;516"]
   ext_1 --> step_3
   step_5 --> step_3
   ext_2 --> step_4
   step_5 --> step_4
   step_2 --> step_5
+  step_2 -->|implemented by| pr_516
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "no-code-dogfood.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/161"
@@ -78,6 +84,7 @@ flowchart LR
   click step_3 "https://github.com/Ltilak13/ubiq/issues/159"
   click step_4 "https://github.com/Ltilak13/ubiq/issues/160"
   click step_5 "https://github.com/Ltilak13/ubiq/issues/158"
+  click pr_516 "https://github.com/Ltilak13/ubiq/pull/516"
 ```
 
 **Open the records**
@@ -89,6 +96,7 @@ flowchart LR
 - [detect-pr-collisions (#159)](https://github.com/Ltilak13/ubiq/issues/159)
 - [map-breaking-changes (#160)](https://github.com/Ltilak13/ubiq/issues/160)
 - [report-change-impact (#158)](https://github.com/Ltilak13/ubiq/issues/158)
+- [Pull request #516](https://github.com/Ltilak13/ubiq/pull/516)
 <!-- /ubiq:map -->
 
 </details>
