@@ -38,6 +38,7 @@ steps:
     checks:
       - tests/test_index.py::test_a_check_parses_each_frontmatter_once_per_loader
   index-documents:
+    issue: 497
     requires: []
     branch: s2/index-documents
     base: main
