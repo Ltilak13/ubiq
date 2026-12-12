@@ -204,7 +204,14 @@ steps:
       - tests/test_fact_homes_current.py::test_unbuilt_decision_is_a_closing_note
       - tests/test_fact_homes_current.py::test_glossary_names_only_existing_commands
   one-home-for-repeated-facts:
+    issue: 571
     requires: []
+    branch: s2/one-home-for-repeated-facts
+    base: s2/fact-homes-refresh
+    pr: 604
+    checks:
+      - tests/test_one_home.py::test_features_page_keeps_no_hand_list_of_records
+      - tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
   split-spec-and-sync-docs:
     priority: P3
     requires: []
