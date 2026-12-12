@@ -2,7 +2,7 @@
 
 One Markdown record compiles, with no model, into a Gherkin feature, a JSON
 Schema bundle, symbol records, a Python model, and a Lean 4 file. The design
-and its limits are in [Markdown as source code](../../docs/research/markdown-compiler.md).
+and its limits are in [Markdown as source code](../../markdown-compiler.md).
 
 This is a throwaway prototype. Its grammar covers only the sentence patterns
 that [inventory.md](inventory.md) uses. It is not part of the ubiq package.
@@ -80,7 +80,7 @@ python compile.py /tmp/m4.md
 ## What it does not do
 
 - It runs no scenario against a hand-written service. The
-  [inventory example](../inventory/README.md) does that with Cucumber.
+  [inventory example](../../../../examples/inventory/README.md) does that with Cucumber.
 - It proves one of three theorems. The two conservation theorems need a rule that the record does not state yet: each label names at most one reservation.
 - Its arithmetic differs between targets. Lean's `Nat` subtraction stops at 0, and Python's goes below 0.
 - It has no English morphology. Step phrases are literal templates.

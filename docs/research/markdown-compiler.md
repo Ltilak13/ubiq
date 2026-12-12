@@ -5,7 +5,7 @@ It adds no goal criterion. The open questions stay with the
 [code-as-records exploration](../goals/code-records-goal.md#exploration), and the
 first of them is the `record-owned-phrases` step of the
 [code-records-decisions plan](../plans/code-records-decisions.md). The prototype
-is the [Markdown compiler example](../../examples/markdown-compiler/README.md).
+is the [Markdown compiler example](prototypes/markdown-compiler/README.md).
 
 ## The claim
 
@@ -72,9 +72,9 @@ pull request argues it.
 
 ## What the prototype shows
 
-[compile.py](../../examples/markdown-compiler/compile.py) is a throwaway
+[compile.py](prototypes/markdown-compiler/compile.py) is a throwaway
 prototype. It reads one record, the
-[inventory module](../../examples/markdown-compiler/inventory.md), and writes
+[inventory module](prototypes/markdown-compiler/inventory.md), and writes
 these files with no model and no network:
 
 | Output | Checked in this session by |
@@ -395,7 +395,7 @@ The rule sentence owns the statement, and a proof file owns the proof. The
 prototype reads `proofs/<theorem>.tactics` and puts it under the theorem that
 the rule generates. A change to the rule or to a procedure changes the
 statement, and Lean then rejects the old proof. The
-[release proof](../../examples/markdown-compiler/proofs/release_again_keeps_stock.tactics)
+[release proof](prototypes/markdown-compiler/proofs/release_again_keeps_stock.tactics)
 has 25 lines and does not use `Reachable`: a second release keeps every stock.
 
 ## Targets

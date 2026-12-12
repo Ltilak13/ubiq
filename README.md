@@ -25,6 +25,10 @@ You and your agents decide what the rules should be. Ubiq checks the structure
 you declare; it cannot judge whether the prose is true or run your agents.
 The checks need no AI model.
 
+[What ubiq makes checkable](docs/checkable-prose.md) lists each check, what a person still
+judges, and which parts are built or only decided. That page is a draft the
+owner has not reviewed.
+
 ## Start with your agent
 
 Use the [apply-ubiq skill](skills/apply-ubiq/SKILL.md) to add ubiq to a project.

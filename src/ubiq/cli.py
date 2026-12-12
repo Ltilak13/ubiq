@@ -1036,11 +1036,39 @@ def _fraction(value: str) -> float:
 JSON_HELP = "print JSON instead of text"
 
 
+# `ubiq --help` lists the commands under these headings; a test requires each command in one group.
+COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
+    "Check a repository": ("init", "discover", "check", "terms", "refs", "explain", "candidates", "new",
+                           "coverage", "overlap"),
+    "Explore records": ("query", "graph", "related", "impact", "compare", "maps", "state-diagram",
+                        "schema-diagram"),
+    "Adopt ubiq": ("plan", "adoption"),
+    "Track work on GitHub": ("sync", "next"),
+    "Maintain ubiq's own repository": ("decisions", "plans", "support", "reference", "doctor"),
+}
+
+
+class _GroupedHelp(argparse.HelpFormatter):
+    """Print the subcommands under COMMAND_GROUPS headings instead of one flat list."""
+
+    def _format_action(self, action: argparse.Action) -> str:
+        if not isinstance(action, argparse._SubParsersAction):
+            return super()._format_action(action)
+        helps = {choice.dest: choice for choice in action._choices_actions}
+        parts = []
+        for heading, names in COMMAND_GROUPS.items():
+            parts.append(f"{heading}:\n")
+            for name in names:
+                parts.append(super()._format_action(helps[name]))
+            parts.append("\n")
+        return "".join(parts)
+
+
 def parser() -> argparse.ArgumentParser:
     """The `ubiq` command line: one subcommand for each `cmd_` function."""
-    p = argparse.ArgumentParser(prog="ubiq", description="A linker for prose.")
+    p = argparse.ArgumentParser(prog="ubiq", description="A linker for prose.", formatter_class=_GroupedHelp)
     p.add_argument("--version", action="version", version=f"ubiq {__version__}")
-    sub = p.add_subparsers(dest="cmd", required=True)
+    sub = p.add_subparsers(dest="cmd", required=True, metavar="command")
     root_option = argparse.ArgumentParser(add_help=False)
     root_option.add_argument("--root", default=".", help="the repository directory (default: .)")
     json_option = argparse.ArgumentParser(add_help=False)

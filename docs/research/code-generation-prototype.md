@@ -5,7 +5,7 @@ step of the [code-records-decisions plan](../plans/code-records-decisions.md)
 (issue [#142](https://github.com/Ltilak13/ubiq/issues/142), under
 [#137](https://github.com/Ltilak13/ubiq/issues/137)). It records no decision,
 and it changes no policy. The prototype is the
-[code generation example](../../examples/codegen-prototype/README.md).
+[code generation example](prototypes/codegen-prototype/README.md).
 
 The [Markdown compiler](markdown-compiler.md) already generates from a record,
 with a header, a `--write` mode, and a `--check` mode. This step reuses that
@@ -37,10 +37,10 @@ The two cases are:
 
 | File | Role |
 | --- | --- |
-| [generate.py](../../examples/codegen-prototype/generate.py) | 282 lines. One script: it reads the inputs, writes `generated/`, or checks it with `--check`. |
-| [commands/decisions.json](../../examples/codegen-prototype/commands/decisions.json) | The command record for `ubiq decisions`, 10 lines |
-| [generated/decision_record.py](../../examples/codegen-prototype/generated/decision_record.py) | 28 lines. The dataclass. |
-| [generated/decisions_command.py](../../examples/codegen-prototype/generated/decisions_command.py) | 21 lines. The parser function. |
+| [generate.py](prototypes/codegen-prototype/generate.py) | 282 lines. One script: it reads the inputs, writes `generated/`, or checks it with `--check`. |
+| [commands/decisions.json](prototypes/codegen-prototype/commands/decisions.json) | The command record for `ubiq decisions`, 10 lines |
+| [generated/decision_record.py](prototypes/codegen-prototype/generated/decision_record.py) | 28 lines. The dataclass. |
+| [generated/decisions_command.py](prototypes/codegen-prototype/generated/decisions_command.py) | 21 lines. The parser function. |
 
 Each generated file starts with a header that names its sources and gives
 their SHA-256. The output is deterministic: there is no timestamp, and the
@@ -56,10 +56,10 @@ repository's CI runs on 3.10 to 3.14, but 3.10 was not tried.
 Generate, then check:
 
 ```text
-$ python examples/codegen-prototype/generate.py
+$ python docs/research/prototypes/codegen-prototype/generate.py
 wrote generated/decision_record.py
 wrote generated/decisions_command.py
-$ python examples/codegen-prototype/generate.py --check
+$ python docs/research/prototypes/codegen-prototype/generate.py --check
 generate: 2 files up to date
 exit 0
 ```
@@ -106,14 +106,14 @@ def add_decisions_command(
 Type check, with the strictest mode:
 
 ```text
-$ python -m mypy --strict examples/codegen-prototype/generated/
+$ python -m mypy --strict docs/research/prototypes/codegen-prototype/generated/
 Success: no issues found in 2 source files
 ```
 
 Lint, for the example folder:
 
 ```text
-$ ruff check examples/codegen-prototype
+$ ruff check docs/research/prototypes/codegen-prototype
 All checks passed!
 ```
 
@@ -206,11 +206,11 @@ Three mechanisms, in order of strength:
 The demo ran in a scratch copy, so the checked-in files were not changed:
 
 ```text
-$ python examples/codegen-prototype/generate.py --check                  # fresh copy
+$ python docs/research/prototypes/codegen-prototype/generate.py --check                  # fresh copy
 generate: 2 files up to date                                           exit 0
 $ echo '# hand edit' >> generated/decisions_command.py                  # hand edit
 stale: generated/decisions_command.py: text differs from the generator output (hand edit or generator change)
-generate: run `python examples/codegen-prototype/generate.py` and commit the result   exit 1
+generate: run `python docs/research/prototypes/codegen-prototype/generate.py` and commit the result   exit 1
 $ rm commands/decisions.json; check                                    # input removed
 orphan: generated/decisions_command.py: no input produces it any more  exit 1
 $ rm generated/decision_record.py; check                               # file removed, input still gone
@@ -223,7 +223,7 @@ The schema case ran the same way. It added one property to a scratch copy of
 
 ```text
 stale: generated/decision_record.py: its sources changed since it was generated
-generate: run `python examples/codegen-prototype/generate.py` and commit the result
+generate: run `python docs/research/prototypes/codegen-prototype/generate.py` and commit the result
 exit 1
 wrote generated/decision_record.py
 wrote generated/decisions_command.py
@@ -285,7 +285,7 @@ before this change. `ubiq check` reports none in the example folder.
 
 ## Sources
 
-- [Markdown compiler design](markdown-compiler.md) and its [example](../../examples/markdown-compiler/README.md), the approach this step reuses.
+- [Markdown compiler design](markdown-compiler.md) and its [example](prototypes/markdown-compiler/README.md), the approach this step reuses.
 - [Code-records-decisions plan](../plans/code-records-decisions.md), the step that this document answers.
 - [decision.yaml](../../.ubiq/schemas/decision.yaml) and [primitives.yaml](../../.ubiq/schemas/primitives.yaml), the schema inputs.
 - [src/ubiq/cli.py](../../src/ubiq/cli.py#L962-L965), the hand-written `decisions` parser.

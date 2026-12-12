@@ -26,3 +26,14 @@ def test_root_and_json_options_share_one_definition():
                          for a in group._group_actions if option in a.option_strings]
             texts.update(found)
     assert all(None not in texts and len(texts) == 1 for texts in seen.values()), seen
+
+
+def test_help_groups_every_command_exactly_once():
+    from ubiq.cli import COMMAND_GROUPS
+    sub = next(a for a in parser()._actions if isinstance(a, argparse._SubParsersAction))
+    grouped = [name for names in COMMAND_GROUPS.values() for name in names]
+    assert sorted(grouped) == sorted(sub.choices)
+    text = parser().format_help()
+    positions = [text.index(f"{heading}:") for heading in COMMAND_GROUPS]
+    assert positions == sorted(positions)
+    assert "{init," not in text
