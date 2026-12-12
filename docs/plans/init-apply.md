@@ -51,6 +51,8 @@ steps:
     checks:
       - tests/test_discovery.py::test_init_writes_no_asset_catalog_or_sidecars
       - tests/test_discovery.py::test_init_keeps_unnamed_assets_as_proposals_in_discovery_json
+    issue: 325
+    pr: 430
   term-from-stem:
     requires: []
     branch: term-from-stem
@@ -77,6 +79,8 @@ steps:
       - tests/test_discovery.py::test_discover_counts_extensionless_executables_under_scripts
       - tests/test_discovery.py::test_init_adds_concepts_md_as_a_docs_root
       - tests/test_discovery.py::test_a_commands_own_ns_overrides_the_command_namespace
+    issue: 326
+    pr: 430
   catalog-jsonpath:
     requires: []
     issue: 312
@@ -98,6 +102,8 @@ steps:
       - tests/test_regressions.py::test_unqualified_ref_outside_the_delimiter_ns_is_unresolved
       - tests/test_regressions.py::test_delimiter_ns_must_be_a_string
       - tests/test_regressions.py::test_delimiter_ns_naming_no_namespace_is_reported
+    issue: 328
+    pr: 430
   overlay-heading-source:
     requires: []
     branch: step-overlay-heading-source
@@ -109,6 +115,8 @@ steps:
       - tests/test_overlay_heading_source.py::test_two_overlays_on_one_heading_are_e005
       - tests/test_overlay_heading_source.py::test_a_section_record_and_its_file_record_resolve_apart
       - tests/test_overlay_heading_source.py::test_a_section_record_does_not_take_its_files_ownership
+    issue: 329
+    pr: 430
   apply-thin:
     requires: [init-family-globs, init-no-invented-inventory, commands-family, catalog-jsonpath]
     branch: step-apply-thin
@@ -117,6 +125,8 @@ steps:
       - tests/test_apply_ubiq_skill.py::test_apply_ubiq_runs_init_and_restates_no_starter_config
       - tests/test_apply_ubiq_skill.py::test_apply_ubiq_catalog_example_reads_a_real_plugin_manifest
       - tests/test_apply_ubiq_skill.py::test_apply_ubiq_offers_unlinked_mentions_only_to_owners_who_want_prose_links
+    issue: 330
+    pr: 430
   fold-upgrade:
     requires: []
     issue: 316
@@ -132,6 +142,8 @@ steps:
       - tests/test_skill_references.py::test_unlinked_mention_triage_lives_once_in_references
       - tests/test_skill_references.py::test_diagnostic_fixes_live_once_in_references
       - tests/test_skill_references.py::test_domain_context_rule_lives_once_in_references
+    issue: 332
+    pr: 430
   trial-rerun:
     requires: [skill-references, delimiter-default-ns, double-colon-split]
     branch: step-trial-rerun
@@ -141,6 +153,8 @@ steps:
       - tests/test_regressions.py::test_a_qualified_ref_under_two_delimiters_counts_once
       - tests/test_trial_layouts.py::test_a_name_shared_by_a_skill_and_a_command_resolves_once_to_the_skill
       - tests/test_regressions.py::test_an_ordered_delimiter_ns_resolves_in_the_first_namespace_that_has_the_name
+    issue: 333
+    pr: 430
   unlinked-mention-false-positives:
     requires: []
     branch: step-unlinked-mention-false-positives
@@ -149,6 +163,8 @@ steps:
       - tests/test_unlinked.py::test_path_tokens_are_not_mentions
       - tests/test_unlinked.py::test_html_code_is_not_a_mention
       - tests/test_unlinked.py::test_image_destinations_are_not_mentions
+    issue: 334
+    pr: 430
   path-term-names:
     requires: []
     branch: step-path-term-names
@@ -156,12 +172,16 @@ steps:
     checks:
       - tests/test_path_term_names.py::test_path_term_keeps_its_underscores_in_its_name
       - tests/test_path_term_names.py::test_path_term_matches_only_its_own_separators
+    issue: 335
+    pr: 430
   rejected-candidates:
     requires: []
     branch: step-rejected-candidates
     base: init-apply
     checks:
       - tests/test_candidates.py::test_rejected_names_are_not_proposed_again
+    issue: 336
+    pr: 430
   adoption-since-noise:
     requires: []
     branch: step-adoption-since-noise
@@ -171,6 +191,8 @@ steps:
       - tests/test_adoption.py::test_since_lists_a_feature_whose_configuration_changed
       - tests/test_adoption.py::test_since_lists_a_feature_whose_status_changed
       - tests/test_adoption.py::test_since_ignores_a_feature_whose_exemption_reason_alone_changed
+    issue: 337
+    pr: 430
   overlap-own-records:
     requires: []
     branch: step-overlap-own-records
@@ -178,6 +200,8 @@ steps:
     checks:
       - tests/test_graph.py::test_overlap_skips_tracked_records
       - tests/test_graph.py::test_overlap_skips_overlay_prose
+    issue: 338
+    pr: 430
   sync-check-pr-drift:
     issue: 344
     requires: []
@@ -354,7 +378,7 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites -->
+<!-- ubiq:map preset=plan-prerequisites base=c18fdfdbe8a6 -->
 ```mermaid
 flowchart LR
   accTitle: Which init-apply steps wait on which?
@@ -367,28 +391,29 @@ flowchart LR
     skill-references waits on apply-thin and fold-upgrade.
     trial-rerun waits on delimiter-default-ns, double-colon-split and skill-references.
     Nothing waits on adoption-since-noise, overlap-own-records, overlay-heading-source, path-term-names, plan-missing-field-diagnostic, rejected-candidates, sync-check-pr-drift, trial-rerun and unlinked-mention-false-positives.
-    Implemented by pull requests: catalog-jsonpath (#346), delimiter-qualified-refs (#304), double-colon-split (#305), fold-upgrade (#342), init-family-globs (#309), plan-missing-field-diagnostic (#341), sync-check-pr-drift (#348) and term-from-stem (#308).
+    Implemented by pull requests: adoption-since-noise (#430), apply-thin (#430), catalog-jsonpath (#346), commands-family (#430), delimiter-default-ns (#430), delimiter-qualified-refs (#304), double-colon-split (#305), fold-upgrade (#342), init-family-globs (#309), init-no-invented-inventory (#430), overlap-own-records (#430), overlay-heading-source (#430), path-term-names (#430), plan-missing-field-diagnostic (#341), rejected-candidates (#430), skill-references (#430), sync-check-pr-drift (#348), term-from-stem (#308), trial-rerun (#430) and unlinked-mention-false-positives (#430).
   }
-  step_1["adoption-since-noise"]
-  step_2["apply-thin"]
+  step_1["adoption-since-noise (#35;337)"]
+  step_2["apply-thin (#35;330)"]
   step_3["catalog-jsonpath (#35;312)"]
-  step_4["commands-family"]
-  step_5["delimiter-default-ns"]
+  step_4["commands-family (#35;326)"]
+  step_5["delimiter-default-ns (#35;328)"]
   step_6["delimiter-qualified-refs"]
   step_7["double-colon-split"]
   step_8["fold-upgrade (#35;316)"]
   step_9["init-family-globs"]
-  step_10["init-no-invented-inventory"]
-  step_11["overlap-own-records"]
-  step_12["overlay-heading-source"]
-  step_13["path-term-names"]
+  step_10["init-no-invented-inventory (#35;325)"]
+  step_11["overlap-own-records (#35;338)"]
+  step_12["overlay-heading-source (#35;329)"]
+  step_13["path-term-names (#35;335)"]
   step_14["plan-missing-field-diagnostic (#35;324)"]
-  step_15["rejected-candidates"]
-  step_16["skill-references"]
+  step_15["rejected-candidates (#35;336)"]
+  step_16["skill-references (#35;332)"]
   step_17["sync-check-pr-drift (#35;344)"]
   step_18["term-from-stem"]
-  step_19["trial-rerun"]
-  step_20["unlinked-mention-false-positives"]
+  step_19["trial-rerun (#35;333)"]
+  step_20["unlinked-mention-false-positives (#35;334)"]
+  pr_430["Pull request #35;430"]
   pr_346["Pull request #35;346"]
   pr_304["Pull request #35;304"]
   pr_305["Pull request #35;305"]
@@ -408,18 +433,43 @@ flowchart LR
   step_5 --> step_19
   step_7 --> step_19
   step_16 --> step_19
+  step_1 -->|implemented by| pr_430
+  step_2 -->|implemented by| pr_430
   step_3 -->|implemented by| pr_346
+  step_4 -->|implemented by| pr_430
+  step_5 -->|implemented by| pr_430
   step_6 -->|implemented by| pr_304
   step_7 -->|implemented by| pr_305
   step_8 -->|implemented by| pr_342
   step_9 -->|implemented by| pr_309
+  step_10 -->|implemented by| pr_430
+  step_11 -->|implemented by| pr_430
+  step_12 -->|implemented by| pr_430
+  step_13 -->|implemented by| pr_430
   step_14 -->|implemented by| pr_341
+  step_15 -->|implemented by| pr_430
+  step_16 -->|implemented by| pr_430
   step_17 -->|implemented by| pr_348
   step_18 -->|implemented by| pr_308
+  step_19 -->|implemented by| pr_430
+  step_20 -->|implemented by| pr_430
+  click step_1 "https://github.com/Ltilak13/ubiq/issues/337"
+  click step_2 "https://github.com/Ltilak13/ubiq/issues/330"
   click step_3 "https://github.com/Ltilak13/ubiq/issues/312"
+  click step_4 "https://github.com/Ltilak13/ubiq/issues/326"
+  click step_5 "https://github.com/Ltilak13/ubiq/issues/328"
   click step_8 "https://github.com/Ltilak13/ubiq/issues/316"
+  click step_10 "https://github.com/Ltilak13/ubiq/issues/325"
+  click step_11 "https://github.com/Ltilak13/ubiq/issues/338"
+  click step_12 "https://github.com/Ltilak13/ubiq/issues/329"
+  click step_13 "https://github.com/Ltilak13/ubiq/issues/335"
   click step_14 "https://github.com/Ltilak13/ubiq/issues/324"
+  click step_15 "https://github.com/Ltilak13/ubiq/issues/336"
+  click step_16 "https://github.com/Ltilak13/ubiq/issues/332"
   click step_17 "https://github.com/Ltilak13/ubiq/issues/344"
+  click step_19 "https://github.com/Ltilak13/ubiq/issues/333"
+  click step_20 "https://github.com/Ltilak13/ubiq/issues/334"
+  click pr_430 "https://github.com/Ltilak13/ubiq/pull/430"
   click pr_346 "https://github.com/Ltilak13/ubiq/pull/346"
   click pr_304 "https://github.com/Ltilak13/ubiq/pull/304"
   click pr_305 "https://github.com/Ltilak13/ubiq/pull/305"
@@ -432,10 +482,23 @@ flowchart LR
 
 **Open the records**
 
+- [adoption-since-noise (#337)](https://github.com/Ltilak13/ubiq/issues/337)
+- [apply-thin (#330)](https://github.com/Ltilak13/ubiq/issues/330)
 - [catalog-jsonpath (#312)](https://github.com/Ltilak13/ubiq/issues/312)
+- [commands-family (#326)](https://github.com/Ltilak13/ubiq/issues/326)
+- [delimiter-default-ns (#328)](https://github.com/Ltilak13/ubiq/issues/328)
 - [fold-upgrade (#316)](https://github.com/Ltilak13/ubiq/issues/316)
+- [init-no-invented-inventory (#325)](https://github.com/Ltilak13/ubiq/issues/325)
+- [overlap-own-records (#338)](https://github.com/Ltilak13/ubiq/issues/338)
+- [overlay-heading-source (#329)](https://github.com/Ltilak13/ubiq/issues/329)
+- [path-term-names (#335)](https://github.com/Ltilak13/ubiq/issues/335)
 - [plan-missing-field-diagnostic (#324)](https://github.com/Ltilak13/ubiq/issues/324)
+- [rejected-candidates (#336)](https://github.com/Ltilak13/ubiq/issues/336)
+- [skill-references (#332)](https://github.com/Ltilak13/ubiq/issues/332)
 - [sync-check-pr-drift (#344)](https://github.com/Ltilak13/ubiq/issues/344)
+- [trial-rerun (#333)](https://github.com/Ltilak13/ubiq/issues/333)
+- [unlinked-mention-false-positives (#334)](https://github.com/Ltilak13/ubiq/issues/334)
+- [Pull request #430](https://github.com/Ltilak13/ubiq/pull/430)
 - [Pull request #346](https://github.com/Ltilak13/ubiq/pull/346)
 - [Pull request #304](https://github.com/Ltilak13/ubiq/pull/304)
 - [Pull request #305](https://github.com/Ltilak13/ubiq/pull/305)

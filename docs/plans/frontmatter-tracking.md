@@ -42,6 +42,7 @@ steps:
       note: 'The cited test now expects the check to label a difference the base has not applied as pending on the base, where it said already on the base (Refs #489). It still proves this step.'
       at: cea320728e093fea2911a5e6729d832a829aaf46
       date: 2026-12-11
+    pr: 283
   priority-inheritance:
     issue: 150
     requires: [tracking-fields, plan-records, base-revision-drift-check]
@@ -158,6 +159,7 @@ steps:
       - tests/test_plan_closes_issue.py::test_a_proposed_plans_step_label_is_checked
       - tests/test_plan_closes_issue.py::test_a_proved_step_of_a_proposed_plan_closes
       - tests/test_plan_closes_issue.py::test_a_proposed_plan_still_creates_nothing
+    pr: 259
   unbacked-drift:
     issue: 235
     priority: P2
@@ -167,6 +169,7 @@ steps:
       - tests/test_open_issue_drift.py::test_the_default_only_reports_an_unbacked_issue
       - tests/test_open_issue_drift.py::test_an_ignored_label_exempts_the_issue
       - tests/test_open_issue_drift.py::test_the_settings_are_validated
+    pr: 261
   stacked-closing-drift:
     issue: 239
     priority: P2
@@ -192,6 +195,7 @@ steps:
       - tests/test_record_scenarios.py::test_an_open_step_whose_issue_closed_is_closed_unproved_but_the_plan_issue_is_not
       - tests/test_record_scenarios.py::test_a_proved_step_whose_issue_closed_first_gets_its_comment_once
       - tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
+    pr: 257
   unreachable-criteria:
     issue: 242
     priority: P2
@@ -200,12 +204,14 @@ steps:
       - tests/test_open_issue_drift.py::test_an_unassessed_criterion_with_an_issue_warns_naming_goal_and_label
       - tests/test_open_issue_drift.py::test_a_criterion_with_a_route_to_proof_does_not_warn
       - tests/test_open_issue_drift.py::test_a_tracked_issue_idle_past_the_limit_is_listed_but_not_drift
+    pr: 261
   cited-tests:
     requires: [step-proof-closing]
     checks:
       - tests/test_proof.py::test_a_plan_step_closes_on_its_own_cited_tests
       - tests/test_proof_check.py::test_the_results_file_holds_every_test_outcome
       - tests/test_proof_check.py::test_the_runner_runs_the_tests_that_records_cite
+    pr: 301
   unrouted-steps:
     priority: P2
     requires: [unreachable-criteria]
@@ -217,6 +223,7 @@ steps:
       - tests/test_unrouted_steps.py::test_an_abandoned_or_done_plan_does_not_warn
       - tests/test_unrouted_steps.py::test_a_pull_request_step_with_an_open_marked_issue_is_drift_naming_the_issue
       - tests/test_unrouted_steps.py::test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet
+    pr: 451
   contested-step:
     issue: 488
     priority: P2
@@ -238,6 +245,7 @@ steps:
       - tests/test_rate_limit.py::test_a_reset_time_out_of_range_or_unreadable_is_an_unknown_time
       - tests/test_rate_limit.py::test_a_secondary_rate_limit_names_the_wait
       - tests/test_rate_limit.py::test_other_refusals_are_unchanged
+    pr: 452
   ready-work-report:
     issue: 462
     priority: P2
@@ -426,7 +434,7 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=e28ad5ed0aff -->
+<!-- ubiq:map preset=plan-prerequisites base=db81275ed054 -->
 ```mermaid
 flowchart LR
   accTitle: Which frontmatter-tracking steps wait on which?
@@ -458,7 +466,7 @@ flowchart LR
     workflow-records waits on schema-edge-diagrams and tracking-fields.
     workflow-records-rest waits on workflow-records.
     Nothing waits on backfill, cited-checks-fail-on-base, cited-test-edit-guard, cited-tests, closed-without-proof, environment-doctor, landed-base-check, landed-step-prs, pinned-markdownlint, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, stacked-closing-drift, sync-check-pending, unbacked-drift, unrouted-steps and workflow-records-rest.
-    Implemented by pull requests: backfill (#196), cited-checks-fail-on-base (#502), cited-test-edit-guard (#502), contested-step (#502), detect-plan-step-cycles (#165), environment-doctor (#502), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), landed-step-prs (#530), mermaid-blocks (#117), part-of-sub-issues (#148), pinned-markdownlint (#502), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), ready-work-report (#502), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-check-pending (#502), sync-github (#132), tracking-fields (#135) and workflow-records (#502).
+    Implemented by pull requests: backfill (#196), base-revision-drift-check (#283), cited-checks-fail-on-base (#502), cited-test-edit-guard (#502), cited-tests (#301), closed-without-proof (#257), contested-step (#502), detect-plan-step-cycles (#165), environment-doctor (#502), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), landed-step-prs (#530), mermaid-blocks (#117), part-of-sub-issues (#148), pinned-markdownlint (#502), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), proposed-plan-mirroring (#259), rate-limit-errors (#452), ready-work-report (#502), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-check-pending (#502), sync-github (#132), tracking-fields (#135), unbacked-drift (#261), unreachable-criteria (#261), unrouted-steps (#451) and workflow-records (#502).
   }
   step_1["backfill (#35;127)"]
   step_2["base-revision-drift-check (#35;171)"]
@@ -498,7 +506,10 @@ flowchart LR
   step_36["workflow-records"]
   step_37["workflow-records-rest (#35;133)"]
   pr_196["Pull request #35;196"]
+  pr_283["Pull request #35;283"]
   pr_502["Pull request #35;502"]
+  pr_301["Pull request #35;301"]
+  pr_257["Pull request #35;257"]
   pr_165["Pull request #35;165"]
   pr_146["Pull request #35;146"]
   pr_116["Pull request #35;116"]
@@ -511,6 +522,8 @@ flowchart LR
   pr_147["Pull request #35;147"]
   pr_162["Pull request #35;162"]
   pr_166["Pull request #35;166"]
+  pr_259["Pull request #35;259"]
+  pr_452["Pull request #35;452"]
   pr_145["Pull request #35;145"]
   pr_369["Pull request #35;369"]
   pr_253["Pull request #35;253"]
@@ -518,6 +531,8 @@ flowchart LR
   pr_255["Pull request #35;255"]
   pr_132["Pull request #35;132"]
   pr_135["Pull request #35;135"]
+  pr_261["Pull request #35;261"]
+  pr_451["Pull request #35;451"]
   step_8 --> step_1
   step_10 --> step_1
   step_16 --> step_1
@@ -556,8 +571,11 @@ flowchart LR
   step_32 --> step_36
   step_36 --> step_37
   step_1 -->|implemented by| pr_196
+  step_2 -->|implemented by| pr_283
   step_3 -->|implemented by| pr_502
   step_4 -->|implemented by| pr_502
+  step_5 -->|implemented by| pr_301
+  step_6 -->|implemented by| pr_257
   step_7 -->|implemented by| pr_502
   step_8 -->|implemented by| pr_165
   step_9 -->|implemented by| pr_502
@@ -573,6 +591,8 @@ flowchart LR
   step_19 -->|implemented by| pr_147
   step_20 -->|implemented by| pr_162
   step_21 -->|implemented by| pr_166
+  step_22 -->|implemented by| pr_259
+  step_23 -->|implemented by| pr_452
   step_24 -->|implemented by| pr_502
   step_25 -->|implemented by| pr_145
   step_26 -->|implemented by| pr_369
@@ -583,6 +603,9 @@ flowchart LR
   step_30 -->|implemented by| pr_502
   step_31 -->|implemented by| pr_132
   step_32 -->|implemented by| pr_135
+  step_33 -->|implemented by| pr_261
+  step_34 -->|implemented by| pr_261
+  step_35 -->|implemented by| pr_451
   step_36 -->|implemented by| pr_502
   click step_1 "https://github.com/Ltilak13/ubiq/issues/127"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/171"
@@ -616,7 +639,10 @@ flowchart LR
   click step_34 "https://github.com/Ltilak13/ubiq/issues/242"
   click step_37 "https://github.com/Ltilak13/ubiq/issues/133"
   click pr_196 "https://github.com/Ltilak13/ubiq/pull/196"
+  click pr_283 "https://github.com/Ltilak13/ubiq/pull/283"
   click pr_502 "https://github.com/Ltilak13/ubiq/pull/502"
+  click pr_301 "https://github.com/Ltilak13/ubiq/pull/301"
+  click pr_257 "https://github.com/Ltilak13/ubiq/pull/257"
   click pr_165 "https://github.com/Ltilak13/ubiq/pull/165"
   click pr_146 "https://github.com/Ltilak13/ubiq/pull/146"
   click pr_116 "https://github.com/Ltilak13/ubiq/pull/116"
@@ -629,6 +655,8 @@ flowchart LR
   click pr_147 "https://github.com/Ltilak13/ubiq/pull/147"
   click pr_162 "https://github.com/Ltilak13/ubiq/pull/162"
   click pr_166 "https://github.com/Ltilak13/ubiq/pull/166"
+  click pr_259 "https://github.com/Ltilak13/ubiq/pull/259"
+  click pr_452 "https://github.com/Ltilak13/ubiq/pull/452"
   click pr_145 "https://github.com/Ltilak13/ubiq/pull/145"
   click pr_369 "https://github.com/Ltilak13/ubiq/pull/369"
   click pr_253 "https://github.com/Ltilak13/ubiq/pull/253"
@@ -636,6 +664,8 @@ flowchart LR
   click pr_255 "https://github.com/Ltilak13/ubiq/pull/255"
   click pr_132 "https://github.com/Ltilak13/ubiq/pull/132"
   click pr_135 "https://github.com/Ltilak13/ubiq/pull/135"
+  click pr_261 "https://github.com/Ltilak13/ubiq/pull/261"
+  click pr_451 "https://github.com/Ltilak13/ubiq/pull/451"
 ```
 
 **Open the records**
@@ -672,7 +702,10 @@ flowchart LR
 - [unreachable-criteria (#242)](https://github.com/Ltilak13/ubiq/issues/242)
 - [workflow-records-rest (#133)](https://github.com/Ltilak13/ubiq/issues/133)
 - [Pull request #196](https://github.com/Ltilak13/ubiq/pull/196)
+- [Pull request #283](https://github.com/Ltilak13/ubiq/pull/283)
 - [Pull request #502](https://github.com/Ltilak13/ubiq/pull/502)
+- [Pull request #301](https://github.com/Ltilak13/ubiq/pull/301)
+- [Pull request #257](https://github.com/Ltilak13/ubiq/pull/257)
 - [Pull request #165](https://github.com/Ltilak13/ubiq/pull/165)
 - [Pull request #146](https://github.com/Ltilak13/ubiq/pull/146)
 - [Pull request #116](https://github.com/Ltilak13/ubiq/pull/116)
@@ -685,6 +718,8 @@ flowchart LR
 - [Pull request #147](https://github.com/Ltilak13/ubiq/pull/147)
 - [Pull request #162](https://github.com/Ltilak13/ubiq/pull/162)
 - [Pull request #166](https://github.com/Ltilak13/ubiq/pull/166)
+- [Pull request #259](https://github.com/Ltilak13/ubiq/pull/259)
+- [Pull request #452](https://github.com/Ltilak13/ubiq/pull/452)
 - [Pull request #145](https://github.com/Ltilak13/ubiq/pull/145)
 - [Pull request #369](https://github.com/Ltilak13/ubiq/pull/369)
 - [Pull request #253](https://github.com/Ltilak13/ubiq/pull/253)
@@ -692,6 +727,8 @@ flowchart LR
 - [Pull request #255](https://github.com/Ltilak13/ubiq/pull/255)
 - [Pull request #132](https://github.com/Ltilak13/ubiq/pull/132)
 - [Pull request #135](https://github.com/Ltilak13/ubiq/pull/135)
+- [Pull request #261](https://github.com/Ltilak13/ubiq/pull/261)
+- [Pull request #451](https://github.com/Ltilak13/ubiq/pull/451)
 <!-- /ubiq:map -->
 
 </details>
