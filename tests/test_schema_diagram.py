@@ -156,3 +156,22 @@ def test_invalid_schema_never_prints_a_partial_table(tmp_path, capsys):
     assert main(["schema-diagram", "--root", str(tmp_path), "--format", "table"]) == 1
     message = capsys.readouterr().out
     assert "E008" in message and "| Field |" not in message
+
+
+def test_yaml_schema_files_give_the_same_diagram_and_table_as_json(tmp_path, capsys):
+    common = {"$defs": {"slug": {"type": "string", "pattern": "^[a-z-]+$", "description": "A name."}}}
+    task = {"type": "object", "required": ["name"], "properties": {
+        "name": {"$ref": "common.EXT#/$defs/slug"},
+        "owner": {"x-ubiq-ref": {"edge": "assigned-to", "ns": "person"}}}}
+
+    def render(ext, dump):
+        root = tmp_path / ext
+        root.mkdir()
+        configure(root, [(f"task.{ext}", "tasks/*.md"), (f"person.{ext}", "people/*.md")])
+        (root / f"common.{ext}").write_text(dump(common))
+        (root / f"task.{ext}").write_text(dump(task).replace("common.EXT", f"common.{ext}"))
+        (root / f"person.{ext}").write_text(dump({"properties": {"name": {"$ref": f"common.{ext}#/$defs/slug"}}}))
+        # The table names each schema file; the rest must not depend on the format.
+        return output(root, capsys), table(root, capsys).replace(f".{ext}`", ".EXT`")
+
+    assert render("yaml", lambda value: yaml.safe_dump(value, sort_keys=False)) == render("json", json.dumps)

@@ -161,7 +161,7 @@ def cmd_init(args) -> int:
         print("review .ubiq/discovery.json: directory groups are candidate contexts, not confirmed domain boundaries")
     built = build(root)
     print(_scan_text(sum(path.suffix in {".md", ".mdc"} for path in built.docs),
-                     len(markdown_files(root, built.config.ignore))))
+                     len(markdown_files(root, built.config.ignore, built.index))))
     print("next: `ubiq check` — then add one record per term your docs rely on")
     return 0
 

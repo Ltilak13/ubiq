@@ -6,7 +6,7 @@ import pytest
 
 from ubiq.cli import main
 
-SCHEMA_BINDING = '    - {files: ["plans/*.md"], schema: plan.json, format: frontmatter}\n'
+SCHEMA_BINDING = '    - {files: ["plans/*.md"], schema: plan.yaml, format: frontmatter}\n'
 
 
 def plan_file(name, steps, status="active"):
@@ -20,7 +20,7 @@ def moved(plan="old-plan", step="index", reason="split", indent="    "):
 
 def write_repo(root, new_steps, old_steps="  other:\n    requires: []\n", old_status="active"):
     repo_schemas = Path(__file__).resolve().parents[1] / ".ubiq/schemas"
-    for name in ("plan.json", "tracking.json", "primitives.json"):
+    for name in ("plan.yaml", "tracking.yaml", "primitives.yaml"):
         (root / name).write_text((repo_schemas / name).read_text())
     (root / "plans").mkdir()
     (root / "plans/old-plan.md").write_text(plan_file("old-plan", old_steps, old_status))

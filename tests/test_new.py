@@ -1,12 +1,14 @@
 """`ubiq new` writes a stub that the bound schema accepts once its listed gaps are filled."""
 
+import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from ubiq.cli import main
 from ubiq.config import load_config
-from ubiq.new import NewError, stub, write
+from ubiq.new import NewError, binding_for, stub, write
 
 SCHEMA = """{
   "type": "object",
@@ -68,3 +70,21 @@ def test_track_work_starts_a_new_record_file_with_the_documented_command(repo: P
     skill = (Path(__file__).parent.parent / "skills" / "track-work" / "SKILL.md").read_text(encoding="utf-8")
     assert "run `ubiq new PATH`" in skill
     assert main(["new", "decisions/0003-documented.md", "--root", str(repo)]) == 0
+
+
+def test_a_yaml_schema_gives_the_same_stub_as_its_json_form(repo: Path):
+    expected = stub(load_config(repo), repo / "decisions" / "0004-yaml.md")
+    (repo / "decision.yaml").write_text(yaml.safe_dump(json.loads(SCHEMA), sort_keys=False), encoding="utf-8")
+    (repo / "decision.json").unlink()
+    (repo / "ubiq.yaml").write_text(
+        'schemas:\n  - schema: "decision.yaml"\n    files: ["decisions/[0-9]*.md"]\n    format: frontmatter\n',
+        encoding="utf-8")
+    assert stub(load_config(repo), repo / "decisions" / "0004-yaml.md") == expected
+
+
+def test_this_repository_stubs_a_decision_from_its_yaml_schema():
+    root = Path(__file__).parent.parent
+    cfg = load_config(root)
+    assert binding_for(cfg, root / "docs" / "decisions" / "9999-demo.md").schema == ".ubiq/schemas/decision.yaml"
+    text, todo = stub(cfg, root / "docs" / "decisions" / "9999-demo.md")
+    assert text.startswith("---\nname: demo\n") and todo

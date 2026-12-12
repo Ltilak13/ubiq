@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from importlib.util import resolve_name
@@ -17,6 +18,7 @@ from .config import Config
 from .files import display_path
 from .globs import Glob, GlobError, first_match
 from .schemas import LoadError, read_frontmatter, validate_schema
+from .support_check import _section_lines
 
 if TYPE_CHECKING:
     from .index import Index
@@ -36,6 +38,7 @@ class Symbol:
     scenarios: tuple[str, ...]
     record: Path
     line: int
+    unreferenced: str | None = None  # why no other module, test, or record names it
 
 
 @dataclass(frozen=True)
@@ -299,7 +302,9 @@ def _record(root: Path, path: Path, module: str, name: str, spec: Any, line: int
         diagnostics.append(Diagnostic("E009", f"{expected_id}: expected a feature name and scenario list",
                                       sidecar, line))
         return None
-    return Symbol(expected_id, path, name, feature, tuple(scenarios), sidecar, line)
+    unreferenced = spec.get("unreferenced")
+    return Symbol(expected_id, path, name, feature, tuple(scenarios), sidecar, line,
+                  unreferenced.strip() or None if isinstance(unreferenced, str) else None)
 
 
 def _read_module(cfg: Config, index: Index | None, path: Path, definitions: dict[str, _Definition],
@@ -506,11 +511,12 @@ def _uses(path: Path, own: str, scope: ast.AST, tables: _Tables,
         yield from _uses(path, own, node, tables, inherited if isinstance(scope, ast.ClassDef) else aliases)
 
 
-def _walk(cfg: Config, globs: tuple[Glob, ...], diagnostics: list[Diagnostic]) -> list[Path]:
+def _walk(cfg: Config, globs: tuple[Glob, ...], diagnostics: list[Diagnostic],
+          index: Index | None = None) -> list[Path]:
     paths: set[Path] = set()
     for pattern in globs:
         try:
-            for path in pattern.walk(cfg.ignore):
+            for path in pattern.walk(cfg.ignore, index=index):
                 if first_match(cfg.ignore, path) is not None or not path.is_file():
                     continue
                 if path.resolve().is_relative_to(cfg.root):
@@ -524,7 +530,7 @@ def _walk(cfg: Config, globs: tuple[Glob, ...], diagnostics: list[Diagnostic]) -
 
 
 def _check_orphan_records(cfg: Config, index: Index | None, diagnostics: list[Diagnostic]) -> None:
-    for sidecar in _walk(cfg, (Glob.parse("**/*.md", cfg.root),), diagnostics):
+    for sidecar in _walk(cfg, (Glob.parse("**/*.md", cfg.root),), diagnostics, index):
         source = sidecar.with_suffix(".py")
         if first_match(cfg.symbol_coverage, source) is None or source.is_file():
             continue
@@ -537,26 +543,105 @@ def _check_orphan_records(cfg: Config, index: Index | None, diagnostics: list[Di
                                           f"{_display(source, cfg.root)}", sidecar))
 
 
-def load_symbols(cfg: Config, index: Index | None = None) -> SymbolRegistry:
+_SYMBOL_ID = re.compile(r"symbol:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+")
+_SCRIPT = re.compile(r"""^\s*(?:"[^"]+"|'[^']+'|[\w.-]+)\s*=\s*["']([\w.]+):([\w.]+)""")
+
+
+def _scripts(cfg: Config, index: Index | None) -> set[tuple[str, str]]:
+    """The (module, name) of each entry point in pyproject.toml's `[project.scripts]`."""
+    from .index import entry
+    path = cfg.root / "pyproject.toml"
+    text = entry(path, index).text if path.is_file() else ""
+    if isinstance(text, LoadError):
+        return set()
+    return {(match[1], match[2]) for line in _section_lines(text, "project.scripts")
+            if (match := _SCRIPT.match(line))}
+
+
+def _commands(tree: ast.Module) -> set[str]:
+    """Names a module puts in its CLI command table: `parser.set_defaults(fn=name)`."""
+    return {keyword.value.id for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "set_defaults"
+            for keyword in node.keywords if isinstance(keyword.value, ast.Name)}
+
+
+def _unresolved_uses(path: Path, own: str, tree: ast.Module, tables: _Tables) -> Iterator[tuple[str, str]]:
+    """Uses that `_uses` cannot resolve, as (module, name): a bare name under
+    `from covered import *`, and each attribute name, with an empty module, for a method
+    called through an instance. Matching a method by its name alone over-counts when two
+    classes share a method name; telling them apart would need type inference."""
+    starred = [target for node in tree.body if isinstance(node, ast.ImportFrom)  # only legal at module level
+               and any(item.name == "*" for item in node.names)
+               and (target := _absolute_from(node, own, path.name == "__init__.py")) in tables
+               and target != own]
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute):
+            yield "", node.attr
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            yield from ((target, node.id) for target in starred if node.id in tables[target])
+
+
+def _unreferenced(cfg: Config, index: Index | None, modules: dict[str, Path], tables: _Tables,
+                  trees: dict[Path, ast.Module], records: list[Symbol], referenced: set[tuple[str, str]],
+                  attributes: dict[str, set[str]], documents: Iterable[Path]) -> list[Diagnostic]:
+    """W020 for each public symbol with a record that no other module, test, or record names.
+
+    A record names a symbol by its ID; the symbol's own sidecar does not count, as the
+    defining module's own code does not. Entry points need no reason: `[project.scripts]`,
+    the CLI command table, and plugin hooks (`pytest_*`). Any other symbol is exempt when its
+    record's `unreferenced` field says why."""
+    from .index import entry
+    mentioned: dict[str, set[Path]] = {}  # symbol ID -> the documents that name it
+    for document in documents:
+        text = entry(document, index).text
+        if not isinstance(text, LoadError):
+            for ident in _SYMBOL_ID.findall(text):
+                mentioned.setdefault(ident, set()).add(document.resolve())
+    scripts = _scripts(cfg, index)
+    commands = {path: _commands(tree) for path, tree in trees.items()}
+    diagnostics: list[Diagnostic] = []
+    for record in records:
+        module = _name(record.module, cfg.root)
+        definition = tables[module][record.name]
+        method = record.name.rpartition(".")[2]
+        if (not definition.required or record.unreferenced
+                or mentioned.get(record.id, set()) - {record.record.resolve()}
+                or (module, record.name) in referenced or ("." in record.name and attributes.get(method, set()) - {module})
+                or (module, record.name) in scripts or record.name.startswith("pytest_")
+                or record.name in commands.get(record.module, ())):
+            continue
+        diagnostics.append(Diagnostic(
+            "W020", f"Public symbol {module}.{record.name} has no reference in another module, a test, "
+            f"or a record; make it private, or say why in its record's unreferenced field "
+            f"({_display(record.record, cfg.root, record.line)})", record.module, definition.line))
+    return diagnostics
+
+
+def load_symbols(cfg: Config, index: Index | None = None,
+                 documents: Iterable[Path] | None = None) -> SymbolRegistry:
     """Return the checked records for covered modules and diagnostics from static inspection.
 
-    Sidecars are read through `index` when given, else read again."""
+    Sources and sidecars are read and parsed through `index` when given, else read again.
+    With `documents`, the records to search for symbol IDs, it also reports W020."""
+    from .index import entry  # the index imports schemas, which this module imports
     if not cfg.symbol_coverage:
         return SymbolRegistry()
     diagnostics: list[Diagnostic] = []
     records: list[Symbol] = []
     names: dict[str, set[str]] = {}
     tables: _Tables = {}
+    modules: dict[str, Path] = {}
     trees: dict[Path, ast.Module] = {}
     _check_orphan_records(cfg, index, diagnostics)
-    for path in _walk(cfg, (Glob.parse("**/*.py", cfg.root),), diagnostics):
+    for path in _walk(cfg, (Glob.parse("**/*.py", cfg.root),), diagnostics, index):
         covered = first_match(cfg.symbol_coverage, path) is not None
-        try:
-            tree = ast.parse(path.read_bytes(), filename=str(path))
-        except (OSError, SyntaxError, ValueError, RecursionError) as exc:
+        tree = entry(path, index).syntax
+        if isinstance(tree, LoadError):
             if covered:
-                line = exc.lineno or 0 if isinstance(exc, SyntaxError) else 0
-                diagnostics.append(Diagnostic("E010", f"Cannot inspect Python symbols: {exc}", path, line))
+                cause = tree.__cause__
+                line = cause.lineno or 0 if isinstance(cause, SyntaxError) else 0
+                diagnostics.append(Diagnostic("E010", f"Cannot inspect Python symbols: {tree}", path, line))
             continue
         trees[path] = tree
         if covered:
@@ -571,15 +656,23 @@ def load_symbols(cfg: Config, index: Index | None = None) -> SymbolRegistry:
                                               path))
                 continue
             tables[name] = definitions
+            modules[name] = path
             names[name], found = _read_module(cfg, index, path, definitions, diagnostics)
             records.extend(found)
 
     ids = {record.id for record in records}
     used: set[SymbolUse] = set()
+    referenced: set[tuple[str, str]] = set()
+    attributes: dict[str, set[str]] = {}  # attribute name -> the modules that access it
     for path, tree in trees.items():
         own = _name(path, cfg.root)
         try:
             uses = set(_uses(path, own, tree, tables))
+            for target, name in _unresolved_uses(path, own, tree, tables) if documents is not None else ():
+                if target:
+                    referenced.add((target, name))
+                else:
+                    attributes.setdefault(name, set()).add(own)
         except RecursionError:
             if first_match(cfg.symbol_coverage, path) is not None:
                 diagnostics.append(Diagnostic("E010", "Python source is too deeply nested to inspect symbol uses",
@@ -588,6 +681,7 @@ def load_symbols(cfg: Config, index: Index | None = None) -> SymbolRegistry:
         for target, name, line in sorted(uses, key=lambda item: (item[2], item)):
             if target == own or (name in _MODULE_METADATA and name not in tables[target]):
                 continue
+            referenced.add((target, name))
             if name not in names[target]:
                 diagnostics.append(Diagnostic("E010", f"Unregistered symbol {target}.{name} used from {own}",
                                               path, line))
@@ -597,5 +691,8 @@ def load_symbols(cfg: Config, index: Index | None = None) -> SymbolRegistry:
                 source, used_id = f"symbol:{own}.{enclosing}", f"symbol:{target}.{name}"
                 if target != own and source in ids and used_id in ids:
                     used.add(SymbolUse(source, used_id, path, line))
+    if documents is not None:
+        diagnostics.extend(_unreferenced(cfg, index, modules, tables, trees, records, referenced, attributes,
+                                         documents))
     return SymbolRegistry(tuple(sorted(records, key=lambda record: record.id)), tuple(diagnostics),
                           tuple(sorted(used, key=lambda use: (use.source, use.target, str(use.file), use.line))))
