@@ -9,11 +9,11 @@ repeat the metadata in the document body.
 The [goal index](README.md) explains which fields own the current assessment.
 Read those fields before interpreting historical evidence in a goal's body.
 
-## Check the five goals
+## Check the goals
 
-The sample is every goal linked from the index: explicit domain models, composable
-knowledge, checkable contracts and evidence, human and agent usability, and safe
-adoption and evolution. This sample covers nested support
+The sample is the five goals that first set the index: explicit domain models,
+composable knowledge, checkable contracts and evidence, human and agent usability,
+and safe adoption and evolution. This sample covers nested support
 records and empty support lists. Other Markdown documents, editor previews,
 GitHub Pages, and human comprehension are outside this check.
 
@@ -80,5 +80,5 @@ nested mapping values. This was one external example at a moving branch,
 without a browser interaction or a pinned revision. It establishes a useful
 starting point, not a passing result for these goals.
 
-A recorded check of the five goals at a published commit is still required.
+A recorded check of these goals at a published commit is still required.
 Local checks must not mark the broader readability goal as achieved.
