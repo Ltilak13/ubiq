@@ -200,7 +200,13 @@ steps:
     priority: P3
     requires: []
   cancel-superseded-runs:
+    issue: 559
     requires: []
+    branch: s2/cancel-superseded-runs
+    base: s2/release-dry-run
+    pr: 618
+    checks:
+      - tests/test_workflow_concurrency.py::test_pull_request_runs_are_grouped_per_pull_request_and_cancelled_when_superseded
   sync-check-quota:
     requires: []
   sync-apply-queue:
