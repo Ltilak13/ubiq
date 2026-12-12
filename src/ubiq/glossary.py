@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .config import Config, GlossaryRule
 from .files import ScanTrace, expand
+from .index import Index
 from .records import Glossary, assemble_glossary
 
 
@@ -28,13 +29,20 @@ def glossary_sources(cfg: Config, trace: ScanTrace | None = None
 def load_glossary(cfg: Config, namespace: str | None = None) -> tuple[Glossary, list[Path]]:
     """The records that the glossary rules and overlays define, and the overlay files.
 
-    Each record takes `namespace`, the name another repository gives this one.
+    Each record takes `namespace`, the name another repository gives this one. The records
+    are read through a new `Index` of `cfg`; `read_glossary` reads through a shared one.
     """
+    return read_glossary(Index(cfg), namespace)
+
+
+def read_glossary(index: Index, namespace: str | None = None) -> tuple[Glossary, list[Path]]:
+    """`load_glossary` for `index.config`, read through `index`, which the glossary keeps."""
+    cfg = index.config
     overlay_files, rule_files = glossary_sources(cfg)
     sources = [(path, rule.term_field, rule.ns, rule.label, rule.term_from)
                for path, rule in rule_files]
     glossary = assemble_glossary(cfg.root, sources, overlay_files, cfg.term_field, cfg.lenient,
-                                 ref_fields=cfg.ref_fields)
+                                 ref_fields=cfg.ref_fields, index=index)
     for term in glossary.terms:
         term.repository = namespace
     return glossary, overlay_files

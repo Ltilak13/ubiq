@@ -27,7 +27,7 @@ from .dependencies import UnavailableDependency, load_dependency
 from .discovery import markdown_files
 from .files import ScanTrace, close_docs, display_path, expand, installed
 from .globs import GlobError
-from .glossary import glossary_sources, load_glossary
+from .glossary import glossary_sources, read_glossary
 from .graph import (
     Edge,
     Layout,
@@ -148,7 +148,7 @@ class Build:
         edges = self.edges()
         if kinds:
             from .schemas import edge_names
-            known = {*EDGE_KINDS, *self.config.ref_fields, *edge_names(self.config),
+            known = {*EDGE_KINDS, *self.config.ref_fields, *edge_names(self.index),
                      *(e.kind for e in edges), *(e.name for e in edges if e.name)}
             unknown = sorted(set(kinds) - known)
             if unknown:
@@ -219,10 +219,10 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     if root in loaded:
         return loaded[root]
     cfg = cfg or load_config(root)
-    glossary, overlay_files = load_glossary(cfg, _namespace)
+    index = index or Index(cfg)
+    glossary, overlay_files = read_glossary(index, _namespace)
     if trace is not None:
         glossary_sources(cfg, trace)
-    index = index or Index(cfg)
     result = Build(glossary, [], cfg, [], [], set(), Layout([]), index, namespace=_namespace)
     loaded[root] = result
 
@@ -422,7 +422,7 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
     @cache
     def schema_lines() -> list[str]:
         try:
-            return render_schema(built.config)
+            return render_schema(built.index)
         except InvalidConfig as exc:
             raise LookupError(str(exc)) from exc
 
@@ -451,7 +451,7 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
 def _related_views(built: Build) -> list[Diagnostic]:
     """W013: marked relationship tables in this repository's live docs that differ from its records."""
     from .schemas import edge_inverses
-    return related.check(_live_docs(built), built.config.root, built.related, edge_inverses(built.config))
+    return related.check(_live_docs(built), built.config.root, built.related, edge_inverses(built.index))
 
 
 class Checked(NamedTuple):

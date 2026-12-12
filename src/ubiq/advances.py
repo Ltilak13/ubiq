@@ -34,7 +34,7 @@ def advances_diagnostics(index: Index) -> list[Diagnostic]:
         if spec.format != "frontmatter":
             continue
         # An unreadable schema has no annotations: it is E008.
-        annotations = [a for a in _readable_annotations(cfg.root, spec.schema)
+        annotations = [a for a in _readable_annotations(index, spec.schema)
                        if a.ref.edge == EDGE and a.steps and a.steps[-1] == ("key", "goal")]
         if not annotations:
             continue

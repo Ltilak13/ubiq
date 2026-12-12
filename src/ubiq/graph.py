@@ -22,7 +22,7 @@ from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 from urllib.parse import unquote, urlsplit
 
 from .check import Diagnostic, at
@@ -31,6 +31,9 @@ from .globs import Glob
 from .markdown import Document, anchors, doc_link_path, read
 from .records import Glossary, InvalidRecord, Term, parse_frontmatter, shared_fields
 from .scan import Ref, field_fragment
+
+if TYPE_CHECKING:
+    from .index import Index
 
 # Only invocation and inclusion require the target to run.
 DEPENDS = frozenset({"invoke", "include"})
@@ -143,25 +146,26 @@ def _include_cycles(edges: list[Edge]) -> list[Diagnostic]:
     return diags
 
 
-def _meta(term: Term) -> dict:
+def _meta(term: Term, index: Index | None) -> dict:
     try:
-        return parse_frontmatter(term.file, lenient=True)[0]
+        return parse_frontmatter(term.file, lenient=True, index=index)[0]
     except (OSError, InvalidRecord):
         return {}  # an unreadable record is already E005
 
 
-def blocks_invoke(term: Term, blocked_by: str | None) -> bool:
-    """True when the record sets its `edges.invoke.blocked_by` field: the model cannot invoke it."""
-    return blocked_by is not None and str(_meta(term).get(blocked_by)).lower() == "true"
+def blocks_invoke(term: Term, blocked_by: str | None, index: Index | None = None) -> bool:
+    """True when the record sets its `edges.invoke.blocked_by` field: the model cannot invoke it.
+    The record is read through `index`."""
+    return blocked_by is not None and str(_meta(term, index).get(blocked_by)).lower() == "true"
 
 
 def _blocked_invokes(edges: list[Edge], cfg: EdgeConfig,
-                     layout: Layout | None = None) -> list[Diagnostic]:
+                     layout: Layout | None = None, index: Index | None = None) -> list[Diagnostic]:
     """W003: an invoke edge to a record that the model cannot invoke."""
     diags = []
     for e in edges:
         target_cfg = layout.settings(e.target, cfg) if layout else cfg
-        if e.kind == "invoke" and blocks_invoke(e.target, target_cfg.blocked_by):
+        if e.kind == "invoke" and blocks_invoke(e.target, target_cfg.blocked_by, index):
             diags.append(Diagnostic(
                 "W003", f"{e.source.qualified} invokes {e.target.qualified}, which sets "
                 f"{target_cfg.blocked_by}: true — include its file or allow model invocation",
@@ -214,8 +218,8 @@ def _drift(glossary: Glossary, refs: list[Ref], edges: list[Edge], cfg: EdgeConf
     return sorted(diags, key=lambda d: (str(d.file), d.line, d.message))
 
 
-def _declared_inputs(term: Term, name: str) -> dict[str, list[str]] | None:
-    raw = _meta(term).get(name)
+def _declared_inputs(term: Term, name: str, index: Index | None) -> dict[str, list[str]] | None:
+    raw = _meta(term, index).get(name)
     if raw is None:
         return {}
     if not isinstance(raw, dict) or not raw or any(
@@ -241,7 +245,7 @@ def _part_inputs(glossary: Glossary, edges: list[Edge], cfg: EdgeConfig,
         target_cfg = layout.settings(t, cfg) if layout else cfg
         if t.ns not in target_cfg.include_ns:
             continue
-        inputs = _declared_inputs(t, target_cfg.inputs)
+        inputs = _declared_inputs(t, target_cfg.inputs, glossary.index)
         if inputs is None:
             diags.append(Diagnostic("E012", f"{t.qualified} {target_cfg.inputs}: expected a mapping "
                                     "of input names to lists of values", t.file))
@@ -414,7 +418,8 @@ def _leaving(docs: list[Path], layout: Layout) -> Iterator[_Link]:
             yield _Link(doc, document.line(start), spec, home, source, *layout.land(doc, home, source))
 
 
-def _names_field(link: _Link, landed: Path, fragment: str, in_source: bool, layout: Layout) -> bool:
+def _names_field(link: _Link, landed: Path, fragment: str, in_source: bool, layout: Layout,
+                 index: Index | None) -> bool:
     """Whether `fragment` is a frontmatter field of the installed file `landed`.
 
     A link that stays in this repository's source tree is E013's to check, so a
@@ -422,15 +427,16 @@ def _names_field(link: _Link, landed: Path, fragment: str, in_source: bool, layo
     a name the source tree lacks, has no such check: the installed file's own
     fields decide.
     """
-    if in_source and link.target not in layout.external and field_fragment(link.source, fragment):
+    if in_source and link.target not in layout.external and field_fragment(link.source, fragment,
+                                                                            index=index):
         return True
     try:
-        return fragment in shared_fields(landed)
+        return fragment in shared_fields(landed, index=index)
     except InvalidRecord:
         return False
 
 
-def _install_layout(docs: list[Path], layout: Layout) -> list[Diagnostic]:
+def _install_layout(docs: list[Path], layout: Layout, index: Index | None = None) -> list[Diagnostic]:
     """W004: a link that leaves an installed directory must land on a file in both
     layouts, or, for another repository's directory, in the installed one. A
     `#fragment` must name a heading or frontmatter field in the file the agent
@@ -455,7 +461,7 @@ def _install_layout(docs: list[Path], layout: Layout) -> list[Diagnostic]:
         fragment = unquote(urlsplit(link.spec.strip().strip("<>")).fragment)
         if (fragment and in_install and landed is not None and target is not None
                 and fragment.lower() not in anchors(landed)
-                and not _names_field(link, landed, fragment, in_source, layout)):
+                and not _names_field(link, landed, fragment, in_source, layout, index)):
             # The installed file is what the agent reads; the source path may not exist.
             caller = f"{link.home.name}/{link.doc.relative_to(link.home).as_posix()}"
             diags.append(Diagnostic("W004", f"link {link.spec} in {caller} names no heading "
@@ -519,8 +525,8 @@ def check_edges(glossary: Glossary, refs: list[Ref], cfg: EdgeConfig, root: Path
     # W004 and a missing-edge W005 check links, not edges, so no edge kind sets them.
     return (at(cfg.severity.get("include"),
                _include_cycles(edges) + _part_inputs(glossary, edges, cfg, layout))
-            + at(cfg.severity.get("invoke"), _blocked_invokes(edges, cfg, layout))
-            + _install_layout(docs, layout)
+            + at(cfg.severity.get("invoke"), _blocked_invokes(edges, cfg, layout, glossary.index))
+            + _install_layout(docs, layout, glossary.index)
             + _drift(glossary, refs, edges, cfg, owner))
 
 

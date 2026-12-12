@@ -6,6 +6,7 @@ import json
 import os
 from glob import escape
 from pathlib import Path, PurePosixPath
+from typing import TYPE_CHECKING
 
 from .config import load_config
 from .globs import Glob, first_match
@@ -16,6 +17,9 @@ from .records import (
     parse_record,
 )
 
+if TYPE_CHECKING:
+    from .index import Index
+
 FAMILIES = ('skills', 'commands', 'rules', 'scripts', 'hooks')
 EXCLUDED = ('.git', 'node_modules', '.venv', 'venv', '__pycache__',
             '.pytest_cache', '.ruff_cache', 'dist', 'build', 'vendor')
@@ -25,11 +29,12 @@ TECHNICAL = {'src', 'lib', 'utils', 'util', 'shared', 'common', 'types', 'tests'
 SCRIPT_SUFFIXES = {'.sh', '.bash', '.zsh', '.py', '.js', '.mjs', '.cjs', '.ts', '.ps1'}
 
 
-def discover(root: Path) -> dict:
+def discover(root: Path, index: Index | None = None) -> dict:
     """Return path groups, glossary locations, and unconfirmed context candidates.
 
     Directory names are evidence to review, not inferred business semantics.
-    Never follow symlinks or inspect dependency/build directories.
+    Never follow symlinks or inspect dependency/build directories. Frontmatter is read
+    through `index` when given.
     """
     ignore = tuple(Glob.parse(f'**/{name}/**', root) for name in EXCLUDED)
     if (root / 'ubiq.yaml').exists():
@@ -61,10 +66,10 @@ def discover(root: Path) -> dict:
                 glossaries.append(source)
                 if filename == 'GLOSSARY.md':
                     contexts[group] = 'glossary'
-            for index, part in enumerate(parts[:-2]):
-                candidate = parts[index + 1]
+            for position, part in enumerate(parts[:-2]):
+                candidate = parts[position + 1]
                 if part in CONTAINERS and candidate not in TECHNICAL and not candidate.startswith('.'):
-                    context = '/'.join(parts[:index + 2])
+                    context = '/'.join(parts[:position + 2])
                     contexts.setdefault(context, 'directory')
             family = None
             in_tests = any(p in {'tests', 'test'} for p in parts[:-1])  # a hook's test is not a hook
@@ -84,7 +89,7 @@ def discover(root: Path) -> dict:
             metadata: dict = {}
             if path.suffix in {'.md', '.mdc'}:
                 try:
-                    metadata, _ = parse_frontmatter(path)
+                    metadata, _ = parse_frontmatter(path, index=index)
                 except InvalidRecord as exc:
                     raise InvalidRecord(f'{source}: {exc}') from exc
             if family or metadata:

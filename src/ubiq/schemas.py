@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import copy
-import hashlib
 import json
 import re
-from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -177,55 +176,28 @@ def _pointer(parts):
     return "/" + "/".join(str(p).replace("~", "~0").replace("/", "~1") for p in parts)
 
 
-_PARSED_MAX = 64  # parsed schema files kept; more than any repository declares
-_parsed: OrderedDict[tuple[str, str], Any] = OrderedDict()
-_checked: set[tuple[str, str]] = set()  # keys of `_parsed` whose value passed the metaschema
+def _schema_data(path: Path, check: bool = False, index: Index | None = None):
+    """`load_data(path)`, read through `index` when given, so it is parsed once per index and frozen.
 
-
-def _parse_schema(text: str, path: Path):
-    """The value `load_data(path)` reads from `text`, the contents of `path`; raises `LoadError`."""
-    try:
-        return _parse(text, False, _is_json(path, False))[0]
-    except _LOAD_FAILURES as exc:
-        raise LoadError(str(exc)) from exc
-
-
-def _schema_data(path: Path, check: bool = False):
-    """`load_data(path)`, parsed once per distinct content.
-
-    With `check`, the value is also checked against the Draft 2020-12 metaschema once per
-    distinct content (raises `SchemaError`).
-
-    The file is read on every call. The key is its resolved path and a SHA-256 of the text just
-    read, so any change to the contents is a miss and no timestamp is trusted. The result is
-    shared: callers must copy what they return, as `load_schema` does.
+    With `check`, the value is also checked against the Draft 2020-12 metaschema, once per
+    index (raises `SchemaError`). Without an index, the file is read, parsed, and checked again.
     """
     path = Path(path).resolve()
-    try:
-        text = path.read_text(encoding="utf-8")
-    except _LOAD_FAILURES as exc:
-        raise LoadError(str(exc)) from exc
-    key = (str(path), hashlib.sha256(text.encode("utf-8")).hexdigest())
-    if key in _parsed:
-        _parsed.move_to_end(key)
-        value = _parsed[key]
-    else:
-        value = _parsed[key] = _parse_schema(text, path)
-        while len(_parsed) > _PARSED_MAX:
-            _checked.discard(_parsed.popitem(last=False)[0])
-    if check and key not in _checked:
+    value = _load(path, False)[0] if index is None else _read(index, path, frontmatter=False)[0]
+    if check and (index is None or path not in index.checked):
         try:
             Draft202012Validator.check_schema(value)
         except SchemaError as exc:  # its location is relative to this file, not the bound schema
             raise SchemaError(f"{path}: {exc}") from exc
-        _checked.add(key)
+        if index is not None:
+            index.checked.add(path)
     return value
 
 
 BUNDLED = "ubiq-file:"  # prefix of the $defs keys under which load_schema inlines files
 
 
-def load_schema(root: Path, path: Path, *, check: bool = False):
+def load_schema(root: Path, path: Path, *, check: bool = False, index: Index | None = None):
     """A schema with each relative-file `$ref` inlined, so every reference is same-document.
 
     `"$ref": "tracking.yaml#/properties/pr"` names a schema file next to this one. Its
@@ -234,10 +206,11 @@ def load_schema(root: Path, path: Path, *, check: bool = False):
     rewritten to point there; the copied file's own references are rewritten the same way.
     Only files inside `root` can be referenced, and a reference with a scheme (`https:`)
     stays as written, which the validator rejects (E008). With `check`, each file is
-    checked against the metaschema, so the bundle conforms to it too.
+    checked against the metaschema, so the bundle conforms to it too. Files are read
+    through `index` when given; the bundle is always a new value the caller may change.
     """
     root = Path(root).resolve()
-    schema = _schema_data(path, check)
+    schema = _schema_data(path, check, index)
     files: dict[str, Any] = {}
 
     def key_of(base: Path, target: str) -> str:
@@ -247,7 +220,7 @@ def load_schema(root: Path, path: Path, *, check: bool = False):
         name = resolved.relative_to(root).as_posix()
         if name not in files:
             files[name] = None  # reserve the key first, so a reference cycle ends
-            files[name] = rewrite(_schema_data(resolved, check), resolved, f"/$defs/{_escape(BUNDLED + name)}")
+            files[name] = rewrite(_schema_data(resolved, check, index), resolved, f"/$defs/{_escape(BUNDLED + name)}")
         return name
 
     def rewrite(node: Any, base: Path, prefix: str) -> Any:
@@ -295,11 +268,18 @@ def _index_refs(schema):
     return resolver, locations
 
 
-def bound_schema(root: Path, location: str):
-    """The selected schema, its reference resolver and validator for a configured location."""
-    filename, separator, fragment = location.partition("#")
-    path = root / filename
-    schema = load_schema(root, path, check=True)
+def bound_schema(root: Path, location: str, index: Index | None = None):
+    """The selected schema, its reference resolver and validator for a configured location.
+
+    Through `index` (whose root is `root`), the result is computed once per index and shared."""
+    if index is not None:
+        return index.schema(location).bound
+    filename, _, _ = location.partition("#")
+    return _bind(load_schema(root, root / filename, check=True), location)
+
+
+def _bind(schema, location: str):
+    _, separator, fragment = location.partition("#")
     resolver, locations = _index_refs(schema)
     validator: Validator = Draft202012Validator(schema, registry=Registry())
     selected = schema
@@ -315,24 +295,58 @@ def bound_schema(root: Path, location: str):
     return selected, resolver, validator
 
 
-def _validator(root: Path, location: str):
-    selected, _, validator = bound_schema(root, location)
+class Schema:
+    """One configured schema location of an index (`Index.schema`).
+
+    Each view is computed on first use and kept, so a check loads, bundles, and binds each
+    location once. A view that fails raises, and is computed again on its next use, so each
+    caller gets its own exception. The document is frozen: every reader shares it.
+    """
+
+    def __init__(self, index: Index, location: str):
+        self.index, self.location = index, location
+
+    @cached_property
+    def document(self) -> Any:
+        """The bundled schema file (`load_schema` with `check`), frozen."""
+        from .index import freeze
+
+        filename = self.location.partition("#")[0]
+        root = self.index.config.root
+        return freeze(load_schema(root, root / filename, check=True, index=self.index))
+
+    @cached_property
+    def bound(self):
+        """`bound_schema`'s result: the selected schema, its resolver, and its validator."""
+        return _bind(self.document, self.location)
+
+    @cached_property
+    def annotations(self) -> tuple[xref.Annotation, ...]:
+        """The `x-ubiq-ref` annotations of the schema (or fragment)."""
+        return _collect(self.document, self.location)
+
+
+def _collect(document, location: str) -> tuple[xref.Annotation, ...]:
+    # The walk in xref assumes the metaschema's shapes (for example, `properties` is a mapping).
+    fragment = location.partition("#")[2]
+    selected = xref.pointer(document, "#" + fragment) if fragment else document
+    return tuple(xref.collect(selected, document))
+
+
+def _validator(index: Index, location: str):
+    selected, _, validator = index.schema(location).bound
     return selected, validator
 
 
-def _annotations(root: Path, location: str) -> list[xref.Annotation]:
+def _annotations(index: Index, location: str) -> tuple[xref.Annotation, ...]:
     """The `x-ubiq-ref` annotations of the schema (or fragment) at `location`."""
-    filename, _, fragment = location.partition("#")
-    # The walk in xref assumes the metaschema's shapes (for example, `properties` is a mapping).
-    document = load_schema(root, root / filename, check=True)
-    selected = xref.pointer(document, "#" + fragment) if fragment else document
-    return xref.collect(selected, document)
+    return index.schema(location).annotations
 
 
-def _readable_annotations(root: Path, location: str) -> tuple[xref.Annotation, ...]:
+def _readable_annotations(index: Index, location: str) -> tuple[xref.Annotation, ...]:
     """`_annotations`, or none when the schema cannot be read: `check_schemas` reports that (E008)."""
     try:
-        return tuple(_annotations(root, location))
+        return _annotations(index, location)
     except (OSError, ValueError, TypeError, KeyError, RecursionError, SchemaError):
         return ()
 
@@ -381,7 +395,7 @@ def schema_files(index: Index, where: Callable[[xref.Annotation], bool] | None =
         frontmatter = spec.format == "frontmatter"
         if not (frontmatter or documents):
             continue
-        annotations = tuple(a for a in _readable_annotations(cfg.root, spec.schema) if where is None or where(a))
+        annotations = tuple(a for a in _readable_annotations(index, spec.schema) if where is None or where(a))
         if where is not None and not annotations:
             continue
         paths: set[Path] = set()
@@ -487,22 +501,22 @@ def record_files(index: Index, kind: str, *, skip_unreadable: bool = False) -> I
         yield file
 
 
-def edge_names(cfg) -> set[str]:
-    """The edge and field names that bound schemas declare with `x-ubiq-ref`."""
+def edge_names(index: Index) -> set[str]:
+    """The edge and field names that the bound schemas of `index.config` declare with `x-ubiq-ref`."""
     names: set[str] = set()
-    for spec in cfg.schemas:
-        for annotation in _readable_annotations(cfg.root, spec.schema):
+    for spec in index.config.schemas:
+        for annotation in _readable_annotations(index, spec.schema):
             names.add(annotation.ref.edge)
             if annotation.steps and annotation.steps[-1][0] == "key":
                 names.add(annotation.steps[-1][1])
     return names
 
 
-def edge_inverses(cfg) -> dict[str, str]:
+def edge_inverses(index: Index) -> dict[str, str]:
     """The phrase each `x-ubiq-ref` edge's target uses for it (`inverse`), by edge name."""
     names: dict[str, str] = {}
-    for spec in cfg.schemas:
-        for annotation in _readable_annotations(cfg.root, spec.schema):
+    for spec in index.config.schemas:
+        for annotation in _readable_annotations(index, spec.schema):
             if annotation.ref.inverse:
                 names.setdefault(annotation.ref.edge, annotation.ref.inverse)
     return names
@@ -594,11 +608,11 @@ def assess_schemas(index: Index, glossary, *, retain_scan_errors: bool = False) 
         binding = Binding(position, spec)
         bindings.append(binding)
         try:
-            schema, validator = _validator(cfg.root, spec.schema)
+            schema, validator = _validator(index, spec.schema)
             if isinstance(schema, dict) and "x-ubiq" in schema:
                 validate_spec(schema["x-ubiq"])
                 binding.extension = schema["x-ubiq"]
-            _annotations(cfg.root, spec.schema)
+            _annotations(index, spec.schema)
         except (OSError, ValueError, TypeError, SchemaError, Unresolvable, RecursionError) as exc:
             binding.error = str(exc)
             continue
