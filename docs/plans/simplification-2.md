@@ -321,11 +321,18 @@ steps:
     priority: P1
     requires: []
   first-run-finding:
+    issue: 585
     priority: P1
     requires: []
     advances:
       - goal: quick-adoption-goal
         criterion: AC4
+    branch: s2/first-run-finding
+    base: s2/stability-page
+    pr: 612
+    checks:
+      - tests/test_ubiq.py::test_init_first_check_is_silent_and_init_lists_candidates
+      - tests/test_ubiq.py::test_init_says_why_no_candidates
   malformed-input-guard:
     requires: []
   cli-parser-guard:
