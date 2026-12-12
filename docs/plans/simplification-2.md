@@ -203,7 +203,15 @@ steps:
   governance-example:
     requires: []
   warning-noise:
+    issue: 581
     requires: []
+    branch: s2/warning-noise
+    base: main
+    pr: 594
+    checks:
+      - tests/test_unrouted_steps.py::test_a_step_that_has_not_started_does_not_warn
+      - tests/test_constant_fields.py::test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_from_it_does
+      - tests/test_plan_records.py::test_a_plan_may_omit_its_trunk_and_defaults_to_main
   record-hygiene:
     priority: P3
     requires: []
