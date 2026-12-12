@@ -2,6 +2,8 @@
 import argparse
 from pathlib import Path
 
+import pytest
+
 from ubiq.build import check
 from ubiq.cli import main, parser
 from ubiq.reference_blocks import REFERENCE, generate
@@ -15,6 +17,7 @@ def test_every_subcommand_is_in_the_generated_command_list():
     assert names == set(choices)
 
 
+@pytest.mark.repo
 def test_repository_docs_hold_current_reference_blocks():
     views = {block.attrs["view"] for doc in ("docs/guide.md", "docs/features.md")
              for block in REFERENCE.parse((ROOT / doc).read_text())}
