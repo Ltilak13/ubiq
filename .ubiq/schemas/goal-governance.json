@@ -313,6 +313,10 @@
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
         {
+          "source": "docs/plans/decision-queue.md",
+          "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
+        },
+        {
           "source": "docs/plans/view-sync.md",
           "reason": "Outside the policy/domain-schema-goal example; no domain classification claimed."
         },
