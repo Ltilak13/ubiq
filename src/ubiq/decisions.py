@@ -18,6 +18,7 @@ tracking issue is a later step and needs one more fact in `ubiq.sync.FACTS`.
 """
 from __future__ import annotations
 
+import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -91,11 +92,6 @@ def index_rows(decisions: Sequence[Mapping[str, Any]]) -> list[str]:
         status = d["status"] + (f" by [[decision:{replaced[d['name']]}]]" if d["name"] in replaced else "")
         rows.append(f"| [[decision:{d['name']}]] | #{d['question']} | {status} | {d['decided']} |")
     return rows
-
-
-def index_block(decisions: Sequence[Mapping[str, Any]]) -> str:
-    """The generated Markdown list, markers included."""
-    return "\n".join([INDEX_START, *index_rows(decisions), INDEX_END])
 
 
 def index_path(cfg) -> Path:
@@ -187,24 +183,25 @@ def _rejection_diagnostics(decisions: Sequence[Mapping[str, Any]],
 
 
 def cmd_decisions(args) -> int:
-    """`ubiq decisions`: print the generated list, or `--write` it into the README."""
+    """`ubiq decisions`: the diff `--write` would make to the README's generated list, or `--write` it."""
     from .config import load_config
     from .index import Index
-    cfg = load_config(Path(args.root).resolve())
+    from .writes import Change, OutsideRoot, finish, inside
+    root = Path(args.root).resolve()
+    cfg = load_config(root)
     decisions = load_decisions(Index(cfg))
-    if not args.write:
-        print(index_block(decisions))
-        return 0
     readme = index_path(cfg)
     try:
+        inside(readme, root)
         text = readme.read_text(encoding="utf-8")
+    except OutsideRoot as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     except OSError as exc:
-        print(f"error: cannot read {readme}: {exc}")
+        print(f"error: cannot read {readme}: {exc}", file=sys.stderr)
         return 2
     new = render_index(text, decisions)
     if new is None:
-        print(f"error: {readme} needs one {INDEX_START} ... {INDEX_END} block")
+        print(f"error: {readme} needs one {INDEX_START} ... {INDEX_END} block", file=sys.stderr)
         return 2
-    if new != text:
-        readme.write_text(new, encoding="utf-8")
-    return 0
+    return finish([Change(readme, text, new)], root, args.write)

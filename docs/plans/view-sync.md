@@ -1,12 +1,18 @@
 ---
 name: view-sync
-status: proposed
+status: active
 issue: 134
 priority: P3
 trunk: main
 steps:
   write-command-rule:
     requires: []
+    checks:
+      - tests/test_write_commands.py::test_a_dry_run_prints_the_diff_that_write_applies_and_exits_1
+      - tests/test_write_commands.py::test_a_dry_run_exits_0_and_prints_no_diff_when_nothing_would_change
+      - tests/test_write_commands.py::test_a_second_write_changes_nothing
+      - tests/test_write_commands.py::test_no_command_writes_through_a_symlink_out_of_the_repository
+      - tests/test_write_commands.py::test_the_spec_names_every_command_that_writes_and_its_exceptions
   view-baseline:
     requires: []
   diagram-edits:
@@ -37,7 +43,7 @@ reverses a decision of that plan's spec (#118).
   to change and 1 when there is; `--write` edits files and `--apply` changes an external
   service, and neither is the default; one direction per fact per run, no symlinks out of
   the repository, idempotent. `ubiq sync github` (#119) already follows it, and `ubiq init`
-  is the noted exception (it creates files and refuses to overwrite). `ubiq maps`,
+  and `ubiq new` are the noted exception (they create files and refuse to overwrite). `ubiq maps`,
   `ubiq adoption`, `ubiq support`, and `ubiq decisions` already take `--write` but do not
   all follow the rule (for example, `maps` reports a stale map instead of printing a diff),
   so this step brings them under it.

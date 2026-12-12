@@ -526,7 +526,7 @@ def _(repo):
 
 @then("nothing is written")
 def _(repo):
-    assert repo["status"] == 1 and "stale map" in repo["out"], repo["out"]
+    assert repo["status"] == 1 and "+++ b/goals/demo-goal.md" in repo["out"], repo["out"]
     assert snapshot(repo["root"]) == repo["before"]
 
 

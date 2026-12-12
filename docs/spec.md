@@ -651,7 +651,7 @@ and never generated. A managed block sits in the owner's own file:
 ~~~
 
 `key` names the criterion and is required for `criterion-support`. `ubiq maps --write`
-rewrites only the blocks that differ: a fenced `mermaid` flowchart with `accTitle` and
+rewrites only the blocks that differ ([writing commands](#writing-commands)): a fenced `mermaid` flowchart with `accTitle` and
 `accDescr`, then a list of ordinary Markdown links to the same targets as the
 diagram's `click` lines. `ubiq check` reports W016 for a block that differs or names
 no view. `ubiq maps --release <tag>` prints each plan step that sets `pr` and whether
@@ -839,6 +839,44 @@ never writes files.
 All JSON commands use root-relative paths inside the repository and
 absolute paths outside it. Configuration failures use the check diagnostic
 JSON envelope and exit 1.
+
+## Writing commands
+
+A command that changes files or an external service follows one rule. It changes
+nothing by default: a run without `--write` (files) or `--apply` (a service) is a dry run,
+and neither flag is ever the default.
+
+- **Dry run.** A dry run of a file write prints one unified diff to stdout, from each file
+  as it is (`--- a/<path>`) to the file `--write` would leave (`+++ b/<path>`), with paths
+  relative to the repository root, so `git apply -p1` reproduces the write. It exits 1 when
+  the diff is not empty and 0 when it is. A command that also lists what it found prints
+  the list first: `ubiq maps` lists each view, then the diff.
+- **Write.** `--write` rewrites only the files that differ and prints `updated: <path>`
+  for each one. It exits 0, and a second run changes nothing and prints nothing.
+- **One direction.** A run carries each fact one way: from frontmatter to its generated
+  views, or, where a command adopts an edit, from one view to frontmatter. It never does
+  both for the same fact.
+- **Inside the repository.** A destination that resolves outside the repository, through
+  a symlink or `..`, is an error (exit 2), and nothing is written or diffed. A record map
+  is generated only for an owner whose file is inside the repository.
+
+The commands that follow the rule:
+
+| Command | It writes | Without a destination |
+| --- | --- | --- |
+| `ubiq maps` | the managed `<!-- ubiq:map -->` blocks | lists each view |
+| `ubiq support` | the block in `support.table` | prints the table |
+| `ubiq adoption` | the block in `adoption.readme` | prints the scorecard |
+| `ubiq decisions` | the generated list in the decisions README | |
+| `ubiq sync github` | GitHub issues, with `--apply` | |
+
+`ubiq adoption --json`, `--since`, and `--results` print a report and no diff; with
+`--write` they write the block as well. `ubiq sync github` changes a service, not files:
+its dry run (`--dry-run`, the default) prints the plan as JSON, and `--check` exits 1 when
+GitHub differs from the records ([GitHub sync](github-sync.md)).
+
+`ubiq init` and `ubiq new` are the exception: they create files, take no `--write`, and
+refuse to overwrite a file that exists.
 
 ## Change review
 
@@ -1111,7 +1149,7 @@ rejects another keeps rejecting it after a later decision supersedes it. It also
 E009 when the generated list
 between `<!-- ubiq-decisions:start -->` and `<!-- ubiq-decisions:end -->` in
 `docs/decisions/README.md` differs from the records; `ubiq decisions --write` rewrites it,
-and `ubiq decisions` prints it. `question` is a number, so offline `ubiq check` verifies
+and `ubiq decisions` prints the diff it would make ([writing commands](#writing-commands)). `question` is a number, so offline `ubiq check` verifies
 that it is present and valid; that the issue exists is checked by `ubiq sync github`
 (a `warn` action, which is drift).
 
@@ -1268,11 +1306,12 @@ A record has `name` (`<runtime>-<version>`), `runtime` (`python`), `version`
   `==`, `!=` clauses, or its `extra` is not in `[project.optional-dependencies]`.
 
 `W010` reports a `supported` record whose `eol` has passed. `ubiq support` prints the
-table and `ubiq support --write` refreshes the block. `ubiq.support.require`
+diff that `ubiq support --write` would make to the block, or the table when `support.table`
+is not set ([writing commands](#writing-commands)). `ubiq.support.require`
 raises `RuntimeUnmet` (an `ImportError`) with an actionable message when a feature's
 declared `python` or `extra` is not met, and `unmet` returns the message instead.
 
 ## Adoption scorecard
 
-`ubiq adoption` derives a shipped-feature view from repository observations. Configuration, measured scope and scenario proof are separate signals; missing observations are unknown, not evidence that a feature is unused. `--json` emits the data; `--results FILE` reads scenario results and reports them stale when their source fingerprint differs. `--since REV` compares the merge-base source to the working tree and lists only features whose status, scope word, configuration, or enabled warnings changed; a change in counts alone is not listed. Configure `adoption.readme` with a file that holds an existing marker pair and run `ubiq adoption --write` to refresh the stable view. Prefer a dedicated page that the README links to, so the hand-edited README does not change when the view does. The view opens with a count of features by status. Each row shows a scope as `all <total> <unit>`, `<measured>/<total> <unit>`, or `none of <total> <unit>`; a feature with no scope shows its observation count and unit, or `present` / `not present`; enabled warning totals follow.
+`ubiq adoption` derives a shipped-feature view from repository observations. Configuration, measured scope and scenario proof are separate signals; missing observations are unknown, not evidence that a feature is unused. `--json` emits the data; `--results FILE` reads scenario results and reports them stale when their source fingerprint differs. `--since REV` compares the merge-base source to the working tree and lists only features whose status, scope word, configuration, or enabled warnings changed; a change in counts alone is not listed. Configure `adoption.readme` with a file that holds an existing marker pair and run `ubiq adoption --write` to refresh the stable view; without `--write` it prints the diff ([writing commands](#writing-commands)). Prefer a dedicated page that the README links to, so the hand-edited README does not change when the view does. The view opens with a count of features by status. Each row shows a scope as `all <total> <unit>`, `<measured>/<total> <unit>`, or `none of <total> <unit>`; a feature with no scope shows its observation count and unit, or `present` / `not present`; enabled warning totals follow.
 `ubiq check` (E018) compares the view with every digit run masked, so a changed count alone does not make it stale; a changed status or scope word does. Counts in the committed view are therefore as of the last `--write`. The view prints no pinned revisions, and its feature links point at `main`. `--json` keeps the exact counts and warnings. `adoption.goal` optionally binds scenario criteria and reasoned exemptions; `adoption.finished` optionally gates states.

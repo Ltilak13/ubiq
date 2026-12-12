@@ -1,5 +1,7 @@
 """Decision records: schema, supersession checks, generated index, and the comment mirror."""
+import io
 import json
+from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -9,7 +11,7 @@ from test_unrouted_steps import untracked_diagnostics
 
 from ubiq.cli import main
 from ubiq.config import load_config
-from ubiq.decisions import index_block, load_decisions
+from ubiq.decisions import INDEX_END, INDEX_START, index_rows, load_decisions
 from ubiq.index import Index
 from ubiq.sync import (
     GitHub,
@@ -22,6 +24,11 @@ from ubiq.sync import (
 
 ROOT = Path(__file__).resolve().parents[1]
 BOT = "github-actions[bot]"
+
+
+def index_block(decisions):
+    """The generated list with its markers, as `ubiq decisions --write` puts it in the README."""
+    return "\n".join([INDEX_START, *index_rows(decisions), INDEX_END])
 
 
 def rec(name="alpha", question=5, status="accepted", supersedes="", rejects="", **extra):
@@ -76,10 +83,12 @@ def repo(root, files, readme=True):
     (root / "ubiq.yaml").write_text(cfg)
     if readme:
         (root / "d/README.md").write_text("# D\n\n<!-- ubiq-decisions:start -->\n<!-- ubiq-decisions:end -->\n")
-        main(["decisions", "--root", str(root), "--write"])
+        with redirect_stdout(io.StringIO()):
+            main(["decisions", "--root", str(root), "--write"])
 
 
 def check(root, capsys):
+    capsys.readouterr()  # drop what an earlier `ubiq decisions --write` printed
     status = main(["check", "--root", str(root), "--json"])
     return status, json.loads(capsys.readouterr().out)["diagnostics"]
 

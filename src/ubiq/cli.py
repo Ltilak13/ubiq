@@ -60,6 +60,7 @@ from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schemas import assess_schemas
 from .sync import cmd_next, cmd_sync
+from .writes import Change, OutsideRoot, finish, inside
 
 INIT_CONFIG = """\
 # ubiq — a linker for prose. Docs: https://github.com/Ltilak13/ubiq
@@ -274,18 +275,17 @@ def cmd_maps(args) -> int:
     for (preset, owner), keys in empty.items():
         named = f" for {', '.join(keys)}" if any(keys) else ""
         print(f"{preset} {owner}: nothing selected{named}; not generated")
-    for path, text in record_maps.rewrite(found).items():
-        if args.write:
-            path.write_text(text, encoding="utf-8")
-            print(f"updated: {display_path(path, root)}")
-        else:
-            failed = True
-            print(f"{display_path(path, root)}: stale map; run ubiq maps --write")
-    return int(failed)
+    changes = [Change(path, path.read_text(encoding="utf-8"), text)
+               for path, text in record_maps.rewrite(found).items()]
+    try:
+        return finish(changes, root, args.write) | int(failed)
+    except OutsideRoot as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 def cmd_support(args) -> int:
-    from .support_check import load_entries, render_table, write_table
+    from .support_check import load_entries, render_table, rewrite_table
     root = Path(args.root).resolve()
     try:
         cfg = load_config(root)
@@ -301,19 +301,23 @@ def cmd_support(args) -> int:
         for d in problems:
             print(d.render(), file=sys.stderr)
         return 1
-    if not args.write:
+    if cfg.support.table is None:
+        if args.write:
+            print("support.table is not set; nothing to write", file=sys.stderr)
+            return 2
         print(render_table(entries))
         return 0
-    if cfg.support.table is None:
-        print("support.table is not set; nothing to write", file=sys.stderr)
-        return 2
+    path = root / cfg.support.table
     try:
-        changed = write_table(root / cfg.support.table, entries)
+        inside(path, root)
+        text = path.read_text(encoding="utf-8")
+        return finish([Change(path, text, rewrite_table(text, path, entries))], root, args.write)
+    except OutsideRoot as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    print(f"{'updated' if changed else 'unchanged'}: {cfg.support.table}")
-    return 0
 
 
 def cmd_related(args) -> int:
@@ -620,14 +624,20 @@ def cmd_adoption(args) -> int:
                 base = measure(build(base_root, cfg=base_cfg, configs=snapshots.configs))
             report["baseline"] = baseline.as_json()
             report["changes"] = changes(base, report)
-        if args.write:
-            if not cfg.adoption or not cfg.adoption.get("readme"):
-                raise ValueError("adoption.readme is not configured")
-            path = (root / cfg.adoption["readme"]).resolve()
-            if not path.is_relative_to(root):
-                raise ValueError("adoption.readme must resolve inside the repository")
-            stable = measure(built)
-            path.write_text(replace_block(path.read_text(), render(stable, root, cfg.adoption["readme"])))
+        readme = cfg.adoption.get("readme") if cfg.adoption else None
+        if args.write and not readme:
+            raise ValueError("adoption.readme is not configured")
+        reporting = args.json or args.since or args.results
+        if readme and (args.write or not reporting):
+            path = root / readme
+            inside(path, root)
+            text = path.read_text(encoding="utf-8")
+            status = finish([Change(path, text, replace_block(text, render(measure(built), root, readme)))],
+                            root, args.write)
+            if not reporting:
+                for error in report["errors"]:
+                    print(f"adoption: {error}", file=sys.stderr)
+                return 1 if report["errors"] else status
         if args.json:
             print(json.dumps(report, indent=2))
         elif args.since:
@@ -963,7 +973,8 @@ def _fraction(value: str) -> float:
     return number
 
 
-def main(argv: list[str] | None = None) -> int:
+def parser() -> argparse.ArgumentParser:
+    """The `ubiq` command line: one subcommand for each `cmd_` function."""
     p = argparse.ArgumentParser(prog="ubiq", description="A linker for prose.")
     p.add_argument("--version", action="version", version=f"ubiq {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -1061,7 +1072,8 @@ def main(argv: list[str] | None = None) -> int:
     ad.add_argument("--json", action="store_true")
     ad.add_argument("--since", metavar="REV")
     ad.add_argument("--results", metavar="FILE")
-    ad.add_argument("--write", action="store_true")
+    ad.add_argument("--write", action="store_true",
+                    help="rewrite the block in adoption.readme (default: print the diff it would make)")
     ad.set_defaults(fn=cmd_adoption)
 
     sy = sub.add_parser("sync", help="mirror records to a tracker")
@@ -1099,9 +1111,10 @@ def main(argv: list[str] | None = None) -> int:
                          "that declares tests or scenarios is undecided")
     nx.set_defaults(fn=cmd_next)
 
-    dc = sub.add_parser("decisions", help="print or write the generated list of decision records")
+    dc = sub.add_parser("decisions", help="preview or write the generated list of decision records")
     dc.add_argument("--root", default=".")
-    dc.add_argument("--write", action="store_true", help="rewrite the block in the decisions README")
+    dc.add_argument("--write", action="store_true",
+                    help="rewrite the block in the decisions README (default: print the diff it would make)")
     dc.set_defaults(fn=cmd_decisions)
 
     im = sub.add_parser("impact", help="records a change touches and the callers it affects")
@@ -1124,14 +1137,16 @@ def main(argv: list[str] | None = None) -> int:
 
     mp = sub.add_parser("maps", help="preview or write the record maps that the maps: presets select")
     mp.add_argument("--root", default=".")
-    mp.add_argument("--write", action="store_true", help="rewrite the stale managed map blocks")
+    mp.add_argument("--write", action="store_true",
+                    help="rewrite the stale managed map blocks (default: print the diff it would make)")
     mp.add_argument("--release", metavar="TAG",
                     help="list each plan step with a pr and whether TAG contains its merge")
     mp.set_defaults(fn=cmd_maps)
 
-    sp = sub.add_parser("support", help="print or refresh the support table generated from support records")
+    sp = sub.add_parser("support", help="preview or refresh the support table generated from support records")
     sp.add_argument("--root", default=".")
-    sp.add_argument("--write", action="store_true", help="rewrite the marked table in support.table")
+    sp.add_argument("--write", action="store_true",
+                    help="rewrite the marked table in support.table (default: print the diff it would make)")
     sp.set_defaults(fn=cmd_support)
 
     cv = sub.add_parser("coverage", help="how much selected repository content has typed metadata")
@@ -1179,7 +1194,11 @@ def main(argv: list[str] | None = None) -> int:
     dr = sub.add_parser("doctor", help="fail when the running ubiq is not imported from this checkout's src/")
     dr.add_argument("--root", default=".", help="a directory inside the checkout to check")
     dr.set_defaults(fn=cmd_doctor)
+    return p
 
+
+def main(argv: list[str] | None = None) -> int:
+    p = parser()
     args = p.parse_args(argv)
     if args.cmd == "query" and (args.direction is not None or args.relation is not None) and args.id is None:
         p.error("relationship queries require --id")
