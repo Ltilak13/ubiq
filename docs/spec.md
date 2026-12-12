@@ -908,6 +908,29 @@ GitHub differs from the records ([GitHub sync](github-sync.md)).
 `ubiq init` and `ubiq new` are the exception: they create files, take no `--write`, and
 refuse to overwrite a file that exists.
 
+### Editing a field link
+
+A field link such as `[15](#pct)` is a view of its field, and `ubiq sync` carries an
+edited label back ([decision 0021](decisions/0021-view-baseline.md)). A field link has no
+marker, so its baseline is the text its label and field shared in the files committed at
+`HEAD`. A link whose files are untracked or outside git, or whose label and field
+disagree at `HEAD`, has no baseline. For each field that live documents link to, the run
+compares each label (V), the field now (F), and the baseline (B), as plain text the way
+E013 compares them:
+
+- When only a label changed, the field takes it, and every other label of the field is
+  rewritten to match. The new value is written plain or quoted, whichever the schemas
+  bound to the record accept at that field. Without a schema it keeps the YAML type the
+  value had. A list field takes the label's comma-separated items.
+- When only the field changed, or a label has no baseline, each label that differs is
+  rewritten. An enclosing emphasis or code span stays.
+- When a label and its field both changed and disagree, or two labels of one field
+  changed to different text, the run names them and writes nothing (exit 2).
+
+Only a top-level field of the linked record carries back. The run rewrites that field's
+line and keeps the rest of the frontmatter, though a comment on the rewritten line is
+dropped. A field it cannot rewrite in place is reported, and the run writes nothing.
+
 ## Change review
 
 `ubiq impact --since <rev>` and `ubiq compare --since <rev>` review a change

@@ -23,14 +23,15 @@ import re
 import shutil
 import sys
 import tempfile
-from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 import yaml
 
 from .authored_mermaid import Diagram
-from .baseline import Verdict, digest, verdict
+from .baseline import Problem, Verdict, digest, verdict
 from .blocks import Block
+from .field_edits import Edits, plan_field_links
 from .records import FRONTMATTER_RE
 from .writes import Change, OutsideRoot, finish, inside, relative
 
@@ -43,18 +44,6 @@ CARRIED = {"requires": "requires"}
 SKIPPED = re.compile(r"(flowchart\s|accTitle:|accDescr:|click\s|classDef\s|class\s|%%|style\s)")
 ENTITY = re.compile(r"#(\d+);")
 ISSUE = re.compile(r" \(#\d+\)$")
-
-
-@dataclass(frozen=True)
-class Problem:
-    """Why a run writes nothing: a location and what is wrong there."""
-
-    path: Path
-    line: int
-    message: str
-
-    def render(self, root: Path) -> str:
-        return f"{relative(self.path, root)}:{self.line}: {self.message}"
 
 
 Fact = tuple[str, str, str]
@@ -153,8 +142,8 @@ def set_requires(text: str, step: str, values: list[str]) -> str | None:
 
 
 def _adopt(candidate, block: Block, written: set[Fact], generated: set[Fact], data: dict,
-           texts: dict[Path, str]) -> list[Problem]:
-    """Edit the owner's frontmatter in `texts` so it generates the arrows `written` shows."""
+           edits: dict[Path, Edits]) -> list[Problem]:
+    """Add the edits of the owner's frontmatter that make it generate the arrows `written` shows."""
     path, problems = candidate.owner.file, []
     steps = data.get("steps") or {}
     wanted: dict[str, list[str]] = {}
@@ -184,13 +173,13 @@ def _adopt(candidate, block: Block, written: set[Fact], generated: set[Fact], da
     if problems:
         return problems
     for step, values in wanted.items():
-        new = set_requires(texts[path], step, values)
-        if new is None:
-            problems.append(Problem(path, 1, f"cannot rewrite steps.{step}.requires in place; "
-                                             f"set it to [{', '.join(values)}] by hand"))
-        else:
-            texts[path] = new
+        edits.setdefault(path, Edits()).fields.append(
+            (f"set steps.{step}.requires to [{', '.join(values)}]", partial(_requires, step=step, values=values)))
     return problems
+
+
+def _requires(text: str, *, step: str, values: list[str]) -> str | None:
+    return set_requires(text, step, values)
 
 
 def _record_data(candidate) -> dict:
@@ -210,7 +199,7 @@ def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
     built = build(root)
     found, stray = record_maps.candidates(built)
     problems = [Problem(path, block.line, problem) for path, block, problem in stray]
-    texts: dict[Path, str] = {}
+    edits: dict[Path, Edits] = {}
     for candidate in found:
         if candidate.view is None:
             problems.extend(Problem(candidate.owner.file, block.line, f"{candidate.problem}; not generated")
@@ -230,9 +219,14 @@ def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
                     f"{relative(candidate.owner.file, root)} both changed since base={block.attrs['base']} "
                     "and disagree; make one match the other, then run again")))
             elif found_verdict is Verdict.ADOPT:
-                path = candidate.owner.file
-                texts.setdefault(path, path.read_text(encoding="utf-8"))
-                problems.extend(_adopt(candidate, block, written, generated, _record_data(candidate), texts))
+                problems.extend(_adopt(candidate, block, written, generated, _record_data(candidate), edits))
+    problems.extend(plan_field_links(built, edits))
+    if problems:
+        return [], problems
+    texts: dict[Path, str] = {}
+    for path, edit in sorted(edits.items()):
+        texts[path], failed = edit.apply(path.read_text(encoding="utf-8"))
+        problems.extend(Problem(path, 1, f"cannot {description} in place; do it by hand") for description in failed)
     if problems:
         return [], problems
     if not texts:

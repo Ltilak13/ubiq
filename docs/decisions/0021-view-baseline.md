@@ -12,7 +12,7 @@ outcome:
   - The digest covers only the facts that carry back to frontmatter, such as the arrows of a record map. A change of layout, styling, or the prose around a value is not a change of the view.
   - A run compares three digests, the view's facts as written (V), the facts frontmatter generates now (F), and the baseline (B). When V equals F the view is current. When V equals B, frontmatter changed and the run regenerates the view. When F equals B, the view was edited and the run adopts the edit into frontmatter and then regenerates every other view. Otherwise both changed and disagree, so the run stops, names the view and the frontmatter, and writes nothing.
   - A block without `base`, as every block written before this decision is, has no baseline. Frontmatter wins, as it did before, and the next write that rewrites the block adds `base`. A run adds `base` only to the blocks it rewrites, so this decision changes no file by itself.
-  - A view with no marker, such as a field link's label, needs a baseline of its own before its edits can carry back. Steps field-link-edits and readme-line-edits choose it, and they follow the three-way rule above.
+  - A field link has no marker, so its label takes its baseline from git. The baseline is the label and the field's value in the files committed at `HEAD`, when they agree there. A link whose files are untracked, or outside git, or whose label and value disagree at `HEAD`, has no baseline, so frontmatter wins. Field links in managed README sections follow the same rule. The three-way rule above applies to the label and the value as text.
 ---
 
 # Keep each view's baseline in its own marker
@@ -61,6 +61,22 @@ whenever V differs from F, which matches how ubiq behaved before this decision.
   for a block whose `base` differs from the facts its records generate.
 - The [writing commands](../spec.md#writing-commands) rule applies unchanged. A dry run
   prints the diff, marker included, and a second `--write` changes nothing.
-- Step `diagram-edits` reads V back from a record map's Mermaid arrows. Steps
-  `field-link-edits` and `readme-line-edits` choose where an unmarked view keeps its
-  baseline, and they follow the same three-way rule.
+- Step `diagram-edits` reads V back from a record map's Mermaid arrows.
+
+## Views without a marker
+
+A field link such as `[15](#pct)` sits inside a sentence. A digest beside every link would
+crowd the prose it lives in, so a field link takes its baseline from the last commit
+instead. `ubiq check` reports E013 when a label differs from its field, so a commit that
+passed the check has each label equal to its value. That shared text is the baseline:
+
+- When the label changed since `HEAD` and the value did not, the run adopts the label
+  into the field, typed through the record's schema, and rewrites every other label
+  that shows the field.
+- When the value changed and the label did not, the run rewrites the label.
+- When both changed and disagree, or two labels of one field changed to different
+  text, the run names them and writes nothing.
+
+The weakness of the git option, a commit that leaves label and value disagreeing,
+can't arise on a branch that passes `ubiq check`. Where it does arise, the link has no
+baseline and frontmatter wins, as it did before.

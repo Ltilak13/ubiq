@@ -47,6 +47,18 @@ steps:
       - tests/test_view_edits.py::test_every_map_in_this_repository_reads_back_as_its_records
   field-link-edits:
     requires: [view-baseline, write-command-rule]
+    branch: claude/peaceful-bohr-pidpf8
+    base: main
+    pr: 514
+    checks:
+      - tests/test_field_edits.py::test_a_changed_label_updates_its_field_typed_through_the_schema
+      - tests/test_field_edits.py::test_a_label_of_a_string_field_stays_a_string
+      - tests/test_field_edits.py::test_a_label_of_a_list_field_becomes_its_items
+      - tests/test_field_edits.py::test_a_changed_value_rewrites_every_label_and_keeps_its_emphasis
+      - tests/test_field_edits.py::test_a_label_and_a_value_that_both_changed_conflict_and_nothing_is_written
+      - tests/test_field_edits.py::test_two_labels_changed_to_different_text_are_reported
+      - tests/test_field_edits.py::test_without_a_commit_the_field_wins
+      - tests/test_field_edits.py::test_a_field_is_assigned_in_place_or_not_at_all
   readme-line-edits:
     requires: [view-baseline, write-command-rule]
   github-adoption:
@@ -88,7 +100,9 @@ reverses a decision of that plan's spec (#118).
   ([editing a record map](../spec.md#editing-a-record-map)). No map that ubiq rewrites
   draws a `part_of` field yet, so a changed `part_of` arrow is reported.
 - `field-link-edits`: a changed label in a checked field link (#61) becomes the field's
-  value, typed through the record's schema. Related: prose-first values (#63).
+  value, typed through the record's schema. Related: prose-first values (#63). A field
+  link has no marker, so its baseline is the committed file at `HEAD`
+  ([editing a field link](../spec.md#editing-a-field-link)).
 - `readme-line-edits`: a changed copy of a field in a composed README line updates that
   field (#65). README generation itself is #173.
 - `github-adoption`: `ubiq sync --from github` prints the frontmatter patch that would
@@ -110,7 +124,7 @@ are the starting point for those tests.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=581ccbe624a2 -->
+<!-- ubiq:map preset=plan-prerequisites base=428d4741d411 -->
 ```mermaid
 flowchart LR
   accTitle: Which view-sync steps wait on which?
@@ -122,7 +136,7 @@ flowchart LR
     github-adoption waits on view-baseline and write-command-rule.
     readme-line-edits waits on view-baseline and write-command-rule.
     Nothing waits on diagram-edits, field-link-edits, github-adoption and readme-line-edits.
-    Implemented by pull requests: diagram-edits (#514), view-baseline (#514) and write-command-rule (#514).
+    Implemented by pull requests: diagram-edits (#514), field-link-edits (#514), view-baseline (#514) and write-command-rule (#514).
   }
   step_1["diagram-edits"]
   step_2["field-link-edits"]
@@ -140,6 +154,7 @@ flowchart LR
   step_5 --> step_4
   step_6 --> step_4
   step_1 -->|implemented by| pr_514
+  step_2 -->|implemented by| pr_514
   step_5 -->|implemented by| pr_514
   step_6 -->|implemented by| pr_514
   click pr_514 "https://github.com/Ltilak13/ubiq/pull/514"

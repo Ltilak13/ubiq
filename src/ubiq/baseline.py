@@ -14,7 +14,9 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 
 Fact = Sequence[str]
 
@@ -42,3 +44,15 @@ def verdict(view: str, generated: str, base: str | None) -> Verdict:
     if generated == base:
         return Verdict.ADOPT
     return Verdict.CONFLICT
+
+
+@dataclass(frozen=True)
+class Problem:
+    """Why a run that adopts view edits writes nothing: a location and what is wrong there."""
+
+    path: Path
+    line: int
+    message: str
+
+    def render(self, root: Path) -> str:
+        return f"{self.path.resolve().relative_to(root.resolve()).as_posix()}:{self.line}: {self.message}"
