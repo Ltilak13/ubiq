@@ -13,6 +13,8 @@ from conftest import git
 
 import ubiq
 
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/release_version.py"
+
 
 def test_runtime_version_uses_package_metadata(monkeypatch):
     import importlib
@@ -32,9 +34,6 @@ def test_runtime_version_uses_package_metadata(monkeypatch):
                                                    ("major", "1.0.0"), ("invalid", None)])
 @pytest.mark.skipif(sys.version_info < (3, 11), reason="The workflow uses Python 3.12 and tomllib.")
 def test_release_version_update(tmp_path, bump, expected_version):
-    workflow = Path(__file__).resolve().parents[1] / ".github/workflows/release-version.yml"
-    steps = yaml.safe_load(workflow.read_text())["jobs"]["release"]["steps"]
-    script = next(step["run"] for step in steps if step.get("name") == "Update the package version")
     source = '[project]\nname = "ubiq"\nversion = "0.7.1"\n\n[tool.example]\nvalue = "0.7.1"\n'
     path = tmp_path / "pyproject.toml"
     path.write_text(source)
@@ -43,7 +42,7 @@ def test_release_version_update(tmp_path, bump, expected_version):
     git(tmp_path, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
          "commit", "-m", "Initial")
     result = subprocess.run(
-        ["bash", "-c", script.replace("python -", f'"{sys.executable}" -')],
+        [sys.executable, str(SCRIPT), "version"],
         cwd=tmp_path,
         env={**os.environ, "RELEASE_BUMP": bump, "RELEASE_BASE_SHA": "HEAD", "GITHUB_OUTPUT": str(tmp_path / "output")},
         capture_output=True,
@@ -114,7 +113,7 @@ def _release_step(repo, env, prefix):
     jobs = yaml.safe_load(workflow.read_text())['jobs']
     steps = next(iter(jobs.values()))['steps']
     step = next(s for s in steps if s.get('name', '').startswith(prefix))
-    script = step['run'].replace('python -', f'"{sys.executable}" -')
+    script = step['run'].replace('python scripts/release_version.py', f'"{sys.executable}" "{SCRIPT}"')
     return subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script], cwd=repo,
                           env=env, capture_output=True, text=True, check=False)
 
@@ -473,3 +472,11 @@ def test_the_documented_relationship_query_resolves_to_the_acceptance_record(cap
     assert main(args) == 0
     out = capsys.readouterr().out
     assert out.startswith("query: ok (1 records)") and "#/acceptance/" in out
+
+
+@pytest.mark.repo
+def test_release_workflow_runs_its_logic_from_the_script():
+    text = (SCRIPT.parents[1] / ".github/workflows/release-version.yml").read_text()
+    assert "python scripts/release_version.py version" in text
+    assert 'python scripts/release_version.py wait-for-checks "$commit"' in text
+    assert "python - " not in text

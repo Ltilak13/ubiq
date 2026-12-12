@@ -420,14 +420,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   feature_1 -->|cites| check_2
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L756"
+  click check_1 "../../tests/test_sync.py#L749"
   click check_2 "../../tests/test_sync.py#L559"
 ```
 
 **Open the records**
 
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L756)
+- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L749)
 - [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L559)
 <!-- /ubiq:map -->
 

@@ -634,11 +634,9 @@ read-only `git show`) and writes only to GitHub issues and their generated comme
 Drift is GitHub disagreeing with the plan produced by a revision's code and
 records. On a pull request, CI reads the drift of the base (the merge commit's
 first parent, in a separate worktree) and of the merge commit, and compares them.
-A base revision without an issue mirror has no drift to compare with. When the base supports scenario results, CI runs its scenarios in
-the base worktree and supplies those results to the check. A historical base without
-the runner uses the workflow checkout’s runner as a compatibility shim; its tests and
-package still come from the base. A configured historical base that supports results
-but collects no scenario tests fails the check rather than inventing evidence.
+CI runs its scenarios in the base worktree and supplies those results to the check;
+a base that collects no scenario tests fails the check rather than inventing evidence.
+The steps are subcommands of [sync_check.sh](../scripts/sync_check.sh), which the tests run.
 
 The preview job uses the pull request's exact head commit and prints its plan
 as "Pending on merge" in the job summary, using scenarios run at that head.

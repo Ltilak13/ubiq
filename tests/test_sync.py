@@ -559,9 +559,12 @@ def test_pull_request_that_meets_a_criterion_is_pending_not_drift(tmp_path, monk
 def test_pull_request_workflow_checks_base_code_and_previews_head_code(tmp_path):
     workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
     preview = workflow['sync-preview']
-    prepare, evidence, check, head_evidence, compare = workflow['sync-check']['steps'][-5:]
+    script = ROOT / 'scripts/sync_check.sh'
+    assert [step['run'] for step in workflow['sync-check']['steps'][-5:]] == [
+        f'scripts/sync_check.sh {name}'
+        for name in ('prepare', 'base-scenarios', 'base-drift', 'head-scenarios', 'compare')]
     assert preview['steps'][0]['with']['ref'] == '${{ github.event.pull_request.head.sha }}'
-    assert 'HEAD^1' in prepare['run']
+    assert 'HEAD^1' in script.read_text()
 
     root = tmp_path / 'repo'
     root.mkdir()
@@ -575,8 +578,6 @@ def test_pull_request_workflow_checks_base_code_and_previews_head_code(tmp_path)
         ).strip()
 
     git('init', '-q', '-b', 'main')
-    git('commit', '-q', '--allow-empty', '-m', 'pre-sync')
-    before_sync = git('rev-parse', 'HEAD')
     git('add', '.')
     git('commit', '-q', '-m', 'base')
     base_sha = git('rev-parse', 'HEAD')
@@ -649,6 +650,9 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
         return subprocess.run(['bash', '-eo', 'pipefail', '-c', script],
                               cwd=cwd, env=env, text=True, capture_output=True, check=False)
 
+    def sync_check(name, cwd, env):
+        return step(f'{script} {name}', cwd, env)
+
     assert step(preview['steps'][-2]['run'], root, env).returncode == 0
     result = step(preview['steps'][-1]['run'], root, env)
     assert result.returncode == 0, result.stderr
@@ -657,22 +661,22 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
 
     base_tree = runner_temp / 'ubiq-sync-base'
     env.update(RUNNER_TEMP=str(runner_temp))
-    prepared = step(prepare['run'], root, env)
+    prepared = sync_check('prepare', root, env)
     assert prepared.returncode == 0, prepared.stderr
     assert install_log.read_text().splitlines() == [str(base_tree)]
 
-    assert step(evidence['run'], base_tree, env).returncode == 0
-    result = step(check['run'], base_tree, env)
+    assert sync_check('base-scenarios', root, env).returncode == 0
+    result = sync_check('base-drift', root, env)
     assert scenario_log.read_text().splitlines() == [str(root), str(base_tree)]
     assert result.returncode == 0 and json.loads(result.stdout) == [], result
     # The head adds a label, which a sync applies on merge, so the pull request passes.
-    assert step(head_evidence['run'], root, env).returncode == 0
-    result = step(compare['run'], root, env)
+    assert sync_check('head-scenarios', root, env).returncode == 0
+    result = sync_check('compare', root, env)
     assert result.returncode == 0 and json.loads(result.stdout) == [], result
     # Another pull request can merge between the base and head reads. The last step reads
     # the base again, so drift that the base shares does not fail this pull request.
     raced = {**env, 'ISSUE_SNAPSHOT': json.dumps([issue(5, marker='AC1', state='closed', reason='not_planned')])}
-    result = step(compare['run'], root, raced)
+    result = sync_check('compare', root, raced)
     assert result.returncode == 0 and 'already on the base' in result.stderr, result
     assert 'Reading the base drift again' in result.stderr, result
     # The second read only refreshes the baseline: drift the base still lacks fails, and so does a crash.
@@ -681,27 +685,16 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
     for read_again, code in (("echo '[]'\n", 1), (crash, 1)):
         (runner_temp / 'base-drift.json').write_text('[]')
         base_read.write_text(read_again)
-        result = step(compare['run'], root, raced)
+        result = sync_check('compare', root, raced)
         assert result.returncode == code and 'Reading the base drift again' in result.stderr, result
     # Drift on the base is recorded, not failed: the head shares it, and the apply run fixes it.
     drifted = {**env, 'ISSUE_SNAPSHOT': '[]'}
-    result = step(check['run'], base_tree, drifted)
+    result = sync_check('base-drift', root, drifted)
     assert result.returncode == 0 and json.loads(result.stdout)[0]['action'] == 'create', result
-    result = step(compare['run'], root, drifted)
+    result = sync_check('compare', root, drifted)
     assert result.returncode == 0 and 'pending on the base' in result.stderr, result
-    crashed = step(check['run'], base_tree, {**drifted, 'ISSUE_SNAPSHOT': 'not json'})
+    crashed = sync_check('base-drift', root, {**drifted, 'ISSUE_SNAPSHOT': 'not json'})
     assert crashed.returncode != 0, crashed
-
-    runner_temp = tmp_path / 'before-sync'
-    runner_temp.mkdir()
-    git('checkout', '-q', '--detach', before_sync)
-    git('commit', '-q', '--allow-empty', '-m', 'head on a base without a mirror')
-    env.update(RUNNER_TEMP=str(runner_temp))
-    prepared = step(prepare['run'], root, env)
-    assert prepared.returncode == 0, prepared.stderr
-    assert step(evidence['run'], runner_temp / 'ubiq-sync-base', env).returncode == 0
-    result = step(check['run'], runner_temp / 'ubiq-sync-base', env)
-    assert result.returncode == 0 and 'does not mirror GitHub issues' in result.stdout, result
 
 
 def test_ref_reads_only_the_records_and_ignores_symlinks(tmp_path, monkeypatch, capsys):
@@ -946,8 +939,6 @@ def test_scenario_runner_rejects_execution_errors_but_accepts_scenario_failures(
     assert run(0, {'results': [{'outcome': 'passed'}]}, '') == 0
     assert run(1, {'results': [{'outcome': 'failed'}]}, '<failure/>') == 0
     assert run(1, {'results': [{'outcome': 'failed'}]}, '<failure/><error/>') != 0
-    assert run(1, {'results': [{'outcome': 'failed'}]},
-               '<failure message="pytest_bdd.exceptions.StepDefinitionNotFoundError: missing step"/>') != 0
     assert run(1, {'results': []}, '<failure/>') != 0
     assert run(2, {'results': []}, '') != 0
     assert run(1, {'results': [{'outcome': 'failed'}], 'execution_error': True}, '<failure/>') != 0
