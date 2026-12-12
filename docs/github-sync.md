@@ -319,7 +319,7 @@ replaces it once a pull request opens.
   `no longer pending` for what `--apply` fixes and the head no longer has, because the pull
   request removed it or an apply run finished between the two reads. When the pull request check fails, the job reads the base again and compares
   once more, because another pull request can merge and change GitHub between the two
-  reads. The scheduled drift job still fails on every difference.
+  reads. It does not read again after a rate-limit error, which another read would only repeat. The scheduled drift job still fails on every difference.
 
 ## Requires
 
@@ -638,9 +638,10 @@ CI runs its scenarios in the base worktree and supplies those results to the che
 a base that collects no scenario tests fails the check rather than inventing evidence.
 The steps are subcommands of [sync_check.sh](../scripts/sync_check.sh), which the tests run.
 
-The preview job uses the pull request's exact head commit and prints its plan
-as "Pending on merge" in the job summary, using scenarios run at that head.
-The preview is read-only and does not block the pull request.
+The `compare` step also prints the pending list as "Pending on merge" in the job summary,
+using the scenarios run at the merge commit. CI caches the base's scenario results and its
+drift by base commit, so a rerun, or another pull request on the same base, reads GitHub
+and runs the scenarios once less.
 
 The pull request checks use the current state of GitHub when the revision
 supports pull request sync. Opening, editing, retargeting, or closing a pull

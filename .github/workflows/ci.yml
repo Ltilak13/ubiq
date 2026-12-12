@@ -200,57 +200,15 @@ jobs:
       - run: python -m pip install -e '.[dev]'
       - run: python scripts/cited_checks_fail_on_base.py HEAD^1
 
-  # Use the pull request head to show pending changes in its own runner.
-  sync-preview:
-    needs: stack
-    if: needs.stack.outputs.top == 'true' && github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    continue-on-error: true
-    permissions:
-      contents: read
-      issues: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      # The no-code recipe (no-code-spec AC2) needs Node; the cited tests run it.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - run: python -m pip install -e '.[dev]'
-      - name: Run goal scenarios
-        shell: bash
-        env:
-          UBIQ_RUN_RECIPE: "1"
-        run: |
-          python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
-      - name: Preview what merging will change
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          FENCE: "```"
-        run: |
-          {
-            echo "Pending on merge:"
-            echo "${FENCE}json"
-            GITHUB_SHA="$HEAD_SHA" python -m ubiq.cli sync github --dry-run --results "$RUNNER_TEMP/results.json" || true
-            echo "$FENCE"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-
   # Compare GitHub's issues with the base revision and with the pull request. Only
-  # a difference that the pull request adds and a sync cannot fix fails.
+  # a difference that the pull request adds and a sync cannot fix fails. The job summary
+  # lists what merging will change. The base's scenario results and drift are cached by base
+  # commit, so a rerun or a second pull request on one base does not read GitHub again.
   sync-check:
     needs: stack
     if: needs.stack.outputs.top == 'true' && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20  # a run without a cache takes 385 to 486 s
     permissions:
       contents: read
       issues: read
@@ -267,6 +225,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Find the base commit
+        id: base
+        run: echo "sha=$(scripts/sync_check.sh base-sha)" >> "$GITHUB_OUTPUT"
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/results.json
+            ${{ runner.temp }}/results.xml
+            ${{ runner.temp }}/base-drift.json
+          key: sync-check-base-${{ steps.base.outputs.sha }}
       - name: Prepare the base worktree
         run: scripts/sync_check.sh prepare
       - name: Run base goal scenarios

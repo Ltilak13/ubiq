@@ -558,12 +558,12 @@ def test_pull_request_that_meets_a_criterion_is_pending_not_drift(tmp_path, monk
 @pytest.mark.repo
 def test_pull_request_workflow_checks_base_code_and_previews_head_code(tmp_path):
     workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
-    preview = workflow['sync-preview']
+    assert 'sync-preview' not in workflow
     script = ROOT / 'scripts/sync_check.sh'
     assert [step['run'] for step in workflow['sync-check']['steps'][-5:]] == [
         f'scripts/sync_check.sh {name}'
         for name in ('prepare', 'base-scenarios', 'base-drift', 'head-scenarios', 'compare')]
-    assert preview['steps'][0]['with']['ref'] == '${{ github.event.pull_request.head.sha }}'
+    assert workflow['sync-check']['timeout-minutes'] >= 20
     assert 'HEAD^1' in script.read_text()
 
     root = tmp_path / 'repo'
@@ -601,6 +601,10 @@ import urllib.request
 
 def snapshot(request, timeout):
     assert request.get_method() == 'GET'
+    if os.environ.get('RATE_LIMITED'):
+        import urllib.error
+        raise urllib.error.HTTPError(request.full_url, 403, 'Forbidden',
+                                     {'x-ratelimit-remaining': '0', 'x-ratelimit-limit': '5000'}, None)
     if '/pulls?' in request.full_url or '/branches?' in request.full_url:
         return io.BytesIO(b'[]')
     assert '/issues?' in request.full_url
@@ -653,12 +657,6 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
     def sync_check(name, cwd, env):
         return step(f'{script} {name}', cwd, env)
 
-    assert step(preview['steps'][-2]['run'], root, env).returncode == 0
-    result = step(preview['steps'][-1]['run'], root, env)
-    assert result.returncode == 0, result.stderr
-    pending = json.loads(summary.read_text().split('```json\n', 1)[1].split('```', 1)[0])
-    assert [(action['action'], action['issue']) for action in pending] == [('label', 5)]
-
     base_tree = runner_temp / 'ubiq-sync-base'
     env.update(RUNNER_TEMP=str(runner_temp))
     prepared = sync_check('prepare', root, env)
@@ -667,12 +665,13 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
 
     assert sync_check('base-scenarios', root, env).returncode == 0
     result = sync_check('base-drift', root, env)
-    assert scenario_log.read_text().splitlines() == [str(root), str(base_tree)]
+    assert scenario_log.read_text().splitlines() == [str(base_tree)]
     assert result.returncode == 0 and json.loads(result.stdout) == [], result
     # The head adds a label, which a sync applies on merge, so the pull request passes.
     assert sync_check('head-scenarios', root, env).returncode == 0
     result = sync_check('compare', root, env)
     assert result.returncode == 0 and json.loads(result.stdout) == [], result
+    assert summary.read_text().startswith('Pending on merge:\n```json\n[]')
     # Another pull request can merge between the base and head reads. The last step reads
     # the base again, so drift that the base shares does not fail this pull request.
     raced = {**env, 'ISSUE_SNAPSHOT': json.dumps([issue(5, marker='AC1', state='closed', reason='not_planned')])}
@@ -687,12 +686,29 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
         base_read.write_text(read_again)
         result = sync_check('compare', root, raced)
         assert result.returncode == code and 'Reading the base drift again' in result.stderr, result
+    # A rate-limit error is final: reading the base again would only use more of the quota.
+    again = runner_temp / 'read-again'
+    base_read.write_text(f'touch {again}\necho "[]"\n')
+    limited = sync_check('compare', root, {**env, 'RATE_LIMITED': '1'})
+    assert limited.returncode == 1 and 'rate limit' in limited.stderr, limited
+    assert 'Reading the base drift again' not in limited.stderr and not again.exists(), limited
+    # Files that a cache restored for the base commit are reused, not produced again.
+    scenario_log.write_text('')
+    assert sync_check('base-scenarios', root, env).returncode == 0
+    assert scenario_log.read_text() == ''
+    (runner_temp / 'base-drift.json').write_text('[]')
+    cached = sync_check('base-drift', root, {**env, 'RATE_LIMITED': '1'})
+    assert cached.returncode == 0 and json.loads(cached.stdout) == [], cached
+    assert (runner_temp / 'base-drift.sh').exists()
+    assert sync_check('base-sha', root, env).stdout.strip() == base_sha
+    (runner_temp / 'base-drift.json').unlink()
     # Drift on the base is recorded, not failed: the head shares it, and the apply run fixes it.
     drifted = {**env, 'ISSUE_SNAPSHOT': '[]'}
     result = sync_check('base-drift', root, drifted)
     assert result.returncode == 0 and json.loads(result.stdout)[0]['action'] == 'create', result
     result = sync_check('compare', root, drifted)
     assert result.returncode == 0 and 'pending on the base' in result.stderr, result
+    (runner_temp / 'base-drift.json').unlink()
     crashed = sync_check('base-drift', root, {**drifted, 'ISSUE_SNAPSHOT': 'not json'})
     assert crashed.returncode != 0, crashed
 

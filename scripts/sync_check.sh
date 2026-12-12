@@ -3,11 +3,18 @@
 # the tests run the same code as CI. The checkout is the pull request's merge commit, and its
 # first parent is the base. RUNNER_TEMP holds the base worktree and the files that pass between steps.
 #
+#   base-sha         print the base commit, the key of the cache of the base's files
 #   prepare          check out the base and install it
-#   base-scenarios   run the base's goal scenarios
-#   base-drift       read the drift of the base revision (needs GITHUB_TOKEN)
+#   base-scenarios   run the base's goal scenarios, unless a cache restored their results
+#   base-drift       read the drift of the base revision (needs GITHUB_TOKEN), unless a
+#                    cache restored it
 #   head-scenarios   run this pull request's goal scenarios
-#   compare          fail on drift that the pull request adds
+#   compare          fail on drift that the pull request adds, and add the pending list to
+#                    the job summary
+#
+# `results.json`, `results.xml` and `base-drift.json` in RUNNER_TEMP depend only on the base
+# commit and GitHub, so the job caches them by base commit. A rate-limit error is final:
+# another read would fail the same way and use more of the quota.
 set -euo pipefail
 
 temp="${RUNNER_TEMP:?RUNNER_TEMP is not set}"
@@ -21,6 +28,9 @@ read_base_drift() {
 }
 
 case "${1:-}" in
+  base-sha)
+    git rev-parse HEAD^1
+    ;;
   prepare)
     # The event's base SHA can lag the merge commit when main has moved.
     git worktree add --detach "$base_tree" HEAD^1
@@ -28,14 +38,17 @@ case "${1:-}" in
     python -m pip install -e '.[dev]'
     ;;
   base-scenarios)
+    if [[ -s "$temp/results.json" ]]; then
+      echo "reusing the cached scenario results of the base"
+      exit 0
+    fi
     cd "$base_tree"
-    rm -f "$temp/results.json"
     export UBIQ_RUN_RECIPE=1 PYTHONPATH="$PWD/src"
     python scripts/run_sync_scenarios.py "$temp/results.json"
     ;;
   base-drift)
     cd "$base_tree"
-    rm -f "$temp/base-drift.json" "$temp/base-drift.sh"
+    rm -f "$temp/base-drift.sh"
     if [[ -z "${GITHUB_TOKEN:-}" ]]; then
       echo "skipped: the drift check needs GITHUB_TOKEN to read issues"
       exit 0
@@ -47,6 +60,11 @@ case "${1:-}" in
     # The last step runs this command again if GitHub changes during the job.
     printf 'cd %q && GITHUB_SHA=%q PYTHONPATH=%q exec python -m ubiq.cli sync github --check --ref HEAD --ignore-derived --results %q\n' \
       "$PWD" "$GITHUB_SHA" "$PYTHONPATH" "$temp/results.json" > "$temp/base-drift.sh"
+    if [[ -s "$temp/base-drift.json" ]]; then
+      echo "reusing the cached drift of the base" >&2
+      cat "$temp/base-drift.json"
+      exit 0
+    fi
     ok=0
     read_base_drift || ok=1
     cat "$temp/base-drift.json"
@@ -57,12 +75,29 @@ case "${1:-}" in
     UBIQ_RUN_RECIPE=1 python scripts/run_sync_scenarios.py "$temp/head-results.json"
     ;;
   compare)
+    # What the check prints also goes to the job summary: it lists what merging will change.
     compare() {
+      local status=0
       python -m ubiq.cli sync github --check --ignore-derived \
-        --results "$temp/head-results.json" --baseline "$temp/base-drift.json"
+        --results "$temp/head-results.json" --baseline "$temp/base-drift.json" \
+        > "$temp/compare.out" 2> "$temp/compare.log" || status=$?
+      cat "$temp/compare.out"
+      cat "$temp/compare.log" >&2
+      {
+        echo "Pending on merge:"
+        echo '```json'
+        cat "$temp/compare.out"
+        echo '```'
+        cat "$temp/compare.log"
+      } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+      return "$status"
     }
     compare && exit 0
     [[ -f "$temp/base-drift.sh" ]] || exit 1
+    if grep -q 'rate limit' "$temp/compare.log"; then
+      echo "Not reading the base drift again: the API rate limit is used up." >&2
+      exit 1
+    fi
     # Another pull request can merge after the base read, so the head sees GitHub
     # changes that the base drift misses. Read the base again and compare once more.
     echo "Reading the base drift again: GitHub can change during this job." >&2
