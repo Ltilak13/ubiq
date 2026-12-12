@@ -391,8 +391,14 @@ steps:
       - tests/test_adoption.py::test_unknown_row_cites_the_criterion_that_proves_it
       - tests/test_adoption.py::test_precommit_config_rewrites_the_scorecard
   pinned-docs-match-release:
+    issue: 584
     priority: P1
     requires: []
+    branch: s2/pinned-docs-match-release
+    base: s2/ci-health-flag
+    pr: 625
+    checks:
+      - tests/test_release_version.py::test_pinned_docs_cannot_name_what_their_tag_lacks
   first-run-finding:
     issue: 585
     priority: P1
