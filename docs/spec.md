@@ -311,8 +311,8 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
 - `W017` unrouted step — a plan step has an issue but no route to proof: no `checks:`, no
   `scenario: true`, and not `status: done`. The issue is the step's own `issue`, or the one the
   sync opens for a step of an active plan that names no `issue` and no `pr`. Only a proved step
-  closes its issue, so the issue would stay open after the work lands. A step tracked by its `pr`
-  alone, a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
+  closes its issue, so the issue would stay open after the work lands. A step that has not started
+  (no `branch` and no `pr`), a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
   not reported.
 - `E021` field reader — a schema declares the readers of its fields, and one of its fields
   names none, or names a reader that is neither `people` nor the id of a symbol record
@@ -325,7 +325,7 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   every record that sets it, so it holds no information. A field at any depth counts
   (`steps.*.priority`), and each bound file is one record. A field that fewer than two
   records set is exempt, and so is one whose schema allows a single value (`const` or
-  a one-item `enum`). Reported once per binding and field, at the first record that
+  a one-item `enum`), and so is a boolean that holds its schema `default`. Reported once per binding and field, at the first record that
   sets it.
 - `W019` unrecorded pull request — a step of an active or done plan names no `pr` while it landed:
   its proof passed in `ubiq check --results FILE`, or its `issue` is closed on GitHub with
@@ -1171,7 +1171,7 @@ frontmatter is the source for the order, branches, and pull requests of each ste
 | `status` | `proposed`, `active`, `done`, or `abandoned` (the shared lifecycle in `tracking.yaml`, which goals use too) |
 | `issue` | the issue the plan coordinates; each step's issue is a sub-issue of it |
 | `priority` | optional `P1`, `P2`, or `P3`; the default for steps without their own |
-| `trunk` | the branch the work lands on |
+| `trunk` | optional; the branch the work lands on, `main` when absent |
 | `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario`, `advances`, `moved_from` |
 
 A step's `advances` is an optional list of `{goal, criterion}` entries naming the goal criteria

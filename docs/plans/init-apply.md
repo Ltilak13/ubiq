@@ -3,7 +3,6 @@ name: init-apply
 status: done
 issue: 306
 priority: P2
-trunk: main
 steps:
   delimiter-qualified-refs:
     requires: []

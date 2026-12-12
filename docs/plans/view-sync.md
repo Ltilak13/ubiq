@@ -3,7 +3,6 @@ name: view-sync
 status: active
 issue: 134
 priority: P3
-trunk: main
 steps:
   write-command-rule:
     requires: []

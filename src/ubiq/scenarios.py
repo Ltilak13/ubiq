@@ -201,7 +201,9 @@ def unrouted_step_diagnostics(plans: Iterable[tuple[Path, Mapping[str, Any]]]) -
 
     The issue is the step's own `issue`, or one the sync opens: an active plan opens an issue
     for a step with no `issue` and no `pr`, and tracks it by the step's marker. Only a proved step
-    closes its issue, so without a route the issue stays open after the work lands. Routes are
+    closes its issue, so without a route the issue stays open after the work lands. A step that
+    has not started (no `branch` and no `pr`) is exempt: its plan says it gets `checks:` in the
+    pull request that starts it, and a test it cites must exist. Routes are
     `checks:`, `scenario: true`, and `status: done` (W011 and W014 judge its review). A step
     tracked by its `pr` alone is not reported, nor is a step of a proposed plan with no `issue`,
     which gets none. An abandoned plan mirrors nothing, and a done plan is left to E019.
@@ -215,6 +217,8 @@ def unrouted_step_diagnostics(plans: Iterable[tuple[Path, Mapping[str, Any]]]) -
         plan = data.get("name", path.stem)
         for name, spec in steps.items():
             if not isinstance(spec, Mapping) or executable(spec) or spec.get("status") == "done":
+                continue
+            if not (spec.get("branch") or spec.get("pr")):
                 continue
             if spec.get("issue"):
                 tracked = f"tracks issue #{spec['issue']}"

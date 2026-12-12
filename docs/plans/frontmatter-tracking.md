@@ -3,7 +3,6 @@ name: frontmatter-tracking
 status: active
 issue: 118
 priority: P1
-trunk: main
 steps:
   feature-records:
     issue: 70

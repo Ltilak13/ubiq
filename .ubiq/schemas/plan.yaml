@@ -5,7 +5,6 @@ required:
   - name
   - status
   - issue
-  - trunk
   - steps
 properties:
   name:
@@ -17,6 +16,8 @@ properties:
   priority:
     $ref: tracking.yaml#/properties/priority
   trunk:
+    description: The branch the work lands on. Absent means main.
+    default: main
     $ref: primitives.yaml#/$defs/nonBlankText
   steps:
     type: object

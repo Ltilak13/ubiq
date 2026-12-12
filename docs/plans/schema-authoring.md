@@ -3,7 +3,6 @@ name: schema-authoring
 status: proposed
 issue: 89
 priority: P3
-trunk: main
 steps:
   schema-contract:
     requires: []

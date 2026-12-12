@@ -3,7 +3,6 @@ name: simplification
 status: done
 issue: 373
 priority: P2
-trunk: main
 steps:
   load-data-errors:
     issue: 375

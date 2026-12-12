@@ -2,7 +2,6 @@
 name: no-code-spec-views
 status: proposed
 issue: 64
-trunk: main
 steps:
   check-authored-diagrams:
     issue: 128

@@ -408,7 +408,7 @@ def load_plan(file: RecordFile) -> dict[str, Any]:
     """A plan record's name, repository path, status, issue, and steps."""
     return {'name': file.require('name', str), 'path': file.relative, 'status': file.require('status'),
             'issue': file.require('issue'), 'steps': file.require('steps', dict),
-            'trunk': file.data.get('trunk', ''), 'priority': file.data.get('priority', '')}
+            'trunk': file.data.get('trunk', 'main'), 'priority': file.data.get('priority', '')}
 
 
 def _step_body(plan_record: Mapping[str, Any], step: str, spec: Mapping[str, Any], marker: str) -> str:

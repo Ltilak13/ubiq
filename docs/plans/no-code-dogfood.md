@@ -3,7 +3,6 @@ name: no-code-dogfood
 status: proposed
 issue: 113
 priority: P2
-trunk: main
 steps:
   fence-field-checks:
     issue: 66

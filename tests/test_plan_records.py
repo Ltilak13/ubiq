@@ -187,13 +187,19 @@ def test_a_step_pr_may_be_one_number_or_a_list(tmp_path, capsys):
     assert status == 0, found
 
 
-@pytest.mark.parametrize("old, new", [("status: active", "status: wip"), ("trunk: main\n", ""),
+@pytest.mark.parametrize("old, new", [("status: active", "status: wip"), ("trunk: main\n", "trunk: ''\n"),
                                       ("    requires: [first]", "    branch: x"),
                                       ("issue: 11", "issue: 0"), ("  first:", "  First:")])
 def test_schema_rejects_bad_plans(tmp_path, capsys, old, new):
     repo(tmp_path, PLAN.replace(old, new))
     status, found = check(tmp_path, capsys)
     assert status == 1 and any(d["code"] == "E009" for d in found)
+
+
+def test_a_plan_may_omit_its_trunk_and_defaults_to_main(tmp_path, capsys):
+    repo(tmp_path, PLAN.replace("trunk: main\n", ""))
+    status, found = check(tmp_path, capsys)
+    assert status == 0, found
 
 
 # -- the step sync -----------------------------------------------------------------

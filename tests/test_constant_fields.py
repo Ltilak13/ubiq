@@ -11,6 +11,9 @@ SCHEMA = {
         "owner": {"type": "string"},
         "fixed": {"const": True},
         "single": {"enum": ["only"]},
+        "flag": {"type": "boolean", "default": False},
+        "mark": {"type": "boolean", "default": False},
+        "label": {"type": "string", "default": "x"},
         "steps": {"type": "object", "patternProperties": {"^[a-z]+$": {
             "type": "object", "properties": {"priority": {"type": "string"}}}}},
         "links": {"type": "array", "items": {"type": "object", "properties": {"to": {"type": "string"}}}},
@@ -64,3 +67,9 @@ def test_a_nested_field_counts_each_file_as_one_record(tmp_path, capsys):
         "field links[].to", "field steps.*.priority"]
     (tmp_path / "records" / "r1.md").write_text("---\nsteps:\n  c: {priority: P2}\n---\n")
     assert w018(tmp_path, capsys) == []
+
+
+def test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_from_it_does(tmp_path, capsys):
+    repo(tmp_path, "flag: false\nmark: true\nlabel: x\n", "flag: false\nmark: true\nlabel: x\n")
+    assert sorted(message.split(" is ")[0] for _, _, message in w018(tmp_path, capsys)) == [
+        "field label", "field mark"]

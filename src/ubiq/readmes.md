@@ -4,7 +4,6 @@ symbols:
     id: symbol:ubiq.readmes.Membership
     feature: field-links
     term: Membership
-    form: bound
     unreferenced: It is the item type of the lists that declarations returns and check_membership takes, so callers read its fields without naming it.
     scenarios: [tests/test_readme_composition.py::test_overlay_membership_uses_source_location_and_overlay_line]
     params:
@@ -22,7 +21,6 @@ symbols:
     id: symbol:ubiq.readmes.declarations
     feature: field-links
     term: declarations
-    form: bound
     scenarios: [tests/test_readme_composition.py::test_overlay_membership_uses_source_location_and_overlay_line]
     params:
       type: object
@@ -37,7 +35,6 @@ symbols:
     id: symbol:ubiq.readmes.check_membership
     feature: field-links
     term: check membership
-    form: bound
     scenarios: [tests/test_readme_composition.py::test_only_managed_links_are_memberships]
     params:
       type: object

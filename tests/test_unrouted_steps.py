@@ -21,8 +21,14 @@ def w017(tmp_path, capsys, step, status="active"):
 
 @pytest.mark.parametrize("status", ["active", "proposed"])
 def test_a_step_with_an_issue_and_no_proof_warns_naming_the_plan_step_and_issue(tmp_path, capsys, status):
-    [(name, message)] = w017(tmp_path, capsys, ", issue: 6", status)
+    [(name, message)] = w017(tmp_path, capsys, ", issue: 6, branch: b", status)
     assert name == "p.md" and "plan p step a" in message and "#6" in message and "checks:" in message
+
+
+@pytest.mark.parametrize("step", ["", ", issue: 6", ", issue: 6, priority: P1"])
+def test_a_step_that_has_not_started_does_not_warn(tmp_path, capsys, step):
+    """A planned step gets `checks:` in the pull request that starts it, so it has none yet."""
+    assert w017(tmp_path, capsys, step) == []
 
 
 @pytest.mark.parametrize("step", [
@@ -34,9 +40,8 @@ def test_a_step_with_a_route_to_proof_does_not_warn(tmp_path, capsys, step):
     assert w017(tmp_path, capsys, step) == []
 
 
-@pytest.mark.parametrize("step", ["", ", branch: b"])
-def test_a_step_the_sync_opens_an_issue_for_and_no_proof_warns(tmp_path, capsys, step):
-    [(name, message)] = w017(tmp_path, capsys, step)
+def test_a_step_the_sync_opens_an_issue_for_and_no_proof_warns(tmp_path, capsys):
+    [(name, message)] = w017(tmp_path, capsys, ", branch: b")
     assert name == "p.md" and "plan p step a" in message and "<!-- ubiq-plan: p a -->" in message
     assert "checks:" in message
 
@@ -47,7 +52,7 @@ def test_a_step_with_no_issue_that_the_sync_does_not_open_does_not_warn(tmp_path
 
 
 @pytest.mark.parametrize("status", ["abandoned", "done"])
-@pytest.mark.parametrize("step", [", issue: 6", ""])
+@pytest.mark.parametrize("step", [", issue: 6, branch: b", ", branch: b"])
 def test_an_abandoned_or_done_plan_does_not_warn(tmp_path, capsys, status, step):
     assert w017(tmp_path, capsys, step, status) == []
 
@@ -77,106 +82,10 @@ def test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet():
     assert _warns(_record(issue=6), _marked("open")) == []
 
 
-# The plan steps of this repository that W017 reports today. The unrouted-steps step in
-# docs/plans/frontmatter-tracking.md tracks them: give a step proof and remove it here, and add a
-# new unrouted step here only on purpose.
-UNROUTED_STEPS = {
-    ("feature-interactions", "derive-interactions"),
-    ("feature-interactions", "report-change-impact"),
-    ("feature-interactions", "detect-pr-collisions"),
-    ("feature-interactions", "map-breaking-changes"),
-    ("feature-interactions", "declare-feature-conflicts"),
-    ("frontmatter-tracking", "workflow-records-rest"),
-    ("no-code-dogfood", "restate-criteria"),
-    ("no-code-dogfood", "readme-generation"),
-    ("no-code-dogfood", "scoped-record-maps"),
-    ("no-code-dogfood", "candidate-scope-review"),
-    ("no-code-dogfood", "starter"),
-    ("no-code-dogfood", "inventory-change-from-markdown"),
-    ("no-code-dogfood", "reusable-issue-sync"),
-    ("no-code-spec-views", "generate-record-diagrams"),
-    ("no-code-spec-views", "diagnostic-table"),
-    ("simplification", "file-helpers"),
-    ("simplification", "glossary-module"),
-    ("simplification", "dependency-load"),
-    ("simplification-2", "record-index"),
-    ("simplification", "module-map"),
-    ("simplification", "bot-markers"),
-    ("simplification-2", "unreferenced-symbols"),
-    ("simplification", "schema-table"),
-    ("simplification-2", "schema-check-once"),
-    ("simplification-2", "index-frontmatter"),
-    ("simplification-2", "index-vocabulary"),
-    ("simplification-2", "index-documents"),
-    ("simplification-2", "index-walk"),
-    ("simplification-2", "index-schemas"),
-    ("simplification-2", "index-query"),
-    ("simplification-2", "malformed-record-crash"),
-    ("simplification-2", "sync-root-flag"),
-    ("simplification-2", "results-and-apply-errors"),
-    ("simplification-2", "github-paging"),
-    ("simplification-2", "symbols-once"),
-    ("simplification-2", "check-hot-paths"),
-    ("simplification-2", "self-check-fixture"),
-    ("simplification-2", "hoist-lazy-imports"),
-    ("simplification-2", "leaf-types-module"),
-    ("simplification-2", "index-only-reads"),
-    ("simplification-2", "load-config-sections"),
-    ("simplification-2", "one-fence-reader"),
-    ("simplification-2", "frontmatter-key-lines"),
-    ("simplification-2", "module-jobs"),
-    ("simplification-2", "proof-judgment"),
-    ("simplification-2", "sync-plan-shape"),
-    ("simplification-2", "split-sync-module"),
-    ("simplification-2", "cli-shared-setup"),
-    ("simplification-2", "cli-error-contract"),
-    ("simplification-2", "dead-code-sweep"),
-    ("simplification-2", "test-git-isolation"),
-    ("simplification-2", "shared-test-helpers"),
-    ("simplification-2", "repo-tests-marker"),
-    ("simplification-2", "workflow-code-to-scripts"),
-    ("simplification-2", "scripts-into-cli"),
-    ("simplification-2", "cancel-superseded-runs"),
-    ("simplification-2", "sync-check-quota"),
-    ("simplification-2", "sync-apply-queue"),
-    ("simplification-2", "required-checks-review"),
-    ("simplification-2", "toolchain-deadlines"),
-    ("simplification-2", "local-checks-match-ci"),
-    ("simplification-2", "lint-type-scope"),
-    ("simplification-2", "commit-author-check"),
-    ("simplification-2", "spec-stale-statements"),
-    ("simplification-2", "guide-stale-sections"),
-    ("simplification-2", "goals-readme-trim"),
-    ("simplification-2", "fact-homes-refresh"),
-    ("simplification-2", "one-home-for-repeated-facts"),
-    ("simplification-2", "split-spec-and-sync-docs"),
-    ("simplification-2", "stability-page"),
-    ("simplification-2", "reachable-indexes"),
-    ("simplification-2", "record-index-proof"),
-    ("simplification-2", "status-follows-proof"),
-    ("simplification-2", "decisions-log-state"),
-    ("simplification-2", "criteria-without-route"),
-    ("simplification-2", "gap-fields"),
-    ("simplification-2", "governance-example"),
-    ("simplification-2", "warning-noise"),
-    ("simplification-2", "record-hygiene"),
-    ("simplification-2", "adoption-board"),
-    ("simplification-2", "pinned-docs-match-release"),
-    ("simplification-2", "first-run-finding"),
-    ("simplification-2", "malformed-input-guard"),
-    ("simplification-2", "cli-parser-guard"),
-    ("simplification-2", "structure-lint-ratchet"),
-    ("simplification-2", "generated-reference-blocks"),
-    ("simplification-2", "status-proof-warnings"),
-    ("simplification-2", "ci-health-flag"),
-    ("simplification-2", "release-recipe-tag"),
-    ("simplification-2", "release-dry-run"),
-    ("view-sync", "view-baseline"),
-    ("view-sync", "diagram-edits"),
-    ("view-sync", "field-link-edits"),
-    ("view-sync", "readme-line-edits"),
-    ("view-sync", "github-adoption"),
-}
+# The plan steps of this repository that W017 reports today. A step that has not started is exempt,
+# so a step is listed here only once it has a branch or a pull request and still lacks proof: give it
+# `checks:` and remove it here. Add a step only on purpose.
+UNROUTED_STEPS: set[tuple[str, str]] = set()
 STEP = re.compile(r"^plan (\S+) step (\S+) ")
 
 # The schema fields of this repository that W018 reports today: each has one value in every record
@@ -186,12 +95,8 @@ STEP = re.compile(r"^plan (\S+) step (\S+) ")
 # value or loses its field drops out without an edit here.
 CONSTANT_FIELDS = {
     (".ubiq/schemas/feature.yaml", "priority"),
-    (".ubiq/schemas/plan.yaml", "trunk"),
-    (".ubiq/schemas/symbol.yaml", "symbols.*.form"),
-    (".ubiq/schemas/decision.yaml", "closes"),
     (".ubiq/schemas/skill.yaml", "disable-model-invocation"),
     (".ubiq/schemas/overlay.yaml", "routes"),
-    (".ubiq/schemas/cursor-rule.yaml", "alwaysApply"),
 }
 CONSTANT = re.compile(r"^field (\S+) is .* in all \d+ records of (\S+) that set it")
 
@@ -218,7 +123,7 @@ def test_a_dependency_s_unrouted_steps_warn_in_its_own_check_only(tmp_path, caps
     composes it gets none of its W012 or W017 warnings."""
     shared = tmp_path / "shared"
     shared.mkdir()
-    repo(shared, plan_text=PLAN.format(status="active", step=", issue: 6"))
+    repo(shared, plan_text=PLAN.format(status="active", step=", issue: 6, branch: b"))
     assert [name for name, _ in codes(shared, capsys, "W017")] == ["p.md"]
     app = tmp_path / "app"
     app.mkdir()
