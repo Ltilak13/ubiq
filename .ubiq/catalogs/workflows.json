@@ -25,6 +25,10 @@
       "purpose": "Require a Conventional Commits pull request title."
     },
     {
+      "file": ".github/workflows/release-dry-run.yml",
+      "purpose": "Run the Release workflow's steps for the next tag, without the push, when a release input changes."
+    },
+    {
       "file": ".github/workflows/release-version.yml",
       "purpose": "Bump the version, update the install pins, and tag a release."
     },

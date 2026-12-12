@@ -480,3 +480,31 @@ def test_release_workflow_runs_its_logic_from_the_script():
     assert "python scripts/release_version.py version" in text
     assert 'python scripts/release_version.py wait-for-checks "$commit"' in text
     assert "python - " not in text
+
+
+@pytest.mark.repo
+def test_release_dry_run_covers_what_the_release_pins_and_runs():
+    """The dry-run job runs on every file the release rewrites or executes, and calls the same steps."""
+    import re
+
+    root = Path(__file__).resolve().parents[1]
+    workflow = yaml.safe_load((root / ".github/workflows/release-dry-run.yml").read_text())
+    paths = set(workflow[True]["pull_request"]["paths"])
+    pinned = re.search(r"PINNED_DOCS = \((.*?)\)", (root / "scripts/check_release_docs.py").read_text(), re.DOTALL)
+    pinned_files = set(re.findall(r'"([^"]+)"', pinned[1]))
+
+    def covered(name):
+        return any(name == path or (path.endswith("/**") and name.startswith(path[:-2])) for path in paths)
+
+    needed = {".github/workflows/release-version.yml", ".github/workflows/release-dry-run.yml",
+              "scripts/release_version.py", "scripts/check_no_code_recipe.sh", "pyproject.toml", *pinned_files}
+    assert sorted(name for name in needed if not covered(name)) == []
+    job = workflow["jobs"]["release-dry-run"]
+    assert any(step.get("run") == "scripts/release_dry_run.sh" for step in job["steps"])
+    dry_run = (root / "scripts/release_dry_run.sh").read_text()
+    for step in ("release_version.py version", "check_release_docs.py --update-pin", "release_validate.sh",
+                 "check_no_code_recipe.sh", "check_self_adoption.py"):
+        assert step in dry_run
+    assert "git push" not in dry_run and "git tag" not in dry_run and "gh " not in dry_run
+    release = (root / ".github/workflows/release-version.yml").read_text()
+    assert "scripts/release_validate.sh" in release
