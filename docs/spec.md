@@ -1177,7 +1177,8 @@ healthy. E008, E009, and E010 diagnostics for the bindings appear under
 gets the findings that name that record; a bound `x-ubiq` data file gets all of
 its own. `evidence` is the worst of `invalid` (an unreadable or non-relative
 snapshot path), `missing` (no snapshot of the primary source, or a missing
-snapshot file), and `stale` (a changed digest or a missing anchor), else `ok`.
+snapshot file), and `stale` (a changed digest of the paragraph that holds the
+anchor, or a missing anchor), else `ok`.
 `relationships` is `unresolved` when a declared endpoint or reference field
 names no record, `invalid` when types are incompatible or the matching
 relationship is not declared, else `ok`. Both are `not_assessed` when nothing

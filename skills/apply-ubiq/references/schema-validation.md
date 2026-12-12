@@ -80,8 +80,12 @@ The normal check enforces:
 - Every record has evidence for its primary source. Evidence files remain within the repository.
 
 Each evidence object contains `path`, a SHA-256 digest in `sha256`, and an exact
-nonempty source excerpt in `anchor`. The check rejects missing files, changed digests,
-and missing excerpts. Matching evidence proves source freshness, not the truth of an interpretation.
+nonempty source excerpt in `anchor`. The digest covers the paragraph that holds the
+first occurrence of the anchor: the run of lines around it that are not blank, joined
+with newlines, as UTF-8. A file with no blank lines is one paragraph. An edit elsewhere
+in the file is not drift, so drift means the supporting text changed and needs review.
+The check rejects missing files, changed digests, and missing excerpts. The drift
+error names the paragraph's current digest; `ubiq check` never writes it. Matching evidence proves source freshness, not the truth of an interpretation.
 
 Coverage exclusions have this form:
 

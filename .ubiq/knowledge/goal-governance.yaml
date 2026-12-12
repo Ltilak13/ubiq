@@ -2,12 +2,12 @@ domains:
 - id: goal-assessment
   evidence:
   - path: docs/policies/goal-evidence.md
-    sha256: 1d208765f842b381894988d0c6e86298c33b447b4183c49291d21fb905b655bc
+    sha256: 88b84f292083e5fb5496a04c834dc988ac352615cbf5ac8f98380515a070bb64
     anchor: This policy governs the [domain-schema goal]
 - id: fact-placement
   evidence:
   - path: docs/policies/fact-homes.md
-    sha256: ec3c3b5439dbeb82a8b417952e4868f1296d176d2ff89ec121a2a95f34f0c56e
+    sha256: 4e1add6232fe076b72dac900559d596225f44a0b6c49299a24d5b5f577d02617
     anchor: This policy governs the [no-code spec goal]
 policies:
 - id: ubiq:goal-evidence-policy
@@ -17,13 +17,13 @@ policies:
   governs: ubiq:domain-schema-goal
   evidence:
   - path: docs/policies/goal-evidence.md
-    sha256: 1d208765f842b381894988d0c6e86298c33b447b4183c49291d21fb905b655bc
+    sha256: 88b84f292083e5fb5496a04c834dc988ac352615cbf5ac8f98380515a070bb64
     anchor: This policy governs the [domain-schema goal]
   - path: .ubiq/schemas/goal.yaml
-    sha256: 0adf579dc73f494595d7abefec1f4c405afd7f799cfeb8640eb9afeced08fbf8
+    sha256: 5afab1c800f9995e7f4a240c51048a60dbb3508c7baf6ce95eeeb98d0d63fdf1
     anchor: 'const: partial'
   - path: tests/test_goals.py
-    sha256: 297570e5e521c3d638e5adf4f15d5a254f1bc09523ff6b779ea46fca9cbed238
+    sha256: f4dc18a98f7e23430b3e3795808ff623e27f817ff3ce57267fb62ab57c4abd8e
     anchor: def test_partial_assessment_requires_provisional_evidence(
 - id: ubiq:fact-homes-policy
   kind: policy
@@ -32,7 +32,7 @@ policies:
   governs: ubiq:no-code-spec-goal
   evidence:
   - path: docs/policies/fact-homes.md
-    sha256: ec3c3b5439dbeb82a8b417952e4868f1296d176d2ff89ec121a2a95f34f0c56e
+    sha256: 4e1add6232fe076b72dac900559d596225f44a0b6c49299a24d5b5f577d02617
     anchor: This policy governs the [no-code spec goal]
 goals:
 - id: ubiq:domain-schema-goal
@@ -41,7 +41,7 @@ goals:
   source: docs/goals/domain-schema-goal.md
   evidence:
   - path: docs/goals/domain-schema-goal.md
-    sha256: 454910a2cbc34740da2670852255c90ca0368db9a7649bd6287671e571d15d26
+    sha256: 76b487876796c62c1fe1df32a273ddd4b653fb945f759ec7140266df4a176490
     anchor: '# Goal: explicit domain models'
 - id: ubiq:no-code-spec-goal
   kind: goal
@@ -49,7 +49,7 @@ goals:
   source: docs/goals/no-code-spec-goal.md
   evidence:
   - path: docs/goals/no-code-spec-goal.md
-    sha256: d23dededd04a54cebef3f01a2f1d94936c2d4cb6e9b25d1abd975568e04e7bf2
+    sha256: 73a90be03af5d97a4445d27dbe2698f2bf096a30078463713e70e574341cb7b1
     anchor: '# Goal: no-code specs'
 relationships:
 - id: goal-evidence-policy--governs--domain-schema-goal
@@ -58,7 +58,7 @@ relationships:
   kind: governs
   evidence:
     path: docs/policies/goal-evidence.md
-    sha256: 1d208765f842b381894988d0c6e86298c33b447b4183c49291d21fb905b655bc
+    sha256: 88b84f292083e5fb5496a04c834dc988ac352615cbf5ac8f98380515a070bb64
     anchor: This policy governs the [domain-schema goal]
 - id: fact-homes-policy--governs--no-code-spec-goal
   from: ubiq:fact-homes-policy
@@ -66,6 +66,6 @@ relationships:
   kind: governs
   evidence:
     path: docs/policies/fact-homes.md
-    sha256: ec3c3b5439dbeb82a8b417952e4868f1296d176d2ff89ec121a2a95f34f0c56e
+    sha256: 4e1add6232fe076b72dac900559d596225f44a0b6c49299a24d5b5f577d02617
     anchor: This policy governs the [no-code spec goal]
 interactions: []

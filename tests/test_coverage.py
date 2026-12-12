@@ -4,7 +4,6 @@ The ordinary-software fixture lives in tests/fixtures/coverage/ordinary/. See
 "Coverage" in docs/spec.md.
 """
 
-import hashlib
 import json
 import os
 import shutil
@@ -14,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from ubiq.cli import main
+from ubiq.integrity import evidence_digest
 
 FIXTURES = Path(__file__).parent / "fixtures" / "coverage"
 
@@ -212,7 +212,7 @@ def test_assessments_distinguish_invalid_data_from_absent_metadata(tmp_path, cap
 
 def test_unresolved_relationship_is_reported(tmp_path, capsys):
     root = ordinary(tmp_path)
-    digest = hashlib.sha256((root / "src" / "app.py").read_bytes()).hexdigest()
+    digest = evidence_digest((root / "src" / "app.py").read_text(), "def main")
     model_edit(root, "relationships: []", "relationships:\n  - id: pays\n    from: app\n    to: ghost\n"
                "    kind: calls\n    evidence:\n      path: src/app.py\n"
                f"      sha256: {digest}\n      anchor: def main\n")
@@ -235,8 +235,8 @@ def test_evidence_failures_are_categorized(tmp_path, capsys, change, status):
     # Keep the domain's snapshot on its own file so only the module's evidence fails.
     model_edit(root, model[model.index("domains:"):model.index("modules:")],
                "domains:\n  - id: payments\n    evidence:\n      - path: services/api.yaml\n"
-               "        sha256: " + hashlib.sha256(
-                   (root / "services" / "api.yaml").read_bytes()).hexdigest()
+               "        sha256: " + evidence_digest(
+                   (root / "services" / "api.yaml").read_text(), "payments")
                + "\n        anchor: payments\n")
     change(root)
     _, report, app = assessed(capsys, root)
@@ -333,12 +333,14 @@ def test_baseline_untracked_and_untyped_changes(tmp_path, capsys):
 
 def test_baseline_finding_changes_reuse_compare_identity(tmp_path, capsys):
     root = committed(tmp_path)
-    with (root / "src" / "app.py").open("a") as f:
-        f.write("\n# edited\n")
+    app = root / "src" / "app.py"
+    app.write_text(app.read_text().replace("serving payments", "serving refunds"))
     _, report = since(capsys, root)
     findings = report["delta"]["findings"]
-    assert findings["counts"] == {"new": 2, "resolved": 0, "unchanged": 0}
-    assert {f["message"] for f in findings["new"]} == {"evidence drift: src/app.py"}
+    # Only the `def main` snapshot holds the edited paragraph; `Payment service` is unchanged.
+    assert findings["counts"] == {"new": 1, "resolved": 0, "unchanged": 0}
+    [finding] = findings["new"]
+    assert finding["message"].startswith("evidence drift: src/app.py: the paragraph that holds 'def main' changed")
 
 
 def test_unconfigured_baseline_has_no_delta(tmp_path, capsys):

@@ -1,6 +1,5 @@
 """Query configured checkouts without losing repository identity or pin policy."""
 
-import hashlib
 import json
 import subprocess
 from collections import Counter
@@ -14,6 +13,7 @@ from ubiq import dependencies
 from ubiq.cli import main
 from ubiq.config import InvalidConfig, load_config
 from ubiq.dependencies import validate_checkout
+from ubiq.integrity import evidence_digest
 
 
 def git(root, *args):
@@ -45,7 +45,7 @@ def workspace(tmp_path):
 
 def snapshot(root, name):
     (root / name).write_text(f'{name} evidence')
-    return {'path': name, 'sha256': hashlib.sha256((root / name).read_bytes()).hexdigest(),
+    return {'path': name, 'sha256': evidence_digest((root / name).read_text(), 'evidence'),
             'anchor': 'evidence'}
 
 
