@@ -21,11 +21,15 @@ import re
 import shlex
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .blocks import FENCE, Block, Marker, closes
 from .check import Diagnostic
 from .graph import Edge
 from .records import Term
+
+if TYPE_CHECKING:
+    from .index import Index
 
 _UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
 _LABEL_SPECIAL = re.compile(r'[#"&<>\r\n]')
@@ -88,6 +92,7 @@ def render(edges: list[Edge], start: Term | None = None, callers: bool = False) 
 
     `accTitle` names the selection from `start` and `callers`; `accDescr` counts its
     records and edges. The edge kind labels an arrow only when the selection mixes kinds.
+    An `interacts` edge is drawn as a line without an arrowhead.
     """
     terms = {t.qualified: t for e in edges for t in (e.source, e.target)}
     ids, labelled = _node_ids(terms)
@@ -97,7 +102,9 @@ def render(edges: list[Edge], start: Term | None = None, callers: bool = False) 
     lines = ["flowchart LR", *_accessible(unique, start, callers, priorities)]
     lines += [f'  {ids[q]}["{label(q)}"]' for q in labelled]
     for source, target, kind in unique:
-        arrow = f"-->|{kind}|" if mixed else "-->"
+        # An interaction has no direction, so its link has no arrowhead.
+        link = "---" if kind == "interacts" else "-->"
+        arrow = f"{link}|{kind}|" if mixed else link
         lines.append(f"  {ids[source]} {arrow} {ids[target]}")
     for priority in sorted(set(priorities.values())):
         lines.append(f"  classDef priority{priority} stroke-width:{_PRIORITY_WIDTHS[priority]}px")
@@ -152,8 +159,10 @@ def command(attrs: dict[str, str]) -> str:
 
 
 def check(docs: list[Path],
-          generate: Callable[[dict[str, str]], list[str]]) -> list[Diagnostic]:
+          generate: Callable[[dict[str, str]], list[str]],
+          index: Index | None = None) -> list[Diagnostic]:
     """W009 for each marked block that is unreadable or differs from the generated one.
+    The documents are read through `index`.
 
     `generate` returns the lines selected by the marker, or raises LookupError.
     """
@@ -167,4 +176,4 @@ def check(docs: list[Path],
                    f"`{command(block.attrs)}`")
         return message, line
 
-    return GRAPH.check(docs, stale)
+    return GRAPH.check(docs, stale, index)

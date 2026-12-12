@@ -1,20 +1,73 @@
 ---
 name: view-sync
-status: proposed
+status: active
 issue: 134
 priority: P3
 trunk: main
 steps:
   write-command-rule:
     requires: []
+    branch: claude/peaceful-bohr-pidpf8
+    base: main
+    pr: 514
+    checks:
+      - tests/test_write_commands.py::test_a_dry_run_prints_the_diff_that_write_applies_and_exits_1
+      - tests/test_write_commands.py::test_a_dry_run_exits_0_and_prints_no_diff_when_nothing_would_change
+      - tests/test_write_commands.py::test_a_second_write_changes_nothing
+      - tests/test_write_commands.py::test_no_command_writes_through_a_symlink_out_of_the_repository
+      - tests/test_write_commands.py::test_the_spec_names_every_command_that_writes_and_its_exceptions
   view-baseline:
     requires: []
+    branch: claude/peaceful-bohr-pidpf8
+    base: main
+    pr: 514
+    checks:
+      - tests/test_view_baseline.py::test_a_digest_covers_the_facts_not_their_order_or_repeats
+      - tests/test_view_baseline.py::test_three_digests_decide_which_side_changed
+      - tests/test_view_baseline.py::test_maps_write_records_the_digest_of_the_arrows_in_the_marker
+      - tests/test_view_baseline.py::test_a_layout_change_that_keeps_the_arrows_keeps_the_baseline
+      - tests/test_view_baseline.py::test_a_block_without_a_baseline_is_regenerated_from_frontmatter_and_gains_one
+      - tests/test_view_baseline.py::test_a_current_block_without_a_baseline_is_left_as_it_is
+      - tests/test_view_baseline.py::test_a_baseline_that_differs_from_the_records_is_w016
+      - tests/test_view_baseline.py::test_the_decision_names_the_rule_this_module_runs
   diagram-edits:
     requires: [view-baseline, write-command-rule]
+    branch: claude/peaceful-bohr-pidpf8
+    base: main
+    pr: 514
+    checks:
+      - tests/test_view_edits.py::test_an_added_arrow_becomes_a_requires_value_and_the_views_are_regenerated
+      - tests/test_view_edits.py::test_a_removed_arrow_removes_the_requires_value
+      - tests/test_view_edits.py::test_a_conflict_names_both_locations_and_writes_nothing
+      - tests/test_view_edits.py::test_an_arrow_from_a_node_that_names_no_step_is_reported_not_invented
+      - tests/test_view_edits.py::test_an_arrow_to_a_record_that_does_not_exist_is_reported_not_invented
+      - tests/test_view_edits.py::test_an_arrow_that_no_field_holds_is_reported
+      - tests/test_view_edits.py::test_a_layout_edit_is_not_adopted
+      - tests/test_view_edits.py::test_requires_is_rewritten_in_place_or_not_at_all
+      - tests/test_view_edits.py::test_every_map_in_this_repository_reads_back_as_its_records
   field-link-edits:
     requires: [view-baseline, write-command-rule]
+    branch: claude/peaceful-bohr-pidpf8
+    base: main
+    pr: 514
+    checks:
+      - tests/test_field_edits.py::test_a_changed_label_updates_its_field_typed_through_the_schema
+      - tests/test_field_edits.py::test_a_label_of_a_string_field_stays_a_string
+      - tests/test_field_edits.py::test_a_label_of_a_list_field_becomes_its_items
+      - tests/test_field_edits.py::test_a_changed_value_rewrites_every_label_and_keeps_its_emphasis
+      - tests/test_field_edits.py::test_a_label_and_a_value_that_both_changed_conflict_and_nothing_is_written
+      - tests/test_field_edits.py::test_two_labels_changed_to_different_text_are_reported
+      - tests/test_field_edits.py::test_without_a_commit_the_field_wins
+      - tests/test_field_edits.py::test_a_field_is_assigned_in_place_or_not_at_all
   readme-line-edits:
     requires: [view-baseline, write-command-rule]
+    branch: claude/peaceful-bohr-pidpf8
+    base: main
+    pr: 514
+    checks:
+      - tests/test_readme_line_edits.py::test_a_changed_readme_line_updates_the_field_and_every_other_readme
+      - tests/test_readme_line_edits.py::test_a_changed_field_rewrites_each_readme_line
+      - tests/test_readme_line_edits.py::test_a_readme_line_and_its_field_that_both_changed_conflict
   github-adoption:
     requires: [view-baseline, write-command-rule]
 ---
@@ -37,27 +90,35 @@ reverses a decision of that plan's spec (#118).
   to change and 1 when there is; `--write` edits files and `--apply` changes an external
   service, and neither is the default; one direction per fact per run, no symlinks out of
   the repository, idempotent. `ubiq sync github` (#119) already follows it, and `ubiq init`
-  is the noted exception (it creates files and refuses to overwrite). `ubiq maps`,
+  and `ubiq new` are the noted exception (they create files and refuse to overwrite). `ubiq maps`,
   `ubiq adoption`, `ubiq support`, and `ubiq decisions` already take `--write` but do not
   all follow the rule (for example, `maps` reports a stale map instead of printing a diff),
   so this step brings them under it.
 - `view-baseline` decides how a run tells which side changed. Comparing a view with what
   frontmatter would generate today shows that they differ, not whether the view or the
   frontmatter was edited. A run needs the last state it generated or adopted. The step
-  records where that state lives (for example, a hash in the view's marker) in a decision
-  record, so the conflict rule in #134 ("both changed and disagree") can be tested.
+  records where that state lives in a decision record, so the conflict rule in #134 ("both
+  changed and disagree") can be tested. [Decision 0021](../decisions/0021-view-baseline.md)
+  proposes a digest of the view's facts in its own marker.
 - `diagram-edits`: an added or removed arrow in a marked Mermaid block becomes an added or
   removed `requires` or `part_of` value, using the edge names that `schema-edge-diagrams`
   gave each field. An arrow that names no record is reported, not invented (#128).
+  `ubiq sync` does this for the `requires` arrows of `plan-steps` record maps
+  ([editing a record map](../spec.md#editing-a-record-map)). No map that ubiq rewrites
+  draws a `part_of` field yet, so a changed `part_of` arrow is reported.
 - `field-link-edits`: a changed label in a checked field link (#61) becomes the field's
-  value, typed through the record's schema. Related: prose-first values (#63).
+  value, typed through the record's schema. Related: prose-first values (#63). A field
+  link has no marker, so its baseline is the committed file at `HEAD`
+  ([editing a field link](../spec.md#editing-a-field-link)).
 - `readme-line-edits`: a changed copy of a field in a composed README line updates that
-  field (#65). README generation itself is #173.
+  field (#65). README generation itself is #173. A composed README line is a field link
+  in a managed section, so it follows `field-link-edits`.
 - `github-adoption`: `ubiq sync --from github` prints the frontmatter patch that would
   adopt a hand edit on GitHub (a priority label, a blocked-by link, a sub-issue). CI never
   writes to git. This step reverses #118's rule that the GitHub mirror is one-directional
   and that `--apply` restores drifted facts, so it starts only after a decision record
-  changes that rule.
+  changes that rule. [Decision 0022](../decisions/0022-github-adoption.md) proposes that
+  change; the step starts once it is accepted.
 - Conflicts: in every step, when a view and its frontmatter both changed and disagree, the
   run stops, names both locations, and writes nothing. Only facts carry back; layout,
   styling, and the prose around a value stay as written.
@@ -72,7 +133,7 @@ are the starting point for those tests.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites -->
+<!-- ubiq:map preset=plan-prerequisites base=5f7efc560ca3 -->
 ```mermaid
 flowchart LR
   accTitle: Which view-sync steps wait on which?
@@ -84,6 +145,7 @@ flowchart LR
     github-adoption waits on view-baseline and write-command-rule.
     readme-line-edits waits on view-baseline and write-command-rule.
     Nothing waits on diagram-edits, field-link-edits, github-adoption and readme-line-edits.
+    Implemented by pull requests: diagram-edits (#514), field-link-edits (#514), readme-line-edits (#514), view-baseline (#514) and write-command-rule (#514).
   }
   step_1["diagram-edits"]
   step_2["field-link-edits"]
@@ -91,6 +153,7 @@ flowchart LR
   step_4["readme-line-edits"]
   step_5["view-baseline"]
   step_6["write-command-rule"]
+  pr_514["Pull request #35;514"]
   step_5 --> step_1
   step_6 --> step_1
   step_5 --> step_2
@@ -99,7 +162,17 @@ flowchart LR
   step_6 --> step_3
   step_5 --> step_4
   step_6 --> step_4
+  step_1 -->|implemented by| pr_514
+  step_2 -->|implemented by| pr_514
+  step_4 -->|implemented by| pr_514
+  step_5 -->|implemented by| pr_514
+  step_6 -->|implemented by| pr_514
+  click pr_514 "https://github.com/Ltilak13/ubiq/pull/514"
 ```
+
+**Open the records**
+
+- [Pull request #514](https://github.com/Ltilak13/ubiq/pull/514)
 <!-- /ubiq:map -->
 
 </details>

@@ -689,7 +689,7 @@ flowchart LR
 
 ## Status of this record
 
-[The plan schema](../../.ubiq/schemas/plan.json) validates this record, and
+[The plan schema](../../.ubiq/schemas/plan.yaml) validates this record, and
 `ubiq sync github` mirrors its steps. The `pr` of a step is still written by
 hand: record it in the pull request that opens it, and check merged steps
 against GitHub when the plan changes (#184 tracks deriving it).

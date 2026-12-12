@@ -100,55 +100,55 @@ symbols:
   coverage: ["src/ubiq/sync.py", "src/ubiq/plan.py", "src/ubiq/readmes.py"]
 
 schemas:
-  - schema: ".ubiq/schemas/goal-governance.json"
+  - schema: ".ubiq/schemas/goal-governance.yaml"
     files: [".ubiq/knowledge/goal-governance.yaml"]
-  - schema: ".ubiq/schemas/goal.json"
+  - schema: ".ubiq/schemas/goal.yaml"
     files: ["docs/goals/*-goal.md"]
     format: frontmatter
-  - schema: ".ubiq/schemas/glossary-record.json"
+  - schema: ".ubiq/schemas/glossary-record.yaml"
     files: ["skills/references/*.md", "glossary/*.md", ".ubiq/glossary/*.md", "docs/policies/*.md", "docs/agents/*.md"]
     format: frontmatter
-  - schema: ".ubiq/schemas/feature.json"
+  - schema: ".ubiq/schemas/feature.yaml"
     files: ["src/ubiq/features/*.md"]
     format: frontmatter
-  - schema: ".ubiq/schemas/plan.json"
+  - schema: ".ubiq/schemas/plan.yaml"
     files: ["docs/plans/[a-z]*.md"]
     format: frontmatter
-  - schema: ".ubiq/schemas/symbol.json"
+  - schema: ".ubiq/schemas/symbol.yaml"
     files: ["src/ubiq/sync.md", "src/ubiq/plan.md", "src/ubiq/readmes.md"]
     format: frontmatter
-  - schema: ".ubiq/schemas/decision.json"
+  - schema: ".ubiq/schemas/decision.yaml"
     files: ["docs/decisions/[0-9]*.md"]
     format: frontmatter
-  - schema: ".ubiq/schemas/skill.json"
+  - schema: ".ubiq/schemas/skill.yaml"
     files: ["skills/*/SKILL.md"]
     format: frontmatter
-  - schema: ".ubiq/schemas/overlay.json"
+  - schema: ".ubiq/schemas/overlay.yaml"
     files: [".ubiq/overlays/*.md"]
     format: frontmatter
-  - schema: ".ubiq/schemas/skill-catalog.json"
+  - schema: ".ubiq/schemas/skill-catalog.yaml"
     files: [".ubiq/catalogs/skills.json"]
-  - schema: ".ubiq/schemas/workflow-catalog.json"
+  - schema: ".ubiq/schemas/workflow-catalog.yaml"
     files: [".ubiq/catalogs/workflows.json"]
-  - schema: ".ubiq/schemas/github-config.json#/$defs/workflow"
+  - schema: ".ubiq/schemas/github-config.yaml#/$defs/workflow"
     files: [".github/workflows/*.yml"]
-  - schema: ".ubiq/schemas/github-config.json#/$defs/action"
+  - schema: ".ubiq/schemas/github-config.yaml#/$defs/action"
     files: ["action.yml"]
-  - schema: ".ubiq/schemas/github-config.json#/$defs/hooks"
+  - schema: ".ubiq/schemas/github-config.yaml#/$defs/hooks"
     files: [".pre-commit-hooks.yaml"]
-  - schema: ".ubiq/schemas/agent-interface.json"
+  - schema: ".ubiq/schemas/agent-interface.yaml"
     files: ["skills/*/agents/*.yaml"]
-  - schema: ".ubiq/schemas/cursor-rule.json"
+  - schema: ".ubiq/schemas/cursor-rule.yaml"
     files: [".cursor/rules/*.mdc"]
     format: frontmatter
-  - schema: ".ubiq/schemas/agents.json"
+  - schema: ".ubiq/schemas/agents.yaml"
     files: ["AGENTS.md"]
     format: frontmatter
-  - schema: ".ubiq/schemas/support.json"
+  - schema: ".ubiq/schemas/support.yaml"
     files: [".ubiq/support/*.md"]
     format: frontmatter
-  - schema: ".ubiq/schemas/schema-document.json"
-    files: [".ubiq/schemas/*.json"]
+  - schema: ".ubiq/schemas/schema-document.yaml"
+    files: [".ubiq/schemas/*.yaml"]
 
 # Every owned asset family must stay typed (`ubiq coverage --since <base>` in CI).
 # Families are files that carry metadata: records, skills, overlays, catalogs,
@@ -177,7 +177,7 @@ coverage:
     - ".ubiq/glossary/*.md"
     - ".ubiq/overlays/*.md"
     - ".ubiq/catalogs/*.json"
-    - ".ubiq/schemas/*.json"
+    - ".ubiq/schemas/*.yaml"
     - ".cursor/rules/*.mdc"
     - ".github/workflows/*.yml"
     - "action.yml"

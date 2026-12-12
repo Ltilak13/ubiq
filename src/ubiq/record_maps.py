@@ -45,15 +45,30 @@ import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import quote
 
+from .baseline import digest
 from .blocks import Block, Marker, replace
 from .check import Diagnostic
 from .mermaid import label
 from .records import Glossary, Term, normalize
-from .schemas import LoadError, load_data
+from .schemas import LoadError, read_frontmatter
 
-MAP = Marker("map", "W016", "record map", ("preset", "key"), required=("preset",))
+if TYPE_CHECKING:
+    from .index import Index
+
+BASE = re.compile(r"[0-9a-f]{12}")
+
+
+def _base_problem(attrs: dict[str, str]) -> str:
+    """A `base=` that is not a digest (decision 0021) cannot be compared."""
+    base = attrs.get("base")
+    return "" if base is None or BASE.fullmatch(base) else f"base={base} is not 12 hexadecimal digits"
+
+
+MAP = Marker("map", "W016", "record map", ("preset", "key", "base"), required=("preset",),
+             validate=_base_problem)
 
 
 @dataclass(frozen=True)
@@ -185,9 +200,14 @@ def relative_url(target: Path, doc: Path) -> str:
     return quote(Path(os.path.relpath(target, doc.parent)).as_posix(), safe="/")
 
 
-def anchor_line(root: Path, path: str, anchor: str) -> int:
-    """The 1-based line of the first line in `path` that contains `anchor`."""
-    for number, line in enumerate((root / path).read_text(encoding="utf-8").splitlines(), 1):
+def anchor_line(root: Path, path: str, anchor: str, index: Index | None = None) -> int:
+    """The 1-based line of the first line in `path` that contains `anchor`, read through `index`.
+    Raises `LoadError` when `path` cannot be read."""
+    from .index import entry  # the index imports schemas, which this module imports
+    text = entry(root / path, index).text
+    if isinstance(text, LoadError):
+        raise LoadError(str(text))
+    for number, line in enumerate(text.splitlines(), 1):
         if anchor in line:
             return number
     raise ValueError(f"{path}: anchor not found: {anchor}")
@@ -199,8 +219,9 @@ def _owner_id(glossary: Glossary, owner: str, ns: str) -> str:
 
 
 def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str | None = None,
-                pulls: str | None = None) -> View:
-    """Select owner-qualified steps, declared prerequisite edges, and implementing pull requests once."""
+                pulls: str | None = None, index: Index | None = None) -> View:
+    """Select owner-qualified steps, declared prerequisite edges, and implementing pull requests once.
+    Prerequisite plans are read through `index`."""
     steps = plan.get("steps") or {}
     owner = plan["name"]
     owner_id = _owner_id(glossary, owner, ns)
@@ -216,7 +237,7 @@ def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str 
             qualified[name] = key
             continue
         try:
-            external_steps = load_data(term.file, frontmatter=True)["steps"]
+            external_steps = read_frontmatter(term.file, index)[0]["steps"]
         except (LoadError, KeyError, TypeError) as exc:
             raise ValueError(f"{name}: cannot read prerequisite plan: {exc}") from exc
         if not isinstance(external_steps, dict) or key not in external_steps:
@@ -226,10 +247,10 @@ def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str 
         if not any(node.identity == ident for node in nodes):
             nodes.append(Node(ident, "external-step", name, name, f"ext_{len(nodes) + 1}",
                               relative_url(term.file, doc)))
-    for index, (name, step) in enumerate(sorted(steps.items()), 1):
+    for position, (name, step) in enumerate(sorted(steps.items()), 1):
         url = f"{issues}/{step['issue']}" if issues and "issue" in step else None
         title = name if "issue" not in step else f"{name} (#{step['issue']})"
-        nodes.append(Node(f"{owner_id}/step:{name}", "step", name, title, f"step_{index}", url))
+        nodes.append(Node(f"{owner_id}/step:{name}", "step", name, title, f"step_{position}", url))
     by_key = {node.key: node for node in nodes}
     by_identity = {node.identity: node for node in nodes}
     edges = []
@@ -252,8 +273,10 @@ def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str 
 
 
 def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: str,
-                root: Path, goal_ns: str = "goal", issues: str | None = None) -> View:
-    """Select each feature once and each distinct check anchor once."""
+                root: Path, goal_ns: str = "goal", issues: str | None = None,
+                index: Index | None = None) -> View:
+    """Select each feature once and each distinct check anchor once; check files are read
+    through `index`."""
     selected = (goal.get("criteria") or {}).get(criterion)
     if not isinstance(selected, dict):
         raise KeyError(f"{goal['name']}: criterion {criterion} not found")
@@ -274,7 +297,7 @@ def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: s
         edges.append(Edge(criterion_id, ident, "tracked_by", f"{doc}#criteria/{criterion}/{issue_field}"))
     features: dict[str, Node] = {}
     checks: dict[str, Node] = {}
-    for index, support in enumerate(selected.get("support") or [], 1):
+    for position, support in enumerate(selected.get("support") or [], 1):
         feature, check = support["feature"], support["check"]
         feature_record = record(glossary, ns, feature)
         feature_id = feature_record.qualified
@@ -291,13 +314,13 @@ def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: s
             raise ValueError(f"{check['path']}: check target leaves repository") from None
         check_id = f"check:{quote(local_path, safe='/')}#{check['anchor']}"
         if check_id not in checks:
-            line = anchor_line(root, check["path"], check["anchor"])
+            line = anchor_line(root, check["path"], check["anchor"], index)
             node = Node(check_id, "check", check["path"], check["path"] + "#" + check["anchor"],
                         f"check_{len(checks) + 1}", relative_url(root / check["path"], doc) + f"#L{line}",
                         check["anchor"])
             checks[check_id] = node
             nodes.append(node)
-        location = f"{doc}#criteria/{criterion}/support/{index - 1}"
+        location = f"{doc}#criteria/{criterion}/support/{position - 1}"
         edges.append(Edge(criterion_id, feature_id, "supported_by", location))
         edges.append(Edge(feature_id, check_id, "cites", location + "/check"))
     return View(owner, "goal", tuple(nodes), tuple(edges))
@@ -446,9 +469,18 @@ class Candidate:
         assert self.view is not None
         return body(self.view, self.preset.question)
 
+    def base(self) -> str:
+        """The digest of the facts the view shows, which `--write` records as `base=` (decision 0021)."""
+        assert self.view is not None
+        return digest(facts(self.view))
+
     @property
     def marker(self) -> str:
         return f"<!-- ubiq:map preset={self.preset.name}{f' key={self.key}' if self.key else ''} -->"
+
+    def opening(self) -> str:
+        """The opening marker `--write` leaves: the preset, the key, and the view's baseline."""
+        return f"{self.marker[:-4]} base={self.base()} -->"
 
     @property
     def missing(self) -> bool:
@@ -471,11 +503,11 @@ def _select(built, candidate: Candidate, data: dict) -> None:
     try:
         if preset.select == "plan-steps":
             view = select_plan(data, built.glossary, doc, preset.owner, _repo_url(built, "issues"),
-                               _repo_url(built, "pull"))
+                               _repo_url(built, "pull"), built.index)
         else:
             assert candidate.key is not None
             view = select_goal(data, candidate.key, built.glossary, doc, preset.features, root,
-                               preset.owner, _repo_url(built, "issues"))
+                               preset.owner, _repo_url(built, "issues"), built.index)
     except (ValueError, KeyError, TypeError, OSError) as exc:
         candidate.problem = f"cannot select {candidate.name}: {exc}"
         return
@@ -507,9 +539,9 @@ def worth_a_map(view: View, selector: Selector) -> bool:
     return len(set(sources)) < len(sources) or len(set(targets)) < len(targets)
 
 
-def _record(term: Term) -> dict | None:
+def _record(term: Term, index: Index | None = None) -> dict | None:
     try:
-        data = load_data(term.file, frontmatter=True)
+        data, _ = read_frontmatter(term.file, index)
     except LoadError:
         return None
     return data if isinstance(data, dict) and "name" in data else None
@@ -525,7 +557,7 @@ def candidates(built) -> tuple[list[Candidate], list[tuple[Path, Block, str]]]:
     for preset in configured:
         for term in sorted({id(t): t for t in built.glossary.terms
                             if t.ns == preset.owner and _local(built, t)}.values(), key=lambda t: t.qualified):
-            data = _record(term)
+            data = _record(term, built.index)
             if data is None:
                 continue
             if preset.select == "plan-steps":
@@ -537,7 +569,7 @@ def candidates(built) -> tuple[list[Candidate], list[tuple[Path, Block, str]]]:
     by_name = {preset.name: preset for preset in configured}
     stray: list[tuple[Path, Block, str]] = []
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(built.config.root)]
-    for path, block in MAP.find(live):
+    for path, block in MAP.find(live, built.index):
         if block.problem:
             stray.append((path, block, block.problem))
             continue
@@ -566,40 +598,60 @@ def candidates(built) -> tuple[list[Candidate], list[tuple[Path, Block, str]]]:
     ordered = sorted(found.values(), key=lambda c: (c.preset.name, c.owner.qualified))
     data_cache: dict[Path, dict | None] = {}
     for candidate in ordered:
-        data = data_cache.setdefault(candidate.owner.file, _record(candidate.owner))
+        data = data_cache.setdefault(candidate.owner.file, _record(candidate.owner, built.index))
         if data is not None:
             _select(built, candidate, data)
     return ordered, stray
 
 
+def facts(view: View) -> set[tuple[str, str, str]]:
+    """The arrows a map shows, each as its edge kind and the keys at its two ends (a step's
+    name, a pull request's number) in the edge's declared direction: what a reader can edit
+    and what carries back to frontmatter, without the labels and layout around them."""
+    keys = {node.identity: node.key for node in view.nodes}
+    return {(edge.kind, keys[edge.source], keys[edge.target]) for edge in view.edges}
+
+
 def stale(candidate: Candidate, block: Block) -> bool:
-    return [line.rstrip() for line in block.body] != candidate.expected()
+    """The block's lines differ from its view, or its `base=` from the view's facts."""
+    base = block.attrs.get("base")
+    return ([line.rstrip() for line in block.body] != candidate.expected()
+            or (base is not None and base != candidate.base()))
 
 
 def rewrite(candidates_: list[Candidate]) -> dict[Path, str]:
     """The new text of each file whose managed blocks differ from their views."""
-    pending: dict[Path, list[tuple[Block, list[str]]]] = {}
+    pending: dict[Path, list[tuple[Block, Candidate]]] = {}
     for candidate in candidates_:
         if candidate.view is None:
             continue
         for block in candidate.blocks:
             if stale(candidate, block):
-                pending.setdefault(candidate.owner.file, []).append((block, candidate.expected()))
+                pending.setdefault(candidate.owner.file, []).append((block, candidate))
     written = {}
     for path, changes in pending.items():
         text = path.read_text(encoding="utf-8")
         # From the bottom up, so that each block keeps the line numbers `parse` found.
-        for block, lines in sorted(changes, key=lambda change: -change[0].line):
-            text = replace(text, block, lines)
+        for block, candidate in sorted(changes, key=lambda change: -change[0].line):
+            text = _reopen(replace(text, block, candidate.expected()), block.line, candidate.opening())
         written[path] = text
     return written
+
+
+def _reopen(text: str, line: int, marker: str) -> str:
+    """`text` with the opening marker at `line` replaced by `marker`, its indent and newline kept."""
+    lines = text.splitlines(keepends=True)
+    old = lines[line - 1]
+    bare = old.rstrip("\r\n")
+    lines[line - 1] = bare[:len(bare) - len(bare.lstrip())] + marker + old[len(bare):]
+    return "".join(lines)
 
 
 def check(built) -> list[Diagnostic]:
     """W016 for each managed map that cannot be generated or differs from its records, and for
     each view a required preset selects that has no managed block."""
     if not built.config.maps and not any(True for _ in MAP.find(
-            p for p in built.docs if p.is_relative_to(built.config.root))):
+            (p for p in built.docs if p.is_relative_to(built.config.root)), built.index)):
         return []
     found, stray = candidates(built)
     diags = [Diagnostic(MAP.code, f"{MAP.label}: {problem}", path, block.line) for path, block, problem in stray]
@@ -676,7 +728,7 @@ def releases(built, tag: str) -> list[str]:
     lines = []
     for term in sorted({id(t): t for t in built.glossary.terms
                         if t.ns in namespaces and _local(built, t)}.values(), key=lambda t: t.qualified):
-        data = _record(term)
+        data = _record(term, built.index)
         steps = data.get("steps") if data else None
         if data is None or not isinstance(steps, dict):
             continue

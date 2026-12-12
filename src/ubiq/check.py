@@ -25,6 +25,8 @@ Errors (fail the build):
                               tagged scenario, or a tag names no such record (scenarios.py)
   E020 missing-check          a criterion, feature or plan step cites a test in `checks:` that
                               names no test function in the repository (proof.py)
+  E021 field-reader           a field of a schema that declares readers names none, or names a
+                              reader that is neither `people` nor a symbol record (schemas.py)
 
 Warnings (reported, exit 0):
   W001 orphan-term            defined but never referenced or mentioned outside its own record
@@ -47,6 +49,9 @@ Warnings (reported, exit 0):
                               close (scenarios.py)
   W019 unrecorded-pr          a plan step that landed (its proof passed, or its issue is closed) and
                               names no `pr`; only `ubiq check --results FILE` or `--github` (landed.py)
+  W020 unreferenced-symbol    a public symbol of a covered module that no other module, test, or
+                              record references, is no entry point, and whose record gives no
+                              `unreferenced` reason (symbols.py)
   W009 graph-block           a `<!-- ubiq:graph -->` block that differs from `ubiq graph`
                               output, or cannot be read (mermaid.py)
   W013 related-view           a `<!-- ubiq:related -->` table that differs from `ubiq related`
@@ -54,6 +59,8 @@ Warnings (reported, exit 0):
   W015 authored-diagram       an opted-in Mermaid diagram makes an unsupported assertion or fails to match its records
   W016 record-map             a `<!-- ubiq:map -->` block that differs from `ubiq maps`
                               output, selects nothing, names no view, or is missing (record_maps.py)
+  W018 constant-field         a frontmatter schema field with one value in every record that
+                              sets it, when two or more records set it (schemas.py)
 
 A reference kind's policy (kinds.py) sets the severity of what its refs report:
 `references.id.severity: warn` keeps E004 visible without failing the build.
@@ -70,7 +77,7 @@ from pathlib import Path
 
 from .files import display_path
 from .kinds import Policy, Severity
-from .markdown import interpret, mask
+from .markdown import Document, interpret, mask
 from .records import (
     Glossary,
     InvalidRecord,
@@ -266,7 +273,8 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
                   and v.lower() not in BOOLEANS and normalize(v) not in own}
         if not values:
             continue
-        md = interpret(text)
+        document = glossary.index.entry(t.file).document if glossary.index else None
+        md = document if isinstance(document, Document) else interpret(text)
         prose = mask(md.prose, [*((s, e) for s, e, _ in md.links), *md.addresses, *md.comments,
                                 *(m.span() for m in EXPLICIT_RE.finditer(md.prose))])
         line_of = md.line

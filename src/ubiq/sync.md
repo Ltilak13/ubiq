@@ -543,6 +543,7 @@ symbols:
     feature: plan-records
     term: GitHub merged pulls
     form: bound
+    unreferenced: The sync in this module calls it on its GitHub client, and no other module talks to GitHub for merged pull requests.
     scenarios: [tests/test_plan_records.py::test_merge_into_trunk_is_drift_without_step_proof]
     params:
       type: object
@@ -644,6 +645,7 @@ symbols:
     feature: github-sync
     term: ready work
     form: bound
+    unreferenced: cmd_next prints it, and its tests run it through `ubiq next`.
     scenarios: [tests/test_ready_work.py::test_ready_steps_are_open_steps_whose_requires_are_all_proved]
     params:
       type: object

@@ -106,7 +106,7 @@ def _(repo, docstring):
 
 @given("the plan schemas of this repository")
 def _(repo):
-    for name in ("plan.json", "tracking.json", "primitives.json"):
+    for name in ("plan.yaml", "tracking.yaml", "primitives.yaml"):
         write(repo, f".ubiq/schemas/{name}", (SCHEMAS / name).read_text())
 
 
@@ -526,7 +526,7 @@ def _(repo):
 
 @then("nothing is written")
 def _(repo):
-    assert repo["status"] == 1 and "stale map" in repo["out"], repo["out"]
+    assert repo["status"] == 1 and "+++ b/goals/demo-goal.md" in repo["out"], repo["out"]
     assert snapshot(repo["root"]) == repo["before"]
 
 

@@ -1,5 +1,7 @@
 """Decision records: schema, supersession checks, generated index, and the comment mirror."""
+import io
 import json
+from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -9,7 +11,7 @@ from test_unrouted_steps import untracked_diagnostics
 
 from ubiq.cli import main
 from ubiq.config import load_config
-from ubiq.decisions import index_block, load_decisions
+from ubiq.decisions import INDEX_END, INDEX_START, index_rows, load_decisions
 from ubiq.index import Index
 from ubiq.sync import (
     GitHub,
@@ -22,6 +24,11 @@ from ubiq.sync import (
 
 ROOT = Path(__file__).resolve().parents[1]
 BOT = "github-actions[bot]"
+
+
+def index_block(decisions):
+    """The generated list with its markers, as `ubiq decisions --write` puts it in the README."""
+    return "\n".join([INDEX_START, *index_rows(decisions), INDEX_END])
 
 
 def rec(name="alpha", question=5, status="accepted", supersedes="", rejects="", **extra):
@@ -56,7 +63,7 @@ def test_repository_decisions_are_desired_items_with_comments():
 
 # -- ubiq check over decisions -------------------------------------------------------
 
-SCHEMA = (ROOT / ".ubiq/schemas/decision.json").read_text()
+SCHEMA = (ROOT / ".ubiq/schemas/decision.yaml").read_text()
 
 
 def text(name, question="5", status="accepted", extra=""):
@@ -65,23 +72,26 @@ def text(name, question="5", status="accepted", extra=""):
 
 
 def repo(root, files, readme=True):
-    (root / "schema.json").write_text(SCHEMA)
-    (root / "primitives.json").write_bytes((ROOT / ".ubiq/schemas/primitives.json").read_bytes())
+    (root / "schema.yaml").write_text(SCHEMA)
+    (root / "primitives.yaml").write_bytes((ROOT / ".ubiq/schemas/primitives.yaml").read_bytes())
     (root / "d").mkdir()
     for name, body in files.items():
         (root / "d" / name).write_text(body)
     cfg = ('glossary:\n  - {glob: "d/[0-9]*.md", term_field: name, ns: decision}\ndocs: ["d/*.md"]\n'
-           'schemas:\n  - schema: schema.json\n    files: ["d/[0-9]*.md"]\n    format: frontmatter\n'
+           'schemas:\n  - schema: schema.yaml\n    files: ["d/[0-9]*.md"]\n    format: frontmatter\n'
            'sync:\n  repo: o/r\n  records:\n    - {glob: "d/[0-9]*.md", kind: decision}\n')
     (root / "ubiq.yaml").write_text(cfg)
     if readme:
         (root / "d/README.md").write_text("# D\n\n<!-- ubiq-decisions:start -->\n<!-- ubiq-decisions:end -->\n")
-        main(["decisions", "--root", str(root), "--write"])
+        with redirect_stdout(io.StringIO()):
+            main(["decisions", "--root", str(root), "--write"])
 
 
 def check(root, capsys):
+    """The status and diagnostics, without W018: these records share `decided`, `by`, and `options`."""
+    capsys.readouterr()  # drop what an earlier `ubiq decisions --write` printed
     status = main(["check", "--root", str(root), "--json"])
-    return status, json.loads(capsys.readouterr().out)["diagnostics"]
+    return status, [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] != "W018"]
 
 
 def test_supersedes_needs_a_superseded_target(tmp_path, capsys):

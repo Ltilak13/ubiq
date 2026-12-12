@@ -2,7 +2,7 @@
   "workflows": [
     {
       "file": ".github/workflows/ci.yml",
-      "purpose": "Lint, type-check, test on the supported matrix, run ubiq check, hold typed coverage, review the change and overlapping records, guard cited tests, and dry-run the GitHub sync for each pull request.",
+      "purpose": "Lint, type-check, test on the supported matrix, run ubiq check, fail on a stale record map, hold typed coverage, review the change and overlapping records, guard cited tests, and dry-run the GitHub sync for each pull request.",
       "implements": ["support-matrix", "typed-coverage", "change-review", "overlap", "cited-tests", "github-sync"]
     },
     {
@@ -39,8 +39,8 @@
     },
     {
       "file": ".pre-commit-hooks.yaml",
-      "purpose": "Pre-commit hook that runs ubiq check in another repository.",
-      "implements": ["glossary", "frontmatter-schemas"]
+      "purpose": "Pre-commit hooks that run ubiq check and rewrite stale record maps in another repository.",
+      "implements": ["glossary", "frontmatter-schemas", "graph-blocks"]
     }
   ]
 }

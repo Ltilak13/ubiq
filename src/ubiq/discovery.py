@@ -47,7 +47,8 @@ def discover(root: Path, index: Index | None = None) -> dict:
     def walk_error(error: OSError):
         raise error
 
-    for directory, dirs, files in os.walk(root, followlinks=False, onerror=walk_error):
+    walk = os.walk if index is None else index.walk
+    for directory, dirs, files in walk(root, followlinks=False, onerror=walk_error):
         parent = Path(directory)
         if parent == root / '.ubiq':
             dirs[:] = [d for d in dirs if d == 'glossary']
@@ -236,10 +237,11 @@ def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
     return writes
 
 
-def markdown_files(root: Path, ignore: tuple[Glob, ...]) -> list[Path]:
-    """Every Markdown file under root that the configured ignore patterns do not exclude."""
+def markdown_files(root: Path, ignore: tuple[Glob, ...], index: Index | None = None) -> list[Path]:
+    """Every Markdown file under root that the configured ignore patterns do not exclude,
+    listing directories through `index` when given."""
     found: list[Path] = []
-    for directory, dirs, files in os.walk(root, followlinks=False):
+    for directory, dirs, files in (os.walk if index is None else index.walk)(root, followlinks=False):
         parent = Path(directory)
         dirs[:] = sorted(d for d in dirs if not (parent / d).is_symlink()
                          and not any(g.covers_dir(parent / d) for g in ignore))

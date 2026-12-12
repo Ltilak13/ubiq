@@ -5,6 +5,7 @@ symbols:
     feature: field-links
     term: Membership
     form: bound
+    unreferenced: It is the item type of the lists that declarations returns and check_membership takes, so callers read its fields without naming it.
     scenarios: [tests/test_readme_composition.py::test_overlay_membership_uses_source_location_and_overlay_line]
     params:
       type: object

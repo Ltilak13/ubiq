@@ -9,6 +9,14 @@
 repos:
   - repo: local
     hooks:
+      # A stale record map is rewritten, not reported: the commit stops so you can stage the
+      # rewrite. Maps link to cited test lines, so a Python change can make one stale too.
+      - id: ubiq-maps
+        name: ubiq maps --write
+        entry: ubiq maps --write
+        language: system
+        pass_filenames: false
+        types_or: [markdown, yaml, json, python]
       - id: ubiq-check
         name: ubiq check
         entry: ubiq check
