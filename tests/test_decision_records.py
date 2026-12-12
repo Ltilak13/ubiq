@@ -24,17 +24,18 @@ from ubiq.sync import (
 
 ROOT = Path(__file__).resolve().parents[1]
 BOT = "github-actions[bot]"
+DECISIONS = ROOT / "docs/decisions"
 
 
 def index_block(decisions):
     """The generated list with its markers, as `ubiq decisions --write` puts it in the README."""
-    return "\n".join([INDEX_START, *index_rows(decisions), INDEX_END])
+    return "\n".join([INDEX_START, *index_rows(decisions, DECISIONS), INDEX_END])
 
 
 def rec(name="alpha", question=5, status="accepted", supersedes="", rejects="", **extra):
     return {"name": name, "question": question, "status": status, "decided": "2026-11-27", "by": "Lucas",
             "options": ["a", "b"], "outcome": ["Use a."], "supersedes": supersedes, "rejects": rejects,
-            "path": f"docs/decisions/0001-{name}.md", **extra}
+            "path": f"docs/decisions/0001-{name}.md", "file": DECISIONS / f"0001-{name}.md", **extra}
 
 
 def comment(cid, body, login=BOT):
@@ -137,7 +138,7 @@ def test_stale_or_missing_index_fails_and_write_fixes_it(tmp_path, capsys):
     assert status == 1 and "out of date" in found[0]["message"]
     assert main(["decisions", "--root", str(tmp_path), "--write"]) == 0
     status, found = check(tmp_path, capsys)
-    assert status == 0 and "[[decision:beta]]" in (tmp_path / "d/README.md").read_text()
+    assert status == 0 and "[beta](0002-beta.md)" in (tmp_path / "d/README.md").read_text()
     (tmp_path / "d/README.md").write_text("# no block\n")
     status, found = check(tmp_path, capsys)
     assert status == 1 and "needs one generated decision list" in found[0]["message"]
@@ -145,7 +146,7 @@ def test_stale_or_missing_index_fails_and_write_fixes_it(tmp_path, capsys):
 
 def test_index_names_the_replacement():
     block = index_block([rec("old", status="superseded"), rec("new", supersedes="old")])
-    assert "superseded by [[decision:new]]" in block
+    assert "superseded by [new](0001-new.md)" in block
 
 
 # -- rejection: `rejects` and its inverse `rejected by` -------------------------------
@@ -194,7 +195,7 @@ def test_rejection_pair_passes_and_related_shows_both_sides(tmp_path, capsys):
                     "0002-beta.md": text("beta", extra="rejects: alpha\n")})
     status, found = check(tmp_path, capsys)
     assert status == 0 and found == []
-    assert "rejected by [[decision:beta]]" in (tmp_path / "d/README.md").read_text()
+    assert "rejected by [beta](0002-beta.md)" in (tmp_path / "d/README.md").read_text()
     assert main(["related", "decision:alpha", "--edge", "rejects", "--root", str(tmp_path), "--json"]) == 0
     back = json.loads(capsys.readouterr().out)
     assert back["relationship"] == "rejected by" and [r["record"] for r in back["related"]] == ["decision:beta"]
@@ -210,7 +211,7 @@ def test_a_superseded_rejecter_still_rejects(tmp_path, capsys):
                     "0003-gamma.md": text("gamma", question="6", extra="supersedes: beta\n")})
     status, found = check(tmp_path, capsys)
     assert status == 0 and found == []
-    assert "rejected by [[decision:beta]]" in (tmp_path / "d/README.md").read_text()
+    assert "rejected by [beta](0002-beta.md)" in (tmp_path / "d/README.md").read_text()
     old = decision_desired([rec("alpha", 5, "rejected"), rec("beta", 6, "superseded", rejects="alpha"),
                             rec("gamma", 7, supersedes="beta")])[0]
     assert "rejected by `beta` (answers #6, decided 2026-11-27)" in old.comment
@@ -218,7 +219,7 @@ def test_a_superseded_rejecter_still_rejects(tmp_path, capsys):
 
 def test_index_names_the_rejecting_decision():
     block = index_block([rec("old", status="rejected"), rec("new", rejects="old")])
-    assert "rejected by [[decision:new]]" in block
+    assert "rejected by [new](0001-new.md)" in block
 
 
 def test_rejected_comment_names_the_rejecting_decision_and_the_question_closes():
@@ -343,12 +344,12 @@ def test_decision_0004_does_not_close_its_tracking_issue():
 
 def test_index_shows_whether_an_accepted_decision_is_built():
     rows = index_rows([{"name": "a", "question": 1, "status": "accepted", "decided": "2026-01-01",
-                        "supersedes": "", "built": False},
+                        "supersedes": "", "built": False, "file": DECISIONS / "0001-a.md"},
                        {"name": "b", "question": 2, "status": "accepted", "decided": "2026-01-01",
-                        "supersedes": ""},
+                        "supersedes": "", "file": DECISIONS / "0002-b.md"},
                        {"name": "c", "question": 3, "status": "proposed", "decided": "2026-01-01",
-                        "supersedes": "", "built": False},
+                        "supersedes": "", "built": False, "file": DECISIONS / "0003-c.md"},
                        {"name": "d", "question": 4, "status": "rejected", "decided": "2026-01-01",
-                        "supersedes": ""}])
+                        "supersedes": "", "file": DECISIONS / "0004-d.md"}], DECISIONS)
     assert [r.rsplit("|", 2)[-2].strip() for r in rows[4:]] == ["no", "yes", "no", "-"]
     assert "| Built |" in rows[2]

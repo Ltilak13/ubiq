@@ -301,6 +301,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         except CatalogError as e:
             extra.append(Diagnostic("E005", str(e), spec.file))
 
+    from .plan_index import plan_index_diagnostics
+    extra.extend(plan_index_diagnostics(index))
     if cfg.schemas:
         from .schemas import single_diagnostics, xref_refs
         refs.extend(xref_refs(index))

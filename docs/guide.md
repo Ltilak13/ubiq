@@ -323,6 +323,7 @@ ubiq sync github                       # mirror records to issues (docs/github-s
 ubiq maps                              # preview the record maps; --write rewrites them
 ubiq adoption                          # feature adoption scorecard (--write updates its README)
 ubiq decisions                         # preview the generated decision list (--write)
+ubiq plans                             # preview the generated plan list (--write)
 ubiq support                           # preview the support table (--write)
 ```
 

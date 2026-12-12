@@ -18,28 +18,28 @@ earlier record's `status` becomes `superseded`.
 
 | Decision | Question | Status | Decided | Built |
 | --- | --- | --- | --- | --- |
-| [[decision:rule-language]] | #138 | accepted | 2026-11-27 | yes |
-| [[decision:gherkin-binding]] | #139 | accepted | 2026-11-27 | yes |
-| [[decision:symbol-records]] | #140 | accepted | 2026-11-27 | yes |
-| [[decision:feature-interactions]] | #156 | accepted | 2026-11-27 | yes |
-| [[decision:jsonpath-selection]] | #154 | accepted | 2026-11-27 | yes |
-| [[decision:record-map-placement]] | #218 | superseded by [[decision:record-map-coverage]] | 2026-11-30 | - |
-| [[decision:record-owned-phrases]] | #137 | accepted | 2026-12-03 | no |
-| [[decision:english-source]] | #137 | accepted | 2026-12-05 | no |
-| [[decision:function-forms]] | #137 | accepted | 2026-12-05 | no |
-| [[decision:total-procedures]] | #137 | accepted | 2026-12-05 | no |
-| [[decision:compiled-form]] | #137 | accepted | 2026-12-05 | no |
-| [[decision:grammar-modules]] | #137 | accepted | 2026-12-05 | no |
-| [[decision:pronoun-references]] | #137 | accepted | 2026-12-05 | no |
-| [[decision:identifier-vocabulary]] | #141 | accepted | 2026-12-05 | no |
-| [[decision:skill-procedures]] | #151 | accepted | 2026-12-05 | yes |
-| [[decision:gherkin-migration-order]] | #143 | accepted | 2026-12-05 | yes |
-| [[decision:one-record-index-per-run]] | #437 | accepted | 2026-12-07 | yes |
-| [[decision:schema-contract]] | #89 | accepted | 2026-12-11 | yes |
-| [[decision:linkml-source]] | #89 | accepted | 2026-12-12 | yes |
-| [[decision:record-map-coverage]] | #218 | accepted | 2026-12-08 | yes |
-| [[decision:view-baseline]] | #134 | proposed | 2026-12-12 | yes |
-| [[decision:github-adoption]] | #134 | proposed | 2026-12-12 | yes |
+| [rule-language](0001-rule-language.md) | #138 | accepted | 2026-11-27 | yes |
+| [gherkin-binding](0002-gherkin-binding.md) | #139 | accepted | 2026-11-27 | yes |
+| [symbol-records](0003-symbol-records.md) | #140 | accepted | 2026-11-27 | yes |
+| [feature-interactions](0004-feature-interactions.md) | #156 | accepted | 2026-11-27 | yes |
+| [jsonpath-selection](0005-jsonpath-selection.md) | #154 | accepted | 2026-11-27 | yes |
+| [record-map-placement](0006-record-map-placement.md) | #218 | superseded by [record-map-coverage](0020-record-map-coverage.md) | 2026-11-30 | - |
+| [record-owned-phrases](0007-record-owned-phrases.md) | #137 | accepted | 2026-12-03 | no |
+| [english-source](0008-english-source.md) | #137 | accepted | 2026-12-05 | no |
+| [function-forms](0009-function-forms.md) | #137 | accepted | 2026-12-05 | no |
+| [total-procedures](0010-total-procedures.md) | #137 | accepted | 2026-12-05 | no |
+| [compiled-form](0011-compiled-form.md) | #137 | accepted | 2026-12-05 | no |
+| [grammar-modules](0012-grammar-modules.md) | #137 | accepted | 2026-12-05 | no |
+| [pronoun-references](0013-pronoun-references.md) | #137 | accepted | 2026-12-05 | no |
+| [identifier-vocabulary](0014-identifier-vocabulary.md) | #141 | accepted | 2026-12-05 | no |
+| [skill-procedures](0015-skill-procedures.md) | #151 | accepted | 2026-12-05 | yes |
+| [gherkin-migration-order](0016-gherkin-migration-order.md) | #143 | accepted | 2026-12-05 | yes |
+| [one-record-index-per-run](0017-one-record-index-per-run.md) | #437 | accepted | 2026-12-07 | yes |
+| [schema-contract](0018-schema-contract.md) | #89 | accepted | 2026-12-11 | yes |
+| [linkml-source](0019-linkml-source.md) | #89 | accepted | 2026-12-12 | yes |
+| [record-map-coverage](0020-record-map-coverage.md) | #218 | accepted | 2026-12-08 | yes |
+| [view-baseline](0021-view-baseline.md) | #134 | proposed | 2026-12-12 | yes |
+| [github-adoption](0022-github-adoption.md) | #134 | proposed | 2026-12-12 | yes |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq decisions --write`, and

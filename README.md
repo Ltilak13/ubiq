@@ -180,6 +180,8 @@ Keep the first setup small. Add these when your project needs them:
 - [Full guide](docs/guide.md): setup choices, reference rules, configuration, and all commands.
 - [Contributing checks](docs/guide.md#pr-validation): test a change to ubiq itself.
 - [Specification](docs/spec.md): exact rules and error codes.
+- [Decisions](docs/decisions/README.md) and [plans](docs/plans/README.md): the records that
+  say why ubiq is built as it is and what is scheduled, each listed with a link.
 
 ## Feature adoption
 

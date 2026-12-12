@@ -931,6 +931,7 @@ The commands that follow the rule:
 | `ubiq support` | the block in `support.table` | prints the table |
 | `ubiq adoption` | the block in `adoption.readme` | prints the scorecard |
 | `ubiq decisions` | the generated list in the decisions README | |
+| `ubiq plans` | the generated list in the plans README | |
 | `ubiq sync github` | GitHub issues, with `--apply` | |
 
 `ubiq adoption --json`, `--since`, and `--results` print a report and no diff; with
@@ -1305,6 +1306,13 @@ between `<!-- ubiq-decisions:start -->` and `<!-- ubiq-decisions:end -->` in
 and `ubiq decisions` prints the diff it would make ([writing commands](#writing-commands)). `question` is a number, so offline `ubiq check` verifies
 that it is present and valid; that the issue exists is checked by `ubiq sync github`
 (a `warn` action, which is drift).
+
+The generated list links each decision to its file with a relative Markdown link, so that
+GitHub opens it. A plans README may hold a list too, a table of the plan records between
+`<!-- ubiq-plans:start -->` and `<!-- ubiq-plans:end -->`, each plan a relative link.
+`ubiq check` reports E009 when that list differs from the records, and a README without the
+markers opts out; `ubiq plans --write` rewrites it and `ubiq plans` prints the diff it would
+make ([writing commands](#writing-commands)).
 
 `ubiq sync github` mirrors decisions with `sync.records` entries of kind `decision`; see
 [decision behavior](github-sync.md#decision-behavior).

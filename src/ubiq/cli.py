@@ -57,6 +57,7 @@ from .index import Index
 from .kinds import KINDS
 from .overlap import find_overlap
 from .plan import cmd_plan
+from .plan_index import cmd_plans
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schemas import assess_schemas
@@ -1196,6 +1197,12 @@ def parser() -> argparse.ArgumentParser:
     dc.add_argument("--write", action="store_true",
                     help="rewrite the block in the decisions README (default: print the diff it would make)")
     dc.set_defaults(fn=cmd_decisions)
+
+    pi = sub.add_parser("plans", help="preview or write the generated list of plan records")
+    pi.add_argument("--root", default=".")
+    pi.add_argument("--write", action="store_true",
+                    help="rewrite the block in the plans README (default: print the diff it would make)")
+    pi.set_defaults(fn=cmd_plans)
 
     im = sub.add_parser("impact", help="records a change touches and the callers it affects")
     im.add_argument("--since", required=True, metavar="REV",

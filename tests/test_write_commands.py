@@ -23,6 +23,7 @@ COMMANDS = {
     "support": "guide.md",
     "adoption": "adoption.md",
     "decisions": "d/README.md",
+    "plans": "plans/README.md",
     "sync": "plans/fork.md",
 }
 # Commands that create files and refuse to overwrite one, the rule's noted exception.
@@ -51,8 +52,9 @@ def repository(root: Path) -> Path:
         "maps:\n  steps: {select: plan-steps, owner: plan}\n"
         "support:\n  records: '.ubiq/support/*.md'\n  table: guide.md\n"
         "adoption: {readme: adoption.md}\n"
-        "sync:\n  repo: o/r\n  records:\n    - {glob: 'd/[0-9]*.md', kind: decision}\n"))
-    write(root / "plans/fork.md", "---\nname: fork\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n"
+        "sync:\n  repo: o/r\n  records:\n    - {glob: 'd/[0-9]*.md', kind: decision}\n"
+        "    - {glob: 'plans/[a-z]*.md', kind: plan}\n"))
+    write(root / "plans/fork.md", "---\nname: fork\nstatus: active\nissue: 9\nsteps:\n  a: {requires: []}\n  b: {requires: [a]}\n"
           "  c: {requires: [a]}\n---\n\n# Fork\n\n<!-- ubiq:map preset=steps -->\nstale\n<!-- /ubiq:map -->\n")
     write(root / ".ubiq/support/python-3.12.md", "---\nname: python-3.12\nruntime: python\nversion: '3.12'\n"
           "status: supported\neol: 2028-10-31\nreason: Current.\n---\n")
@@ -60,6 +62,7 @@ def repository(root: Path) -> Path:
     write(root / "adoption.md", "# Adoption\n\n<!-- ubiq:adoption:start -->\nstale\n<!-- ubiq:adoption:end -->\n")
     write(root / "d/0001-alpha.md", "---\nname: alpha\nquestion: 5\nstatus: accepted\ndecided: 2026-11-27\n"
           "by: me\noptions: [a, b]\noutcome:\n  - Use a.\n---\n\nWhy.\n")
+    write(root / "plans/README.md", "# Plans\n\n<!-- ubiq-plans:start -->\nstale\n<!-- ubiq-plans:end -->\n")
     write(root / "d/README.md", "# Decisions\n\n<!-- ubiq-decisions:start -->\nstale\n<!-- ubiq-decisions:end -->\n")
     return root
 
