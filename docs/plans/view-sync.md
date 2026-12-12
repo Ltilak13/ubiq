@@ -7,6 +7,9 @@ trunk: main
 steps:
   write-command-rule:
     requires: []
+    branch: claude/peaceful-bohr-pidpf8
+    base: main
+    pr: 514
     checks:
       - tests/test_write_commands.py::test_a_dry_run_prints_the_diff_that_write_applies_and_exits_1
       - tests/test_write_commands.py::test_a_dry_run_exits_0_and_prints_no_diff_when_nothing_would_change
@@ -90,6 +93,7 @@ flowchart LR
     github-adoption waits on view-baseline and write-command-rule.
     readme-line-edits waits on view-baseline and write-command-rule.
     Nothing waits on diagram-edits, field-link-edits, github-adoption and readme-line-edits.
+    Implemented by pull requests: write-command-rule (#514).
   }
   step_1["diagram-edits"]
   step_2["field-link-edits"]
@@ -97,6 +101,7 @@ flowchart LR
   step_4["readme-line-edits"]
   step_5["view-baseline"]
   step_6["write-command-rule"]
+  pr_514["Pull request #35;514"]
   step_5 --> step_1
   step_6 --> step_1
   step_5 --> step_2
@@ -105,7 +110,13 @@ flowchart LR
   step_6 --> step_3
   step_5 --> step_4
   step_6 --> step_4
+  step_6 -->|implemented by| pr_514
+  click pr_514 "https://github.com/Ltilak13/ubiq/pull/514"
 ```
+
+**Open the records**
+
+- [Pull request #514](https://github.com/Ltilak13/ubiq/pull/514)
 <!-- /ubiq:map -->
 
 </details>
