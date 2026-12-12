@@ -25,6 +25,8 @@ Errors (fail the build):
                               tagged scenario, or a tag names no such record (scenarios.py)
   E020 missing-check          a criterion, feature or plan step cites a test in `checks:` that
                               names no test function in the repository (proof.py)
+  E021 field-reader           a field of a schema that declares readers names none, or names a
+                              reader that is neither `people` nor a symbol record (schemas.py)
 
 Warnings (reported, exit 0):
   W001 orphan-term            defined but never referenced or mentioned outside its own record
@@ -45,7 +47,7 @@ Warnings (reported, exit 0):
   W017 unrouted-step          a plan step with an issue (its own, or one the sync opens) and no
                               `checks:`, `scenario: true`, or `status: done`, so its issue cannot
                               close (scenarios.py)
-  W018 unreferenced-symbol    a public symbol of a covered module that no other module, test, or
+  W020 unreferenced-symbol    a public symbol of a covered module that no other module, test, or
                               record references, is no entry point, and whose record gives no
                               `unreferenced` reason (symbols.py)
   W009 graph-block           a `<!-- ubiq:graph -->` block that differs from `ubiq graph`
@@ -55,6 +57,8 @@ Warnings (reported, exit 0):
   W015 authored-diagram       an opted-in Mermaid diagram makes an unsupported assertion or fails to match its records
   W016 record-map             a `<!-- ubiq:map -->` block that differs from `ubiq maps`
                               output, selects nothing, names no view, or is missing (record_maps.py)
+  W018 constant-field         a frontmatter schema field with one value in every record that
+                              sets it, when two or more records set it (schemas.py)
 
 A reference kind's policy (kinds.py) sets the severity of what its refs report:
 `references.id.severity: warn` keeps E004 visible without failing the build.

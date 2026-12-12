@@ -534,7 +534,7 @@ def _unresolved_uses(path: Path, own: str, tree: ast.Module, tables: _Tables) ->
 def _unreferenced(cfg: Config, index: Index | None, modules: dict[str, Path], tables: _Tables,
                   trees: dict[Path, ast.Module], records: list[Symbol], referenced: set[tuple[str, str]],
                   attributes: dict[str, set[str]], documents: Iterable[Path]) -> list[Diagnostic]:
-    """W018 for each public symbol with a record that no other module, test, or record names.
+    """W020 for each public symbol with a record that no other module, test, or record names.
 
     A record names a symbol by its ID; the symbol's own sidecar does not count, as the
     defining module's own code does not. Entry points need no reason: `[project.scripts]`,
@@ -561,7 +561,7 @@ def _unreferenced(cfg: Config, index: Index | None, modules: dict[str, Path], ta
                 or record.name in commands.get(record.module, ())):
             continue
         diagnostics.append(Diagnostic(
-            "W018", f"Public symbol {module}.{record.name} has no reference in another module, a test, "
+            "W020", f"Public symbol {module}.{record.name} has no reference in another module, a test, "
             f"or a record; make it private, or say why in its record's unreferenced field "
             f"({_display(record.record, cfg.root, record.line)})", record.module, definition.line))
     return diagnostics
@@ -572,7 +572,7 @@ def load_symbols(cfg: Config, index: Index | None = None,
     """Return the checked records for covered modules and diagnostics from static inspection.
 
     Sources and sidecars are read and parsed through `index` when given, else read again.
-    With `documents`, the records to search for symbol IDs, it also reports W018."""
+    With `documents`, the records to search for symbol IDs, it also reports W020."""
     from .index import entry  # the index imports schemas, which this module imports
     if not cfg.symbol_coverage:
         return SymbolRegistry()

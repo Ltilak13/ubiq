@@ -1,0 +1,73 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Python module symbol records
+type: object
+required:
+  - symbols
+additionalProperties: false
+properties:
+  symbols:
+    type: object
+    additionalProperties: false
+    patternProperties:
+      ^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$:
+        $ref: '#/$defs/symbol'
+$defs:
+  contract:
+    type:
+      - object
+      - boolean
+  symbol:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - params
+      - result
+      - errors
+      - term
+      - form
+      - scenarios
+      - feature
+    properties:
+      id:
+        type: string
+        pattern: ^symbol:[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$
+      params:
+        type: object
+        required:
+          - type
+          - properties
+        properties:
+          type:
+            const: object
+          properties:
+            type: object
+      result:
+        $ref: '#/$defs/contract'
+      errors:
+        $ref: '#/$defs/contract'
+      term:
+        $ref: primitives.yaml#/$defs/nonBlankText
+      form:
+        enum:
+          - interpreted
+          - generated
+          - bound
+      scenarios:
+        $ref: primitives.yaml#/$defs/uniqueTextList
+      feature:
+        $ref: primitives.yaml#/$defs/slug
+        not:
+          enum:
+            - na
+            - none
+            - 'no'
+            - 'yes'
+        x-ubiq-ref:
+          ns: feature
+          edge: owned-by
+          single: true
+      unreferenced:
+        $ref: primitives.yaml#/$defs/nonBlankText
+        description: Why no other module, test, or record references this public symbol; it exempts the
+          symbol from W020.

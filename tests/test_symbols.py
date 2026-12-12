@@ -14,14 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def repository(tmp_path):
-    schema = ROOT / ".ubiq/schemas/symbol.json"
+    schema = ROOT / ".ubiq/schemas/symbol.yaml"
     (tmp_path / schema.name).write_bytes(schema.read_bytes())
-    (tmp_path / "primitives.json").write_bytes((schema.parent / "primitives.json").read_bytes())
+    (tmp_path / "primitives.yaml").write_bytes((schema.parent / "primitives.yaml").read_bytes())
     (tmp_path / "ubiq.yaml").write_text(
         'glossary: [{glob: "features/*.md", term_field: name, ns: feature}]\n'
         'docs: ["*.md", "features/*.md"]\n'
         'symbols: {coverage: ["src/demo/*.py"]}\n'
-        'schemas: [{schema: symbol.json, files: ["src/demo/*.md"], format: frontmatter}]\n'
+        'schemas: [{schema: symbol.yaml, files: ["src/demo/*.md"], format: frontmatter}]\n'
     )
     (tmp_path / "features").mkdir()
     (tmp_path / "features/owner.md").write_text("---\nname: owner\n---\n\nOwner.\n")
@@ -386,7 +386,7 @@ def test_shipped_contracts_resolve_and_their_test_references_exist():
 def unreferenced_warnings(root, capsys):
     status, findings = run_check(root, capsys)
     assert status == 0, findings
-    return [(found["file"], found["line"]) for found in findings if found["code"] == "W018"]
+    return [(found["file"], found["line"]) for found in findings if found["code"] == "W020"]
 
 
 def append(path, text):
@@ -420,7 +420,7 @@ def test_a_public_symbol_no_other_module_test_or_record_names_is_a_warning(repos
         expected = [("src/demo/api.py", source.read_text().splitlines().index("    def public(self):") + 1)]
     if change == "an empty reason":  # the schema rejects a blank reason, and it exempts nothing
         _, findings = run_check(repository, capsys)
-        assert [(f["file"], f["line"]) for f in findings if f["code"] == "W018"] == expected
+        assert [(f["file"], f["line"]) for f in findings if f["code"] == "W020"] == expected
         assert any(f["code"] == "E009" and "unreferenced" in f["message"] for f in findings)
         return
     assert unreferenced_warnings(repository, capsys) == expected

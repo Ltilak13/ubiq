@@ -40,7 +40,7 @@ Kind selection returns one record each. Incoming traversal returns
 Both traversals return the declared edge with its metadata pointer and evidence.
 Expected initial results have valid conformance, fresh evidence, and a resolved edge.
 
-The [model schema](../.ubiq/schemas/goal-governance.json) permits `governs` only
+The [model schema](../.ubiq/schemas/goal-governance.yaml) permits `governs` only
 from a policy to a goal. Its reference rule requires exactly one matching edge
 for the policy's `governs` field. Other registered sources have explicit coverage
 exclusions because this example makes no domain classification claims about them.
@@ -52,9 +52,10 @@ The goal's frontmatter remains authoritative for its acceptance assessments.
 Neither a valid relationship nor fresh evidence establishes goal completion.
 
 After a cited source changes, review its meaning and the affected declarations
-before updating its SHA-256 and anchor. Compute the digest from the complete file
-bytes, then run `ubiq check` and the example tests. Do not refresh hashes solely
-to suppress drift. Remove the model binding and its coverage selection to undo
+before updating its SHA-256 and anchor. The digest covers only the paragraph
+that holds the anchor, so an edit elsewhere in the file reports no drift. The drift
+error names the new digest; record it after the review, then run `ubiq check` and
+the example tests. Do not refresh hashes solely to suppress drift. Remove the model binding and its coverage selection to undo
 this example without changing the runtime or the existing goal assessments.
 
 ## Selection and identity
