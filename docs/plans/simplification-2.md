@@ -159,7 +159,14 @@ steps:
     priority: P3
     requires: []
   test-git-isolation:
+    issue: 554
     requires: []
+    branch: s2/test-git-isolation
+    base: s2/first-run-finding
+    pr: 613
+    checks:
+      - tests/test_git_isolation.py::test_global_and_system_configuration_are_not_read
+      - tests/test_git_isolation.py::test_commit_uses_the_fixed_identity
   shared-test-helpers:
     priority: P3
     requires: []
