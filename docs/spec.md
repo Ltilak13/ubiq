@@ -327,6 +327,10 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   records set is exempt, and so is one whose schema allows a single value (`const` or
   a one-item `enum`). Reported once per binding and field, at the first record that
   sets it.
+- `W019` unrecorded pull request — a step of an active or done plan names no `pr` while it landed:
+  its proof passed in `ubiq check --results FILE`, or its `issue` is closed on GitHub with
+  `ubiq check --github`. The step looks free to start though its work merged. Plain `ubiq check`
+  reads neither, so it does not report W019. `ubiq sync github --record-prs` writes the missing `pr`.
 - `W020` unreferenced symbol — a public symbol of a module under `symbols.coverage` has no
   reference from another Python file, tests included, or from a record (see Python symbol
   records). Reported at the definition. Entry points are not reported: a script in

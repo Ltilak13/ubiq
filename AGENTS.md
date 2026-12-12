@@ -20,6 +20,7 @@ before you change what it covers, and link to it instead of restating it
 | --- | --- |
 | Need the reason behind a design, or explain ubiq to someone | [What ubiq makes checkable](docs/checkable-prose.md) |
 | Add, schedule, or finish work: a criterion, plan step, feature, or decision | [Adding work](docs/agents/add-work.md) |
+| Pick a plan step to work on | [Picking free work](docs/plans/README.md#picking-free-work) |
 | Assess a goal criterion or cite evidence for one | [Goal evidence policy](docs/policies/goal-evidence.md) |
 | Edit `docs/spec.md`, `src/ubiq/kinds.py`, or the survey pins | [Spec guarantees rule](.cursor/rules/ubiq-project.mdc) |
 | Edit a skill under `skills/` | [Skill links rule](.cursor/rules/skill-links.mdc) and [composable skills](docs/guide.md#composable-skills) |
@@ -31,6 +32,10 @@ before you change what it covers, and link to it instead of restating it
 
 ## Rules that live here
 
+- Before you call a plan step free, run `ubiq next --results FILE` with
+  `GITHUB_TOKEN` set, and search the open and merged pull requests for it. An
+  empty `pr` alone doesn't mean nobody did the work
+  ([picking free work](docs/plans/README.md#picking-free-work)).
 - Never write a GitHub issue by hand. Change the record, and the sync acts on
   `main` ([hook](.codex/hooks/block-issue-writes.py)).
 - Link for people with relative Markdown links. Use `[[term]]` only for
