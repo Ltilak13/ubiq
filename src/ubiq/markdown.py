@@ -17,14 +17,18 @@ import re
 from bisect import bisect_left, bisect_right
 from collections import Counter
 from collections.abc import Container
-from functools import cached_property, lru_cache
+from functools import cached_property
 from html import unescape
 from html.entities import html5
 from pathlib import Path
 from string import punctuation
+from typing import TYPE_CHECKING
 from urllib.parse import quote, unquote, urlsplit
 
 from .records import FRONTMATTER_RE
+
+if TYPE_CHECKING:
+    from .index import Index
 
 FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 MD_DESTINATION = r"<[^>\n]*>|(?:\\.|[^()\s]|\([^()\n]*\))+"
@@ -415,35 +419,24 @@ class Document:
                 if not escaped(prose, m.start())]
 
 
-@lru_cache(maxsize=512)
 def interpret(text: str) -> Document:
-    """The shared `Document` for `text`."""
+    """A `Document` for `text`. A file's `Document` comes from `read`, which shares it."""
     return Document(text)
 
 
-def read(path: Path) -> Document:
-    """The shared `Document` for the file at `path`, read as UTF-8."""
-    return interpret(path.read_text(encoding="utf-8"))
+def read(path: Path, index: Index | None = None) -> Document:
+    """The `Document` for the file at `path`, read as UTF-8 through `index`, which shares
+    it with every other reader. Raises `LoadError` when the file cannot be read."""
+    from .index import entry  # the index imports this module
+    document = entry(path, index).document
+    if isinstance(document, Exception):
+        raise type(document)(str(document)) from document.__cause__
+    return document
 
 
-def anchors(path: Path) -> frozenset[str]:
-    """The anchors of the Markdown file at `path`, or none if it cannot be read.
-    Cached per file version."""
-    return _cached_anchors(path, _version(path))
-
-
-def _version(path: Path) -> tuple[int, int] | None:
-    """A file's modification time and size, the key of the anchors cache; None when it is missing."""
-    try:
-        status = path.stat()
-    except OSError:
-        return None
-    return status.st_mtime_ns, status.st_size
-
-
-@lru_cache(maxsize=4096)
-def _cached_anchors(path: Path, version) -> frozenset[str]:
-    try:
-        return read(path).anchors
-    except (OSError, UnicodeError):
-        return frozenset()
+def anchors(path: Path, index: Index | None = None) -> frozenset[str]:
+    """The anchors of the Markdown file at `path`, read through `index`, or none if it
+    cannot be read."""
+    from .index import entry  # the index imports this module
+    document = entry(path, index).document
+    return frozenset() if isinstance(document, Exception) else document.anchors

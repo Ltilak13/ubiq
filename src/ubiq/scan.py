@@ -37,11 +37,11 @@ from .markdown import (
     DOC_SUFFIXES,
     MD_ESCAPE_RE,
     MD_LINK_RE,
+    Document,
     anchors,
     covers,
     doc_link_path,
     escaped,
-    interpret,
     local_path,
     mask,
     read,
@@ -133,9 +133,11 @@ def _agent_imports(document):
             if not hidden(match.start()) and not escaped(document.prose, match.start()))
 
 
-def file_link_targets(path: Path, root: Path, *, agent_imports: bool = False) -> list[Path]:
-    """Existing markdown files this doc points at via path wiki-links or relative md links."""
-    document = read(path)
+def file_link_targets(path: Path, root: Path, *, agent_imports: bool = False,
+                      index: Index | None = None) -> list[Path]:
+    """Existing markdown files this doc points at via path wiki-links or relative md links.
+    The doc is read through `index`; raises `LoadError` when it cannot be read."""
+    document = read(path, index)
     found: list[Path] = []
     seen: set[Path] = set()
     specs: list[str] = []
@@ -248,7 +250,7 @@ def field_fragment(file: Path, fragment: str, glossary: Glossary | None = None,
         fields = shared_fields(file, glossary, lenient, index)
     except InvalidRecord:
         return False
-    return bool(fields) and fragment.lower() not in anchors(file)
+    return bool(fields) and fragment.lower() not in anchors(file, index or (glossary.index if glossary else None))
 
 
 def value_of(glossary: Glossary, ref: Ref, lenient: bool = False) -> str:
@@ -364,8 +366,15 @@ def _mention_pattern(name: str) -> str:
 
 
 def scan_file(path: Path, glossary: Glossary, cfg: Config,
-              invalid: list[tuple[Path, str]] | None = None) -> list[Ref]:
-    text = path.read_text(encoding="utf-8")
+              invalid: list[tuple[Path, str]] | None = None,
+              index: Index | None = None) -> list[Ref]:
+    """The refs in the document at `path`, read through `index`, or else `glossary.index`.
+    Raises `LoadError` when the document cannot be read."""
+    from .index import entry  # the index imports this module through schemas
+    document = entry(path, index or glossary.index).document
+    if not isinstance(document, Document):
+        raise type(document)(str(document))
+    text = document.text
     policies = cfg.policies
     refs: list[Ref] = []
     fm = FRONTMATTER_RE.match(text)
@@ -377,7 +386,6 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
             # A record's own parse error is already reported once.
             reported = {(p.resolve(), msg) for p, msg in invalid}
             invalid += [(path, msg) for msg in errors if (path.resolve(), msg) not in reported]
-    document = interpret(text)
     blocks = document.blocks(cfg.fences) if cfg.fences else []
     line_of = document.line
 
@@ -554,13 +562,16 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
 
 def scan_docs(paths: list[Path], glossary: Glossary, cfg: Config,
               historical: set[Path] | None = None,
-              invalid: list[tuple[Path, str]] | None = None) -> list[Ref]:
+              invalid: list[tuple[Path, str]] | None = None,
+              index: Index | None = None) -> list[Ref]:
+    """The refs in each document of `paths`, read through `index`, or else `glossary.index`."""
+    from .schemas import LoadError  # schemas imports this module
     hist = {p.resolve() for p in (historical or [])}
     refs: list[Ref] = []
     for p in sorted(paths):
         try:
-            found = scan_file(p, glossary, cfg, invalid)
-        except (OSError, UnicodeError) as exc:
+            found = scan_file(p, glossary, cfg, invalid, index)
+        except LoadError as exc:
             if invalid is None:
                 raise
             if not any(path.resolve() == p.resolve() for path, _ in invalid):

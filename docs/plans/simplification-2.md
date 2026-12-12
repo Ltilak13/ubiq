@@ -38,9 +38,23 @@ steps:
     checks:
       - tests/test_index.py::test_a_check_parses_each_frontmatter_once_per_loader
   index-documents:
+    issue: 497
     requires: []
+    branch: s2/index-documents
+    base: main
+    pr: 512
+    checks:
+      - tests/test_index.py::test_a_check_reads_each_file_once
+      - tests/test_index.py::test_a_check_parses_each_python_source_once
+      - tests/test_index.py::test_a_rule_cannot_change_a_shared_document_or_syntax_tree
   index-walk:
+    issue: 498
     requires: []
+    branch: s2/index-walk
+    base: s2/index-documents
+    pr: 515
+    checks:
+      - tests/test_index.py::test_a_check_walks_each_repository_once
   index-schemas:
     issue: 499
     requires: []
@@ -98,7 +112,7 @@ Each step keeps the suite green and cites a test that fails on `main`. The count
 - `schema-check-once`: The `schema-cache` step was to check each schema against the metaschema once per check, but a check of this repository on 981fb11 makes 361 metaschema checks for 18 schema files. Find the paths that check a schema again, such as `_annotations` and `bound_schema` in [schemas.py](../../src/ubiq/schemas.py), and check each schema file once per check. Check: `test_a_check_checks_each_schema_file_against_the_metaschema_once`.
 - `index-frontmatter`: Add `src/ubiq/index.py` with `Entry.text` and `Entry.frontmatter`. `schema_files`, `record_files`, `read_frontmatter`, and `assess_schemas` read through it, so every record reader does. Remove `_parse_once`. Each file is read and parsed at most once per index, and the parsed values are read-only. Checks: `test_a_check_reads_each_schema_bound_file_once` and `test_a_rule_cannot_change_a_shared_parsed_value`.
 - `index-vocabulary`: Add `Entry.vocabulary`. The glossary (`parse_record`, `shared_fields`), `discover`, `restated_values`, `readmes.declarations`, and `graph._meta` read through it. Remove `_read_fields` and `stamp`. Check: `test_a_check_parses_each_frontmatter_once_per_loader`.
-- `index-documents`: Add `Entry.document` and `Entry.syntax`. `scan_file`, `Block.find`, `markdown.read` and `anchors`, and `record_maps` read documents through it, and `proof.defined` and `symbols` read Python sources through it. Remove the `interpret` and `_cached_anchors` caches. Checks: `test_a_check_reads_each_file_once` and `test_a_check_parses_each_python_source_once`.
-- `index-walk`: `Index.files` serves `expand`, `_selected`, `record_paths`, and `markdown_files` from one walk, and `ScanTrace` takes its reasons from it. The explain tests stay as they are and pin the output. Check: `test_a_check_walks_each_repository_once`.
+- `index-documents`: Add `Entry.document` and `Entry.syntax`. `scan_file`, `Block.find`, `markdown.read` and `anchors`, and `record_maps` read documents through it, and `proof.defined` and `symbols` read Python sources through it. Remove the `interpret` and `_cached_anchors` caches. A `Document` and an `ast` tree cannot be frozen, so a test fails when a check changes one. Checks: `test_a_check_reads_each_file_once`, `test_a_check_parses_each_python_source_once`, and `test_a_rule_cannot_change_a_shared_document_or_syntax_tree`.
+- `index-walk`: `Index.walk` lists each directory once per index, and `expand`, `_selected`, `record_paths`, and `markdown_files` walk through it, so `ScanTrace` takes its reasons from that one walk. Each walker keeps its own pruning, depth, symlink, and error rules over the shared listings, which an `Index.files(globs)` that merged them would not. The explain tests stay as they are and pin the output. Check: `test_a_check_walks_each_repository_once`.
 - `index-schemas`: `Index.schema` loads and bundles each schema location once, and keeps the single metaschema check from `schema-check-once`. Remove `_schema_data`'s cache. Check: `test_a_check_loads_each_schema_location_once`.
 - `index-query`: `ubiq query`, `load_dependency`, and its `loads` mapping keep an index per checkout, and `query.Corpus` holds it. Check: `test_query_of_all_repositories_reads_each_file_once`.

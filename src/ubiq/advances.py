@@ -40,7 +40,7 @@ def advances_diagnostics(index: Index) -> list[Diagnostic]:
             continue
         for annotation in annotations:
             criteria = _criteria(index, annotation.ref.ns)
-            for path in _files(cfg, spec):
+            for path in _files(index, spec):
                 try:
                     data, text = read_frontmatter(path, index)
                 except ValueError:
@@ -95,11 +95,12 @@ def describe(action: Mapping[str, Any]) -> str:
             f"({action['proof']})")
 
 
-def _files(cfg, spec) -> list[Path]:
+def _files(index: Index, spec) -> list[Path]:
+    ignore = index.config.ignore
     paths: set[Path] = set()
     for pattern in spec.files:
         try:
-            paths.update(p for p in pattern.walk(cfg.ignore) if not any(g.matches(p) for g in cfg.ignore))
+            paths.update(p for p in pattern.walk(ignore, index=index) if not any(g.matches(p) for g in ignore))
         except GlobError:
             continue
     return sorted(paths)
@@ -114,7 +115,7 @@ def _criteria(index: Index, namespace: str) -> dict[str, set[str]]:
         if normalize(rule.ns or DEFAULT_NS) != wanted:
             continue
         try:
-            paths = sorted(rule.glob.walk(cfg.ignore))
+            paths = sorted(rule.glob.walk(cfg.ignore, index=index))
         except GlobError:
             continue
         for path in paths:

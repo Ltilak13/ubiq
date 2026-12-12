@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .check import Diagnostic
+    from .index import Index
 
 FENCE = re.compile(r"^\s{0,3}(?P<mark>`{3,}|~{3,})\s*(?P<info>[^`]*)$")
 
@@ -98,22 +99,25 @@ class Marker:
             return attrs, f"missing attribute {missing}="
         return attrs, ""
 
-    def find(self, docs: Iterable[Path]) -> Iterator[tuple[Path, Block]]:
-        """Each block in the Markdown files among `docs`. An unreadable file has none."""
+    def find(self, docs: Iterable[Path], index: Index | None = None) -> Iterator[tuple[Path, Block]]:
+        """Each block in the Markdown files among `docs`, read through `index`. An unreadable
+        file has none."""
+        from .index import entry  # the index imports this module through scan
         for path in docs:
             if path.suffix.lower() not in (".md", ".markdown"):
                 continue
-            try:
-                text = path.read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError):
+            text = entry(path, index).text
+            if isinstance(text, Exception):
                 continue
             if f"ubiq:{self.name}" in text:
                 for block in self.parse(text):
                     yield path, block
 
     def check(self, docs: Iterable[Path],
-              stale: Callable[[Block], tuple[str, int] | None]) -> list[Diagnostic]:
+              stale: Callable[[Block], tuple[str, int] | None],
+              index: Index | None = None) -> list[Diagnostic]:
         """`code` for each block in `docs` that cannot be read or that `stale` reports.
+        The documents are read through `index`.
 
         `stale` compares a readable block with the records and returns the message and line
         to report, or None when the block is current. It raises LookupError when the
@@ -123,7 +127,7 @@ class Marker:
         from .check import Diagnostic
 
         diags: list[Diagnostic] = []
-        for path, block in self.find(docs):
+        for path, block in self.find(docs, index):
             if block.problem:
                 diags.append(Diagnostic(self.code, f"{self.label}: {block.problem}", path, block.line))
                 continue

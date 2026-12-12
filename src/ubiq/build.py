@@ -86,7 +86,8 @@ class Build:
                 layout, cfg = item.layout, item.config
                 live = [path for path in item.docs if path not in item.historical]
                 edges.extend(build_edges(item.glossary, item.refs, cfg.edges, cfg.root, layout.local))
-                edges.extend(cross_edges(live, layout, owners(item.glossary, cfg.root, layout.local)))
+                edges.extend(cross_edges(live, layout, owners(item.glossary, cfg.root, layout.local),
+                                         item.index))
             self._edges = edges
         return self._edges
 
@@ -168,8 +169,9 @@ class Build:
 
 
 def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None = None,
-                    configs: dict[Path, Config] | None = None) -> Layout:
-    """Assemble installed files and records, using the composition loader for named dependencies."""
+                    configs: dict[Path, Config] | None = None, index: Index | None = None) -> Layout:
+    """Assemble installed files and records, using the composition loader for named dependencies.
+    This repository's files are walked through `index`, a dependency's through its glossary's."""
     external, unread = [], []
     names = Counter(dep.path.resolve().name for dep in cfg.edges.external)
     for dependency in cfg.edges.external:
@@ -196,7 +198,7 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
         # An unnamed dependency with an invalid glossary is still read; query marks it unavailable.
         other, glossary = loaded.config, loaded.glossary
         try:
-            files = installed(other)
+            files = installed(other, glossary.index)
         except GlobError as exc:
             if dependency.name is not None:
                 raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
@@ -207,7 +209,7 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
         # Records take the directory name, or the full path when two repositories share it.
         external.append(Repository(name, repo, files, glossary, dependency.name is not None,
                                    other.edges))
-    return Layout.build(installed(cfg), external, unread)
+    return Layout.build(installed(cfg, index), external, unread)
 
 
 def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None, *,
@@ -223,7 +225,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     index = index or Index(cfg)
     glossary, overlay_files = read_glossary(index, _namespace)
     if trace is not None:
-        glossary_sources(cfg, trace)
+        glossary_sources(cfg, trace, index)
     result = Build(glossary, [], cfg, [], [], set(), Layout([]), index, namespace=_namespace)
     loaded[root] = result
 
@@ -233,7 +235,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         result.dependencies.append(child)
         return child.glossary
 
-    layout = assemble_layout(cfg, compose, configs)
+    layout = assemble_layout(cfg, compose, configs, index)
     result.layout = layout
     for repository in layout.repositories:
         glossary.add_external(repository.name, repository.glossary)
@@ -245,22 +247,24 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             trace.record(source, "overlay-source", source=overlay)
 
     memberships, extra = readmes.declarations(cfg, glossary)
-    doc_files = expand(cfg.docs, cfg.ignore, trace, "docs")
+    doc_files = expand(cfg.docs, cfg.ignore, trace, "docs", index)
     for membership in memberships:
         doc_files.append(membership.readme)
         if trace is not None:
             trace.record(membership.readme, "readme", source=membership.source)
-    hist_files = expand(cfg.historical, cfg.ignore, trace, "historical")
+    hist_files = expand(cfg.historical, cfg.ignore, trace, "historical", index)
     hist_set = {p.resolve() for p in hist_files}
     # Sidecars are docs too, so their ref_fields (uses: [...]) participate.
     for p in [*overlay_files, *hist_files]:
         if p not in doc_files:
             doc_files.append(p)
-    doc_files = close_docs(root, doc_files, cfg.ignore, trace, agent_imports=cfg.agent_imports)
+    doc_files = close_docs(root, doc_files, cfg.ignore, trace, agent_imports=cfg.agent_imports,
+                           index=index)
     if trace is not None:
         for path in doc_files:
             trace.files[display_path(path, root)]["scanned"] = True
-    refs = scan_docs(doc_files, glossary, cfg, historical=hist_set, invalid=glossary.invalid)
+    refs = scan_docs(doc_files, glossary, cfg, historical=hist_set, invalid=glossary.invalid,
+                     index=index)
 
     extra.extend(readmes.check_membership(cfg, glossary, memberships, refs, hist_set))
     catalog = cfg.policies["catalog"]
@@ -272,7 +276,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             continue
         try:
             entry_errors: list[str] = []
-            cover = expand(spec.cover, cfg.ignore, trace, "cover")
+            cover = expand(spec.cover, cfg.ignore, trace, "cover", index)
             if spec.term == "path":
                 extra.extend(catalog_path_gaps(spec, cfg.root, set(cover), catalog, entry_errors))
             else:
@@ -452,7 +456,7 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
         depth = int(attrs["depth"]) if "depth" in attrs else None
         start, edges = built.select_edges(attrs.get("target"), kinds, callers, depth)
         return mermaid.render(edges, start, callers)
-    diags = mermaid.check(_live_docs(built), generate)
+    diags = mermaid.check(_live_docs(built), generate, built.index)
     return diags + [Diagnostic("W009", f"state diagram: {message}", file, line)
                     for file, line, message in problems]
 
@@ -460,7 +464,8 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
 def _related_views(built: Build) -> list[Diagnostic]:
     """W013: marked relationship tables in this repository's live docs that differ from its records."""
     from .schemas import edge_inverses
-    return related.check(_live_docs(built), built.config.root, built.related, edge_inverses(built.index))
+    return related.check(_live_docs(built), built.config.root, built.related, edge_inverses(built.index),
+                         built.index)
 
 
 class Checked(NamedTuple):
@@ -484,11 +489,11 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(_graph_blocks(result))
     diags.extend(_related_views(result))
     diags.extend(record_maps.check(result))
-    diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges()))
+    diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges(), result.index))
     if result.config.spec_kit:
-        diags.extend(spec_kit.check(result.config.root, result.glossary.by_file))
+        diags.extend(spec_kit.check(result.config.root, result.glossary.by_file, result.index))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}
     diags.extend(d for d in cycles if (d.code, d.message, d.file, d.line) not in existing)
     scanned = sum(path.suffix in {".md", ".mdc"} for path in result.docs)
-    markdown = len(markdown_files(result.config.root, result.config.ignore))
+    markdown = len(markdown_files(result.config.root, result.config.ignore, result.index))
     return Checked(diags, len(result.glossary.terms), len(result.refs), scanned, markdown)

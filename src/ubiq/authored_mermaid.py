@@ -7,11 +7,16 @@ from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .check import Diagnostic
 from .graph import Edge
 from .markdown import read
 from .records import Term
+from .schemas import LoadError
+
+if TYPE_CHECKING:
+    from .index import Index
 
 _MARKER = re.compile(r"%%\s+ubiq:check(?:\s+(.*))?")
 _ID = r"[A-Za-z_](?:[A-Za-z0-9_]|-(?!->))*"
@@ -135,7 +140,10 @@ def _check_block(lines: list[str], start: int, path: Path, resolve: Callable[[st
     return diagnostics
 
 
-def check(paths: list[Path], resolve: Callable[[str], Term], edges: list[Edge]) -> list[Diagnostic]:
+def check(paths: list[Path], resolve: Callable[[str], Term], edges: list[Edge],
+          index: Index | None = None) -> list[Diagnostic]:
+    """E019 for each checked Mermaid diagram in `paths` that disagrees with the records;
+    the documents are read through `index`."""
     relations: dict[tuple[str, str], set[str]] = defaultdict(set)
     for edge in edges:
         relations[edge.source.qualified, edge.target.qualified].add(edge.kind)
@@ -144,8 +152,8 @@ def check(paths: list[Path], resolve: Callable[[str], Term], edges: list[Edge]) 
         if path.suffix.lower() not in (".md", ".markdown"):
             continue
         try:
-            doc = read(path)
-        except (OSError, UnicodeError):
+            doc = read(path, index)
+        except LoadError:
             continue
         if "ubiq:check" in doc.text:
             for _, start, end in doc.blocks({"mermaid"}):
