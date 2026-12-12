@@ -26,6 +26,7 @@ before you change what it covers, and link to it instead of restating it
 | Change a frontmatter schema | [Schema change workflow](docs/schema-workflow.md) |
 | Fix references, unlinked mentions, or glossary terms | [maintain-ubiq](skills/maintain-ubiq/SKILL.md) |
 | Touch GitHub issues, labels, or the sync | [GitHub sync](docs/github-sync.md) |
+| Open, stack, or merge pull requests | [Stacks](docs/agents/stacks.md) |
 | Add, remove, or change an import between modules in `src/ubiq` | [Module map](docs/module-map.md) |
 
 ## Rules that live here
