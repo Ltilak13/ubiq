@@ -71,7 +71,7 @@ criteria:
       check:
         path: tests/test_pr_stacks.py
         anchor: def test_a_wrong_base_is_a_stack_finding_and_drift(
-    gap: A pull request whose base is not the head branch of a required record's open pull request is reported. The sync reports only and never retargets a pull request.
+    gap: A pull request that is not stacked on the head branch of a required record's open pull request, as its base or below its base, is reported. The sync reports only and never retargets a pull request.
     issues: [125]
   AC5:
     assessment: partial

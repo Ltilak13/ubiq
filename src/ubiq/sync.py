@@ -1278,24 +1278,39 @@ def _stack_of(item: Desired) -> Stack:
     return Stack(item.ident, item.prs, item.required_prs)
 
 
-def _stack_findings(stack: Stack, pulls: Mapping[int, Pull]) -> list[Action]:
-    """A `stack` action when an open pull request of the record is based elsewhere than
-    on the head branch of an open pull request of a record it requires.
+def _bases_below(base: str, pulls: Mapping[int, Pull]) -> set[str]:
+    """`base` and every branch under it in a stack: follow each open pull request whose
+    head is the branch down to its own base, until a branch no open pull request heads."""
+    base_of = {p['head']: p['base'] for p in pulls.values()}
+    seen: set[str] = set()
+    while base not in seen:
+        seen.add(base)
+        if base not in base_of:
+            break
+        base = base_of[base]
+    return seen
 
-    A record whose required records have no open pull request makes no claim (those
-    merged, and the pull request targets the trunk). A pull request has one base, so with
-    several required records the base may be any of their heads. Report only: the sync
-    never retargets a pull request.
+
+def _stack_findings(stack: Stack, pulls: Mapping[int, Pull]) -> list[Action]:
+    """A `stack` action when an open pull request of the record is not stacked on the
+    head branch of an open pull request of a record it requires.
+
+    The required head may be the base itself or any branch below it in the stack, so a
+    linear stack may hold unrelated pull requests between the two. A record whose
+    required records have no open pull request makes no claim (those merged, and the
+    pull request targets the trunk). With several required records, the stack may hold
+    any of their heads. Report only: the sync never retargets a pull request.
     """
     wanted = {r: pulls[r]['head'] for _, prs in stack.required for r in prs
               if r in pulls and r not in stack.prs}
     if not wanted:
         return []
+    heads = set(wanted.values())
     names = [name for name, prs in stack.required if any(r in wanted for r in prs)]
     return [{'action': 'stack', **stack.ident, 'pr': n, 'base': pulls[n]['base'],
-             'expected': sorted(set(wanted.values())), 'requires': names,
-             'reason': "pull request base is not the head branch of a required record's pull request"}
-            for n in stack.prs if n in pulls and pulls[n]['base'] not in wanted.values()]
+             'expected': sorted(heads), 'requires': names,
+             'reason': "pull request is not stacked on the head branch of a required record's pull request"}
+            for n in stack.prs if n in pulls and not heads & _bases_below(pulls[n]['base'], pulls)]
 
 
 def _step_landed_at(item: Desired, closed: Sequence[Pull]) -> str:
