@@ -2,7 +2,7 @@
 
 Ubiq describes its own features the way it asks you to describe yours: one record
 per feature in [`src/ubiq/features/`](../src/ubiq/features/), checked by
-[the feature schema](../.ubiq/schemas/feature.json). Each record names
+[the feature schema](../.ubiq/schemas/feature.yaml). Each record names
 
 - `requires`: the features it builds on. A name that is no feature fails `ubiq check` (E006).
 - `codes`: the diagnostic codes the feature owns. A test keeps them equal to the

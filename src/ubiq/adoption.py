@@ -160,8 +160,8 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     local_terms = {id(term) for term in glossary.terms}
     external_refs = sum(any(id(term) not in local_terms for term in ref.resolve(glossary)) for ref in refs)
     # One count per Markdown file that holds a graph block, as before; GRAPH skips fenced examples.
-    graph_files = {path for path, _ in GRAPH.find(p for p in built.docs
-                                                  if p.is_file() and p.suffix == ".md")}
+    graph_files = {path for path, _ in GRAPH.find((p for p in built.docs
+                                                   if p.is_file() and p.suffix == ".md"), built.index)}
     workflow = root / ".github/workflows"
     compare = 0
     if workflow.is_dir():

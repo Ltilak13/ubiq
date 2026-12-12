@@ -1,9 +1,9 @@
 """Records proved by the tests they cite in `checks:` (ubiq.proof)."""
 
-import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from ubiq.proof import CHECKS, all_cited, defined, describe, executable, outcome
 from ubiq.sync import feature_desired, goal_desired, plan, plan_desired
@@ -169,9 +169,9 @@ def test_a_criterion_that_cites_tests_stores_no_assessment():
 
     schemas = Path(__file__).resolve().parents[1] / ".ubiq/schemas"
     registry = Registry().with_resources(
-        (p.name, Resource.from_contents(json.loads(p.read_text()), default_specification=DRAFT202012))
-        for p in schemas.glob("*.json"))
-    criterion = Draft202012Validator({"$ref": "goal.json#/$defs/criterion"}, registry=registry)
+        (p.name, Resource.from_contents(yaml.safe_load(p.read_text()), default_specification=DRAFT202012))
+        for p in schemas.glob("*.yaml"))
+    criterion = Draft202012Validator({"$ref": "goal.yaml#/$defs/criterion"}, registry=registry)
     assert criterion.is_valid({"checks": [TEST]})
     assert criterion.is_valid({"checks": [TEST], "scenario": True})
     assert not criterion.is_valid({"checks": [TEST], "assessment": "met"})
@@ -183,7 +183,7 @@ def test_a_criterion_that_cites_tests_stores_no_assessment():
     assert not criterion.is_valid({"support": support})
     assert not criterion.is_valid({"checks": ["tests/test_demo.py"]})
     assert not criterion.is_valid({"checks": []})
-    review = Draft202012Validator({"$ref": "tracking.json#/properties/review"}, registry=registry)
+    review = Draft202012Validator({"$ref": "tracking.yaml#/properties/review"}, registry=registry)
     assert review.is_valid({**REVIEW, "untestable": "It needs a person's judgment."})
     assert not review.is_valid({**REVIEW, "untestable": " "})
 

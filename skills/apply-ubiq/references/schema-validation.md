@@ -21,7 +21,7 @@ All bindings that select a file apply to it.
 
 Schemas can share definitions through fragment references, in the same document or in
 another schema file of the repository, named relative to the referencing file
-(`"$ref": "tracking.json#/properties/pr"`). Ubiq copies each referenced file into the
+(`"$ref": "tracking.yaml#/properties/pr"`). Ubiq copies each referenced file into the
 schema's `$defs` before validating, so every reference is checked as same-document.
 Fragments must select declared schema locations, such as `$defs`, `properties`, or `items`.
 Annotation data in `examples`, `default`, or `const` cannot be a schema target.
@@ -80,8 +80,12 @@ The normal check enforces:
 - Every record has evidence for its primary source. Evidence files remain within the repository.
 
 Each evidence object contains `path`, a SHA-256 digest in `sha256`, and an exact
-nonempty source excerpt in `anchor`. The check rejects missing files, changed digests,
-and missing excerpts. Matching evidence proves source freshness, not the truth of an interpretation.
+nonempty source excerpt in `anchor`. The digest covers the paragraph that holds the
+first occurrence of the anchor: the run of lines around it that are not blank, joined
+with newlines, as UTF-8. A file with no blank lines is one paragraph. An edit elsewhere
+in the file is not drift, so drift means the supporting text changed and needs review.
+The check rejects missing files, changed digests, and missing excerpts. The drift
+error names the paragraph's current digest; `ubiq check` never writes it. Matching evidence proves source freshness, not the truth of an interpretation.
 
 Coverage exclusions have this form:
 
@@ -105,7 +109,7 @@ to files bound with `format: frontmatter`. `ref_fields` keeps working; a top-lev
 field that `ref_fields` already names is resolved once, by `ref_fields`.
 With `"within": "steps"` the values are instead keys of the file's top-level `steps`
 mapping (plan step `requires`); no edge is made.
-Decision records (`docs/decisions/[0-9]*.md`, `.ubiq/schemas/decision.json`) use it for
+Decision records (`docs/decisions/[0-9]*.md`, `.ubiq/schemas/decision.yaml`) use it for
 `supersedes`; `ubiq decisions --write` regenerates the index list that `ubiq check` verifies.
 
 ## Errors and maintenance
@@ -115,9 +119,23 @@ Decision records (`docs/decisions/[0-9]*.md`, `.ubiq/schemas/decision.json`) use
 | E008 | Invalid binding, schema, or graph declaration |
 | E009 | Unreadable or missing selected data, or a schema conformance failure |
 | E010 | Record graph, source coverage, or evidence integrity failure |
+| E021 | A field of a schema that declares readers names none, or names an unknown reader |
+| W018 | A frontmatter field that has one value in every record that sets it |
 
 Schema conformance errors include the file and JSON Pointer. These errors fail
 `ubiq check`, including `--json`, pre-commit, and the GitHub action.
+
+A field that has the same value in every record holds no information: drop it, or
+let a default stand for the value. W018 is a warning, so it does not fail the check.
+Each bound file is one record, so steps of one plan count once. A field that fewer
+than two records set is exempt, and so is one whose schema allows a single value
+(`const` or a one-item `enum`), because setting that field is the information.
+
+A field can name what reads it: `"x-ubiq": {"readers": ["symbol:pkg.module.name"]}`,
+or `"people"` for a field that only people read. A symbol reader is the `id` of a
+symbol record under `symbols.coverage`. Once a schema names a reader for one field,
+every field of that schema needs one, or the check fails with E021. A nested field
+takes the readers of the field that contains it unless it names its own.
 
 When a source changes, inspect its meaning before updating its evidence digest.
 Stage the schema and corresponding metadata changes together. Use the

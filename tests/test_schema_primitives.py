@@ -12,13 +12,13 @@ INDEX = Index(load_config(ROOT))
 
 
 @pytest.mark.parametrize("location,valid,invalid", [
-    ("skill.json#/properties/description", ["text", " x "], ["", "  ", 1]),
-    ("feature.json#/properties/name", ["a", "abc-12"], ["", "Upper", "a--b", 1]),
-    ("overlay.json#/properties/uses", [[], ["a", "b"]], [["a", "a"], [" "], "a"]),
-    ("decision.json#/properties/options", [["a"]], [[], ["a", "a"], [""]]),
-    ("decision.json#/properties/outcome", [["a", "a"]], [[], [" "]]),
-    ("symbol.json#/$defs/symbol/properties/feature", ["feature-one"], ["none", "Upper"]),
-    ("glossary-record.json#/properties/aliases", [["a"]], [[], ["a", "a"], [""]]),
+    ("skill.yaml#/properties/description", ["text", " x "], ["", "  ", 1]),
+    ("feature.yaml#/properties/name", ["a", "abc-12"], ["", "Upper", "a--b", 1]),
+    ("overlay.yaml#/properties/uses", [[], ["a", "b"]], [["a", "a"], [" "], "a"]),
+    ("decision.yaml#/properties/options", [["a"]], [[], ["a", "a"], [""]]),
+    ("decision.yaml#/properties/outcome", [["a", "a"]], [[], [" "]]),
+    ("symbol.yaml#/$defs/symbol/properties/feature", ["feature-one"], ["none", "Upper"]),
+    ("glossary-record.yaml#/properties/aliases", [["a"]], [[], ["a", "a"], [""]]),
 ])
 def test_consumers_keep_their_constraints(location, valid, invalid):
     _, validator = _validator(INDEX, ".ubiq/schemas/" + location)
@@ -27,8 +27,8 @@ def test_consumers_keep_their_constraints(location, valid, invalid):
 
 
 def test_ref_siblings_keep_graph_annotations():
-    decision = _annotations(INDEX, ".ubiq/schemas/decision.json")
-    symbol = _annotations(INDEX, ".ubiq/schemas/symbol.json")
+    decision = _annotations(INDEX, ".ubiq/schemas/decision.yaml")
+    symbol = _annotations(INDEX, ".ubiq/schemas/symbol.yaml")
     assert any(a.steps == (("key", "supersedes"),) and a.ref.edge == "supersedes"
                and a.ref.single for a in decision)
     assert any(a.steps[-1] == ("key", "feature") and a.ref.edge == "owned-by"

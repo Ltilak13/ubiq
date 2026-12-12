@@ -24,24 +24,24 @@ from ubiq.sync import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-PLAN_SCHEMA = (ROOT / ".ubiq/schemas/plan.json").read_text()
+PLAN_SCHEMA = (ROOT / ".ubiq/schemas/plan.yaml").read_text()
 
 # -- the schema and the two repository plans ---------------------------------------
 
 
-TRACKING = (ROOT / ".ubiq/schemas/tracking.json").read_text()
+TRACKING = (ROOT / ".ubiq/schemas/tracking.yaml").read_text()
 
 
 def test_plan_schema_references_the_tracking_fields_instead_of_copying_them():
-    schema = json.loads(PLAN_SCHEMA)
+    schema = yaml.safe_load(PLAN_SCHEMA)
     step = schema["properties"]["steps"]["patternProperties"]["^[a-z0-9]+(-[a-z0-9]+)*$"]
-    assert schema["properties"]["status"] == {"$ref": "tracking.json#/properties/status"}
-    assert step["properties"]["pr"] == {"$ref": "tracking.json#/properties/pr"}
+    assert schema["properties"]["status"] == {"$ref": "tracking.yaml#/properties/status"}
+    assert step["properties"]["pr"] == {"$ref": "tracking.yaml#/properties/pr"}
     assert "$defs" not in schema
 
 
 def test_step_requires_is_annotated_within_steps():
-    found = [a for a in xref.collect(json.loads(PLAN_SCHEMA)) if a.ref.edge == "requires"]
+    found = [a for a in xref.collect(yaml.safe_load(PLAN_SCHEMA)) if a.ref.edge == "requires"]
     assert [a.ref for a in found] == [xref.XRef("plan-step", "requires", True, False, "steps")]
     assert found[0].steps[0] == ("key", "steps") and found[0].steps[-1] == ("key", "requires")
 
@@ -61,7 +61,7 @@ def test_repository_plans_are_in_the_glossary_namespace_and_sync_records():
     cfg = load_config(ROOT)
     assert any(r.kind == "plan" for r in cfg.sync.records)
     mirrored = {d.ident["plan"] for d in desired_from_config(cfg) if d.kind == "plan-step"}
-    active = {"frontmatter-tracking", "init-apply", "code-records-decisions", "simplification", "simplification-2"}
+    active = {"frontmatter-tracking", "init-apply", "code-records-decisions", "simplification", "simplification-2", "view-sync"}
     assert active <= mirrored and not any(
         d.creates for d in desired_from_config(cfg) if d.kind == "plan-step" and d.ident["plan"] not in active)
 
@@ -115,16 +115,16 @@ Demo.
 
 
 def repo(root, text, schema=PLAN_SCHEMA, others=()):
-    (root / "schema.json").write_text(schema)
-    (root / "tracking.json").write_text(TRACKING)
-    (root / "primitives.json").write_bytes((ROOT / ".ubiq/schemas/primitives.json").read_bytes())
+    (root / "schema.yaml").write_text(schema)
+    (root / "tracking.yaml").write_text(TRACKING)
+    (root / "primitives.yaml").write_bytes((ROOT / ".ubiq/schemas/primitives.yaml").read_bytes())
     (root / "plans").mkdir()
     (root / "plans/demo.md").write_text(text)
     for index, other in enumerate(others):
         (root / f"plans/other-{index}.md").write_text(other)
     (root / "ubiq.yaml").write_text(
         'glossary:\n  - {glob: "plans/*.md", term_field: name, ns: plan}\ndocs: ["plans/*.md"]\n'
-        'schemas:\n  - schema: schema.json\n    files: ["plans/*.md"]\n    format: frontmatter\n')
+        'schemas:\n  - schema: schema.yaml\n    files: ["plans/*.md"]\n    format: frontmatter\n')
 
 
 def check(root, capsys):
