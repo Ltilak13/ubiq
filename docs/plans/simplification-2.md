@@ -178,7 +178,14 @@ steps:
       - tests/test_spec_statements.py::test_spec_names_every_symbol_record
       - tests/test_spec_statements.py::test_spec_does_not_name_plans_as_the_only_records
   guide-stale-sections:
+    issue: 568
     requires: []
+    branch: s2/guide-stale-sections
+    base: s2/spec-stale-statements
+    pr: 601
+    checks:
+      - tests/test_guide_commands.py::test_command_block_names_every_subcommand
+      - tests/test_guide_commands.py::test_guide_has_no_roadmap_or_second_quick_start
   goals-readme-trim:
     requires: []
   fact-homes-refresh:
