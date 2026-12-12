@@ -10,13 +10,6 @@ own file, how derived copies stay current, and when a diagram belongs in a doc.
 This policy governs the [no-code spec goal](../goals/no-code-spec-goal.md)
 and applies its rule.
 
-Amendment: [decision 0008](../decisions/0008-english-source.md) makes the
-English the only edited source of a module record, and ubiq writes the
-frontmatter from it. That frontmatter is a derived section, a pre-commit hook
-writes it instead of failing on a stale copy, and the schema binding still
-checks it. Until ubiq can write it, module records keep frontmatter that people
-edit. Records that are not modules keep this policy as written.
-
 ## Where a fact lives
 
 | Fact | Home |
@@ -82,18 +75,40 @@ generated glossary view or a generated section between markers.
 
 Use a diagram only for relationships or sequences that a table or list shows less clearly.
 
-- When the nodes and arrows are records and their edges, generate the diagram.
-  Until [#59](https://github.com/Ltilak13/ubiq/issues/59) adds generated Mermaid,
-  such a diagram is unchecked and can go stale without warning.
-- A hand-drawn diagram is acceptable only for an idea with no record counterpart,
-  such as the define, connect, check flow in the [README](../../README.md).
+- When the nodes and arrows are records and their edges, generate the diagram
+  with a `<!-- ubiq:graph -->` block. `ubiq check` reports W009 when the block
+  differs from `ubiq graph`.
+- A hand-drawn Mermaid diagram is acceptable only for an idea with no record
+  counterpart. A diagram that opts in to checking is held to its records, and
+  W015 reports a node that resolves to no record or an arrow that the records
+  do not support. See [Checking authored
+  diagrams](../spec.md#checking-authored-diagrams).
 - Give each Mermaid diagram `accTitle` and `accDescr`, so readers without the
   rendered image get the same account.
 
 ## What is checked today
 
-`ubiq check` validates this record's frontmatter and its links. It does not
-enforce the rules above. Schema bindings check frontmatter values. Generator
-freshness and diagram agreement depend on each repository's pre-commit and CI
-setup until Ubiq checks them directly. The no-code spec goal tracks that work
-in AC1, AC8, and AC9.
+`ubiq check` validates this record's frontmatter and its links. It checks
+these parts of the rules above:
+
+- Schema bindings check frontmatter values.
+- W009, W013 and W016 report a generated graph, related or map block that
+  differs from its command's output. W015 reports a checked diagram that
+  disagrees with its records.
+- W007 reports a relative link to a missing file.
+- W008 reports prose that repeats the value of a field the record declares in
+  `restated_values`.
+
+It does not check that a directory follows the README and AGENTS.md table, or
+that a fact has one home. Pre-commit and CI run the generators in check mode, so
+a stale derived file fails the pull request. The no-code spec goal tracks the
+remaining checks in AC1, AC8, and AC9.
+
+## Pending change
+
+Decision 0008 ([english source](../decisions/0008-english-source.md)) is not
+built. When it is, the English becomes the only edited source of a module record, and ubiq writes the
+frontmatter from it. That frontmatter is a derived section, a pre-commit hook
+writes it instead of failing on a stale copy, and the schema binding still
+checks it. Until ubiq can write it, module records keep frontmatter that people
+edit. Records that are not modules keep this policy as written.
