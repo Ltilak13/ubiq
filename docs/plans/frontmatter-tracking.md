@@ -320,6 +320,9 @@ steps:
   landed-step-prs:
     priority: P1
     requires: [ready-work-report, contested-step]
+    branch: claude/charming-dirac-fc0no5
+    base: main
+    pr: 530
     checks:
       - tests/test_landed_steps.py::test_w019_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr
       - tests/test_landed_steps.py::test_record_prs_writes_the_merged_pull_request_that_closed_the_steps_issue
@@ -416,7 +419,7 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites -->
+<!-- ubiq:map preset=plan-prerequisites base=e28ad5ed0aff -->
 ```mermaid
 flowchart LR
   accTitle: Which frontmatter-tracking steps wait on which?
@@ -448,7 +451,7 @@ flowchart LR
     workflow-records waits on schema-edge-diagrams and tracking-fields.
     workflow-records-rest waits on workflow-records.
     Nothing waits on backfill, cited-checks-fail-on-base, cited-test-edit-guard, cited-tests, closed-without-proof, environment-doctor, landed-base-check, landed-step-prs, pinned-markdownlint, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, stacked-closing-drift, sync-check-pending, unbacked-drift, unrouted-steps and workflow-records-rest.
-    Implemented by pull requests: backfill (#196), cited-checks-fail-on-base (#502), cited-test-edit-guard (#502), contested-step (#502), detect-plan-step-cycles (#165), environment-doctor (#502), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), mermaid-blocks (#117), part-of-sub-issues (#148), pinned-markdownlint (#502), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), ready-work-report (#502), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-check-pending (#502), sync-github (#132), tracking-fields (#135) and workflow-records (#502).
+    Implemented by pull requests: backfill (#196), cited-checks-fail-on-base (#502), cited-test-edit-guard (#502), contested-step (#502), detect-plan-step-cycles (#165), environment-doctor (#502), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), landed-step-prs (#530), mermaid-blocks (#117), part-of-sub-issues (#148), pinned-markdownlint (#502), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), ready-work-report (#502), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-check-pending (#502), sync-github (#132), tracking-fields (#135) and workflow-records (#502).
   }
   step_1["backfill (#35;127)"]
   step_2["base-revision-drift-check (#35;171)"]
@@ -494,6 +497,7 @@ flowchart LR
   pr_116["Pull request #35;116"]
   pr_114["Pull request #35;114"]
   pr_260["Pull request #35;260"]
+  pr_530["Pull request #35;530"]
   pr_117["Pull request #35;117"]
   pr_148["Pull request #35;148"]
   pr_258["Pull request #35;258"]
@@ -554,6 +558,7 @@ flowchart LR
   step_11 -->|implemented by| pr_116
   step_12 -->|implemented by| pr_114
   step_13 -->|implemented by| pr_260
+  step_14 -->|implemented by| pr_530
   step_15 -->|implemented by| pr_117
   step_16 -->|implemented by| pr_148
   step_17 -->|implemented by| pr_502
@@ -603,6 +608,7 @@ flowchart LR
   click pr_116 "https://github.com/Ltilak13/ubiq/pull/116"
   click pr_114 "https://github.com/Ltilak13/ubiq/pull/114"
   click pr_260 "https://github.com/Ltilak13/ubiq/pull/260"
+  click pr_530 "https://github.com/Ltilak13/ubiq/pull/530"
   click pr_117 "https://github.com/Ltilak13/ubiq/pull/117"
   click pr_148 "https://github.com/Ltilak13/ubiq/pull/148"
   click pr_258 "https://github.com/Ltilak13/ubiq/pull/258"
@@ -651,6 +657,7 @@ flowchart LR
 - [Pull request #116](https://github.com/Ltilak13/ubiq/pull/116)
 - [Pull request #114](https://github.com/Ltilak13/ubiq/pull/114)
 - [Pull request #260](https://github.com/Ltilak13/ubiq/pull/260)
+- [Pull request #530](https://github.com/Ltilak13/ubiq/pull/530)
 - [Pull request #117](https://github.com/Ltilak13/ubiq/pull/117)
 - [Pull request #148](https://github.com/Ltilak13/ubiq/pull/148)
 - [Pull request #258](https://github.com/Ltilak13/ubiq/pull/258)
