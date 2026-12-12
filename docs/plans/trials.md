@@ -1,0 +1,176 @@
+---
+name: trials
+status: proposed
+issue: 76
+priority: P3
+trunk: main
+steps:
+  trials-decision:
+    requires: []
+  trial-records:
+    requires: [trials-decision]
+  trial-results:
+    requires: [trial-records]
+    advances:
+      - goal: checkable-contracts-evidence-goal
+        criterion: AC3
+      - goal: checkable-contracts-evidence-goal
+        criterion: AC4
+  trial-runner:
+    requires: [trial-results]
+  trial-sync:
+    requires: [trial-results]
+  schema-form-trial:
+    requires: [trial-runner, trial-sync]
+    advances:
+      - goal: domain-schema-goal
+        criterion: AC4
+  frontmatter-query-trial:
+    requires: [trial-runner, trial-sync]
+    advances:
+      - goal: domain-schema-goal
+        criterion: AC6
+---
+
+# Plan: trials
+
+A goal criterion has two kinds of executable proof today: tagged scenarios
+(`scenario: true`) and cited tests (`checks:`). This plan adds a third, the
+trial. A trial is an agent with a stated persona that uses one of ubiq's own
+skills ([apply-ubiq](../../skills/apply-ubiq/SKILL.md),
+[compose-ubiq](../../skills/compose-ubiq/SKILL.md),
+[maintain-ubiq](../../skills/maintain-ubiq/SKILL.md), or
+[track-work](../../skills/track-work/SKILL.md)) on a repository it has not
+seen, such as the [skills fixture](../../tests/fixtures/mattpocock-skills/ubiq.yaml).
+A grader checks what the agent produced, not what it thinks: a record that it
+writes passes validation, or its answers match a key, across several runs.
+
+The plan serves the [contracts and evidence goal](../goals/checkable-contracts-evidence-goal.md):
+a trial result names its claim, inputs, provenance, and the conditions under
+which it goes stale. Its first trials prove AC4 and AC6 of the
+[domain model goal](../goals/domain-schema-goal.md). Criteria that need
+judgment, such as AC1 and AC2 of that goal, keep a recorded review.
+
+The plan is `proposed`, so the sync mirrors nothing. Its `issue` is #76, the AC4
+criterion issue of the contracts and evidence goal, until the plan has its own
+issue. A step gets `checks:` in the pull request that starts its work, following
+[adding work](../agents/add-work.md). See [plan behavior](../github-sync.md#plan-behavior)
+for how each step syncs.
+
+## How a trial works
+
+The proposed decision 0023, "Run trials outside CI and check their results"
+(the `trials-decision` step), sets the boundary. An agent runs the trial
+outside CI and commits the result. CI and `ubiq check` read only the recorded
+result, the way the sync reads scenario results today, so no check needs an
+agent or a model.
+
+| Part | What it holds |
+| --- | --- |
+| Trial record | The criterion it proves, the persona, the skill, the fixture, the task, the grader, the number of runs, and how many must pass |
+| Persona | What the agent may see and use. For example, a new adopter sees only ubiq's installed docs and the `ubiq` command |
+| Grader | Deterministic code that decides one run from its output: `ubiq check` on a record the agent wrote, or a comparison with an answer key |
+| Result | The commit the trial ran at, the digest of each input, the agent command and model, and each run's output and verdict |
+
+A criterion proved by a trial names it, next to `scenario: true` and `checks:`,
+and stores no `assessment`, `support`, `gap`, or `review`. A criterion can
+declare more than one kind of proof, and then each must pass.
+
+## Steps
+
+- `trials-decision`: accept decision 0023 or replace it, in its own pull
+  request ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
+  The other steps start after it.
+- `trial-records`: add the trial and persona record kinds and their schemas,
+  and the criterion field that names a trial, through the
+  [schema change workflow](../schema-workflow.md). `ubiq check` fails on a
+  trial that names a missing criterion, persona, skill, fixture, or grader,
+  and on a criterion that names a missing trial.
+- `trial-results`: define the committed result file and its freshness rule.
+  A result is fresh while every input it names has the digest it recorded: the
+  trial record, the persona, the skill's files, the fixture, the answer key, and
+  the docs the persona may read. `ubiq check` reports a criterion whose trial
+  has no result as an error, as E016 does for a scenario criterion with no
+  scenario. It reports a stale result as a warning, and grades each recorded
+  output again and fails when a verdict differs from the recorded one. The new
+  codes take the next free numbers when the step lands.
+- `trial-runner`: add a script under `scripts/` that runs a trial outside CI.
+  It copies the fixture to a fresh directory outside the checkout with no git
+  history, installs ubiq there, gives the agent the persona, the skill, and the
+  task, runs it the declared number of times, grades each run, and writes the
+  result. The agent is an external command that the operator names, so the ubiq
+  package gains no agent or model dependency.
+- `trial-sync`: `ubiq sync github` treats a trial criterion as met when its
+  result is fresh and passes, and closes the criterion's issues with a comment
+  that names the commit. A stale or missing result leaves it open. A fresh
+  failing result after the issues closed opens a `Regression:` issue, as a
+  failing scenario does. `ubiq next` and the needs-attention report list a
+  criterion whose trial result is missing or stale.
+- `schema-form-trial`: prove domain model AC4, that a record author can use
+  schema descriptions and constraints as a form, with actionable field-level
+  errors. A new adopter uses track-work on the skills fixture with one of
+  ubiq's record schemas bound. One task writes a new record from the schema
+  alone. Another starts from a record with field errors and fixes it from
+  `ubiq check` output alone. A run passes when the record passes `ubiq check`
+  with no schema error. The step sets AC4 to the trial in the same pull
+  request.
+- `frontmatter-query-trial`: prove domain model AC6, that representative
+  queries answer most agreed facts about each file from frontmatter. A new
+  adopter answers questions about the fixture's records with `ubiq query` and
+  may not read the Markdown bodies. A run passes when its answers match the
+  key at the rate that the trial record sets. The key and the rate are the
+  agreed facts and the "most" of the criterion, and the pull request that adds
+  them is where they get reviewed. The step sets AC6 to the trial in the same
+  pull request.
+
+## Who does the work
+
+Lucas reviews and merges pull requests and writes nothing by hand. An agent
+session opens every pull request in this plan, runs each trial, and commits its
+result. When a pull request changes a trial's input, `ubiq check` reports the
+stale result, and the agent session working on that pull request runs the
+trial again. The sync opens and closes the issues on `main`. No step waits on a
+hand-written issue or comment.
+
+## Step map
+
+<details>
+<summary>Dependency diagram</summary>
+
+Arrows point from prerequisites to the steps they unlock. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites -->
+```mermaid
+flowchart LR
+  accTitle: Which trials steps wait on which?
+  accDescr {
+    trials has 7 steps.
+    No prerequisites: trials-decision.
+    frontmatter-query-trial waits on trial-runner and trial-sync.
+    schema-form-trial waits on trial-runner and trial-sync.
+    trial-records waits on trials-decision.
+    trial-results waits on trial-records.
+    trial-runner waits on trial-results.
+    trial-sync waits on trial-results.
+    Nothing waits on frontmatter-query-trial and schema-form-trial.
+  }
+  step_1["frontmatter-query-trial"]
+  step_2["schema-form-trial"]
+  step_3["trial-records"]
+  step_4["trial-results"]
+  step_5["trial-runner"]
+  step_6["trial-sync"]
+  step_7["trials-decision"]
+  step_5 --> step_1
+  step_6 --> step_1
+  step_5 --> step_2
+  step_6 --> step_2
+  step_7 --> step_3
+  step_3 --> step_4
+  step_4 --> step_5
+  step_4 --> step_6
+```
+<!-- /ubiq:map -->
+
+</details>
