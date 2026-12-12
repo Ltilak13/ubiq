@@ -312,7 +312,15 @@ steps:
   structure-lint-ratchet:
     requires: []
   generated-reference-blocks:
+    issue: 589
     requires: []
+    branch: s2/generated-reference-blocks
+    base: s2/sync-root-flag
+    pr: 607
+    checks:
+      - tests/test_reference_blocks.py::test_a_stale_block_is_reported_and_write_repairs_it
+      - tests/test_reference_blocks.py::test_repository_docs_hold_current_reference_blocks
+      - tests/test_reference_blocks.py::test_every_subcommand_is_in_the_generated_command_list
   status-proof-warnings:
     issue: 590
     requires: []
