@@ -55,7 +55,8 @@ prove it. See [plan behavior](../github-sync.md#plan-behavior) for how each step
   it, and compare the result with `plan.yaml`. Answer the trial questions in the
   [research](../research/schema-languages.md#why-linkml-is-worth-a-trial). The
   result is a decision that adopts or rejects LinkML as a source. No binding changes
-  in this step.
+  in this step. The trial ran, and [decision 0021](../decisions/0021-linkml-source.md)
+  proposes rejecting LinkML; the step is done when that decision is accepted.
 
 ## Step map
 
