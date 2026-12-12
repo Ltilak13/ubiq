@@ -21,8 +21,9 @@ from typing import TYPE_CHECKING
 
 import yaml
 
+from .base import LoadError
 from .files import fail
-from .schemas import LoadError, read_frontmatter
+from .schemas import read_frontmatter
 
 if TYPE_CHECKING:
     from .index import Index

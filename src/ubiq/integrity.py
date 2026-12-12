@@ -8,7 +8,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from .check import Diagnostic
+from .base import Diagnostic
 from .records import Glossary
 
 _TEXT = {'type': 'string', 'minLength': 1, 'pattern': r'\S'}

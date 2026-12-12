@@ -30,12 +30,12 @@ import yaml
 
 from . import record_maps
 from .authored_mermaid import Diagram
+from .base import FRONTMATTER_RE, LoadError
 from .baseline import Problem, Verdict, digest, verdict
 from .blocks import Block
 from .build import build
 from .field_edits import Edits, plan_field_links
-from .records import FRONTMATTER_RE
-from .schemas import LoadError, load_data
+from .schemas import load_data
 from .writes import Change, OutsideRoot, finish, inside, relative
 
 # How each labeled arrow of a map reads back: the label, the edge kind, and whether the

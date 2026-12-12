@@ -13,12 +13,11 @@ from jsonschema.exceptions import SchemaError
 from referencing.exceptions import Unresolvable
 
 from . import xref
-from .check import Diagnostic
+from .base import Diagnostic, LoadError, display_path
 from .config import Config
-from .files import display_path
 from .globs import Glob, GlobError, first_match
 from .index import entry
-from .schemas import LoadError, read_frontmatter, validate_schema
+from .schemas import read_frontmatter, validate_schema
 from .support_check import _section_lines
 
 if TYPE_CHECKING:

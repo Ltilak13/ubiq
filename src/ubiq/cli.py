@@ -17,6 +17,7 @@ from pathlib import Path
 import yaml
 
 from . import __version__, coverage, mermaid, new, query, record_maps, related, review
+from .base import Diagnostic, display_path
 from .build import (
     Build,
     UnknownEdgeKind,
@@ -24,7 +25,7 @@ from .build import (
     check,
 )
 from .candidates import find_candidates
-from .check import Diagnostic, render_grouped
+from .check import render_grouped
 from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
 from .dependencies import (
@@ -35,7 +36,7 @@ from .dependencies import (
     load_dependency,
 )
 from .discovery import discover, init_assets, markdown_files, starter_sources
-from .files import ScanTrace, display_path, fail, installed
+from .files import ScanTrace, fail, installed
 from .globs import GlobError
 from .glossary import read_glossary
 from .graph import build_edges, owners

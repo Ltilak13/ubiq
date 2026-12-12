@@ -17,6 +17,7 @@ import yaml
 from .candidates import Shape
 from .globs import Glob
 from .kinds import POLICIES, Context, Policies, Severity, broken_guarantees
+from .records import normalize
 from .scan import Delimiter, compile_delimiter
 
 
@@ -601,6 +602,76 @@ def _policies(raw, unlinked) -> Policies:
     return policies
 
 
+
+# -- record map presets (parsed here so that load_config can reject a malformed one) --
+
+
+@dataclass(frozen=True)
+class Selector:
+    kind: str           # the view kind: plan or goal
+    direction: str      # the flowchart direction
+    edges: tuple[str, ...]
+    chain: tuple[str, ...]  # a view needs two chained edges of these kinds (or a branch, below)
+    question: str       # the default question, formatted with `owner` and `key`
+    branching: bool = False  # a node with two chain edges on one side also makes a view worth a map
+
+
+SELECTORS = {
+    "plan-steps": Selector("plan", "LR", ("requires", "implemented_by"), ("requires",),
+                           "Which {owner} steps wait on which?", branching=True),
+    "criterion-support": Selector("goal", "TD", ("part_of", "tracked_by", "supported_by", "cites"),
+                                  ("supported_by", "cites"), "Does {owner} meet {key}, and what supports it?"),
+}
+
+
+@dataclass(frozen=True)
+class Preset:
+    name: str
+    select: str
+    owner: str                      # the owning records' namespace
+    question: str
+    edges: tuple[str, ...]
+    features: str = "feature"       # criterion-support: the supporting records' namespace
+    required: bool = False          # a selected view without a managed block is W016
+
+    @property
+    def selector(self) -> Selector:
+        return SELECTORS[self.select]
+
+
+def presets(raw: object) -> list[Preset]:
+    """The presets of `ubiq.yaml`'s `maps:` section. Raises ValueError or TypeError for a malformed one."""
+    if raw is None:
+        return []
+    if not isinstance(raw, Mapping):
+        raise TypeError("maps: expected a mapping of preset names to presets")
+    found = []
+    for name, spec in raw.items():
+        where = f"maps.{name}"
+        if not isinstance(spec, Mapping):
+            raise TypeError(f"{where}: expected a mapping")
+        unknown = sorted(set(spec) - {"select", "owner", "question", "edges", "features", "required"})
+        if unknown:
+            raise ValueError(f"{where}: unknown setting {unknown[0]}")
+        select = spec.get("select")
+        if select not in SELECTORS:
+            raise ValueError(f"{where}.select: expected one of {', '.join(SELECTORS)}")
+        selector = SELECTORS[select]
+        edges = spec.get("edges", list(selector.edges))
+        if not isinstance(edges, list) or not edges or not set(edges) <= set(selector.edges):
+            raise ValueError(f"{where}.edges: expected a list of {', '.join(selector.edges)}")
+        for key in ("owner", "question", "features"):
+            if key in spec and not (isinstance(spec[key], str) and spec[key].strip()):
+                raise ValueError(f"{where}.{key}: expected text")
+        if not isinstance(spec.get("required", False), bool):
+            raise TypeError(f"{where}.required: expected true or false")
+        if "owner" not in spec:
+            raise ValueError(f"{where}.owner: give the namespace of the owning records")
+        found.append(Preset(str(name), select, normalize(spec["owner"]),
+                            spec.get("question", selector.question), tuple(edges),
+                            normalize(spec.get("features", "feature")), spec.get("required", False)))
+    return found
+
 def load_config(root: Path) -> Config:
     cfg: dict = deepcopy(DEFAULT_CONFIG)
     path = root / "ubiq.yaml"
@@ -620,8 +691,6 @@ def load_config(root: Path) -> Config:
         raise InvalidConfig("agent_imports: expected true or false")
     if not isinstance(cfg["spec_kit"], bool):
         raise InvalidConfig("spec_kit: expected true or false")
-    # Imported here: record_maps imports schemas, which import this module.
-    from .record_maps import presets
     try:
         presets(cfg["maps"])
     except (ValueError, TypeError) as exc:

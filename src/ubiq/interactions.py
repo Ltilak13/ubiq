@@ -20,9 +20,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import xref
+from .base import LoadError
 from .graph import Edge
 from .records import Glossary, Term, normalize
-from .schemas import LoadError, read_frontmatter
+from .schemas import read_frontmatter
 from .symbols import SymbolRegistry
 
 if TYPE_CHECKING:

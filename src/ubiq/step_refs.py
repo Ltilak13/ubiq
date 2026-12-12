@@ -17,7 +17,7 @@ from itertools import groupby
 from typing import TYPE_CHECKING
 
 from . import xref
-from .check import Diagnostic
+from .base import Diagnostic
 from .schemas import schema_files
 
 if TYPE_CHECKING:

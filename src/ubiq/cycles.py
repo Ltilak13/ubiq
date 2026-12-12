@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import xref
-from .check import Diagnostic
+from .base import Diagnostic
 from .records import Glossary, normalize
 from .scan import Ref
 from .schemas import _in_namespace, schema_files

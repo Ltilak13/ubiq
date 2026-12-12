@@ -79,9 +79,8 @@ def test_a_load_time_import_cycle_is_an_error_naming_its_modules(tmp_path):
 
 # The lazy imports that stay: each breaks an import cycle, or defers gherkin (about 80 ms).
 CYCLE_BREAKING = {
-    ("blocks", "check"), ("blocks", "index"), ("config", "record_maps"), ("files", "schemas"),
-    ("markdown", "index"), ("records", "markdown"), ("records", "schemas"),
-    ("reference_blocks", "build"), ("reference_blocks", "cli"), ("scan", "index"), ("scan", "schemas"),
+    ("blocks", "index"), ("markdown", "index"), ("records", "markdown"), ("reference_blocks", "build"),
+    ("reference_blocks", "cli"), ("scan", "index"),
     ("schemas", "index"),
 }
 DEFERS_GHERKIN = {

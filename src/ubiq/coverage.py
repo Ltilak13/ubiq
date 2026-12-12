@@ -14,10 +14,9 @@ from fractions import Fraction
 from math import floor
 from pathlib import Path
 
-from .check import Diagnostic
+from .base import Diagnostic, display_path
 from .config import Config, CoverageSpec
 from .discovery import discover
-from .files import display_path
 from .index import Index
 from .integrity import Finding
 from .records import Glossary, InvalidRecord

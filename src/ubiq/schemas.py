@@ -19,12 +19,12 @@ from referencing.exceptions import Unresolvable
 from referencing.jsonschema import DRAFT202012
 
 from . import xref
-from .check import Diagnostic
+from .base import FRONTMATTER_RE, Diagnostic, LoadError, load_typed_yaml, unique_mapping
 from .config import SchemaSpec
 from .globs import GlobError
 from .integrity import Finding, assess_integrity, validate_spec
 from .kinds import by_id, by_name
-from .records import FRONTMATTER_RE, normalize
+from .records import normalize
 from .scan import SKIP_FIELD_VALUES, Ref
 
 if TYPE_CHECKING:
@@ -35,48 +35,6 @@ if TYPE_CHECKING:
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
 
-# libyaml parses several times faster; the pure-Python loader is the fallback.
-if TYPE_CHECKING:
-    _BaseLoader = yaml.SafeLoader
-else:
-    _BaseLoader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-
-
-class _TypedLoader(_BaseLoader):
-    """JSON scalar types in YAML; legacy spellings such as `on` stay strings."""
-
-
-_TypedLoader.yaml_implicit_resolvers = {
-    first: [(tag, regex) for tag, regex in resolvers
-            if tag not in {"tag:yaml.org,2002:bool", "tag:yaml.org,2002:int",
-                           "tag:yaml.org,2002:float", "tag:yaml.org,2002:timestamp"}]
-    for first, resolvers in _BaseLoader.yaml_implicit_resolvers.items()
-}
-_TypedLoader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile(r"^(?:true|false)$"), list("tf"))
-_TypedLoader.add_implicit_resolver("tag:yaml.org,2002:int", re.compile(r"^-?(?:0|[1-9][0-9]*)$"), list("-0123456789"))
-_TypedLoader.add_implicit_resolver(
-    "tag:yaml.org,2002:float",
-    re.compile(r"^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+(?:[eE][+-]?[0-9]+)?|[eE][+-]?[0-9]+)$"),
-    list("-0123456789"))
-
-
-def _mapping(loader, node):
-    pairs = [(loader.construct_object(k), loader.construct_object(v)) for k, v in node.value]
-    return _unique_mapping(pairs)
-
-
-def _unique_mapping(pairs):
-    result = {}
-    for key, value in pairs:
-        if not isinstance(key, str):
-            raise TypeError("object keys must be strings")
-        if key in result:
-            raise ValueError(f"duplicate object key: {key}")
-        result[key] = value
-    return result
-
-
-_TypedLoader.add_constructor("tag:yaml.org,2002:map", _mapping)
 
 
 def _json_value(value, active=None):
@@ -101,10 +59,6 @@ def _json_value(value, active=None):
         for item in value:
             _json_value(item, active)
     active.remove(id(value))
-
-
-class LoadError(ValueError):
-    """A data file that `load_data` cannot read or parse as JSON-compatible data."""
 
 
 _LOAD_FAILURES = (OSError, ValueError, TypeError, yaml.YAMLError, RecursionError)
@@ -145,8 +99,8 @@ def _parse(text: str, frontmatter: bool, is_json: bool) -> tuple[Any, str]:
         if match is None:
             raise ValueError("required YAML frontmatter is missing or not closed")
         text = match.group(1)
-    value = (json.loads(text, object_pairs_hook=_unique_mapping) if is_json
-             else yaml.load(text, Loader=_TypedLoader))
+    value = (json.loads(text, object_pairs_hook=unique_mapping) if is_json
+             else load_typed_yaml(text))
     _json_value(value)
     if frontmatter and not isinstance(value, dict):
         raise ValueError("frontmatter must be a mapping")

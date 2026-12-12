@@ -21,7 +21,7 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    58 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    59 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
@@ -30,6 +30,7 @@ flowchart TD
   m_adoption["adoption"]
   m_advances["advances"]
   m_authored_mermaid["authored_mermaid"]
+  m_base["base"]
   m_baseline["baseline"]
   m_blocks["blocks"]
   m_build["build"]
@@ -92,7 +93,8 @@ flowchart TD
   m_adoption --> m_sync
   m_advances --> m_schemas
   m_authored_mermaid --> m_graph
-  m_authored_mermaid --> m_schemas
+  m_base --> m_kinds
+  m_blocks --> m_base
   m_build --> m_authored_mermaid
   m_build --> m_catalog
   m_build --> m_coverage
@@ -110,9 +112,10 @@ flowchart TD
   m_build --> m_step_refs
   m_build --> m_sync
   m_candidates --> m_markdown
+  m_candidates --> m_records
   m_catalog --> m_check
   m_catalog --> m_config
-  m_check --> m_files
+  m_check --> m_scan
   m_cli --> m_new
   m_cli --> m_overlap
   m_cli --> m_query
@@ -136,43 +139,45 @@ flowchart TD
   m_field_edits --> m_schemas
   m_files --> m_globs
   m_files --> m_scan
+  m_glossary --> m_files
   m_glossary --> m_index
   m_graph --> m_check
   m_graph --> m_config
   m_index --> m_schemas
-  m_integrity --> m_check
+  m_integrity --> m_records
   m_interactions --> m_graph
   m_interactions --> m_symbols
-  m_landed --> m_check
-  m_markdown --> m_records
+  m_landed --> m_base
+  m_markdown --> m_base
   m_mermaid --> m_graph
   m_moves --> m_schemas
   m_new --> m_schemas
   m_overlap --> m_graph
+  m_plan --> m_files
   m_plan --> m_schemas
   m_plan_index --> m_index
   m_plan_index --> m_writes
   m_proof --> m_index
   m_pytest_plugin --> m_adoption
   m_query --> m_coverage
-  m_readmes --> m_check
   m_readmes --> m_config
   m_record_maps --> m_baseline
   m_record_maps --> m_index
   m_record_maps --> m_mermaid
+  m_records --> m_base
   m_reference_blocks --> m_plan
   m_reference_blocks --> m_writes
   m_related --> m_graph
   m_review --> m_graph
   m_review --> m_revision
   m_scan --> m_blocks
-  m_scan --> m_kinds
   m_scan --> m_markdown
+  m_scan --> m_records
   m_scenarios --> m_proof
   m_schema_diagram --> m_schemas
   m_schemas --> m_integrity
   m_schemas --> m_xref
-  m_spec_kit --> m_check
+  m_spec_kit --> m_markdown
   m_state_diagram --> m_mermaid
   m_step_refs --> m_schemas
   m_support_check --> m_schemas
@@ -188,21 +193,16 @@ flowchart TD
   m_view_edits --> m_build
   m_view_edits --> m_field_edits
   m_xref --> m_config
-  m_blocks -.-> m_check
   m_blocks -.-> m_index
   m_build -.-> m_adoption
   m_build -.-> m_scenarios
   m_cli -.-> m_adoption
   m_cli -.-> m_feature_impact
-  m_config -.-> m_record_maps
-  m_files -.-> m_schemas
   m_markdown -.-> m_index
   m_records -.-> m_markdown
-  m_records -.-> m_schemas
   m_reference_blocks -.-> m_build
   m_reference_blocks -.-> m_cli
   m_scan -.-> m_index
-  m_scan -.-> m_schemas
   m_schemas -.-> m_index
   m_sync -.-> m_scenarios
   classDef core stroke-width:3px

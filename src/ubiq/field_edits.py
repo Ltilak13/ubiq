@@ -27,8 +27,8 @@ from urllib.parse import unquote
 
 import yaml
 
+from .base import FRONTMATTER_RE
 from .baseline import Problem, Verdict, verdict
-from .records import FRONTMATTER_RE
 from .scan import label_text as plain
 from .schemas import bound_schema
 

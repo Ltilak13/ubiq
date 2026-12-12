@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .check import Diagnostic
+from .base import Diagnostic
 from .markdown import mask, read
 
 if TYPE_CHECKING:

@@ -22,40 +22,12 @@ from typing import TYPE_CHECKING
 
 import yaml
 
+from .base import FRONTMATTER_RE, LoadError, load_vocabulary_yaml
+
 if TYPE_CHECKING:
     from .index import Index
 
-FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?", re.DOTALL)
-
 DEFAULT_NS = "core"
-
-
-# libyaml parses several times faster; the pure-Python loader is the fallback.
-if TYPE_CHECKING:
-    _BaseLoader = yaml.SafeLoader
-else:
-    _BaseLoader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-
-
-class _VocabularyLoader(_BaseLoader):
-    """SafeLoader that keeps scalars as written.
-
-    Vocabulary is text: `term: No`, `id: 007`, and `id: 1.10` must not become
-    False, 7, and 1.1 (YAML 1.1 implicit typing). Null and merge keys still
-    resolve, so an empty field reads as absent.
-    """
-
-
-_KEEP_IMPLICIT = {"tag:yaml.org,2002:null", "tag:yaml.org,2002:merge"}
-_VocabularyLoader.yaml_implicit_resolvers = {
-    first: [(tag, regexp) for tag, regexp in resolvers if tag in _KEEP_IMPLICIT]
-    for first, resolvers in _BaseLoader.yaml_implicit_resolvers.items()
-}
-
-
-def load_vocabulary_yaml(text: str):
-    """Parse record, overlay, reference-field, and catalog YAML without type coercion."""
-    return yaml.load(text, Loader=_VocabularyLoader)
 
 
 class InvalidRecord(ValueError):
@@ -448,7 +420,6 @@ def _section_record(source: Path, slug: str, meta: dict, index: Index | None = N
     """The record an overlay defines on one heading of `source`, named after the
     heading unless the overlay sets `term`. `source` is read through `index`."""
     from .markdown import read  # markdown imports this module
-    from .schemas import LoadError
     try:
         heading = read(source, index).headings.get(slug)
     except LoadError:

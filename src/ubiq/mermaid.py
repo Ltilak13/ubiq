@@ -23,8 +23,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .base import Diagnostic
 from .blocks import FENCE, Block, Marker, closes
-from .check import Diagnostic
 from .graph import Edge
 from .records import Term
 

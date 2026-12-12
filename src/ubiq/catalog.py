@@ -13,10 +13,11 @@ from typing import TYPE_CHECKING
 
 import yaml
 
-from .check import Diagnostic, reported
+from .base import Diagnostic, load_vocabulary_yaml
+from .check import reported
 from .config import parse_items
 from .kinds import Policy
-from .records import Glossary, load_vocabulary_yaml, normalize
+from .records import Glossary, normalize
 from .scan import Ref
 
 if TYPE_CHECKING:

@@ -9,11 +9,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .check import Diagnostic
+from .base import Diagnostic, LoadError
 from .graph import Edge
 from .markdown import read
 from .records import Term
-from .schemas import LoadError
 
 if TYPE_CHECKING:
     from .index import Index

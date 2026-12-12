@@ -6,10 +6,9 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from .check import Diagnostic
+from .base import Diagnostic, display_path
 from .config import Config
 from .coverage import _assessed, _integrity
-from .files import display_path
 from .index import Index
 from .records import Glossary
 from .revision import RevisionError, git

@@ -31,8 +31,9 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .base import Diagnostic
+
 if TYPE_CHECKING:
-    from .check import Diagnostic
     from .index import Index
 
 FENCE = re.compile(r"^\s{0,3}(?P<mark>`{3,}|~{3,})\s*(?P<info>[^`]*)$")
@@ -123,9 +124,6 @@ class Marker:
         to report, or None when the block is current. It raises LookupError when the
         attributes select nothing.
         """
-        # Imported here: `check` imports `scan`, and `scan` imports this module.
-        from .check import Diagnostic
-
         diags: list[Diagnostic] = []
         for path, block in self.find(docs, index):
             if block.problem:

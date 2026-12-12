@@ -5,10 +5,10 @@ from pathlib import Path, PurePath
 import yaml
 
 from ubiq import records
+from ubiq.base import _TypedLoader, _VocabularyLoader
 from ubiq.build import build
 from ubiq.globs import Glob
-from ubiq.records import _VocabularyLoader
-from ubiq.schemas import _TypedLoader, assess_schemas
+from ubiq.schemas import assess_schemas
 
 
 def test_glob_tests_compare_strings_not_paths(tmp_path, monkeypatch):

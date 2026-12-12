@@ -42,19 +42,19 @@ from __future__ import annotations
 import os
 import re
 import subprocess
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import quote
 
+from .base import Diagnostic, LoadError
 from .baseline import digest
 from .blocks import Block, Marker, replace
-from .check import Diagnostic
+from .config import SELECTORS, Preset, Selector, presets
 from .index import entry
 from .mermaid import label
 from .records import Glossary, Term, normalize
-from .schemas import LoadError, read_frontmatter
+from .schemas import read_frontmatter
 
 if TYPE_CHECKING:
     from .index import Index
@@ -70,73 +70,6 @@ def _base_problem(attrs: dict[str, str]) -> str:
 
 MAP = Marker("map", "W016", "record map", ("preset", "key", "base"), required=("preset",),
              validate=_base_problem)
-
-
-@dataclass(frozen=True)
-class Selector:
-    kind: str           # the view kind: plan or goal
-    direction: str      # the flowchart direction
-    edges: tuple[str, ...]
-    chain: tuple[str, ...]  # a view needs two chained edges of these kinds (or a branch, below)
-    question: str       # the default question, formatted with `owner` and `key`
-    branching: bool = False  # a node with two chain edges on one side also makes a view worth a map
-
-
-SELECTORS = {
-    "plan-steps": Selector("plan", "LR", ("requires", "implemented_by"), ("requires",),
-                           "Which {owner} steps wait on which?", branching=True),
-    "criterion-support": Selector("goal", "TD", ("part_of", "tracked_by", "supported_by", "cites"),
-                                  ("supported_by", "cites"), "Does {owner} meet {key}, and what supports it?"),
-}
-
-
-@dataclass(frozen=True)
-class Preset:
-    name: str
-    select: str
-    owner: str                      # the owning records' namespace
-    question: str
-    edges: tuple[str, ...]
-    features: str = "feature"       # criterion-support: the supporting records' namespace
-    required: bool = False          # a selected view without a managed block is W016
-
-    @property
-    def selector(self) -> Selector:
-        return SELECTORS[self.select]
-
-
-def presets(raw: object) -> list[Preset]:
-    """The presets of `ubiq.yaml`'s `maps:` section. Raises ValueError or TypeError for a malformed one."""
-    if raw is None:
-        return []
-    if not isinstance(raw, Mapping):
-        raise TypeError("maps: expected a mapping of preset names to presets")
-    found = []
-    for name, spec in raw.items():
-        where = f"maps.{name}"
-        if not isinstance(spec, Mapping):
-            raise TypeError(f"{where}: expected a mapping")
-        unknown = sorted(set(spec) - {"select", "owner", "question", "edges", "features", "required"})
-        if unknown:
-            raise ValueError(f"{where}: unknown setting {unknown[0]}")
-        select = spec.get("select")
-        if select not in SELECTORS:
-            raise ValueError(f"{where}.select: expected one of {', '.join(SELECTORS)}")
-        selector = SELECTORS[select]
-        edges = spec.get("edges", list(selector.edges))
-        if not isinstance(edges, list) or not edges or not set(edges) <= set(selector.edges):
-            raise ValueError(f"{where}.edges: expected a list of {', '.join(selector.edges)}")
-        for key in ("owner", "question", "features"):
-            if key in spec and not (isinstance(spec[key], str) and spec[key].strip()):
-                raise ValueError(f"{where}.{key}: expected text")
-        if not isinstance(spec.get("required", False), bool):
-            raise TypeError(f"{where}.required: expected true or false")
-        if "owner" not in spec:
-            raise ValueError(f"{where}.owner: give the namespace of the owning records")
-        found.append(Preset(str(name), select, normalize(spec["owner"]),
-                            spec.get("question", selector.question), tuple(edges),
-                            normalize(spec.get("features", "feature")), spec.get("required", False)))
-    return found
 
 
 # -- selection ------------------------------------------------------------------------

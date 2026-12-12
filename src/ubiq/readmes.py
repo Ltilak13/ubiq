@@ -7,12 +7,11 @@ from typing import TYPE_CHECKING
 
 import yaml
 
-from .check import Diagnostic
+from .base import FRONTMATTER_RE, Diagnostic
 from .config import Config
 from .globs import first_match
 from .markdown import DOC_SUFFIXES
 from .records import (
-    FRONTMATTER_RE,
     Glossary,
     InvalidRecord,
     parse_frontmatter,

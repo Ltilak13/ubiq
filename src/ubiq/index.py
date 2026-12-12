@@ -23,8 +23,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import records, schemas
+from .base import LoadError
 from .markdown import Document
-from .schemas import LoadError
 
 if TYPE_CHECKING:
     from .config import Config

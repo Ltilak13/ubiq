@@ -13,8 +13,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from .base import Diagnostic
 from .blocks import Pair, replace
-from .check import Diagnostic
 from .config import load_config
 from .index import Index
 from .schemas import record_files, record_paths

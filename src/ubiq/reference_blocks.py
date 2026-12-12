@@ -21,8 +21,8 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .base import Diagnostic
 from .blocks import Block, Marker, replace
-from .check import Diagnostic
 from .plan import BUNDLED, load_features
 from .writes import Change, finish
 

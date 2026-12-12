@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlsplit
 
+from .base import FRONTMATTER_RE, LoadError
 from .blocks import Pair
 from .kinds import Context, Policy
 from .markdown import (
@@ -45,7 +46,6 @@ from .markdown import (
     read,
 )
 from .records import (
-    FRONTMATTER_RE,
     Glossary,
     InvalidRecord,
     Term,
@@ -557,7 +557,6 @@ def scan_docs(paths: list[Path], glossary: Glossary, cfg: Config,
               invalid: list[tuple[Path, str]] | None = None,
               index: Index | None = None) -> list[Ref]:
     """The refs in each document of `paths`, read through `index`, or else `glossary.index`."""
-    from .schemas import LoadError  # schemas imports this module
     hist = {p.resolve() for p in (historical or [])}
     refs: list[Ref] = []
     for p in sorted(paths):

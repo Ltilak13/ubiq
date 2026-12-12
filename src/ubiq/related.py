@@ -24,8 +24,8 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .base import Diagnostic
 from .blocks import Block, Marker
-from .check import Diagnostic
 from .graph import Edge
 from .records import Term
 

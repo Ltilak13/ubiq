@@ -17,8 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import xref
-from .check import Diagnostic
-from .records import FRONTMATTER_RE
+from .base import FRONTMATTER_RE, Diagnostic
 from .schemas import record_files
 
 if TYPE_CHECKING:

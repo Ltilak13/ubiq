@@ -24,7 +24,7 @@ from gherkin.dialect import Dialect
 from gherkin.errors import CompositeParserException
 from gherkin.parser import Parser
 
-from .check import Diagnostic
+from .base import Diagnostic
 from .proof import CHECKS, executable
 
 TAG_RE = re.compile(r"@(AC[1-9][0-9]*)(?![\w-])")

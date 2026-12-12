@@ -21,10 +21,10 @@ from typing import TYPE_CHECKING
 
 import yaml
 
+from .base import Diagnostic, LoadError
 from .blocks import Block, Marker, replace
-from .check import Diagnostic
 from .config import Config, SupportSpec
-from .schemas import LoadError, read_frontmatter
+from .schemas import read_frontmatter
 from .support import parse_specifier, satisfies
 
 if TYPE_CHECKING:

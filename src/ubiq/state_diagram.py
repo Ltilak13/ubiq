@@ -17,8 +17,8 @@ from pathlib import Path
 
 import yaml
 
+from .base import FRONTMATTER_RE
 from .mermaid import label, single_line
-from .records import FRONTMATTER_RE
 
 
 class Problem(LookupError):

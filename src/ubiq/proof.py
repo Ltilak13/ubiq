@@ -20,7 +20,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from .check import Diagnostic
+from .base import Diagnostic
 from .config import load_config
 from .index import Index, entry
 from .schemas import record_files

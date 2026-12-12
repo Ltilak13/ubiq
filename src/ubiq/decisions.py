@@ -26,12 +26,10 @@ from pathlib import Path
 from typing import Any
 
 from . import xref
+from .base import FRONTMATTER_RE, Diagnostic, display_path
 from .blocks import Pair, replace
-from .check import Diagnostic
 from .config import load_config
-from .files import display_path
 from .index import Index, entry
-from .records import FRONTMATTER_RE
 from .schemas import RecordError, RecordFile, record_files, record_paths
 from .writes import Change, OutsideRoot, finish, inside
 

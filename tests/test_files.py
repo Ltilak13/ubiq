@@ -7,7 +7,7 @@ from ubiq import files
 from ubiq.globs import Glob
 
 SRC = Path(files.__file__).parent
-HELPERS = {"ScanTrace", "_ignored", "expand", "close_docs", "installed", "display_path"}
+HELPERS = {"ScanTrace", "_ignored", "expand", "close_docs", "installed"}
 
 
 def _defined(module: str) -> set[str]:
@@ -19,6 +19,8 @@ def _defined(module: str) -> set[str]:
 def test_file_helpers_are_defined_in_files_and_not_in_build():
     assert HELPERS <= _defined("files.py")
     assert not HELPERS & _defined("build.py")
+    assert "display_path" in _defined("base.py")
+    assert not {"display_path"} & _defined("build.py")
 
 
 def test_expand_and_close_docs_record_their_reasons_in_a_trace(tmp_path):

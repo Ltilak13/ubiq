@@ -27,7 +27,8 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, NamedTuple
 from urllib.parse import unquote, urlsplit
 
-from .check import Diagnostic, at
+from .base import Diagnostic
+from .check import at
 from .config import EdgeConfig
 from .globs import Glob
 from .markdown import Document, anchors, doc_link_path, read

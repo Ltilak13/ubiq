@@ -25,7 +25,7 @@ from string import punctuation
 from typing import TYPE_CHECKING
 from urllib.parse import quote, unquote, urlsplit
 
-from .records import FRONTMATTER_RE
+from .base import FRONTMATTER_RE
 
 if TYPE_CHECKING:
     from .index import Index

@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import xref
-from .check import Diagnostic
+from .base import Diagnostic
 from .globs import GlobError
 from .records import DEFAULT_NS, normalize
 from .schemas import _readable_annotations, read_frontmatter

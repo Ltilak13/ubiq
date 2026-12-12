@@ -31,14 +31,15 @@ from . import (
     spec_kit,
 )
 from .advances import advances_diagnostics
+from .base import Diagnostic, display_path
 from .catalog import CatalogError, catalog_cover_gaps, catalog_path_gaps, catalog_refs
-from .check import Diagnostic, at, restated_values, run_checks
+from .check import at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
 from .cycles import check_cycles, check_symmetric
 from .decisions import cited_proposed_diagnostics, decision_diagnostics
 from .dependencies import UnavailableDependency, load_dependency
 from .discovery import markdown_files
-from .files import ScanTrace, close_docs, display_path, expand, installed
+from .files import ScanTrace, close_docs, expand, installed
 from .globs import GlobError
 from .glossary import glossary_sources, read_glossary
 from .graph import (
