@@ -773,7 +773,8 @@ def cmd_overlap(args) -> int:
              if t.ns in built.config.edges.include_ns}
     blocked_by = built.config.edges.blocked_by
     found = find_overlap(docs, owners(built.glossary, root, install_files), edges,
-                         args.min_similarity, args.unit, parts=parts, blocked_by=blocked_by)
+                         args.min_similarity, args.unit, parts=parts, blocked_by=blocked_by,
+                         index=built.index)
     for c in found:
         for b in c["blocks"]:
             b["file"] = display_path(b["file"], root)

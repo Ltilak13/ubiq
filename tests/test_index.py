@@ -75,3 +75,41 @@ def test_a_rule_cannot_change_a_shared_parsed_value(tmp_path):
     copied = copy.deepcopy(data)  # a copy is the caller's own to change
     copied["requires"].append("beta")
     assert copied["requires"] == ["alpha", "beta"] and data["requires"] == ["alpha"]
+
+
+def vocabulary_repo(root):
+    """Records that the glossary, an overlay, a field-value link, restated values, readme
+    declarations, and a schema binding all read."""
+    (root / "terms").mkdir()
+    (root / "terms/alpha.md").write_text(
+        "---\nname: alpha\npct: 12\n---\n\nAlpha takes a share. See [beta](beta.md).\n")
+    (root / "terms/beta.md").write_text(
+        "---\nname: beta\nlabel: Beta Label\n---\n\nBeta's pct is [12](alpha.md#pct).\n")
+    (root / ".ubiq").mkdir()
+    (root / ".ubiq/beta.md").write_text("---\nsource: terms/beta.md\naliases: [b]\n---\n")
+    (root / "README.md").write_text("The [alpha](terms/alpha.md) record.\n")
+    (root / "schema.json").write_text(json.dumps({"type": "object"}))
+    (root / "ubiq.yaml").write_text(
+        'glossary:\n  - {glob: "terms/*.md", term_field: name, ns: term}\n'
+        'docs: ["terms/*.md", "README.md"]\noverlays: [".ubiq/*.md"]\n'
+        'restated_values: [pct, label]\n'
+        'schemas:\n  - {schema: schema.json, files: ["terms/*.md"], format: frontmatter}\n')
+
+
+def test_a_check_parses_each_frontmatter_once_per_loader(tmp_path, capsys, monkeypatch):
+    import yaml
+    vocabulary_repo(tmp_path)
+    parses: Counter[tuple[str, str]] = Counter()
+    original = yaml.load
+
+    def counting(stream, Loader):
+        parses[(stream if isinstance(stream, str) else "", Loader.__name__)] += 1
+        return original(stream, Loader=Loader)
+
+    monkeypatch.setattr(yaml, "load", counting)
+    status = main(["check", "--root", str(tmp_path), "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert status == 0, report
+    blocks = {(text, loader) for text, loader in parses if text.startswith(("name:", "source:"))}
+    assert {loader for _, loader in blocks} == {"_VocabularyLoader", "_TypedLoader"}, parses
+    assert {key: parses[key] for key in blocks} == dict.fromkeys(blocks, 1), parses

@@ -108,14 +108,12 @@ flowchart TD
   m_cycles --> m_schemas
   m_decisions --> m_schemas
   m_dependencies --> m_glossary
-  m_dependencies --> m_index
   m_dependencies --> m_readmes
   m_dependencies --> m_revision
   m_discovery --> m_config
   m_files --> m_globs
   m_files --> m_scan
-  m_glossary --> m_config
-  m_glossary --> m_files
+  m_glossary --> m_index
   m_graph --> m_check
   m_graph --> m_config
   m_index --> m_schemas

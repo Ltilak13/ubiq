@@ -24,7 +24,7 @@ from pathlib import Path
 from string import punctuation
 from urllib.parse import quote, unquote, urlsplit
 
-from .records import FRONTMATTER_RE, stamp
+from .records import FRONTMATTER_RE
 
 FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 MD_DESTINATION = r"<[^>\n]*>|(?:\\.|[^()\s]|\([^()\n]*\))+"
@@ -429,7 +429,16 @@ def read(path: Path) -> Document:
 def anchors(path: Path) -> frozenset[str]:
     """The anchors of the Markdown file at `path`, or none if it cannot be read.
     Cached per file version."""
-    return _cached_anchors(path, stamp(path))
+    return _cached_anchors(path, _version(path))
+
+
+def _version(path: Path) -> tuple[int, int] | None:
+    """A file's modification time and size, the key of the anchors cache; None when it is missing."""
+    try:
+        status = path.stat()
+    except OSError:
+        return None
+    return status.st_mtime_ns, status.st_size
 
 
 @lru_cache(maxsize=4096)

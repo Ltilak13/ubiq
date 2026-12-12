@@ -250,10 +250,13 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
     diags: list[Diagnostic] = []
     for t in glossary.terms:
         try:
-            meta, _ = parse_frontmatter(t.file, lenient)
-            text = t.file.read_text(encoding="utf-8")
+            meta, _ = parse_frontmatter(t.file, lenient, glossary.index)
+            text = (glossary.index.entry(t.file).text if glossary.index
+                    else t.file.read_text(encoding="utf-8"))
         except (InvalidRecord, OSError, UnicodeError):
             continue  # already E005
+        if not isinstance(text, str):
+            continue  # unreadable: parse_frontmatter has raised already
         own = {normalize(s) for s in t.spellings}
         values = {f: str(meta[f]).strip() for f in fields
                   if isinstance(meta.get(f), str)}

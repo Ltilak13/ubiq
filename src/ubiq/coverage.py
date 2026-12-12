@@ -197,11 +197,11 @@ def _integrity(checks: list[tuple[str, list[Finding] | None]]) -> tuple[str, str
                                  "records": list(r)} for data, c, k, m, r in findings]
 
 
-def _suggestions(root: Path, spec: CoverageSpec, scope: _Scope, git: bool) -> list[str]:
+def _suggestions(root: Path, spec: CoverageSpec, scope: _Scope, git: bool, index: Index) -> list[str]:
     """Discovered assets outside the selected scope and its exclusions. Advisory only."""
     from .discovery import discover
     try:
-        report = discover(root)
+        report = discover(root, index)
     except (InvalidRecord, OSError):
         return []
     found = {f for group in report["groups"].values() for files in group.values() for f in files}
@@ -276,7 +276,7 @@ def measure(cfg: Config, glossary: Glossary, *, git: bool = True,
         "ratio": {"typed": typed, "eligible": eligible},
         "typed_percent": percent(typed, eligible),
         "files": files,
-        "suggestions": _suggestions(root, spec, scope, git) if suggest else [],
+        "suggestions": _suggestions(root, spec, scope, git, index) if suggest else [],
         "diagnostics": sorted(diagnostics, key=lambda f: (f["file"], f["line"], f["code"], f["message"])),
     }
 
