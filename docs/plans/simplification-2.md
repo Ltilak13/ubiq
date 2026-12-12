@@ -49,6 +49,9 @@ steps:
   index-walk:
     issue: 498
     requires: []
+    branch: s2/index-walk
+    base: s2/index-documents
+    pr: 515
     checks:
       - tests/test_index.py::test_a_check_walks_each_repository_once
   index-schemas:
