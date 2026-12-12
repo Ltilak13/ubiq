@@ -430,8 +430,7 @@ def test_a_checkout_that_two_dependencies_name_loads_once(tmp_path, capsys, monk
 
 def test_query_of_all_repositories_reads_each_file_once(tmp_path, capsys, monkeypatch):
     """Each checkout has one index, which the glossary, the schema assessment, and the pinned
-    inputs share, however many dependencies name the checkout. Schema locations are left out:
-    step index-schemas loads them through the index."""
+    inputs share, however many dependencies name the checkout."""
     local, dependency, config, entry, _, _, other_config = workspace(tmp_path)
     for root, cfg in ((local, config), (dependency, other_config)):
         (root / 'terms').mkdir()
@@ -452,8 +451,8 @@ def test_query_of_all_repositories_reads_each_file_once(tmp_path, capsys, monkey
     monkeypatch.setattr(Path, 'read_text', counting)
     code, result = run(local, capsys, '--all-repositories')
     assert code == 0 and result['complete'], result
-    corpus = {path for path in reads if path.name not in ('ubiq.yaml', 'schema.json', 'term.json')}
+    corpus = {path for path in reads if path.name != 'ubiq.yaml'}
     assert {path.relative_to(tmp_path).as_posix() for path in corpus} == {
-        'local/model.json', 'dependency/model.json', 'local/terms/alpha.md',
-        'dependency/terms/alpha.md'}
+        f'{root}/{name}' for root in ('local', 'dependency')
+        for name in ('model.json', 'terms/alpha.md', 'schema.json', 'term.json')}
     assert {path: reads[path] for path in corpus} == dict.fromkeys(corpus, 1), reads
