@@ -308,7 +308,14 @@ steps:
   malformed-input-guard:
     requires: []
   cli-parser-guard:
+    issue: 587
     requires: []
+    branch: s2/cli-parser-guard
+    base: s2/generated-reference-blocks
+    pr: 608
+    checks:
+      - tests/test_reference_blocks.py::test_no_option_is_defined_at_two_levels_without_a_suppressed_default
+      - tests/test_reference_blocks.py::test_every_subcommand_is_in_the_generated_command_list
   structure-lint-ratchet:
     requires: []
   generated-reference-blocks:
