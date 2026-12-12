@@ -61,6 +61,13 @@ steps:
       - tests/test_field_edits.py::test_a_field_is_assigned_in_place_or_not_at_all
   readme-line-edits:
     requires: [view-baseline, write-command-rule]
+    branch: claude/peaceful-bohr-pidpf8
+    base: main
+    pr: 514
+    checks:
+      - tests/test_readme_line_edits.py::test_a_changed_readme_line_updates_the_field_and_every_other_readme
+      - tests/test_readme_line_edits.py::test_a_changed_field_rewrites_each_readme_line
+      - tests/test_readme_line_edits.py::test_a_readme_line_and_its_field_that_both_changed_conflict
   github-adoption:
     requires: [view-baseline, write-command-rule]
 ---
@@ -104,7 +111,8 @@ reverses a decision of that plan's spec (#118).
   link has no marker, so its baseline is the committed file at `HEAD`
   ([editing a field link](../spec.md#editing-a-field-link)).
 - `readme-line-edits`: a changed copy of a field in a composed README line updates that
-  field (#65). README generation itself is #173.
+  field (#65). README generation itself is #173. A composed README line is a field link
+  in a managed section, so it follows `field-link-edits`.
 - `github-adoption`: `ubiq sync --from github` prints the frontmatter patch that would
   adopt a hand edit on GitHub (a priority label, a blocked-by link, a sub-issue). CI never
   writes to git. This step reverses #118's rule that the GitHub mirror is one-directional
@@ -124,7 +132,7 @@ are the starting point for those tests.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=428d4741d411 -->
+<!-- ubiq:map preset=plan-prerequisites base=5f7efc560ca3 -->
 ```mermaid
 flowchart LR
   accTitle: Which view-sync steps wait on which?
@@ -136,7 +144,7 @@ flowchart LR
     github-adoption waits on view-baseline and write-command-rule.
     readme-line-edits waits on view-baseline and write-command-rule.
     Nothing waits on diagram-edits, field-link-edits, github-adoption and readme-line-edits.
-    Implemented by pull requests: diagram-edits (#514), field-link-edits (#514), view-baseline (#514) and write-command-rule (#514).
+    Implemented by pull requests: diagram-edits (#514), field-link-edits (#514), readme-line-edits (#514), view-baseline (#514) and write-command-rule (#514).
   }
   step_1["diagram-edits"]
   step_2["field-link-edits"]
@@ -155,6 +163,7 @@ flowchart LR
   step_6 --> step_4
   step_1 -->|implemented by| pr_514
   step_2 -->|implemented by| pr_514
+  step_4 -->|implemented by| pr_514
   step_5 -->|implemented by| pr_514
   step_6 -->|implemented by| pr_514
   click pr_514 "https://github.com/Ltilak13/ubiq/pull/514"

@@ -189,6 +189,8 @@ declaration. Reverse checks apply wherever scanned Markdown contains the
 explicit markers. Links in examples and other prose outside
 the markers still get normal field-value checks (E013). They do not count toward
 membership. `ubiq check` reports discrepancies without editing the README.
+A README line is a field link, so `ubiq sync` carries an edited line back to its field
+and rewrites the record's other README lines ([editing a field link](#editing-a-field-link)).
 
 ## Diagnostics
 
