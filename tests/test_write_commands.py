@@ -143,6 +143,7 @@ def commands(command, prefix=""):
             yield from commands(sub, f"{prefix}{name} ")
 
 
+@pytest.mark.repo
 def test_the_spec_names_every_command_that_writes_and_its_exceptions():
     section = re.search(r"^## Writing commands\n(.*?)^## ", (ROOT / "docs/spec.md").read_text(encoding="utf-8"),
                         re.DOTALL | re.MULTILINE)

@@ -45,6 +45,7 @@ def test_the_sample_runs_every_check_in_pre_commit():
     assert {'ubiq-check', 'cue-vet', 'vale', 'cucumber'} <= hooks
 
 
+@pytest.mark.repo
 def test_ci_runs_the_recipe_on_every_push_and_pull_request():
     workflow = yaml.safe_load((ROOT / '.github/workflows/no-code-checks.yml').read_text())
     triggers = workflow[True] if True in workflow else workflow['on']  # YAML 1.1 reads `on` as true
@@ -53,6 +54,7 @@ def test_ci_runs_the_recipe_on_every_push_and_pull_request():
     assert 'scripts/check_no_code_recipe.sh' in runs
 
 
+@pytest.mark.repo
 def test_the_no_code_recipe_passes_with_no_agent():
     """Runs the published recipe end to end: it installs cue and vale by checksum, then runs
     ubiq check, cue vet, vale, cucumber, and pre-commit on a copy of the sample.

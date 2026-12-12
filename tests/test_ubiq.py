@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from ubiq.build import build
 from ubiq.check import run_checks
 from ubiq.cli import main
@@ -189,6 +191,7 @@ def test_init_says_why_no_candidates(tmp_path, capsys):
     assert "no candidate terms" in out and "hyphenated" in out
 
 
+@pytest.mark.repo
 def test_dogfood_ubiq_repo_is_clean(repo_check):
     assert repo_check[0] == 0
 

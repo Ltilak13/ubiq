@@ -89,7 +89,7 @@ jobs:
       - run: python -m pip check
         if: needs.stack.outputs.top == 'true'
       # Every Gherkin tag must register as a marker; see tests/conftest.py.
-      - run: python -m pytest tests/ -q -n auto -W error::pytest.PytestUnknownMarkWarning
+      - run: python -m pytest tests/ -q -n auto -W error::pytest.PytestUnknownMarkWarning -m 'not repo'
         if: needs.stack.outputs.top == 'true'
       # dogfood: this repo's own docs must pass their own vocabulary check
       - run: ubiq check
@@ -111,8 +111,24 @@ jobs:
       # Match the runtime dependency lower bounds in pyproject.toml.
       - run: python -m pip install -e . 'pyyaml==6.0' 'jsonschema==4.18.0' 'gherkin-official==29.0.0' 'pytest>=7.0'
       - run: python -m pip check
-      - run: python -m pytest tests/ -q
+      - run: python -m pytest tests/ -q -m 'not repo'
       - run: ubiq check
+
+  repo-tests:
+    needs: stack
+    if: needs.stack.outputs.top == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # some tests of the records read git history
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      # Tests of this repository's own files (marker `repo`); the matrix runs the rest.
+      - run: python -m pytest tests/ -q -n auto -W error::pytest.PytestUnknownMarkWarning -m repo
 
   coverage:
     needs: stack
@@ -379,7 +395,7 @@ jobs:
           python -m venv "$RUNNER_TEMP/package-venv"
           "$RUNNER_TEMP/package-venv/bin/python" -m pip install dist/*.whl 'pytest>=7.0'
           "$RUNNER_TEMP/package-venv/bin/python" -m pip check
-          "$RUNNER_TEMP/package-venv/bin/python" -m pytest tests/ -q
+          "$RUNNER_TEMP/package-venv/bin/python" -m pytest tests/ -q -m 'not repo'
           "$RUNNER_TEMP/package-venv/bin/ubiq" check
 
   action:

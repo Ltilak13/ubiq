@@ -162,6 +162,7 @@ def test_a_feature_ships_on_its_cited_tests_whatever_its_status():
 
 # -- the schema keeps a tested criterion free of hand assessment -------------------------
 
+@pytest.mark.repo
 def test_a_criterion_that_cites_tests_stores_no_assessment():
     from jsonschema import Draft202012Validator
     from referencing import Registry, Resource
@@ -204,6 +205,7 @@ def test_a_citation_that_names_no_test_is_e020_at_its_line(suite):
 
 # -- this repository governs itself -------------------------------------------------------
 
+@pytest.mark.repo
 def test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can():
     from ubiq.config import load_config
     from ubiq.proof import records

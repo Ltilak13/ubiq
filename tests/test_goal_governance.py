@@ -17,6 +17,7 @@ POLICY = 'ubiq:goal-evidence-policy'
 GOAL = 'ubiq:domain-schema-goal'
 
 
+@pytest.mark.repo
 def test_registered_goal_governance_queries(capsys, repo_check):
     data = load_data(ROOT / MODEL)
     for kind, ident, collection in [('policy', POLICY, 'policies'), ('goal', GOAL, 'goals')]:
@@ -42,6 +43,7 @@ def test_registered_goal_governance_queries(capsys, repo_check):
     assert untracked_diagnostics(report['diagnostics']) == []
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize('case, expected', [
     ('missing-target', ('relationship', 'unresolved')),
     ('wrong-type', ('relationship', 'incompatible')),

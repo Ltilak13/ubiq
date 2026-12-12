@@ -67,6 +67,7 @@ def test_schemas_reference_the_tracking_fields_instead_of_copying_them(name):
     assert "\ntracking:" not in text
 
 
+@pytest.mark.repo
 def test_bundled_schema_inlines_tracking_json_as_one_same_document_definition():
     from ubiq.schemas import load_schema
     schema = load_schema(ROOT, SCHEMAS / "feature.yaml")

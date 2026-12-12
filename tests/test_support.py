@@ -168,6 +168,7 @@ def test_consistent_records_and_views_report_nothing(tmp_path):
     assert drift(repo(tmp_path)) == []
 
 
+@pytest.mark.repo
 def test_this_repository_has_no_support_drift():
     diags = check_support(load_config(REPO), TODAY)
     assert diags == []

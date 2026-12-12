@@ -371,6 +371,7 @@ def test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error(r
                for found in findings)
 
 
+@pytest.mark.repo
 def test_shipped_contracts_resolve_and_their_test_references_exist():
     registry = load_symbols(load_config(ROOT))
     assert not registry.diagnostics

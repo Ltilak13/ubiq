@@ -16,6 +16,7 @@ GOALS = (
 SCHEMA = load_schema(ROOT, ROOT / '.ubiq/schemas/goal.yaml')
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize('name', GOALS)
 def test_goal_evidence_locations_and_criteria(name):
     goal = ROOT / 'docs/goals' / f'{name}-goal.md'
@@ -104,6 +105,7 @@ def test_a_criterion_assessed_elsewhere_carries_no_assessment_or_evidence_of_its
             Draft202012Validator(SCHEMA).validate(_criterion(**bad))
 
 
+@pytest.mark.repo
 def test_assessed_in_names_an_existing_criterion_of_another_goal():
     goals = {p.name.removesuffix('.md'): load_data(p, frontmatter=True)
              for p in (ROOT / 'docs/goals').glob('*-goal.md')}

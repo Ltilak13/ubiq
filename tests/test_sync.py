@@ -282,6 +282,7 @@ def test_unreadable_goal_is_a_sync_error(tmp_path):
         desired_from_config(load_config(tmp_path))
 
 
+@pytest.mark.repo
 def test_this_repository_creates_only_for_untracked_criteria():
     actions = plan(desired_from_config(load_config(ROOT)), [])
     created = {(a['goal'], a['criterion']) for a in actions if a['action'] == 'create' and 'goal' in a}
@@ -515,6 +516,7 @@ def test_sync_section_is_validated(tmp_path, text, message):
         load_config(tmp_path)
 
 
+@pytest.mark.repo
 def test_old_script_forwards_to_the_command():
     done = subprocess.run([sys.executable, str(ROOT / 'scripts/goal_issues.py'), '--check'],
                           capture_output=True, text=True, check=False,
@@ -553,6 +555,7 @@ def test_pull_request_that_meets_a_criterion_is_pending_not_drift(tmp_path, monk
     assert 'nope' in capsys.readouterr().err
 
 
+@pytest.mark.repo
 def test_pull_request_workflow_checks_base_code_and_previews_head_code(tmp_path):
     workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
     preview = workflow['sync-preview']
@@ -922,6 +925,7 @@ def test_proof_comments_are_paginated_and_only_bot_comments_count():
     assert [(m, u) for m, u, *_ in fake.calls if m == 'POST'] == [('POST', '/7/comments')]
 
 
+@pytest.mark.repo
 def test_scenario_runner_rejects_execution_errors_but_accepts_scenario_failures(tmp_path, monkeypatch):
     import importlib.util
     spec = importlib.util.spec_from_file_location('runner', ROOT / 'scripts/run_sync_scenarios.py')
@@ -949,6 +953,7 @@ def test_scenario_runner_rejects_execution_errors_but_accepts_scenario_failures(
     assert run(1, {'results': [{'outcome': 'failed'}], 'execution_error': True}, '<failure/>') != 0
 
 
+@pytest.mark.repo
 def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(tmp_path):
     """The `on main` half of work-tracking AC3: a scheduled job checks main and fails on drift."""
     workflow = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())
@@ -971,6 +976,7 @@ def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(tmp_path)
     assert '"action": "close"' in (tmp_path / 'summary').read_text()
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize('event, status, expected', [
     ('push', '1', 1), ('workflow_dispatch', '1', 1), ('pull_request', '1', 0),
     ('push', '0', 0), ('pull_request', '0', 0),
@@ -995,6 +1001,7 @@ def test_pull_request_apply_reports_main_findings_without_failing(tmp_path, even
     assert ('sync-check judges' in summary.read_text()) is reported
 
 
+@pytest.mark.repo
 def test_apply_runs_queue_in_one_group():
     """Concurrent applies read the same issues and post the same comments twice."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
@@ -1010,6 +1017,7 @@ def _pr_event(action, merged=False, base='main', stack_base=None):
                                        'head': {'repo': {'full_name': 'o/r'}}}}}
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize('github, runs', [
     ({'event_name': 'push', 'ref': 'refs/heads/main'}, True),
     ({'event_name': 'schedule', 'ref': 'refs/heads/main'}, False),
@@ -1044,6 +1052,7 @@ def test_merge_into_main_applies_only_from_the_push(github, runs):
     assert bool(eval(expression)) is runs, expression
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize('job, step_name', [('apply', 'Create and close issues'),
                                             ('drift', 'Report drift between main and GitHub')])
 def test_sync_uses_checkout_sha(tmp_path, job, step_name):

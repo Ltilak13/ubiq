@@ -10,6 +10,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 _FENCE = re.compile(r"^(?P<indent>\s{0,3})(?P<mark>`{3,}|~{3,})\s*(?P<info>[^`]*)$")
 
@@ -47,6 +49,7 @@ def _markdown_files():
     return [ROOT / name for name in names if not name.startswith("tests/fixtures/")]
 
 
+@pytest.mark.repo
 def test_repository_mermaid_blocks_have_accessible_title_and_description():
     problems = []
     for path in _markdown_files():

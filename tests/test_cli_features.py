@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from test_ubiq import REC_SESSION, make_repo
 
 from ubiq.build import build
@@ -214,6 +215,7 @@ def test_explain_tracks_discovery_without_crawling(tmp_path, capsys):
     assert "unmatched docs: empty/*.md" in capsys.readouterr().out
 
 
+@pytest.mark.repo
 def test_json_catalogs_trigger_precommit():
     import yaml
     hook = yaml.safe_load((Path(__file__).parents[1] / ".pre-commit-hooks.yaml").read_text())[0]

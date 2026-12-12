@@ -164,6 +164,7 @@ def test_shipped_features_form_a_valid_order():
     assert len(ordered) >= 10
 
 
+@pytest.mark.repo
 def test_shipped_feature_codes_match_the_spec():
     spec = (ROOT / "docs" / "spec.md").read_text()
     documented = set(re.findall(r"^- `([EW]\d{3})`", spec, re.MULTILINE))
@@ -176,6 +177,7 @@ def test_shipped_feature_codes_match_the_spec():
     assert shipped == documented - planned
 
 
+@pytest.mark.repo
 def test_shipped_feature_docs_exist():
     for f in load_features(BUNDLED):
         assert (ROOT / f.docs.split("#")[0]).is_file(), f"{f.name}: {f.docs}"

@@ -48,6 +48,7 @@ def with_comments(n, comments, state="open"):
 
 # -- the repository's own records ----------------------------------------------------
 
+@pytest.mark.repo
 def test_repository_decisions_validate_and_the_index_is_current(repo_check):
     status, report = repo_check
     assert status == 0
@@ -58,6 +59,7 @@ def test_repository_decisions_validate_and_the_index_is_current(repo_check):
     assert index_block(load_decisions(Index(cfg))) in (ROOT / "docs/decisions/README.md").read_text()
 
 
+@pytest.mark.repo
 def test_repository_decisions_are_desired_items_with_comments():
     items = [d for d in desired_from_config(load_config(ROOT)) if d.kind == "decision"]
     assert items and all(d.comment.startswith(d.comment_marker) and d.listed for d in items)
@@ -338,6 +340,7 @@ def test_closes_must_be_a_boolean(tmp_path, capsys):
     assert status == 1 and any(d["code"] == "E009" for d in found)
 
 
+@pytest.mark.repo
 def test_decision_0004_does_not_close_its_tracking_issue():
     by_name = {d.ident["decision"]: d for d in desired_from_config(load_config(ROOT)) if d.kind == "decision"}
     assert by_name["feature-interactions"].state == "open" and by_name["rule-language"].state == "closed"

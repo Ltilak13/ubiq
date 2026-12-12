@@ -3,9 +3,12 @@
 import shutil
 from pathlib import Path
 
+import pytest
+
 from ubiq.markdown import doc_link_path, read
 
 
+@pytest.mark.repo
 def test_installed_skill_documentation_links(tmp_path):
     source = Path(__file__).resolve().parents[1] / "skills"
     installed = tmp_path / "installed"
@@ -20,6 +23,7 @@ def test_installed_skill_documentation_links(tmp_path):
                 assert target.is_file(), (document, link)
 
 
+@pytest.mark.repo
 def test_bundled_skills_are_four_and_upgrade_is_folded():
     """upgrade-ubiq folded into maintain-ubiq; the catalog and the tree ship the other four."""
     import json
@@ -33,6 +37,7 @@ def test_bundled_skills_are_four_and_upgrade_is_folded():
     assert not (root / ".ubiq/overlays/upgrade-ubiq.md").exists()
 
 
+@pytest.mark.repo
 def test_skills_link_bundled_skills_by_file():
     """Bundled skills name each other with a SKILL.md link, which readers can click."""
     source = Path(__file__).resolve().parents[1] / "skills"

@@ -30,6 +30,7 @@ def _package(root, modules):
     _write(root / "src/ubiq/__init__.py", "")
 
 
+@pytest.mark.repo
 def test_the_committed_module_map_matches_the_imports():
     result = subprocess.run([sys.executable, str(SCRIPT), "--check"], cwd=ROOT,
                             capture_output=True, text=True, check=False)

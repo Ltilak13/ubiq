@@ -94,17 +94,20 @@ def test_loaders_read_the_container_priority(tmp_path):
     assert load_goal(RecordFile.read("goal", tmp_path / "goal.md", tmp_path, Index(load_config(tmp_path))))["priority"] == "P3"
 
 
+@pytest.mark.repo
 def test_goal_schema_takes_priority_from_the_tracking_fields():
     schema = yaml.safe_load((ROOT / ".ubiq/schemas/goal.yaml").read_text())
     assert schema["properties"]["priority"] == {"$ref": "tracking.yaml#/properties/priority"}
 
 
+@pytest.mark.repo
 def test_repository_frontmatter_tracking_steps_inherit_p1_unless_they_set_their_own():
     items = {d.ident["step"]: d.priority for d in desired_from_config(load_config(ROOT)) if d.kind == "plan-step"}
     assert items["feature-records"] == "P1"
     assert (items["backfill"], items["schema-edge-diagrams"], items["plan-issue-closing"]) == ("P1", "P2", "P3")
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize("where, text", [("plan", "priority: P9\n"), ("step", "    priority: P9\n")])
 def test_invalid_priority_is_a_schema_error(tmp_path, capsys, where, text):
     body = "name: demo\nstatus: active\nissue: 10\ntrunk: main\nsteps:\n  first:\n    requires: []\n"

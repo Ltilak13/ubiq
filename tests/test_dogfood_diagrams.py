@@ -5,6 +5,7 @@ import re
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
+import pytest
 import yaml
 
 from ubiq import record_maps
@@ -22,6 +23,7 @@ def maps(root, *args):
     return status, out.getvalue(), err.getvalue()
 
 
+@pytest.mark.repo
 def test_dogfood_diagrams_match_records():
     status, out, err = maps(ROOT)
     assert status == 0, out + err
@@ -48,11 +50,21 @@ def _copy_pilot(root, tmp_path):
         "sync": {"repo": config["sync"]["repo"], "records": config["sync"]["records"]}}), encoding="utf-8")
 
 
+STALE_PREREQUISITES = ("requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]", "requires: [cli-spec-slice]")
+
+
+def replace_once(text, old, new):
+    """`text` with its one `old` line changed to `new`; a plan that no longer has the line fails the test."""
+    assert text.count(old) == 1, f"expected exactly one {old!r} in the copied plan"
+    return text.replace(old, new)
+
+
+@pytest.mark.repo
 def test_dependency_change_requires_regeneration(tmp_path):
     _copy_pilot(ROOT, tmp_path)
     plan = tmp_path / "docs/plans/no-code-dogfood.md"
     text = plan.read_text()
-    plan.write_text(text.replace("requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]", "requires: [cli-spec-slice]"))
+    plan.write_text(replace_once(text, *STALE_PREREQUISITES))
     status, out, err = maps(tmp_path)
     assert status == 1, out + err
     assert "+++ b/docs/plans/no-code-dogfood.md" in out
@@ -147,6 +159,7 @@ def test_unknown_record_is_an_error_naming_it(tmp_path):
         generator.select_plan(plan, _glossary(tmp_path), tmp_path / "docs/p.md", "plan")
 
 
+@pytest.mark.repo
 def test_renaming_a_feature_record_updates_the_link_without_a_script_edit(tmp_path):
     _copy_pilot(ROOT, tmp_path)
     assert maps(tmp_path, "--write")[0] == 0
@@ -167,6 +180,7 @@ def test_renaming_a_feature_record_updates_the_link_without_a_script_edit(tmp_pa
     assert maps(tmp_path)[0] == 0
 
 
+@pytest.mark.repo
 def test_empty_selection_is_reported_and_writes_no_diagram(tmp_path):
     _copy_pilot(ROOT, tmp_path)
     goal = tmp_path / "docs/goals/no-code-spec-goal.md"
@@ -290,6 +304,7 @@ def _assert_links_match_diagram(block):
     assert clicks == _link_targets(block)
 
 
+@pytest.mark.repo
 def test_pilot_map_links_are_the_diagram_click_targets():
     names = sorted(str(p.relative_to(ROOT)) for d in ("docs/plans", "docs/goals") for p in (ROOT / d).glob("*.md"))
     blocks = [b for name in names for b in record_maps.MAP.parse((ROOT / name).read_text(encoding="utf-8"))]
@@ -306,6 +321,7 @@ def test_diverging_links_are_detected():
         _assert_links_match_diagram(block)
 
 
+@pytest.mark.repo
 def test_moving_a_cited_test_makes_the_diagram_stale_until_regenerated(tmp_path):
     _copy_pilot(ROOT, tmp_path)
     assert maps(tmp_path)[0] == 0
@@ -318,6 +334,7 @@ def test_moving_a_cited_test_makes_the_diagram_stale_until_regenerated(tmp_path)
     assert maps(tmp_path)[0] == 0
 
 
+@pytest.mark.repo
 def test_missing_anchor_fails_generation_with_path_and_anchor(tmp_path):
     _copy_pilot(ROOT, tmp_path)
     cited = _cited_paths(ROOT)[0]
@@ -465,11 +482,11 @@ def test_check_identity_distinguishes_hash_in_path_from_hash_in_anchor(tmp_path)
     _assert_links_match_diagram("\n".join(generator.diagram(view) + generator.links(view)))
 
 
+@pytest.mark.repo
 def test_preview_lists_each_view_and_writes_nothing_without_write(tmp_path):
     _copy_pilot(ROOT, tmp_path)
     plan = tmp_path / "docs/plans/no-code-dogfood.md"
-    plan.write_text(plan.read_text().replace(
-        "requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]", "requires: [cli-spec-slice]"))
+    plan.write_text(replace_once(plan.read_text(), *STALE_PREREQUISITES))
     before = {path: path.read_text() for path in tmp_path.rglob("*") if path.is_file()}
     status, out, _ = maps(tmp_path)
     assert status == 1
@@ -546,6 +563,7 @@ def test_a_missing_tag_is_an_error_and_a_shallow_clone_is_unknown(tmp_path):
     assert record_maps.release_inclusion(tmp_path / "shallow", 2, "v1") == "unknown"
 
 
+@pytest.mark.repo
 def test_maps_release_with_a_missing_tag_exits_non_zero(tmp_path):
     _copy_pilot(ROOT, tmp_path)
     _git_repo(tmp_path)

@@ -27,6 +27,7 @@ def test_runtime_version_uses_package_metadata(monkeypatch):
     assert ubiq.__version__ == version("ubiq")
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize("bump, expected_version", [("patch", "0.7.2"), ("minor", "0.8.0"),
                                                    ("major", "1.0.0"), ("invalid", None)])
 @pytest.mark.skipif(sys.version_info < (3, 11), reason="The workflow uses Python 3.12 and tomllib.")
@@ -288,6 +289,7 @@ def test_auto_retry_uses_dispatch_commit(tmp_path):
     assert Path(env["GITHUB_OUTPUT"]).read_text().endswith("tag=v0.7.4\nexisting=true\n")
 
 
+@pytest.mark.repo
 def test_release_inputs_and_skip_conditions():
     workflow = Path(__file__).resolve().parents[1] / ".github/workflows/release-version.yml"
     config = yaml.safe_load(workflow.read_text())
@@ -373,6 +375,7 @@ def test_release_docs_reject_unreleased_claims(tmp_path):
     assert len(problems) == 1 and problems[0].startswith("docs/query.md:1:")
 
 
+@pytest.mark.repo
 @pytest.mark.skipif(sys.version_info < (3, 11), reason="The check reads pyproject.toml with tomllib.")
 def test_repository_docs_match_the_package_version():
     import tomllib
@@ -409,6 +412,7 @@ def test_release_docs_update_every_pin_site(tmp_path):
     assert module.check("1.3.0", root) == []
 
 
+@pytest.mark.repo
 def test_release_workflow_commits_every_pinned_doc():
     workflow = Path(__file__).resolve().parents[1] / ".github/workflows/release-version.yml"
     steps = yaml.safe_load(workflow.read_text())["jobs"]["release"]["steps"]
@@ -417,6 +421,7 @@ def test_release_workflow_commits_every_pinned_doc():
         assert name in step["run"], name
 
 
+@pytest.mark.repo
 def test_release_workflow_checks_documentation_for_new_tags():
     workflow = Path(__file__).resolve().parents[1] / ".github/workflows/release-version.yml"
     steps = yaml.safe_load(workflow.read_text())["jobs"]["release"]["steps"]
@@ -434,6 +439,7 @@ def test_release_docs_update_the_pin_and_still_reject_unreleased_claims(tmp_path
     assert main(["check", "--update-pin", "1.3.1", str(root)]) == 1
 
 
+@pytest.mark.repo
 @pytest.mark.skipif(sys.version_info < (3, 11), reason='The workflow uses Python 3.12 and tomllib.')
 def test_release_commits_the_readme_pin_with_the_version(tmp_path):
     repo, remote, env = _release_repo(tmp_path)
@@ -452,6 +458,7 @@ def test_release_commits_the_readme_pin_with_the_version(tmp_path):
     assert git(remote, 'show', f'{tagged}:README.md') == "pip install 'ubiq.git@v0.7.4'"
 
 
+@pytest.mark.repo
 def test_the_documented_relationship_query_resolves_to_the_acceptance_record(capsys):
     """The query guide's release example runs as written (issue 216): a stale claim cannot pass."""
     import shlex

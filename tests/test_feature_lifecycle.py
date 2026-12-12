@@ -244,6 +244,7 @@ def test_bundled_feature_status_matches_implementation():
     assert {"restated-values", "field-links", "met-at-backfill"} <= shipped
 
 
+@pytest.mark.repo
 def test_every_shipped_record_is_synced_as_a_feature():
     desired = desired_from_config(load_config(ROOT))
     open_ = {d.ident["feature"] for d in desired if d.kind == "feature" and d.state == "open"}

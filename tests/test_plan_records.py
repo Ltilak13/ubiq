@@ -51,12 +51,14 @@ def test_within_must_be_a_name():
         xref.parse({"ns": "plan-step", "edge": "requires", "within": 3})
 
 
+@pytest.mark.repo
 def test_repository_plans_validate(repo_check):
     status, report = repo_check
     assert status == 0
     assert untracked_diagnostics(report["diagnostics"]) == []
 
 
+@pytest.mark.repo
 def test_repository_plans_are_in_the_glossary_namespace_and_sync_records():
     cfg = load_config(ROOT)
     assert any(r.kind == "plan" for r in cfg.sync.records)

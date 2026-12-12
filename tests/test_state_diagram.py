@@ -2,6 +2,7 @@
 
 import json
 
+import pytest
 import yaml
 
 from ubiq.cli import main
@@ -93,6 +94,7 @@ def test_states_view_takes_only_a_target(tmp_path, capsys):
     assert "view=states takes exactly one target=" in problem["message"]
 
 
+@pytest.mark.repo
 def test_the_state_machine_schema_catches_a_malformed_transition(tmp_path, capsys):
     from pathlib import Path
 

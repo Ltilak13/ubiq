@@ -4,6 +4,7 @@ import re
 import urllib.error
 from types import SimpleNamespace
 
+import pytest
 import yaml
 from test_sync import Fake, goal, issue, unmet, write_repo
 from test_tracking import ROOT, errors, repo, run
@@ -58,6 +59,7 @@ def test_one_target_or_an_unannotated_single_passes(tmp_path, capsys):
     assert not errors(report, "E009")
 
 
+@pytest.mark.repo
 def test_this_repository_marks_part_of_single():
     schema = yaml.safe_load((ROOT / ".ubiq/schemas/goal.yaml").read_text())
     [part] = [a for a in xref.collect(schema) if a.ref.edge == "part_of"]
@@ -262,6 +264,7 @@ class Hub:
         raise AssertionError((method, url))
 
 
+@pytest.mark.repo
 def test_apply_converges_and_a_hand_added_sub_issue_is_drift(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("GITHUB_TOKEN", "t")
     root = write_repo(tmp_path)

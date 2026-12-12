@@ -126,6 +126,7 @@ def test_the_report_lists_the_scenarios_and_tests_of_every_involved_feature(repo
     assert "- Core counts (`features/core.feature:4`)" in summary
 
 
+@pytest.mark.repo
 def test_ci_shows_the_feature_report_on_pull_requests_without_failing_the_job():
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
     steps = [(name, step) for name, job in workflow["jobs"].items() for step in job.get("steps", [])

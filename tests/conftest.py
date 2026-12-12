@@ -72,6 +72,10 @@ def pytest_configure(config):
         "markers",
         "runtime(python=None, extra=None, module=None, feature=None): skip unless the "
         "declared Python version, pip extra, or module is available")
+    config.addinivalue_line(
+        "markers",
+        "repo: reads this repository's own files (records, workflows, hooks, skills), so it "
+        "runs in the repo-tests CI job; the test matrix runs `-m 'not repo'`")
 
 
 def pytest_runtest_setup(item):

@@ -60,6 +60,7 @@ def test_report_rejects_missing_feature_criterion(adoption_input):
     assert "unknown or unshipped criterion: nonexistent" in errors
 
 
+@pytest.mark.repo
 def test_removing_real_field_links_breaks_adoption_proof(tmp_path):
     # Keep the criteria unchanged while removing a real use from a checkout copy.
     shutil.copytree(ROOT, tmp_path, dirs_exist_ok=True,
@@ -74,6 +75,7 @@ def test_removing_real_field_links_breaks_adoption_proof(tmp_path):
     assert parse_frontmatter(tmp_path / "docs/goals/self-adoption-goal.md", False)[0]["criteria"]
 
 
+@pytest.mark.repo
 def test_every_shipped_feature_has_one_real_criterion():
     criteria, errors = checker.inventory(ROOT)
     assert criteria and not errors, "\n".join(errors)
@@ -94,6 +96,7 @@ def test_duplicate_criterion_yaml_is_rejected(adoption_input):
         checker.inventory(root)
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize(("receipt_bytes", "expected"), [
     (None, 1), (b"", 1), (b"failed\n", 1), (b"passed\n", 0),
 ])

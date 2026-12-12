@@ -18,6 +18,7 @@ def test_the_self_check_fixtures_are_session_scoped_and_shared(request, name):
     assert defs and defs[-1].scope == "session"
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize("name", LIVE)
 def test_tests_of_the_live_checkout_use_the_shared_fixtures(name):
     source = (TESTS / name).read_text()
