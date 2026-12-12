@@ -94,6 +94,9 @@ jobs:
       # dogfood: this repo's own docs must pass their own vocabulary check
       - run: ubiq check
         if: needs.stack.outputs.top == 'true'
+      # Pre-commit rewrites a stale record map; here it fails the pull request (exit 1).
+      - run: ubiq maps
+        if: needs.stack.outputs.top == 'true'
 
   minimum-dependencies:
     needs: stack

@@ -122,6 +122,10 @@ steps:
     requires: []
   maps-pre-commit:
     requires: []
+    checks:
+      - tests/test_pre_commit_config.py::test_commits_rewrite_stale_record_maps_before_ubiq_check
+      - tests/test_pre_commit_config.py::test_ci_fails_on_a_stale_record_map
+      - tests/test_pre_commit_config.py::test_the_hook_rewrites_a_stale_map_that_the_ci_command_reports
   evidence-anchor-hash:
     requires: []
 ---
