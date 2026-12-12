@@ -67,6 +67,9 @@ steps:
   unreferenced-symbols:
     issue: 440
     requires: [record-index]
+    branch: s2/unreferenced-symbols
+    base: s2/index-walk
+    pr: 520
     checks:
       - tests/test_symbols.py::test_a_public_symbol_no_other_module_test_or_record_names_is_a_warning
       - tests/test_symbols.py::test_a_reference_or_an_entry_point_or_a_reason_clears_the_warning
