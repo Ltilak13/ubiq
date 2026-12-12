@@ -149,9 +149,8 @@ def _(repo, count):
 
 # Self-adoption scenarios inspect this checkout, not the synthetic repositories above.
 @pytest.fixture(scope="session")
-def adoption_build():
-    from ubiq.build import build
-    return build(GOALS.parents[1])
+def adoption_build(repo_build):
+    return repo_build
 
 
 @then("the configured glossary loads actual records")
@@ -256,11 +255,10 @@ def adoption_scenarios(adoption_build):
 
 
 @then("a graph block is checked in a scanned document")
-def adoption_graph(adoption_build):
-    from ubiq.build import check
+def adoption_graph(adoption_build, repo_check):
     path = adoption_build.config.root / "docs/guide.md"
     assert path in adoption_build.docs and "<!-- ubiq:graph" in path.read_text()
-    assert not [d for d in check(adoption_build.config.root).diagnostics if d.code == "W009"]
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W009"]
 
 
 @then("the summary field is checked for restatement")
@@ -270,7 +268,7 @@ def adoption_restated(adoption_build):
     from ubiq.build import check
     assert "summary" in adoption_build.config.restated_values
     assert not [d for d in check(adoption_build.config.root, cfg=replace(
-        adoption_build.config, restated_values=("summary",)))[0] if d.code == "W008"]
+        adoption_build.config, restated_values=("summary",)), index=adoption_build.index).diagnostics if d.code == "W008"]
 
 
 @then("the goal query returns valid fresh results")

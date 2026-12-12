@@ -51,9 +51,9 @@ def test_within_must_be_a_name():
         xref.parse({"ns": "plan-step", "edge": "requires", "within": 3})
 
 
-def test_repository_plans_validate(capsys):
-    assert main(["check", "--root", str(ROOT), "--json"]) == 0
-    report = json.loads(capsys.readouterr().out)
+def test_repository_plans_validate(repo_check):
+    status, report = repo_check
+    assert status == 0
     assert untracked_diagnostics(report["diagnostics"]) == []
 
 

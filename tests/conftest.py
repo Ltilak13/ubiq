@@ -6,11 +6,17 @@ The keywords are those of `ubiq.support.unmet`; an unmet requirement skips the
 test with the same actionable message a user would see.
 """
 
+import contextlib
+import io
+import json
 import os
 import subprocess
+from pathlib import Path
 
 import pytest
 
+from ubiq.build import build
+from ubiq.cli import main
 from ubiq.support import skip_reason
 
 _config = None
@@ -33,6 +39,24 @@ def isolated_git(monkeypatch):
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     for name, value in GIT_IDENTITY.items():
         monkeypatch.setenv(name, value)
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="session")
+def repo_build():
+    """One build of this checkout, shared by every test that reads the repository's own records."""
+    return build(REPO_ROOT)
+
+
+@pytest.fixture(scope="session")
+def repo_check():
+    """The `ubiq check --json` exit status and report of this checkout, run once per session."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+        status = main(["check", "--root", str(REPO_ROOT), "--json"])
+    return status, json.loads(out.getvalue())
 
 
 def git(root, *args):

@@ -189,8 +189,8 @@ def test_init_says_why_no_candidates(tmp_path, capsys):
     assert "no candidate terms" in out and "hyphenated" in out
 
 
-def test_dogfood_ubiq_repo_is_clean():
-    assert main(["check", "--root", str(ROOT)]) == 0
+def test_dogfood_ubiq_repo_is_clean(repo_check):
+    assert repo_check[0] == 0
 
 
 def test_delimiter_slash_resolves_including_inline_code(tmp_path, capsys):

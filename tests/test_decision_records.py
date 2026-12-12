@@ -48,9 +48,10 @@ def with_comments(n, comments, state="open"):
 
 # -- the repository's own records ----------------------------------------------------
 
-def test_repository_decisions_validate_and_the_index_is_current(capsys):
-    assert main(["check", "--root", str(ROOT), "--json"]) == 0
-    assert untracked_diagnostics(json.loads(capsys.readouterr().out)["diagnostics"]) == []
+def test_repository_decisions_validate_and_the_index_is_current(repo_check):
+    status, report = repo_check
+    assert status == 0
+    assert untracked_diagnostics(report["diagnostics"]) == []
     cfg = load_config(ROOT)
     names = [d["name"] for d in load_decisions(Index(cfg))]
     assert "rule-language" in names and "feature-interactions" in names
