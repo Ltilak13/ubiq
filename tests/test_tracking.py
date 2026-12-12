@@ -75,7 +75,8 @@ def test_bundled_schema_inlines_tracking_json_as_one_same_document_definition():
         "$ref": "#/$defs/ubiq-file:.ubiq~1schemas~1primitives.yaml/$defs/uniqueTextList"}
     assert "ubiq-file:.ubiq/schemas/primitives.yaml" in schema["$defs"]
     assert schema["properties"]["pr"] == {
-        "$ref": "#/$defs/ubiq-file:.ubiq~1schemas~1tracking.yaml/properties/pr"}
+        "$ref": "#/$defs/ubiq-file:.ubiq~1schemas~1tracking.yaml/properties/pr",
+        "x-ubiq": {"readers": ["symbol:ubiq.sync.tracked_records"]}}
 
 
 def test_a_ref_outside_the_repository_is_an_unloadable_schema(tmp_path):

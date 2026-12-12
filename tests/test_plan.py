@@ -195,7 +195,8 @@ schemas:
 
 def feature_repo(tmp_path):
     (tmp_path / ".ubiq" / "schemas").mkdir(parents=True)
-    shutil.copy(ROOT / ".ubiq" / "schemas" / "feature.yaml", tmp_path / ".ubiq" / "schemas")
+    from test_field_readers import copy_feature_schema
+    copy_feature_schema(tmp_path / ".ubiq" / "schemas")
     shutil.copy(ROOT / ".ubiq" / "schemas" / "tracking.yaml", tmp_path / ".ubiq" / "schemas")
     shutil.copy(ROOT / ".ubiq" / "schemas" / "primitives.yaml", tmp_path / ".ubiq" / "schemas")
     (tmp_path / "ubiq.yaml").write_text(CONFIG)

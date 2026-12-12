@@ -25,6 +25,8 @@ Errors (fail the build):
                               tagged scenario, or a tag names no such record (scenarios.py)
   E020 missing-check          a criterion, feature or plan step cites a test in `checks:` that
                               names no test function in the repository (proof.py)
+  E021 field-reader           a field of a schema that declares readers names none, or names a
+                              reader that is neither `people` nor a symbol record (schemas.py)
 
 Warnings (reported, exit 0):
   W001 orphan-term            defined but never referenced or mentioned outside its own record

@@ -124,6 +124,16 @@ steps:
       - tests/test_constant_fields.py::test_a_nested_field_counts_each_file_as_one_record
   field-readers:
     requires: [constant-field-warning]
+    branch: claude/no-code-field-readers
+    base: claude/no-code-constant-field-warning
+    pr: 523
+    checks:
+      - tests/test_field_readers.py::test_every_field_with_a_symbol_or_people_reader_passes
+      - tests/test_field_readers.py::test_a_field_with_no_reader_fails_at_its_line_in_the_schema
+      - tests/test_field_readers.py::test_a_reader_that_names_no_symbol_fails
+      - tests/test_field_readers.py::test_a_schema_that_declares_no_readers_is_not_checked
+      - tests/test_field_readers.py::test_a_nested_field_takes_the_readers_of_the_field_that_contains_it
+      - tests/test_field_readers.py::test_the_feature_schema_names_a_reader_for_every_field
   vale-vocabulary-export:
     requires: []
   maps-pre-commit:
@@ -220,6 +230,12 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   property with no reader and a reader that names no symbol. A declared reader does not
   prove that the code reads the field; a scenario that covers the reader does. Change
   the schemas by the [schema change workflow](../schema-workflow.md). This completes AC11.
+  Scope (decided by implementer): the check is opt-in per schema, so a schema that names
+  one reader must name one for every field, and a nested field takes the readers of the
+  field that contains it. The feature schema names its readers first, because its
+  readers in `plan.py` and `sync.py` have symbol records. The other schemas wait on
+  symbol records for the modules that read them, and on the `yaml-schemas` step of the
+  [schema authoring plan](schema-authoring.md), which rewrites every schema file.
 - `vale-vocabulary-export`: export the vocabulary as Vale rules, for AC5. AC5 tracks #68. Terms
   and aliases, read from glossary records and overlays, become Vale's accept list. A
   new `use_instead` glossary field lists the words that prose replaces with the term,
@@ -295,7 +311,7 @@ flowchart LR
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
     Nothing waits on evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, no-code-authoring-proof, readme-generation, restate-criteria, reusable-issue-sync and vale-vocabulary-export.
-    Implemented by pull requests: constant-field-warning (#522), criterion-scenarios (#187), relationship-navigation (#263) and release-adoption-smoke-test (#169).
+    Implemented by pull requests: constant-field-warning (#522), criterion-scenarios (#187), field-readers (#523), relationship-navigation (#263) and release-adoption-smoke-test (#169).
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
@@ -322,6 +338,7 @@ flowchart LR
   step_21["vale-vocabulary-export"]
   pr_522["Pull request #35;522"]
   pr_187["Pull request #35;187"]
+  pr_523["Pull request #35;523"]
   pr_263["Pull request #35;263"]
   pr_169["Pull request #35;169"]
   ext_1 --> step_1
@@ -347,6 +364,7 @@ flowchart LR
   ext_2 --> step_20
   step_3 -->|implemented by| pr_522
   step_4 -->|implemented by| pr_187
+  step_7 -->|implemented by| pr_523
   step_14 -->|implemented by| pr_263
   step_15 -->|implemented by| pr_169
   click ext_1 "frontmatter-tracking.md"
@@ -366,6 +384,7 @@ flowchart LR
   click step_19 "https://github.com/Ltilak13/ubiq/issues/111"
   click pr_522 "https://github.com/Ltilak13/ubiq/pull/522"
   click pr_187 "https://github.com/Ltilak13/ubiq/pull/187"
+  click pr_523 "https://github.com/Ltilak13/ubiq/pull/523"
   click pr_263 "https://github.com/Ltilak13/ubiq/pull/263"
   click pr_169 "https://github.com/Ltilak13/ubiq/pull/169"
 ```
@@ -389,6 +408,7 @@ flowchart LR
 - [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)
 - [Pull request #522](https://github.com/Ltilak13/ubiq/pull/522)
 - [Pull request #187](https://github.com/Ltilak13/ubiq/pull/187)
+- [Pull request #523](https://github.com/Ltilak13/ubiq/pull/523)
 - [Pull request #263](https://github.com/Ltilak13/ubiq/pull/263)
 - [Pull request #169](https://github.com/Ltilak13/ubiq/pull/169)
 <!-- /ubiq:map -->

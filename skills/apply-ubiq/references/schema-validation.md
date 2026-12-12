@@ -115,6 +115,7 @@ Decision records (`docs/decisions/[0-9]*.md`, `.ubiq/schemas/decision.yaml`) use
 | E008 | Invalid binding, schema, or graph declaration |
 | E009 | Unreadable or missing selected data, or a schema conformance failure |
 | E010 | Record graph, source coverage, or evidence integrity failure |
+| E021 | A field of a schema that declares readers names none, or names an unknown reader |
 | W018 | A frontmatter field that has one value in every record that sets it |
 
 Schema conformance errors include the file and JSON Pointer. These errors fail
@@ -125,6 +126,12 @@ let a default stand for the value. W018 is a warning, so it does not fail the ch
 Each bound file is one record, so steps of one plan count once. A field that fewer
 than two records set is exempt, and so is one whose schema allows a single value
 (`const` or a one-item `enum`), because setting that field is the information.
+
+A field can name what reads it: `"x-ubiq": {"readers": ["symbol:pkg.module.name"]}`,
+or `"people"` for a field that only people read. A symbol reader is the `id` of a
+symbol record under `symbols.coverage`. Once a schema names a reader for one field,
+every field of that schema needs one, or the check fails with E021. A nested field
+takes the readers of the field that contains it unless it names its own.
 
 When a source changes, inspect its meaning before updating its evidence digest.
 Stage the schema and corresponding metadata changes together. Use the
