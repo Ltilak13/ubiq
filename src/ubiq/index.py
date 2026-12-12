@@ -106,6 +106,15 @@ class Index:
     def __init__(self, config: Config):
         self.config = config
         self._entries: dict[Path, Entry] = {}
+        self._schemas: dict[str, schemas.Schema] = {}
+        self.checked: set[Path] = set()  # schema files that passed the metaschema
+
+    def schema(self, location: str) -> schemas.Schema:
+        """The one `Schema` for a configured location (`file.json#fragment`): loaded, bundled,
+        and metaschema-checked once per index."""
+        if location not in self._schemas:
+            self._schemas[location] = schemas.Schema(self, location)
+        return self._schemas[location]
 
     def entry(self, path: Path) -> Entry:
         """The one `Entry` for `path`, keyed by its resolved path."""

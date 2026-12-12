@@ -181,6 +181,7 @@ flowchart TD
   m_proof -.-> m_index
   m_pytest_plugin -.-> m_adoption
   m_records -.-> m_markdown
+  m_schemas -.-> m_index
   m_sync -.-> m_advances
   m_sync -.-> m_decisions
   m_sync -.-> m_scenarios
