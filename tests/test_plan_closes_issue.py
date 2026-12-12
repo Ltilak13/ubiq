@@ -76,7 +76,7 @@ def test_check_names_a_finished_plan_left_active_without_counting_it(tmp_path, t
 
 
 def test_apply_does_not_exit_one_for_a_finished_plan_left_active(tmp_path, token, capsys, monkeypatch):
-    monkeypatch.setattr("ubiq.sync.GitHub.apply", lambda self, actions, done: None)
+    monkeypatch.setattr("ubiq.github.GitHub.apply", lambda self, actions, done: None)
     code = synced(finished_repo(tmp_path), apply=True)
     out = capsys.readouterr()
     assert code == 0 and json.loads(out.out)["warnings"] == []

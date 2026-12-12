@@ -20,7 +20,7 @@ def test_run_git_returns_the_process_for_any_exit_code(tmp_path):
 def test_only_revision_starts_git():
     starters = []
     for path in sorted(SRC.glob("*.py")):
-        if path.name in {"revision.py", "sync.py"}:  # sync.py's git calls are step split-sync-module's
+        if path.name == "revision.py":
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
@@ -42,3 +42,21 @@ def test_the_names_other_modules_import_are_public():
     assert not hasattr(schemas, "_readable_annotations") and not hasattr(schemas, "_in_namespace")
     assert "spec_paths" in inspect.getsource(advances) and not hasattr(advances, "_files")
     assert cycles.in_namespace is schemas.in_namespace
+
+
+def test_the_github_adapter_and_ubiq_next_have_their_own_modules():
+    def imported(name):
+        tree = ast.parse((SRC / f"{name}.py").read_text(encoding="utf-8"))
+        defined = {node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
+        modules = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.level}
+        return defined, modules
+
+    sync_defines, _ = imported("sync")
+    github_defines, github_imports = imported("github")
+    ready_defines, ready_imports = imported("ready")
+    assert {"GitHub", "urllib_transport", "closing_numbers", "edited_steps"} <= github_defines
+    assert {"ready_work", "cmd_next"} <= ready_defines
+    assert not sync_defines & (github_defines | ready_defines)
+    # The adapter reads no record and `ubiq next` sits above the sync: no import goes back up.
+    assert not {"sync", "ready"} & github_imports
+    assert "sync" in ready_imports

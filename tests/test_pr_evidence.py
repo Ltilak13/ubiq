@@ -1,7 +1,8 @@
 """Pull request and branch evidence: step-pr, pr-landed, stranded, base-landed."""
 import urllib.error
 
-from ubiq.sync import Desired, GitHub, Snapshot, plan, relanded_numbers
+from ubiq.github import GitHub, relanded_numbers
+from ubiq.sync import Desired, Snapshot, plan
 
 ISSUE = {'number': 21, 'state': 'open', 'body': '', 'labels': [], 'user': {'login': 'x'}}
 

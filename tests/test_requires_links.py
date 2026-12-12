@@ -7,10 +7,10 @@ from types import SimpleNamespace
 from test_sync import Fake, goal, issue, unmet
 
 from ubiq.config import load_config
+from ubiq.github import GitHub
 from ubiq.sync import (
     BLOCKED_BEGIN,
     BLOCKED_END,
-    GitHub,
     Snapshot,
     cmd_sync,
     desired_from_config,

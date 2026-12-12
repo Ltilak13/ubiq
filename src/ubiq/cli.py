@@ -46,6 +46,7 @@ from .kinds import KINDS
 from .overlap import find_overlap
 from .plan import cmd_plan
 from .plan_index import cmd_plans
+from .ready import cmd_next
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .reference_blocks import cmd_reference
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
@@ -56,7 +57,7 @@ from .state_diagram import Problem, facts
 from .state_diagram import render as render_states
 from .support_check import load_entries, render_table, rewrite_table
 from .symbols import load_symbols
-from .sync import SyncError, cmd_next, cmd_sync, unrecorded_pr_diagnostics
+from .sync import SyncError, cmd_sync, unrecorded_pr_diagnostics
 from .view_edits import cmd_view_sync
 from .writes import Change, OutsideRoot, finish, inside
 

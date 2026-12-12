@@ -171,6 +171,19 @@ symbols:
       required: ["cfg"]
     result: {"type": "array", "x-python-type": "list[tuple[str, dict[str, Any]]]"}
     errors: {"type": "string", "enum": ["SyncError"]}
+  load_plans:
+    id: symbol:ubiq.sync.load_plans
+    feature: github-sync
+    term: load plans
+    scenarios: [tests/test_ready_work.py::test_ready_steps_are_open_steps_whose_requires_are_all_proved]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        index: {"x-python-kind": "positional-or-keyword", "x-python-type": "Index"}
+      required: ["index"]
+    result: {"type": "array", "x-python-type": "list[dict[str, Any]]"}
+    errors: {"type": "string", "enum": ["SyncError"]}
   load_plan:
     id: symbol:ubiq.sync.load_plan
     feature: plan-records
@@ -341,75 +354,6 @@ symbols:
       required: ["body", "prs"]
     result: {"type": "string", "x-python-type": "str"}
     errors: false
-  referenced_numbers:
-    id: symbol:ubiq.sync.referenced_numbers
-    feature: github-sync
-    term: referenced numbers
-    scenarios: [tests/test_sync.py::test_commit_messages_and_branch_names_name_issues]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        text: {"x-python-kind": "positional-or-keyword", "x-python-type": "str | None"}
-        repo: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
-      required: ["text"]
-    result: {"type": "array", "x-python-type": "tuple[int, ...]"}
-    errors: false
-  branch_numbers:
-    id: symbol:ubiq.sync.branch_numbers
-    feature: github-sync
-    term: branch numbers
-    scenarios: [tests/test_sync.py::test_commit_messages_and_branch_names_name_issues]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        branch: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
-      required: ["branch"]
-    result: {"type": "array", "x-python-type": "tuple[int, ...]"}
-    errors: false
-  closing_numbers:
-    id: symbol:ubiq.sync.closing_numbers
-    feature: github-sync
-    term: closing numbers
-    scenarios: [tests/test_pr_stacks.py::test_closing_keywords_in_the_body]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        body: {"x-python-kind": "positional-or-keyword", "x-python-type": "str | None"}
-        repo: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
-      required: ["body"]
-    result: {"type": "array", "x-python-type": "tuple[int, ...]"}
-    errors: false
-  edited_steps:
-    id: symbol:ubiq.sync.edited_steps
-    feature: github-sync
-    term: edited steps
-    scenarios: [tests/test_contested_step.py::test_edited_steps_maps_changed_frontmatter_lines_to_their_step]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        text: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
-        patch: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
-      required: ["text", "patch"]
-    result: {"type": "array", "x-python-type": "set[str]"}
-    errors: false
-  relanded_numbers:
-    id: symbol:ubiq.sync.relanded_numbers
-    feature: step-pr-drift
-    term: relanded numbers
-    scenarios: [tests/test_pr_evidence.py::test_relanded_numbers_reads_the_body_outside_code_and_quotes]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        body: {"x-python-kind": "positional-or-keyword", "x-python-type": "str | None"}
-        repo: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
-      required: ["body"]
-    result: {"type": "array", "x-python-type": "tuple[int, ...]"}
-    errors: false
   Snapshot:
     id: symbol:ubiq.sync.Snapshot
     feature: github-sync
@@ -476,127 +420,6 @@ symbols:
       required: ["actions"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
-  GitHub:
-    id: symbol:ubiq.sync.GitHub
-    feature: github-sync
-    term: GitHub
-    scenarios: [tests/test_sync.py::test_snapshot_pages_and_drops_pull_requests]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        repo: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
-        token: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
-        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "_urllib_transport"}
-        pause: {"x-python-kind": "positional-or-keyword", "type": "number", "x-python-type": "float", "x-python-default": "1.0"}
-      required: ["repo"]
-    result: {}
-    errors: false
-  GitHub.snapshot:
-    id: symbol:ubiq.sync.GitHub.snapshot
-    feature: github-sync
-    term: GitHub snapshot
-    scenarios: [tests/test_sync.py::test_snapshot_pages_and_drops_pull_requests]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        parents: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[int]", "x-python-default": "()"}
-      required: []
-    result: {"type": "array", "x-python-type": "list[Issue]"}
-    errors: {"type": "string", "enum": ["OSError"]}
-  GitHub.pulls:
-    id: symbol:ubiq.sync.GitHub.pulls
-    feature: github-sync
-    term: GitHub pulls
-    scenarios: [tests/test_part_of.py::test_create_then_attach_in_one_apply]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        plan_paths: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[str, str] | None", "x-python-default": "None"}
-      required: []
-    result: {"type": "array", "x-python-type": "list[Pull]"}
-    errors: false
-  GitHub.closed_pulls:
-    id: symbol:ubiq.sync.GitHub.closed_pulls
-    feature: github-sync
-    term: GitHub closed pulls
-    scenarios: [tests/test_pr_evidence.py::test_closed_pulls_reads_reachability_from_the_compare_status]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        pages: {"x-python-kind": "positional-or-keyword", "type": "integer", "x-python-type": "int", "x-python-default": "CLOSED_PULL_PAGES"}
-      required: []
-    result: {"type": "array", "x-python-type": "list[Pull]"}
-    errors: {"type": "string", "enum": ["OSError"]}
-  GitHub.merged_pulls:
-    id: symbol:ubiq.sync.GitHub.merged_pulls
-    feature: plan-records
-    term: GitHub merged pulls
-    unreferenced: The sync in this module calls it on its GitHub client, and no other module talks to GitHub for merged pull requests.
-    scenarios: [tests/test_plan_records.py::test_merge_into_trunk_is_drift_without_step_proof]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        numbers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[int]"}
-      required: ["numbers"]
-    result: {"type": "object", "x-python-type": "dict[int, str]"}
-    errors: {"type": "string", "enum": ["OSError"]}
-  GitHub.branches:
-    id: symbol:ubiq.sync.GitHub.branches
-    feature: github-sync
-    term: GitHub branches
-    scenarios: [tests/test_status_labels.py::test_branches_pages]
-    params:
-      type: object
-      additionalProperties: false
-      properties: {}
-    result: {"type": "array", "x-python-type": "list[str]"}
-    errors: {"type": "string", "enum": ["OSError"]}
-  GitHub.comments:
-    id: symbol:ubiq.sync.GitHub.comments
-    feature: decision-records
-    term: GitHub comments
-    scenarios: [tests/test_decision_records.py::test_with_comments_reads_only_the_named_issues]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        number: {"x-python-kind": "positional-or-keyword", "type": "integer", "x-python-type": "int"}
-      required: ["number"]
-    result: {"type": "array", "x-python-type": "list[Issue]"}
-    errors: false
-  GitHub.with_comments:
-    id: symbol:ubiq.sync.GitHub.with_comments
-    feature: decision-records
-    term: GitHub with comments
-    scenarios: [tests/test_decision_records.py::test_with_comments_reads_only_the_named_issues]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        snapshot: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Issue]"}
-        numbers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[int]"}
-      required: ["snapshot", "numbers"]
-    result: {"type": "array", "x-python-type": "list[Issue]"}
-    errors: false
-  GitHub.apply:
-    id: symbol:ubiq.sync.GitHub.apply
-    feature: github-sync
-    term: GitHub apply
-    scenarios: [tests/test_sync.py::test_apply_creates_an_issue_and_skips_noop_and_warn]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        actions: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Action]"}
-        done: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "list[Action]"}
-      required: ["actions", "done"]
-    result: {"type": "null", "x-python-type": "None"}
-    errors: {"type": "string", "enum": ["OSError"]}
   revision_root:
     id: symbol:ubiq.sync.revision_root
     feature: github-sync
@@ -660,39 +483,8 @@ symbols:
       additionalProperties: false
       properties:
         args: {"x-python-kind": "positional-or-keyword"}
-        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "_urllib_transport"}
+        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "urllib_transport"}
         pause: {"x-python-kind": "positional-or-keyword", "type": "number", "x-python-type": "float", "x-python-default": "1.0"}
-      required: ["args"]
-    result: {"type": "integer", "x-python-type": "int"}
-    errors: false
-  ready_work:
-    id: symbol:ubiq.sync.ready_work
-    feature: github-sync
-    term: ready work
-    unreferenced: cmd_next prints it, and its tests run it through `ubiq next`.
-    scenarios: [tests/test_ready_work.py::test_ready_steps_are_open_steps_whose_requires_are_all_proved]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        plans: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Mapping[str, Any]]"}
-        open_pulls: {"x-python-kind": "positional-or-keyword", "x-python-type": "Sequence[Pull] | None", "x-python-default": "None"}
-        results: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[tuple[str, str], str] | None", "x-python-default": "None"}
-        closed_pulls: {"x-python-kind": "positional-or-keyword", "x-python-type": "Sequence[Pull] | None", "x-python-default": "None"}
-      required: ["plans"]
-    result: {"type": "array", "x-python-type": "list[dict[str, Any]]"}
-    errors: false
-  cmd_next:
-    id: symbol:ubiq.sync.cmd_next
-    feature: github-sync
-    term: cmd next
-    scenarios: [tests/test_ready_work.py::test_an_open_pull_request_covers_a_step_through_its_pr_or_its_branch]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        args: {"x-python-kind": "positional-or-keyword"}
-        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "_urllib_transport"}
       required: ["args"]
     result: {"type": "integer", "x-python-type": "int"}
     errors: false
@@ -708,9 +500,37 @@ symbols:
         root: {"x-python-kind": "positional-or-keyword", "x-python-type": "Path"}
         results_path: {"x-python-kind": "positional-or-keyword", "x-python-type": "str | None"}
         read_github: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool"}
-        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "_urllib_transport"}
+        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "urllib_transport"}
       required: ["root", "results_path", "read_github"]
     result: {"type": "array", "x-python-type": "list[Any]"}
+    errors: false
+  proposed_plans_proved:
+    id: symbol:ubiq.sync.proposed_plans_proved
+    feature: github-sync
+    term: proposed plans proved
+    scenarios: [tests/test_status_proof_warnings.py::test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        plans: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Mapping[str, Any]]"}
+        sha: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
+        results: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[tuple[str, str], str] | None"}
+      required: ["plans", "sha", "results"]
+    result: {"type": "array", "x-python-type": "list[Action]"}
+    errors: false
+  report_attention:
+    id: symbol:ubiq.sync.report_attention
+    feature: github-sync
+    term: report attention
+    scenarios: [tests/test_status_proof_warnings.py::test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        actions: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Action]"}
+      required: ["actions"]
+    result: {"type": "null", "x-python-type": "None"}
     errors: false
 ---
 
@@ -736,6 +556,10 @@ Read a goal record and its acceptance-criterion text.
 
 Derive the desired GitHub issue state for each goal criterion.
 
+## `load_plans`
+
+Every plan record the sync reads, for `ubiq next`.
+
 ## `load_plan`
 
 Read the metadata and steps of a plan record.
@@ -760,18 +584,6 @@ Compare desired and observed issue states to plan actions.
 ## `drift`
 
 Select actions that would change or warn about the mirror.
-
-## `GitHub`
-
-GitHub issue adapter with an injectable transport.
-
-## `GitHub.snapshot`
-
-Read all issue pages, excluding pull requests.
-
-## `GitHub.apply`
-
-Perform planned writes and record completed actions.
 
 ## `revision_root`
 
@@ -825,54 +637,18 @@ Closing marker of the generated "Blocked by" section.
 
 Rewrite the generated "Blocked by" section of an issue body.
 
-## `referenced_numbers`
-
-Issue numbers a commit message names by reference or closing keyword.
-
-## `branch_numbers`
-
-Issue numbers a branch name carries as `issue-<n>`.
-
-## `closing_numbers`
-
-Issue numbers a pull request body closes in the repository.
-
-## `edited_steps`
-
-The plan steps whose frontmatter lines a pull request's diff changes, so `contested-step` sees two pull requests that edit one step.
-
-## `relanded_numbers`
-
-Pull request numbers a pull request body says it re-lands (`Re-lands #n`), so a stranded pull request whose work reached the trunk again is not reported.
-
-## `GitHub.pulls`
-
-The open pull requests, with their bases, heads, closing intent, body references and markers, and, given the plan paths, the plan steps each one edits.
-
-## `GitHub.closed_pulls`
-
-The recently closed pull requests, each merged stacked one marked reachable from the trunk or not.
-
-## `GitHub.merged_pulls`
-
-The base branch of each listed pull request that merged.
-
-## `GitHub.branches`
-
-The names of the repository's branches, which mark an issue `status: in progress`.
-
 ## `decision_desired`
 
 One desired item per decision, tracking the issue its question names.
 
-## `GitHub.comments`
-
-Every comment on one issue.
-
-## `GitHub.with_comments`
-
-The snapshot with comments read for the named issues.
-
 ## `unrecorded_pr_diagnostics`
 
 W019 for each plan step that landed, by its results or its closed issue, and names no `pr`.
+
+## `proposed_plans_proved`
+
+A note for each proposed plan with more than half of its steps proved, for the sync and `ubiq next`.
+
+## `report_attention`
+
+Print the needs-attention and proposed-plan notes on stderr.

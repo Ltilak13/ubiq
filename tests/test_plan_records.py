@@ -11,10 +11,10 @@ from test_unrouted_steps import untracked_diagnostics
 from ubiq import xref
 from ubiq.cli import main
 from ubiq.config import load_config
+from ubiq.github import GitHub
 from ubiq.index import Index
 from ubiq.schemas import RecordError, RecordFile
 from ubiq.sync import (
-    GitHub,
     Snapshot,
     cmd_sync,
     desired_from_config,

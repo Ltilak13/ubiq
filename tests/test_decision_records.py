@@ -12,9 +12,9 @@ from test_unrouted_steps import untracked_diagnostics
 from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.decisions import INDEX_END, INDEX_START, index_rows, load_decisions
+from ubiq.github import GitHub
 from ubiq.index import Index
 from ubiq.sync import (
-    GitHub,
     Snapshot,
     cmd_sync,
     decision_desired,

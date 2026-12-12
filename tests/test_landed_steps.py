@@ -8,10 +8,10 @@ from test_plan_records import plan_text, sync_repo
 from test_sync import Fake
 
 from ubiq.landed import covers, set_step_pr, step_line
+from ubiq.ready import cmd_next
 from ubiq.sync import (
     Desired,
     Snapshot,
-    cmd_next,
     cmd_sync,
     drift,
     plan,

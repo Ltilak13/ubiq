@@ -83,7 +83,7 @@ CYCLE_BREAKING = {
 }
 DEFERS_GHERKIN = {
     ("build", "adoption"), ("build", "scenarios"), ("cli", "adoption"), ("cli", "feature_impact"),
-    ("sync", "scenarios"),
+    ("ready", "scenarios"), ("sync", "scenarios"),
 }
 
 

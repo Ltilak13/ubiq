@@ -81,8 +81,8 @@ counts them by action and names the first few, such as
 `apply failed: 2 findings a sync cannot fix: 1 step-pr: simplification/file-helpers (#458); 1 unbacked: #460`.
 The `drift:` line of a failed `--check` names its differences the same way.
 Each mirrored fact is one small function in `FACTS` (`src/ubiq/sync.py`); a new
-fact adds a function and an adapter handler, and the planner, drift check, and
-command stay as they are.
+fact adds a function and an adapter handler (`GitHub.handlers` in
+`src/ubiq/github.py`), and the planner, drift check, and command stay as they are.
 
 ## Priority
 

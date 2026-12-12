@@ -1,7 +1,8 @@
 """Contested steps: two or more open pull requests that work on one plan step get a note."""
 import base64
 
-from ubiq.sync import Desired, GitHub, Snapshot, drift, edited_steps, plan
+from ubiq.github import GitHub, edited_steps
+from ubiq.sync import Desired, Snapshot, drift, plan
 
 MARKER = 'ubiq-plan: p s'
 ISSUE = {'number': 21, 'state': 'open', 'body': f'text\n<!-- {MARKER} -->',

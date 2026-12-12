@@ -13,10 +13,10 @@ import yaml
 
 from ubiq.cli import main
 from ubiq.config import InvalidConfig, load_config
+from ubiq.github import GitHub
 from ubiq.index import Index
 from ubiq.schemas import RecordFile, record_files
 from ubiq.sync import (
-    GitHub,
     Snapshot,
     SyncError,
     cmd_sync,
@@ -857,7 +857,7 @@ def test_check_ignore_derived_passes_when_only_in_review_labels_lag(tmp_path, mo
 # -- issue references and "met at" ---------------------------------------------------
 
 def test_commit_messages_and_branch_names_name_issues():
-    from ubiq.sync import branch_numbers, referenced_numbers
+    from ubiq.github import branch_numbers, referenced_numbers
     assert referenced_numbers("feat: x\n\nRefs #12\nPart of o/r#13, closes #14\nrefs other/r#15", "o/r") == (12, 13, 14)
     assert referenced_numbers("`Refs #9` in code is not a reference") == ()
     assert branch_numbers("claude/x-issue-70") == (70,)

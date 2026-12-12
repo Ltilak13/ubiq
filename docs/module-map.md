@@ -21,7 +21,7 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    59 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    61 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
@@ -47,6 +47,7 @@ flowchart TD
   m_feature_impact["feature_impact"]
   m_field_edits["field_edits"]
   m_files["files"]
+  m_github["github"]
   m_globs["globs"]
   m_glossary["glossary"]
   m_graph["graph"]
@@ -66,6 +67,7 @@ flowchart TD
   m_pytest_plugin["pytest_plugin"]
   m_query["query"]
   m_readmes["readmes"]
+  m_ready["ready"]
   m_record_maps["record_maps"]
   m_records["records"]
   m_reference_blocks["reference_blocks"]
@@ -120,6 +122,7 @@ flowchart TD
   m_cli --> m_new
   m_cli --> m_overlap
   m_cli --> m_query
+  m_cli --> m_ready
   m_cli --> m_view_edits
   m_config --> m_candidates
   m_config --> m_globs
@@ -142,6 +145,7 @@ flowchart TD
   m_field_edits --> m_revision
   m_files --> m_globs
   m_files --> m_scan
+  m_github --> m_markdown
   m_glossary --> m_files
   m_glossary --> m_index
   m_graph --> m_check
@@ -164,6 +168,7 @@ flowchart TD
   m_pytest_plugin --> m_adoption
   m_query --> m_coverage
   m_readmes --> m_config
+  m_ready --> m_sync
   m_record_maps --> m_baseline
   m_record_maps --> m_mermaid
   m_record_maps --> m_revision
@@ -188,6 +193,7 @@ flowchart TD
   m_symbols --> m_support_check
   m_sync --> m_advances
   m_sync --> m_decisions
+  m_sync --> m_github
   m_sync --> m_landed
   m_sync --> m_plan
   m_sync --> m_revision
@@ -199,6 +205,7 @@ flowchart TD
   m_build -.-> m_scenarios
   m_cli -.-> m_adoption
   m_cli -.-> m_feature_impact
+  m_ready -.-> m_scenarios
   m_records -.-> m_markdown
   m_reference_blocks -.-> m_build
   m_reference_blocks -.-> m_cli
