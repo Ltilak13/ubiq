@@ -212,3 +212,11 @@ def test_this_repository_declares_edges_on_its_goal_and_feature_schemas():
         schema = yaml.safe_load((SCHEMAS / f"{name}.yaml").read_text())
         names |= {a.ref.edge for a in xref.collect(schema)}
     assert names == {"requires", "part_of", "supported_by", "assessed_in", "adopts", "conflicts_with"}
+
+
+def test_step_prs_ignores_a_bool():
+    from ubiq.record_maps import step_prs
+
+    assert step_prs({"pr": True}) == []
+    assert step_prs({"pr": [3, False, 4]}) == [3, 4]
+    assert step_prs({"pr": 5}) == [5]

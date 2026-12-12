@@ -54,6 +54,7 @@ from .config import SELECTORS, Preset, Selector
 from .mermaid import label
 from .records import Glossary, Term, normalize
 from .schemas import read_frontmatter
+from .xref import pr_numbers
 
 if TYPE_CHECKING:
     from .index import Index
@@ -112,8 +113,7 @@ def criterion_issues(criterion: dict) -> list[int]:
 
 def step_prs(step: dict) -> list[int]:
     """The pull requests a step records in `pr`: one number or a list of numbers."""
-    value = step.get("pr")
-    return [value] if isinstance(value, int) else [n for n in value if isinstance(n, int)] if isinstance(value, list) else []
+    return list(pr_numbers(step.get("pr", [])))
 
 
 def external_requires(steps: dict) -> list[str]:
