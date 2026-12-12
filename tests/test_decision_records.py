@@ -80,8 +80,9 @@ def repo(root, files, readme=True):
 
 
 def check(root, capsys):
+    """The status and diagnostics, without W018: these records share `decided`, `by`, and `options`."""
     status = main(["check", "--root", str(root), "--json"])
-    return status, json.loads(capsys.readouterr().out)["diagnostics"]
+    return status, [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] != "W018"]
 
 
 def test_supersedes_needs_a_superseded_target(tmp_path, capsys):
