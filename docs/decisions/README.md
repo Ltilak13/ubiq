@@ -40,6 +40,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:record-map-coverage]] | #218 | accepted | 2026-12-08 |
 | [[decision:view-baseline]] | #134 | proposed | 2026-12-12 |
 | [[decision:github-adoption]] | #134 | proposed | 2026-12-12 |
+| [[decision:trials-outside-ci]] | #76 | proposed | 2026-12-12 |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq decisions --write`, and
