@@ -214,7 +214,13 @@ steps:
     priority: P3
     requires: []
   governance-example:
+    issue: 580
     requires: []
+    branch: s2/governance-example
+    base: s2/decisions-log-state
+    pr: 598
+    checks:
+      - tests/test_goal_governance.py::test_query_baseline_note_lives_with_the_research_notes
   warning-noise:
     issue: 581
     requires: []
