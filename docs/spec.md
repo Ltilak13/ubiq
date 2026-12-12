@@ -504,7 +504,7 @@ transitions:
 
 The command prints a Mermaid `stateDiagram-v2` with an `accTitle` and an
 `accDescr`. States and transitions keep their declared order, and a repeated
-transition prints once. [`.ubiq/schemas/state-machine.json`](../.ubiq/schemas/state-machine.json)
+transition prints once. [`.ubiq/schemas/state-machine.yaml`](../.ubiq/schemas/state-machine.yaml)
 declares the shape: a nonempty list of distinct state names, and transitions with
 nonblank `from` and `to` and an optional `on`. Bind it, or a copy, to the state
 records under `schemas:` (or `$ref` its properties from their own schema) and E009
@@ -948,7 +948,7 @@ See [native schema validation](schema-validation.md) for the contract and limits
 ### Tracking fields and `x-ubiq-ref`
 
 A [[tracking field]] says what a record of work is, what it waits on, and what holds
-it. The fields are one shared fragment, `.ubiq/schemas/tracking.json`; the goal
+it. The fields are one shared fragment, `.ubiq/schemas/tracking.yaml`; the goal
 and feature schemas carry an exact copy in `$defs.tracking` (a schema cannot
 reference another file, and a test keeps the copies equal) and point each property at it.
 
@@ -976,11 +976,10 @@ A feature also has a `status`, `planned` or `shipped` (the default), which `ubiq
 A schema declares a relationship once, by annotating the property that holds the
 names:
 
-```json
-"requires": {
-  "$ref": "tracking.json#/properties/requires",
-  "x-ubiq-ref": {"ns": "feature", "edge": "requires", "acyclic": true}
-}
+```yaml
+requires:
+  $ref: tracking.yaml#/properties/requires
+  x-ubiq-ref: {ns: feature, edge: requires, acyclic: true}
 ```
 
 | Member | Meaning |
@@ -1020,14 +1019,14 @@ request, and derives the `status: in review` label (see [GitHub sync](github-syn
 ### Plan records
 
 A *plan record* sequences coordination work: `docs/plans/*.md`, bound to
-`.ubiq/schemas/plan.json`, glossary namespace `plan` (`term_field: name`). Its
+`.ubiq/schemas/plan.yaml`, glossary namespace `plan` (`term_field: name`). Its
 frontmatter is the source for the order, branches, and pull requests of each step.
 [[plan:frontmatter-tracking]] and [[plan:no-code-dogfood]] are the records here.
 
 | Field | Value |
 | --- | --- |
 | `name` | the plan's name (lowercase words joined by `-`) |
-| `status` | `proposed`, `active`, `done`, or `abandoned` (the shared lifecycle in `tracking.json`, which goals use too) |
+| `status` | `proposed`, `active`, `done`, or `abandoned` (the shared lifecycle in `tracking.yaml`, which goals use too) |
 | `issue` | the issue the plan coordinates; each step's issue is a sub-issue of it |
 | `priority` | optional `P1`, `P2`, or `P3`; the default for steps without their own |
 | `trunk` | the branch the work lands on |
@@ -1072,7 +1071,7 @@ different plans never join a loop.
 
 `symbols.coverage` selects repository-relative Python module globs. Each covered
 module has a Markdown sidecar with the same stem. Bind the sidecar frontmatter
-to the [symbol schema](../.ubiq/schemas/symbol.json) to check its shape and resolve
+to the [symbol schema](../.ubiq/schemas/symbol.yaml) to check its shape and resolve
 each `feature` in the feature namespace. See the records for
 [`sync.py`](../src/ubiq/sync.md) and [`plan.py`](../src/ubiq/plan.md).
 
@@ -1100,7 +1099,7 @@ inherited constructor parameters are outside this static check.
 ### Decision records
 
 A *decision record* holds one decision: `docs/decisions/[0-9]*.md`, bound to
-`.ubiq/schemas/decision.json`, glossary namespace `decision` (`term_field: name`). The
+`.ubiq/schemas/decision.yaml`, glossary namespace `decision` (`term_field: name`). The
 frontmatter holds the facts and the body the rationale. The fields are listed in
 [docs/decisions/README.md](decisions/README.md).
 
@@ -1266,7 +1265,7 @@ support:
 
 A record has `name` (`<runtime>-<version>`), `runtime` (`python`), `version`
 (quoted, `"3.10"`), `status` (`supported`, `deprecated`, or `unsupported`), `eol`
-(`YYYY-MM-DD`), and `reason`. Bind `.ubiq/schemas/support.json` to validate them.
+(`YYYY-MM-DD`), and `reason`. Bind `.ubiq/schemas/support.yaml` to validate them.
 `ubiq check` then reports `E017` when:
 
 - `requires-python` has no `>=` bound equal to the lowest supported or deprecated

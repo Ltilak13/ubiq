@@ -1,0 +1,14 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Cursor rule frontmatter
+type: object
+required:
+  - description
+  - alwaysApply
+properties:
+  description:
+    $ref: primitives.yaml#/$defs/nonBlankText
+  globs:
+    $ref: primitives.yaml#/$defs/nonBlankText
+  alwaysApply:
+    type: boolean
+additionalProperties: false

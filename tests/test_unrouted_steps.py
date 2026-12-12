@@ -120,13 +120,13 @@ STEP = re.compile(r"^plan (\S+) step (\S+) ")
 # constant field fails the repository tests until it is added, while a field that gains a second
 # value or loses its field drops out without an edit here.
 CONSTANT_FIELDS = {
-    (".ubiq/schemas/feature.json", "priority"),
-    (".ubiq/schemas/plan.json", "trunk"),
-    (".ubiq/schemas/symbol.json", "symbols.*.form"),
-    (".ubiq/schemas/decision.json", "closes"),
-    (".ubiq/schemas/skill.json", "disable-model-invocation"),
-    (".ubiq/schemas/overlay.json", "routes"),
-    (".ubiq/schemas/cursor-rule.json", "alwaysApply"),
+    (".ubiq/schemas/feature.yaml", "priority"),
+    (".ubiq/schemas/plan.yaml", "trunk"),
+    (".ubiq/schemas/symbol.yaml", "symbols.*.form"),
+    (".ubiq/schemas/decision.yaml", "closes"),
+    (".ubiq/schemas/skill.yaml", "disable-model-invocation"),
+    (".ubiq/schemas/overlay.yaml", "routes"),
+    (".ubiq/schemas/cursor-rule.yaml", "alwaysApply"),
 }
 CONSTANT = re.compile(r"^field (\S+) is .* in all \d+ records of (\S+) that set it")
 

@@ -200,8 +200,8 @@ BUNDLED = "ubiq-file:"  # prefix of the $defs keys under which load_schema inlin
 def load_schema(root: Path, path: Path, *, check: bool = False, index: Index | None = None):
     """A schema with each relative-file `$ref` inlined, so every reference is same-document.
 
-    `"$ref": "tracking.json#/properties/pr"` names a schema file next to this one. Its
-    contents are copied to `$defs["ubiq-file:.ubiq/schemas/tracking.json"]` (the key is
+    `"$ref": "tracking.yaml#/properties/pr"` names a schema file next to this one. Its
+    contents are copied to `$defs["ubiq-file:.ubiq/schemas/tracking.yaml"]` (the key is
     the file's repository path) and the reference is
     rewritten to point there; the copied file's own references are rewritten the same way.
     Only files inside `root` can be referenced, and a reference with a scheme (`https:`)
@@ -678,7 +678,8 @@ def field_reader_diagnostics(index: Index, symbols: Callable[[], set[str]]) -> l
         except OSError:
             lines = []
         for steps, message in _reader_findings(readers, symbols):
-            key = re.compile(rf'"{re.escape(steps[-1][1])}"\s*:')
+            name = re.escape(steps[-1][1])
+            key = re.compile(rf'(?:^|[\s{{,])(?:"{name}"|{name})\s*:')
             line = next((i + 1 for i, row in enumerate(lines) if key.search(row)), 0)
             found.append(Diagnostic("E021", f"field {xref.field_path(steps)} of {location} {message}", path, line))
     return found

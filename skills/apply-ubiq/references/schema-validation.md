@@ -21,7 +21,7 @@ All bindings that select a file apply to it.
 
 Schemas can share definitions through fragment references, in the same document or in
 another schema file of the repository, named relative to the referencing file
-(`"$ref": "tracking.json#/properties/pr"`). Ubiq copies each referenced file into the
+(`"$ref": "tracking.yaml#/properties/pr"`). Ubiq copies each referenced file into the
 schema's `$defs` before validating, so every reference is checked as same-document.
 Fragments must select declared schema locations, such as `$defs`, `properties`, or `items`.
 Annotation data in `examples`, `default`, or `const` cannot be a schema target.
@@ -105,7 +105,7 @@ to files bound with `format: frontmatter`. `ref_fields` keeps working; a top-lev
 field that `ref_fields` already names is resolved once, by `ref_fields`.
 With `"within": "steps"` the values are instead keys of the file's top-level `steps`
 mapping (plan step `requires`); no edge is made.
-Decision records (`docs/decisions/[0-9]*.md`, `.ubiq/schemas/decision.json`) use it for
+Decision records (`docs/decisions/[0-9]*.md`, `.ubiq/schemas/decision.yaml`) use it for
 `supersedes`; `ubiq decisions --write` regenerates the index list that `ubiq check` verifies.
 
 ## Errors and maintenance

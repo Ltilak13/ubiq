@@ -25,7 +25,7 @@ from ubiq.sync import (
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ('glossary:\n  - {glob: "features/*.md", term_field: name, ns: feature}\n'
           'docs: ["features/*.md"]\nref_fields: [requires]\n'
-          'schemas:\n  - schema: ".ubiq/schemas/feature.json"\n    files: ["features/*.md"]\n'
+          'schemas:\n  - schema: ".ubiq/schemas/feature.yaml"\n    files: ["features/*.md"]\n'
           '    format: frontmatter\n'
           'sync:\n  repo: o/r\n  records:\n    - {glob: "features/*.md", kind: feature}\n')
 
@@ -44,8 +44,8 @@ def record(root, name, status=None, issue=None, requires=(), codes=(), extra="")
 def repo(root):
     (root / ".ubiq" / "schemas").mkdir(parents=True)
     copy_feature_schema(root / ".ubiq" / "schemas")
-    shutil.copy(ROOT / ".ubiq" / "schemas" / "tracking.json", root / ".ubiq" / "schemas")
-    shutil.copy(ROOT / ".ubiq" / "schemas" / "primitives.json", root / ".ubiq" / "schemas")
+    shutil.copy(ROOT / ".ubiq" / "schemas" / "tracking.yaml", root / ".ubiq" / "schemas")
+    shutil.copy(ROOT / ".ubiq" / "schemas" / "primitives.yaml", root / ".ubiq" / "schemas")
     (root / "ubiq.yaml").write_text(CONFIG)
     return root
 

@@ -100,7 +100,7 @@ def test_a_tag_that_names_no_bound_criterion_is_e016_at_the_scenario(tmp_path, c
 
 # -- the schema ----------------------------------------------------------------------
 
-SCHEMA = load_schema(ROOT, ROOT / ".ubiq/schemas/goal.json")
+SCHEMA = load_schema(ROOT, ROOT / ".ubiq/schemas/goal.yaml")
 
 
 def criterion(**fields):

@@ -106,7 +106,7 @@ def _(repo, docstring):
 
 @given("the plan schemas of this repository")
 def _(repo):
-    for name in ("plan.json", "tracking.json", "primitives.json"):
+    for name in ("plan.yaml", "tracking.yaml", "primitives.yaml"):
         write(repo, f".ubiq/schemas/{name}", (SCHEMAS / name).read_text())
 
 

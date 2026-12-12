@@ -1,0 +1,31 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Workflow catalog
+description: One entry per GitHub workflow, the composite action, and the pre-commit hooks. GitHub validates
+  workflow YAML, so the description lives here.
+type: object
+required:
+  - workflows
+properties:
+  workflows:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required:
+        - file
+        - purpose
+      properties:
+        file:
+          type: string
+          pattern: ^(\.github/workflows/[a-z0-9-]+\.yml|action\.yml|\.pre-commit-hooks\.yaml)$
+        purpose:
+          $ref: primitives.yaml#/$defs/nonBlankText
+        implements:
+          $ref: primitives.yaml#/$defs/uniqueTextList
+          minItems: 1
+          x-ubiq-ref:
+            ns: feature
+            edge: implements
+            inverse: implemented by
+      additionalProperties: false
+additionalProperties: false
