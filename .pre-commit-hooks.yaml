@@ -5,6 +5,7 @@
 #       rev: v0.16.1
 #       hooks:
 #         - id: ubiq-check
+#         - id: ubiq-maps   # only with `maps:` presets in ubiq.yaml
 - id: ubiq-check
   name: ubiq vocabulary and schema check
   description: Check explicit vocabulary references and configured schema contracts.
@@ -13,3 +14,10 @@
   pass_filenames: false
   always_run: true
   types_or: [markdown, yaml, json]
+- id: ubiq-maps
+  name: ubiq record maps
+  description: Rewrite each stale record map with ubiq maps --write; the commit stops so the rewrite can be staged.
+  entry: ubiq maps --write
+  language: python
+  pass_filenames: false
+  types_or: [markdown, yaml, json, python]

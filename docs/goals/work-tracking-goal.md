@@ -7,8 +7,8 @@ criteria:
     support:
     - feature: tracking-fields
       implementation:
-        path: .ubiq/schemas/tracking.json
-        anchor: '"part_of"'
+        path: .ubiq/schemas/tracking.yaml
+        anchor: 'part_of:'
       check:
         path: tests/test_part_of.py
         anchor: def test_more_than_one_part_of_target_fails_check_with_its_location(
@@ -211,14 +211,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_120 "https://github.com/Ltilak13/ubiq/issues/120"
   click feature_1 "../../src/ubiq/features/tracking-fields.md"
-  click check_1 "../../tests/test_part_of.py#L37"
+  click check_1 "../../tests/test_part_of.py#L38"
 ```
 
 **Open the records**
 
 - [Tracking issue #120](https://github.com/Ltilak13/ubiq/issues/120)
 - [tracking-fields](../../src/ubiq/features/tracking-fields.md)
-- [tests/test_part_of.py#def test_more_than_one_part_of_target_fails_check_with_its_location(](../../tests/test_part_of.py#L37)
+- [tests/test_part_of.py#def test_more_than_one_part_of_target_fails_check_with_its_location(](../../tests/test_part_of.py#L38)
 <!-- /ubiq:map -->
 
 </details>

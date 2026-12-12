@@ -1,6 +1,6 @@
 """Decision records: the cross-record checks and the generated index.
 
-A decision record (`docs/decisions/NNNN-name.md`, bound to `.ubiq/schemas/decision.json`)
+A decision record (`docs/decisions/NNNN-name.md`, bound to `.ubiq/schemas/decision.yaml`)
 is validated one file at a time by its schema. This module checks what a schema
 cannot see across files, and generates the list of decisions that the map shows as
 "Decisions so far":
@@ -18,6 +18,7 @@ tracking issue is a later step and needs one more fact in `ubiq.sync.FACTS`.
 """
 from __future__ import annotations
 
+import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -93,14 +94,9 @@ def index_rows(decisions: Sequence[Mapping[str, Any]]) -> list[str]:
     return rows
 
 
-def index_block(decisions: Sequence[Mapping[str, Any]]) -> str:
-    """The generated Markdown list, markers included."""
-    return "\n".join([INDEX_START, *index_rows(decisions), INDEX_END])
-
-
-def index_path(cfg) -> Path:
+def index_path(cfg, index: Index | None = None) -> Path:
     """The README beside the decision records, which holds the generated block."""
-    paths = record_paths(cfg, "decision", skip_unreadable=True)
+    paths = record_paths(cfg, "decision", skip_unreadable=True, index=index)
     return (paths[0].parent if paths else cfg.root / "docs/decisions") / "README.md"
 
 
@@ -139,7 +135,7 @@ def decision_diagnostics(index: Index) -> list[Diagnostic]:
         if d["status"] == "superseded" and d["name"] not in replaced:
             found.append(Diagnostic("E009", "status is superseded but no decision supersedes it", d["file"]))
     found.extend(_rejection_diagnostics(decisions, by_name))
-    readme = index_path(cfg)
+    readme = index_path(cfg, index)
     try:
         text = readme.read_text(encoding="utf-8")
     except OSError:
@@ -187,24 +183,25 @@ def _rejection_diagnostics(decisions: Sequence[Mapping[str, Any]],
 
 
 def cmd_decisions(args) -> int:
-    """`ubiq decisions`: print the generated list, or `--write` it into the README."""
+    """`ubiq decisions`: the diff `--write` would make to the README's generated list, or `--write` it."""
     from .config import load_config
     from .index import Index
-    cfg = load_config(Path(args.root).resolve())
+    from .writes import Change, OutsideRoot, finish, inside
+    root = Path(args.root).resolve()
+    cfg = load_config(root)
     decisions = load_decisions(Index(cfg))
-    if not args.write:
-        print(index_block(decisions))
-        return 0
     readme = index_path(cfg)
     try:
+        inside(readme, root)
         text = readme.read_text(encoding="utf-8")
+    except OutsideRoot as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     except OSError as exc:
-        print(f"error: cannot read {readme}: {exc}")
+        print(f"error: cannot read {readme}: {exc}", file=sys.stderr)
         return 2
     new = render_index(text, decisions)
     if new is None:
-        print(f"error: {readme} needs one {INDEX_START} ... {INDEX_END} block")
+        print(f"error: {readme} needs one {INDEX_START} ... {INDEX_END} block", file=sys.stderr)
         return 2
-    if new != text:
-        readme.write_text(new, encoding="utf-8")
-    return 0
+    return finish([Change(readme, text, new)], root, args.write)

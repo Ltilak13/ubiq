@@ -1,0 +1,130 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Feature frontmatter
+type: object
+required:
+  - name
+  - requires
+  - codes
+  - config
+  - docs
+  - summary
+properties:
+  name:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.plan.load_features
+        - symbol:ubiq.sync.feature_desired
+    $ref: primitives.yaml#/$defs/slug
+  requires:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.plan.order
+        - symbol:ubiq.sync.feature_desired
+    type: array
+    uniqueItems: true
+    items:
+      $ref: primitives.yaml#/$defs/slug
+    x-ubiq-ref:
+      ns: feature
+      edge: requires
+      acyclic: true
+  conflicts_with:
+    x-ubiq:
+      readers:
+        - people
+    type: array
+    uniqueItems: true
+    items:
+      $ref: primitives.yaml#/$defs/slug
+    description: Features that clash with this one in a way no shared symbol, config key or code shows,
+      such as rewriting the same prose. Declare it on both features; feature impact flags a change that
+      involves both.
+    x-ubiq-ref:
+      ns: feature
+      edge: conflicts_with
+      symmetric: true
+      inverse: conflicts with
+  codes:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.plan.cmd_plan
+    type: array
+    uniqueItems: true
+    items:
+      type: string
+      pattern: ^[EW][0-9]{3}$
+  config:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.plan.used_features
+    type: array
+    uniqueItems: true
+    items:
+      type: string
+      pattern: ^[a-z_]+(\.[a-z_]+)*$
+  docs:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.plan.cmd_plan
+        - symbol:ubiq.sync.feature_desired
+    type: string
+    pattern: ^docs/[A-Za-z0-9_./-]+\.md(#[a-z0-9-]+)?$
+  summary:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.plan.load_features
+        - symbol:ubiq.sync.feature_desired
+    $ref: primitives.yaml#/$defs/nonBlankText
+  status:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.plan.feature_status
+    enum:
+      - planned
+      - shipped
+    default: shipped
+    description: 'planned: work in flight, not yet adoptable; shipped (the default when absent): released.
+      A planned feature''s codes need not be documented in the spec until it ships.'
+  scenario:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.sync.feature_desired
+    const: true
+    description: 'True when scenarios tagged with this feature''s name in <feature>.feature prove it:
+      the feature ships when every one passes on main.'
+  checks:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.sync.feature_desired
+    $ref: tracking.yaml#/properties/checks
+  review:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.sync.feature_desired
+    $ref: tracking.yaml#/properties/review
+  issue:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.plan.load_features
+        - symbol:ubiq.sync.feature_desired
+    $ref: tracking.yaml#/properties/issue
+  priority:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.sync.feature_desired
+    $ref: tracking.yaml#/properties/priority
+  part_of:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.sync.desired_from_config
+    $ref: tracking.yaml#/properties/part_of
+    x-ubiq-ref:
+      ns: feature
+      edge: part_of
+      single: true
+  pr:
+    x-ubiq:
+      readers:
+        - symbol:ubiq.sync.tracked_records
+    $ref: tracking.yaml#/properties/pr
+additionalProperties: false

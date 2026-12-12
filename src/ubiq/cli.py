@@ -7,8 +7,9 @@
   ubiq discover [--root DIR] [--json] groups, schema proposals, and candidate contexts
   ubiq candidates [--root DIR] [--json] [--min-files N]
                                      marked names (candidate_shapes) in N+ docs with no record
-  ubiq impact --since REV [--root DIR] [--json] [--depth N]
-                                     changed records and the callers they affect
+  ubiq impact --since REV [--root DIR] [--json] [--depth N] [--features [--markdown]]
+                                     changed records and the callers they affect, or the
+                                     features the change involves
   ubiq compare --since REV [--root DIR] [--json | --markdown]
                                      new, resolved, and unchanged findings
   ubiq query [--kind KIND] [--domain DOMAIN] [--id ID] [--root DIR] [--json]
@@ -60,6 +61,8 @@ from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schemas import assess_schemas
 from .sync import cmd_next, cmd_sync
+from .view_edits import cmd_view_sync
+from .writes import Change, OutsideRoot, finish, inside
 
 INIT_CONFIG = """\
 # ubiq — a linker for prose. Docs: https://github.com/Ltilak13/ubiq
@@ -161,7 +164,7 @@ def cmd_init(args) -> int:
         print("review .ubiq/discovery.json: directory groups are candidate contexts, not confirmed domain boundaries")
     built = build(root)
     print(_scan_text(sum(path.suffix in {".md", ".mdc"} for path in built.docs),
-                     len(markdown_files(root, built.config.ignore))))
+                     len(markdown_files(root, built.config.ignore, built.index))))
     print("next: `ubiq check` — then add one record per term your docs rely on")
     return 0
 
@@ -274,18 +277,17 @@ def cmd_maps(args) -> int:
     for (preset, owner), keys in empty.items():
         named = f" for {', '.join(keys)}" if any(keys) else ""
         print(f"{preset} {owner}: nothing selected{named}; not generated")
-    for path, text in record_maps.rewrite(found).items():
-        if args.write:
-            path.write_text(text, encoding="utf-8")
-            print(f"updated: {display_path(path, root)}")
-        else:
-            failed = True
-            print(f"{display_path(path, root)}: stale map; run ubiq maps --write")
-    return int(failed)
+    changes = [Change(path, path.read_text(encoding="utf-8"), text)
+               for path, text in record_maps.rewrite(found).items()]
+    try:
+        return finish(changes, root, args.write) | int(failed)
+    except OutsideRoot as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 def cmd_support(args) -> int:
-    from .support_check import load_entries, render_table, write_table
+    from .support_check import load_entries, render_table, rewrite_table
     root = Path(args.root).resolve()
     try:
         cfg = load_config(root)
@@ -301,19 +303,23 @@ def cmd_support(args) -> int:
         for d in problems:
             print(d.render(), file=sys.stderr)
         return 1
-    if not args.write:
+    if cfg.support.table is None:
+        if args.write:
+            print("support.table is not set; nothing to write", file=sys.stderr)
+            return 2
         print(render_table(entries))
         return 0
-    if cfg.support.table is None:
-        print("support.table is not set; nothing to write", file=sys.stderr)
-        return 2
+    path = root / cfg.support.table
     try:
-        changed = write_table(root / cfg.support.table, entries)
+        inside(path, root)
+        text = path.read_text(encoding="utf-8")
+        return finish([Change(path, text, rewrite_table(text, path, entries))], root, args.write)
+    except OutsideRoot as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    print(f"{'updated' if changed else 'unchanged'}: {cfg.support.table}")
-    return 0
 
 
 def cmd_related(args) -> int:
@@ -397,11 +403,13 @@ def cmd_graph(args) -> int:
                           "view": "callers" if args.callers else "dependencies",
                           "count": len(shown), "edges": [
             {"kind": e.kind, "source": e.source.qualified, "target": e.target.qualified,
-             "file": built.composition_path(e.file), "line": e.line} for e in shown]}, indent=2))
+             "file": built.composition_path(e.file), "line": e.line,
+             **({"reason": e.reason} if e.reason else {})} for e in shown]}, indent=2))
     else:
         for e in shown:
+            reason = f"  shares {e.reason}" if e.reason else ""
             print(f"{e.source.qualified} -{e.kind}-> {e.target.qualified}"
-                  f"  {built.composition_path(e.file)}:{e.line}")
+                  f"  {built.composition_path(e.file)}:{e.line}{reason}")
         print(f"{len(shown)} edge{'s' if len(shown) != 1 else ''}")
     return 0
 
@@ -447,8 +455,61 @@ def _review_error(message: str, as_json: bool) -> int:
     return 2
 
 
+def _feature_impact(args, root: Path) -> int:
+    """`ubiq impact --features`: the features a change involves, and what to run."""
+    from . import feature_impact
+    from .interactions import derive, feature_facts
+    from .symbols import load_symbols
+    try:
+        baseline = resolve_baseline(root, args.since)
+        lines = review.changed_lines(baseline)
+        with ExitStack() as stack:
+            base_root = stack.enter_context(checkout(baseline))
+            try:
+                base_symbols = load_symbols(_baseline_config(base_root, root))
+            except (InvalidConfig, GlobError, ConflictingGlossary) as exc:
+                raise RevisionError(f"baseline cannot be built: {exc}") from exc
+            try:
+                head = build(root)
+            except (InvalidConfig, ConflictingGlossary, GlobError) as exc:
+                raise RevisionError(f"head cannot be built: {exc}") from exc
+            facts = feature_facts(head.glossary, head.index)
+            symbols = load_symbols(head.config, head.index)
+            items = feature_impact.involved(
+                facts, derive(facts, symbols), symbols, base_symbols, lines.head, lines.baseline,
+                lambda p: display_path(p, root), lambda p: display_path(p, base_root), args.depth)
+            rel = (lambda p: display_path(p, root))
+            clashes = feature_impact.conflicts(items, rel)
+    except RevisionError as exc:
+        return _review_error(str(exc), args.json)
+    if args.json:
+        print(json.dumps({"baseline": baseline.as_json(),
+                          "features": [item.as_json(rel) for item in items],
+                          "conflicts": [c.as_json() for c in clashes]}, indent=2))
+    elif args.markdown:
+        print("\n".join(feature_impact.markdown(items, args.since, clashes)))
+    else:
+        print(f"baseline {args.since} ({baseline.commit[:12]})")
+        for c in clashes:
+            print(f"conflict {c.first} {c.second}  {c.file}:{c.line}")
+        for item in items:
+            print(f"{'direct' if item.direct else 'indirect'} {item.record}  {feature_impact.describe(item)}")
+        for test in sorted({t for item in items for t in item.tests}):
+            print(f"test {test}")
+        for case in sorted({(c["file"], c["line"], c["name"]) for item in items for c in item.scenarios}):
+            print(f"scenario {case[2]}  {case[0]}:{case[1]}")
+        direct = sum(item.direct for item in items)
+        print(f"{direct} feature{'s' * (direct != 1)} involved directly, {len(items) - direct} indirectly")
+    return 0
+
+
 def cmd_impact(args) -> int:
     root = Path(args.root).resolve()
+    if args.markdown and not args.features:
+        print("error: --markdown needs --features", file=sys.stderr)
+        return 2
+    if args.features:
+        return _feature_impact(args, root)
     try:
         baseline = resolve_baseline(root, args.since)
         files = review.changed_files(baseline)
@@ -620,14 +681,20 @@ def cmd_adoption(args) -> int:
                 base = measure(build(base_root, cfg=base_cfg, configs=snapshots.configs))
             report["baseline"] = baseline.as_json()
             report["changes"] = changes(base, report)
-        if args.write:
-            if not cfg.adoption or not cfg.adoption.get("readme"):
-                raise ValueError("adoption.readme is not configured")
-            path = (root / cfg.adoption["readme"]).resolve()
-            if not path.is_relative_to(root):
-                raise ValueError("adoption.readme must resolve inside the repository")
-            stable = measure(built)
-            path.write_text(replace_block(path.read_text(), render(stable, root, cfg.adoption["readme"])))
+        readme = cfg.adoption.get("readme") if cfg.adoption else None
+        if args.write and not readme:
+            raise ValueError("adoption.readme is not configured")
+        reporting = args.json or args.since or args.results
+        if readme and (args.write or not reporting):
+            path = root / readme
+            inside(path, root)
+            text = path.read_text(encoding="utf-8")
+            status = finish([Change(path, text, replace_block(text, render(measure(built), root, readme)))],
+                            root, args.write)
+            if not reporting:
+                for error in report["errors"]:
+                    print(f"adoption: {error}", file=sys.stderr)
+                return 1 if report["errors"] else status
         if args.json:
             print(json.dumps(report, indent=2))
         elif args.since:
@@ -963,7 +1030,8 @@ def _fraction(value: str) -> float:
     return number
 
 
-def main(argv: list[str] | None = None) -> int:
+def parser() -> argparse.ArgumentParser:
+    """The `ubiq` command line: one subcommand for each `cmd_` function."""
     p = argparse.ArgumentParser(prog="ubiq", description="A linker for prose.")
     p.add_argument("--version", action="version", version=f"ubiq {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -1023,14 +1091,15 @@ def main(argv: list[str] | None = None) -> int:
                     help="table prints one Markdown table of fields per bound schema")
     sd.set_defaults(fn=cmd_schema_diagram)
 
-    g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference")
+    g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference, "
+                                     "or derived feature interactions with --kind interacts")
     g.add_argument("target", nargs="?", help="start from this record (default: all edges)")
     g.add_argument("--root", default=".")
     g.add_argument("--json", action="store_true")
     g.add_argument("--callers", action="store_true", help="follow incoming edges")
     g.add_argument("--kind", action="append", metavar="KIND",
-                   help="include this edge kind, a ref_fields field, or an x-ubiq-ref edge name "
-                        "(repeat to select several)")
+                   help="include this edge kind, a ref_fields field, an x-ubiq-ref edge name, "
+                        "or interacts for derived feature interactions (repeat to select several)")
     g.add_argument("--depth", type=_positive, default=None,
                    help="stop after this many hops from the target (default: no limit)")
     g.add_argument("--format", choices=["text", "mermaid"], default="text",
@@ -1061,11 +1130,16 @@ def main(argv: list[str] | None = None) -> int:
     ad.add_argument("--json", action="store_true")
     ad.add_argument("--since", metavar="REV")
     ad.add_argument("--results", metavar="FILE")
-    ad.add_argument("--write", action="store_true")
+    ad.add_argument("--write", action="store_true",
+                    help="rewrite the block in adoption.readme (default: print the diff it would make)")
     ad.set_defaults(fn=cmd_adoption)
 
-    sy = sub.add_parser("sync", help="mirror records to a tracker")
-    targets = sy.add_subparsers(dest="target", required=True)
+    sy = sub.add_parser("sync", help="carry edited views back to frontmatter, or mirror records to a tracker")
+    sy.add_argument("--root", default=".")
+    sy.add_argument("--write", action="store_true",
+                    help="write the adopted frontmatter and the regenerated views (default: print the diff)")
+    sy.set_defaults(fn=cmd_view_sync)
+    targets = sy.add_subparsers(dest="target")
     gh = targets.add_parser("github", help="mirror records to GitHub issues, or check that they match")
     gh.add_argument("--root", default=".")
     mode = gh.add_mutually_exclusive_group()
@@ -1099,9 +1173,10 @@ def main(argv: list[str] | None = None) -> int:
                          "that declares tests or scenarios is undecided")
     nx.set_defaults(fn=cmd_next)
 
-    dc = sub.add_parser("decisions", help="print or write the generated list of decision records")
+    dc = sub.add_parser("decisions", help="preview or write the generated list of decision records")
     dc.add_argument("--root", default=".")
-    dc.add_argument("--write", action="store_true", help="rewrite the block in the decisions README")
+    dc.add_argument("--write", action="store_true",
+                    help="rewrite the block in the decisions README (default: print the diff it would make)")
     dc.set_defaults(fn=cmd_decisions)
 
     im = sub.add_parser("impact", help="records a change touches and the callers it affects")
@@ -1110,7 +1185,12 @@ def main(argv: list[str] | None = None) -> int:
     im.add_argument("--root", default=".")
     im.add_argument("--json", action="store_true")
     im.add_argument("--depth", type=_positive, default=None,
-                    help="stop after this many caller hops (default: no limit)")
+                    help="stop after this many caller hops, or feature hops with --features (default: no limit)")
+    im.add_argument("--features", action="store_true",
+                    help="report the features the change involves, directly and through requires and "
+                         "interactions, with the tests and scenarios to run")
+    im.add_argument("--markdown", action="store_true",
+                    help="with --features, print a Markdown section for a CI step summary")
     im.set_defaults(fn=cmd_impact)
 
     cp = sub.add_parser("compare", help="new, resolved, and unchanged findings since a baseline")
@@ -1124,14 +1204,16 @@ def main(argv: list[str] | None = None) -> int:
 
     mp = sub.add_parser("maps", help="preview or write the record maps that the maps: presets select")
     mp.add_argument("--root", default=".")
-    mp.add_argument("--write", action="store_true", help="rewrite the stale managed map blocks")
+    mp.add_argument("--write", action="store_true",
+                    help="rewrite the stale managed map blocks (default: print the diff it would make)")
     mp.add_argument("--release", metavar="TAG",
                     help="list each plan step with a pr and whether TAG contains its merge")
     mp.set_defaults(fn=cmd_maps)
 
-    sp = sub.add_parser("support", help="print or refresh the support table generated from support records")
+    sp = sub.add_parser("support", help="preview or refresh the support table generated from support records")
     sp.add_argument("--root", default=".")
-    sp.add_argument("--write", action="store_true", help="rewrite the marked table in support.table")
+    sp.add_argument("--write", action="store_true",
+                    help="rewrite the marked table in support.table (default: print the diff it would make)")
     sp.set_defaults(fn=cmd_support)
 
     cv = sub.add_parser("coverage", help="how much selected repository content has typed metadata")
@@ -1179,7 +1261,11 @@ def main(argv: list[str] | None = None) -> int:
     dr = sub.add_parser("doctor", help="fail when the running ubiq is not imported from this checkout's src/")
     dr.add_argument("--root", default=".", help="a directory inside the checkout to check")
     dr.set_defaults(fn=cmd_doctor)
+    return p
 
+
+def main(argv: list[str] | None = None) -> int:
+    p = parser()
     args = p.parse_args(argv)
     if args.cmd == "query" and (args.direction is not None or args.relation is not None) and args.id is None:
         p.error("relationship queries require --id")

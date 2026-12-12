@@ -13,6 +13,10 @@ import os
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path, PurePath
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .index import Index
 
 
 class GlobError(OSError):
@@ -68,9 +72,10 @@ class Glob:
         # `node_modules/x` is covered because its ancestor `node_modules` is.
         return any(_match(parts[:k], self.tail[:-1]) for k in range(len(parts) + 1))
 
-    def walk(self, ignore: Iterable[Glob] = (), prune: bool = True) -> Iterator[Path]:
+    def walk(self, ignore: Iterable[Glob] = (), prune: bool = True, index: Index | None = None) -> Iterator[Path]:
         """Matching paths under the base. With `prune`, ignored directories are
-        not entered; `explain` turns it off to report every ignored candidate."""
+        not entered; `explain` turns it off to report every ignored candidate.
+        Through `index`, directories are listed once per index (`Index.walk`)."""
         if not self.tail:
             if self.base.is_file():
                 yield self.base
@@ -89,7 +94,8 @@ class Glob:
             raise GlobError(error.errno, error.strerror, error.filename) from error
 
         ancestors: list[str] = []
-        for dirpath, dirnames, filenames in os.walk(self.base, followlinks=True, onerror=scan_error):
+        walk = os.walk if index is None else index.walk
+        for dirpath, dirnames, filenames in walk(self.base, followlinks=True, onerror=scan_error):
             depth = len(Path(dirpath).relative_to(self.base).parts)
             del ancestors[depth:]
             real = os.path.realpath(dirpath)

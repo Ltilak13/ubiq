@@ -97,10 +97,10 @@ def test_the_state_machine_schema_catches_a_malformed_transition(tmp_path, capsy
 
     schemas = Path(__file__).resolve().parents[1] / ".ubiq/schemas"
     setup(tmp_path, RECORD.replace("{from: review, to: done}", "{from: review, on: finish}"))
-    for name in ("state-machine.json", "primitives.json"):
+    for name in ("state-machine.yaml", "primitives.yaml"):
         (tmp_path / name).write_bytes((schemas / name).read_bytes())
     config = yaml.safe_load((tmp_path / "ubiq.yaml").read_text())
-    config["schemas"] = [{"schema": "state-machine.json", "files": ["machines/*.md"], "format": "frontmatter"}]
+    config["schemas"] = [{"schema": "state-machine.yaml", "files": ["machines/*.md"], "format": "frontmatter"}]
     (tmp_path / "ubiq.yaml").write_text(yaml.safe_dump(config))
     assert main(["check", "--root", str(tmp_path), "--json"]) == 1
     [error] = [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] == "E009"]

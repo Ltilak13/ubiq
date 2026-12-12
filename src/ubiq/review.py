@@ -8,6 +8,7 @@ revision.py resolves the baseline and checks it out.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import tempfile
 from collections.abc import Callable
@@ -56,12 +57,8 @@ _STATUS = {"A": "added", "C": "added", "M": "modified", "T": "modified",
            "D": "deleted", "R": "renamed"}
 
 
-def changed_files(baseline: Baseline) -> list[ChangedFile]:
-    """Name-status from the baseline to the working tree, untracked files included.
-
-    A throwaway index stages the working tree so unstaged moves pair as renames;
-    the real index is never written.
-    """
+def _staged_diff(baseline: Baseline, *args: str) -> str:
+    """`git diff --cached <args> <baseline>` with the working tree staged in a throwaway index."""
     top = baseline.toplevel
     index = Path(git(top, "rev-parse", "--git-path", "index").strip())
     index = index if index.is_absolute() else top / index
@@ -73,8 +70,63 @@ def changed_files(baseline: Baseline) -> list[ChangedFile]:
             shutil.copy2(index, scratch)
         env = {**os.environ, "GIT_INDEX_FILE": str(scratch)}
         git(top, "add", "-A", "--", ".", env=env)
-        out = git(top, "diff", "--cached", "-M", "--name-status", "-z",
-                   "--no-ext-diff", baseline.commit, env=env)
+        return git(top, "diff", "--cached", *args, "--no-ext-diff", baseline.commit, env=env)
+
+
+_HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+@dataclass
+class ChangedLines:
+    """Root-relative path -> changed line numbers, on each side of a change."""
+    head: dict[str, set[int]] = field(default_factory=dict)
+    baseline: dict[str, set[int]] = field(default_factory=dict)
+
+
+def changed_lines(baseline: Baseline) -> ChangedLines:
+    """The lines each change touches: added and edited lines in the head, removed and
+    edited lines in the baseline. A removal with no head lines marks the head lines
+    on either side of it, so deleting the body of a definition touches the definition."""
+    out = _staged_diff(baseline, "-M", "-U0", "--no-color", "--src-prefix=a/", "--dst-prefix=b/")
+    prefix = f"{baseline.prefix}/" if baseline.prefix else ""
+    found = ChangedLines()
+    old: str | None = None
+    new: str | None = None
+
+    def local(header: str, mark: str) -> str | None:
+        path = header[len(mark):]
+        return path[len(prefix):] if path.startswith(prefix) else None
+
+    body = 0  # lines of the current hunk still to skip: their text may look like a header
+    for line in out.split("\n"):
+        if line.startswith("\\"):
+            continue  # "\ No newline at end of file"
+        if body:
+            body -= 1
+        elif line.startswith("--- "):
+            old = local(line, "--- a/") if line.startswith("--- a/") else None
+        elif line.startswith("+++ "):
+            new = local(line, "+++ b/") if line.startswith("+++ b/") else None
+        elif (hunk := _HUNK.match(line)):
+            start, count = int(hunk[1]), int(hunk[2] if hunk[2] is not None else 1)
+            body = count
+            if old is not None and count:
+                found.baseline.setdefault(old, set()).update(range(start, start + count))
+            start, count = int(hunk[3]), int(hunk[4] if hunk[4] is not None else 1)
+            body += count
+            if new is not None:
+                lines = range(start, start + count) if count else (start, start + 1)
+                found.head.setdefault(new, set()).update(lines)
+    return found
+
+
+def changed_files(baseline: Baseline) -> list[ChangedFile]:
+    """Name-status from the baseline to the working tree, untracked files included.
+
+    A throwaway index stages the working tree so unstaged moves pair as renames;
+    the real index is never written.
+    """
+    out = _staged_diff(baseline, "-M", "--name-status", "-z")
     fields = out.split("\0")
     prefix = f"{baseline.prefix}/" if baseline.prefix else ""
 

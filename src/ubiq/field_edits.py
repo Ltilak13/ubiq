@@ -1,0 +1,246 @@
+"""Carry an edited field-link label back to frontmatter: `ubiq sync` (plan view-sync).
+
+A field link such as `[15](#pct)` shows a frontmatter field in prose, and `ubiq check`
+reports E013 when its label differs from the field. A field link has no marker to hold a
+baseline, so decision 0021 takes it from git: the label and the field's value at `HEAD`,
+when they agree there. A run then compares the label now (V), the value now (F), and that
+baseline (B), and `baseline.verdict` names what follows:
+
+- the label changed: the field takes the label, typed through the record's schema, and
+  every other label of the field is rewritten to match;
+- the value changed: the label is rewritten;
+- both changed and disagree, or two labels of one field changed to different text: the
+  run reports them and writes nothing.
+
+`plan_field_links` returns the edits for `view_edits.plan_sync` to apply: label
+replacements by offset into each document as it is, and field assignments by name.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from urllib.parse import unquote
+
+import yaml
+
+from .baseline import Problem, Verdict, verdict
+from .records import FRONTMATTER_RE
+from .scan import label_text as plain
+
+LINK = re.compile(r"(?<!!)\[(?P<label>(?:[^\[\]\\\n]|\\.)*)\]\((?P<dest>[^()\s#]*)#(?P<field>[^()\s#]+)\)")
+WRAP = re.compile(r"(?P<open>\*{1,3}|_{1,3}|`+)(?P<inner>.+?)(?P=open)", re.DOTALL)
+
+
+@dataclass
+class Edits:
+    """What a run changes in one file: label spans of the text as it is, then fields by name."""
+
+    labels: list[tuple[int, int, str]] = field(default_factory=list)
+    fields: list[tuple[str, Callable[[str], str | None]]] = field(default_factory=list)
+
+    def apply(self, text: str) -> tuple[str, list[str]]:
+        """The edited text, and the description of each field edit that could not be made."""
+        for start, end, label in sorted(set(self.labels), reverse=True):
+            text = text[:start] + label + text[end:]
+        failed = []
+        for description, edit in self.fields:
+            new = edit(text)
+            if new is None:
+                failed.append(description)
+            else:
+                text = new
+        return text, failed
+
+
+@dataclass(frozen=True)
+class Link:
+    path: Path        # the document that holds the link
+    line: int
+    start: int        # the label's offsets in the document's text
+    end: int
+    raw: str          # the label as written
+    record: Path      # the file whose frontmatter holds the field
+    field: str
+    index: int        # its position among the document's links to this field
+
+
+def relabel(raw: str, value: str) -> str:
+    """`raw` showing `value`, keeping an enclosing emphasis or code span."""
+    wrapped = WRAP.fullmatch(raw.strip())
+    if wrapped:
+        return f"{wrapped['open']}{value}{wrapped['open']}"
+    return re.sub(r"([\\\[\]])", r"\\\1", value)
+
+
+def links(text: str, path: Path) -> list[Link]:
+    """The field links in `text`, the document at `path`, outside fenced code."""
+    found: list[Link] = []
+    seen: dict[tuple[Path, str], int] = {}
+    offset, fence = 0, ""
+    for number, line in enumerate(text.splitlines(keepends=True), 1):
+        stripped = line.strip()
+        marker = re.match(r"(`{3,}|~{3,})", stripped)
+        if marker and (not fence or stripped.startswith(fence)):
+            fence = "" if fence else marker[1]
+        elif not fence:
+            for match in LINK.finditer(line):
+                record = (path.parent / unquote(match["dest"])).resolve() if match["dest"] else path.resolve()
+                key = (record, match["field"])
+                seen[key] = seen.get(key, -1) + 1
+                found.append(Link(path, number, offset + match.start("label"), offset + match.end("label"),
+                                  match["label"], record, match["field"], seen[key]))
+        offset += len(line)
+    return found
+
+
+def field_text(text: str, name: str) -> str | None:
+    """A top-level frontmatter field as text, a list read as its items joined by ", "."""
+    match = FRONTMATTER_RE.match(text)
+    try:
+        data = yaml.load(match.group(1), Loader=yaml.BaseLoader) if match else None
+    except yaml.YAMLError:
+        return None
+    value = data.get(name) if isinstance(data, dict) else None
+    if isinstance(value, str):
+        return " ".join(value.split())
+    if isinstance(value, list) and all(isinstance(item, str) for item in value):
+        return ", ".join(value)
+    return None
+
+
+class Committed:
+    """Files as committed at HEAD, read once each; None outside git or for an untracked file."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self._texts: dict[Path, str | None] = {}
+
+    def text(self, path: Path) -> str | None:
+        if path not in self._texts:
+            try:
+                name = path.resolve().relative_to(self.root).as_posix()
+                shown = subprocess.run(["git", "-C", str(self.root), "show", f"HEAD:{name}"],
+                                       capture_output=True, check=False)
+                self._texts[path] = shown.stdout.decode("utf-8") if shown.returncode == 0 else None
+            except (OSError, ValueError, UnicodeDecodeError):
+                self._texts[path] = None
+        return self._texts[path]
+
+    def baseline(self, link: Link) -> str | None:
+        """The text the link's label and field shared at HEAD, or None when they did not."""
+        document, record = self.text(link.path), self.text(link.record)
+        if document is None or record is None:
+            return None
+        then = next((old for old in links(document, link.path)
+                     if (old.record, old.field, old.index) == (link.record, link.field, link.index)), None)
+        value = field_text(record, link.field)
+        return value if then is not None and value is not None and plain(then.raw) == value else None
+
+
+def _forms(label: str, old: object) -> list[str]:
+    """YAML texts for a field that should read as `label`: plain first, then quoted."""
+    if isinstance(old, list):
+        items = [item.strip() for item in label.split(",")]
+        return [f"[{', '.join(items)}]", f"[{', '.join(json.dumps(item) for item in items)}]"]
+    return [label, json.dumps(label)]
+
+
+def _validators(cfg, path: Path) -> list:
+    from .schemas import bound_schema
+    found = []
+    for spec in cfg.schemas:
+        if spec.format == "frontmatter" and any(glob.matches(path) for glob in spec.files):
+            try:
+                found.append(bound_schema(cfg.root, spec.schema)[2])
+            except (OSError, ValueError):
+                continue
+    return found
+
+
+def assign(cfg, path: Path, name: str, label: str) -> Callable[[str], str | None]:
+    """An edit that sets top-level field `name` of the record at `path` to read as `label`.
+
+    The value takes the first form, plain or quoted, that the record's schemas accept at
+    that field, or without a schema, the form that keeps the value's YAML type. The edit
+    returns None when the field is not a top-level field it can rewrite.
+    """
+    validators = _validators(cfg, path)
+
+    def edit(text: str) -> str | None:
+        match = FRONTMATTER_RE.match(text)
+        if not match:
+            return None
+        lines = text.splitlines(keepends=True)
+        end = match.group(0).count("\n")
+        at = next((i for i in range(1, end) if re.match(rf"{re.escape(name)}:(\s|$)", lines[i])), None)
+        if at is None:
+            return None
+        stop = next((i for i in range(at + 1, end) if lines[i].strip() and not lines[i][0].isspace()), end - 1)
+        try:
+            old = yaml.safe_load(match.group(1)).get(name)
+        except (yaml.YAMLError, AttributeError):
+            return None
+        for form in _forms(label, old):
+            new = "".join([*lines[:at], f"{name}: {form}\n", *lines[stop:]])
+            if field_text(new, name) != " ".join(label.split()):
+                continue
+            typed = yaml.safe_load(FRONTMATTER_RE.match(new).group(1))  # type: ignore[union-attr]
+            if validators:
+                if all(not any(e.absolute_path and e.absolute_path[0] == name for e in v.iter_errors(typed))
+                       for v in validators):
+                    return new
+            elif old is None or type(typed.get(name)) is type(old):
+                return new
+        return None
+
+    return edit
+
+
+def plan_field_links(built, edits: dict[Path, Edits]) -> list[Problem]:
+    """Add to `edits` what one run does with each field link; return what stops the run."""
+    root = built.config.root
+    committed = Committed(root)
+    groups: dict[tuple[Path, str], list[Link]] = {}
+    checked = {(r.file.resolve(), r.line, r.field) for r in built.refs
+               if r.kind == "value" and not r.fenced and not r.historical and r.destination is not None}
+    for path in sorted({file for file, _, _ in checked}):
+        if not path.is_relative_to(root):
+            continue
+        for link in links(path.read_text(encoding="utf-8"), path):
+            if (path, link.line, link.field) in checked and link.record.is_relative_to(root):
+                groups.setdefault((link.record, link.field), []).append(link)
+    problems: list[Problem] = []
+    for (record, name), group in sorted(groups.items()):
+        text = record.read_text(encoding="utf-8")
+        value = field_text(text, name)
+        if value is None:
+            continue  # E013 reports a missing or non-text field
+        verdicts = [(link, verdict(plain(link.raw), value, committed.baseline(link))) for link in group]
+        conflicts = [link for link, found in verdicts if found is Verdict.CONFLICT]
+        adopted = {plain(link.raw) for link, found in verdicts if found is Verdict.ADOPT}
+        where = record.relative_to(root).as_posix()
+        for link in conflicts:
+            problems.append(Problem(link.path, link.line, (
+                f"conflict: the label '{plain(link.raw)}' and {name} '{value}' in {where} both changed "
+                "since HEAD and disagree; make one match the other, then run again")))
+        if len(adopted) > 1:
+            for link, found in verdicts:
+                if found is Verdict.ADOPT:
+                    problems.append(Problem(link.path, link.line, (
+                        f"the labels of {name} in {where} changed to different text "
+                        f"({', '.join(sorted(adopted))}); make them agree, then run again")))
+        if conflicts or len(adopted) > 1:
+            continue
+        target = value
+        if adopted:
+            target = adopted.pop()
+            edits.setdefault(record, Edits()).fields.append(
+                (f"set {name} in {where} to '{target}'", assign(built.config, record, name, target)))
+        for link in group:
+            if plain(link.raw) != target:
+                edits.setdefault(link.path, Edits()).labels.append((link.start, link.end, relabel(link.raw, target)))
+    return problems

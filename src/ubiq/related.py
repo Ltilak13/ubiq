@@ -22,11 +22,15 @@ from __future__ import annotations
 import shlex
 from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .blocks import Block, Marker
 from .check import Diagnostic
 from .graph import Edge
 from .records import Term
+
+if TYPE_CHECKING:
+    from .index import Index
 
 VIEW = Marker("related", "W013", "related view", ("target", "edge", "forward"),
               flags=("forward",), required=("target", "edge"))
@@ -71,8 +75,9 @@ def command(attrs: dict[str, str]) -> str:
 
 def check(docs: list[Path], root: Path,
           select: Callable[[str, str, bool], tuple[Term, list[Edge]]],
-          inverses: dict[str, str]) -> list[Diagnostic]:
+          inverses: dict[str, str], index: Index | None = None) -> list[Diagnostic]:
     """W013 for each marked view that is unreadable or differs from the records.
+    The documents are read through `index`.
 
     `select(target, edge, forward)` returns the record and its lookup, or raises LookupError.
     A stale view names the view and every declaration that its source relationships make.
@@ -98,4 +103,4 @@ def check(docs: list[Path], root: Path,
                    f"`{command(attrs)}`")
         return message, block.line
 
-    return VIEW.check(docs, stale)
+    return VIEW.check(docs, stale, index)

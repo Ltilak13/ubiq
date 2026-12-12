@@ -17,6 +17,7 @@ from .scan import file_link_targets
 
 if TYPE_CHECKING:
     from .config import Config
+    from .index import Index
 
 
 def display_path(path: Path, root: Path, *, resolve: bool = False) -> str:
@@ -72,13 +73,14 @@ def _ignored(path: Path, ignore: tuple[Glob, ...]) -> str | None:
 
 
 def expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
-           trace: ScanTrace | None = None, role: str = "docs") -> list[Path]:
-    """The files `globs` match that `ignore` does not, recorded in `trace` when given."""
+           trace: ScanTrace | None = None, role: str = "docs", index: Index | None = None) -> list[Path]:
+    """The files `globs` match that `ignore` does not, recorded in `trace` when given, listing
+    directories through `index` when given."""
     out: set[Path] = set()
     for glob in globs:
         matched = False
         # explain reports every ignored candidate, so it walks ignored directories.
-        for path in glob.walk(ignore, prune=trace is None):
+        for path in glob.walk(ignore, prune=trace is None, index=index):
             if not path.is_file():
                 continue
             matched = True
@@ -95,15 +97,18 @@ def expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
 
 
 def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
-               trace: ScanTrace | None = None, *, agent_imports: bool = False) -> list[Path]:
-    """Follow existing in-repo links while recording all encountered reasons."""
+               trace: ScanTrace | None = None, *, agent_imports: bool = False,
+               index: Index | None = None) -> list[Path]:
+    """Follow existing in-repo links while recording all encountered reasons; each
+    document is read through `index`."""
+    from .schemas import LoadError  # schemas imports this module through check
     seen = {path.resolve() for path in seeds}
     queue = sorted(seen)
     while queue:
         path = queue.pop()
         try:
-            linked = file_link_targets(path, root, agent_imports=agent_imports)
-        except (OSError, UnicodeError):
+            linked = file_link_targets(path, root, agent_imports=agent_imports, index=index)
+        except LoadError:
             continue
         for target in linked:
             key = target.resolve()
@@ -117,6 +122,6 @@ def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
     return sorted(seen, key=str)
 
 
-def installed(cfg: Config) -> list[Path]:
-    """The files `edges.install` places once the repository is installed."""
-    return expand(cfg.edges.install, cfg.ignore, None, "install")
+def installed(cfg: Config, index: Index | None = None) -> list[Path]:
+    """The files `edges.install` places once the repository is installed, walked through `index` when given."""
+    return expand(cfg.edges.install, cfg.ignore, None, "install", index)

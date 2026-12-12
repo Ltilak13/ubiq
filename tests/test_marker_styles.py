@@ -11,8 +11,8 @@ from ubiq import cli
 from ubiq.adoption import measure, replace_block
 from ubiq.build import build
 from ubiq.config import load_config
-from ubiq.decisions import index_block, render_index
-from ubiq.support_check import check_support
+from ubiq.decisions import INDEX_END, INDEX_START, index_rows, render_index
+from ubiq.support_check import check_support, load_entries, render_table
 
 README_LINK = "[A feature.](glossary/feature.md#summary)\n"
 
@@ -31,8 +31,9 @@ def test_support_table_bytes_are_replaced_between_its_markers(tmp_path, capsys):
     record.write_text("---\nname: python-3.12\nruntime: python\nversion: '3.12'\n"
                       "status: supported\neol: 2028-10-31\nreason: Current.\n---\n")
     capsys.readouterr()
-    assert cli.main(["support", "--root", str(tmp_path)]) == 0
-    table = capsys.readouterr().out
+    assert cli.main(["support", "--root", str(tmp_path)]) == 1
+    assert "-stale\n+| Runtime |" in capsys.readouterr().out
+    table = render_table(load_entries(load_config(tmp_path), load_config(tmp_path).support)[0]) + "\n"
     assert table.startswith("<!-- ubiq:support-table -->\n| Runtime |")
     assert table.endswith("<!-- /ubiq:support-table -->\n")
 
@@ -87,6 +88,11 @@ def test_readme_sections_ignore_fenced_marker_examples_inside_them(tmp_path, cap
     make_repo(tmp_path, {"feature.md": record}, {"README.md": "# R\n\n" + section}, 'docs: ["README.md"]\n')
     _, diags = check(tmp_path, capsys)
     assert membership(diags) == []
+
+
+def index_block(decisions):
+    """The generated list with its markers, as `ubiq decisions --write` puts it in the README."""
+    return "\n".join([INDEX_START, *index_rows(decisions), INDEX_END])
 
 
 def test_decision_index_bytes_are_replaced_between_its_markers():
