@@ -13,7 +13,7 @@ from ubiq.config import load_config
 from ubiq.index import Index
 from ubiq.scenarios import load_results, parse
 from ubiq.schemas import load_schema
-from ubiq.sync import goal_desired, goal_issue_desired, plan
+from ubiq.sync import Snapshot, goal_desired, goal_issue_desired, plan
 from ubiq.xref import collect, values
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -231,7 +231,7 @@ def gh(number, state="open", marker=MARK):
 
 
 def actions(items, snapshot):
-    return [(a["action"], a.get("issue"), a.get("title", "")) for a in plan(items, snapshot) if a["action"] != "noop"]
+    return [(a["action"], a.get("issue"), a.get("title", "")) for a in plan(items, Snapshot(snapshot)) if a["action"] != "noop"]
 
 
 def test_a_passing_scenario_closes_the_criterion_issue():

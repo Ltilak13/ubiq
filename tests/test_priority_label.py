@@ -5,7 +5,7 @@ import pytest
 from test_sync import Fake, goal, issue, met, unmet
 
 from ubiq.config import InvalidConfig, load_config
-from ubiq.sync import GitHub, drift, goal_desired, plan
+from ubiq.sync import GitHub, Snapshot, drift, goal_desired, plan
 
 
 def labelled(number, *names, **kwargs):
@@ -13,7 +13,7 @@ def labelled(number, *names, **kwargs):
 
 
 def run_plan(criterion, existing):
-    found = plan(goal_desired(goal(AC1=criterion)), existing)
+    found = plan(goal_desired(goal(AC1=criterion)), Snapshot(existing))
     # A closed issue on an unmet criterion is `closed-unproved`, which has its own tests.
     return [a for a in found if a['action'] != 'closed-unproved'] or [{'action': 'noop'}]
 
@@ -58,22 +58,21 @@ def test_closed_issue_and_met_criterion_are_not_relabelled():
 
 def test_custom_prefix_owns_only_labels_with_that_prefix():
     desired = goal_desired(goal(AC1=unmet(priority="P1")), label_prefix="prio/")
-    [action] = plan(desired, [labelled(7, "prio/P3", "priority: P2")])
+    [action] = plan(desired, Snapshot([labelled(7, "prio/P3", "priority: P2")]))
     assert action["add"] == ["prio/P1"] and action["remove"] == ["prio/P3"]
 
 
 def test_criterion_issue_field_is_tracked_like_issues():
-    [action] = plan(goal_desired(goal(AC1=unmet(issue=7, priority="P1"))),
-                    [{**issue(7), "labels": []}])
+    [action] = plan(goal_desired(goal(AC1=unmet(issue=7, priority="P1"))), Snapshot([{**issue(7), "labels": []}]))
     assert action["action"] == "label" and action["issue"] == 7
 
 
 def test_planning_is_idempotent_after_applying_the_labels():
     existing = [labelled(7, "priority: P2", "bug")]
     desired = goal_desired(goal(AC1=unmet(priority="P1")))
-    [action] = plan(desired, existing)
+    [action] = plan(desired, Snapshot(existing))
     after = [{**existing[0], "labels": [{"name": "bug"}, {"name": "priority: P1"}]}]
-    assert [a["action"] for a in plan(desired, after)] == ["noop"]
+    assert [a["action"] for a in plan(desired, Snapshot(after))] == ["noop"]
     assert action["remove"] == ["priority: P2"]
 
 

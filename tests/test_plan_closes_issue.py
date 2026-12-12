@@ -6,7 +6,7 @@ import pytest
 from test_advances import REVIEWED, synced, write_repo
 from test_record_scenarios import REVIEW, SHA, STEPS, codes, repo
 
-from ubiq.sync import drift, plan, plan_desired, plan_issue_desired
+from ubiq.sync import Snapshot, drift, plan, plan_desired, plan_issue_desired
 
 PATH = "docs/plans/p.feature"
 PASSED = {(PATH, "a"): "passed"}
@@ -26,7 +26,7 @@ def umbrella(state="open"):
 
 
 def run(record, results=None):
-    return plan(plan_issue_desired(record, sha=SHA, results=results), [umbrella()])
+    return plan(plan_issue_desired(record, sha=SHA, results=results), Snapshot([umbrella()]))
 
 
 def test_a_done_plan_closes_its_issue_with_each_step_and_its_proof():
@@ -90,7 +90,7 @@ def test_an_active_plan_with_an_unproved_step_is_not_drift(results):
 
 def test_a_done_plan_with_its_issue_closed_is_quiet():
     items = plan_issue_desired(plan_record("done", **PROVED), sha=SHA, results=PASSED)
-    assert drift(plan(items, [umbrella("closed")])) == []
+    assert drift(plan(items, Snapshot([umbrella("closed")]))) == []
 
 
 def test_step_proof_is_shared_with_the_steps():
@@ -117,9 +117,9 @@ def test_a_done_plan_with_every_step_proved_passes(tmp_path, capsys):
 def proposed_step(**step):
     record = {"name": "p", "path": "docs/plans/p.md", "status": "proposed", "issue": 9, "trunk": "main",
               "steps": {"a": {"issue": 8, "requires": [], "priority": "P1", **step}, "b": {"requires": []}}}
-    return plan(plan_desired(record, sha=SHA), [umbrella(), {"number": 8, "state": "open", "body": "x",
+    return plan(plan_desired(record, sha=SHA), Snapshot([umbrella(), {"number": 8, "state": "open", "body": "x",
                                                             "user": {"login": "someone"},
-                                                            "labels": [{"name": "priority: P3"}]}])
+                                                            "labels": [{"name": "priority: P3"}]}]))
 
 
 def test_a_proposed_plans_step_label_is_checked():

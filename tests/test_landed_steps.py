@@ -10,6 +10,7 @@ from test_sync import Fake
 from ubiq.landed import covers, set_step_pr, step_line
 from ubiq.sync import (
     Desired,
+    Snapshot,
     cmd_next,
     cmd_sync,
     drift,
@@ -112,7 +113,7 @@ def landed_pull(number, **fields):
 
 def restarted(pulls, closed, prs=(), state="closed"):
     issue = {"number": 21, "state": state, "body": "<!-- ubiq-plan: p s -->", "user": {"login": "github-actions[bot]"}}
-    return [a for a in plan([step(prs)], [issue], pulls, closed_pulls=closed) if a["action"] == "restarted-step"]
+    return [a for a in plan([step(prs)], Snapshot([issue], pulls, closed_pulls=closed)) if a["action"] == "restarted-step"]
 
 
 def test_an_open_pull_request_on_a_landed_step_whose_merged_pull_request_is_unlisted_is_drift():

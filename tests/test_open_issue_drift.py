@@ -8,7 +8,7 @@ import pytest
 from ubiq.config import InvalidConfig, load_config
 from ubiq.proof import unrouted_diagnostics
 from ubiq.schemas import RecordFile
-from ubiq.sync import drift, feature_desired, plan
+from ubiq.sync import PlanOptions, Snapshot, drift, feature_desired, plan
 
 NOW = datetime(2026, 12, 1, tzinfo=timezone.utc)
 
@@ -18,7 +18,7 @@ def issue(number, labels=(), updated="2026-11-30T00:00:00Z"):
 
 
 def unbacked(**kw):
-    return plan([], [issue(30), issue(31, ["question"])], backed=set(), **kw)
+    return plan([], Snapshot([issue(30), issue(31, ["question"])], backed=set()), PlanOptions(**kw))
 
 
 def test_the_default_only_reports_an_unbacked_issue():
@@ -40,10 +40,10 @@ def test_a_tracked_issue_idle_past_the_limit_is_listed_but_not_drift():
     tracked = {**issue(41, updated="2026-11-11T00:00:00Z"), "body": "<!-- ubiq-feature: demo -->",
                "user": {"login": "github-actions[bot]"}}
     items = feature_desired({"name": "demo", "path": "f/demo.md", "summary": "s", "docs": "d", "status": "planned"})
-    found = plan(items, [tracked], stale_after_days=14, now=NOW)
+    found = plan(items, Snapshot([tracked]), PlanOptions(stale_after_days=14, now=NOW))
     assert [(a["issue"], a["idle_days"]) for a in found if a["action"] == "stale"] == [(41, 20)]
     assert drift(found) == []
-    assert not [a for a in plan(items, [tracked], stale_after_days=30, now=NOW) if a["action"] == "stale"]
+    assert not [a for a in plan(items, Snapshot([tracked]), PlanOptions(stale_after_days=30, now=NOW)) if a["action"] == "stale"]
 
 
 def goal(**criterion):

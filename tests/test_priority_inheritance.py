@@ -11,6 +11,7 @@ from ubiq.config import load_config
 from ubiq.index import Index
 from ubiq.schemas import RecordFile
 from ubiq.sync import (
+    Snapshot,
     desired_from_config,
     goal_desired,
     load_goal,
@@ -53,7 +54,7 @@ def test_plan_without_priority_leaves_steps_unmanaged():
 def test_dry_run_labels_each_inheriting_step_and_respects_overrides():
     existing = [{"number": 10, "sub_issues": [11, 12]},
                 step_issue(11, "first", "bug"), step_issue(12, "second", "priority: P2")]
-    actions = plan(plan_desired(plan_record("P1", second="P2")), existing)
+    actions = plan(plan_desired(plan_record("P1", second="P2")), Snapshot(existing))
     labels = [(a["issue"], a["add"], a["remove"]) for a in actions if a["action"] == "label"]
     assert labels == [(11, ["priority: P1"], [])]
     assert [a["action"] for a in actions] == ["label", "noop"]
@@ -62,8 +63,8 @@ def test_dry_run_labels_each_inheriting_step_and_respects_overrides():
 def test_turning_inheritance_on_shows_every_label_change():
     existing = [{"number": 10, "sub_issues": [11, 12]},
                 step_issue(11, "first", "priority: P3"), step_issue(12, "second")]
-    assert {a["action"] for a in plan(plan_desired(plan_record()), existing)} == {"noop"}
-    with_p1 = plan(plan_desired(plan_record("P1")), existing)
+    assert {a["action"] for a in plan(plan_desired(plan_record()), Snapshot(existing))} == {"noop"}
+    with_p1 = plan(plan_desired(plan_record("P1")), Snapshot(existing))
     assert [(a["issue"], a["add"], a["remove"]) for a in with_p1] == [
         (11, ["priority: P1"], ["priority: P3"]), (12, ["priority: P1"], [])]
 
@@ -71,14 +72,14 @@ def test_turning_inheritance_on_shows_every_label_change():
 def test_new_step_issue_is_created_with_the_inherited_label():
     record = plan_record("P2")
     record["steps"]["third"] = {"requires": []}
-    [create] = [a for a in plan(plan_desired(record), []) if a["action"] == "create"]
+    [create] = [a for a in plan(plan_desired(record), Snapshot([])) if a["action"] == "create"]
     assert create["step"] == "third" and create["labels"] == ["priority: P2"]
 
 
 def test_goal_criteria_inherit_the_goal_priority_and_an_own_value_wins():
     g = {**goal(AC1=unmet(), AC2=unmet(priority="P3")), "priority": "P1"}
     assert {d.ident["criterion"]: d.priority for d in goal_desired(g)} == {"AC1": "P1", "AC2": "P3"}
-    [action] = plan(goal_desired({**goal(AC1=unmet()), "priority": "P1"}), [labelled(7, "priority: P2")])
+    [action] = plan(goal_desired({**goal(AC1=unmet()), "priority": "P1"}), Snapshot([labelled(7, "priority: P2")]))
     assert action["add"] == ["priority: P1"] and action["remove"] == ["priority: P2"]
 
 

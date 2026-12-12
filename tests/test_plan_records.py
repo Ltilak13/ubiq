@@ -15,6 +15,7 @@ from ubiq.index import Index
 from ubiq.schemas import RecordError, RecordFile
 from ubiq.sync import (
     GitHub,
+    Snapshot,
     cmd_sync,
     desired_from_config,
     drift,
@@ -243,14 +244,14 @@ def test_pr_only_step_reports_landing_without_reconciling_issues():
     steps = {"only": {"requires": ["other/prepare"], "pr": 40}}
     desired = plan_desired(record(steps=steps, trunk="main"))
     snapshot = [plan_parent(11), issue(11)]
-    assert plan(desired, snapshot) == []
-    [action] = plan(desired, snapshot, merged_pulls={40: "main"})
+    assert plan(desired, Snapshot(snapshot)) == []
+    [action] = plan(desired, Snapshot(snapshot, merged_pulls={40: "main"}))
     assert (action["action"], action["step"], action["pr"]) == ("step-landed", "only", 40)
 
 
 def test_pr_only_step_with_a_marked_open_issue_is_one_warn_not_an_orphan():
     desired = plan_desired(record(steps={"only": {"requires": [], "pr": [9]}}))
-    assert plan(desired, [plan_parent(), bot_issue(6, "only")]) == [
+    assert plan(desired, Snapshot([plan_parent(), bot_issue(6, "only")])) == [
         {"action": "warn", "plan": "demo", "step": "only", "issue": 6,
          "reason": "the step names a pr and no issue, so open issue #6 that carries its marker "
                    "would never close; add issue: 6 to the step"}]
@@ -266,11 +267,11 @@ def marked(number, marker):
 def test_a_moved_step_adopts_its_issue_and_rewrites_the_old_marker_without_an_orphan():
     steps = record()["steps"] | {"first": {"issue": 11, "requires": [], "moved_from": MOVED}}
     desired = plan_desired(record(steps=steps))
-    actions = plan(desired, [plan_parent(11), marked(11, "ubiq-plan: old-plan first")])
+    actions = plan(desired, Snapshot([plan_parent(11), marked(11, "ubiq-plan: old-plan first")]))
     assert [a for a in actions if a["action"] == "orphan"] == []
     [body] = [a for a in actions if a["action"] == "body"]
     assert (body["issue"], body["body"]) == (11, "x\n<!-- ubiq-plan: demo first -->")
-    rewritten = plan(desired, [plan_parent(11), marked(11, "ubiq-plan: demo first")])
+    rewritten = plan(desired, Snapshot([plan_parent(11), marked(11, "ubiq-plan: demo first")]))
     assert [a for a in rewritten if a["action"] in ("orphan", "body")] == []
 
 
@@ -278,16 +279,16 @@ def test_an_old_step_marker_stays_an_orphan_unless_moved_from_names_it_on_that_i
     steps = record()["steps"] | {"first": {"issue": 11, "requires": [], "moved_from": MOVED}}
     snapshot = [plan_parent(11), marked(11, "ubiq-plan: old-plan first"),
                 marked(6, "ubiq-plan: old-plan first"), marked(7, "ubiq-plan: old-plan second")]
-    orphans = [(a["issue"], a["marker"]) for a in plan(plan_desired(record(steps=steps)), snapshot)
+    orphans = [(a["issue"], a["marker"]) for a in plan(plan_desired(record(steps=steps)), Snapshot(snapshot))
                if a["action"] == "orphan"]
     assert orphans == [(6, "ubiq-plan: old-plan first"), (7, "ubiq-plan: old-plan second")]
     unmoved = [plan_parent(11), marked(11, "ubiq-plan: old-plan first")]
-    assert [a["action"] for a in plan(plan_desired(record()), unmoved) if a["action"] == "orphan"] == ["orphan"]
+    assert [a["action"] for a in plan(plan_desired(record()), Snapshot(unmoved)) if a["action"] == "orphan"] == ["orphan"]
 
 
 def test_an_orphan_step_marker_on_an_issue_a_step_lists_points_to_moved_from():
     snapshot = [plan_parent(11), marked(11, "ubiq-plan: old-plan first")]
-    [orphan] = [a for a in plan(plan_desired(record()), snapshot) if a["action"] == "orphan"]
+    [orphan] = [a for a in plan(plan_desired(record()), Snapshot(snapshot)) if a["action"] == "orphan"]
     assert orphan == {"action": "orphan", "issue": 11, "marker": "ubiq-plan: old-plan first",
                       "plan": "demo", "step": "first",
                       "reason": "marker has no current record; step demo/first lists this issue, so if it "
@@ -297,7 +298,7 @@ def test_an_orphan_step_marker_on_an_issue_a_step_lists_points_to_moved_from():
 def test_an_orphan_marker_no_step_lists_keeps_the_plain_reason():
     snapshot = [plan_parent(11), issue(11), marked(6, "ubiq-plan: old-plan first"),
                 marked(11, "ubiq-plan: old-plan")]
-    orphans = [a for a in plan(plan_desired(record()), snapshot) if a["action"] == "orphan"]
+    orphans = [a for a in plan(plan_desired(record()), Snapshot(snapshot)) if a["action"] == "orphan"]
     assert orphans == [
         {"action": "orphan", "issue": 6, "marker": "ubiq-plan: old-plan first",
          "reason": "marker has no current record"},
@@ -314,17 +315,17 @@ def test_step_requires_become_blocked_by_links_through_fact_requires():
     first, second, *_ = plan_desired(record())
     assert first.requires == () and second.requires == (11,)
     issues = [plan_parent(11, 12), {**issue(11), "id": 1011}, {**bot_issue(12, "second"), "id": 1012}]
-    [link] = [a for a in plan([first, second], issues) if a["action"] == "link"]
+    [link] = [a for a in plan([first, second], Snapshot(issues)) if a["action"] == "link"]
     assert link == {"action": "link", "plan": "demo", "step": "second", "issue": 12,
                     "blocked_by": 11, "issue_id": 1011}
     synced = [plan_parent(11, 12), {**issue(11), "id": 1011}, blocked_step(12, 11)]
-    assert {a["action"] for a in plan([first, second], synced)} == {"noop"}
+    assert {a["action"] for a in plan([first, second], Snapshot(synced))} == {"noop"}
 
 
 def test_a_hand_added_blocked_by_link_on_a_step_is_drift():
     first, second, *_ = plan_desired(record())
     synced = [plan_parent(11, 12), {**issue(11), "id": 1011}, blocked_step(12, 11, 99)]
-    [unlink] = [a for a in plan([first, second], synced) if a["action"] == "unlink"]
+    [unlink] = [a for a in plan([first, second], Snapshot(synced)) if a["action"] == "unlink"]
     assert (unlink["step"], unlink["blocked_by"]) == ("second", 99) and drift([unlink])
 
 
@@ -342,8 +343,8 @@ def test_a_step_that_omits_requires_leaves_links_alone_and_an_empty_list_means_n
     assert first.requires is None and second.requires == ()
     held = {**blocked_step(12, 99), "body": "x\n<!-- ubiq-plan: demo second -->"}
     issues = [plan_parent(11, 12), issue(11), held]
-    assert [a for a in plan([first], issues) if "blocked_by" in a] == []
-    [unlink] = [a for a in plan([second], issues) if "blocked_by" in a]
+    assert [a for a in plan([first], Snapshot(issues)) if "blocked_by" in a] == []
+    [unlink] = [a for a in plan([second], Snapshot(issues)) if "blocked_by" in a]
     assert unlink["blocked_by"] == 99
 
 
@@ -358,16 +359,16 @@ def test_a_required_step_without_an_issue_resolves_through_its_marker():
     linked = {**blocked_step(12, 99)}
     issues = [plan_parent(12), {**issue(8), "id": 1008, "body": "x\n<!-- ubiq-plan: demo first -->",
                                 "user": {"login": "github-actions[bot]"}}, linked]
-    found = plan([first, second], issues)
+    found = plan([first, second], Snapshot(issues))
     assert [(a["action"], a["blocked_by"]) for a in found if "blocked_by" in a] == [
         ("link", 8), ("unlink", 99)]
     after = [plan_parent(12), issues[1], {**blocked_step(12, 8)}]
-    assert [a for a in plan([first, second], after) if "blocked_by" in a] == []
+    assert [a for a in plan([first, second], Snapshot(after)) if "blocked_by" in a] == []
 
 
 def test_a_required_step_that_cannot_be_resolved_warns_and_unlinks_nothing():
     first, second = required_without_issue()
-    found = plan([first, second], [plan_parent(12), blocked_step(12, 99)])
+    found = plan([first, second], Snapshot([plan_parent(12), blocked_step(12, 99)]))
     assert [a for a in found if a["action"] == "unlink"] == []
     [warn] = [a for a in found if a["action"] == "warn" and a.get("step") == "second"]
     assert "first" in warn["reason"]
@@ -392,11 +393,11 @@ def test_a_required_step_without_an_issue_fails_the_check_only_when_no_run_creat
 
 
 def test_step_without_an_issue_is_created_once():
-    [noop, create] = plan(plan_desired(record()), [plan_parent(11), issue(11)])
+    [noop, create] = plan(plan_desired(record()), Snapshot([plan_parent(11), issue(11)]))
     assert create["action"] == "create" and create["step"] == "second"
     assert "<!-- ubiq-plan: demo second -->" in create["body"] and noop["action"] == "noop"
-    assert [a["action"] for a in plan(plan_desired(record()), [plan_parent(11, 12), {**issue(11), "id": 1011},
-                                                        blocked_step(12, 11)])] == ["noop", "noop"]
+    assert [a["action"] for a in plan(plan_desired(record()), Snapshot([plan_parent(11, 12), {**issue(11), "id": 1011},
+                                                        blocked_step(12, 11)]))] == ["noop", "noop"]
 
 
 def test_an_abandoned_plan_mirrors_nothing():
@@ -409,19 +410,18 @@ def test_reviewed_step_closes_only_its_issue_and_records_proof():
     steps = {"first": {"issue": 11, "status": "done", "review": review, "pr": 40},
              "second": {"issue": 12}}
     desired = plan_desired(record(steps=steps, trunk="main"))
-    [close] = drift(plan(desired, [plan_parent(11, 12), issue(11), issue(12)],
-                         merged_pulls={40: "main"}))
+    [close] = drift(plan(desired, Snapshot([plan_parent(11, 12), issue(11), issue(12)], merged_pulls={40: "main"})))
     assert (close["action"], close["issue"]) == ("close", 11)
     assert "Review by Lucas" in close["comment"] and review["note"] in close["comment"]
     closed = {**issue(11, "closed"), "ubiq_comments": []}
-    [confirm] = drift(plan(desired, [plan_parent(11, 12), closed, issue(12)]))
+    [confirm] = drift(plan(desired, Snapshot([plan_parent(11, 12), closed, issue(12)])))
     assert (confirm["action"], confirm["issue"], confirm["comment"]) == ("comment", 11, close["comment"])
     # A person's comment that carries the proof marker does not confirm the step; the bot's does.
     marker = "<!-- ubiq-step-closed: demo first -->"
     closed["ubiq_comments"].append({"user": {"login": "someone"}, "body": marker})
-    assert drift(plan(desired, [plan_parent(11, 12), closed, issue(12)])) == [confirm]
+    assert drift(plan(desired, Snapshot([plan_parent(11, 12), closed, issue(12)]))) == [confirm]
     closed["ubiq_comments"].append({"user": {"login": "github-actions[bot]"}, "body": marker})
-    assert drift(plan(desired, [plan_parent(11, 12), closed, issue(12)])) == []
+    assert drift(plan(desired, Snapshot([plan_parent(11, 12), closed, issue(12)]))) == []
 
 
 def test_cli_recognizes_a_proof_comment_posted_with_a_personal_token(tmp_path, capsys):
@@ -443,7 +443,7 @@ def test_cli_recognizes_a_proof_comment_posted_with_a_personal_token(tmp_path, c
 def test_done_plan_and_done_step_without_review_leave_issues_open():
     steps = {"first": {"issue": 11, "status": "done"}, "second": {"issue": 12}}
     desired = plan_desired(record(status="done", steps=steps))
-    assert drift(plan(desired, [plan_parent(11, 12), issue(11), issue(12)])) == []
+    assert drift(plan(desired, Snapshot([plan_parent(11, 12), issue(11), issue(12)]))) == []
 
 
 @pytest.mark.parametrize("review", ["pending", {"by": "Lucas"}, {"by": "Lucas", "note": "Checked."}])
@@ -506,7 +506,7 @@ def test_sync_uses_verified_tagged_results_for_the_step(tmp_path, monkeypatch, c
 
 def test_apply_creates_the_step_issue():
     fake = Fake({("POST", ""): {"number": 12, "id": 1012}})
-    [create] = [a for a in plan(plan_desired(record()), [plan_parent(11), issue(11)]) if a["action"] == "create"]
+    [create] = [a for a in plan(plan_desired(record()), Snapshot([plan_parent(11), issue(11)])) if a["action"] == "create"]
     GitHub("o/r", "t", fake, 0).apply([create], [])
     assert fake.calls[0][3]["title"] == "demo: second"
     assert fake.calls[1][1] == "/10/sub_issues"

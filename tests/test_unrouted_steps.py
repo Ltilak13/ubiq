@@ -9,7 +9,7 @@ import re
 import pytest
 from test_record_scenarios import codes, repo
 
-from ubiq.sync import drift, plan, plan_desired
+from ubiq.sync import Snapshot, drift, plan, plan_desired
 
 PLAN = "---\nname: p\nstatus: {status}\nissue: 1\ntrunk: main\nsteps:\n  a: {{requires: []{step}}}\n---\n"
 
@@ -63,7 +63,7 @@ def _record(**step):
 
 
 def _warns(record, issue):
-    return [a for a in plan(plan_desired(record), [issue, {"number": 1, "state": "open"}]) if a["action"] == "warn"]
+    return [a for a in plan(plan_desired(record), Snapshot([issue, {"number": 1, "state": "open"}])) if a["action"] == "warn"]
 
 
 def _marked(state):

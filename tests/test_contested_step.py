@@ -1,7 +1,7 @@
 """Contested steps: two or more open pull requests that work on one plan step get a note."""
 import base64
 
-from ubiq.sync import Desired, GitHub, drift, edited_steps, plan
+from ubiq.sync import Desired, GitHub, Snapshot, drift, edited_steps, plan
 
 MARKER = 'ubiq-plan: p s'
 ISSUE = {'number': 21, 'state': 'open', 'body': f'text\n<!-- {MARKER} -->',
@@ -18,7 +18,7 @@ def pull(number, **fields):
 
 
 def contested(pulls, prs=()):
-    return [a for a in plan([step(prs)], [ISSUE], pulls) if a['action'] == 'contested-step']
+    return [a for a in plan([step(prs)], Snapshot([ISSUE], pulls)) if a['action'] == 'contested-step']
 
 
 def test_two_open_pull_requests_on_one_step_warn_naming_both():

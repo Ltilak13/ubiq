@@ -410,29 +410,55 @@ symbols:
       required: ["body"]
     result: {"type": "array", "x-python-type": "tuple[int, ...]"}
     errors: false
+  Snapshot:
+    id: symbol:ubiq.sync.Snapshot
+    feature: github-sync
+    term: Snapshot
+    scenarios: [tests/test_sync_plan_shape.py::test_plan_reads_github_from_one_snapshot_and_settings_from_one_options]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        issues: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Issue]"}
+        pulls: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Pull]", "x-python-default": "()"}
+        stacks: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Stack]", "x-python-default": "()"}
+        records: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Tracked]", "x-python-default": "()"}
+        backed: {"x-python-kind": "positional-or-keyword", "x-python-type": "Iterable[int] | None", "x-python-default": "None"}
+        branches: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
+        known_markers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
+        merged_pulls: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[int, str]", "x-python-default": "dict"}
+        closed_pulls: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Pull]", "x-python-default": "()"}
+      required: ["issues"]
+    result: {}
+    errors: false
+  PlanOptions:
+    id: symbol:ubiq.sync.PlanOptions
+    feature: github-sync
+    term: PlanOptions
+    scenarios: [tests/test_sync_plan_shape.py::test_plan_reads_github_from_one_snapshot_and_settings_from_one_options]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        unbacked_drift: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
+        unbacked_ignore_labels: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
+        stale_after_days: {"x-python-kind": "positional-or-keyword", "x-python-type": "int | None", "x-python-default": "None"}
+        now: {"x-python-kind": "positional-or-keyword", "x-python-type": "datetime | None", "x-python-default": "None"}
+      required: []
+    result: {}
+    errors: false
   plan:
     id: symbol:ubiq.sync.plan
     feature: github-sync
     term: plan
-    scenarios: [tests/test_sync.py::test_planning_is_idempotent_after_its_own_actions]
+    scenarios: [tests/test_sync.py::test_planning_is_idempotent_after_its_own_actions, tests/test_sync_plan_shape.py::test_every_finding_about_an_item_comes_from_a_fact]
     params:
       type: object
       additionalProperties: false
       properties:
         desired: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Desired]"}
-        snapshot: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Issue]"}
-        pulls: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Pull]", "x-python-default": "()"}
-        stacks: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Stack]", "x-python-default": "()"}
-        records: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Tracked]", "x-python-default": "()"}
-        backed: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[int] | None", "x-python-default": "None"}
-        branches: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
-        known_markers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
-        merged_pulls: {"x-python-kind": "keyword-only", "x-python-type": "Mapping[int, str] | None", "x-python-default": "None"}
-        unbacked_drift: {"x-python-kind": "keyword-only", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
-        unbacked_ignore_labels: {"x-python-kind": "keyword-only", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
-        stale_after_days: {"x-python-kind": "keyword-only", "x-python-type": "int | None", "x-python-default": "None"}
-        now: {"x-python-kind": "keyword-only", "x-python-type": "datetime | None", "x-python-default": "None"}
-        closed_pulls: {"x-python-kind": "keyword-only", "type": "array", "x-python-type": "Sequence[Pull]", "x-python-default": "()"}
+        snapshot: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Snapshot"}
+        options: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "PlanOptions", "x-python-default": "PlanOptions()"}
       required: ["desired", "snapshot"]
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
@@ -585,6 +611,45 @@ symbols:
       required: ["root", "rev"]
     result: {"x-python-type": "Iterator[Path]"}
     errors: {"type": "string", "enum": ["SyncError"]}
+  SyncOptions:
+    id: symbol:ubiq.sync.SyncOptions
+    feature: github-sync
+    term: SyncOptions
+    scenarios: [tests/test_sync_plan_shape.py::test_sync_options_read_the_flags_and_the_environment_in_one_place]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        root: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "'.'"}
+        repo: {"x-python-kind": "positional-or-keyword", "x-python-type": "str | None", "x-python-default": "None"}
+        apply: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
+        check: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
+        record_prs: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
+        ref: {"x-python-kind": "positional-or-keyword", "x-python-type": "str | None", "x-python-default": "None"}
+        baseline: {"x-python-kind": "positional-or-keyword", "x-python-type": "str | None", "x-python-default": "None"}
+        results: {"x-python-kind": "positional-or-keyword", "x-python-type": "str | None", "x-python-default": "None"}
+        ignore_derived: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
+        token: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        default_repo: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        head_sha: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        base_ref: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+      required: []
+    result: {}
+    errors: false
+  SyncOptions.from_args:
+    id: symbol:ubiq.sync.SyncOptions.from_args
+    feature: github-sync
+    term: SyncOptions from_args
+    scenarios: [tests/test_sync_plan_shape.py::test_sync_options_read_the_flags_and_the_environment_in_one_place]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        args: {"x-python-kind": "positional-or-keyword", "x-python-type": "Any"}
+        environ: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[str, str] | None", "x-python-default": "None"}
+      required: ["args"]
+    result: {"type": "object", "x-python-type": "SyncOptions"}
+    errors: false
   cmd_sync:
     id: symbol:ubiq.sync.cmd_sync
     feature: github-sync

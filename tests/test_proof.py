@@ -8,7 +8,7 @@ import yaml
 from ubiq.config import load_config
 from ubiq.index import Index
 from ubiq.proof import CHECKS, all_cited, defined, describe, executable, outcome
-from ubiq.sync import feature_desired, goal_desired, plan, plan_desired
+from ubiq.sync import Snapshot, feature_desired, goal_desired, plan, plan_desired
 
 SHA = "a" * 40
 REVIEW = {"by": "Lucas", "note": "Read the diff.", "at": SHA, "date": "2026-12-01"}
@@ -101,7 +101,7 @@ def gh(number, state="open", marker="ubiq-goal: demo-goal AC1"):
 
 
 def actions(items, snapshot):
-    return [(a["action"], a.get("issue")) for a in plan(items, snapshot) if a["action"] not in ("noop", "warn")]
+    return [(a["action"], a.get("issue")) for a in plan(items, Snapshot(snapshot)) if a["action"] not in ("noop", "warn")]
 
 
 def test_a_criterion_is_met_when_its_cited_tests_pass_on_main():

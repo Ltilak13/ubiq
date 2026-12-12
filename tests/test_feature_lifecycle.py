@@ -15,6 +15,7 @@ from ubiq.plan import BUNDLED, PlanError, load_features, order
 from ubiq.schemas import load_data
 from ubiq.sync import (
     GitHub,
+    Snapshot,
     SyncError,
     cmd_sync,
     desired_from_config,
@@ -52,7 +53,7 @@ def repo(root):
 
 
 def sync_plan(root, existing):
-    return plan(desired_from_config(load_config(root)), existing)
+    return plan(desired_from_config(load_config(root)), Snapshot(existing))
 
 
 def issue(number, state="open", name="beta"):

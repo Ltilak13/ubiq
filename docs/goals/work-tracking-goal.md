@@ -211,14 +211,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_120 "https://github.com/Ltilak13/ubiq/issues/120"
   click feature_1 "../../src/ubiq/features/tracking-fields.md"
-  click check_1 "../../tests/test_part_of.py#L39"
+  click check_1 "../../tests/test_part_of.py#L47"
 ```
 
 **Open the records**
 
 - [Tracking issue #120](https://github.com/Ltilak13/ubiq/issues/120)
 - [tracking-fields](../../src/ubiq/features/tracking-fields.md)
-- [tests/test_part_of.py#def test_more_than_one_part_of_target_fails_check_with_its_location(](../../tests/test_part_of.py#L39)
+- [tests/test_part_of.py#def test_more_than_one_part_of_target_fails_check_with_its_location(](../../tests/test_part_of.py#L47)
 <!-- /ubiq:map -->
 
 </details>
@@ -266,9 +266,9 @@ flowchart TD
   click issue_124 "https://github.com/Ltilak13/ubiq/issues/124"
   click issue_150 "https://github.com/Ltilak13/ubiq/issues/150"
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L183"
+  click check_1 "../../tests/test_sync.py#L185"
   click feature_2 "../../src/ubiq/features/plan-records.md"
-  click check_2 "../../tests/test_plan_records.py#L324"
+  click check_2 "../../tests/test_plan_records.py#L325"
 ```
 
 **Open the records**
@@ -280,9 +280,9 @@ flowchart TD
 - [Tracking issue #124](https://github.com/Ltilak13/ubiq/issues/124)
 - [Tracking issue #150](https://github.com/Ltilak13/ubiq/issues/150)
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_planning_is_idempotent_after_its_own_actions(](../../tests/test_sync.py#L183)
+- [tests/test_sync.py#def test_planning_is_idempotent_after_its_own_actions(](../../tests/test_sync.py#L185)
 - [plan-records](../../src/ubiq/features/plan-records.md)
-- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L324)
+- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L325)
 <!-- /ubiq:map -->
 
 </details>
@@ -314,16 +314,16 @@ flowchart TD
   feature_1 -->|cites| check_2
   click issue_171 "https://github.com/Ltilak13/ubiq/issues/171"
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L372"
-  click check_2 "../../tests/test_sync.py#L559"
+  click check_1 "../../tests/test_sync.py#L374"
+  click check_2 "../../tests/test_sync.py#L561"
 ```
 
 **Open the records**
 
 - [Tracking issue #171](https://github.com/Ltilak13/ubiq/issues/171)
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_check_exits_nonzero_on_drift_and_zero_when_in_sync(](../../tests/test_sync.py#L372)
-- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L559)
+- [tests/test_sync.py#def test_check_exits_nonzero_on_drift_and_zero_when_in_sync(](../../tests/test_sync.py#L374)
+- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L561)
 <!-- /ubiq:map -->
 
 </details>
@@ -331,7 +331,7 @@ flowchart TD
 <details>
 <summary>AC4 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC4 -->
+<!-- ubiq:map preset=criterion-evidence key=AC4 base=3d519150a47b -->
 ```mermaid
 flowchart TD
   accTitle: Does work-tracking-goal meet AC4, and what supports it?
@@ -351,14 +351,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_125 "https://github.com/Ltilak13/ubiq/issues/125"
   click feature_1 "../../src/ubiq/features/tracking-fields.md"
-  click check_1 "../../tests/test_pr_stacks.py#L52"
+  click check_1 "../../tests/test_pr_stacks.py#L53"
 ```
 
 **Open the records**
 
 - [Tracking issue #125](https://github.com/Ltilak13/ubiq/issues/125)
 - [tracking-fields](../../src/ubiq/features/tracking-fields.md)
-- [tests/test_pr_stacks.py#def test_a_wrong_base_is_a_stack_finding_and_drift(](../../tests/test_pr_stacks.py#L52)
+- [tests/test_pr_stacks.py#def test_a_wrong_base_is_a_stack_finding_and_drift(](../../tests/test_pr_stacks.py#L53)
 <!-- /ubiq:map -->
 
 </details>
@@ -366,7 +366,7 @@ flowchart TD
 <details>
 <summary>AC5 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC5 -->
+<!-- ubiq:map preset=criterion-evidence key=AC5 base=351a1ca9000a -->
 ```mermaid
 flowchart TD
   accTitle: Does work-tracking-goal meet AC5, and what supports it?
@@ -386,14 +386,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_127 "https://github.com/Ltilak13/ubiq/issues/127"
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L250"
+  click check_1 "../../tests/test_sync.py#L252"
 ```
 
 **Open the records**
 
 - [Tracking issue #127](https://github.com/Ltilak13/ubiq/issues/127)
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(](../../tests/test_sync.py#L250)
+- [tests/test_sync.py#def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(](../../tests/test_sync.py#L252)
 <!-- /ubiq:map -->
 
 </details>
@@ -420,15 +420,15 @@ flowchart TD
   feature_1 -->|cites| check_1
   feature_1 -->|cites| check_2
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L765"
-  click check_2 "../../tests/test_sync.py#L559"
+  click check_1 "../../tests/test_sync.py#L767"
+  click check_2 "../../tests/test_sync.py#L561"
 ```
 
 **Open the records**
 
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L765)
-- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L559)
+- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L767)
+- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L561)
 <!-- /ubiq:map -->
 
 </details>

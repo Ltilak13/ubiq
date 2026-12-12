@@ -17,6 +17,7 @@ from ubiq.index import Index
 from ubiq.schemas import RecordFile, record_files
 from ubiq.sync import (
     GitHub,
+    Snapshot,
     SyncError,
     cmd_sync,
     desired_from_config,
@@ -52,7 +53,7 @@ def issue(number, state='open', marker=None, goal_name='demo-goal', login='githu
 
 
 def run(goals, existing, sha=''):
-    return plan([d for g in goals for d in goal_desired(g, sha)], existing)
+    return plan([d for g in goals for d in goal_desired(g, sha)], Snapshot(existing))
 
 
 def test_unmet_criterion_without_issue_is_created_with_verifiable_body():
@@ -68,11 +69,11 @@ def test_unmet_criterion_without_issue_is_created_with_verifiable_body():
 def test_prioritized_only_creates_for_a_criterion_or_goal_with_a_priority():
     def created(g):
         items = goal_desired(g, prioritized_only=True)
-        return [a['criterion'] for a in plan(items, []) if a['action'] == 'create']
+        return [a['criterion'] for a in plan(items, Snapshot([])) if a['action'] == 'create']
     assert created(goal(AC1=unmet(), AC2=unmet(priority='P2'))) == ['AC2']
     assert created({**goal(AC1=unmet()), 'priority': 'P3'}) == ['AC1']
     [item] = goal_desired(goal(AC1=unmet(issues=[9])), prioritized_only=True)
-    assert plan([item], [issue(9)])[0]['action'] == 'noop'
+    assert plan([item], Snapshot([issue(9)]))[0]['action'] == 'noop'
 
 
 def test_a_criterion_assessed_elsewhere_is_not_mirrored():
@@ -156,7 +157,7 @@ def test_orphan_sub_issue_is_reported_without_unlinking_it():
     current = {**goal(AC1=unmet()), 'issue': 1}
     parent = {**issue(1), 'sub_issues': [2, 3]}
     snapshot = [parent, issue(2, marker='AC1'), issue(3, marker='AC2')]
-    findings = drift(plan(goal_desired(current), snapshot))
+    findings = drift(plan(goal_desired(current), Snapshot(snapshot)))
     assert [(a['action'], a['issue']) for a in findings] == [('orphan', 3)]
 
 
@@ -176,8 +177,9 @@ def test_existing_inactive_record_marker_is_not_orphan(tmp_path, capsys):
 
 
 def test_unknown_listed_number_warns():
+    # The warn is a finding about the criterion, so the criterion is not also a `noop`.
     actions = run([goal(AC1=unmet(issues=[5, 99]))], [issue(5)])
-    assert [(a['action'], a.get('issue')) for a in actions] == [('warn', 99), ('noop', None)]
+    assert [(a['action'], a.get('issue')) for a in actions] == [('warn', 99)]
 
 
 def test_planning_is_idempotent_after_its_own_actions():
@@ -222,7 +224,7 @@ def test_deferred_criterion_never_creates_or_reopens_and_is_noop_once_closed():
     assert (action['action'], action['issues']) == ('noop', [5])
     # No second "deferred" comment on an issue the owner already closed.
     done = {**closed[0], 'ubiq_comments': []}
-    assert drift(plan(goal_desired(goal(AC1=deferred(issues=[5]))), [done])) == []
+    assert drift(plan(goal_desired(goal(AC1=deferred(issues=[5]))), Snapshot([done]))) == []
 
 
 def test_apply_closes_a_deferred_issue_as_not_planned():
@@ -250,11 +252,11 @@ def test_issue_closed_not_planned_while_its_criterion_is_not_deferred_is_drift()
 def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift():
     existing = [issue(5), issue(6), issue(7, marker='AC1'), issue(8, 'closed'), issue(9)]
     items = goal_desired(goal(AC1=unmet(), AC2=unmet(issues=[5])))
-    actions = plan(items, existing, backed={9})
+    actions = plan(items, Snapshot(existing, backed={9}))
     assert [(a['action'], a['issue']) for a in actions if a['action'] == 'unbacked'] == [('unbacked', 6)]
     assert drift(actions) == []
     # Without the set of backed numbers the planner does not judge: the older callers see no change.
-    assert not [a for a in plan(items, existing) if a['action'] == 'unbacked']
+    assert not [a for a in plan(items, Snapshot(existing)) if a['action'] == 'unbacked']
 
 
 def test_every_issue_number_a_record_names_is_backed(tmp_path):
@@ -284,7 +286,7 @@ def test_unreadable_goal_is_a_sync_error(tmp_path):
 
 @pytest.mark.repo
 def test_this_repository_creates_only_for_untracked_criteria():
-    actions = plan(desired_from_config(load_config(ROOT)), [])
+    actions = plan(desired_from_config(load_config(ROOT)), Snapshot([]))
     created = {(a['goal'], a['criterion']) for a in actions if a['action'] == 'create' and 'goal' in a}
     loaded = [load_goal(file) for file in record_files(Index(load_config(ROOT)), 'goal')]
     untracked = {(g['name'], ac) for g in loaded for ac, c in g['criteria'].items()
@@ -866,32 +868,32 @@ def test_commit_messages_and_branch_names_name_issues():
 def test_refs_mark_an_issue_in_review_without_a_closing_keyword():
     [item] = goal_desired(goal(AC1=unmet(issues=[7])))
     pulls = [{'number': 9, 'head': 'b', 'base': 'main', 'closes': (), 'keyword_closes': (), 'refs': (7,)}]
-    [label] = [a for a in plan([item], [{**issue(7), 'labels': []}], pulls) if a['action'] == 'label']
+    [label] = [a for a in plan([item], Snapshot([{**issue(7), 'labels': []}], pulls)) if a['action'] == 'label']
     assert label['add'] == ['status: in review']
 
 
 def test_a_closing_keyword_on_an_unmet_criterions_own_issue_warns():
     [item] = goal_desired(goal(AC1=unmet()))
     pulls = [{'number': 9, 'head': 'b', 'base': 'main', 'closes': (7,), 'keyword_closes': (7,), 'refs': ()}]
-    [warn] = [a for a in plan([item], [issue(7, marker='AC1')], pulls) if a['action'] == 'warn']
+    [warn] = [a for a in plan([item], Snapshot([issue(7, marker='AC1')], pulls)) if a['action'] == 'warn']
     assert warn['issue'] == 7 and warn['pr'] == 9 and 'Refs #7' in warn['reason']
     # A listed work item may be closed by its pull request, and a met criterion's issue too.
     [listed] = goal_desired(goal(AC1=unmet(issues=[7])))
-    assert not [a for a in plan([listed], [issue(7)], pulls) if a['action'] == 'warn']
+    assert not [a for a in plan([listed], Snapshot([issue(7)], pulls)) if a['action'] == 'warn']
     [met_item] = goal_desired(goal(AC1=met()))
-    assert not [a for a in plan([met_item], [issue(7, marker='AC1')], pulls) if a['action'] == 'warn']
+    assert not [a for a in plan([met_item], Snapshot([issue(7, marker='AC1')], pulls)) if a['action'] == 'warn']
 
 
 def test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once():
     [item] = goal_desired(goal(AC1=met(issues=[7])), 'abc')
     closed = {**issue(7, state='closed'), 'ubiq_comments': []}
-    [comment] = [a for a in plan([item], [closed]) if a['action'] == 'comment']
+    [comment] = [a for a in plan([item], Snapshot([closed])) if a['action'] == 'comment']
     assert comment['issue'] == 7 and 'met` at abc' in comment['comment']
     proof = {'user': {'login': 'github-actions[bot]'}, 'body': '<!-- ubiq-goal-closed: demo-goal AC1 -->'}
     done = {**closed, 'ubiq_comments': [proof]}
-    assert not [a for a in plan([item], [done]) if a['action'] == 'comment']
+    assert not [a for a in plan([item], Snapshot([done])) if a['action'] == 'comment']
     # Without the comments read, nothing is known and nothing is posted.
-    assert not [a for a in plan([item], [issue(7, state='closed')]) if a['action'] == 'comment']
+    assert not [a for a in plan([item], Snapshot([issue(7, state='closed')])) if a['action'] == 'comment']
     from ubiq.sync import confirmable, drift
     assert confirmable([item], [issue(7, state='closed')]) == [7]
     assert drift([comment], ignore_derived=True) == [] and drift([comment]) == [comment]
@@ -906,15 +908,15 @@ def test_a_closed_issue_is_confirmed_only_from_its_fetched_comments():
     # `with_comments` is the one source of proof; a snapshot key that no reader sets is not.
     [item] = goal_desired(goal(AC1=met(issues=[7])), 'abc')
     stale = {**issue(7, state='closed'), 'bot_markers': set()}
-    assert not [a for a in plan([item], [stale]) if a['action'] == 'comment']
+    assert not [a for a in plan([item], Snapshot([stale])) if a['action'] == 'comment']
     proof = '<!-- ubiq-goal-closed: demo-goal AC1 -->'
     by_person = {'user': {'login': 'someone'}, 'body': proof}
     fake = Fake({('GET', '/7/comments?per_page=100&page=1'): [by_person]})
     snapshot = GitHub('o/r', 't', fake, 0).with_comments([issue(7, state='closed')], [7])
-    assert [a['issue'] for a in plan([item], snapshot) if a['action'] == 'comment'] == [7]
+    assert [a['issue'] for a in plan([item], Snapshot(snapshot)) if a['action'] == 'comment'] == [7]
     fake.answers[('GET', '/7/comments?per_page=100&page=1')] = [by_person, {'user': {'login': 'github-actions[bot]'}, 'body': proof}]
     snapshot = GitHub('o/r', 't', fake, 0).with_comments([issue(7, state='closed')], [7])
-    assert not [a for a in plan([item], snapshot) if a['action'] == 'comment']
+    assert not [a for a in plan([item], Snapshot(snapshot)) if a['action'] == 'comment']
 
 
 def test_proof_comments_are_paginated_and_only_bot_comments_count():

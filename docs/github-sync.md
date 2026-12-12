@@ -42,8 +42,10 @@ quota left and the time it resets, instead of a bare `403 Forbidden`. A workflow
 ## How it plans
 
 Each sync is a difference between the desired state (the records) and the actual
-state (a snapshot of the repository's issues). `plan(desired, snapshot)` is a
-pure function that returns actions:
+state (a `Snapshot` of the repository's issues, pull requests, and branches).
+`plan(desired, snapshot, options)` is a pure function that returns actions; each
+finding about a record comes from one function in `FACTS`, and `options` holds
+the `sync:` settings that decide `unbacked` and `stale`:
 
 | Action | Meaning |
 | --- | --- |

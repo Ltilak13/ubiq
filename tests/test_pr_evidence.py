@@ -1,7 +1,7 @@
 """Pull request and branch evidence: step-pr, pr-landed, stranded, base-landed."""
 import urllib.error
 
-from ubiq.sync import Desired, GitHub, plan, relanded_numbers
+from ubiq.sync import Desired, GitHub, Snapshot, plan, relanded_numbers
 
 ISSUE = {'number': 21, 'state': 'open', 'body': '', 'labels': [], 'user': {'login': 'x'}}
 
@@ -22,63 +22,63 @@ def kinds(actions, name):
 
 def test_unlisted_pull_request_on_a_step_branch_is_drift_and_listed_is_not():
     pulls = [closed(40, 'main', 'feat-a', trunk=True)]
-    [a] = kinds(plan([step()], [], closed_pulls=pulls), 'step-pr')
+    [a] = kinds(plan([step()], Snapshot([], closed_pulls=pulls)), 'step-pr')
     assert (a['step'], a['pr']) == ('s', 40)
-    assert not kinds(plan([step([40])], [], closed_pulls=pulls), 'step-pr')
+    assert not kinds(plan([step([40])], Snapshot([], closed_pulls=pulls)), 'step-pr')
 
 
 def test_open_pull_request_on_a_step_branch_counts_too():
     opened = [{'number': 41, 'head': 'feat-a', 'base': 'main', 'closes': ()}]
-    assert [a['pr'] for a in kinds(plan([step()], [], opened), 'step-pr')] == [41]
+    assert [a['pr'] for a in kinds(plan([step()], Snapshot([], opened)), 'step-pr')] == [41]
 
 
 def test_a_landed_step_branch_is_spent_so_later_pull_requests_from_it_are_not_drift():
     landed = {**closed(40, 'main', 'feat-a', trunk=True), 'merged_at': '2026-05-01T10:00:00Z'}
     reused = [{'number': 58, 'head': 'feat-a', 'base': 'main', 'closes': (), 'created_at': '2026-05-02T09:00:00Z'}]
     later_closed = {**closed(59, 'main', 'feat-a', merged=False), 'created_at': '2026-05-03T09:00:00Z'}
-    assert not kinds(plan([step([40], 'closed')], [], reused, closed_pulls=[landed, later_closed]), 'step-pr')
+    assert not kinds(plan([step([40], 'closed')], Snapshot([], reused, closed_pulls=[landed, later_closed])), 'step-pr')
     # An open step has not landed: its branch is still its own.
-    assert [a['pr'] for a in kinds(plan([step([40])], [], reused, closed_pulls=[landed]), 'step-pr')] == [58]
+    assert [a['pr'] for a in kinds(plan([step([40])], Snapshot([], reused, closed_pulls=[landed])), 'step-pr')] == [58]
 
 
 def test_a_pull_request_opened_before_the_step_landed_is_still_drift():
     landed = {**closed(40, 'main', 'feat-a', trunk=True), 'merged_at': '2026-05-01T10:00:00Z'}
     earlier = {**closed(39, 'main', 'feat-a', merged=False), 'created_at': '2026-04-30T09:00:00Z'}
-    [a] = kinds(plan([step([40], 'closed')], [], closed_pulls=[landed, earlier]), 'step-pr')
+    [a] = kinds(plan([step([40], 'closed')], Snapshot([], closed_pulls=[landed, earlier])), 'step-pr')
     assert a['pr'] == 39
     # Without the listed merge among the closed pull requests, the landing time is unknown.
     reused = [{'number': 58, 'head': 'feat-a', 'base': 'main', 'closes': (), 'created_at': '2026-05-02T09:00:00Z'}]
-    assert [a['pr'] for a in kinds(plan([step([40], 'closed')], [], reused), 'step-pr')] == [58]
+    assert [a['pr'] for a in kinds(plan([step([40], 'closed')], Snapshot([], reused)), 'step-pr')] == [58]
 
 
 def test_landed_stacked_pull_request_leaves_its_issue_open():
     pulls = [closed(50, 'stack-base', 'feat-x', closes=(21,), reachable=True)]
-    [a] = kinds(plan([], [ISSUE], closed_pulls=pulls), 'pr-landed')
+    [a] = kinds(plan([], Snapshot([ISSUE], closed_pulls=pulls)), 'pr-landed')
     assert (a['issue'], a['pr'], a['record']) == (21, 50, None)
     unreached = [closed(50, 'stack-base', 'f', closes=(21,), reachable=False)]
-    assert not kinds(plan([], [ISSUE], closed_pulls=unreached), 'pr-landed')
-    assert not kinds(plan([], [{**ISSUE, 'state': 'closed'}], closed_pulls=pulls), 'pr-landed')
+    assert not kinds(plan([], Snapshot([ISSUE], closed_pulls=unreached)), 'pr-landed')
+    assert not kinds(plan([], Snapshot([{**ISSUE, 'state': 'closed'}], closed_pulls=pulls)), 'pr-landed')
 
 
 def test_merge_into_a_landed_branch_is_stranded_and_open_pull_request_on_it_fails():
     pulls = [closed(60, 'main', 'feat-x', trunk=True), closed(61, 'feat-x', 'feat-y', reachable=False)]
     opened = [{'number': 62, 'head': 'z', 'base': 'feat-x', 'closes': ()}]
-    found = plan([], [], opened, closed_pulls=pulls)
+    found = plan([], Snapshot([], opened, closed_pulls=pulls))
     [stranded] = kinds(found, 'stranded')
     assert (stranded['pr'], stranded['base'], stranded['commit']) == (61, 'feat-x', 'abc123')
     assert [a['pr'] for a in kinds(found, 'base-landed')] == [62]
     elsewhere = [{'number': 62, 'head': 'z', 'base': 'other', 'closes': ()}]
-    assert not kinds(plan([], [], elsewhere, closed_pulls=pulls), 'base-landed')
+    assert not kinds(plan([], Snapshot([], elsewhere, closed_pulls=pulls)), 'base-landed')
 
 
 def test_a_stranded_pull_request_that_a_trunk_pull_request_relands_is_not_reported():
     stranded = [closed(60, 'main', 'feat-x', trunk=True), closed(61, 'feat-x', 'feat-y', reachable=False)]
     relanded = [*stranded, {**closed(63, 'main', 'feat-z', trunk=True), 'relands': (61,)}]
-    assert not kinds(plan([], [], closed_pulls=relanded), 'stranded')
+    assert not kinds(plan([], Snapshot([], closed_pulls=relanded)), 'stranded')
     unmerged = [*stranded, {**closed(63, 'main', 'feat-z', merged=False, trunk=True), 'relands': (61,)}]
-    assert [a['pr'] for a in kinds(plan([], [], closed_pulls=unmerged), 'stranded')] == [61]
+    assert [a['pr'] for a in kinds(plan([], Snapshot([], closed_pulls=unmerged)), 'stranded')] == [61]
     elsewhere = [*stranded, {**closed(63, 'other', 'feat-z'), 'relands': (61,)}]
-    assert [a['pr'] for a in kinds(plan([], [], closed_pulls=elsewhere), 'stranded')] == [61]
+    assert [a['pr'] for a in kinds(plan([], Snapshot([], closed_pulls=elsewhere)), 'stranded')] == [61]
 
 
 def test_relanded_numbers_reads_the_body_outside_code_and_quotes():

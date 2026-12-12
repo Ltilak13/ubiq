@@ -361,15 +361,15 @@ def adoption_scorecard(adoption_build):
 
 @then("the sync checks this repository's plan step branches for unlisted pull requests")
 def adoption_step_pr(adoption_build):
-    from ubiq.sync import desired_from_config, plan
+    from ubiq.sync import Snapshot, desired_from_config, plan
     steps = [d for d in desired_from_config(adoption_build.config) if d.kind == 'plan-step' and d.branch and d.prs]
     assert steps
     step = steps[0]
     listed = [{'number': n, 'head': step.branch, 'base': 'main', 'closes': ()} for n in step.prs]
     unlisted = {'number': max(step.prs) + 100000, 'head': step.branch, 'base': 'main', 'closes': ()}
-    found = [a for a in plan([step], [], closed_pulls=listed) if a['action'] == 'step-pr']
+    found = [a for a in plan([step], Snapshot([], closed_pulls=listed)) if a['action'] == 'step-pr']
     assert not found
-    found = [a for a in plan([step], [], closed_pulls=[*listed, unlisted]) if a['action'] == 'step-pr']
+    found = [a for a in plan([step], Snapshot([], closed_pulls=[*listed, unlisted])) if a['action'] == 'step-pr']
     assert [a['pr'] for a in found] == [unlisted['number']]
 
 
@@ -535,7 +535,7 @@ def _(repo, capsys):
 @then("the sync gives a met criterion of this repository whose issue closed first one met-at comment")
 def adoption_met_at(adoption_build):
     from ubiq.proof import CHECKS, all_cited
-    from ubiq.sync import desired_from_config, plan, tracked_kinds_and_records
+    from ubiq.sync import Snapshot, desired_from_config, plan, tracked_kinds_and_records
 
     config = adoption_build.config
     results = {(CHECKS, node): 'passed' for node in all_cited(tracked_kinds_and_records(config))}
@@ -545,13 +545,13 @@ def adoption_met_at(adoption_build):
     item = met[0]
     number = item.listed[0]
     closed = {'number': number, 'state': 'closed', 'body': 'x', 'user': {'login': 'someone'}, 'ubiq_comments': []}
-    [comment] = [a for a in plan([item], [closed]) if a['action'] == 'comment']
+    [comment] = [a for a in plan([item], Snapshot([closed])) if a['action'] == 'comment']
     assert comment['issue'] == number and 'met` at' in comment['comment']
     marker = '<!-- ' + comment['comment'].rsplit('<!-- ', 1)[1]
     by_person = {'user': {'login': 'someone'}, 'body': marker}
-    assert [a for a in plan([item], [{**closed, 'ubiq_comments': [by_person]}]) if a['action'] == 'comment']
+    assert [a for a in plan([item], Snapshot([{**closed, 'ubiq_comments': [by_person]}])) if a['action'] == 'comment']
     by_bot = {'user': {'login': 'github-actions[bot]'}, 'body': marker}
-    assert not [a for a in plan([item], [{**closed, 'ubiq_comments': [by_person, by_bot]}])
+    assert not [a for a in plan([item], Snapshot([{**closed, 'ubiq_comments': [by_person, by_bot]}]))
                 if a['action'] == 'comment']
 
 
