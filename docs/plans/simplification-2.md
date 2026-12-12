@@ -47,7 +47,10 @@ steps:
       - tests/test_index.py::test_a_check_parses_each_python_source_once
       - tests/test_index.py::test_a_rule_cannot_change_a_shared_document_or_syntax_tree
   index-walk:
+    issue: 498
     requires: []
+    checks:
+      - tests/test_index.py::test_a_check_walks_each_repository_once
   index-schemas:
     issue: 499
     requires: []

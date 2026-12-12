@@ -356,9 +356,11 @@ def _in_namespace(glossary, ref: Ref):
     return [t for t in by_id(glossary, ref) if t.ns == ref.ns] or by_name(glossary, ref)
 
 
-def _selected(cfg, pattern) -> Iterator[Path]:
-    """The files a binding pattern selects that no `ignore` glob matches; a failed scan raises GlobError."""
-    return (path for path in pattern.walk(cfg.ignore) if not any(g.matches(path) for g in cfg.ignore))
+def _selected(index: Index, pattern) -> Iterator[Path]:
+    """The files a binding pattern selects that no `ignore` glob of `index.config` matches, walked
+    through `index`; a failed scan raises GlobError."""
+    ignore = index.config.ignore
+    return (path for path in pattern.walk(ignore, index=index) if not any(g.matches(path) for g in ignore))
 
 
 @dataclass(frozen=True)
@@ -401,7 +403,7 @@ def schema_files(index: Index, where: Callable[[xref.Annotation], bool] | None =
         paths: set[Path] = set()
         for pattern in spec.files:
             try:
-                paths.update(_selected(cfg, pattern))
+                paths.update(_selected(index, pattern))
             except GlobError:
                 continue
         for path in sorted(paths):
@@ -465,8 +467,8 @@ class RecordFile:
         return value
 
 
-def record_paths(cfg, kind: str, *, skip_unreadable: bool = False) -> list[Path]:
-    """The files that `sync.records` selects as `kind`, in path order.
+def record_paths(cfg, kind: str, *, skip_unreadable: bool = False, index: Index | None = None) -> list[Path]:
+    """The files that `sync.records` selects as `kind`, in path order, walked through `index` when given.
 
     A pattern that cannot be scanned raises `RecordError`, or with `skip_unreadable` adds no files.
     """
@@ -477,7 +479,7 @@ def record_paths(cfg, kind: str, *, skip_unreadable: bool = False) -> list[Path]
         if record.kind != kind:
             continue
         try:
-            paths.update(record.glob.walk(cfg.ignore))
+            paths.update(record.glob.walk(cfg.ignore, index=index))
         except GlobError as exc:
             if not skip_unreadable:
                 raise RecordError(f"cannot scan {record.glob.pattern} for {kind} records: {exc}") from exc
@@ -491,7 +493,7 @@ def record_files(index: Index, kind: str, *, skip_unreadable: bool = False) -> I
     A file or pattern that cannot be read raises `RecordError`. With `skip_unreadable` it
     is skipped instead, for `ubiq check`, which reports it from its schema binding (E005, E009).
     """
-    for path in record_paths(index.config, kind, skip_unreadable=skip_unreadable):
+    for path in record_paths(index.config, kind, skip_unreadable=skip_unreadable, index=index):
         try:
             file = RecordFile.read(kind, path, index.config.root, index)
         except RecordError:
@@ -620,7 +622,7 @@ def assess_schemas(index: Index, glossary, *, retain_scan_errors: bool = False) 
         for pattern in spec.files:
             matches = set()
             try:
-                for path in _selected(cfg, pattern):
+                for path in _selected(index, pattern):
                     matches.add(path)
             except GlobError as exc:
                 if not retain_scan_errors:

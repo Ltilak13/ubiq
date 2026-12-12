@@ -16,6 +16,8 @@ are shared by every reader, so they are frozen: a change raises `TypeError`, and
 from __future__ import annotations
 
 import ast
+import os
+from collections.abc import Callable, Iterator
 from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -158,7 +160,53 @@ class Index:
         self.config = config
         self._entries: dict[Path, Entry] = {}
         self._schemas: dict[str, schemas.Schema] = {}
+        self._listings: dict[str, tuple[tuple[str, ...], tuple[str, ...], frozenset[str]] | OSError] = {}
         self.checked: set[Path] = set()  # schema files that passed the metaschema
+
+    def walk(self, top: str | os.PathLike[str], *, followlinks: bool = False,
+             onerror: Callable[[OSError], None] | None = None) -> Iterator[tuple[str, list[str], list[str]]]:
+        """`os.walk(top, followlinks=followlinks, onerror=onerror)`, top-down, over directory
+        listings read once per index, so every walk of a command shares one walk of the tree.
+
+        As with `os.walk`, the caller may prune the `dirnames` list it is given. A directory that
+        cannot be listed is passed to `onerror` as the same `OSError` each time."""
+        stack = [os.fspath(top)]
+        while stack:
+            directory = stack.pop()
+            listing = self._listing(directory)
+            if isinstance(listing, OSError):
+                if onerror is not None:
+                    onerror(listing)
+                continue
+            dirs, files, links = listing
+            dirnames = list(dirs)
+            yield directory, dirnames, list(files)
+            stack.extend(os.path.join(directory, name) for name in reversed(dirnames)
+                         if followlinks or name not in links)
+
+    def _listing(self, directory: str):
+        """(directory names, other names, symlinked directory names) in `directory`, or its error."""
+        if directory not in self._listings:
+            try:
+                dirs: list[str] = []
+                files: list[str] = []
+                links: set[str] = set()
+                with os.scandir(directory) as entries:
+                    for entry in entries:
+                        try:
+                            is_dir = entry.is_dir()
+                        except OSError:
+                            is_dir = False
+                        (dirs if is_dir else files).append(entry.name)
+                        try:
+                            if is_dir and entry.is_symlink():
+                                links.add(entry.name)
+                        except OSError:  # as os.walk: then it is walked into
+                            pass
+                self._listings[directory] = (tuple(dirs), tuple(files), frozenset(links))
+            except OSError as exc:
+                self._listings[directory] = exc
+        return self._listings[directory]
 
     def schema(self, location: str) -> schemas.Schema:
         """The one `Schema` for a configured location (`file.json#fragment`): loaded, bundled,

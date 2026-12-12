@@ -98,9 +98,9 @@ def index_block(decisions: Sequence[Mapping[str, Any]]) -> str:
     return "\n".join([INDEX_START, *index_rows(decisions), INDEX_END])
 
 
-def index_path(cfg) -> Path:
+def index_path(cfg, index: Index | None = None) -> Path:
     """The README beside the decision records, which holds the generated block."""
-    paths = record_paths(cfg, "decision", skip_unreadable=True)
+    paths = record_paths(cfg, "decision", skip_unreadable=True, index=index)
     return (paths[0].parent if paths else cfg.root / "docs/decisions") / "README.md"
 
 
@@ -139,7 +139,7 @@ def decision_diagnostics(index: Index) -> list[Diagnostic]:
         if d["status"] == "superseded" and d["name"] not in replaced:
             found.append(Diagnostic("E009", "status is superseded but no decision supersedes it", d["file"]))
     found.extend(_rejection_diagnostics(decisions, by_name))
-    readme = index_path(cfg)
+    readme = index_path(cfg, index)
     try:
         text = readme.read_text(encoding="utf-8")
     except OSError:
