@@ -1066,3 +1066,18 @@ def test_sync_uses_checkout_sha(tmp_path, job, step_name):
         run = next(s['run'] for s in jobs[job_name]['steps'] if '--results' in s.get('run', '')
                    and 'ubiq sync github' in s.get('run', ''))
         assert '--results "$RUNNER_TEMP/results.json"' in run
+
+
+def test_sync_root_before_github_is_kept():
+    from ubiq.cli import parser
+    args = parser().parse_args(['sync', '--root', '/some/repo', 'github', '--check'])
+    assert args.root == '/some/repo'
+    assert parser().parse_args(['sync', 'github', '--root', '/other']).root == '/other'
+    assert parser().parse_args(['sync', 'github']).root == '.'
+
+
+def test_sync_write_with_github_is_rejected(capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(['sync', '--write', 'github', '--check'])
+    assert exc.value.code == 2
+    assert '--write' in capsys.readouterr().err

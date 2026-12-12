@@ -1157,7 +1157,7 @@ def parser() -> argparse.ArgumentParser:
     sy.set_defaults(fn=cmd_view_sync)
     targets = sy.add_subparsers(dest="target")
     gh = targets.add_parser("github", help="mirror records to GitHub issues, or check that they match")
-    gh.add_argument("--root", default=".")
+    gh.add_argument("--root", default=argparse.SUPPRESS)
     mode = gh.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="print the plan as JSON (default)")
     mode.add_argument("--apply", action="store_true", help="perform the plan (needs GITHUB_TOKEN)")
@@ -1294,6 +1294,8 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     if args.cmd == "query" and (args.direction is not None or args.relation is not None) and args.id is None:
         p.error("relationship queries require --id")
+    if args.cmd == "sync" and getattr(args, "target", None) == "github" and args.write:
+        p.error("--write does not apply to `sync github`")
     try:
         return args.fn(args)
     except GlobError as exc:
