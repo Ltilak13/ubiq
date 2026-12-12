@@ -169,6 +169,8 @@ UNROUTED_STEPS = {
     ("simplification-2", "generated-reference-blocks"),
     ("simplification-2", "status-proof-warnings"),
     ("simplification-2", "ci-health-flag"),
+    ("simplification-2", "release-recipe-tag"),
+    ("simplification-2", "release-dry-run"),
     ("view-sync", "view-baseline"),
     ("view-sync", "diagram-edits"),
     ("view-sync", "field-link-edits"),
