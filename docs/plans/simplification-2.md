@@ -244,8 +244,7 @@ steps:
     pr: 622
     checks:
       - tests/test_local_checks_match_ci.py::test_pytest_options_live_in_pyproject
-      - tests/test_local_checks_match_ci.py::test_agents_md_lists_each_quality_command_of_ci[scripts/module_map.py --check]
-      - tests/test_local_checks_match_ci.py::test_agents_md_lists_each_quality_command_of_ci[ubiq maps]
+      - tests/test_local_checks_match_ci.py::test_agents_md_lists_each_quality_command_of_ci
       - tests/test_local_checks_match_ci.py::test_recipe_script_installs_into_its_own_environment_with_the_pinned_pre_commit
   lint-type-scope:
     priority: P3
