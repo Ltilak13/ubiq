@@ -39,6 +39,9 @@ steps:
       - tests/test_index.py::test_a_check_parses_each_frontmatter_once_per_loader
   index-documents:
     requires: []
+    branch: s2/index-documents
+    base: main
+    pr: 512
     checks:
       - tests/test_index.py::test_a_check_reads_each_file_once
       - tests/test_index.py::test_a_check_parses_each_python_source_once
