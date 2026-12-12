@@ -339,3 +339,16 @@ def test_closes_must_be_a_boolean(tmp_path, capsys):
 def test_decision_0004_does_not_close_its_tracking_issue():
     by_name = {d.ident["decision"]: d for d in desired_from_config(load_config(ROOT)) if d.kind == "decision"}
     assert by_name["feature-interactions"].state == "open" and by_name["rule-language"].state == "closed"
+
+
+def test_index_shows_whether_an_accepted_decision_is_built():
+    rows = index_rows([{"name": "a", "question": 1, "status": "accepted", "decided": "2026-01-01",
+                        "supersedes": "", "built": False},
+                       {"name": "b", "question": 2, "status": "accepted", "decided": "2026-01-01",
+                        "supersedes": ""},
+                       {"name": "c", "question": 3, "status": "proposed", "decided": "2026-01-01",
+                        "supersedes": "", "built": False},
+                       {"name": "d", "question": 4, "status": "rejected", "decided": "2026-01-01",
+                        "supersedes": ""}])
+    assert [r.rsplit("|", 2)[-2].strip() for r in rows[4:]] == ["no", "yes", "no", "-"]
+    assert "| Built |" in rows[2]
