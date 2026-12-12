@@ -45,6 +45,8 @@ steps:
     requires: []
   index-query:
     requires: []
+    checks:
+      - tests/test_query_repositories.py::test_query_of_all_repositories_reads_each_file_once
   unreferenced-symbols:
     issue: 440
     requires: [record-index]
