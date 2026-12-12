@@ -122,6 +122,7 @@ steps:
     requires: []
   maps-pre-commit:
     requires: []
+    pr: 525
     checks:
       - tests/test_pre_commit_config.py::test_commits_rewrite_stale_record_maps_before_ubiq_check
       - tests/test_pre_commit_config.py::test_ci_fails_on_a_stale_record_map
@@ -288,7 +289,7 @@ flowchart LR
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
     Nothing waits on evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, no-code-authoring-proof, readme-generation, restate-criteria, reusable-issue-sync and vale-vocabulary-export.
-    Implemented by pull requests: criterion-scenarios (#187), relationship-navigation (#263) and release-adoption-smoke-test (#169).
+    Implemented by pull requests: criterion-scenarios (#187), maps-pre-commit (#525), relationship-navigation (#263) and release-adoption-smoke-test (#169).
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
@@ -314,6 +315,7 @@ flowchart LR
   step_20["tracking-proof"]
   step_21["vale-vocabulary-export"]
   pr_187["Pull request #35;187"]
+  pr_525["Pull request #35;525"]
   pr_263["Pull request #35;263"]
   pr_169["Pull request #35;169"]
   ext_1 --> step_1
@@ -338,6 +340,7 @@ flowchart LR
   step_2 --> step_20
   ext_2 --> step_20
   step_4 -->|implemented by| pr_187
+  step_10 -->|implemented by| pr_525
   step_14 -->|implemented by| pr_263
   step_15 -->|implemented by| pr_169
   click ext_1 "frontmatter-tracking.md"
@@ -356,6 +359,7 @@ flowchart LR
   click step_18 "https://github.com/Ltilak13/ubiq/issues/218"
   click step_19 "https://github.com/Ltilak13/ubiq/issues/111"
   click pr_187 "https://github.com/Ltilak13/ubiq/pull/187"
+  click pr_525 "https://github.com/Ltilak13/ubiq/pull/525"
   click pr_263 "https://github.com/Ltilak13/ubiq/pull/263"
   click pr_169 "https://github.com/Ltilak13/ubiq/pull/169"
 ```
@@ -378,6 +382,7 @@ flowchart LR
 - [scoped-record-maps (#218)](https://github.com/Ltilak13/ubiq/issues/218)
 - [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)
 - [Pull request #187](https://github.com/Ltilak13/ubiq/pull/187)
+- [Pull request #525](https://github.com/Ltilak13/ubiq/pull/525)
 - [Pull request #263](https://github.com/Ltilak13/ubiq/pull/263)
 - [Pull request #169](https://github.com/Ltilak13/ubiq/pull/169)
 <!-- /ubiq:map -->
