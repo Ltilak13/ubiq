@@ -13,11 +13,9 @@ step marker on that issue is no orphan, and `--apply` rewrites it to the step's 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import xref
-from .base import FRONTMATTER_RE, Diagnostic
+from .base import Diagnostic
 from .schemas import record_files
 
 if TYPE_CHECKING:
@@ -40,18 +38,19 @@ def moves(plan: Mapping[str, Any]) -> Iterable[tuple[str, Mapping[str, Any]]]:
 
 def move_diagnostics(index: Index) -> list[Diagnostic]:
     """E009 for each `moved_from` that the old plan's end contradicts."""
-    plans = [(file.path, file.data) for file in record_files(index, "plan", skip_unreadable=True)]
-    by_name = {data["name"]: data for _, data in plans if isinstance(data.get("name"), str)}
+    plans = list(record_files(index, "plan", skip_unreadable=True))
+    by_name = {file.data["name"]: file.data for file in plans if isinstance(file.data.get("name"), str)}
     claimed: dict[tuple[str, str], str] = {}
     found: list[Diagnostic] = []
-    for path, data in plans:
+    for file in plans:
+        path, data = file.path, file.data
         name = data.get("name")
         for step, move in moves(data):
             old_plan, old_step, reason = move.get("plan"), move.get("step"), move.get("reason")
             if not (isinstance(name, str) and isinstance(old_plan, str) and isinstance(old_step, str)
                     and isinstance(reason, str)):
                 continue  # the schema reports it (E009)
-            line = _field_line(path, ("steps", step, FIELD))
+            line = file.line("steps", step, FIELD)
             old = by_name.get(old_plan)
             if old is None:
                 continue  # an unknown plan is E006
@@ -76,11 +75,3 @@ def move_diagnostics(index: Index) -> list[Diagnostic]:
                                                 f"{old_plan}/{old_step}; one step takes its issue", path, line))
     return found
 
-
-def _field_line(path: Path, keys: tuple[str, ...]) -> int:
-    """The file line of the field at `keys` in the file's frontmatter (`xref.line_of`), or 0."""
-    try:
-        match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError):
-        return 0
-    return xref.line_of(match.group(1), keys) if match else 0

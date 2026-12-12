@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.plan import (
     BUNDLED,
     Feature,
@@ -159,7 +161,7 @@ def test_plan_reports_missing_requirement_and_cycle(tmp_path, capsys):
 # --- the records ubiq ships -------------------------------------------------
 
 def test_shipped_features_form_a_valid_order():
-    ordered = order(load_features(BUNDLED))
+    ordered = order(load_features(BUNDLED, index=Index(load_config(BUNDLED))))
     assert ordered[0].name == "glossary"
     assert len(ordered) >= 10
 
@@ -168,7 +170,7 @@ def test_shipped_features_form_a_valid_order():
 def test_shipped_feature_codes_match_the_spec():
     spec = (ROOT / "docs" / "spec.md").read_text()
     documented = set(re.findall(r"^- `([EW]\d{3})`", spec, re.MULTILINE))
-    features = load_features(BUNDLED)
+    features = load_features(BUNDLED, index=Index(load_config(BUNDLED)))
     every = [code for f in features for code in f.codes]
     assert len(every) == len(set(every)), "a code is owned by two features"
     # A planned feature's codes are not in the spec until its pull request lands.
@@ -179,7 +181,7 @@ def test_shipped_feature_codes_match_the_spec():
 
 @pytest.mark.repo
 def test_shipped_feature_docs_exist():
-    for f in load_features(BUNDLED):
+    for f in load_features(BUNDLED, index=Index(load_config(BUNDLED))):
         assert (ROOT / f.docs.split("#")[0]).is_file(), f"{f.name}: {f.docs}"
 
 
@@ -237,4 +239,4 @@ def test_check_fails_on_a_record_the_schema_rejects(tmp_path, capsys):
 def test_configuring_schemas_alone_claims_only_frontmatter_schemas(tmp_path):
     # A key several records share must not claim features that need more than it.
     (tmp_path / "ubiq.yaml").write_text("schemas:\n  - schema: s.json\n    files: ['*.md']\n")
-    assert used_features(load_features(BUNDLED), tmp_path) == {"glossary", "frontmatter-schemas"}
+    assert used_features(load_features(BUNDLED, index=Index(load_config(BUNDLED))), tmp_path) == {"glossary", "frontmatter-schemas"}

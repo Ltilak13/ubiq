@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator, ValidationError
 
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.schemas import load_data, load_schema
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,7 +15,7 @@ GOALS = (
     "checkable-contracts-evidence", "safe-adoption-evolution", "no-code-spec",
     "code-records", "work-tracking",
 )
-SCHEMA = load_schema(ROOT, ROOT / '.ubiq/schemas/goal.yaml')
+SCHEMA = load_schema(ROOT, ROOT / '.ubiq/schemas/goal.yaml', index=Index(load_config(ROOT)))
 
 
 @pytest.mark.repo

@@ -69,11 +69,11 @@ def pinned_inputs(index: Index, glossary: Glossary, bindings: list[Binding] | No
     """
     cfg = index.config
     readme_files = [membership.readme for membership in readmes.declarations(cfg, glossary)[0]]
-    seeds = [*expand((*cfg.docs, *cfg.historical, *cfg.overlays), cfg.ignore), *readme_files]
-    docs = close_docs(cfg.root, seeds, cfg.ignore, agent_imports=cfg.agent_imports)
+    seeds = [*expand((*cfg.docs, *cfg.historical, *cfg.overlays), cfg.ignore, index=index), *readme_files]
+    docs = close_docs(cfg.root, seeds, cfg.ignore, agent_imports=cfg.agent_imports, index=index)
     if bindings is None:
         bindings = assess_schemas(index, glossary, retain_scan_errors=True)
-    return [*docs, *readme_files, *installed(cfg), *(t.file for t in glossary.terms),
+    return [*docs, *readme_files, *installed(cfg, index), *(t.file for t in glossary.terms),
             *glossary.overlay_sources, *glossary.overlay_sources.values(),
             *declared_inputs(cfg.root, bindings)]
 
@@ -114,7 +114,7 @@ def load_dependency(dependency: Dependency, namespace: str | None = None, *,
                 cfg = (configs or {}).get(root) or load_config(root)
                 if glossary and namespace is not None:
                     records = glossary(cfg, namespace)
-                    index = records.index or Index(cfg)
+                    index = records.index
                 else:
                     index = Index(cfg)
                     records = read_glossary(index, namespace)[0]
@@ -134,7 +134,7 @@ def load_dependency(dependency: Dependency, namespace: str | None = None, *,
         inputs: list[Path] = []
         if dependency.revision is not None:
             inputs = pinned_inputs(index, records, bindings)
-            validate_checkout(dependency, cfg, inputs)
+            validate_checkout(dependency, index, inputs)
     except LOAD_ERRORS as exc:
         return UnavailableDependency(exc)
     return LoadedDependency(index, records, inputs, bindings)
@@ -176,10 +176,13 @@ def _is_symbol_input(cfg: Config, path: Path) -> bool:
             and (source.is_file() or first_match(cfg.ignore, path) is None))
 
 
-def validate_checkout(dependency: Dependency, cfg: Config,
+def validate_checkout(dependency: Dependency, index: Index,
                       inputs: Sequence[Path] = ()) -> None:
+    """Raise `InvalidConfig` when a pinned checkout is not at its revision or has changed
+    inputs. Its globs are walked through `index`, the dependency's own."""
     if dependency.revision is None:
         return
+    cfg = index.config
     root = dependency.path.resolve()
     try:
         actual = dependency.revision if dependency.snapshot else git(root, "rev-parse", "HEAD").strip()
@@ -195,17 +198,17 @@ def validate_checkout(dependency: Dependency, cfg: Config,
         # Retain lexical names so retargeted schema/catalog symlinks remain dirty inputs.
         explicit = {root / "ubiq.yaml", *inputs, *(s.file for s in cfg.catalogs),
                     *(root / s.schema.split("#", 1)[0] for s in cfg.schemas)}
-        explicit.update(path for pattern in patterns for path in pattern.walk(cfg.ignore))
+        explicit.update(path for pattern in patterns for path in pattern.walk(cfg.ignore, index=index))
         if cfg.symbol_coverage:
             # Uncovered Python modules are consumers. Covered modules also read a sibling sidecar.
             python = Glob.parse("**/*.py", root)
             markdown = Glob.parse("**/*.md", root)
-            for path in python.walk(cfg.ignore):
+            for path in python.walk(cfg.ignore, index=index):
                 if _is_symbol_input(cfg, path):
                     explicit.add(path)
                     if first_match(cfg.symbol_coverage, path):
                         explicit.add(path.with_suffix(".md"))
-            explicit.update(path for path in markdown.walk(cfg.ignore) if _is_symbol_input(cfg, path))
+            explicit.update(path for path in markdown.walk(cfg.ignore, index=index) if _is_symbol_input(cfg, path))
         explicit = _input_paths(explicit)
         outside = [str(path) for path in explicit
                    if not path.is_relative_to(root) or not path.resolve().is_relative_to(root)]

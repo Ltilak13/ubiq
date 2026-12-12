@@ -144,7 +144,7 @@ decide whether it holds. Refresh these views with `ubiq maps --write`.
 <details>
 <summary>AC4 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC4 -->
+<!-- ubiq:map preset=criterion-evidence key=AC4 base=f6f0dea861b7 -->
 ```mermaid
 flowchart TD
   accTitle: Does checkable-contracts-evidence-goal meet AC4, and what supports it?
@@ -164,14 +164,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_76 "https://github.com/Ltilak13/ubiq/issues/76"
   click feature_1 "../../src/ubiq/features/criterion-scenarios.md"
-  click check_1 "../../tests/test_criterion_scenarios.py#L246"
+  click check_1 "../../tests/test_criterion_scenarios.py#L248"
 ```
 
 **Open the records**
 
 - [Tracking issue #76](https://github.com/Ltilak13/ubiq/issues/76)
 - [criterion-scenarios](../../src/ubiq/features/criterion-scenarios.md)
-- [tests/test_criterion_scenarios.py#def test_a_failing_scenario_after_its_issue_closed_opens_a_regression(](../../tests/test_criterion_scenarios.py#L246)
+- [tests/test_criterion_scenarios.py#def test_a_failing_scenario_after_its_issue_closed_opens_a_regression(](../../tests/test_criterion_scenarios.py#L248)
 <!-- /ubiq:map -->
 
 </details>
@@ -179,7 +179,7 @@ flowchart TD
 <details>
 <summary>AC6 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC6 -->
+<!-- ubiq:map preset=criterion-evidence key=AC6 base=ca09a166dae1 -->
 ```mermaid
 flowchart TD
   accTitle: Does checkable-contracts-evidence-goal meet AC6, and what supports it?
@@ -199,14 +199,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_78 "https://github.com/Ltilak13/ubiq/issues/78"
   click feature_1 "../../src/ubiq/features/criterion-scenarios.md"
-  click check_1 "../../tests/test_criterion_scenarios.py#L255"
+  click check_1 "../../tests/test_criterion_scenarios.py#L257"
 ```
 
 **Open the records**
 
 - [Tracking issue #78](https://github.com/Ltilak13/ubiq/issues/78)
 - [criterion-scenarios](../../src/ubiq/features/criterion-scenarios.md)
-- [tests/test_criterion_scenarios.py#def test_the_goal_issue_closes_when_every_criterion_holds(](../../tests/test_criterion_scenarios.py#L255)
+- [tests/test_criterion_scenarios.py#def test_the_goal_issue_closes_when_every_criterion_holds(](../../tests/test_criterion_scenarios.py#L257)
 <!-- /ubiq:map -->
 
 </details>

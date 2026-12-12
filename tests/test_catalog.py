@@ -73,17 +73,17 @@ def test_catalog_duplicate_id_covers_neither_record(tmp_path):
 
 def test_catalog_is_read_once_per_build(tmp_path):
     catalog = catalog_repo(tmp_path, {"s.md": "term: session"}, ["session"])
-    original = Path.read_text
+    original = Path.read_bytes
     reads = []
 
-    def read(path, *args, **kwargs):
-        if path == catalog:
+    def read(path):
+        if path.resolve() == catalog.resolve():
             reads.append(path)
-        return original(path, *args, **kwargs)
+        return original(path)
 
-    with patch.object(Path, "read_text", read):
+    with patch.object(Path, "read_bytes", read):
         assert errors(tmp_path) == []
-    assert reads == [catalog]
+    assert len(reads) == 1
 
 
 def test_catalog_yaml_uses_same_resolution(tmp_path):
@@ -102,14 +102,14 @@ def test_invalid_catalog_content_is_diagnostic(tmp_path):
 
 def test_unreadable_catalog_is_diagnostic(tmp_path):
     catalog = catalog_repo(tmp_path, {"s.md": "term: session"}, [])
-    original = Path.read_text
+    original = Path.read_bytes
 
-    def read(path, *args, **kwargs):
-        if path == catalog:
+    def read(path):
+        if path.resolve() == catalog.resolve():
             raise PermissionError("catalog permission denied")
-        return original(path, *args, **kwargs)
+        return original(path)
 
-    with patch.object(Path, "read_text", read):
+    with patch.object(Path, "read_bytes", read):
         diags = errors(tmp_path)
     assert len(diags) == 1 and diags[0].code == "E005"
     assert "catalog permission denied" in diags[0].message

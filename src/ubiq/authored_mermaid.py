@@ -140,7 +140,7 @@ def _check_block(lines: list[str], start: int, path: Path, resolve: Callable[[st
 
 
 def check(paths: list[Path], resolve: Callable[[str], Term], edges: list[Edge],
-          index: Index | None = None) -> list[Diagnostic]:
+          index: Index) -> list[Diagnostic]:
     """E019 for each checked Mermaid diagram in `paths` that disagrees with the records;
     the documents are read through `index`."""
     relations: dict[tuple[str, str], set[str]] = defaultdict(set)

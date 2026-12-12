@@ -11,6 +11,7 @@ from conftest import git
 from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.field_edits import assign
+from ubiq.index import Index
 
 SCHEMA = {"type": "object", "properties": {
     "pct": {"type": "integer"}, "code": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}}}
@@ -132,4 +133,4 @@ def test_without_a_commit_the_field_wins(tmp_path):
 def test_a_field_is_assigned_in_place_or_not_at_all(tmp_path, text, label, expected):
     repository(tmp_path, commit=False)
     name = "tags" if "tags" in text else "pct"
-    assert assign(load_config(tmp_path), tmp_path / "record.md", name, label)(text) == expected
+    assert assign(Index(load_config(tmp_path)), tmp_path / "record.md", name, label)(text) == expected

@@ -13,7 +13,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from .base import Diagnostic
+from .base import Diagnostic, LoadError
 from .blocks import Pair, replace
 from .config import load_config
 from .index import Index
@@ -46,7 +46,7 @@ def index_rows(plans: Sequence[Mapping[str, Any]], directory: Path) -> list[str]
     return rows
 
 
-def index_path(cfg, index: Index | None = None) -> Path:
+def index_path(cfg, index: Index) -> Path:
     """The README beside the plan records, which holds the generated block."""
     paths = record_paths(cfg, "plan", skip_unreadable=True, index=index)
     return (paths[0].parent if paths else cfg.root / "docs/plans") / "README.md"
@@ -63,9 +63,8 @@ def render_index(text: str, plans: Sequence[Mapping[str, Any]], directory: Path)
 def plan_index_diagnostics(index: Index) -> list[Diagnostic]:
     """E009 when the plans README has a generated list that differs from the records."""
     readme = index_path(index.config, index)
-    try:
-        text = readme.read_text(encoding="utf-8")
-    except OSError:
+    text = index.entry(readme).text
+    if isinstance(text, LoadError):
         return []
     found = INDEX.parse(text)
     if not found:

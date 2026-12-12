@@ -49,7 +49,7 @@ def test_frontmatter_uses_typed_values_and_preserves_vocabulary(tmp_path, capsys
     code, result = run(tmp_path, capsys)
     assert code == 0, result
     from ubiq.records import parse_frontmatter
-    meta, _ = parse_frontmatter(tmp_path / "record.md")
+    meta, _ = parse_frontmatter(tmp_path / "record.md", index=Index(load_config(tmp_path)))
     assert meta["enabled"] == "true" and meta["count"] == "2"
     for text in ("no frontmatter", "---\nenabled: true", "---\n[]\n---", "---\nenabled: 'true'\ncount: 2\nword: on\n---"):
         (tmp_path / "record.md").write_text(text)

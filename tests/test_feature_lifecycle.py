@@ -10,6 +10,7 @@ from test_sync import READ, Fake
 
 from ubiq.cli import main
 from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.plan import BUNDLED, PlanError, load_features, order
 from ubiq.schemas import load_data
 from ubiq.sync import (
@@ -217,7 +218,7 @@ def test_planned_features_still_detect_cycles(tmp_path):
     write(features, "a", status="planned", requires=["b"])
     write(features, "b", status="planned", requires=["a"])
     with pytest.raises(PlanError, match="requires cycle"):
-        order(load_features(features))
+        order(load_features(features, index=Index(load_config(features))))
 
 
 def test_used_cannot_name_a_planned_feature(tmp_path, capsys):
@@ -231,13 +232,13 @@ def test_bad_status_is_a_plan_error(tmp_path):
     features = tmp_path / "features"
     write(features, "alpha", status="done")
     with pytest.raises(PlanError, match="status must be one of"):
-        load_features(features)
+        load_features(features, index=Index(load_config(features)))
 
 
 # -- the records ubiq ships --------------------------------------------------------
 
 def test_bundled_feature_status_matches_implementation():
-    by_name = {f.name: f for f in load_features(BUNDLED)}
+    by_name = {f.name: f for f in load_features(BUNDLED, index=Index(load_config(BUNDLED)))}
     assert by_name["restated-values"].status == "shipped" and by_name["restated-values"].codes == ("W008",)
     assert by_name["field-links"].status == "shipped" and by_name["field-links"].codes == ("E013",)
     shipped = {f.name for f in order(by_name.values())}
@@ -252,7 +253,7 @@ def test_every_shipped_record_is_synced_as_a_feature():
     # and none are given here; a planned record stays open; every other record is shipped by
     # its status.
     from ubiq.proof import executable
-    features = load_features(BUNDLED)
+    features = load_features(BUNDLED, index=Index(load_config(BUNDLED)))
     proved_by_run = {f.name for f in features
                      if executable(load_data(BUNDLED / f"{f.name}.md", frontmatter=True))}
     planned = {f.name for f in features if f.status == "planned"}

@@ -113,12 +113,13 @@ def cmd_init(args) -> int:
         return 1
     try:
         root.mkdir(parents=True, exist_ok=True)
-        report = discover(root)
+        index = Index(load_config(root))
+        report = discover(root, index)
         config = yaml.safe_load(INIT_CONFIG)
         config['docs'], historical = starter_sources(root)
         if historical:
             config['historical'] = historical
-        writes = init_assets(root, report, config)
+        writes = init_assets(root, report, config, index)
         if args.preset == 'spec-kit':
             config['spec_kit'] = True
             config['docs'].append('specs/**/*.md')
@@ -191,7 +192,7 @@ def cmd_discover(args) -> int:
         print(f"repository directory does not exist: {root}", file=sys.stderr)
         return 1
     try:
-        report = discover(root)
+        report = discover(root, Index(load_config(root)))
     except (OSError, InvalidRecord) as exc:
         print(f"cannot discover repository: {exc}", file=sys.stderr)
         return 1
@@ -311,7 +312,7 @@ def cmd_support(args) -> int:
         print("no `support:` section in ubiq.yaml; see docs/spec.md#support-matrix",
               file=sys.stderr)
         return 2
-    entries, problems = load_entries(cfg, cfg.support)
+    entries, problems = load_entries(cfg, cfg.support, Index(cfg))
     if problems:
         for d in problems:
             print(d.render(), file=sys.stderr)
@@ -369,13 +370,13 @@ def cmd_state_diagram(args) -> int:
         return failed
     try:
         term = built.resolve(args.target)
-        problems = facts(term.file)[2]
+        problems = facts(term.file, built.index)[2]
     except Problem as exc:
         problems = [exc]
     except LookupError as exc:
         return fail(str(exc))
     if not problems:
-        print("\n".join(render_states(term.file, term.qualified)))
+        print("\n".join(render_states(term.file, term.qualified, built.index)))
         return 0
     for problem in problems:
         fail(f"{display_path(problem.file, root)}:{problem.line}: {problem.message}")
@@ -493,7 +494,8 @@ def _feature_impact(args, root: Path) -> int:
             baseline, base_root = base.baseline, base.root
             lines = review.changed_lines(baseline)
             with _unbuildable("baseline", "built"):
-                base_symbols = load_symbols(_baseline_config(base_root, root))
+                base_config = _baseline_config(base_root, root)
+                base_symbols = load_symbols(base_config, Index(base_config))
             with _unbuildable("head", "built"):
                 head = build(root)
             facts = feature_facts(head.glossary, head.index)
@@ -845,7 +847,7 @@ def cmd_overlap(args) -> int:
                  *(r.glob for r in (built.config.sync.records if built.config.sync else ()))]
     docs = [path for path in built.docs if path not in built.historical
             and not any(glob.matches(path) for glob in templated)]
-    install_files = installed(built.config)
+    install_files = installed(built.config, built.index)
     edges = build_edges(built.glossary, built.refs, built.config.edges, root, install_files)
     parts = {t.file.resolve() for t in built.glossary.terms
              if t.ns in built.config.edges.include_ns}
@@ -995,7 +997,7 @@ def cmd_new(args) -> int:
     root = _root(args)
     path = (root / args.path).resolve()
     try:
-        todo = new.write(load_config(root), path)
+        todo = new.write(Index(load_config(root)), path)
     except (new.NewError, ValueError) as exc:
         print(f"ubiq new: {exc}", file=sys.stderr)
         return 1

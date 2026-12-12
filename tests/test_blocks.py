@@ -3,6 +3,8 @@
 import pytest
 
 from ubiq.blocks import Marker, Pair, replace
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.mermaid import GRAPH
 from ubiq.related import VIEW
 
@@ -81,7 +83,7 @@ def test_check_reports_unreadable_unselectable_and_stale_blocks(tmp_path):
             return "demo block: bad", block.line
         return None if block.body == ["new"] else ("stale", block.line + 1)
 
-    found = [(d.code, d.message, d.line) for d in DEMO.check([doc, other, tmp_path / "missing.md"], stale)]
+    found = [(d.code, d.message, d.line) for d in DEMO.check([doc, other, tmp_path / "missing.md"], stale, Index(load_config(tmp_path)))]
     assert found == [
         ("W999", "demo block: bad", 1),
         ("W999", "demo block: no record 'gone'", 3),

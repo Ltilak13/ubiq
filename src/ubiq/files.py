@@ -73,9 +73,9 @@ def _ignored(path: Path, ignore: tuple[Glob, ...]) -> str | None:
 
 
 def expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
-           trace: ScanTrace | None = None, role: str = "docs", index: Index | None = None) -> list[Path]:
+           trace: ScanTrace | None = None, role: str = "docs", *, index: Index) -> list[Path]:
     """The files `globs` match that `ignore` does not, recorded in `trace` when given, listing
-    directories through `index` when given."""
+    directories through `index`."""
     out: set[Path] = set()
     for glob in globs:
         matched = False
@@ -98,7 +98,7 @@ def expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
 
 def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
                trace: ScanTrace | None = None, *, agent_imports: bool = False,
-               index: Index | None = None) -> list[Path]:
+               index: Index) -> list[Path]:
     """Follow existing in-repo links while recording all encountered reasons; each
     document is read through `index`."""
     seen = {path.resolve() for path in seeds}
@@ -121,6 +121,6 @@ def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
     return sorted(seen, key=str)
 
 
-def installed(cfg: Config, index: Index | None = None) -> list[Path]:
-    """The files `edges.install` places once the repository is installed, walked through `index` when given."""
-    return expand(cfg.edges.install, cfg.ignore, None, "install", index)
+def installed(cfg: Config, index: Index) -> list[Path]:
+    """The files `edges.install` places once the repository is installed, walked through `index`."""
+    return expand(cfg.edges.install, cfg.ignore, None, "install", index=index)

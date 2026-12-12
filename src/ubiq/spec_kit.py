@@ -17,7 +17,7 @@ REQUIREMENT = re.compile(r"\b(?:FR|NFR)-[0-9]+\b")
 DECLARATION = re.compile(r"^\s*[-*+]\s+\*\*((?:FR|NFR)-[0-9]+)\*\*\s*:", re.MULTILINE)
 
 
-def check(root: Path, records: Iterable[Path], index: Index | None = None) -> list[Diagnostic]:
+def check(root: Path, records: Iterable[Path], index: Index) -> list[Diagnostic]:
     """E006 for each requirement that a feature's plan or tasks cite and its spec does not
     declare; the records are read through `index`."""
     features: dict[Path, dict[str, str]] = {}

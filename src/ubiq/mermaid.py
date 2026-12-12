@@ -160,7 +160,7 @@ def command(attrs: dict[str, str]) -> str:
 
 def check(docs: list[Path],
           generate: Callable[[dict[str, str]], list[str]],
-          index: Index | None = None) -> list[Diagnostic]:
+          index: Index) -> list[Diagnostic]:
     """W009 for each marked block that is unreadable or differs from the generated one.
     The documents are read through `index`.
 

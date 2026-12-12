@@ -100,14 +100,13 @@ class Marker:
             return attrs, f"missing attribute {missing}="
         return attrs, ""
 
-    def find(self, docs: Iterable[Path], index: Index | None = None) -> Iterator[tuple[Path, Block]]:
+    def find(self, docs: Iterable[Path], index: Index) -> Iterator[tuple[Path, Block]]:
         """Each block in the Markdown files among `docs`, read through `index`. An unreadable
         file has none."""
-        from .index import entry  # the index imports this module through scan
         for path in docs:
             if path.suffix.lower() not in (".md", ".markdown"):
                 continue
-            text = entry(path, index).text
+            text = index.entry(path).text
             if isinstance(text, Exception):
                 continue
             if f"ubiq:{self.name}" in text:
@@ -116,7 +115,7 @@ class Marker:
 
     def check(self, docs: Iterable[Path],
               stale: Callable[[Block], tuple[str, int] | None],
-              index: Index | None = None) -> list[Diagnostic]:
+              index: Index) -> list[Diagnostic]:
         """`code` for each block in `docs` that cannot be read or that `stale` reports.
         The documents are read through `index`.
 

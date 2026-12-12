@@ -67,21 +67,17 @@ _LOAD_FAILURES = (OSError, ValueError, TypeError, yaml.YAMLError, RecursionError
 def load_data(path: Path, *, frontmatter: bool = False):
     """Read strict JSON-compatible YAML/JSON, or a Markdown frontmatter mapping.
 
-    Every failure, from reading the file to checking its values, raises `LoadError`.
+    Every failure, from reading the file to checking its values, raises `LoadError`. A command
+    reads through its index instead (`Entry.data`, `Entry.frontmatter`); this is for scripts.
     """
-    return _load(path, frontmatter)[0]
-
-
-def _load(path: Path, frontmatter: bool) -> tuple[Any, str]:
-    """What `load_data` returns, and the text it parsed: the frontmatter block in frontmatter mode."""
     try:
-        return _parse(path.read_text(encoding="utf-8"), frontmatter, _is_json(path, frontmatter))
+        return _parse(path.read_text(encoding="utf-8"), frontmatter, _is_json(path, frontmatter))[0]
     except _LOAD_FAILURES as exc:
         raise LoadError(str(exc)) from exc
 
 
 def _read(index: Index, path: Path, *, frontmatter: bool) -> tuple[Any, str]:
-    """`_load` through `index`: the value is frozen and shared with every reader of the index."""
+    """`load_data` through `index`, with the text it parsed: the value is frozen and shared with every reader of the index."""
     entry = index.entry(path)
     result = entry.frontmatter if frontmatter else entry.data
     if isinstance(result, LoadError):
@@ -137,28 +133,27 @@ def _pointer(parts):
     return "/" + "/".join(str(p).replace("~", "~0").replace("/", "~1") for p in parts)
 
 
-def _schema_data(path: Path, check: bool = False, index: Index | None = None):
-    """`load_data(path)`, read through `index` when given, so it is parsed once per index and frozen.
+def _schema_data(path: Path, check: bool = False, *, index: Index):
+    """`load_data(path)`, read through `index`, so it is parsed once per index and frozen.
 
     With `check`, the value is also checked against the Draft 2020-12 metaschema, once per
-    index (raises `SchemaError`). Without an index, the file is read, parsed, and checked again.
+    index (raises `SchemaError`).
     """
     path = Path(path).resolve()
-    value = _load(path, False)[0] if index is None else _read(index, path, frontmatter=False)[0]
-    if check and (index is None or path not in index.checked):
+    value = _read(index, path, frontmatter=False)[0]
+    if check and path not in index.checked:
         try:
             Draft202012Validator.check_schema(value)
         except SchemaError as exc:  # its location is relative to this file, not the bound schema
             raise SchemaError(f"{path}: {exc}") from exc
-        if index is not None:
-            index.checked.add(path)
+        index.checked.add(path)
     return value
 
 
 BUNDLED = "ubiq-file:"  # prefix of the $defs keys under which load_schema inlines files
 
 
-def load_schema(root: Path, path: Path, *, check: bool = False, index: Index | None = None):
+def load_schema(root: Path, path: Path, *, check: bool = False, index: Index):
     """A schema with each relative-file `$ref` inlined, so every reference is same-document.
 
     `"$ref": "tracking.yaml#/properties/pr"` names a schema file next to this one. Its
@@ -168,10 +163,10 @@ def load_schema(root: Path, path: Path, *, check: bool = False, index: Index | N
     Only files inside `root` can be referenced, and a reference with a scheme (`https:`)
     stays as written, which the validator rejects (E008). With `check`, each file is
     checked against the metaschema, so the bundle conforms to it too. Files are read
-    through `index` when given; the bundle is always a new value the caller may change.
+    through `index`; the bundle is always a new value the caller may change.
     """
     root = Path(root).resolve()
-    schema = _schema_data(path, check, index)
+    schema = _schema_data(path, check, index=index)
     files: dict[str, Any] = {}
 
     def key_of(base: Path, target: str) -> str:
@@ -181,7 +176,7 @@ def load_schema(root: Path, path: Path, *, check: bool = False, index: Index | N
         name = resolved.relative_to(root).as_posix()
         if name not in files:
             files[name] = None  # reserve the key first, so a reference cycle ends
-            files[name] = rewrite(_schema_data(resolved, check, index), resolved, f"/$defs/{_escape(BUNDLED + name)}")
+            files[name] = rewrite(_schema_data(resolved, check, index=index), resolved, f"/$defs/{_escape(BUNDLED + name)}")
         return name
 
     def rewrite(node: Any, base: Path, prefix: str) -> Any:
@@ -229,14 +224,11 @@ def _index_refs(schema):
     return resolver, locations
 
 
-def bound_schema(root: Path, location: str, index: Index | None = None):
+def bound_schema(root: Path, location: str, index: Index):
     """The selected schema, its reference resolver and validator for a configured location.
 
     Through `index` (whose root is `root`), the result is computed once per index and shared."""
-    if index is not None:
-        return index.schema(location).bound
-    filename, _, _ = location.partition("#")
-    return _bind(load_schema(root, root / filename, check=True), location)
+    return index.schema(location).bound
 
 
 def _bind(schema, location: str):
@@ -375,13 +367,12 @@ def schema_files(index: Index, where: Callable[[xref.Annotation], bool] | None =
             yield SchemaFile(spec, path, data, text, annotations)
 
 
-def read_frontmatter(path: Path, index: Index | None = None) -> tuple[dict[str, Any], str]:
+def read_frontmatter(path: Path, index: Index) -> tuple[dict[str, Any], str]:
     """A Markdown file's frontmatter mapping and block, read as `schema_files` reads them.
 
-    Through `index`, the mapping is read-only and shared with every reader of the index;
-    without one, the file is read again and the mapping is the caller's. Raises `LoadError`.
+    The mapping is read-only and shared with every reader of `index`. Raises `LoadError`.
     """
-    return _load(path, True) if index is None else _read(index, path, frontmatter=True)
+    return _read(index, path, frontmatter=True)
 
 
 class RecordError(ValueError):
@@ -396,23 +387,32 @@ class RecordFile:
     """One readable file of a record kind (`goal`, `plan`, `feature`, `decision`).
 
     `data` is its frontmatter mapping, read-only and shared with `schema_files` and
-    every other reader of the index. `relative` is its path from the
-    repository root, as records show it.
+    every other reader of the index. `frontmatter` is the block it was parsed from, and
+    `text` the whole file, so no reader of a record reads the file again. `relative` is
+    its path from the repository root, as records show it.
     """
     kind: str
     path: Path
     relative: str
     data: dict[str, Any]
+    frontmatter: str
+    text: str
+
+    def line(self, *keys: str) -> int:
+        """The file line of the field at `keys` (`xref.line_of`)."""
+        return xref.line_of(self.frontmatter, keys)
 
     @classmethod
     def read(cls, kind: str, path: Path, root: Path, index: Index) -> RecordFile:
         """Read `path` as a `kind` record of the repository at `root`, through `index`; raises `RecordError`."""
         try:
-            data, _ = read_frontmatter(path, index)
+            data, frontmatter = read_frontmatter(path, index)
             relative = Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
         except ValueError as exc:  # a LoadError, or a path outside the repository
             raise RecordError(f"{path}: not a readable {kind} ({exc})") from exc
-        return cls(kind, Path(path), relative, data)
+        text = index.entry(path).text  # read already: the frontmatter was parsed from it
+        assert isinstance(text, str)
+        return cls(kind, Path(path), relative, data, frontmatter, text)
 
     def error(self, reason: str) -> RecordError:
         """The error every record kind raises for this file."""
@@ -428,8 +428,8 @@ class RecordFile:
         return value
 
 
-def record_paths(cfg, kind: str, *, skip_unreadable: bool = False, index: Index | None = None) -> list[Path]:
-    """The files that `sync.records` selects as `kind`, in path order, walked through `index` when given.
+def record_paths(cfg, kind: str, *, skip_unreadable: bool = False, index: Index) -> list[Path]:
+    """The files that `sync.records` selects as `kind`, in path order, walked through `index`.
 
     A pattern that cannot be scanned raises `RecordError`, or with `skip_unreadable` adds no files.
     """
@@ -645,10 +645,8 @@ def field_reader_diagnostics(index: Index, symbols: Callable[[], set[str]]) -> l
         if not any(value is not None for value in readers.values()):
             continue
         path = index.config.root / location.partition("#")[0]
-        try:
-            lines = path.read_text(encoding="utf-8").splitlines()
-        except OSError:
-            lines = []
+        text = index.entry(path).text
+        lines = text.splitlines() if isinstance(text, str) else []
         for steps, message in _reader_findings(readers, symbols):
             name = re.escape(steps[-1][1])
             key = re.compile(rf'(?:^|[\s{{,])(?:"{name}"|{name})\s*:')

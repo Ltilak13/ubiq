@@ -21,9 +21,8 @@ from pathlib import Path
 from typing import Any
 
 from .base import Diagnostic
-from .config import load_config
-from .index import Index, entry
-from .schemas import record_files
+from .index import Index
+from .schemas import RecordFile, record_files
 
 CHECK_RE = re.compile(r"^(?P<path>[^\s:]+\.py)(?P<names>(?:::[A-Za-z_][A-Za-z0-9_]*){1,2})$")
 # Results key namespace for cited tests: (CHECKS, node id) -> outcome.
@@ -70,14 +69,14 @@ def describe(ids: Sequence[str], sha: str = "") -> str:
     return f"Every cited test passed at {sha or 'the merged commit'}: {names}."
 
 
-def defined(root: Path, node: str, index: Index | None = None) -> str:
+def defined(root: Path, node: str, index: Index) -> str:
     """Why a node id names no test under `root`, or '' when it does. The test file is read
     and parsed through `index`."""
     found = _locate(root, node, index)
     return found if isinstance(found, str) else ""
 
 
-def _locate(root: Path, node: str, index: Index | None = None
+def _locate(root: Path, node: str, index: Index
             ) -> tuple[str, ast.FunctionDef | ast.AsyncFunctionDef] | str:
     """(file text, test function) that a node id names under `root`, or why it names none."""
     match = CHECK_RE.match(node)
@@ -90,7 +89,7 @@ def _locate(root: Path, node: str, index: Index | None = None
         return "is outside the repository"
     if not path.is_file():
         return f"names {match['path']}, which does not exist"
-    item = entry(path, index)
+    item = index.entry(path)
     text, tree = item.text, item.syntax
     if isinstance(text, Exception):
         tree = text
@@ -115,9 +114,10 @@ def _definition(tree: ast.Module, names: Sequence[str]) -> ast.FunctionDef | ast
     return function or f"test function {test}"
 
 
-def source(root: Path, node: str) -> str | None:
-    """The source of the test a node id names, decorators included, or None when it names none."""
-    found = _locate(root, node)
+def source(root: Path, node: str, index: Index) -> str | None:
+    """The source of the test a node id names, decorators included, or None when it names none.
+    The test file is read through `index`, an index of `root`."""
+    found = _locate(root, node, index)
     if isinstance(found, str):
         return None
     text, function = found
@@ -139,26 +139,21 @@ def records(kind: str, data: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[s
         yield f"feature {data.get('name', '')}", data
 
 
-def record_parts(root: Path) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
-    """(record file, label, spec) for each goal criterion, plan step, and feature record under `root`
-    that can cite tests: what the cited-test scripts compare between two revisions."""
-    index = Index(load_config(root))
+def record_parts(index: Index) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
+    """(record file, label, spec) for each goal criterion, plan step, and feature record of
+    `index` that can cite tests: what the cited-test scripts compare between two revisions."""
     for kind in ("goal", "plan", "feature"):
         for file in record_files(index, kind, skip_unreadable=True):
             for label, spec in records(kind, file.data):
                 yield file.relative, label, spec
 
 
-def diagnostics(root: Path, kind: str, files: Iterable[tuple[Path, Mapping[str, Any]]],
-                index: Index) -> list[Diagnostic]:
-    """E020 for each cited test that names no test function in this repository; records are read through `index`."""
+def diagnostics(root: Path, kind: str, files: Iterable[RecordFile], index: Index) -> list[Diagnostic]:
+    """E020 for each cited test that names no test function in this repository; tests are read through `index`."""
     found: list[Diagnostic] = []
-    for path, data in files:
-        if not isinstance(data, Mapping):
-            continue
-        text = index.entry(path).text
-        lines = text.splitlines() if isinstance(text, str) else []
-        for label, spec in records(kind, data):
+    for file in files:
+        path, lines = file.path, file.text.splitlines()
+        for label, spec in records(kind, file.data):
             for node in cited(spec):
                 reason = defined(root, node, index)
                 if reason:

@@ -10,6 +10,8 @@ import yaml
 
 from ubiq import record_maps
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.index import Index
 
 ROOT = Path(__file__).resolve().parents[1]
 ISSUES = "https://github.com/o/r/issues"
@@ -103,15 +105,15 @@ def test_anchor_line_is_one_based_and_missing_anchor_names_path_and_anchor(tmp_p
 
     generator = record_maps
     _write(tmp_path / "tests/test_x.py", "import os\n\ndef test_x():\n    pass\n")
-    assert generator.anchor_line(tmp_path, "tests/test_x.py", "def test_x(") == 3
+    assert generator.anchor_line(tmp_path, "tests/test_x.py", "def test_x(", Index(load_config(tmp_path))) == 3
     with pytest.raises(ValueError, match=r"tests/test_x\.py.*def test_gone\("):
-        generator.anchor_line(tmp_path, "tests/test_x.py", "def test_gone(")
+        generator.anchor_line(tmp_path, "tests/test_x.py", "def test_gone(", Index(load_config(tmp_path)))
 
 
 def _glossary(root, **records):
     from ubiq.records import Glossary, Term
 
-    glossary = Glossary()
+    glossary = Glossary(index=Index(load_config(root)))
     for key, path in records.items():
         ns, _, name = key.partition("__")
         glossary.add(Term(term=name.replace("_", " "), ns=ns, file=root / path))
@@ -127,7 +129,7 @@ def test_goal_check_targets_link_to_the_anchor_line(tmp_path):
     ]}}}
     glossary = _glossary(tmp_path, feature__f="docs/elsewhere/f.md")
     doc = tmp_path / "docs/goals/g.md"
-    view = generator.select_goal(goal, "AC9", glossary, doc, "feature", tmp_path, issues=ISSUES)
+    view = generator.select_goal(goal, "AC9", glossary, doc, "feature", tmp_path, issues=ISSUES, index=Index(load_config(tmp_path)))
     targets = {t.alias: t for t in generator.targets(view)}
     assert targets["issue_7"].target == f"{ISSUES}/7"
     assert targets["feature_1"].target == "../elsewhere/f.md"
@@ -145,7 +147,7 @@ def test_plan_targets_give_each_prerequisite_node_its_own_plan_link(tmp_path):
     glossary = _glossary(tmp_path, plan__other="docs/plans/moved/other.md")
     _write(tmp_path / "docs/plans/moved/other.md", "---\nsteps:\n  x: {requires: []}\n  y: {requires: []}\n---\n")
     doc = tmp_path / "docs/plans/p.md"
-    assert [(t.label, t.target) for t in generator.targets(generator.select_plan(plan, glossary, doc, "plan", ISSUES))] == [
+    assert [(t.label, t.target) for t in generator.targets(generator.select_plan(plan, glossary, doc, "plan", ISSUES, index=Index(load_config(tmp_path))))] == [
         ("other/x", "moved/other.md"), ("other/y", "moved/other.md"), ("b (#2)", f"{ISSUES}/2"),
     ]
 
@@ -156,7 +158,7 @@ def test_unknown_record_is_an_error_naming_it(tmp_path):
     generator = record_maps
     plan = {"name": "p", "steps": {"b": {"requires": ["gone/x"]}}}
     with pytest.raises(ValueError, match="plan record named gone"):
-        generator.select_plan(plan, _glossary(tmp_path), tmp_path / "docs/p.md", "plan")
+        generator.select_plan(plan, _glossary(tmp_path), tmp_path / "docs/p.md", "plan", index=Index(load_config(tmp_path)))
 
 
 @pytest.mark.repo
@@ -262,7 +264,7 @@ def test_a_criterion_needs_a_feature_that_cites_a_check(tmp_path):
     check = {"path": "tests/test_x.py", "anchor": "def test_x("}
     _write(tmp_path / check["path"], "def test_x():\n    pass\n")
     goal = {"name": "g", "criteria": {"AC1": {"issue": 3, "support": [{"feature": "f", "check": check}]}}}
-    view = select_goal(goal, "AC1", _glossary(tmp_path, feature__f="f.md"), tmp_path / "g.md", "feature", tmp_path)
+    view = select_goal(goal, "AC1", _glossary(tmp_path, feature__f="f.md"), tmp_path / "g.md", "feature", tmp_path, index=Index(load_config(tmp_path)))
     selector = SELECTORS["criterion-support"]
     assert worth_a_map(view, selector)
     assert not worth_a_map(scoped(view, ("part_of", "tracked_by", "supported_by")), selector)
@@ -275,7 +277,7 @@ def test_a_plan_map_draws_the_implementing_pull_requests(tmp_path):
         "c": {"requires": []},
     }}
     pulls = "https://github.com/o/r/pull"
-    view = record_maps.select_plan(plan, _glossary(tmp_path), tmp_path / "p.md", "plan", ISSUES, pulls)
+    view = record_maps.select_plan(plan, _glossary(tmp_path), tmp_path / "p.md", "plan", ISSUES, pulls, index=Index(load_config(tmp_path)))
     assert [(n.label, n.target) for n in view.nodes if n.kind == "pr"] == [
         ("Pull request #5", f"{pulls}/5"), ("Pull request #6", f"{pulls}/6")]
     lines = record_maps.diagram(view)
@@ -353,7 +355,7 @@ def test_plan_description_states_the_dependencies_the_arrows_draw(tmp_path):
     }}
     glossary = _glossary(tmp_path, plan__other="other.md")
     _write(tmp_path / "other.md", "---\nsteps:\n  x: {requires: []}\n---\n")
-    lines = generator.diagram(generator.select_plan(plan, glossary, tmp_path / "p.md", "plan"))
+    lines = generator.diagram(generator.select_plan(plan, glossary, tmp_path / "p.md", "plan", index=Index(load_config(tmp_path))))
     assert lines[1] == "  accTitle: Which p steps wait on which?"
     assert lines[2:lines.index("  }") + 1] == [
         "  accDescr {",
@@ -374,7 +376,7 @@ def test_goal_description_states_assessment_issues_and_evidence(tmp_path):
         {"feature": "f", "check": check},
     ]}}}
     glossary = _glossary(tmp_path, feature__f="f.md")
-    view = generator.select_goal(goal, "AC2", glossary, tmp_path / "g.md", "feature", tmp_path)
+    view = generator.select_goal(goal, "AC2", glossary, tmp_path / "g.md", "feature", tmp_path, index=Index(load_config(tmp_path)))
     assert generator.goal_answer(view) == [
         "AC2 is met.", "Tracked by issue #7.", "Supported by f, which cites tests/test_x.py test_x.",
     ]
@@ -389,7 +391,7 @@ def test_a_criterion_that_cites_tests_is_described_as_checked_by_them(tmp_path):
         {"feature": "f", "check": check},
     ]}}}
     glossary = _glossary(tmp_path, feature__f="f.md")
-    view = generator.select_goal(goal, "AC2", glossary, tmp_path / "g.md", "feature", tmp_path)
+    view = generator.select_goal(goal, "AC2", glossary, tmp_path / "g.md", "feature", tmp_path, index=Index(load_config(tmp_path)))
     assert generator.goal_answer(view)[0] == "AC2 is checked by cited tests."
 
 def test_accessibility_text_cannot_break_out_of_its_block():
@@ -402,13 +404,13 @@ def test_same_feature_alias_with_two_anchors_selects_one_feature_and_two_checks(
     _write(path, "def test_one():\n    pass\n\ndef test_two():\n    pass\n")
     from ubiq.records import Glossary, Term
 
-    glossary = Glossary()
+    glossary = Glossary(index=Index(load_config(tmp_path)))
     glossary.add(Term(term="some feature", ns="feature", file=tmp_path / "features/f.md", aliases=["alternate"]))
     goal = {"name": "g", "criteria": {"AC1": {"assessment": "met", "support": [
         {"feature": "some-feature", "check": {"path": "tests/test_x.py", "anchor": "def test_one("}},
         {"feature": "alternate", "check": {"path": "tests/test_x.py", "anchor": "def test_two("}},
     ]}}}
-    view = generator.select_goal(goal, "AC1", glossary, tmp_path / "g.md", "feature", tmp_path)
+    view = generator.select_goal(goal, "AC1", glossary, tmp_path / "g.md", "feature", tmp_path, index=Index(load_config(tmp_path)))
     assert len([n for n in view.nodes if n.kind == "feature"]) == 1
     assert len([n for n in view.nodes if n.kind == "check"]) == 2
     assert len([e for e in view.edges if e.kind == "supported_by"]) == 2
@@ -420,7 +422,7 @@ def test_same_feature_alias_with_two_anchors_selects_one_feature_and_two_checks(
 def test_same_plan_qualified_and_local_prerequisites_share_one_node(tmp_path):
     generator = record_maps
     plan = {"name": "p", "steps": {"a": {"requires": []}, "b": {"requires": ["a", "p/a"]}}}
-    view = generator.select_plan(plan, _glossary(tmp_path), tmp_path / "p.md", "plan")
+    view = generator.select_plan(plan, _glossary(tmp_path), tmp_path / "p.md", "plan", index=Index(load_config(tmp_path)))
     assert len(view.nodes) == 2
     assert len({node.identity for node in view.nodes}) == 2
     assert generator.plan_answer(view)[1] == "No prerequisites: a."
@@ -435,7 +437,7 @@ def test_missing_external_step_is_rejected(tmp_path):
     _write(tmp_path / "other.md", "---\nsteps:\n  present: {requires: []}\n---\n")
     plan = {"name": "p", "steps": {"b": {"requires": ["other/missing"]}}}
     with pytest.raises(ValueError, match="other/missing: prerequisite step not found"):
-        generator.select_plan(plan, _glossary(tmp_path, plan__other="other.md"), tmp_path / "p.md", "plan")
+        generator.select_plan(plan, _glossary(tmp_path, plan__other="other.md"), tmp_path / "p.md", "plan", index=Index(load_config(tmp_path)))
 
 
 def test_tracking_edges_record_the_actual_issue_field(tmp_path):
@@ -443,7 +445,7 @@ def test_tracking_edges_record_the_actual_issue_field(tmp_path):
     criterion = {"assessment": "met", "issue": 7, "issues": [8, 7], "support": []}
     goal = {"name": "g", "criteria": {"AC1": criterion}}
     doc = tmp_path / "g.md"
-    view = generator.select_goal(goal, "AC1", _glossary(tmp_path), doc, "feature", tmp_path)
+    view = generator.select_goal(goal, "AC1", _glossary(tmp_path), doc, "feature", tmp_path, index=Index(load_config(tmp_path)))
     tracking = {edge.target: edge.provenance for edge in view.edges if edge.kind == "tracked_by"}
     assert tracking["issue:7"] == f"{doc}#criteria/AC1/issue"
     assert tracking["issue:8"] == f"{doc}#criteria/AC1/issues/0"
@@ -456,8 +458,8 @@ def test_hyphenated_plan_step_has_same_identity_locally_and_as_prerequisite(tmp_
     glossary = _glossary(tmp_path, plan__other_plan="other.md")
     owner = {"name": "other-plan", "steps": {"a": {"requires": []}}}
     consumer = {"name": "consumer", "steps": {"b": {"requires": ["other-plan/a"]}}}
-    local = generator.select_plan(owner, glossary, other, "plan")
-    imported = generator.select_plan(consumer, glossary, tmp_path / "consumer.md", "plan")
+    local = generator.select_plan(owner, glossary, other, "plan", index=Index(load_config(tmp_path)))
+    imported = generator.select_plan(consumer, glossary, tmp_path / "consumer.md", "plan", index=Index(load_config(tmp_path)))
     assert local.nodes[0].identity == next(n.identity for n in imported.nodes if n.kind == "external-step")
 
 
@@ -476,7 +478,7 @@ def test_check_identity_distinguishes_hash_in_path_from_hash_in_anchor(tmp_path)
         {"feature": "f", "check": {"path": "x#y", "anchor": "z"}},
         {"feature": "f", "check": {"path": "x", "anchor": "y#z"}},
     ]}}}
-    view = generator.select_goal(goal, "AC1", glossary, tmp_path / "g.md", "feature", tmp_path)
+    view = generator.select_goal(goal, "AC1", glossary, tmp_path / "g.md", "feature", tmp_path, index=Index(load_config(tmp_path)))
     checks = [node for node in view.nodes if node.kind == "check"]
     assert len(checks) == len({node.identity for node in checks}) == 2
     _assert_links_match_diagram("\n".join(generator.diagram(view) + generator.links(view)))

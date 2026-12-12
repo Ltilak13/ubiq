@@ -8,7 +8,8 @@ import yaml
 
 from ubiq import xref
 from ubiq.cli import main
-from ubiq.config import EDGE_KINDS
+from ubiq.config import EDGE_KINDS, load_config
+from ubiq.index import Index
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = ROOT / ".ubiq/schemas"
@@ -70,7 +71,7 @@ def test_schemas_reference_the_tracking_fields_instead_of_copying_them(name):
 @pytest.mark.repo
 def test_bundled_schema_inlines_tracking_json_as_one_same_document_definition():
     from ubiq.schemas import load_schema
-    schema = load_schema(ROOT, SCHEMAS / "feature.yaml")
+    schema = load_schema(ROOT, SCHEMAS / "feature.yaml", index=Index(load_config(ROOT)))
     fragment = schema["$defs"]["ubiq-file:.ubiq/schemas/tracking.yaml"]
     assert fragment["properties"]["requires"] == {
         "$ref": "#/$defs/ubiq-file:.ubiq~1schemas~1primitives.yaml/$defs/uniqueTextList"}
@@ -84,7 +85,7 @@ def test_a_ref_outside_the_repository_is_an_unloadable_schema(tmp_path):
     from ubiq.schemas import load_schema
     (tmp_path / "s.json").write_text('{"$ref": "../outside.json"}')
     with pytest.raises(ValueError, match="no schema file inside"):
-        load_schema(tmp_path, tmp_path / "s.json")
+        load_schema(tmp_path, tmp_path / "s.json", index=Index(load_config(tmp_path)))
 
 
 # -- ubiq check and ubiq graph ----------------------------------------------------------

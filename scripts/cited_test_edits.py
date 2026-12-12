@@ -16,6 +16,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.proof import cited, record_parts, source
 from ubiq.revision import checkout, resolve_baseline
 
@@ -25,12 +27,14 @@ ROOT = Path(__file__).resolve().parents[1]
 def findings(root: Path, base: str) -> list[tuple[str, str, str]]:
     """(record path, label, node id) for each cited test the checkout changes without its record,
     compared with the merge base of `base` and HEAD."""
-    head = {(path, label): spec for path, label, spec in record_parts(root)}
+    here = Index(load_config(root))
+    head = {(path, label): spec for path, label, spec in record_parts(here)}
     with checkout(resolve_baseline(root, base)) as tree:
-        return [(path, label, node) for path, label, spec in record_parts(tree)
+        there = Index(load_config(tree))
+        return [(path, label, node) for path, label, spec in record_parts(there)
                 if head.get((path, label)) == spec
                 for node in cited(spec)
-                if (before := source(tree, node)) is not None and before != source(root, node)]
+                if (before := source(tree, node, there)) is not None and before != source(root, node, here)]
 
 
 def main(argv: list[str] | None = None) -> int:

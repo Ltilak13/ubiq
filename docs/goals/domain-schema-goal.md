@@ -278,7 +278,7 @@ flowchart TD
 <details>
 <summary>AC5 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC5 -->
+<!-- ubiq:map preset=criterion-evidence key=AC5 base=907eeac5b7c0 -->
 ```mermaid
 flowchart TD
   accTitle: Does domain-schema-goal meet AC5, and what supports it?
@@ -294,13 +294,13 @@ flowchart TD
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
   click feature_1 "../../src/ubiq/features/record-graphs.md"
-  click check_1 "../../tests/test_integrity.py#L35"
+  click check_1 "../../tests/test_integrity.py#L37"
 ```
 
 **Open the records**
 
 - [record-graphs](../../src/ubiq/features/record-graphs.md)
-- [tests/test_integrity.py#def test_graph_rejects_invalid_constraints(](../../tests/test_integrity.py#L35)
+- [tests/test_integrity.py#def test_graph_rejects_invalid_constraints(](../../tests/test_integrity.py#L37)
 <!-- /ubiq:map -->
 
 </details>

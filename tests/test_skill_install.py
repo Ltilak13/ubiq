@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.markdown import doc_link_path, read
 
 
@@ -15,8 +17,9 @@ def test_installed_skill_documentation_links(tmp_path):
     for name in ("apply-ubiq", "compose-ubiq", "maintain-ubiq", "track-work", "references"):
         shutil.copytree(source / name, installed / name)
 
+    index = Index(load_config(installed))
     for document in installed.rglob("*.md"):
-        for _, _, link in read(document).links:
+        for _, _, link in read(document, index).links:
             target = doc_link_path(document, link)
             if target is not None:
                 assert target.is_relative_to(installed), (document, link)

@@ -229,10 +229,9 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
     diags: list[Diagnostic] = []
     for t in glossary.terms:
         try:
-            meta, _ = parse_frontmatter(t.file, lenient, glossary.index)
-            text = (glossary.index.entry(t.file).text if glossary.index
-                    else t.file.read_text(encoding="utf-8"))
-        except (InvalidRecord, OSError, UnicodeError):
+            meta, _ = parse_frontmatter(t.file, lenient, index=glossary.index)
+            text = glossary.index.entry(t.file).text
+        except InvalidRecord:
             continue  # already E005
         if not isinstance(text, str):
             continue  # unreadable: parse_frontmatter has raised already
@@ -243,7 +242,7 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
                   and v.lower() not in BOOLEANS and normalize(v) not in own}
         if not values:
             continue
-        document = glossary.index.entry(t.file).document if glossary.index else None
+        document = glossary.index.entry(t.file).document
         md = document if isinstance(document, Document) else interpret(text)
         prose = mask(md.prose, [*((s, e) for s, e, _ in md.links), *md.addresses, *md.comments,
                                 *(m.span() for m in EXPLICIT_RE.finditer(md.prose))])
@@ -301,7 +300,7 @@ def run_checks(glossary: Glossary, refs: list[Ref],
                 if r.historical:
                     continue
                 if r.fenced:
-                    if r.field not in shared_fields(r.file, glossary, lenient):
+                    if r.field not in shared_fields(r.file, glossary.index, glossary, lenient):
                         raise LookupError(f"no frontmatter field '{r.field}' in this file")
                 else:
                     value = " ".join(value_of(glossary, r, lenient).split())

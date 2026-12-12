@@ -284,11 +284,8 @@ def resolve_priority(item: Mapping[str, Any], container: Mapping[str, Any]) -> s
 
 def load_goal(file: RecordFile) -> dict[str, Any]:
     """A goal record's name, repository path, criteria, and criterion lines."""
-    try:
-        body = file.path.read_text(encoding='utf-8')  # the criterion lines follow the frontmatter
-    except (OSError, ValueError) as exc:
-        raise file.error(str(exc)) from exc
-    text = {m.group(1): ' '.join(m.group(0).split()) for m in CRITERION_RE.finditer(body)}
+    # the criterion lines follow the frontmatter
+    text = {m.group(1): ' '.join(m.group(0).split()) for m in CRITERION_RE.finditer(file.text)}
     return {'name': file.require('name', str), 'path': file.relative, 'criteria': file.require('criteria', dict),
             'text': text, 'issue': file.data.get('issue', 0), 'priority': file.data.get('priority', '')}
 

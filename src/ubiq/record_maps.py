@@ -51,7 +51,6 @@ from .base import Diagnostic, LoadError
 from .baseline import digest
 from .blocks import Block, Marker, replace
 from .config import SELECTORS, Preset, Selector, presets
-from .index import entry
 from .mermaid import label
 from .records import Glossary, Term, normalize
 from .schemas import read_frontmatter
@@ -134,10 +133,10 @@ def relative_url(target: Path, doc: Path) -> str:
     return quote(Path(os.path.relpath(target, doc.parent)).as_posix(), safe="/")
 
 
-def anchor_line(root: Path, path: str, anchor: str, index: Index | None = None) -> int:
+def anchor_line(root: Path, path: str, anchor: str, index: Index) -> int:
     """The 1-based line of the first line in `path` that contains `anchor`, read through `index`.
     Raises `LoadError` when `path` cannot be read."""
-    text = entry(root / path, index).text
+    text = index.entry(root / path).text
     if isinstance(text, LoadError):
         raise LoadError(str(text))
     for number, line in enumerate(text.splitlines(), 1):
@@ -152,7 +151,7 @@ def _owner_id(glossary: Glossary, owner: str, ns: str) -> str:
 
 
 def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str | None = None,
-                pulls: str | None = None, index: Index | None = None) -> View:
+                pulls: str | None = None, *, index: Index) -> View:
     """Select owner-qualified steps, declared prerequisite edges, and implementing pull requests once.
     Prerequisite plans are read through `index`."""
     steps = plan.get("steps") or {}
@@ -207,7 +206,7 @@ def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str 
 
 def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: str,
                 root: Path, goal_ns: str = "goal", issues: str | None = None,
-                index: Index | None = None) -> View:
+                *, index: Index) -> View:
     """Select each feature once and each distinct check anchor once; check files are read
     through `index`."""
     selected = (goal.get("criteria") or {}).get(criterion)
@@ -436,11 +435,11 @@ def _select(built, candidate: Candidate, data: dict) -> None:
     try:
         if preset.select == "plan-steps":
             view = select_plan(data, built.glossary, doc, preset.owner, _repo_url(built, "issues"),
-                               _repo_url(built, "pull"), built.index)
+                               _repo_url(built, "pull"), index=built.index)
         else:
             assert candidate.key is not None
             view = select_goal(data, candidate.key, built.glossary, doc, preset.features, root,
-                               preset.owner, _repo_url(built, "issues"), built.index)
+                               preset.owner, _repo_url(built, "issues"), index=built.index)
     except (ValueError, KeyError, TypeError, OSError) as exc:
         candidate.problem = f"cannot select {candidate.name}: {exc}"
         return
@@ -472,7 +471,7 @@ def worth_a_map(view: View, selector: Selector) -> bool:
     return len(set(sources)) < len(sources) or len(set(targets)) < len(targets)
 
 
-def _record(term: Term, index: Index | None = None) -> dict | None:
+def _record(term: Term, index: Index) -> dict | None:
     try:
         data, _ = read_frontmatter(term.file, index)
     except LoadError:

@@ -2,6 +2,8 @@
 
 from ubiq.build import build
 from ubiq.check import run_checks
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.scan import file_link_targets
 
 
@@ -44,7 +46,7 @@ def test_unclosed_fence_hides_links_and_delimiters_to_eof(tmp_path):
     refs, diags = references(root)
     assert not diags
     assert [r.raw for r in refs] == ["[[session]]"]
-    assert file_link_targets(root / "README.md", root) == []
+    assert file_link_targets(root / "README.md", root, index=Index(load_config(root))) == []
 
 
 def test_reference_link_forms_count_once_at_usage(tmp_path):
@@ -82,7 +84,7 @@ def test_reference_exclusions_and_unused_definitions(tmp_path):
     refs, diags = references(root)
     assert not [r for r in refs if r.kind == "markdown"]
     assert [(d.code, d.line) for d in diags] == [("E002", 9)]
-    assert file_link_targets(root / "README.md", root) == []
+    assert file_link_targets(root / "README.md", root, index=Index(load_config(root))) == []
 
 
 def test_definitions_are_metadata_not_references(tmp_path):
@@ -107,7 +109,7 @@ def test_named_links_follow_documents_but_not_unused_definitions(tmp_path):
     (root / "unused.md").write_text("[[another-ghost]]\n")
     _, diags = references(root)
     assert [(d.code, d.file.name, d.line) for d in diags] == [("E002", "extra.md", 2)]
-    assert file_link_targets(root / "README.md", root) == [root / "extra.md"]
+    assert file_link_targets(root / "README.md", root, index=Index(load_config(root))) == [root / "extra.md"]
 
 
 def test_named_missing_glossary_destination_and_historical(tmp_path):
@@ -142,7 +144,7 @@ def test_named_links_keep_registered_external_symlinks(tmp_path):
     refs, diags = references(root)
     assert not diags
     assert refs[0].destination == outside
-    assert file_link_targets(root / "README.md", root) == []
+    assert file_link_targets(root / "README.md", root, index=Index(load_config(root))) == []
 
 
 def test_markdown_usage_does_not_also_emit_delimiter_or_id(tmp_path):

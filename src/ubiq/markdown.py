@@ -424,19 +424,17 @@ def interpret(text: str) -> Document:
     return Document(text)
 
 
-def read(path: Path, index: Index | None = None) -> Document:
+def read(path: Path, index: Index) -> Document:
     """The `Document` for the file at `path`, read as UTF-8 through `index`, which shares
     it with every other reader. Raises `LoadError` when the file cannot be read."""
-    from .index import entry  # the index imports this module
-    document = entry(path, index).document
+    document = index.entry(path).document
     if isinstance(document, Exception):
         raise type(document)(str(document)) from document.__cause__
     return document
 
 
-def anchors(path: Path, index: Index | None = None) -> frozenset[str]:
+def anchors(path: Path, index: Index) -> frozenset[str]:
     """The anchors of the Markdown file at `path`, read through `index`, or none if it
     cannot be read."""
-    from .index import entry  # the index imports this module
-    document = entry(path, index).document
+    document = index.entry(path).document
     return frozenset() if isinstance(document, Exception) else document.anchors

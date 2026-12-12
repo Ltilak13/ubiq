@@ -130,7 +130,7 @@ def _agent_imports(document):
 
 
 def file_link_targets(path: Path, root: Path, *, agent_imports: bool = False,
-                      index: Index | None = None) -> list[Path]:
+                      index: Index) -> list[Path]:
     """Existing markdown files this doc points at via path wiki-links or relative md links.
     The doc is read through `index`; raises `LoadError` when it cannot be read."""
     document = read(path, index)
@@ -236,17 +236,17 @@ class Ref:
         return self.policy.resolve(glossary, self)
 
 
-def field_fragment(file: Path, fragment: str, glossary: Glossary | None = None,
-                   lenient: bool = False, index: Index | None = None) -> bool:
+def field_fragment(file: Path, fragment: str, index: Index, glossary: Glossary | None = None,
+                   lenient: bool = False) -> bool:
     """Whether a link fragment into `file` names a frontmatter field: the file has
     frontmatter and the fragment names none of its headings or HTML anchors.
     A heading wins over a same-named field; a fragment naming neither is a
-    misspelled field. The file is read through `index`, or else `glossary.index`."""
+    misspelled field. The file is read through `index`."""
     try:
-        fields = shared_fields(file, glossary, lenient, index)
+        fields = shared_fields(file, index, glossary, lenient)
     except InvalidRecord:
         return False
-    return bool(fields) and fragment.lower() not in anchors(file, index or (glossary.index if glossary else None))
+    return bool(fields) and fragment.lower() not in anchors(file, index)
 
 
 def value_of(glossary: Glossary, ref: Ref, lenient: bool = False) -> str:
@@ -261,7 +261,7 @@ def value_of(glossary: Glossary, ref: Ref, lenient: bool = False) -> str:
     owner = next((g for g in glossary.external.values() if path in g.by_file), glossary)
     where = Path(os.path.relpath(path, ref.file.resolve().parent)).as_posix()
     try:
-        fields = shared_fields(path, owner, lenient)
+        fields = shared_fields(path, owner.index, owner, lenient)
     except InvalidRecord as exc:
         raise LookupError(f"{where}: {exc}") from None
     if ref.field not in fields:
@@ -356,12 +356,10 @@ def _mention_pattern(name: str) -> str:
 
 
 def scan_file(path: Path, glossary: Glossary, cfg: Config,
-              invalid: list[tuple[Path, str]] | None = None,
-              index: Index | None = None) -> list[Ref]:
-    """The refs in the document at `path`, read through `index`, or else `glossary.index`.
+              invalid: list[tuple[Path, str]] | None = None) -> list[Ref]:
+    """The refs in the document at `path`, read through `glossary.index`.
     Raises `LoadError` when the document cannot be read."""
-    from .index import entry  # the index imports this module through schemas
-    document = entry(path, index or glossary.index).document
+    document = glossary.index.entry(path).document
     if not isinstance(document, Document):
         raise type(document)(str(document))
     text = document.text
@@ -370,7 +368,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
     fm = FRONTMATTER_RE.match(text)
     if fm and cfg.ref_fields:
         errors: list[str] = []
-        parsed = entry(path, index or glossary.index)
+        parsed = glossary.index.entry(path)
         loaded = parsed.lenient_vocabulary if cfg.lenient else parsed.vocabulary
         meta = loaded if isinstance(loaded, Exception) else loaded[0]
         refs += _field_refs(fm.group(1), meta, path, cfg.ref_fields, policies["field"], errors)
@@ -413,7 +411,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
             # frontmatter, a fragment naming neither is a misspelled field.
             file = path if not url.path else doc_link_path(path, spec, cfg.root)
             if (file is not None and file.is_file()
-                    and field_fragment(file, fragment, glossary, cfg.lenient)):
+                    and field_fragment(file, fragment, glossary.index, glossary, cfg.lenient)):
                 found = MD_LINK_RE.match(document.delimiters, start)
                 label = label_text(found["label"]) if found else ""
                 refs.append(Ref(value, text[start:end], "", None, path, line_of(start),
@@ -554,14 +552,13 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
 
 def scan_docs(paths: list[Path], glossary: Glossary, cfg: Config,
               historical: set[Path] | None = None,
-              invalid: list[tuple[Path, str]] | None = None,
-              index: Index | None = None) -> list[Ref]:
-    """The refs in each document of `paths`, read through `index`, or else `glossary.index`."""
+              invalid: list[tuple[Path, str]] | None = None) -> list[Ref]:
+    """The refs in each document of `paths`, read through `glossary.index`."""
     hist = {p.resolve() for p in (historical or [])}
     refs: list[Ref] = []
     for p in sorted(paths):
         try:
-            found = scan_file(p, glossary, cfg, invalid, index)
+            found = scan_file(p, glossary, cfg, invalid)
         except LoadError as exc:
             if invalid is None:
                 raise

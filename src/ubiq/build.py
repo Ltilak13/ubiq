@@ -64,6 +64,7 @@ from .records import ConflictingGlossary, Glossary, Term, normalize
 from .scan import Ref, scan_docs
 from .schema_diagram import render as render_schema
 from .schemas import (
+    RecordFile,
     check_schemas,
     constant_field_diagnostics,
     edge_inverses,
@@ -223,10 +224,12 @@ class Build:
         return record, related.lookup(self.edges(), edge, record, forward)
 
 
-def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None = None,
-                    configs: dict[Path, Config] | None = None, index: Index | None = None) -> Layout:
-    """Assemble installed files and records, using the composition loader for named dependencies.
-    This repository's files are walked through `index`, a dependency's through its glossary's."""
+def assemble_layout(index: Index, load: Callable[[Config, str], Glossary] | None = None,
+                    configs: dict[Path, Config] | None = None) -> Layout:
+    """Assemble installed files and records of the repository of `index`, using the composition
+    loader for named dependencies. This repository's files are walked through `index`, a
+    dependency's through its glossary's."""
+    cfg = index.config
     external, unread = [], []
     names = Counter(dep.path.resolve().name for dep in cfg.edges.external)
     for dependency in cfg.edges.external:
@@ -280,7 +283,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     index = index or Index(cfg)
     glossary, overlay_files = read_glossary(index, _namespace)
     if trace is not None:
-        glossary_sources(cfg, trace, index)
+        glossary_sources(cfg, trace, index=index)
     result = Build(glossary, [], cfg, [], [], set(), Layout([]), index, namespace=_namespace)
     loaded[root] = result
 
@@ -290,7 +293,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         result.dependencies.append(child)
         return child.glossary
 
-    layout = assemble_layout(cfg, compose, configs, index)
+    layout = assemble_layout(index, compose, configs)
     result.layout = layout
     for repository in layout.repositories:
         glossary.add_external(repository.name, repository.glossary)
@@ -302,12 +305,12 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             trace.record(source, "overlay-source", source=overlay)
 
     memberships, extra = readmes.declarations(cfg, glossary)
-    doc_files = expand(cfg.docs, cfg.ignore, trace, "docs", index)
+    doc_files = expand(cfg.docs, cfg.ignore, trace, "docs", index=index)
     for membership in memberships:
         doc_files.append(membership.readme)
         if trace is not None:
             trace.record(membership.readme, "readme", source=membership.source)
-    hist_files = expand(cfg.historical, cfg.ignore, trace, "historical", index)
+    hist_files = expand(cfg.historical, cfg.ignore, trace, "historical", index=index)
     hist_set = {p.resolve() for p in hist_files}
     # Sidecars are docs too, so their ref_fields (uses: [...]) participate.
     for p in [*overlay_files, *hist_files]:
@@ -318,8 +321,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     if trace is not None:
         for path in doc_files:
             trace.files[display_path(path, root)]["scanned"] = True
-    refs = scan_docs(doc_files, glossary, cfg, historical=hist_set, invalid=glossary.invalid,
-                     index=index)
+    refs = scan_docs(doc_files, glossary, cfg, historical=hist_set, invalid=glossary.invalid)
 
     extra.extend(readmes.check_membership(cfg, glossary, memberships, refs, hist_set))
     catalog = cfg.policies["catalog"]
@@ -331,11 +333,11 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             continue
         try:
             entry_errors: list[str] = []
-            cover = expand(spec.cover, cfg.ignore, trace, "cover", index)
+            cover = expand(spec.cover, cfg.ignore, trace, "cover", index=index)
             if spec.term == "path":
-                extra.extend(catalog_path_gaps(spec, cfg.root, set(cover), catalog, entry_errors))
+                extra.extend(catalog_path_gaps(spec, cfg.root, set(cover), catalog, entry_errors, index))
             else:
-                catalog_entries = catalog_refs(spec, catalog, entry_errors)
+                catalog_entries = catalog_refs(spec, catalog, index, entry_errors)
                 refs.extend(catalog_entries)
                 extra.extend(catalog_cover_gaps(catalog_entries, spec.file, glossary,
                                                 set(cover), catalog))
@@ -359,11 +361,11 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         # scenarios loads gherkin (about 80 ms), which most commands do not need
         from .scenarios import diagnostics as scenario_diagnostics
 
-        def records_of(kind: str) -> list[tuple[Path, dict]]:
+        def records_of(kind: str) -> list[RecordFile]:
             # Unreadable records are skipped: their schema binding reports them (E009).
-            return [(file.path, file.data) for file in record_files(index, kind, skip_unreadable=True)]
+            return list(record_files(index, kind, skip_unreadable=True))
         goals = records_of("goal")
-        extra.extend(scenario_diagnostics(goals))
+        extra.extend(scenario_diagnostics(goals, index))
         from .scenarios import proposed_goal_diagnostics
         extra.extend(proposed_goal_diagnostics(goals, records_of("plan")))
         from .scenarios import judged_diagnostics, unrouted_diagnostics
@@ -373,7 +375,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         from .scenarios import record_diagnostics, unproved_diagnostics
         for kind in ("feature", "plan"):
             records = records_of(kind)
-            extra.extend(record_diagnostics(kind, records))
+            extra.extend(record_diagnostics(kind, records, index))
             extra.extend(unproved_diagnostics(kind, records))
             extra.extend(proof_diagnostics(cfg.root, kind, records, index))
             if kind == "plan":
@@ -441,8 +443,11 @@ def _adoption_rule(item: Build) -> list[Diagnostic]:
     try:
         report = measure(item)
         if cfg.adoption.get("readme"):
-            expected = replace_block(path.read_text(), render(report, cfg.root, cfg.adoption["readme"]))
-            if stable(expected) != stable(path.read_text()):
+            text = item.index.entry(path).text
+            if isinstance(text, Exception):
+                raise OSError(str(text))
+            expected = replace_block(text, render(report, cfg.root, cfg.adoption["readme"]))
+            if stable(expected) != stable(text):
                 diags.append(Diagnostic("E018", "adoption block is stale; run ubiq adoption --write", path, 1))
         for error in report["errors"]:
             diags.append(Diagnostic("E018", error, path, 1))
@@ -487,11 +492,11 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
             return schema_lines()
         if attrs.get("view") == "states":
             term = built.resolve(attrs["target"])
-            found = facts(term.file)[2]
+            found = facts(term.file, built.index)[2]
             problems.update(dict.fromkeys((p.file, p.line, p.message) for p in found))
             if found:
                 raise LookupError(f"{term.qualified} has state facts that cannot be drawn")
-            return render_states(term.file, term.qualified)
+            return render_states(term.file, term.qualified, built.index)
         kinds = [k for k in attrs.get("kind", "").split(",") if k]
         callers = "callers" in attrs
         depth = int(attrs["depth"]) if "depth" in attrs else None

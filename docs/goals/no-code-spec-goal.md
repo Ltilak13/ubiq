@@ -285,7 +285,7 @@ flowchart TD
 <details>
 <summary>AC3 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC3 -->
+<!-- ubiq:map preset=criterion-evidence key=AC3 base=ecfeef4339bb -->
 ```mermaid
 flowchart TD
   accTitle: Does no-code-spec-goal meet AC3, and what supports it?
@@ -315,7 +315,7 @@ flowchart TD
   click feature_1 "../../src/ubiq/features/restated-values.md"
   click check_1 "../../tests/test_restated.py#L19"
   click feature_2 "../../src/ubiq/features/field-links.md"
-  click check_2 "../../tests/test_field_values.py#L48"
+  click check_2 "../../tests/test_field_values.py#L50"
 ```
 
 **Open the records**
@@ -325,7 +325,7 @@ flowchart TD
 - [restated-values](../../src/ubiq/features/restated-values.md)
 - [tests/test_restated.py#def test_reports_each_restated_field_once_outside_code_and_links(](../../tests/test_restated.py#L19)
 - [field-links](../../src/ubiq/features/field-links.md)
-- [tests/test_field_values.py#def test_stale_null_and_non_text_fields_fail(](../../tests/test_field_values.py#L48)
+- [tests/test_field_values.py#def test_stale_null_and_non_text_fields_fail(](../../tests/test_field_values.py#L50)
 <!-- /ubiq:map -->
 
 </details>
@@ -333,7 +333,7 @@ flowchart TD
 <details>
 <summary>AC4 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC4 -->
+<!-- ubiq:map preset=criterion-evidence key=AC4 base=0942fc7ef753 -->
 ```mermaid
 flowchart TD
   accTitle: Does no-code-spec-goal meet AC4, and what supports it?
@@ -361,7 +361,7 @@ flowchart TD
   click issue_66 "https://github.com/Ltilak13/ubiq/issues/66"
   click issue_67 "https://github.com/Ltilak13/ubiq/issues/67"
   click feature_1 "../../src/ubiq/features/criterion-scenarios.md"
-  click check_1 "../../tests/test_criterion_scenarios.py#L235"
+  click check_1 "../../tests/test_criterion_scenarios.py#L237"
   click feature_2 "../../src/ubiq/features/field-links.md"
   click check_2 "../../tests/test_fences.py#L25"
 ```
@@ -371,7 +371,7 @@ flowchart TD
 - [Tracking issue #66](https://github.com/Ltilak13/ubiq/issues/66)
 - [Tracking issue #67](https://github.com/Ltilak13/ubiq/issues/67)
 - [criterion-scenarios](../../src/ubiq/features/criterion-scenarios.md)
-- [tests/test_criterion_scenarios.py#def test_a_passing_scenario_closes_the_criterion_issue(](../../tests/test_criterion_scenarios.py#L235)
+- [tests/test_criterion_scenarios.py#def test_a_passing_scenario_closes_the_criterion_issue(](../../tests/test_criterion_scenarios.py#L237)
 - [field-links](../../src/ubiq/features/field-links.md)
 - [tests/test_fences.py#def test_configured_fences_check_field_names_and_count_term_uses(](../../tests/test_fences.py#L25)
 <!-- /ubiq:map -->
@@ -404,16 +404,16 @@ flowchart TD
   feature_1 -->|cites| check_2
   click issue_70 "https://github.com/Ltilak13/ubiq/issues/70"
   click feature_1 "../../src/ubiq/features/feature-planning.md"
-  click check_1 "../../tests/test_plan.py#L161"
-  click check_2 "../../tests/test_plan.py#L114"
+  click check_1 "../../tests/test_plan.py#L163"
+  click check_2 "../../tests/test_plan.py#L116"
 ```
 
 **Open the records**
 
 - [Tracking issue #70](https://github.com/Ltilak13/ubiq/issues/70)
 - [feature-planning](../../src/ubiq/features/feature-planning.md)
-- [tests/test_plan.py#def test_shipped_features_form_a_valid_order(](../../tests/test_plan.py#L161)
-- [tests/test_plan.py#def test_plan_next_for_a_repo_using_some_features(](../../tests/test_plan.py#L114)
+- [tests/test_plan.py#def test_shipped_features_form_a_valid_order(](../../tests/test_plan.py#L163)
+- [tests/test_plan.py#def test_plan_next_for_a_repo_using_some_features(](../../tests/test_plan.py#L116)
 <!-- /ubiq:map -->
 
 </details>

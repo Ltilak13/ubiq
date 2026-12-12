@@ -22,6 +22,7 @@ from .scan import Ref
 
 if TYPE_CHECKING:
     from .config import CatalogSpec
+    from .index import Index
 
 
 class CatalogError(ValueError):
@@ -37,13 +38,16 @@ def _dotted(obj, path: str):
     return cur
 
 
-def _load(path: Path):
+def _load(path: Path, index: Index):
+    """The catalog at `path`, read through `index`."""
+    text = index.entry(path).text
+    if isinstance(text, Exception):
+        raise CatalogError(f"invalid catalog: {str(text).splitlines()[0]}")
     try:
-        text = path.read_text(encoding="utf-8")
         if path.suffix in {".yaml", ".yml"}:
             return load_vocabulary_yaml(text)
         return json.loads(text)
-    except (OSError, UnicodeError, json.JSONDecodeError, yaml.YAMLError) as e:
+    except (json.JSONDecodeError, yaml.YAMLError) as e:
         raise CatalogError(f"invalid catalog: {str(e).splitlines()[0]}") from e
 
 
@@ -54,9 +58,9 @@ def _term_of(item, mode: str) -> str:
     return s
 
 
-def _items(spec: CatalogSpec) -> tuple[list, bool]:
+def _items(spec: CatalogSpec, index: Index) -> tuple[list, bool]:
     """The selected entries, and whether `items` was a JSONPath (strict strings)."""
-    data = _load(spec.file)
+    data = _load(spec.file, index)
     segments = parse_items(spec.items)
     if segments is None:
         items = _dotted(data, spec.items)
@@ -82,12 +86,13 @@ def _items(spec: CatalogSpec) -> tuple[list, bool]:
     return nodes, True
 
 
-def catalog_refs(spec: CatalogSpec, policy: Policy,
+def catalog_refs(spec: CatalogSpec, policy: Policy, index: Index,
                  errors: list[str] | None = None) -> list[Ref]:
     """Each inventory value is a catalog ref that must resolve (E006).
-    Entries that cannot name a term are appended to `errors` (E005)."""
+    Entries that cannot name a term are appended to `errors` (E005). The catalog is read
+    through `index`."""
     refs: list[Ref] = []
-    items, jsonpath = _items(spec)
+    items, jsonpath = _items(spec, index)
     for i, item in enumerate(items):
         if jsonpath:
             if not isinstance(item, str):
@@ -126,12 +131,15 @@ def catalog_cover_gaps(refs: list[Ref], file: Path, glossary: Glossary,
 
 
 def catalog_path_gaps(spec: CatalogSpec, root: Path, cover_files: set[Path], policy: Policy,
-                      errors: list[str]) -> list[Diagnostic]:
+                      errors: list[str], index: Index) -> list[Diagnostic]:
     """`term: path`: each entry names a repository file (E006 at the entry's line when it
     does not exist), and each file matching `cover` must be listed (E007).
-    Entries that are not strings are appended to `errors` (E005)."""
-    items, _ = _items(spec)
-    lines = spec.file.read_text(encoding="utf-8").splitlines()
+    Entries that are not strings are appended to `errors` (E005). The catalog is read
+    through `index`."""
+    items, _ = _items(spec, index)
+    text = index.entry(spec.file).text
+    assert isinstance(text, str)  # `_items` has read it
+    lines = text.splitlines()
     root = root.resolve()
     listed: set[Path] = set()
     diags: list[Diagnostic] = []

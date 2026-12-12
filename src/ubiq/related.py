@@ -75,7 +75,7 @@ def command(attrs: dict[str, str]) -> str:
 
 def check(docs: list[Path], root: Path,
           select: Callable[[str, str, bool], tuple[Term, list[Edge]]],
-          inverses: dict[str, str], index: Index | None = None) -> list[Diagnostic]:
+          inverses: dict[str, str], index: Index) -> list[Diagnostic]:
     """W013 for each marked view that is unreadable or differs from the records.
     The documents are read through `index`.
 

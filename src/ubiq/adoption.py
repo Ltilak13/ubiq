@@ -70,7 +70,7 @@ def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
 
 
 def criterion_inventory(root: Path, goal: Path, shipped: set[str],
-                        index: Index | None = None) -> tuple[dict, list[str]]:
+                        index: Index) -> tuple[dict, list[str]]:
     """Validate the one-to-one relation between shipped features and criteria, reading through `index`."""
     criteria = read_frontmatter(goal, index)[0].get("criteria")
     if not isinstance(criteria, dict) or any(not isinstance(c, dict) for c in criteria.values()):
@@ -128,17 +128,16 @@ def _configured(settings, dotted: str) -> bool:
 
 def measure(built: Build, *, results: Path | None = None) -> dict:
     """Measure the repository; absence of an observation is not proof of non-use."""
-    cfg, root, glossary = built.config, built.config.root, built.glossary
-    raw = yaml.safe_load((root / "ubiq.yaml").read_text()) if (root / "ubiq.yaml").is_file() else {}
-    raw = raw or {}
+    cfg, root, glossary, index = built.config, built.config.root, built.glossary, built.index
+    raw = yaml.safe_load(_text(index, root / "ubiq.yaml")) or {}
     own_features = root / "src/ubiq/features"
     upstream = next((d for d in cfg.edges.external if d.name == "ubiq" and
                      (d.path / "src/ubiq/features").is_dir()), None)
     feature_dir = own_features if own_features.is_dir() else upstream.path / "src/ubiq/features" if upstream else None
-    features = [f for f in (load_features(feature_dir, built.index) if feature_dir else load_features(index=built.index)) if f.status == "shipped"]
+    features = [f for f in (load_features(feature_dir, index=built.index) if feature_dir else load_features(index=built.index)) if f.status == "shipped"]
     criteria, errors = _criteria(root, cfg.adoption or {}, {f.name for f in features}, built.index)
     marker_path = (root / cfg.adoption["readme"]).resolve() if cfg.adoption and cfg.adoption.get("readme") else None
-    marker_range = _block_range(marker_path) if marker_path and marker_path.is_file() else None
+    marker_range = _block_range(marker_path, index) if marker_path and marker_path.is_file() else None
     refs = [r for r in built.refs if not (r.file == marker_path and marker_range
             and marker_range[0] <= r.line <= marker_range[1])]
     kinds = Counter(r.kind for r in refs if r.resolve(glossary))
@@ -180,8 +179,8 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
                     yield from runs(item)
         for path in sorted([*workflow.glob("*.yml"), *workflow.glob("*.yaml")]):
             try:
-                document = yaml.safe_load(path.read_text())
-            except (OSError, yaml.YAMLError):
+                document = yaml.safe_load(_text(index, path))
+            except yaml.YAMLError:
                 continue
             compare += sum(bool(re.search(r"(?:\bubiq|\bpython3?\s+-m\s+ubiq\.cli)\s+compare\s+--since\b", line))
                            for command in runs(document) for line in command.splitlines()
@@ -193,7 +192,7 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     if cfg.restated_values:
         warning_counts["restated-values"] = ("W008", warnings["W008"])
     term_namespaces = Counter(term.ns for term in glossary.terms)
-    scenario_files = sum(bool(parse(path.read_text())) for path in (root / "docs/goals").glob("*.feature"))
+    scenario_files = sum(bool(parse(_text(index, path))) for path in (root / "docs/goals").glob("*.feature"))
     sync_records = []
     cited = []
     if cfg.sync:
@@ -255,9 +254,15 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
                        "feature_revision": upstream.revision if upstream else None}}
 
 
-def _block_range(path: Path) -> tuple[int, int] | None:
+def _text(index: Index, path: Path) -> str:
+    """The text of `path`, read through `index`, or "" when it cannot be read."""
+    text = index.entry(path).text
+    return text if isinstance(text, str) else ""
+
+
+def _block_range(path: Path, index: Index) -> tuple[int, int] | None:
     """The opening and closing marker lines of the one readable section in `path`, or None."""
-    found = SECTION.parse(path.read_text())
+    found = SECTION.parse(_text(index, path))
     return (found[0].line, found[0].end) if len(found) == 1 and not found[0].problem else None
 
 

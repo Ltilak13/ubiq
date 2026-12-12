@@ -51,7 +51,7 @@ def _strings(value: object) -> tuple[str, ...]:
     return tuple(v for v in value if isinstance(v, str)) if isinstance(value, list) else ()
 
 
-def feature_facts(glossary: Glossary, index: Index | None = None) -> dict[str, FeatureFacts]:
+def feature_facts(glossary: Glossary, index: Index) -> dict[str, FeatureFacts]:
     """The local feature records by normalized name, read through `index`."""
     facts: dict[str, FeatureFacts] = {}
     for term in glossary.terms:

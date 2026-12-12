@@ -15,6 +15,7 @@ pytest.importorskip("pytest_bdd")  # the minimum-dependency and wheel jobs insta
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from ubiq.cli import main
+from ubiq.index import Index
 
 GOALS = Path(__file__).resolve().parents[2] / "docs" / "goals"
 scenarios(*sorted(str(p) for p in GOALS.glob("*.feature")))
@@ -249,9 +250,10 @@ def adoption_scenarios(adoption_build):
     path = adoption_build.config.root / "docs/goals/composable-knowledge-goal.feature"
     assert any(s.labels for s in parse(path.read_text()))
     from ubiq.scenarios import diagnostics
-    from ubiq.schemas import load_data
-    goal = path.with_suffix(".md")
-    assert not diagnostics([(goal, load_data(goal, frontmatter=True))])
+    from ubiq.schemas import RecordFile
+    index = adoption_build.index
+    goal = RecordFile.read("goal", path.with_suffix(".md"), adoption_build.config.root, index)
+    assert not diagnostics([goal], index)
 
 
 @then("a graph block is checked in a scanned document")
@@ -301,14 +303,14 @@ def adoption_support(adoption_build):
     from ubiq.support_check import check_support, load_entries
     cfg = adoption_build.config
     assert cfg.support
-    entries, errors = load_entries(cfg, cfg.support)
-    assert entries and not errors and not check_support(cfg)
+    entries, errors = load_entries(cfg, cfg.support, Index(cfg))
+    assert entries and not errors and not check_support(cfg, index=Index(cfg))
 
 
 @then("the configured symbol coverage resolves actual contracts")
 def adoption_symbols(adoption_build):
     from ubiq.symbols import load_symbols
-    registry = load_symbols(adoption_build.config)
+    registry = load_symbols(adoption_build.config, adoption_build.index)
     assert registry.records and not registry.diagnostics
     assert any(r.module.name == "readmes.py" for r in registry.records)
 
@@ -561,7 +563,7 @@ def adoption_cited_tests(adoption_build):
     from ubiq.sync import tracked_kinds_and_records
     root = adoption_build.config.root
     cited = all_cited(tracked_kinds_and_records(adoption_build.config))
-    assert cited and [node for node in cited if defined(root, node)] == []
+    assert cited and [node for node in cited if defined(root, node, adoption_build.index)] == []
     spec = importlib.util.spec_from_file_location("run_sync_scenarios", root / "scripts/run_sync_scenarios.py")
     runner = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(runner)

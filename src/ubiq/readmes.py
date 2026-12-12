@@ -31,8 +31,8 @@ class Membership:
     line: int
 
 
-def _declaration_line(path: Path, field: str, index: "Index | None") -> int:
-    text = index.entry(path).text if index else path.read_text(encoding="utf-8")
+def _declaration_line(path: Path, field: str, index: "Index") -> int:
+    text = index.entry(path).text
     if not isinstance(text, str):
         return 1
     match = FRONTMATTER_RE.match(text)
@@ -85,11 +85,11 @@ def declarations(cfg: Config, glossary: Glossary) -> tuple[list[Membership], lis
                     if term.file.resolve().is_relative_to(cfg.root)})
     for record in paths:
         try:
-            value = shared_fields(record, glossary, cfg.lenient).get(field)
+            value = shared_fields(record, glossary.index, glossary, cfg.lenient).get(field)
             if value is None:
                 continue
             sidecar = glossary.overlay_sources.get(record)
-            source = (sidecar if sidecar and parse_frontmatter(sidecar, cfg.lenient, glossary.index)[0].get(field)
+            source = (sidecar if sidecar and parse_frontmatter(sidecar, cfg.lenient, index=glossary.index)[0].get(field)
                       is not None else record)
             line = _declaration_line(source, field, glossary.index)
         except InvalidRecord:

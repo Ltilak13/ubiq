@@ -15,6 +15,7 @@ from typing import Any
 import yaml
 
 from .config import Config, SchemaSpec
+from .index import Index
 from .schemas import bound_schema
 
 _PLACEHOLDER = "TODO"
@@ -54,10 +55,12 @@ def _value(name: str, schema: Any, resolver, stem: str) -> Any:
     return re.sub(r"^\d+-", "", stem) if name in ("name", "term") else _PLACEHOLDER
 
 
-def stub(cfg: Config, path: Path) -> tuple[str, list[str]]:
-    """The stub text for `path` and what the schema still rejects in it."""
+def stub(index: Index, path: Path) -> tuple[str, list[str]]:
+    """The stub text for `path` and what the schema still rejects in it; the schema is read
+    through `index`."""
+    cfg = index.config
     spec = binding_for(cfg, path)
-    schema, resolver, validator = bound_schema(cfg.root, spec.schema)
+    schema, resolver, validator = bound_schema(cfg.root, spec.schema, index)
     properties = schema.get("properties", {})
     # `skills/demo/SKILL.md` is named by its directory, not by the fixed file name.
     stem = path.parent.name if path.stem.isupper() else path.stem
@@ -73,9 +76,9 @@ def stub(cfg: Config, path: Path) -> tuple[str, list[str]]:
     return text, todo
 
 
-def write(cfg: Config, path: Path) -> list[str]:
+def write(index: Index, path: Path) -> list[str]:
     """Create the stub. An existing file is never overwritten."""
-    text, todo = stub(cfg, path)
+    text, todo = stub(index, path)
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
         with path.open("x", encoding="utf-8") as handle:

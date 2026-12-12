@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from gherkin.dialect import Dialect
 from gherkin.errors import CompositeParserException
@@ -26,6 +26,10 @@ from gherkin.parser import Parser
 
 from .base import Diagnostic
 from .proof import CHECKS, executable
+
+if TYPE_CHECKING:
+    from .index import Index
+    from .schemas import RecordFile
 
 TAG_RE = re.compile(r"@(AC[1-9][0-9]*)(?![\w-])")
 PLAN_TAG_RE = re.compile(r"^@([a-z0-9]+(?:-[a-z0-9]+)*)$")
@@ -62,47 +66,54 @@ def bound(criteria: Mapping[str, Any]) -> list[str]:
     return [ac for ac, c in criteria.items() if isinstance(c, Mapping) and c.get("scenario") is True]
 
 
-def diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
-    """E016 for each bound criterion without a scenario, and each tag that names no bound criterion."""
+def diagnostics(goals: Iterable[RecordFile], index: Index) -> list[Diagnostic]:
+    """E016 for each bound criterion without a scenario, and each tag that names no bound criterion.
+    Each feature file is read through `index`."""
     found: list[Diagnostic] = []
-    for path, data in goals:
-        criteria = data.get("criteria") if isinstance(data, Mapping) else None
+    for file in goals:
+        criteria = file.data.get("criteria")
         if isinstance(criteria, Mapping):
-            found += _bound_diagnostics(path, bound(criteria), set(criteria), "criterion")
+            found += _bound_diagnostics(file, bound(criteria), set(criteria), "criterion", index,
+                                        lambda ac: ("criteria", ac, "scenario"))
     return found
 
 
-def record_diagnostics(kind: str, records: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
+def record_diagnostics(kind: str, records: Iterable[RecordFile], index: Index) -> list[Diagnostic]:
     """E016 for `scenario: true` features and plan steps, as for goal criteria.
 
     A feature record is bound by its own name, a plan step by its step name; the cases sit
-    in the `.feature` file beside the record and carry that name as a tag (`@demo`).
+    in the `.feature` file beside the record and carry that name as a tag (`@demo`). Each
+    feature file is read through `index`.
     """
     found: list[Diagnostic] = []
-    for path, data in records:
-        if not isinstance(data, Mapping):
-            continue
+    for file in records:
+        data = file.data
         if kind == "feature":
             name = data.get("name")
             if isinstance(name, str):
                 want = [name] if data.get("scenario") is True else []
-                found += _bound_diagnostics(path, want, {name}, "feature", plan_tags=True)
+                found += _bound_diagnostics(file, want, {name}, "feature", index, lambda _: ("scenario",),
+                                            plan_tags=True)
         elif isinstance(data.get("steps"), Mapping):
             steps = data["steps"]
-            found += _bound_diagnostics(path, bound(steps), set(steps), "step", plan_tags=True)
+            found += _bound_diagnostics(file, bound(steps), set(steps), "step", index,
+                                        lambda step: ("steps", step, "scenario"), plan_tags=True)
     return found
 
 
-def _bound_diagnostics(path: Path, want: list[str], known: set[str], noun: str,
-                       *, plan_tags: bool = False) -> list[Diagnostic]:
+def _bound_diagnostics(file: RecordFile, want: list[str], known: set[str], noun: str, index: Index,
+                       keys, *, plan_tags: bool = False) -> list[Diagnostic]:
+    """E016 for `file`; `keys(label)` is the key path of a bound label's `scenario` field."""
+    path = file.path
     feature = feature_of(path)
-    if not feature.is_file():
+    text = index.entry(feature).text if feature.is_file() else None
+    if not isinstance(text, str):
         return [Diagnostic("E016", f"{noun} {ac} sets scenario: true, but {feature.name} "
-                                   f"does not exist", path, 1) for ac in want]
-    scenarios = parse(feature.read_text(encoding="utf-8"), plan_tags=plan_tags)
+                                   f"does not exist", path, file.line(*keys(ac))) for ac in want]
+    scenarios = parse(text, plan_tags=plan_tags)
     tagged = {label for s in scenarios for label in s.labels}
     found = [Diagnostic("E016", f"{noun} {ac} sets scenario: true, but no scenario in "
-                                f"{feature.name} is tagged @{ac}", path, 1)
+                                f"{feature.name} is tagged @{ac}", path, file.line(*keys(ac)))
              for ac in want if ac not in tagged]
     for scenario in scenarios:
         for label in scenario.labels:
@@ -114,7 +125,7 @@ def _bound_diagnostics(path: Path, want: list[str], known: set[str], noun: str,
     return found
 
 
-def unproved_diagnostics(kind: str, records: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
+def unproved_diagnostics(kind: str, records: Iterable[RecordFile]) -> list[Diagnostic]:
     """W011 for a feature set to `shipped`, or a plan step set to `done`, with no proof declared.
 
     Executable proof is tagged scenarios (`scenario: true`) or cited tests (`checks:`).
@@ -124,53 +135,56 @@ def unproved_diagnostics(kind: str, records: Iterable[tuple[Path, Mapping[str, A
     prove it (`review.untestable`).
     """
     found: list[Diagnostic] = []
-    for path, data in records:
-        if not isinstance(data, Mapping):
-            continue
+    for file in records:
+        path, data = file.path, file.data
         if kind == "plan" and data.get("status") == "done" and isinstance(data.get("steps"), Mapping):
             found += [Diagnostic("E019", f"plan {data.get('name', path.stem)} is done but step {name} has no proof; "
                                          f"cite tests (checks:), tag scenarios (scenario: true), or set "
-                                         f"status: done with a review (by, note, at, date)", path, 1)
+                                         f"status: done with a review (by, note, at, date)",
+                                 path, file.line("steps", name))
                       for name, spec in data["steps"].items()
                       if isinstance(spec, Mapping) and not executable(spec)
                       and not (spec.get("status") == "done" and spec.get("review"))]
             data = {**data, "steps": {n: sp for n, sp in data["steps"].items()
                                       if not (isinstance(sp, Mapping) and not executable(sp)
                                               and not (sp.get("status") == "done" and sp.get("review")))}}
+        # (label, the key path of the claim, its spec)
+        claims: list[tuple[str, tuple[str, ...], Mapping[str, Any]]]
         if kind == "feature":
-            claims = [(f"feature {data.get('name', path.stem)}", data)] if data.get("status") == "shipped" else []
+            claims = [(f"feature {data.get('name', path.stem)}", (), data)] if data.get("status") == "shipped" else []
         else:
             steps = data.get("steps")
-            claims = [(f"step {name}", spec) for name, spec in steps.items()
+            claims = [(f"step {name}", ("steps", name), spec) for name, spec in steps.items()
                       if isinstance(spec, Mapping) and spec.get("status") == "done"] if isinstance(steps, Mapping) else []
         state = "shipped" if kind == "feature" else "done"
         found += [Diagnostic("W011", f"{label} is {state} with no proof; cite tests (checks:), tag "
                                      f"scenarios (scenario: true), or add a review (by, note, at, date)",
-                             path, 1)
-                  for label, spec in claims if not executable(spec) and not spec.get("review")]
-        found += _judged(path, [(label, spec) for label, spec in claims if not executable(spec)])
+                             path, file.line(*keys, "status"))
+                  for label, keys, spec in claims if not executable(spec) and not spec.get("review")]
+        found += _judged(file, [claim for claim in claims if not executable(claim[2])])
     return found
 
 
-def judged_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
+def judged_diagnostics(goals: Iterable[RecordFile]) -> list[Diagnostic]:
     """W014 for a goal criterion met by a review alone that does not say why no test can prove it."""
     found: list[Diagnostic] = []
-    for path, data in goals:
-        criteria = data.get("criteria") if isinstance(data, Mapping) else None
+    for file in goals:
+        criteria = file.data.get("criteria")
         if isinstance(criteria, Mapping):
-            found += _judged(path, [(f"criterion {ac}", c) for ac, c in criteria.items()
+            found += _judged(file, [(f"criterion {ac}", ("criteria", ac), c) for ac, c in criteria.items()
                                     if isinstance(c, Mapping) and not executable(c) and c.get("assessment") == "met"])
     return found
 
 
-def _judged(path: Path, claims: list[tuple[str, Any]]) -> list[Diagnostic]:
+def _judged(file: RecordFile, claims: list[tuple[str, tuple[str, ...], Mapping[str, Any]]]) -> list[Diagnostic]:
+    """W014 for each (label, key path, spec) claim, at the line of its `review`."""
     return [Diagnostic("W014", f"{label} is proved by a review alone; cite the tests that prove it (checks:) "
-                               f"or say why no test can (review.untestable)", path, 1)
-            for label, spec in claims
+                               f"or say why no test can (review.untestable)", file.path, file.line(*keys, "review"))
+            for label, keys, spec in claims
             if isinstance(spec.get("review"), Mapping) and not spec["review"].get("untestable")]
 
 
-def unrouted_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]], create: str = "always") -> list[Diagnostic]:
+def unrouted_diagnostics(goals: Iterable[RecordFile], create: str = "always") -> list[Diagnostic]:
     """W012 for a criterion with an issue and no route to proof.
 
     The issue is the criterion's own `issue`, or one the sync would open: a `priority` on the
@@ -178,8 +192,9 @@ def unrouted_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]], create
     `assessed_in`, or `partial` with a `gap`; `unassessed` records no review, so it is not one.
     """
     found: list[Diagnostic] = []
-    for path, data in goals:
-        criteria = data.get("criteria") if isinstance(data, Mapping) else None
+    for file in goals:
+        path, data = file.path, file.data
+        criteria = data.get("criteria")
         if not isinstance(criteria, Mapping):
             continue
         for ac, c in criteria.items():
@@ -192,11 +207,11 @@ def unrouted_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]], create
                 found.append(Diagnostic(
                     "W012", f"goal {data.get('name', path.stem)} criterion {ac} has an issue but no route to proof; "
                             f"cite tests (checks:), set scenario: true, assess it (met, deferred, or partial with a gap), "
-                            f"or point assessed_in at the criterion that does", path, 1))
+                            f"or point assessed_in at the criterion that does", path, file.line("criteria", ac)))
     return found
 
 
-def unrouted_step_diagnostics(plans: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
+def unrouted_step_diagnostics(plans: Iterable[RecordFile]) -> list[Diagnostic]:
     """W017 for a plan step with an issue and no route to proof, the step form of W012.
 
     The issue is the step's own `issue`, or one the sync opens: an active plan opens an issue
@@ -209,9 +224,10 @@ def unrouted_step_diagnostics(plans: Iterable[tuple[Path, Mapping[str, Any]]]) -
     which gets none. An abandoned plan mirrors nothing, and a done plan is left to E019.
     """
     found: list[Diagnostic] = []
-    for path, data in plans:
-        steps = data.get("steps") if isinstance(data, Mapping) else None
-        status = data.get("status") if isinstance(data, Mapping) else None
+    for file in plans:
+        path, data = file.path, file.data
+        steps = data.get("steps")
+        status = data.get("status")
         if not isinstance(steps, Mapping) or status in ("abandoned", "done"):
             continue
         plan = data.get("name", path.stem)
@@ -229,19 +245,19 @@ def unrouted_step_diagnostics(plans: Iterable[tuple[Path, Mapping[str, Any]]]) -
             found.append(Diagnostic("W017", f"plan {plan} step {name} {tracked} but has no route to proof, so the "
                                             f"issue stays open when the work lands; cite tests (checks:), set "
                                             f"scenario: true, or, where no test can decide it, set status: done "
-                                            f"with a review", path, 1))
+                                            f"with a review", path, file.line("steps", name)))
     return found
 
 
-def proposed_goal_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]],
-                              plans: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
+def proposed_goal_diagnostics(goals: Iterable[RecordFile], plans: Iterable[RecordFile]) -> list[Diagnostic]:
     """W021 for a `proposed` goal that a step of an `active` plan advances.
 
     A proposed goal says no work on it is scheduled, and an active plan schedules some. Records
     alone show it: the step's `advances` names the goal."""
     advanced: dict[str, str] = {}
-    for _, data in plans:
-        steps = data.get("steps") if isinstance(data, Mapping) else None
+    for plan in plans:
+        data = plan.data
+        steps = data.get("steps")
         if not isinstance(steps, Mapping) or data.get("status") != "active":
             continue
         for spec in steps.values():
@@ -249,11 +265,12 @@ def proposed_goal_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]],
             for entry in entries if isinstance(entries, list) else ():
                 if isinstance(entry, Mapping) and isinstance(entry.get("goal"), str):
                     advanced.setdefault(entry["goal"], str(data.get("name", "")))
-    return [Diagnostic("W021", f"goal {data.get('name', path.stem)} is proposed but its plan {advanced[data['name']]} "
-                               f"is active; set the goal to active", path, 1)
-            for path, data in goals
-            if isinstance(data, Mapping) and data.get("status") == "proposed"
-            and isinstance(data.get("name"), str) and data["name"] in advanced]
+    return [Diagnostic("W021", f"goal {file.data.get('name', file.path.stem)} is proposed but its plan "
+                               f"{advanced[file.data['name']]} is active; set the goal to active",
+                       file.path, file.line("status"))
+            for file in goals
+            if file.data.get("status") == "proposed"
+            and isinstance(file.data.get("name"), str) and file.data["name"] in advanced]
 
 
 def _tolerant_declarations(text: str, plan_tags: bool = False) -> tuple[list[Any], list[Scenario]]:

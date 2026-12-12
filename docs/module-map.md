@@ -132,11 +132,12 @@ flowchart TD
   m_dependencies --> m_glossary
   m_dependencies --> m_readmes
   m_dependencies --> m_revision
-  m_discovery --> m_config
+  m_discovery --> m_globs
+  m_discovery --> m_records
   m_feature_impact --> m_interactions
   m_feature_impact --> m_scenarios
   m_field_edits --> m_baseline
-  m_field_edits --> m_schemas
+  m_field_edits --> m_index
   m_files --> m_globs
   m_files --> m_scan
   m_glossary --> m_files
@@ -151,10 +152,10 @@ flowchart TD
   m_markdown --> m_base
   m_mermaid --> m_graph
   m_moves --> m_schemas
-  m_new --> m_schemas
+  m_new --> m_index
   m_overlap --> m_graph
   m_plan --> m_files
-  m_plan --> m_schemas
+  m_plan --> m_index
   m_plan_index --> m_index
   m_plan_index --> m_writes
   m_proof --> m_index
@@ -162,8 +163,8 @@ flowchart TD
   m_query --> m_coverage
   m_readmes --> m_config
   m_record_maps --> m_baseline
-  m_record_maps --> m_index
   m_record_maps --> m_mermaid
+  m_record_maps --> m_schemas
   m_records --> m_base
   m_reference_blocks --> m_plan
   m_reference_blocks --> m_writes
@@ -182,7 +183,6 @@ flowchart TD
   m_step_refs --> m_schemas
   m_support_check --> m_schemas
   m_support_check --> m_support
-  m_symbols --> m_index
   m_symbols --> m_support_check
   m_sync --> m_advances
   m_sync --> m_decisions
@@ -193,16 +193,13 @@ flowchart TD
   m_view_edits --> m_build
   m_view_edits --> m_field_edits
   m_xref --> m_config
-  m_blocks -.-> m_index
   m_build -.-> m_adoption
   m_build -.-> m_scenarios
   m_cli -.-> m_adoption
   m_cli -.-> m_feature_impact
-  m_markdown -.-> m_index
   m_records -.-> m_markdown
   m_reference_blocks -.-> m_build
   m_reference_blocks -.-> m_cli
-  m_scan -.-> m_index
   m_schemas -.-> m_index
   m_sync -.-> m_scenarios
   classDef core stroke-width:3px

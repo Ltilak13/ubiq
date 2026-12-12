@@ -743,11 +743,15 @@ def load_config(root: Path) -> Config:
     # frontmatter. Derive one namespaced stem rule per feature so ``spec`` in
     # feature A cannot collide with ``spec`` in feature B. This is evaluated
     # on every load, allowing a newly-created feature to work immediately.
+    # The configuration comes before the index that a command reads through, so this
+    # one listing of `specs/` is its own.
     if cfg["spec_kit"]:
         ignored = tuple(Glob.parse(pattern, root) for pattern in cfg["ignore"])
+        specs = root / "specs"
+        features = [] if any(g.covers_dir(specs) for g in ignored) else sorted(
+            d for d in specs.glob("*/") if not any(g.covers_dir(d) for g in ignored))
         for name in ("spec", "plan", "tasks"):
-            selector = Glob.parse(f"specs/*/{name}.md", root)
-            for path in sorted(selector.walk(ignored)):
+            for path in (d / f"{name}.md" for d in features):
                 if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
                     continue
                 pattern = escape(path.relative_to(root).as_posix())

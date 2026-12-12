@@ -29,6 +29,7 @@ import yaml
 
 from .base import FRONTMATTER_RE
 from .baseline import Problem, Verdict, verdict
+from .index import Index
 from .scan import label_text as plain
 from .schemas import bound_schema
 
@@ -150,25 +151,27 @@ def _forms(label: str, old: object) -> list[str]:
     return [label, json.dumps(label)]
 
 
-def _validators(cfg, path: Path) -> list:
+def _validators(index: Index, path: Path) -> list:
     found = []
+    cfg = index.config
     for spec in cfg.schemas:
         if spec.format == "frontmatter" and any(glob.matches(path) for glob in spec.files):
             try:
-                found.append(bound_schema(cfg.root, spec.schema)[2])
+                found.append(bound_schema(cfg.root, spec.schema, index)[2])
             except (OSError, ValueError):
                 continue
     return found
 
 
-def assign(cfg, path: Path, name: str, label: str) -> Callable[[str], str | None]:
+def assign(index: Index, path: Path, name: str, label: str) -> Callable[[str], str | None]:
     """An edit that sets top-level field `name` of the record at `path` to read as `label`.
 
     The value takes the first form, plain or quoted, that the record's schemas accept at
     that field, or without a schema, the form that keeps the value's YAML type. The edit
-    returns None when the field is not a top-level field it can rewrite.
+    returns None when the field is not a top-level field it can rewrite. The schemas are
+    read through `index`.
     """
-    validators = _validators(cfg, path)
+    validators = _validators(index, path)
 
     def edit(text: str) -> str | None:
         match = FRONTMATTER_RE.match(text)
@@ -239,7 +242,7 @@ def plan_field_links(built, edits: dict[Path, Edits]) -> list[Problem]:
         if adopted:
             target = adopted.pop()
             edits.setdefault(record, Edits()).fields.append(
-                (f"set {name} in {where} to '{target}'", assign(built.config, record, name, target)))
+                (f"set {name} in {where} to '{target}'", assign(built.index, record, name, target)))
         for link in group:
             if plain(link.raw) != target:
                 edits.setdefault(link.path, Edits()).labels.append((link.start, link.end, relabel(link.raw, target)))

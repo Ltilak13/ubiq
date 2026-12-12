@@ -6,13 +6,16 @@ import pytest
 
 from ubiq.build import check
 from ubiq.cli import main, parser
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.reference_blocks import REFERENCE, generate
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_every_subcommand_is_in_the_generated_command_list():
-    names = {line.split("`")[1].removeprefix("ubiq ") for line in generate("commands", ROOT / "docs/guide.md")[2:]}
+    rows = generate("commands", ROOT / "docs/guide.md", Index(load_config(ROOT)))
+    names = {line.split("`")[1].removeprefix("ubiq ") for line in rows[2:]}
     choices = next(a.choices for a in parser()._actions if hasattr(a, "choices") and a.choices)
     assert names == set(choices)
 

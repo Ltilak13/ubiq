@@ -17,16 +17,14 @@ import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import yaml
 
 from .base import LoadError
+from .config import load_config
 from .files import fail
+from .index import Index
 from .schemas import read_frontmatter
-
-if TYPE_CHECKING:
-    from .index import Index
 
 BUNDLED = Path(__file__).resolve().parent / "features"
 
@@ -65,8 +63,8 @@ def feature_status(meta: Mapping[str, object]) -> str:
     return status
 
 
-def load_features(directory: Path = BUNDLED, index: Index | None = None) -> list[Feature]:
-    """Read every feature record in `directory`, through `index` when given, sorted by name."""
+def load_features(directory: Path = BUNDLED, *, index: Index) -> list[Feature]:
+    """Read every feature record in `directory`, through `index`, sorted by name."""
     if not directory.is_dir():
         raise PlanError(f"feature directory does not exist or is not a directory: {directory}")
     features = []
@@ -183,7 +181,8 @@ def _json(index: int, f: Feature) -> dict:
 
 def cmd_plan(args) -> int:
     try:
-        features = load_features(Path(args.features) if args.features else BUNDLED)
+        directory = Path(args.features) if args.features else BUNDLED
+        features = load_features(directory, index=Index(load_config(directory)))
         ordered = order(features)
         planned = sorted(f.name for f in features if f.status == "planned")
         unplanned = sorted(set(args.used or ()) & set(planned))

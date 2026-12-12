@@ -8,6 +8,8 @@ from test_ubiq import REC_SESSION, make_repo
 
 from ubiq.build import build
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.index import Index
 
 
 def check_json(root, capsys):
@@ -374,5 +376,5 @@ def test_glob_walk_visits_a_symlink_cycle_once(tmp_path):
     (tmp_path / "glossary").mkdir()
     (tmp_path / "glossary/s.md").write_text(REC_SESSION)
     (tmp_path / "glossary/loop").symlink_to(tmp_path / "glossary")
-    found = list(Glob.parse("glossary/**/*.md", tmp_path).walk())
+    found = list(Glob.parse("glossary/**/*.md", tmp_path).walk(index=Index(load_config(tmp_path))))
     assert found == [tmp_path / "glossary/s.md"]  # without the guard: 129 paths

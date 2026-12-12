@@ -13,6 +13,7 @@ from ubiq import dependencies
 from ubiq.cli import main
 from ubiq.config import InvalidConfig, load_config
 from ubiq.dependencies import validate_checkout
+from ubiq.index import Index
 from ubiq.integrity import evidence_digest
 
 
@@ -331,7 +332,7 @@ def test_pin_rejects_retargeted_schema_or_catalog_symlink(tmp_path, capsys, inpu
     path.unlink()
     path.symlink_to('second.json')
     with pytest.raises(InvalidConfig, match=path.name):
-        validate_checkout(load_config(local).edges.external[0], load_config(dependency))
+        validate_checkout(load_config(local).edges.external[0], Index(load_config(dependency)))
     code, result = run(local, capsys, '--repository', 'shared')
     assert code == 1 and any(path.name in d['message'] and 'dirty' in d['message']
                             for d in result['diagnostics'])
@@ -385,7 +386,7 @@ def test_pinned_symlink_cycle_is_an_invalid_checkout(tmp_path, capsys):
     entry['revision'] = commit(dependency)
     configure(local, config, [entry])
     with pytest.raises(InvalidConfig, match='cannot verify revision'):
-        validate_checkout(load_config(local).edges.external[0], load_config(dependency), [dependency / 's.md'])
+        validate_checkout(load_config(local).edges.external[0], Index(load_config(dependency)), [dependency / 's.md'])
     code, result = run(local, capsys, '--repository', 'shared')
     assert code == 1 and result['status'] == 'unavailable'
 
@@ -401,11 +402,11 @@ def test_pin_checks_symbol_contracts_and_consumers(tmp_path, changed):
     configure(local, config, [entry])
     edge, = load_config(local).edges.external
     dependency_config = load_config(dependency)
-    validate_checkout(edge, dependency_config)
+    validate_checkout(edge, Index(dependency_config))
 
     (dependency / changed).write_text('changed after the pin\n')
     with pytest.raises(InvalidConfig, match=changed):
-        validate_checkout(edge, dependency_config)
+        validate_checkout(edge, Index(dependency_config))
 
 
 def test_a_checkout_that_two_dependencies_name_loads_once(tmp_path, capsys, monkeypatch):
@@ -438,17 +439,18 @@ def test_query_of_all_repositories_reads_each_file_once(tmp_path, capsys, monkey
     entry['revision'] = commit(dependency)
     configure(local, config, [entry, {**entry, 'name': 'again'}])
     reads: Counter[Path] = Counter()
-    original = Path.read_text
+    for method in ('read_text', 'read_bytes'):
+        original = getattr(Path, method)
 
-    def counting(self, *args, **kwargs):
-        reads[self.resolve()] += 1
-        return original(self, *args, **kwargs)
+        def counting(self, *args, _original=original, **kwargs):
+            reads[self.resolve()] += 1
+            return _original(self, *args, **kwargs)
 
-    monkeypatch.setattr(Path, 'read_text', counting)
+        monkeypatch.setattr(Path, method, counting)
     code, result = run(local, capsys, '--all-repositories')
     assert code == 0 and result['complete'], result
     corpus = {path for path in reads if path.name != 'ubiq.yaml'}
     assert {path.relative_to(tmp_path).as_posix() for path in corpus} == {
         f'{root}/{name}' for root in ('local', 'dependency')
-        for name in ('model.json', 'terms/alpha.md', 'schema.json', 'term.json')}
+        for name in ('model.json', 'terms/alpha.md', 'schema.json', 'term.json', 'h.md', 's.md')}
     assert {path: reads[path] for path in corpus} == dict.fromkeys(corpus, 1), reads

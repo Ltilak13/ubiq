@@ -82,10 +82,10 @@ class Glob:
         # `node_modules/x` is covered because its ancestor `node_modules` is.
         return any(_match(parts[:k], self.tail[:-1]) for k in range(len(parts) + 1))
 
-    def walk(self, ignore: Iterable[Glob] = (), prune: bool = True, index: Index | None = None) -> Iterator[Path]:
+    def walk(self, ignore: Iterable[Glob] = (), prune: bool = True, *, index: Index) -> Iterator[Path]:
         """Matching paths under the base. With `prune`, ignored directories are
         not entered; `explain` turns it off to report every ignored candidate.
-        Through `index`, directories are listed once per index (`Index.walk`)."""
+        Directories are listed once per index (`Index.walk`)."""
         if not self.tail:
             if self.base.is_file():
                 yield self.base
@@ -104,8 +104,7 @@ class Glob:
             raise GlobError(error.errno, error.strerror, error.filename) from error
 
         ancestors: list[str] = []
-        walk = os.walk if index is None else index.walk
-        for dirpath, dirnames, filenames in walk(self.base, followlinks=True, onerror=scan_error):
+        for dirpath, dirnames, filenames in index.walk(self.base, followlinks=True, onerror=scan_error):
             depth = len(Path(dirpath).relative_to(self.base).parts)
             del ancestors[depth:]
             real = os.path.realpath(dirpath)

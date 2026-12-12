@@ -19,15 +19,12 @@ import os
 import sys
 from collections.abc import Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from .base import Diagnostic
 from .blocks import Block, Marker, replace
+from .index import Index
 from .plan import BUNDLED, load_features
 from .writes import Change, finish
-
-if TYPE_CHECKING:
-    from .index import Index
 
 VIEWS = ("commands", "features")
 
@@ -47,25 +44,25 @@ def _commands() -> list[str]:
     return rows
 
 
-def _features(document: Path) -> list[str]:
+def _features(document: Path, index: Index) -> list[str]:
     rows = ["| Feature | Summary |", "| --- | --- |"]
-    for feature in load_features():
+    for feature in load_features(index=index):
         target = Path(os.path.relpath(BUNDLED / f"{feature.name}.md", document.parent)).as_posix()
         rows.append(f"| [{feature.name}]({target}) | {feature.summary} |")
     return rows
 
 
-def generate(view: str, document: Path) -> list[str]:
-    """The lines a `view` block holds in `document`."""
-    return _commands() if view == "commands" else _features(document)
+def generate(view: str, document: Path, index: Index) -> list[str]:
+    """The lines a `view` block holds in `document`; the feature records are read through `index`."""
+    return _commands() if view == "commands" else _features(document, index)
 
 
-def check(docs: Iterable[Path], index: Index | None = None) -> list[Diagnostic]:
+def check(docs: Iterable[Path], index: Index) -> list[Diagnostic]:
     """W021 for each reference block in `docs` that cannot be read or differs from its view."""
     out: list[Diagnostic] = []
     for path in docs:
         def stale(block: Block, path: Path = path) -> tuple[str, int] | None:
-            if block.body == generate(block.attrs["view"], path):
+            if block.body == generate(block.attrs["view"], path, index):
                 return None
             message = f"reference block view={block.attrs['view']} is out of date; run `ubiq reference --write`"
             return message, block.line
@@ -73,11 +70,11 @@ def check(docs: Iterable[Path], index: Index | None = None) -> list[Diagnostic]:
     return out
 
 
-def rewrite(text: str, path: Path) -> str:
+def rewrite(text: str, path: Path, index: Index) -> str:
     """`text`, the file at `path`, with every readable reference block rewritten."""
     for block in reversed(REFERENCE.parse(text)):
         if not block.problem:
-            text = replace(text, block, generate(block.attrs["view"], path))
+            text = replace(text, block, generate(block.attrs["view"], path, index))
     return text
 
 
@@ -91,6 +88,6 @@ def cmd_reference(args) -> int:
     for path, _ in REFERENCE.find(live, built.index):
         if path not in {c.path for c in changes}:
             text = path.read_text(encoding="utf-8")
-            changes.append(Change(path, text, rewrite(text, path)))
+            changes.append(Change(path, text, rewrite(text, path, built.index)))
     sys.stdout.flush()
     return finish(changes, root, args.write)

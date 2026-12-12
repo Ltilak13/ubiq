@@ -14,11 +14,15 @@ draw a broken diagram.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
 
 from .base import FRONTMATTER_RE
 from .mermaid import label, single_line
+
+if TYPE_CHECKING:
+    from .index import Index
 
 
 class Problem(LookupError):
@@ -39,9 +43,12 @@ def _scalar(node: yaml.Node | None) -> str | None:
     return node.value if isinstance(node, yaml.ScalarNode) and node.value.strip() else None
 
 
-def facts(path: Path) -> tuple[list[str], list[tuple[str, str, str]], list[Problem]]:
-    """The declared states, the transitions as (from, to, event), and every problem found."""
-    text = path.read_text(encoding="utf-8")
+def facts(path: Path, index: Index) -> tuple[list[str], list[tuple[str, str, str]], list[Problem]]:
+    """The declared states, the transitions as (from, to, event), and every problem found.
+    The record is read through `index`."""
+    text = index.entry(path).text
+    if not isinstance(text, str):
+        raise Problem(path, 1, f"cannot read the record: {text}")
     match = FRONTMATTER_RE.match(text)
     if match is None:
         raise Problem(path, 1, "the record has no frontmatter")
@@ -81,12 +88,13 @@ def facts(path: Path) -> tuple[list[str], list[tuple[str, str, str]], list[Probl
     return states, transitions, problems
 
 
-def render(path: Path, qualified: str) -> list[str]:
+def render(path: Path, qualified: str, index: Index) -> list[str]:
     """The `stateDiagram-v2`: states and transitions in declared order, repeats dropped.
+    The record is read through `index`.
 
     Raises the first `Problem` when a transition names an undeclared state.
     """
-    states, transitions, problems = facts(path)
+    states, transitions, problems = facts(path, index)
     if problems:
         raise problems[0]
     unique = list(dict.fromkeys(transitions))

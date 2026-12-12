@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 
 from ubiq.build import build
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.records import parse_frontmatter
 from ubiq.scenarios import parse
 
@@ -72,7 +74,7 @@ def test_removing_real_field_links_breaks_adoption_proof(tmp_path):
     built = build(tmp_path)
     assert not any(r.kind == "value" and r.readme_entry and r.field == "summary"
                    and r.resolve(built.glossary) for r in built.refs)
-    assert parse_frontmatter(tmp_path / "docs/goals/self-adoption-goal.md", False)[0]["criteria"]
+    assert parse_frontmatter(tmp_path / "docs/goals/self-adoption-goal.md", False, index=Index(load_config(tmp_path)))[0]["criteria"]
 
 
 @pytest.mark.repo

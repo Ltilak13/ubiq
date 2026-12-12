@@ -7,6 +7,7 @@ import pytest
 
 from ubiq.config import InvalidConfig, load_config
 from ubiq.scenarios import unrouted_diagnostics
+from ubiq.schemas import RecordFile
 from ubiq.sync import drift, feature_desired, plan
 
 NOW = datetime(2026, 12, 1, tzinfo=timezone.utc)
@@ -46,7 +47,7 @@ def test_a_tracked_issue_idle_past_the_limit_is_listed_but_not_drift():
 
 
 def goal(**criterion):
-    return [(Path("g.md"), {"name": "g", "criteria": {"AC1": criterion}})]
+    return [RecordFile("goal", Path("g.md"), "g.md", {"name": "g", "criteria": {"AC1": criterion}}, "", "")]
 
 
 @pytest.mark.parametrize("criterion", [

@@ -9,6 +9,8 @@ import pytest
 from jsonschema import Draft202012Validator, ValidationError
 
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.scenarios import load_results, parse
 from ubiq.schemas import load_schema
 from ubiq.sync import goal_desired, goal_issue_desired, plan
@@ -100,7 +102,7 @@ def test_a_tag_that_names_no_bound_criterion_is_e016_at_the_scenario(tmp_path, c
 
 # -- the schema ----------------------------------------------------------------------
 
-SCHEMA = load_schema(ROOT, ROOT / ".ubiq/schemas/goal.yaml")
+SCHEMA = load_schema(ROOT, ROOT / ".ubiq/schemas/goal.yaml", index=Index(load_config(ROOT)))
 
 
 def criterion(**fields):
