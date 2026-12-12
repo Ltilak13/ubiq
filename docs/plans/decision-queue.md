@@ -1,0 +1,223 @@
+---
+name: decision-queue
+status: proposed
+issue: 118
+trunk: main
+steps:
+  queue-design:
+    requires: []
+    advances:
+      - {goal: work-tracking-goal, criterion: AC11}
+  filed-decision-fields:
+    requires: [queue-design]
+    advances:
+      - {goal: work-tracking-goal, criterion: AC11}
+  question-issues:
+    requires: [filed-decision-fields]
+    advances:
+      - {goal: work-tracking-goal, criterion: AC11}
+  decide-command:
+    requires: [filed-decision-fields]
+    advances:
+      - {goal: work-tracking-goal, criterion: AC11}
+  owner-next:
+    requires: [decide-command]
+    advances:
+      - {goal: work-tracking-goal, criterion: AC13}
+  unfiled-question-warning:
+    requires: [filed-decision-fields]
+    advances:
+      - {goal: work-tracking-goal, criterion: AC12}
+  track-work-filing:
+    requires: [decide-command, owner-next]
+    advances:
+      - {goal: work-tracking-goal, criterion: AC11}
+      - {goal: work-tracking-goal, criterion: AC13}
+  backfill-questions:
+    requires: [unfiled-question-warning, question-issues]
+    advances:
+      - {goal: work-tracking-goal, criterion: AC12}
+---
+
+# Plan: decision queue
+
+This plan sequences criteria AC11, AC12, and AC13 of the
+[work tracking goal](../goals/work-tracking-goal.md). Agents stop when a step needs a
+judgment that only the owner can make. Today that question lives in a chat or a pull
+request comment, where nothing finds it again, and the steps that wait on it look ready
+or look abandoned. This plan makes each open question a record, gives the owner one
+place to answer them, and gives the owner a "what do I do next" view beside the agent
+view of `ubiq next`.
+
+The owner writes nothing by hand. Every action this plan asks of the owner is a pick
+from options an agent wrote, or a merge. Agents write the records, the issues come from
+the sync, and the answers become records through a command that an agent runs.
+
+## The loop
+
+1. An agent reaches a judgment it cannot make. It files the question as a proposed
+   decision record: the options, the option it recommends, and the evidence for that
+   pick. The plan step or goal criterion that waits names the decision. The agent moves
+   on to other ready work instead of waiting.
+2. The owner asks an agent what to do next. The agent runs `ubiq next --owner`, which
+   lists the decisions waiting on the owner, the pull requests waiting on the owner's
+   review, and the judgments only the owner can make, most blocking first.
+3. For each decision, the agent runs `ubiq decide`, shows the owner the question, the
+   options, the recommendation, and its evidence, one decision at a time, and asks the
+   owner to pick.
+4. The agent records the pick with `ubiq decide NAME --pick OPTION --write`. The
+   decision becomes `accepted`, the step that tracked it is done, and `ubiq next` lists
+   the steps that waited on it as ready. The change lands in its own pull request, as
+   [propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)
+   requires, and the owner merges it.
+5. `ubiq check` warns about a partial criterion or a stalled step that no filed question
+   explains, so an agent that stops without filing one is caught.
+
+## How to read the steps
+
+- `queue-design` is itself the first question in the queue. It records, in a proposed
+  decision, the choices below that the owner should make before any code. Each choice
+  lists the options and the plan's recommended pick:
+  - Where a filed question lives. Recommended: a decision record with
+    `status: proposed`, extended with the fields in `filed-decision-fields`. A proposed
+    decision already holds a question, options, and an outcome, and the accept workflow
+    already exists. The alternatives are a new `question` record kind, which duplicates
+    those fields, and GitHub issues, which the owner would have to write and which the
+    repository forbids writing by hand.
+  - How "most blocking" is measured. Recommended: the number of open plan steps that
+    wait on the decision, directly or through `requires`, plus the unmet criteria those
+    steps advance; ties go to the older proposal, then to the name. The alternative is
+    the highest `priority` among the waiting steps first, then that count.
+  - What a stalled step is, given that `ubiq check` runs offline. Recommended: a step in
+    an active plan whose `requires` are all done, that is not done, and whose frontmatter
+    lines have not changed in a commit for `queue.stall_days` days (default 14). The
+    check reads the date from git history, as `contested-step` maps changed lines to a
+    step; with too little history, as in a shallow clone, it names the step it could not
+    date and does not warn. The alternative is a `blocked` field that an agent sets when
+    it stops, which catches only the agents that remember to set it.
+  - Who the owner is. Recommended: `sync.owner` in `ubiq.yaml`, defaulting to the owner
+    of `sync.repo`. Pull requests that agents open on the owner's account have the owner
+    as their author, so the owner view cannot use "authored by someone else" to find what
+    waits on review.
+- `filed-decision-fields` adds the fields that make a proposed decision a filed question,
+  following the [schema change workflow](../schema-workflow.md):
+  - On a decision, `recommends` names one entry of `options`, and `evidence` lists what
+    supports it, each entry a repository path with an anchor, a pull request, or an
+    issue, in the shape a criterion's `support` uses. `ubiq check` rejects a `recommends`
+    that is not one of the options, and a proposed decision without `recommends`.
+  - On a plan step and on a goal criterion, `decision` names the decision it waits on,
+    as a reference that `ubiq check` resolves. The waiting record owns the relationship,
+    and ubiq derives the decision's list of waiting records
+    ([architectural direction](../goals/README.md#architectural-direction)). A step that
+    names an accepted or rejected decision no longer waits on it.
+- `question-issues`: a decision's `question` is an issue number, and the owner must not
+  write that issue. The sync opens the issue for a proposed decision that names none, with
+  a marker, as it does for a criterion, and its body shows the options, the
+  recommendation, and the evidence. `question` becomes optional while a decision is
+  proposed and stays required once it is accepted. The answer comment and the close
+  already follow [decision behavior](../github-sync.md#decision-behavior).
+- `decide-command` adds `ubiq decide`. With no name it prints the queue: each proposed
+  decision with its question, options, recommendation, evidence, and the steps and
+  criteria it blocks, most blocking first; `--json` gives agents the same list, and
+  `--next` prints only the first. `ubiq decide NAME --pick OPTION` follows the dry-run
+  rule that `write-command-rule` of the [view sync plan](view-sync.md) documents: it
+  prints the diff of the acceptance and changes nothing until `--write`. The diff sets
+  the decision's `status`, `decided`, and `by` (who picked, and where), marks each step
+  that names the decision done with a `review` whose `untestable` says that a decision is
+  a judgment, and points the dry run at the `ubiq next` steps it makes ready. A pick other
+  than `recommends` needs `--outcome` lines, which the agent writes from the owner's
+  answer, because the recorded outcome described the recommended option.
+- `owner-next` adds `ubiq next --owner`, a view of the same report for the owner. The
+  default view stays the agent's: the plan steps that can start. The owner view has three
+  sections, each most blocking first:
+  - Decisions waiting on you: the first entries of the `ubiq decide` queue.
+  - Pull requests waiting on your review: open pull requests that are not drafts, whose
+    checks pass, and that the owner has not approved. A stack shows its bottom pull
+    request, the one based on the trunk, with the pull requests stacked on it beneath it,
+    because that is the one the owner can merge first. Each names the steps it lands and
+    the steps that its merge makes ready.
+  - Judgments waiting on you: the sync's `plan-complete` and `needs-attention` notes,
+    and each partial criterion whose cited checks all pass and that has no review, so the
+    owner only has to say whether it is met.
+
+  Each entry ends with the command an agent runs to act on the owner's answer. Nothing
+  in the view asks the owner to write an issue, a comment, or a record.
+- `unfiled-question-warning` adds a `ubiq check` warning, never an error, for:
+  - a `partial` criterion that no open plan step advances and that names no `decision`;
+  - a stalled step, as `queue-design` defines it, that names no proposed `decision`.
+
+  The warning says which decision to file and points at the track-work section that
+  files it.
+- `track-work-filing` changes the [track-work skill](../../skills/track-work/SKILL.md),
+  following the [skill links rule](../../.cursor/rules/skill-links.mdc). Track-work is the
+  loop an agent already follows to add and finish work, so it gains two sections instead
+  of a new skill: "File a question", between doing the work and opening the pull request,
+  which says to file the decision, link the waiting step, and continue with other ready
+  work; and "Walk the owner through the queue", which says to read `ubiq next --owner`,
+  ask one decision at a time with the recommendation first, and record each answer with
+  `ubiq decide`. [Adding work](../agents/add-work.md) links to both. Whether the walk
+  belongs in a separate skill, because the owner starts it and not the work, is a question
+  this step files if its review raises it.
+- `backfill-questions` files the questions that are open today so that the warning is
+  quiet on `main`: for example, the decision that `view-baseline` of the
+  [view sync plan](view-sync.md) records, and the decision that must reverse #118's rule
+  before `github-adoption` starts. The pull request lists each partial criterion that the
+  warning names, with the question filed for it or the step that already advances it.
+
+Each step cites the tests that prove it in `checks:` before its work starts, following
+[adding work](../agents/add-work.md). `queue-design` is a judgment: it is done when the
+owner accepts its decision, with a `review` whose `untestable` says so.
+
+## The plan's own issue
+
+A plan must name its `issue`, and the sync never creates one, so a new plan needs an
+issue that someone wrote. This plan names #118, the issue that the work tracking goal
+answers, and sets no `priority`, so the sync leaves that issue's labels to the
+[frontmatter tracking plan](frontmatter-tracking.md). A proposed plan mirrors no steps,
+so nothing becomes a sub-issue of #118 meanwhile. Before this plan becomes `active` it
+needs its own issue; `queue-design` asks whether the sync should open a plan's issue the
+way `question-issues` opens a decision's.
+
+<details>
+<summary>Dependency diagram</summary>
+
+Arrows point from prerequisites to the steps they unlock. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites -->
+```mermaid
+flowchart LR
+  accTitle: Which decision-queue steps wait on which?
+  accDescr {
+    decision-queue has 8 steps.
+    No prerequisites: queue-design.
+    backfill-questions waits on question-issues and unfiled-question-warning.
+    decide-command waits on filed-decision-fields.
+    filed-decision-fields waits on queue-design.
+    owner-next waits on decide-command.
+    question-issues waits on filed-decision-fields.
+    track-work-filing waits on decide-command and owner-next.
+    unfiled-question-warning waits on filed-decision-fields.
+    Nothing waits on backfill-questions and track-work-filing.
+  }
+  step_1["backfill-questions"]
+  step_2["decide-command"]
+  step_3["filed-decision-fields"]
+  step_4["owner-next"]
+  step_5["question-issues"]
+  step_6["queue-design"]
+  step_7["track-work-filing"]
+  step_8["unfiled-question-warning"]
+  step_5 --> step_1
+  step_8 --> step_1
+  step_3 --> step_2
+  step_6 --> step_3
+  step_2 --> step_4
+  step_3 --> step_5
+  step_2 --> step_7
+  step_4 --> step_7
+  step_3 --> step_8
+```
+<!-- /ubiq:map -->
+
+</details>

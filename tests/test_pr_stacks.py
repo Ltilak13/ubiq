@@ -73,6 +73,27 @@ def test_the_base_may_be_any_open_required_branch_and_pr_entries_are_ignored():
     assert finding["expected"] == ["a", "b"] and finding["requires"] == ["one", "two"]
 
 
+def test_a_required_branch_lower_in_the_stack_is_noop():
+    # #145 requires #132's record, with the unrelated #135 between them.
+    by_name = {"sync github": (132,)}
+    found = run_plan(unmet(pr=[145], requires=["sync-github"]), IN_REVIEW, STACK, by_name)
+    assert [a["action"] for a in found] == ["noop"]
+
+
+def test_a_pr_below_its_required_branch_is_a_stack_finding():
+    # #132 requires #145's record but sits under it: the order is wrong.
+    by_name = {"requires links": (145,)}
+    [finding] = run_plan(unmet(pr=[132], requires=["requires-links"]), IN_REVIEW, STACK, by_name)
+    assert (finding["action"], finding["pr"], finding["expected"]) == ("stack", 132, ["requires-links"])
+
+
+def test_a_cycle_of_bases_ends_the_walk():
+    pulls = [pull(1, "a", base="b"), pull(2, "b", base="a"), pull(3, "r"), pull(9, "x", base="a")]
+    [finding] = [a for a in run_plan(unmet(pr=[9], requires=["r"]), EXISTING, pulls, {"r": (3,)})
+                 if a["action"] == "stack"]
+    assert finding["pr"] == 9
+
+
 def test_record_stacks_cover_records_that_mirror_no_issue():
     stack = Stack({"record": "requires-links"}, (145,), (("tracking-fields", (135,)),))
     [finding] = plan([], [], [*STACK[:2], pull(145, "requires-links")], [stack])

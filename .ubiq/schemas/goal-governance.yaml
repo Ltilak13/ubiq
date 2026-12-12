@@ -233,6 +233,8 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0023-trials-outside-ci.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: docs/plans/decision-queue.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/decision-records.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/feature-planning.md

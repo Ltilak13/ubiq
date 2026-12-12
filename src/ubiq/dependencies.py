@@ -1,9 +1,10 @@
 """Load the repositories in `edges.external` and validate their pinned checkouts.
 
 `load_dependency` is the one loader behind `ubiq check` and `ubiq query`. It returns
-a `LoadedDependency` with the dependency's configuration, glossary, and pinned inputs,
-or an `UnavailableDependency` with the error that stopped it. Each command decides
-how to report an unavailable dependency.
+a `LoadedDependency` with the dependency's index, glossary, and pinned inputs, or an
+`UnavailableDependency` with the error that stopped it. Each command decides how to
+report an unavailable dependency. Each checkout gets one `Index`, which its glossary,
+its schema assessment, and its pinned inputs read through.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from . import readmes
 from .config import Config, Dependency, InvalidConfig, load_config
 from .files import close_docs, expand, installed
 from .globs import Glob, first_match
-from .glossary import load_glossary
+from .glossary import read_glossary
 from .index import Index
 from .records import ConflictingGlossary, Glossary
 from .revision import Baseline, RevisionError, checkout, git
@@ -26,19 +27,23 @@ from .schemas import Binding, assess_schemas, declared_inputs
 # The errors that make a dependency unavailable instead of stopping the command.
 LOAD_ERRORS = (InvalidConfig, ConflictingGlossary, OSError, UnicodeError, RuntimeError)
 
-# A checkout's configuration, glossary, and schema assessment (None until one is made),
-# or the error that stopped them loading, keyed by checkout root and namespace.
-Loads = dict[tuple[Path, str | None], "tuple[Config, Glossary, list[Binding] | None] | Exception"]
+# A checkout's index, glossary, and schema assessment (None until one is made), or the
+# error that stopped them loading, keyed by checkout root and namespace.
+Loads = dict[tuple[Path, str | None], "tuple[Index, Glossary, list[Binding] | None] | Exception"]
 
 
 @dataclass(frozen=True)
 class LoadedDependency:
     """A dependency whose configuration and glossary loaded and whose pin, if any, holds."""
 
-    config: Config
+    index: Index  # the checkout's one index, which the glossary and assessment read through
     glossary: Glossary  # may be invalid only for an unnamed dependency
     inputs: list[Path]  # the pinned inputs that were validated; empty without a revision
     bindings: list[Binding] | None  # its schema assessment, when one was made
+
+    @property
+    def config(self) -> Config:
+        return self.index.config
 
 
 @dataclass(frozen=True)
@@ -54,7 +59,7 @@ class UnavailableDependency:
         return str(self.error)
 
 
-def pinned_inputs(cfg: Config, glossary: Glossary, bindings: list[Binding] | None = None) -> list[Path]:
+def pinned_inputs(index: Index, glossary: Glossary, bindings: list[Binding] | None = None) -> list[Path]:
     """The files that `ubiq check` and `ubiq query` read from a dependency checkout.
 
     `validate_checkout` adds the files that the dependency's globs match. This lists the
@@ -62,11 +67,12 @@ def pinned_inputs(cfg: Config, glossary: Glossary, bindings: list[Binding] | Non
     link to, its installed files, record and overlay files, and the sources and evidence
     that its schema targets declare. Pass `bindings` to reuse an assessment of its schemas.
     """
+    cfg = index.config
     readme_files = [membership.readme for membership in readmes.declarations(cfg, glossary)[0]]
     seeds = [*expand((*cfg.docs, *cfg.historical, *cfg.overlays), cfg.ignore), *readme_files]
     docs = close_docs(cfg.root, seeds, cfg.ignore, agent_imports=cfg.agent_imports)
     if bindings is None:
-        bindings = assess_schemas(Index(cfg), glossary, retain_scan_errors=True)
+        bindings = assess_schemas(index, glossary, retain_scan_errors=True)
     return [*docs, *readme_files, *installed(cfg), *(t.file for t in glossary.terms),
             *glossary.overlay_sources, *glossary.overlay_sources.values(),
             *declared_inputs(cfg.root, bindings)]
@@ -81,7 +87,8 @@ def load_dependency(dependency: Dependency, namespace: str | None = None, *,
 
     The configuration comes from `configs` when it holds the checkout, else from its
     `ubiq.yaml`. The glossary comes from `glossary(config, namespace)` when both are
-    given, else from `load_glossary`. A named dependency with an invalid glossary is
+    given, and the checkout's index is the one that glossary was read through. Otherwise
+    the glossary is read through a new index of the checkout. A named dependency with an invalid glossary is
     unavailable; an unnamed one loads, and the command decides. With `assess`, the
     result keeps the dependency's schema assessment. Pass the same `loads` to each call
     to read a checkout that several dependencies name only once.
@@ -105,27 +112,32 @@ def load_dependency(dependency: Dependency, namespace: str | None = None, *,
         if cached is None:
             try:
                 cfg = (configs or {}).get(root) or load_config(root)
-                records = (glossary(cfg, namespace) if glossary and namespace is not None
-                           else load_glossary(cfg, namespace)[0])
+                if glossary and namespace is not None:
+                    records = glossary(cfg, namespace)
+                    index = records.index or Index(cfg)
+                else:
+                    index = Index(cfg)
+                    records = read_glossary(index, namespace)[0]
             except LOAD_ERRORS as exc:
                 loads[key] = exc
                 raise
-            cached = loads[key] = (cfg, records, None)
-        cfg, records, bindings = cached
+            cached = loads[key] = (index, records, None)
+        index, records, bindings = cached
+        cfg = index.config
         if dependency.name is not None and records.invalid:
             raise InvalidConfig(f"dependency {dependency.name!r}: {records.invalid}")
         if assess and bindings is None:
-            bindings = assess_schemas(Index(cfg), records, retain_scan_errors=True)
-            loads[key] = (cfg, records, bindings)
+            bindings = assess_schemas(index, records, retain_scan_errors=True)
+            loads[key] = (index, records, bindings)
         if not assess:
             bindings = None
         inputs: list[Path] = []
         if dependency.revision is not None:
-            inputs = pinned_inputs(cfg, records, bindings)
+            inputs = pinned_inputs(index, records, bindings)
             validate_checkout(dependency, cfg, inputs)
     except LOAD_ERRORS as exc:
         return UnavailableDependency(exc)
-    return LoadedDependency(cfg, records, inputs, bindings)
+    return LoadedDependency(index, records, inputs, bindings)
 
 
 def _input_paths(paths: set[Path]) -> set[Path]:
