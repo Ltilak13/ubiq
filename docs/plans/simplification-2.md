@@ -98,7 +98,14 @@ steps:
   malformed-record-crash:
     requires: []
   sync-root-flag:
+    issue: 535
     requires: []
+    branch: s2/sync-root-flag
+    base: s2/reachable-indexes
+    pr: 606
+    checks:
+      - tests/test_sync.py::test_sync_root_before_github_is_kept
+      - tests/test_sync.py::test_sync_write_with_github_is_rejected
   results-and-apply-errors:
     requires: []
   github-paging:
