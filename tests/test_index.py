@@ -1,6 +1,7 @@
 """One index per repository and command reads and parses each file once, and shares read-only values."""
 import copy
 import json
+import os
 from collections import Counter
 from pathlib import Path
 
@@ -208,3 +209,21 @@ def test_a_rule_cannot_change_a_shared_document_or_syntax_tree(tmp_path):
             [fresh.line(n) for n in range(len(fresh.text))]), path
     for path, tree in trees.items():
         assert ast.dump(tree) == ast.dump(ast.parse(path.read_text(encoding="utf-8"))), path
+
+
+def test_a_check_walks_each_repository_once(tmp_path, capsys, monkeypatch):
+    repo(tmp_path)
+    listed: Counter[str] = Counter()
+    original = os.scandir
+
+    def counting(path="."):
+        listed[os.fspath(path)] += 1
+        return original(path)
+
+    monkeypatch.setattr(os, "scandir", counting)
+    status = main(["check", "--root", str(tmp_path), "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert status == 0, report
+    inside = {path: n for path, n in listed.items() if Path(path).is_relative_to(tmp_path)}
+    assert {str(tmp_path), str(tmp_path / "plans"), str(tmp_path / "terms")} <= set(inside), inside
+    assert {path: n for path, n in inside.items() if n > 1} == {}

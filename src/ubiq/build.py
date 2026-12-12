@@ -169,8 +169,9 @@ class Build:
 
 
 def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None = None,
-                    configs: dict[Path, Config] | None = None) -> Layout:
-    """Assemble installed files and records, using the composition loader for named dependencies."""
+                    configs: dict[Path, Config] | None = None, index: Index | None = None) -> Layout:
+    """Assemble installed files and records, using the composition loader for named dependencies.
+    This repository's files are walked through `index`, a dependency's through its glossary's."""
     external, unread = [], []
     names = Counter(dep.path.resolve().name for dep in cfg.edges.external)
     for dependency in cfg.edges.external:
@@ -197,7 +198,7 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
         # An unnamed dependency with an invalid glossary is still read; query marks it unavailable.
         other, glossary = loaded.config, loaded.glossary
         try:
-            files = installed(other)
+            files = installed(other, glossary.index)
         except GlobError as exc:
             if dependency.name is not None:
                 raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
@@ -208,7 +209,7 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
         # Records take the directory name, or the full path when two repositories share it.
         external.append(Repository(name, repo, files, glossary, dependency.name is not None,
                                    other.edges))
-    return Layout.build(installed(cfg), external, unread)
+    return Layout.build(installed(cfg, index), external, unread)
 
 
 def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None, *,
@@ -224,7 +225,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     index = index or Index(cfg)
     glossary, overlay_files = read_glossary(index, _namespace)
     if trace is not None:
-        glossary_sources(cfg, trace)
+        glossary_sources(cfg, trace, index)
     result = Build(glossary, [], cfg, [], [], set(), Layout([]), index, namespace=_namespace)
     loaded[root] = result
 
@@ -234,7 +235,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         result.dependencies.append(child)
         return child.glossary
 
-    layout = assemble_layout(cfg, compose, configs)
+    layout = assemble_layout(cfg, compose, configs, index)
     result.layout = layout
     for repository in layout.repositories:
         glossary.add_external(repository.name, repository.glossary)
@@ -246,12 +247,12 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             trace.record(source, "overlay-source", source=overlay)
 
     memberships, extra = readmes.declarations(cfg, glossary)
-    doc_files = expand(cfg.docs, cfg.ignore, trace, "docs")
+    doc_files = expand(cfg.docs, cfg.ignore, trace, "docs", index)
     for membership in memberships:
         doc_files.append(membership.readme)
         if trace is not None:
             trace.record(membership.readme, "readme", source=membership.source)
-    hist_files = expand(cfg.historical, cfg.ignore, trace, "historical")
+    hist_files = expand(cfg.historical, cfg.ignore, trace, "historical", index)
     hist_set = {p.resolve() for p in hist_files}
     # Sidecars are docs too, so their ref_fields (uses: [...]) participate.
     for p in [*overlay_files, *hist_files]:
@@ -275,7 +276,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             continue
         try:
             entry_errors: list[str] = []
-            cover = expand(spec.cover, cfg.ignore, trace, "cover")
+            cover = expand(spec.cover, cfg.ignore, trace, "cover", index)
             if spec.term == "path":
                 extra.extend(catalog_path_gaps(spec, cfg.root, set(cover), catalog, entry_errors))
             else:
@@ -494,5 +495,5 @@ def check(root: Path, cfg: Config | None = None,
     existing = {(d.code, d.message, d.file, d.line) for d in diags}
     diags.extend(d for d in cycles if (d.code, d.message, d.file, d.line) not in existing)
     scanned = sum(path.suffix in {".md", ".mdc"} for path in result.docs)
-    markdown = len(markdown_files(result.config.root, result.config.ignore))
+    markdown = len(markdown_files(result.config.root, result.config.ignore, result.index))
     return Checked(diags, len(result.glossary.terms), len(result.refs), scanned, markdown)

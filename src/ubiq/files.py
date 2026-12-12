@@ -73,13 +73,14 @@ def _ignored(path: Path, ignore: tuple[Glob, ...]) -> str | None:
 
 
 def expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
-           trace: ScanTrace | None = None, role: str = "docs") -> list[Path]:
-    """The files `globs` match that `ignore` does not, recorded in `trace` when given."""
+           trace: ScanTrace | None = None, role: str = "docs", index: Index | None = None) -> list[Path]:
+    """The files `globs` match that `ignore` does not, recorded in `trace` when given, listing
+    directories through `index` when given."""
     out: set[Path] = set()
     for glob in globs:
         matched = False
         # explain reports every ignored candidate, so it walks ignored directories.
-        for path in glob.walk(ignore, prune=trace is None):
+        for path in glob.walk(ignore, prune=trace is None, index=index):
             if not path.is_file():
                 continue
             matched = True
@@ -121,6 +122,6 @@ def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
     return sorted(seen, key=str)
 
 
-def installed(cfg: Config) -> list[Path]:
-    """The files `edges.install` places once the repository is installed."""
-    return expand(cfg.edges.install, cfg.ignore, None, "install")
+def installed(cfg: Config, index: Index | None = None) -> list[Path]:
+    """The files `edges.install` places once the repository is installed, walked through `index` when given."""
+    return expand(cfg.edges.install, cfg.ignore, None, "install", index)

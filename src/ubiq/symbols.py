@@ -455,11 +455,12 @@ def _uses(path: Path, own: str, scope: ast.AST, tables: _Tables,
         yield from _uses(path, own, node, tables, inherited if isinstance(scope, ast.ClassDef) else aliases)
 
 
-def _walk(cfg: Config, globs: tuple[Glob, ...], diagnostics: list[Diagnostic]) -> list[Path]:
+def _walk(cfg: Config, globs: tuple[Glob, ...], diagnostics: list[Diagnostic],
+          index: Index | None = None) -> list[Path]:
     paths: set[Path] = set()
     for pattern in globs:
         try:
-            for path in pattern.walk(cfg.ignore):
+            for path in pattern.walk(cfg.ignore, index=index):
                 if first_match(cfg.ignore, path) is not None or not path.is_file():
                     continue
                 if path.resolve().is_relative_to(cfg.root):
@@ -473,7 +474,7 @@ def _walk(cfg: Config, globs: tuple[Glob, ...], diagnostics: list[Diagnostic]) -
 
 
 def _check_orphan_records(cfg: Config, index: Index | None, diagnostics: list[Diagnostic]) -> None:
-    for sidecar in _walk(cfg, (Glob.parse("**/*.md", cfg.root),), diagnostics):
+    for sidecar in _walk(cfg, (Glob.parse("**/*.md", cfg.root),), diagnostics, index):
         source = sidecar.with_suffix(".py")
         if first_match(cfg.symbol_coverage, source) is None or source.is_file():
             continue
@@ -499,7 +500,7 @@ def load_symbols(cfg: Config, index: Index | None = None) -> SymbolRegistry:
     tables: _Tables = {}
     trees: dict[Path, ast.Module] = {}
     _check_orphan_records(cfg, index, diagnostics)
-    for path in _walk(cfg, (Glob.parse("**/*.py", cfg.root),), diagnostics):
+    for path in _walk(cfg, (Glob.parse("**/*.py", cfg.root),), diagnostics, index):
         covered = first_match(cfg.symbol_coverage, path) is not None
         tree = entry(path, index).syntax
         if isinstance(tree, LoadError):
