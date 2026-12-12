@@ -34,8 +34,7 @@ def actions(items, snapshot):
 def test_a_feature_ships_when_its_scenarios_pass_on_main():
     items = feature_desired(feature(scenario=True), "abc123", results={(FEATURE_PATH, "demo"): "passed"})
     assert actions(items, [gh(5)]) == [("close", 5, "")]
-    assert "abc123" in items[0].close_comment and "every scenario tagged `@demo`" in items[0].close_comment
-    assert FEATURE_PATH in items[0].close_comment
+    assert f"Every scenario tagged `@demo` in `{FEATURE_PATH}` passed at abc123." in items[0].close_comment
 
 
 @pytest.mark.parametrize("results", [None, {}, {(FEATURE_PATH, "demo"): "failed"}])

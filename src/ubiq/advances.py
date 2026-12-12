@@ -4,16 +4,16 @@
 with `x-ubiq-ref`, so a missing goal is E006 at the field's line (schemas.py). A goal that
 exists but lacks the criterion is E006 at the entry's line (`advances_diagnostics`).
 
-`needs_attention` is the sync's signal: a proved step whose criterion is not held. It reads
-records only and is never drift.
+`needs_attention` is the sync's signal: a proved step whose criterion is not held, both judged
+by `proof`. It reads records and results only and is never drift.
 """
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
-from . import xref
+from . import proof, xref
 from .base import Diagnostic
 from .globs import GlobError
 from .records import DEFAULT_NS, normalize
@@ -56,13 +56,13 @@ def advances_diagnostics(index: Index) -> list[Diagnostic]:
 
 
 def needs_attention(plans: Sequence[Mapping[str, Any]], goals: Sequence[Mapping[str, Any]],
-                    proof_of: Callable[[Mapping[str, Any], str], str],
-                    held: Callable[[Mapping[str, Any], str], bool]) -> list[dict[str, Any]]:
+                    results: Mapping[tuple[str, str], str] | None, sha: str = "") -> list[dict[str, Any]]:
     """One `needs-attention` action for each proved step whose advanced criterion is not held.
 
-    `proof_of(plan, step)` is the step's proof text, or '' while it is unproved; `held(goal, ac)`
-    says whether the criterion holds or is deferred. An entry that names no known goal or
-    criterion is skipped: `ubiq check` reports it (E006).
+    A step is proved when `proof.step_proof` says so, as the sync closes its issue. A criterion
+    is held when it is deferred or `proof.criterion_met` does not deny it: one that nothing can
+    decide yet (its tests or scenarios have no `results`) may be met, so it is not reported.
+    An entry that names no known goal or criterion is skipped: `ubiq check` reports it (E006).
     """
     by_name = {goal["name"]: goal for goal in goals}
     found: list[dict[str, Any]] = []
@@ -73,16 +73,18 @@ def needs_attention(plans: Sequence[Mapping[str, Any]], goals: Sequence[Mapping[
             entries = spec.get(EDGE)
             if not isinstance(entries, list) or not entries:
                 continue
-            proof = proof_of(plan, step)
-            if not proof:
+            text = proof.step_proof(plan, step, results, sha)
+            if not text:
                 continue
             for entry in entries:
                 goal = by_name.get(entry.get("goal"))
-                if goal is None or entry.get("criterion") not in goal["criteria"]:
+                criterion = entry.get("criterion")
+                if goal is None or criterion not in goal["criteria"]:
                     continue
-                if not held(goal, entry["criterion"]):
+                if (proof.criterion_met(goal, criterion, results) is False
+                        and goal["criteria"][criterion].get("assessment") != "deferred"):
                     found.append({"action": "needs-attention", "plan": plan["name"], "step": step,
-                                  "goal": goal["name"], "criterion": entry["criterion"], "proof": proof,
+                                  "goal": goal["name"], "criterion": criterion, "proof": text,
                                   "reason": "a proved step advances a criterion that is neither met nor deferred"})
     return found
 

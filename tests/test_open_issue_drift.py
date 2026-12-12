@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from ubiq.config import InvalidConfig, load_config
-from ubiq.scenarios import unrouted_diagnostics
+from ubiq.proof import unrouted_diagnostics
 from ubiq.schemas import RecordFile
 from ubiq.sync import drift, feature_desired, plan
 

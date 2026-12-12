@@ -91,7 +91,7 @@ flowchart TD
   m_adoption --> m_readmes
   m_adoption --> m_scenarios
   m_adoption --> m_sync
-  m_advances --> m_schemas
+  m_advances --> m_proof
   m_authored_mermaid --> m_graph
   m_base --> m_kinds
   m_baseline --> m_base
@@ -190,7 +190,6 @@ flowchart TD
   m_sync --> m_decisions
   m_sync --> m_landed
   m_sync --> m_plan
-  m_sync --> m_proof
   m_sync --> m_revision
   m_view_edits --> m_build
   m_view_edits --> m_field_edits

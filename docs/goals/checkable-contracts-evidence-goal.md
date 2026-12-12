@@ -22,8 +22,8 @@ criteria:
     support:
     - feature: criterion-scenarios
       implementation:
-        path: src/ubiq/sync.py
-        anchor: def _criterion_met(
+        path: src/ubiq/proof.py
+        anchor: def criterion_met(
       check:
         path: tests/test_criterion_scenarios.py
         anchor: def test_a_failing_scenario_after_its_issue_closed_opens_a_regression(

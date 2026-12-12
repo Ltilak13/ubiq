@@ -25,7 +25,7 @@ from gherkin.errors import CompositeParserException
 from gherkin.parser import Parser
 
 from .base import Diagnostic
-from .proof import CHECKS, executable
+from .proof import CHECKS
 
 if TYPE_CHECKING:
     from .index import Index
@@ -122,130 +122,6 @@ def _bound_diagnostics(file: RecordFile, want: list[str], known: set[str], noun:
                           else f"names a {noun} without scenario: true in")
                 found.append(Diagnostic("E016", f"scenario '{scenario.name}' is tagged @{label}, "
                                                 f"which {reason} {path.name}", feature, scenario.line))
-    return found
-
-
-def unproved_diagnostics(kind: str, records: Iterable[RecordFile]) -> list[Diagnostic]:
-    """W011 for a feature set to `shipped`, or a plan step set to `done`, with no proof declared.
-
-    Executable proof is tagged scenarios (`scenario: true`) or cited tests (`checks:`).
-    E019 for a `done` plan with a step that sync cannot call proved: no executable proof,
-    and not `status: done` with a `review`. It replaces W011 for that step.
-    W014 for a record proved by a review alone whose review does not say why no test can
-    prove it (`review.untestable`).
-    """
-    found: list[Diagnostic] = []
-    for file in records:
-        path, data = file.path, file.data
-        if kind == "plan" and data.get("status") == "done" and isinstance(data.get("steps"), Mapping):
-            found += [Diagnostic("E019", f"plan {data.get('name', path.stem)} is done but step {name} has no proof; "
-                                         f"cite tests (checks:), tag scenarios (scenario: true), or set "
-                                         f"status: done with a review (by, note, at, date)",
-                                 path, file.line("steps", name))
-                      for name, spec in data["steps"].items()
-                      if isinstance(spec, Mapping) and not executable(spec)
-                      and not (spec.get("status") == "done" and spec.get("review"))]
-            data = {**data, "steps": {n: sp for n, sp in data["steps"].items()
-                                      if not (isinstance(sp, Mapping) and not executable(sp)
-                                              and not (sp.get("status") == "done" and sp.get("review")))}}
-        # (label, the key path of the claim, its spec)
-        claims: list[tuple[str, tuple[str, ...], Mapping[str, Any]]]
-        if kind == "feature":
-            claims = [(f"feature {data.get('name', path.stem)}", (), data)] if data.get("status") == "shipped" else []
-        else:
-            steps = data.get("steps")
-            claims = [(f"step {name}", ("steps", name), spec) for name, spec in steps.items()
-                      if isinstance(spec, Mapping) and spec.get("status") == "done"] if isinstance(steps, Mapping) else []
-        state = "shipped" if kind == "feature" else "done"
-        found += [Diagnostic("W011", f"{label} is {state} with no proof; cite tests (checks:), tag "
-                                     f"scenarios (scenario: true), or add a review (by, note, at, date)",
-                             path, file.line(*keys, "status"))
-                  for label, keys, spec in claims if not executable(spec) and not spec.get("review")]
-        found += _judged(file, [claim for claim in claims if not executable(claim[2])])
-    return found
-
-
-def judged_diagnostics(goals: Iterable[RecordFile]) -> list[Diagnostic]:
-    """W014 for a goal criterion met by a review alone that does not say why no test can prove it."""
-    found: list[Diagnostic] = []
-    for file in goals:
-        criteria = file.data.get("criteria")
-        if isinstance(criteria, Mapping):
-            found += _judged(file, [(f"criterion {ac}", ("criteria", ac), c) for ac, c in criteria.items()
-                                    if isinstance(c, Mapping) and not executable(c) and c.get("assessment") == "met"])
-    return found
-
-
-def _judged(file: RecordFile, claims: list[tuple[str, tuple[str, ...], Mapping[str, Any]]]) -> list[Diagnostic]:
-    """W014 for each (label, key path, spec) claim, at the line of its `review`."""
-    return [Diagnostic("W014", f"{label} is proved by a review alone; cite the tests that prove it (checks:) "
-                               f"or say why no test can (review.untestable)", file.path, file.line(*keys, "review"))
-            for label, keys, spec in claims
-            if isinstance(spec.get("review"), Mapping) and not spec["review"].get("untestable")]
-
-
-def unrouted_diagnostics(goals: Iterable[RecordFile], create: str = "always") -> list[Diagnostic]:
-    """W012 for a criterion with an issue and no route to proof.
-
-    The issue is the criterion's own `issue`, or one the sync would open: a `priority` on the
-    criterion or its goal, or `create: always`. Routes are `scenario: true`, `met`, `deferred`,
-    `assessed_in`, or `partial` with a `gap`; `unassessed` records no review, so it is not one.
-    """
-    found: list[Diagnostic] = []
-    for file in goals:
-        path, data = file.path, file.data
-        criteria = data.get("criteria")
-        if not isinstance(criteria, Mapping):
-            continue
-        for ac, c in criteria.items():
-            routed = (isinstance(c, Mapping)
-                      and (executable(c) or "assessed_in" in c or c.get("assessment") in ("met", "deferred")
-                           or (c.get("assessment") == "partial" and c.get("gap"))))
-            if routed or not isinstance(c, Mapping):
-                continue
-            if create == "always" or c.get("issue") or c.get("issues") or c.get("priority") or data.get("priority"):
-                found.append(Diagnostic(
-                    "W012", f"goal {data.get('name', path.stem)} criterion {ac} has an issue but no route to proof; "
-                            f"cite tests (checks:), set scenario: true, assess it (met, deferred, or partial with a gap), "
-                            f"or point assessed_in at the criterion that does", path, file.line("criteria", ac)))
-    return found
-
-
-def unrouted_step_diagnostics(plans: Iterable[RecordFile]) -> list[Diagnostic]:
-    """W017 for a plan step with an issue and no route to proof, the step form of W012.
-
-    The issue is the step's own `issue`, or one the sync opens: an active plan opens an issue
-    for a step with no `issue` and no `pr`, and tracks it by the step's marker. Only a proved step
-    closes its issue, so without a route the issue stays open after the work lands. A step that
-    has not started (no `branch` and no `pr`) is exempt: its plan says it gets `checks:` in the
-    pull request that starts it, and a test it cites must exist. Routes are
-    `checks:`, `scenario: true`, and `status: done` (W011 and W014 judge its review). A step
-    tracked by its `pr` alone is not reported, nor is a step of a proposed plan with no `issue`,
-    which gets none. An abandoned plan mirrors nothing, and a done plan is left to E019.
-    """
-    found: list[Diagnostic] = []
-    for file in plans:
-        path, data = file.path, file.data
-        steps = data.get("steps")
-        status = data.get("status")
-        if not isinstance(steps, Mapping) or status in ("abandoned", "done"):
-            continue
-        plan = data.get("name", path.stem)
-        for name, spec in steps.items():
-            if not isinstance(spec, Mapping) or executable(spec) or spec.get("status") == "done":
-                continue
-            if not (spec.get("branch") or spec.get("pr")):
-                continue
-            if spec.get("issue"):
-                tracked = f"tracks issue #{spec['issue']}"
-            elif status != "proposed" and not spec.get("pr"):
-                tracked = f"gets the issue the sync opens for it (<!-- ubiq-plan: {plan} {name} -->)"
-            else:
-                continue
-            found.append(Diagnostic("W017", f"plan {plan} step {name} {tracked} but has no route to proof, so the "
-                                            f"issue stays open when the work lands; cite tests (checks:), set "
-                                            f"scenario: true, or, where no test can decide it, set status: done "
-                                            f"with a review", path, file.line("steps", name)))
     return found
 
 

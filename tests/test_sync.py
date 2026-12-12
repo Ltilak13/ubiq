@@ -29,7 +29,7 @@ from ubiq.sync import (
 ROOT = Path(__file__).resolve().parents[1]
 SUPPORT = [{'feature': 'f', 'implementation': {'path': 'src/a.py', 'anchor': 'def a('},
             'check': {'path': 'tests/test_a.py', 'anchor': 'def test_a('}}]
-REVIEW = {'by': 'Lucas', 'note': 'Assertions match the criterion.'}
+REVIEW = {'by': 'Lucas', 'note': 'Assertions match the criterion.', 'at': 'b' * 40, 'date': '2026-12-01'}
 
 
 def goal(**criteria):

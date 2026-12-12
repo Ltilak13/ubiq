@@ -11,12 +11,17 @@ The pytest plugin (`ubiq.pytest_plugin`) records the outcome of every test it ru
 beside the scenario outcomes, and `scripts/run_sync_scenarios.py` runs the tests
 that records cite. `ubiq check` reports E020 for a cited test that does not exist,
 so a typo or a renamed test fails before it can withhold a proof.
+
+`judge` is the one answer to "is this record proved": the sync closes issues by it,
+`ubiq next` and the needs-attention signal read it, and the proof-routing diagnostics
+(W011, W012, W014, W017, E019) below report the records it cannot call proved.
 """
 from __future__ import annotations
 
 import ast
 import re
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -67,6 +72,83 @@ def describe(ids: Sequence[str], sha: str = "") -> str:
     """The proof text a closing comment quotes for cited tests."""
     names = ", ".join(f"`{node}`" for node in ids)
     return f"Every cited test passed at {sha or 'the merged commit'}: {names}."
+
+
+def review_text(spec: Mapping[str, Any]) -> str:
+    """The proof text of a complete review (by, note, a 40-digit `at`, a YYYY-MM-DD `date`), or ''."""
+    review = spec.get("review")
+    if not isinstance(review, Mapping):
+        return ""
+    if not all(isinstance(value := review.get(key), str) and value.strip()
+               for key in ("by", "note", "at", "date")):
+        return ""
+    if not (re.fullmatch(r"[0-9a-f]{40}", review["at"])
+            and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", review["date"])):
+        return ""
+    return f"Review by {review['by']} at {review['at']}: {review['note']}"
+
+
+def feature_file(path: str) -> str:
+    """The feature file beside a record at repository path `path`, which holds its tagged scenarios."""
+    return Path(path).with_suffix(".feature").as_posix()
+
+
+@dataclass(frozen=True)
+class Judgment:
+    """Whether a record is proved, and what proved it."""
+
+    outcome: str | None  # 'passed', 'failed', or None while nothing decides it
+    text: str = ""  # what proved it, as a closing comment quotes it; '' while unproved
+
+    @property
+    def proved(self) -> bool:
+        return self.outcome == "passed"
+
+
+def judge(spec: Mapping[str, Any], tag: str, feature: str,
+          results: Mapping[tuple[str, str], str] | None, sha: str = "", *, claimed: bool = False) -> Judgment:
+    """Whether the record part `spec` (a goal criterion, plan step, or feature) is proved.
+
+    A record that declares executable proof is judged by it alone, and a review cannot stand
+    in for it: each declared proof must pass in `results`, the scenarios tagged `@tag` in
+    `feature` (`scenario: true`) and the cited tests (`checks:`). One failure fails the
+    record; anything not yet run withholds a pass. Any other record is proved by a person:
+    when it `claimed` to hold (`status: done`, `status: shipped`, `assessment: met`), a
+    complete review proves it.
+    """
+    if executable(spec):
+        outcomes, parts = [], []
+        if spec.get("scenario") is True:
+            outcomes.append((results or {}).get((feature, tag)))
+            parts.append(f"Every scenario tagged `@{tag}` in `{feature}` passed at {sha or 'the merged commit'}.")
+        if cited(spec):
+            outcomes.append(outcome(results, cited(spec)))
+            parts.append(describe(cited(spec), sha))
+        if "failed" in outcomes:
+            return Judgment("failed")
+        return Judgment("passed", " ".join(parts)) if all(o == "passed" for o in outcomes) else Judgment(None)
+    text = review_text(spec) if claimed else ""
+    return Judgment("passed" if text else None, text)
+
+
+def step_proof(plan: Mapping[str, Any], name: str, results: Mapping[tuple[str, str], str] | None,
+               sha: str = "") -> str:
+    """How step `name` of a loaded plan is proved, or '' while it is not: its executable proof
+    passed, or it is `status: done` with a complete review."""
+    spec = plan["steps"][name]
+    return judge(spec, name, feature_file(plan["path"]), results, sha, claimed=spec.get("status") == "done").text
+
+
+def criterion_met(goal: Mapping[str, Any], ac: str, results: Mapping[tuple[str, str], str] | None) -> bool | None:
+    """Whether criterion `ac` of a loaded goal holds: True, False, or None when nothing can say yet.
+
+    A criterion with executable proof holds when `judge` calls it proved; without results its
+    state is unknown. Any other criterion holds when its assessment is `met`.
+    """
+    criterion = goal["criteria"][ac]
+    if executable(criterion):
+        return None if results is None else judge(criterion, ac, feature_file(goal["path"]), results).proved
+    return criterion.get("assessment") == "met"
 
 
 def defined(root: Path, node: str, index: Index) -> str:
@@ -169,3 +251,126 @@ def all_cited(files: Iterable[tuple[str, Mapping[str, Any]]]) -> list[str]:
         for _, spec in records(kind, data):
             seen.update(dict.fromkeys(cited(spec)))
     return list(seen)
+
+
+def unproved_diagnostics(kind: str, records: Iterable[RecordFile]) -> list[Diagnostic]:
+    """W011 for a feature set to `shipped`, or a plan step set to `done`, with no proof declared.
+
+    Executable proof is tagged scenarios (`scenario: true`) or cited tests (`checks:`).
+    E019 for a `done` plan with a step that sync cannot call proved: no executable proof,
+    and not `status: done` with a `review`. It replaces W011 for that step.
+    W014 for a record proved by a review alone whose review does not say why no test can
+    prove it (`review.untestable`).
+    """
+    found: list[Diagnostic] = []
+    for file in records:
+        path, data = file.path, file.data
+        if kind == "plan" and data.get("status") == "done" and isinstance(data.get("steps"), Mapping):
+            # Executable proof is decided by a run, so only a step proved by hand is judged here.
+            unproved = [name for name, spec in data["steps"].items()
+                        if isinstance(spec, Mapping) and not executable(spec)
+                        and not judge(spec, name, "", None, claimed=spec.get("status") == "done").proved]
+            found += [Diagnostic("E019", f"plan {data.get('name', path.stem)} is done but step {name} has no proof; "
+                                         f"cite tests (checks:), tag scenarios (scenario: true), or set "
+                                         f"status: done with a review (by, note, at, date)",
+                                 path, file.line("steps", name)) for name in unproved]
+            data = {**data, "steps": {n: sp for n, sp in data["steps"].items() if n not in unproved}}
+        # (label, the key path of the claim, its spec)
+        claims: list[tuple[str, tuple[str, ...], Mapping[str, Any]]]
+        if kind == "feature":
+            claims = [(f"feature {data.get('name', path.stem)}", (), data)] if data.get("status") == "shipped" else []
+        else:
+            steps = data.get("steps")
+            claims = [(f"step {name}", ("steps", name), spec) for name, spec in steps.items()
+                      if isinstance(spec, Mapping) and spec.get("status") == "done"] if isinstance(steps, Mapping) else []
+        state = "shipped" if kind == "feature" else "done"
+        found += [Diagnostic("W011", f"{label} is {state} with no proof; cite tests (checks:), tag "
+                                     f"scenarios (scenario: true), or add a review (by, note, at, date)",
+                             path, file.line(*keys, "status"))
+                  for label, keys, spec in claims if not executable(spec) and not spec.get("review")]
+        found += _judged(file, [claim for claim in claims if not executable(claim[2])])
+    return found
+
+
+def judged_diagnostics(goals: Iterable[RecordFile]) -> list[Diagnostic]:
+    """W014 for a goal criterion met by a review alone that does not say why no test can prove it."""
+    found: list[Diagnostic] = []
+    for file in goals:
+        criteria = file.data.get("criteria")
+        if isinstance(criteria, Mapping):
+            found += _judged(file, [(f"criterion {ac}", ("criteria", ac), c) for ac, c in criteria.items()
+                                    if isinstance(c, Mapping) and not executable(c) and c.get("assessment") == "met"])
+    return found
+
+
+def _judged(file: RecordFile, claims: list[tuple[str, tuple[str, ...], Mapping[str, Any]]]) -> list[Diagnostic]:
+    """W014 for each (label, key path, spec) claim, at the line of its `review`."""
+    return [Diagnostic("W014", f"{label} is proved by a review alone; cite the tests that prove it (checks:) "
+                               f"or say why no test can (review.untestable)", file.path, file.line(*keys, "review"))
+            for label, keys, spec in claims
+            if isinstance(spec.get("review"), Mapping) and not spec["review"].get("untestable")]
+
+
+def unrouted_diagnostics(goals: Iterable[RecordFile], create: str = "always") -> list[Diagnostic]:
+    """W012 for a criterion with an issue and no route to proof.
+
+    The issue is the criterion's own `issue`, or one the sync would open: a `priority` on the
+    criterion or its goal, or `create: always`. Routes are `scenario: true`, `met`, `deferred`,
+    `assessed_in`, or `partial` with a `gap`; `unassessed` records no review, so it is not one.
+    """
+    found: list[Diagnostic] = []
+    for file in goals:
+        path, data = file.path, file.data
+        criteria = data.get("criteria")
+        if not isinstance(criteria, Mapping):
+            continue
+        for ac, c in criteria.items():
+            routed = (isinstance(c, Mapping)
+                      and (executable(c) or "assessed_in" in c or c.get("assessment") in ("met", "deferred")
+                           or (c.get("assessment") == "partial" and c.get("gap"))))
+            if routed or not isinstance(c, Mapping):
+                continue
+            if create == "always" or c.get("issue") or c.get("issues") or c.get("priority") or data.get("priority"):
+                found.append(Diagnostic(
+                    "W012", f"goal {data.get('name', path.stem)} criterion {ac} has an issue but no route to proof; "
+                            f"cite tests (checks:), set scenario: true, assess it (met, deferred, or partial with a gap), "
+                            f"or point assessed_in at the criterion that does", path, file.line("criteria", ac)))
+    return found
+
+
+def unrouted_step_diagnostics(plans: Iterable[RecordFile]) -> list[Diagnostic]:
+    """W017 for a plan step with an issue and no route to proof, the step form of W012.
+
+    The issue is the step's own `issue`, or one the sync opens: an active plan opens an issue
+    for a step with no `issue` and no `pr`, and tracks it by the step's marker. Only a proved step
+    closes its issue, so without a route the issue stays open after the work lands. A step that
+    has not started (no `branch` and no `pr`) is exempt: its plan says it gets `checks:` in the
+    pull request that starts it, and a test it cites must exist. Routes are
+    `checks:`, `scenario: true`, and `status: done` (W011 and W014 judge its review). A step
+    tracked by its `pr` alone is not reported, nor is a step of a proposed plan with no `issue`,
+    which gets none. An abandoned plan mirrors nothing, and a done plan is left to E019.
+    """
+    found: list[Diagnostic] = []
+    for file in plans:
+        path, data = file.path, file.data
+        steps = data.get("steps")
+        status = data.get("status")
+        if not isinstance(steps, Mapping) or status in ("abandoned", "done"):
+            continue
+        plan = data.get("name", path.stem)
+        for name, spec in steps.items():
+            if not isinstance(spec, Mapping) or executable(spec) or spec.get("status") == "done":
+                continue
+            if not (spec.get("branch") or spec.get("pr")):
+                continue
+            if spec.get("issue"):
+                tracked = f"tracks issue #{spec['issue']}"
+            elif status != "proposed" and not spec.get("pr"):
+                tracked = f"gets the issue the sync opens for it (<!-- ubiq-plan: {plan} {name} -->)"
+            else:
+                continue
+            found.append(Diagnostic("W017", f"plan {plan} step {name} {tracked} but has no route to proof, so the "
+                                            f"issue stays open when the work lands; cite tests (checks:), set "
+                                            f"scenario: true, or, where no test can decide it, set status: done "
+                                            f"with a review", path, file.line("steps", name)))
+    return found

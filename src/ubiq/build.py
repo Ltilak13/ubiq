@@ -60,6 +60,12 @@ from .interactions import derive, feature_facts, touching
 from .moves import move_diagnostics
 from .plan_index import plan_index_diagnostics
 from .proof import diagnostics as proof_diagnostics
+from .proof import (
+    judged_diagnostics,
+    unproved_diagnostics,
+    unrouted_diagnostics,
+    unrouted_step_diagnostics,
+)
 from .records import ConflictingGlossary, Glossary, Term, normalize
 from .scan import Ref, scan_docs
 from .schema_diagram import render as render_schema
@@ -368,18 +374,16 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(scenario_diagnostics(goals, index))
         from .scenarios import proposed_goal_diagnostics
         extra.extend(proposed_goal_diagnostics(goals, records_of("plan")))
-        from .scenarios import judged_diagnostics, unrouted_diagnostics
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         extra.extend(judged_diagnostics(goals))
         extra.extend(proof_diagnostics(cfg.root, "goal", goals, index))
-        from .scenarios import record_diagnostics, unproved_diagnostics
+        from .scenarios import record_diagnostics
         for kind in ("feature", "plan"):
             records = records_of(kind)
             extra.extend(record_diagnostics(kind, records, index))
             extra.extend(unproved_diagnostics(kind, records))
             extra.extend(proof_diagnostics(cfg.root, kind, records, index))
             if kind == "plan":
-                from .scenarios import unrouted_step_diagnostics
                 extra.extend(unrouted_step_diagnostics(records))
     result.refs.extend(refs)
     result.diagnostics.extend(extra)

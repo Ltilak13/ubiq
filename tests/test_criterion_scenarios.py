@@ -237,7 +237,7 @@ def actions(items, snapshot):
 def test_a_passing_scenario_closes_the_criterion_issue():
     items = goal_desired(goal(AC1=BOUND), "abc", results={(FEATURE, "AC1"): "passed"})
     assert actions(items, [gh(5)]) == [("close", 5, "")]
-    assert "every scenario tagged `@AC1`" in items[0].close_comment
+    assert f"Every scenario tagged `@AC1` in `{FEATURE}` passed at abc." in items[0].close_comment
 
 
 @pytest.mark.parametrize("results", [None, {}, {(FEATURE, "AC1"): "failed"}])
