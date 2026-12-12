@@ -576,6 +576,52 @@ def single_diagnostics(index: Index) -> list[Diagnostic]:
     return found
 
 
+def _fixed(node: dict) -> bool:
+    """Whether a schema position allows one value only, so a record says something by setting it."""
+    return "const" in node or (isinstance(node.get("enum"), list) and len(node["enum"]) == 1)
+
+
+def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
+    """W018 for a frontmatter schema field that has one value in every record that sets it.
+
+    A field at any depth counts: `status`, `steps.*.priority`, or `advances[].goal`. Each
+    bound file is one record, so two steps of one plan that set `priority` are one record.
+    A field that fewer than two records set is exempt, and so is one whose schema fixes its
+    value (`const` or a one-item `enum`): there, setting the field is the information.
+    Reported once per binding and field, at the first record that sets it. A schema that
+    cannot load is E008 elsewhere.
+    """
+    found: list[Diagnostic] = []
+    files: dict[int, list[SchemaFile]] = {}
+    for file in schema_files(index):
+        files.setdefault(id(file.spec), []).append(file)
+    for spec in index.config.schemas:
+        if spec.format != "frontmatter" or not files.get(id(spec)):
+            continue
+        try:
+            schema = index.schema(spec.schema)
+            fields: dict[tuple[xref.Step, ...], bool] = {}
+            for steps, node in xref.positions(schema.bound[0], schema.document):
+                if steps and steps[-1][0] == "key":
+                    fields[steps] = fields.get(steps, False) or _fixed(node)
+        except (OSError, ValueError, TypeError, KeyError, RecursionError, SchemaError, Unresolvable):
+            continue
+        for steps, fixed in fields.items():
+            if fixed:
+                continue
+            seen = [(file, keys, json.dumps(value, sort_keys=True))
+                    for file in files[id(spec)] for keys, value in xref.instances(file.data, steps)]
+            records = {file.path for file, _, _ in seen}
+            if len(records) < 2 or len({value for _, _, value in seen}) > 1:
+                continue
+            file, keys, value = seen[0]
+            found.append(Diagnostic(
+                "W018", f"field {xref.field_path(steps)} is {value} in all {len(records)} records of "
+                f"{spec.schema} that set it, so it holds no information", file.path,
+                xref.line_of(file.text, keys)))
+    return found
+
+
 @dataclass
 class Target:
     """One file a binding selects: what loaded, and how it conforms."""
