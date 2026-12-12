@@ -352,8 +352,9 @@ def _schema_rule(item: Build) -> list[Diagnostic]:
     if not item.config.schemas:
         return []
     from .cycles import check_cycles
-    from .schemas import check_schemas
-    return [*check_schemas(item.index, item.glossary), *check_cycles(item.index, item.glossary)]
+    from .schemas import check_schemas, constant_field_diagnostics
+    return [*check_schemas(item.index, item.glossary), *check_cycles(item.index, item.glossary),
+            *constant_field_diagnostics(item.index)]
 
 
 def _symbol_rule(item: Build) -> list[Diagnostic]:

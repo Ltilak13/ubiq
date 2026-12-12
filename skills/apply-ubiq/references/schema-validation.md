@@ -115,9 +115,16 @@ Decision records (`docs/decisions/[0-9]*.md`, `.ubiq/schemas/decision.yaml`) use
 | E008 | Invalid binding, schema, or graph declaration |
 | E009 | Unreadable or missing selected data, or a schema conformance failure |
 | E010 | Record graph, source coverage, or evidence integrity failure |
+| W018 | A frontmatter field that has one value in every record that sets it |
 
 Schema conformance errors include the file and JSON Pointer. These errors fail
 `ubiq check`, including `--json`, pre-commit, and the GitHub action.
+
+A field that has the same value in every record holds no information: drop it, or
+let a default stand for the value. W018 is a warning, so it does not fail the check.
+Each bound file is one record, so steps of one plan count once. A field that fewer
+than two records set is exempt, and so is one whose schema allows a single value
+(`const` or a one-item `enum`), because setting that field is the information.
 
 When a source changes, inspect its meaning before updating its evidence digest.
 Stage the schema and corresponding metadata changes together. Use the

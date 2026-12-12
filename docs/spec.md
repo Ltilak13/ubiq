@@ -312,6 +312,12 @@ membership. `ubiq check` reports discrepancies without editing the README.
   closes its issue, so the issue would stay open after the work lands. A step tracked by its `pr`
   alone, a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
   not reported.
+- `W018` constant field — a field of a frontmatter schema binding has the same value in
+  every record that sets it, so it holds no information. A field at any depth counts
+  (`steps.*.priority`), and each bound file is one record. A field that fewer than two
+  records set is exempt, and so is one whose schema allows a single value (`const` or
+  a one-item `enum`). Reported once per binding and field, at the first record that
+  sets it.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
