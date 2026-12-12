@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 from typing import NamedTuple
 
@@ -356,8 +357,18 @@ def _schema_rule(item: Build) -> list[Diagnostic]:
     if not item.config.schemas:
         return []
     from .cycles import check_cycles
-    from .schemas import check_schemas
-    return [*check_schemas(item.index, item.glossary), *check_cycles(item.index, item.glossary)]
+    from .schemas import (
+        check_schemas,
+        constant_field_diagnostics,
+        field_reader_diagnostics,
+    )
+    from .symbols import load_symbols
+
+    @cache
+    def symbols() -> set[str]:
+        return {record.id for record in load_symbols(item.config, item.index).records}
+    return [*check_schemas(item.index, item.glossary), *check_cycles(item.index, item.glossary),
+            *constant_field_diagnostics(item.index), *field_reader_diagnostics(item.index, symbols)]
 
 
 def _symbol_rule(item: Build) -> list[Diagnostic]:
@@ -417,8 +428,6 @@ def _live_docs(built: Build) -> list[Path]:
 
 def _graph_blocks(built: Build) -> list[Diagnostic]:
     """W009: marked mermaid blocks in this repository's live docs that differ from its graph."""
-    from functools import cache
-
     from .schema_diagram import render as render_schema
     from .state_diagram import facts
     from .state_diagram import render as render_states

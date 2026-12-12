@@ -7,7 +7,7 @@ by: Lucas accepted it in the 2026-12-05 design review
 options: [a mirror overlay under .ubiq/overlays for each script's contract, a sidecar beside each script, extra keys in SKILL.md frontmatter]
 outcome:
   - Script contracts live in the mirror overlay under `.ubiq/overlays/`, where `ubiq init` already places them. No sidecar goes beside a script, and SKILL.md frontmatter keeps only the keys that agent harnesses read.
-  - "A script record has the entry shape of `.ubiq/schemas/symbol.json`: `params`, `result`, and `errors` as JSON Schema, plus `form`, `scenarios`, and `feature`."
+  - "A script record has the entry shape of `.ubiq/schemas/symbol.yaml`: `params`, `result`, and `errors` as JSON Schema, plus `form`, `scenarios`, and `feature`."
   - The first shared artifact is the Copilot request procedure, `request-copilot-review`, with its script `lookup-copilot-review.sh` and its test.
   - The script's effect shell, which makes the `gh api` calls and returns the exit codes, is `bound`. Its selection and verdict rules are `interpreted`. Its usage line and argument guards are `generated` from `params` once a shell generator exists.
   - A SKILL.md step with a `Done:` check becomes an `interpreted` step, listed by its heading in the skill's overlay. Its English, the `Done:` line included, stays in SKILL.md.
@@ -99,7 +99,7 @@ and the reusable unit is the procedure with its script.
 
 ## Not decided here
 
-- The `id` form for a script. The `id` pattern in `symbol.json` is Python-shaped.
+- The `id` form for a script. The `id` pattern in `symbol.yaml` is Python-shaped.
 - The shell generator that writes the usage line and the argument guards.
 - Splitting `lookup-copilot-review.sh` into an effect shell and a pure function.
   That changes code, so it is a later step.

@@ -4,6 +4,7 @@ import re
 import urllib.error
 from types import SimpleNamespace
 
+import yaml
 from test_sync import Fake, goal, issue, unmet, write_repo
 from test_tracking import ROOT, errors, repo, run
 
@@ -58,7 +59,7 @@ def test_one_target_or_an_unannotated_single_passes(tmp_path, capsys):
 
 
 def test_this_repository_marks_part_of_single():
-    schema = json.loads((ROOT / ".ubiq/schemas/goal.json").read_text())
+    schema = yaml.safe_load((ROOT / ".ubiq/schemas/goal.yaml").read_text())
     [part] = [a for a in xref.collect(schema) if a.ref.edge == "part_of"]
     assert part.ref.single and part.ref.ns == "goal"
 
