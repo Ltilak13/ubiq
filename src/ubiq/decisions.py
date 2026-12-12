@@ -18,14 +18,16 @@ tracking issue is a later step and needs one more fact in `ubiq.sync.FACTS`.
 """
 from __future__ import annotations
 
+import re
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import xref
 from .blocks import Pair, replace
 from .check import Diagnostic
+from .files import display_path
 from .records import FRONTMATTER_RE
 from .schemas import RecordError, RecordFile, record_files, record_paths
 
@@ -148,6 +150,34 @@ def decision_diagnostics(index: Index) -> list[Diagnostic]:
         found.append(Diagnostic("E009", "the generated decision list is out of date; "
                                         "run `ubiq decisions --write`", readme,
                                 INDEX.parse(text)[0].line))
+    return found
+
+
+def cited_proposed_diagnostics(index: Index, documents: Iterable[Path]) -> list[Diagnostic]:
+    """W022 for a `proposed` decision that a document links as the rule.
+
+    Decision, plan, and goal records are not such documents: they discuss decisions that are
+    still open. Any other document in `documents` that links the record's file treats it as
+    settled, so accept the decision or take the link out."""
+    from .index import entry
+    pending = [d for d in load_decisions(index) if d["status"] == "proposed"]
+    if not pending:
+        return []
+    records = {path.resolve() for kind in ("decision", "plan", "goal")
+               for path in record_paths(index.config, kind, skip_unreadable=True, index=index)}
+    found: list[Diagnostic] = []
+    for document in documents:
+        if document.resolve() in records:
+            continue
+        text = entry(document, index).text
+        if isinstance(text, Exception):
+            continue
+        for d in pending:
+            if re.search(rf"\]\([^)\s]*{re.escape(d['file'].name)}", text):
+                found.append(Diagnostic(
+                    "W022", f"decision {d['name']} is proposed but {display_path(document, index.config.root)} "
+                            f"cites it as the rule; accept the decision or drop the link", d["file"],
+                    _field_line(d["file"], "status")))
     return found
 
 

@@ -1,6 +1,6 @@
 ---
 name: human-agent-readability-goal
-status: proposed
+status: active
 criteria:
   AC1:
     assessment: deferred

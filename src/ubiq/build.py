@@ -311,6 +311,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(step_cycle_diagnostics(index))
         from .decisions import decision_diagnostics
         extra.extend(decision_diagnostics(index))
+        from .decisions import cited_proposed_diagnostics
+        extra.extend(cited_proposed_diagnostics(index, doc_files))
         from .moves import move_diagnostics
         extra.extend(move_diagnostics(index))
         extra.extend(single_diagnostics(index))
@@ -325,6 +327,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             return [(file.path, file.data) for file in record_files(index, kind, skip_unreadable=True)]
         goals = records_of("goal")
         extra.extend(scenario_diagnostics(goals))
+        from .scenarios import proposed_goal_diagnostics
+        extra.extend(proposed_goal_diagnostics(goals, records_of("plan")))
         from .scenarios import judged_diagnostics, unrouted_diagnostics
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         extra.extend(judged_diagnostics(goals))

@@ -98,6 +98,10 @@ CONSTANT_FIELDS = {
     (".ubiq/schemas/skill.yaml", "disable-model-invocation"),
     (".ubiq/schemas/overlay.yaml", "routes"),
 }
+# W022: decision 0021 shipped and spec.md cites it, so step decisions-log-state of plan
+# simplification-2 accepts it; it drops out of this set when that pull request lands.
+CITED_PROPOSED = {"view-baseline"}
+CITED = re.compile(r"^decision (\S+) is proposed but ")
 CONSTANT = re.compile(r"^field (\S+) is .* in all \d+ records of (\S+) that set it")
 
 
@@ -107,7 +111,7 @@ def untracked_diagnostics(diagnostics: list[dict]) -> list[dict]:
     W012 lists goal criteria that still lack a route to proof; the step no-code-dogfood/restate-criteria
     (issue 186) gives them one. W017 may report only steps in UNROUTED_STEPS, so a new unrouted step
     fails the repository tests until it is added, while a step that gains its proof drops out without
-    an edit here. W018 may report only fields in CONSTANT_FIELDS, in the same way.
+    an edit here. W018 may report only fields in CONSTANT_FIELDS, and W022 only decisions in CITED_PROPOSED, in the same way.
     """
     steps = [STEP.match(d["message"]) for d in diagnostics if d["code"] == "W017"]
     assert all(steps)
@@ -115,7 +119,10 @@ def untracked_diagnostics(diagnostics: list[dict]) -> list[dict]:
     fields = [CONSTANT.match(d["message"]) for d in diagnostics if d["code"] == "W018"]
     assert all(fields)
     assert {(m[2], m[1]) for m in fields if m} <= CONSTANT_FIELDS
-    return [d for d in diagnostics if d["code"] not in ("W012", "W017", "W018")]
+    cited = [CITED.match(d["message"]) for d in diagnostics if d["code"] == "W022"]
+    assert all(cited)
+    assert {m[1] for m in cited if m} <= CITED_PROPOSED
+    return [d for d in diagnostics if d["code"] not in ("W012", "W017", "W018", "W022")]
 
 
 def test_a_dependency_s_unrouted_steps_warn_in_its_own_check_only(tmp_path, capsys):

@@ -1,6 +1,6 @@
 ---
 name: quick-adoption-goal
-status: proposed
+status: active
 criteria:
   AC1:
     assessment: unassessed

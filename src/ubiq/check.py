@@ -52,6 +52,9 @@ Warnings (reported, exit 0):
   W020 unreferenced-symbol    a public symbol of a covered module that no other module, test, or
                               record references, is no entry point, and whose record gives no
                               `unreferenced` reason (symbols.py)
+  W021 proposed-goal         a `proposed` goal that a step of an `active` plan advances (scenarios.py)
+  W022 proposed-decision     a `proposed` decision that a document other than a decision, plan, or
+                              goal record links as the rule (decisions.py)
   W009 graph-block           a `<!-- ubiq:graph -->` block that differs from `ubiq graph`
                               output, or cannot be read (mermaid.py)
   W013 related-view           a `<!-- ubiq:related -->` table that differs from `ubiq related`

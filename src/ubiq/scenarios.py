@@ -233,6 +233,28 @@ def unrouted_step_diagnostics(plans: Iterable[tuple[Path, Mapping[str, Any]]]) -
     return found
 
 
+def proposed_goal_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]],
+                              plans: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
+    """W021 for a `proposed` goal that a step of an `active` plan advances.
+
+    A proposed goal says no work on it is scheduled, and an active plan schedules some. Records
+    alone show it: the step's `advances` names the goal."""
+    advanced: dict[str, str] = {}
+    for _, data in plans:
+        steps = data.get("steps") if isinstance(data, Mapping) else None
+        if not isinstance(steps, Mapping) or data.get("status") != "active":
+            continue
+        for spec in steps.values():
+            entries = spec.get("advances") if isinstance(spec, Mapping) else None
+            for entry in entries if isinstance(entries, list) else ():
+                if isinstance(entry, Mapping) and isinstance(entry.get("goal"), str):
+                    advanced.setdefault(entry["goal"], str(data.get("name", "")))
+    return [Diagnostic("W021", f"goal {data.get('name', path.stem)} is proposed but its plan {advanced[data['name']]} "
+                               f"is active; set the goal to active", path, 1)
+            for path, data in goals
+            if isinstance(data, Mapping) and data.get("status") == "proposed" and data.get("name") in advanced]
+
+
 def _tolerant_declarations(text: str, plan_tags: bool = False) -> tuple[list[Any], list[Scenario]]:
     """Keep diagnostics useful while a feature is being edited and is invalid."""
     found: list[Scenario] = []
