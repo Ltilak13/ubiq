@@ -36,8 +36,8 @@ earlier record's `status` becomes `superseded`.
 | [[decision:gherkin-migration-order]] | #143 | accepted | 2026-12-05 |
 | [[decision:one-record-index-per-run]] | #437 | accepted | 2026-12-07 |
 | [[decision:schema-contract]] | #89 | accepted | 2026-12-11 |
-| [[decision:record-map-coverage]] | #218 | accepted | 2026-12-08 |
 | [[decision:linkml-source]] | #89 | proposed | 2026-12-12 |
+| [[decision:record-map-coverage]] | #218 | accepted | 2026-12-08 |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq decisions --write`, and

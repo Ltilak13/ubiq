@@ -223,9 +223,9 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0018-schema-contract.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0020-record-map-coverage.md
+      - source: docs/decisions/0019-linkml-source.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0021-linkml-source.md
+      - source: docs/decisions/0020-record-map-coverage.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/decision-records.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.

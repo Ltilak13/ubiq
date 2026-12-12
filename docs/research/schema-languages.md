@@ -127,7 +127,7 @@ Two further links would keep each fact in its home:
 - Schema-typed step arguments are the most direct link between Gherkin and
   schemas. They belong after `fence-field-checks` in the no-code dogfood plan.
 - LinkML 1.12.1 failed the trial (below). It is not a source for ubiq's own
-  schemas; [decision 0021](../decisions/0021-linkml-source.md) proposes that outcome.
+  schemas; [decision 0019](../decisions/0019-linkml-source.md) proposes that outcome.
 
 ## LinkML trial results
 
