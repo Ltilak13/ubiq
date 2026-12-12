@@ -226,6 +226,13 @@ def _scan_text(scanned: int, total: int) -> str:
 def cmd_check(args) -> int:
     root = Path(args.root).resolve()
     result = check(root)
+    if getattr(args, "results", None) or getattr(args, "github", False):
+        from .sync import SyncError, unrecorded_pr_diagnostics
+        try:
+            result.diagnostics.extend(unrecorded_pr_diagnostics(root, args.results, args.github))
+        except (OSError, ValueError, KeyError, TypeError, SyncError) as exc:
+            print(f"error: W019 not checked: {exc}", file=sys.stderr)
+            return 2
     # JSON stays a single document on stdout, so the scan line goes to stderr there.
     print(_scan_text(result.scanned, result.markdown), file=sys.stderr if args.json else sys.stdout)
     return _report(result.diagnostics, root, args.json, result.terms, result.refs,
@@ -1053,6 +1060,12 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--json", action="store_true")
     c.add_argument("--no-group", action="store_true",
                    help="print each diagnostic on its own line instead of folding repeats")
+    c.add_argument("--results", metavar="FILE",
+                   help="outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`: W019 reports each plan "
+                        "step they prove that names no pr")
+    c.add_argument("--github", action="store_true",
+                   help="read the issues of plan steps without a pr (GITHUB_TOKEN, sync.repo): W019 reports each "
+                        "step whose issue is closed")
     c.set_defaults(fn=cmd_check)
 
     t = sub.add_parser("terms", help="list the glossary")
@@ -1149,6 +1162,9 @@ def parser() -> argparse.ArgumentParser:
     mode.add_argument("--apply", action="store_true", help="perform the plan (needs GITHUB_TOKEN)")
     mode.add_argument("--check", action="store_true",
                       help="exit 1 when GitHub differs from the records; skips without GITHUB_TOKEN")
+    mode.add_argument("--record-prs", action="store_true",
+                      help="write `pr:` into each plan step that landed (proved, or its issue closed) with no pr, "
+                           "from the merged pull requests that cover it; edits the plan files, never GitHub")
     gh.add_argument("--ref", metavar="REV",
                     help="read the records and ubiq.yaml as they are at REV (a pull request's base)")
     gh.add_argument("--ignore-derived", action="store_true",

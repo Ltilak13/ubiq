@@ -47,6 +47,8 @@ Warnings (reported, exit 0):
   W017 unrouted-step          a plan step with an issue (its own, or one the sync opens) and no
                               `checks:`, `scenario: true`, or `status: done`, so its issue cannot
                               close (scenarios.py)
+  W019 unrecorded-pr          a plan step that landed (its proof passed, or its issue is closed) and
+                              names no `pr`; only `ubiq check --results FILE` or `--github` (landed.py)
   W020 unreferenced-symbol    a public symbol of a covered module that no other module, test, or
                               record references, is no entry point, and whose record gives no
                               `unreferenced` reason (symbols.py)

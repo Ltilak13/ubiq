@@ -1,7 +1,8 @@
 name: github-sync
-# Mirrors records to GitHub issues (`ubiq sync github`). It reads records and
-# writes only to issues; it never commits or opens pull requests. Pull requests
-# are checked by the `sync-check` job in ci.yml, which compares them with the base.
+# Mirrors records to GitHub issues (`ubiq sync github`). The apply and drift jobs
+# read records and write only to issues; only the record-prs job commits, and it
+# never opens pull requests. Pull requests are checked by the `sync-check` job in
+# ci.yml, which compares them with the base.
 on:
   push:
     branches: [main]
@@ -94,6 +95,73 @@ jobs:
             status=0
           fi
           exit "$status"
+
+  # Writes `pr:` into each plan step that landed (proved, or its issue closed) and names no pr, so
+  # no person has to record it and the step stops looking free. It is the only job here that
+  # commits: to main, after the required checks pass on its commit (push_after_checks.py).
+  record-prs:
+    # The stack gate counts every push and dispatch as the top; pull requests never run this job.
+    needs: stack
+    if: needs.stack.outputs.top == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: record-prs
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      # Start the required checks on the commit and read their results.
+      actions: write
+      checks: read
+      issues: read
+      pull-requests: read
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          # `git blame` finds the pull request that cited a step's tests.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install -e '.[dev]'
+      - name: Run goal scenarios
+        shell: bash
+        env:
+          UBIQ_RUN_RECIPE: "1"
+        run: |
+          python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
+      - name: Record the pull requests of landed steps
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FENCE: "```"
+        run: |
+          GITHUB_SHA="$(git rev-parse HEAD)"
+          export GITHUB_SHA
+          ubiq sync github --record-prs --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/recorded.json"
+          # A step's pr is an edge of its plan's record map (W016), so regenerate the maps.
+          ubiq maps --write > /dev/null
+          { echo "${FENCE}json"; cat "$RUNNER_TEMP/recorded.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Push the record to main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mapfile -t files < <(git diff --name-only)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "Every landed step names its pull request."
+            exit 0
+          fi
+          python scripts/push_after_checks.py --branch ubiq/record-prs \
+            --message "docs(plans): record the pull requests of landed steps" "${files[@]}"
 
   # Reports edits made on GitHub (a closed or deleted issue, a stray number).
   # Read-only: it never applies. A difference fails the run.

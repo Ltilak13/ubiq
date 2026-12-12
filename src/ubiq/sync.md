@@ -654,6 +654,7 @@ symbols:
         plans: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Mapping[str, Any]]"}
         open_pulls: {"x-python-kind": "positional-or-keyword", "x-python-type": "Sequence[Pull] | None", "x-python-default": "None"}
         results: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[tuple[str, str], str] | None", "x-python-default": "None"}
+        closed_pulls: {"x-python-kind": "positional-or-keyword", "x-python-type": "Sequence[Pull] | None", "x-python-default": "None"}
       required: ["plans"]
     result: {"type": "array", "x-python-type": "list[dict[str, Any]]"}
     errors: false
@@ -671,6 +672,23 @@ symbols:
         transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "_urllib_transport"}
       required: ["args"]
     result: {"type": "integer", "x-python-type": "int"}
+    errors: false
+  unrecorded_pr_diagnostics:
+    id: symbol:ubiq.sync.unrecorded_pr_diagnostics
+    feature: github-sync
+    term: unrecorded pr diagnostics
+    form: bound
+    scenarios: [tests/test_landed_steps.py::test_w019_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        root: {"x-python-kind": "positional-or-keyword", "x-python-type": "Path"}
+        results_path: {"x-python-kind": "positional-or-keyword", "x-python-type": "str | None"}
+        read_github: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool"}
+        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "_urllib_transport"}
+      required: ["root", "results_path", "read_github"]
+    result: {"type": "array", "x-python-type": "list[Any]"}
     errors: false
 ---
 
@@ -832,3 +850,7 @@ Every comment on one issue.
 ## `GitHub.with_comments`
 
 The snapshot with comments read for the named issues.
+
+## `unrecorded_pr_diagnostics`
+
+W019 for each plan step that landed, by its results or its closed issue, and names no `pr`.
