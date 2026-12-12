@@ -227,7 +227,15 @@ steps:
   required-checks-review:
     requires: []
   toolchain-deadlines:
+    issue: 563
     requires: []
+    branch: s2/toolchain-deadlines
+    base: s2/sync-apply-queue
+    pr: 621
+    checks:
+      - tests/test_toolchain_deadlines.py::test_license_is_an_spdx_string_read_by_the_required_setuptools
+      - tests/test_toolchain_deadlines.py::test_remote_actions_are_pinned_by_commit
+      - tests/test_toolchain_deadlines.py::test_an_updater_covers_github_actions
   local-checks-match-ci:
     requires: []
   lint-type-scope:
