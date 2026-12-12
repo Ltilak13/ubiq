@@ -19,6 +19,9 @@ steps:
   report-change-impact:
     issue: 158
     requires: [derive-interactions]
+    branch: claude/festive-shannon-vs6luk-report-change-impact
+    base: claude/festive-shannon-vs6luk-derive-interactions
+    pr: 517
     checks:
       - tests/test_feature_impact.py::test_a_changed_symbol_lists_its_feature_as_direct_and_dependents_as_indirect_with_the_path
       - tests/test_feature_impact.py::test_a_change_outside_any_symbol_involves_no_feature
@@ -67,7 +70,7 @@ flowchart LR
     map-breaking-changes waits on no-code-dogfood/criterion-scenarios and report-change-impact.
     report-change-impact waits on derive-interactions.
     Nothing waits on declare-feature-conflicts, detect-pr-collisions and map-breaking-changes.
-    Implemented by pull requests: derive-interactions (#516).
+    Implemented by pull requests: derive-interactions (#516) and report-change-impact (#517).
   }
   ext_1["frontmatter-tracking/pr-stacks"]
   ext_2["no-code-dogfood/criterion-scenarios"]
@@ -77,12 +80,14 @@ flowchart LR
   step_4["map-breaking-changes (#35;160)"]
   step_5["report-change-impact (#35;158)"]
   pr_516["Pull request #35;516"]
+  pr_517["Pull request #35;517"]
   ext_1 --> step_3
   step_5 --> step_3
   ext_2 --> step_4
   step_5 --> step_4
   step_2 --> step_5
   step_2 -->|implemented by| pr_516
+  step_5 -->|implemented by| pr_517
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "no-code-dogfood.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/161"
@@ -91,6 +96,7 @@ flowchart LR
   click step_4 "https://github.com/Ltilak13/ubiq/issues/160"
   click step_5 "https://github.com/Ltilak13/ubiq/issues/158"
   click pr_516 "https://github.com/Ltilak13/ubiq/pull/516"
+  click pr_517 "https://github.com/Ltilak13/ubiq/pull/517"
 ```
 
 **Open the records**
@@ -103,6 +109,7 @@ flowchart LR
 - [map-breaking-changes (#160)](https://github.com/Ltilak13/ubiq/issues/160)
 - [report-change-impact (#158)](https://github.com/Ltilak13/ubiq/issues/158)
 - [Pull request #516](https://github.com/Ltilak13/ubiq/pull/516)
+- [Pull request #517](https://github.com/Ltilak13/ubiq/pull/517)
 <!-- /ubiq:map -->
 
 </details>
