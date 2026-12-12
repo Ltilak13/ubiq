@@ -45,6 +45,9 @@ steps:
     requires: []
   index-query:
     requires: []
+    branch: claude/jolly-johnson-yl6ubl
+    base: claude/sleepy-feynman-060cf5
+    pr: 511
     checks:
       - tests/test_query_repositories.py::test_query_of_all_repositories_reads_each_file_once
   unreferenced-symbols:
