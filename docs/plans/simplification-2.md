@@ -166,7 +166,17 @@ steps:
   commit-author-check:
     requires: []
   spec-stale-statements:
+    issue: 567
     requires: []
+    branch: s2/spec-stale-statements
+    base: s2/adoption-board
+    pr: 600
+    checks:
+      - tests/test_spec_statements.py::test_spec_lists_w012_the_criterion_form_of_w017
+      - tests/test_spec_statements.py::test_spec_does_not_claim_the_schemas_copy_the_tracking_fields
+      - tests/test_spec_statements.py::test_spec_cites_the_decision_that_is_in_force
+      - tests/test_spec_statements.py::test_spec_names_every_symbol_record
+      - tests/test_spec_statements.py::test_spec_does_not_name_plans_as_the_only_records
   guide-stale-sections:
     requires: []
   goals-readme-trim:
