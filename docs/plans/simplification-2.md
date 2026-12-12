@@ -187,7 +187,11 @@ steps:
       - tests/test_guide_commands.py::test_command_block_names_every_subcommand
       - tests/test_guide_commands.py::test_guide_has_no_roadmap_or_second_quick_start
   goals-readme-trim:
+    issue: 569
     requires: []
+    branch: s2/goals-readme-trim
+    base: s2/guide-stale-sections
+    pr: 602
   fact-homes-refresh:
     requires: []
   one-home-for-repeated-facts:
