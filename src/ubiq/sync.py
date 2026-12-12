@@ -2412,7 +2412,12 @@ def cmd_next(args, transport: Transport = _urllib_transport) -> int:
         print("note: pull requests not read (that needs GITHUB_TOKEN and a repository); a step's `pr` "
               "counts as covering it, open or not, and merged work that no `pr` names is not seen, so "
               "check the merged pull requests before calling a step free", file=sys.stderr)
-    report = ready_work(plans, pulls, results, closed)
+    try:
+        report = ready_work(plans, pulls, results, closed)
+    except (KeyError, TypeError, AttributeError) as exc:
+        print(f'note: cannot read the plans: a field has the wrong type ({type(exc).__name__}: {exc}); '
+              'run ubiq check for the schema error', file=sys.stderr)
+        return 0
     print(json.dumps(report, indent=2) if args.json else _ready_text(report))
     if results is not None:
         _report_attention(_proposed_plans_proved(plans, _head(root), results))
@@ -2677,6 +2682,10 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         return 2
     except OSError as exc:  # URLError and HTTPError are OSErrors.
         print(f'error: cannot read the records or the issues of {repo}: {exc}', file=sys.stderr)
+        return 2
+    except (KeyError, TypeError, AttributeError) as exc:  # a field of the wrong type that the plan reads
+        print(f'error: a record field has the wrong type ({type(exc).__name__}: {exc}); '
+              'run ubiq check for the schema error', file=sys.stderr)
         return 2
     if args.check:
         # A pull request's own check fails for its own base only; the scheduled run reports every one.

@@ -252,7 +252,8 @@ def proposed_goal_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]],
     return [Diagnostic("W021", f"goal {data.get('name', path.stem)} is proposed but its plan {advanced[data['name']]} "
                                f"is active; set the goal to active", path, 1)
             for path, data in goals
-            if isinstance(data, Mapping) and data.get("status") == "proposed" and data.get("name") in advanced]
+            if isinstance(data, Mapping) and data.get("status") == "proposed"
+            and isinstance(data.get("name"), str) and data["name"] in advanced]
 
 
 def _tolerant_declarations(text: str, plan_tags: bool = False) -> tuple[list[Any], list[Scenario]]:
