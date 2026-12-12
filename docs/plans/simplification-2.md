@@ -50,6 +50,7 @@ steps:
     checks:
       - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
   index-query:
+    issue: 500
     requires: []
     branch: claude/jolly-johnson-yl6ubl
     base: main
