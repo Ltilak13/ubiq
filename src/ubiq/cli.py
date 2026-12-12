@@ -60,6 +60,7 @@ from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schemas import assess_schemas
 from .sync import cmd_next, cmd_sync
+from .view_edits import cmd_view_sync
 from .writes import Change, OutsideRoot, finish, inside
 
 INIT_CONFIG = """\
@@ -1076,8 +1077,12 @@ def parser() -> argparse.ArgumentParser:
                     help="rewrite the block in adoption.readme (default: print the diff it would make)")
     ad.set_defaults(fn=cmd_adoption)
 
-    sy = sub.add_parser("sync", help="mirror records to a tracker")
-    targets = sy.add_subparsers(dest="target", required=True)
+    sy = sub.add_parser("sync", help="carry edited views back to frontmatter, or mirror records to a tracker")
+    sy.add_argument("--root", default=".")
+    sy.add_argument("--write", action="store_true",
+                    help="write the adopted frontmatter and the regenerated views (default: print the diff)")
+    sy.set_defaults(fn=cmd_view_sync)
+    targets = sy.add_subparsers(dest="target")
     gh = targets.add_parser("github", help="mirror records to GitHub issues, or check that they match")
     gh.add_argument("--root", default=".")
     mode = gh.add_mutually_exclusive_group()

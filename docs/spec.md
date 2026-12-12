@@ -665,6 +665,31 @@ Only subject lines of commits reachable from the tag count as included: a body l
 that ends `(#<pr>)` does not. A tag that does not exist is an error (exit 1).
 Release inclusion is not proof: it never changes a criterion or step.
 
+#### Editing a record map
+
+A record map is a view of its records, and an edit to it can carry back. `ubiq sync`
+reads the arrows of each managed block as written, each as its edge kind and the keys at
+its two ends, and compares them with the arrows its records generate and with the
+block's `base` ([decision 0021](decisions/0021-view-baseline.md)):
+
+- When the block shows what its records generate, or only the records changed since
+  `base`, or the block has no `base`, the run regenerates the block, as `ubiq maps` does.
+- When only the block changed since `base`, each added or removed unlabeled arrow of a
+  `plan-steps` map becomes an added or removed value of the step's `requires`: the arrow
+  `a --> b` says step `b` requires `a`. The run rewrites only that value, keeping the rest
+  of the frontmatter as written, and regenerates every map from the result.
+- When both changed and disagree, the run names the block and its record and writes
+  nothing.
+
+The layout of a block does not carry back: a reworded label, a moved line, or a comment
+is regenerated. An arrow from a node that names no step of the owner, an arrow to a
+step that no record has, and a changed arrow that no list field holds (`implemented by`,
+`criterion`, `tracked by`, `supported by`, `cites`) are reported, not invented. A reported
+problem, like a conflict, exits 2 and writes nothing, so a run never regenerates a block
+over an edit it could not carry back. `ubiq sync` follows the
+[writing commands](#writing-commands) rule: its dry run prints the diff of the
+frontmatter and of every map it would rewrite.
+
 `overlap --json` returns `unit`, `min_similarity`, `count`, and `clusters`. Live
 documents with an owner split into paragraphs, or lines with `--unit line`,
 skipping frontmatter, fences, and headings. Overlays and the records that
@@ -869,6 +894,7 @@ The commands that follow the rule:
 | Command | It writes | Without a destination |
 | --- | --- | --- |
 | `ubiq maps` | the managed `<!-- ubiq:map -->` blocks | lists each view |
+| `ubiq sync` | frontmatter that adopts an edited view, and the views it regenerates | |
 | `ubiq support` | the block in `support.table` | prints the table |
 | `ubiq adoption` | the block in `adoption.readme` | prints the scorecard |
 | `ubiq decisions` | the generated list in the decisions README | |

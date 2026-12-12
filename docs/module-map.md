@@ -21,7 +21,7 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    51 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    52 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
@@ -76,6 +76,7 @@ flowchart TD
   m_support_check["support_check"]
   m_symbols["symbols"]
   m_sync["sync"]
+  m_view_edits["view_edits"]
   m_writes["writes"]
   m_xref["xref"]
   m_adoption --> m_coverage
@@ -102,7 +103,7 @@ flowchart TD
   m_cli --> m_overlap
   m_cli --> m_query
   m_cli --> m_sync
-  m_cli --> m_writes
+  m_cli --> m_view_edits
   m_config --> m_candidates
   m_config --> m_globs
   m_config --> m_scan
@@ -155,6 +156,9 @@ flowchart TD
   m_sync --> m_plan
   m_sync --> m_proof
   m_sync --> m_revision
+  m_view_edits --> m_authored_mermaid
+  m_view_edits --> m_baseline
+  m_view_edits --> m_writes
   m_xref --> m_config
   m_adoption -.-> m_query
   m_adoption -.-> m_sync
@@ -188,6 +192,9 @@ flowchart TD
   m_sync -.-> m_advances
   m_sync -.-> m_decisions
   m_sync -.-> m_scenarios
+  m_view_edits -.-> m_build
+  m_view_edits -.-> m_record_maps
+  m_view_edits -.-> m_schemas
   classDef core stroke-width:3px
   class m_config,m_glossary,m_records,m_schemas,m_build core
 ```

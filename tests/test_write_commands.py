@@ -23,6 +23,7 @@ COMMANDS = {
     "support": "guide.md",
     "adoption": "adoption.md",
     "decisions": "d/README.md",
+    "sync": "plans/fork.md",
 }
 # Commands that create files and refuse to overwrite one, the rule's noted exception.
 CREATORS = {"init", "new"}
@@ -117,7 +118,7 @@ def test_no_command_writes_through_a_symlink_out_of_the_repository(tmp_path, com
     for argv in ((), ("--write",)):
         status, out, err = run(command, "--root", str(root), *argv)
         assert "+++ b/" not in out
-        if command == "maps":
+        if command in ("maps", "sync"):
             # A record map's destination is its owner's file, and maps are generated only
             # for owners inside the repository, so the block outside is not looked at.
             assert status == 0, out + err

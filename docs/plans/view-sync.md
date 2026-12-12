@@ -32,6 +32,19 @@ steps:
       - tests/test_view_baseline.py::test_the_decision_names_the_rule_this_module_runs
   diagram-edits:
     requires: [view-baseline, write-command-rule]
+    branch: claude/peaceful-bohr-pidpf8
+    base: main
+    pr: 514
+    checks:
+      - tests/test_view_edits.py::test_an_added_arrow_becomes_a_requires_value_and_the_views_are_regenerated
+      - tests/test_view_edits.py::test_a_removed_arrow_removes_the_requires_value
+      - tests/test_view_edits.py::test_a_conflict_names_both_locations_and_writes_nothing
+      - tests/test_view_edits.py::test_an_arrow_from_a_node_that_names_no_step_is_reported_not_invented
+      - tests/test_view_edits.py::test_an_arrow_to_a_record_that_does_not_exist_is_reported_not_invented
+      - tests/test_view_edits.py::test_an_arrow_that_no_field_holds_is_reported
+      - tests/test_view_edits.py::test_a_layout_edit_is_not_adopted
+      - tests/test_view_edits.py::test_requires_is_rewritten_in_place_or_not_at_all
+      - tests/test_view_edits.py::test_every_map_in_this_repository_reads_back_as_its_records
   field-link-edits:
     requires: [view-baseline, write-command-rule]
   readme-line-edits:
@@ -71,6 +84,9 @@ reverses a decision of that plan's spec (#118).
 - `diagram-edits`: an added or removed arrow in a marked Mermaid block becomes an added or
   removed `requires` or `part_of` value, using the edge names that `schema-edge-diagrams`
   gave each field. An arrow that names no record is reported, not invented (#128).
+  `ubiq sync` does this for the `requires` arrows of `plan-steps` record maps
+  ([editing a record map](../spec.md#editing-a-record-map)). No map that ubiq rewrites
+  draws a `part_of` field yet, so a changed `part_of` arrow is reported.
 - `field-link-edits`: a changed label in a checked field link (#61) becomes the field's
   value, typed through the record's schema. Related: prose-first values (#63).
 - `readme-line-edits`: a changed copy of a field in a composed README line updates that
@@ -94,7 +110,7 @@ are the starting point for those tests.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=17e75bfe675f -->
+<!-- ubiq:map preset=plan-prerequisites base=581ccbe624a2 -->
 ```mermaid
 flowchart LR
   accTitle: Which view-sync steps wait on which?
@@ -106,7 +122,7 @@ flowchart LR
     github-adoption waits on view-baseline and write-command-rule.
     readme-line-edits waits on view-baseline and write-command-rule.
     Nothing waits on diagram-edits, field-link-edits, github-adoption and readme-line-edits.
-    Implemented by pull requests: view-baseline (#514) and write-command-rule (#514).
+    Implemented by pull requests: diagram-edits (#514), view-baseline (#514) and write-command-rule (#514).
   }
   step_1["diagram-edits"]
   step_2["field-link-edits"]
@@ -123,6 +139,7 @@ flowchart LR
   step_6 --> step_3
   step_5 --> step_4
   step_6 --> step_4
+  step_1 -->|implemented by| pr_514
   step_5 -->|implemented by| pr_514
   step_6 -->|implemented by| pr_514
   click pr_514 "https://github.com/Ltilak13/ubiq/pull/514"
