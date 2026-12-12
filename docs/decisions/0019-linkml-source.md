@@ -1,9 +1,9 @@
 ---
 name: linkml-source
 question: 89
-status: proposed
+status: accepted
 decided: 2026-12-12
-by: Proposed by Claude from the linkml-trial step of the schema-authoring plan
+by: Lucas accepted it in a Claude Code session on 2026-12-12
 options: [LinkML as the source of ubiq's own schemas, YAML JSON Schema as the only source]
 outcome:
   - LinkML is not the source of ubiq's own schemas. The schemas in `.ubiq/schemas/` stay hand-written JSON Schema 2020-12 in YAML, as decision 0018 set.

@@ -25,6 +25,13 @@ steps:
         criterion: AC4
   linkml-trial:
     requires: [schema-contract]
+    status: done
+    review:
+      by: Lucas
+      note: Decision 0019 is accepted as proposed, keeping LinkML out of ubiq's own schemas.
+      at: b5d8e1a36ece05a8764216c63145639c92527baf
+      date: 2026-12-12
+      untestable: Accepting a decision is a judgment; no executable test can decide it.
     advances:
       - goal: domain-schema-goal
         criterion: AC2
@@ -56,7 +63,7 @@ prove it. See [plan behavior](../github-sync.md#plan-behavior) for how each step
   [research](../research/schema-languages.md#why-linkml-is-worth-a-trial). The
   result is a decision that adopts or rejects LinkML as a source. No binding changes
   in this step. The trial ran, and [decision 0019](../decisions/0019-linkml-source.md)
-  proposes rejecting LinkML; the step is done when that decision is accepted.
+  rejects LinkML as the source of ubiq's own schemas.
 
 ## Step map
 
