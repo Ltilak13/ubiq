@@ -343,8 +343,8 @@ def cmd_related(args) -> int:
 def cmd_schema_diagram(args) -> int:
     from .schema_diagram import render, render_tables
 
-    cfg = load_config(Path(args.root).resolve())
-    print("\n".join(render_tables(cfg) if args.format == "table" else render(cfg)))
+    index = Index(load_config(Path(args.root).resolve()))
+    print("\n".join(render_tables(index) if args.format == "table" else render(index)))
     return 0
 
 

@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 import yaml
@@ -16,8 +16,11 @@ from referencing.exceptions import Unresolvable
 from referencing.jsonschema import DRAFT202012
 
 from . import xref
-from .config import Config, InvalidConfig
+from .config import InvalidConfig
 from .schemas import bound_schema
+
+if TYPE_CHECKING:
+    from .index import Index
 
 
 def _name(location: str) -> str:
@@ -44,8 +47,10 @@ def _reading(location: str) -> Iterator[None]:
         raise InvalidConfig(f"schema {location}: {exc}") from exc
 
 
-def render(cfg: Config) -> list[str]:
-    """Render each distinct schema binding, its top-level fields and declared relationships."""
+def render(index: Index) -> list[str]:
+    """Render each distinct schema binding of `index.config`, its top-level fields and declared
+    relationships, reading each schema through `index`."""
+    cfg = index.config
     locations = sorted({s.schema for s in cfg.schemas})
     labels = _labels(locations)
     fields: dict[str, set[str]] = defaultdict(set)
@@ -58,7 +63,7 @@ def render(cfg: Config) -> list[str]:
                 namespaces[rule.ns].add(spec.schema)
     for location in locations:
         with _reading(location):
-            selected, resolver, _ = bound_schema(cfg.root, location)
+            selected, resolver, _ = bound_schema(cfg.root, location, index)
             for steps, node in xref.positions(selected, resolver=resolver):
                 if not steps:
                     fields[location].update(node.get("properties", {}))
@@ -181,14 +186,15 @@ def _rows(selected: Any, resolver) -> list[list[str]]:
     return rows
 
 
-def render_tables(cfg: Config) -> list[str]:
-    """Render one Markdown table of top-level fields per distinct schema binding."""
+def render_tables(index: Index) -> list[str]:
+    """Render one Markdown table of top-level fields per distinct schema binding of `index.config`."""
+    cfg = index.config
     locations = sorted({s.schema for s in cfg.schemas})
     labels = _labels(locations)
     tables: dict[str, list[list[str]]] = {}
     for location in locations:
         with _reading(location):
-            selected, resolver, _ = bound_schema(cfg.root, location)
+            selected, resolver, _ = bound_schema(cfg.root, location, index)
             tables[location] = _rows(selected, resolver)
     lines: list[str] = []
     for location in locations:

@@ -54,6 +54,8 @@ def test_a_check_parses_each_schema_file_once(tmp_path, capsys, monkeypatch):
 
 def test_a_check_loads_each_schema_location_once(tmp_path, capsys, monkeypatch):
     repo(tmp_path)
+    with (tmp_path / "a/one.md").open("a") as doc:  # the schema view renders every binding too
+        doc.write("\n<!-- ubiq:graph view=schema -->\n```mermaid\n```\n<!-- /ubiq:graph -->\n")
     count = counting(monkeypatch, "a.json", "load_schema", lambda root, path: Path(path).name)
     status, report = check(tmp_path, capsys)
     assert status == 0, report

@@ -422,7 +422,7 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
     @cache
     def schema_lines() -> list[str]:
         try:
-            return render_schema(built.config)
+            return render_schema(built.index)
         except InvalidConfig as exc:
             raise LookupError(str(exc)) from exc
 
