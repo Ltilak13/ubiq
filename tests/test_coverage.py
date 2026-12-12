@@ -11,6 +11,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from conftest import git
 
 from ubiq.cli import main
 from ubiq.integrity import evidence_digest
@@ -253,12 +254,6 @@ def test_plain_schema_binding_does_not_assess_evidence(tmp_path, capsys):
 
 
 # Baselines: each side uses its own configuration; the baseline is the merge base.
-
-def git(root: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
-         "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
-        cwd=root, check=True, capture_output=True, text=True).stdout
 
 
 def committed(tmp_path: Path) -> Path:

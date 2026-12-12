@@ -1,10 +1,10 @@
 """`ubiq impact --features`: the features a change involves, and what to run (decision 0004)."""
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
+from conftest import git
 
 from ubiq.cli import main
 
@@ -36,13 +36,6 @@ def sidecar(module: str, name: str, feature: str) -> str:
 
 def feature(name: str, requires: str = "", extra: str = "") -> str:
     return f"---\nname: {name}\nrequires: [{requires}]\ncodes: []\nconfig: []\n{extra}---\n\n{name}.\n"
-
-
-def git(root: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
-         "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
-        cwd=root, check=True, capture_output=True, text=True).stdout
 
 
 @pytest.fixture

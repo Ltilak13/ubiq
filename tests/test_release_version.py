@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from conftest import git
 
 import ubiq
 
@@ -37,8 +38,8 @@ def test_release_version_update(tmp_path, bump, expected_version):
     path = tmp_path / "pyproject.toml"
     path.write_text(source)
     subprocess.run(["git", "init", str(tmp_path)], check=True, capture_output=True)
-    _git(tmp_path, "add", "pyproject.toml")
-    _git(tmp_path, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+    git(tmp_path, "add", "pyproject.toml")
+    git(tmp_path, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
          "commit", "-m", "Initial")
     result = subprocess.run(
         ["bash", "-c", script.replace("python -", f'"{sys.executable}" -')],
@@ -54,17 +55,13 @@ def test_release_version_update(tmp_path, bump, expected_version):
     assert path.read_text() == expected
 
 
-def _git(root, *args):
-    return subprocess.check_output(['git', '-C', str(root), *args], text=True).strip()
-
-
 def _release_repo(tmp_path):
     remote = tmp_path / 'remote.git'
     subprocess.run(['git', 'init', '--bare', str(remote)], check=True, capture_output=True)
     repo = tmp_path / 'repo'
     subprocess.run(['git', 'init', '-b', 'main', str(repo)], check=True, capture_output=True)
-    _git(repo, 'config', 'user.name', 'Release test')
-    _git(repo, 'config', 'user.email', 'release@example.invalid')
+    git(repo, 'config', 'user.name', 'Release test')
+    git(repo, 'config', 'user.email', 'release@example.invalid')
     (repo / 'pyproject.toml').write_text('[project]\nname = "ubiq"\nversion = "0.7.3"\n')
     rulesets = repo / '.github' / 'rulesets'
     rulesets.mkdir(parents=True)
@@ -72,10 +69,10 @@ def _release_repo(tmp_path):
         {'type': 'required_status_checks', 'parameters': {'required_status_checks': [
             {'context': 'quality', 'integration_id': 15368},
             {'context': 'pr-title', 'integration_id': 15368}]}}]}))
-    _git(repo, 'add', 'pyproject.toml', '.github')
-    _git(repo, 'commit', '-m', 'Initial version')
-    _git(repo, 'remote', 'add', 'origin', str(remote))
-    _git(repo, 'push', '-u', 'origin', 'main')
+    git(repo, 'add', 'pyproject.toml', '.github')
+    git(repo, 'commit', '-m', 'Initial version')
+    git(repo, 'remote', 'add', 'origin', str(remote))
+    git(repo, 'push', '-u', 'origin', 'main')
     binaries = tmp_path / 'bin'
     binaries.mkdir()
     gh = binaries / 'gh'
@@ -94,7 +91,7 @@ def _release_repo(tmp_path):
     wheel.touch()
     env = {**os.environ, 'RELEASE_WHEEL': str(wheel), 'PATH': f'{binaries}{os.pathsep}{os.environ["PATH"]}',
            'RELEASE_TAG': 'v0.7.4', 'RELEASE_BUMP': 'patch',
-           'RELEASE_BASE_SHA': _git(repo, 'rev-parse', 'HEAD'), 'DEFAULT_BRANCH': 'main',
+           'RELEASE_BASE_SHA': git(repo, 'rev-parse', 'HEAD'), 'DEFAULT_BRANCH': 'main',
            'GH_REPO': 'example/ubiq', 'GH_LOG': str(tmp_path / 'gh.log'),
            'GITHUB_OUTPUT': str(tmp_path / 'output'), 'RUNNER_TEMP': str(tmp_path),
            'GH_CHECK_RUNS': str(_check_runs(tmp_path, quality='success', **{'pr-title': 'skipped'})),
@@ -124,14 +121,14 @@ def _release_step(repo, env, prefix):
 @pytest.mark.skipif(sys.version_info < (3, 11), reason='The workflow uses Python 3.12 and tomllib.')
 def test_release_tags_the_version_commit_before_publication(tmp_path):
     repo, remote, env = _release_repo(tmp_path)
-    original = _git(repo, 'rev-parse', 'HEAD')
+    original = git(repo, 'rev-parse', 'HEAD')
     for prefix in ('Update the package version', 'Commit and push'):
         result = _release_step(repo, env, prefix)
         assert result.returncode == 0, result.stderr
-    tagged = _git(remote, 'rev-parse', 'refs/tags/v0.7.4^{commit}')
-    assert tagged == _git(remote, 'rev-parse', 'refs/heads/main')
+    tagged = git(remote, 'rev-parse', 'refs/tags/v0.7.4^{commit}')
+    assert tagged == git(remote, 'rev-parse', 'refs/heads/main')
     assert tagged != original
-    assert 'version = "0.7.4"' in _git(remote, 'show', f'{tagged}:pyproject.toml')
+    assert 'version = "0.7.4"' in git(remote, 'show', f'{tagged}:pyproject.toml')
     result = _release_step(repo, env, 'Publish GitHub release')
     assert result.returncode == 0, result.stderr
     assert Path(env['GH_LOG']).read_text().splitlines() == [
@@ -173,18 +170,18 @@ def test_release_retry_keeps_existing_tag_and_newer_main(tmp_path):
     for prefix in ('Update the package version', 'Commit and push'):
         result = _release_step(repo, env, prefix)
         assert result.returncode == 0, result.stderr
-    tagged = _git(remote, 'rev-parse', 'refs/tags/v0.7.4')
+    tagged = git(remote, 'rev-parse', 'refs/tags/v0.7.4')
     (repo / 'next.md').write_text('Next change\n')
-    _git(repo, 'add', 'next.md')
-    _git(repo, 'commit', '-m', 'Next change')
-    _git(repo, 'push', 'origin', 'main')
-    newer = _git(remote, 'rev-parse', 'main')
+    git(repo, 'add', 'next.md')
+    git(repo, 'commit', '-m', 'Next change')
+    git(repo, 'push', 'origin', 'main')
+    newer = git(remote, 'rev-parse', 'main')
     result = _release_step(repo, env, 'Update the package version')
     assert result.returncode == 0, result.stderr
     assert Path(env['GITHUB_OUTPUT']).read_text().endswith('existing=true\n')
-    assert _git(repo, 'rev-parse', 'HEAD') == tagged
-    assert _git(remote, 'rev-parse', 'main') == newer
-    assert _git(remote, 'rev-parse', 'refs/tags/v0.7.4') == tagged
+    assert git(repo, 'rev-parse', 'HEAD') == tagged
+    assert git(remote, 'rev-parse', 'main') == newer
+    assert git(remote, 'rev-parse', 'refs/tags/v0.7.4') == tagged
     result = _release_step(repo, env, 'Publish GitHub release')
     assert result.returncode == 0, result.stderr
     assert 'release create v0.7.4 --verify-tag' in Path(env['GH_LOG']).read_text()
@@ -193,14 +190,14 @@ def test_release_retry_keeps_existing_tag_and_newer_main(tmp_path):
 @pytest.mark.skipif(sys.version_info < (3, 11), reason='The workflow uses Python 3.12 and tomllib.')
 def test_release_rejects_a_tag_with_wrong_package_version(tmp_path):
     repo, remote, env = _release_repo(tmp_path)
-    original = _git(repo, 'rev-parse', 'HEAD')
-    _git(repo, 'tag', 'v0.7.4')
-    _git(repo, 'push', 'origin', 'refs/tags/v0.7.4')
+    original = git(repo, 'rev-parse', 'HEAD')
+    git(repo, 'tag', 'v0.7.4')
+    git(repo, 'push', 'origin', 'refs/tags/v0.7.4')
     result = _release_step(repo, env, 'Update the package version')
     assert result.returncode != 0
     assert 'Refusing to move' in result.stderr
-    assert _git(remote, 'rev-parse', 'refs/tags/v0.7.4') == original
-    assert _git(repo, 'status', '--porcelain') == ''
+    assert git(remote, 'rev-parse', 'refs/tags/v0.7.4') == original
+    assert git(repo, 'status', '--porcelain') == ''
 
 
 @pytest.mark.skipif(sys.version_info < (3, 11), reason='The workflow uses Python 3.12 and tomllib.')
@@ -211,17 +208,17 @@ def test_release_does_not_push_tag_when_main_advances(tmp_path):
     other = tmp_path / 'other'
     subprocess.run(['git', 'clone', '--branch', 'main', str(remote), str(other)],
                    check=True, capture_output=True)
-    _git(other, 'config', 'user.name', 'Release test')
-    _git(other, 'config', 'user.email', 'release@example.invalid')
+    git(other, 'config', 'user.name', 'Release test')
+    git(other, 'config', 'user.email', 'release@example.invalid')
     (other / 'new.md').write_text('Concurrent update\n')
-    _git(other, 'add', 'new.md')
-    _git(other, 'commit', '-m', 'Concurrent update')
-    _git(other, 'push', 'origin', 'main')
-    advanced = _git(remote, 'rev-parse', 'main')
+    git(other, 'add', 'new.md')
+    git(other, 'commit', '-m', 'Concurrent update')
+    git(other, 'push', 'origin', 'main')
+    advanced = git(remote, 'rev-parse', 'main')
     result = _release_step(repo, env, 'Commit and push')
     assert result.returncode != 0
-    assert _git(remote, 'rev-parse', 'main') == advanced
-    assert _git(remote, 'tag', '--list', 'v0.7.4') == ''
+    assert git(remote, 'rev-parse', 'main') == advanced
+    assert git(remote, 'tag', '--list', 'v0.7.4') == ''
     assert not Path(env['GH_LOG']).exists()
 
 
@@ -239,10 +236,10 @@ def test_release_does_not_push_tag_when_main_advances(tmp_path):
 @pytest.mark.skipif(sys.version_info < (3, 11), reason="Requires tomllib.")
 def test_conventional_commit_selection(tmp_path, messages, expected):
     repo, _, env = _release_repo(tmp_path)
-    _git(repo, "tag", "v0.7.3")
+    git(repo, "tag", "v0.7.3")
     for message in messages:
-        _git(repo, "commit", "--allow-empty", "-m", message)
-    env.update(RELEASE_BUMP="auto", RELEASE_TAG="", RELEASE_BASE_SHA=_git(repo, "rev-parse", "HEAD"))
+        git(repo, "commit", "--allow-empty", "-m", message)
+    env.update(RELEASE_BUMP="auto", RELEASE_TAG="", RELEASE_BASE_SHA=git(repo, "rev-parse", "HEAD"))
     result = _release_step(repo, env, "Update the package version")
     assert result.returncode == 0, result.stderr
     output = Path(env["GITHUB_OUTPUT"]).read_text()
@@ -251,7 +248,7 @@ def test_conventional_commit_selection(tmp_path, messages, expected):
         assert f'version = "{expected}"' in (repo / "pyproject.toml").read_text()
     else:
         assert output == "release=false\n"
-        assert _git(repo, "status", "--porcelain") == ""
+        assert git(repo, "status", "--porcelain") == ""
 
 
 @pytest.mark.parametrize("requested, valid", [
@@ -268,26 +265,26 @@ def test_exact_version_override(tmp_path, requested, valid):
     if valid:
         assert "tag=v1.2.3\n" in Path(env["GITHUB_OUTPUT"]).read_text()
     else:
-        assert _git(repo, "status", "--porcelain") == ""
+        assert git(repo, "status", "--porcelain") == ""
 
 
 @pytest.mark.skipif(sys.version_info < (3, 11), reason="Requires tomllib.")
 def test_auto_retry_uses_dispatch_commit(tmp_path):
     repo, remote, env = _release_repo(tmp_path)
-    _git(repo, "tag", "v0.7.3")
-    _git(repo, "commit", "--allow-empty", "-m", "fix: regression")
-    env.update(RELEASE_BUMP="auto", RELEASE_TAG="", RELEASE_BASE_SHA=_git(repo, "rev-parse", "HEAD"))
+    git(repo, "tag", "v0.7.3")
+    git(repo, "commit", "--allow-empty", "-m", "fix: regression")
+    env.update(RELEASE_BUMP="auto", RELEASE_TAG="", RELEASE_BASE_SHA=git(repo, "rev-parse", "HEAD"))
     result = _release_step(repo, env, "Update the package version")
     assert result.returncode == 0, result.stderr
     env["RELEASE_TAG"] = "v0.7.4"
     result = _release_step(repo, env, "Commit and push")
     assert result.returncode == 0, result.stderr
-    tagged = _git(remote, "rev-parse", "refs/tags/v0.7.4")
-    _git(repo, "commit", "--allow-empty", "-m", "feat!: next release")
+    tagged = git(remote, "rev-parse", "refs/tags/v0.7.4")
+    git(repo, "commit", "--allow-empty", "-m", "feat!: next release")
     env["RELEASE_TAG"] = ""
     result = _release_step(repo, env, "Update the package version")
     assert result.returncode == 0, result.stderr
-    assert _git(repo, "rev-parse", "HEAD") == tagged
+    assert git(repo, "rev-parse", "HEAD") == tagged
     assert Path(env["GITHUB_OUTPUT"]).read_text().endswith("tag=v0.7.4\nexisting=true\n")
 
 
@@ -319,7 +316,7 @@ def test_release_runs_required_checks_on_the_version_commit_first(tmp_path):
         for name in ('ci.yml', 'no-code-checks.yml', 'inventory-example.yml', 'pr-title.yml')]
     assert 'All 2 required checks passed' in result.stdout
     # The temporary branch is gone once main and the tag are pushed.
-    assert _git(remote, 'branch', '--list', 'release/*') == ''
+    assert git(remote, 'branch', '--list', 'release/*') == ''
 
 
 @pytest.mark.skipif(sys.version_info < (3, 11), reason='The workflow uses Python 3.12 and tomllib.')
@@ -329,16 +326,16 @@ def test_release_runs_required_checks_on_the_version_commit_first(tmp_path):
 ])
 def test_release_pushes_nothing_to_main_unless_required_checks_pass(tmp_path, conclusions, message):
     repo, remote, env = _release_repo(tmp_path)
-    original = _git(remote, 'rev-parse', 'main')
+    original = git(remote, 'rev-parse', 'main')
     env.update(GH_CHECK_RUNS=str(_check_runs(tmp_path, **conclusions)), RELEASE_CHECK_MINUTES='0')
     result = _release_step(repo, env, 'Update the package version')
     assert result.returncode == 0, result.stderr
     result = _release_step(repo, env, 'Commit and push')
     assert result.returncode != 0
     assert message in result.stderr
-    assert _git(remote, 'rev-parse', 'main') == original
-    assert _git(remote, 'tag', '--list', 'v0.7.4') == ''
-    assert _git(remote, 'branch', '--list', 'release/*') == ''
+    assert git(remote, 'rev-parse', 'main') == original
+    assert git(remote, 'tag', '--list', 'v0.7.4') == ''
+    assert git(remote, 'branch', '--list', 'release/*') == ''
 
 
 def _release_docs_checker():
@@ -441,18 +438,18 @@ def test_release_docs_update_the_pin_and_still_reject_unreleased_claims(tmp_path
 def test_release_commits_the_readme_pin_with_the_version(tmp_path):
     repo, remote, env = _release_repo(tmp_path)
     (repo / 'README.md').write_text("pip install 'ubiq.git@v0.7.3'\n")
-    _git(repo, 'add', 'README.md')
-    _git(repo, 'commit', '-m', 'docs: add install pin')
-    _git(repo, 'push', 'origin', 'main')
-    env = {**env, 'RELEASE_BASE_SHA': _git(repo, 'rev-parse', 'HEAD')}
+    git(repo, 'add', 'README.md')
+    git(repo, 'commit', '-m', 'docs: add install pin')
+    git(repo, 'push', 'origin', 'main')
+    env = {**env, 'RELEASE_BASE_SHA': git(repo, 'rev-parse', 'HEAD')}
     for prefix in ('Update the package version', 'Commit and push'):
         if prefix == 'Commit and push':
             subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / 'scripts/check_release_docs.py'),
                             '--update-pin', 'v0.7.4', str(repo)], check=True)
         result = _release_step(repo, env, prefix)
         assert result.returncode == 0, result.stderr
-    tagged = _git(remote, 'rev-parse', 'refs/tags/v0.7.4^{commit}')
-    assert _git(remote, 'show', f'{tagged}:README.md') == "pip install 'ubiq.git@v0.7.4'"
+    tagged = git(remote, 'rev-parse', 'refs/tags/v0.7.4^{commit}')
+    assert git(remote, 'show', f'{tagged}:README.md') == "pip install 'ubiq.git@v0.7.4'"
 
 
 def test_the_documented_relationship_query_resolves_to_the_acceptance_record(capsys):

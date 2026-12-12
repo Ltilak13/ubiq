@@ -2,11 +2,11 @@
 
 import ast
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
+from conftest import git
 from test_query_repositories import commit, workspace
 from test_query_repositories import configure as configure_corpus
 
@@ -20,10 +20,6 @@ from ubiq.dependencies import (
     load_dependency,
     validate_checkout,
 )
-
-
-def git(root, *args):
-    return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
 
 
 def configure(root, declarations):

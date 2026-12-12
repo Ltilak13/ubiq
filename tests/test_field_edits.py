@@ -1,12 +1,12 @@
 """Step field-link-edits of plan view-sync: a changed field-link label carries back to its field."""
 import io
 import json
-import subprocess
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 import pytest
 import yaml
+from conftest import git
 
 from ubiq.cli import main
 from ubiq.config import load_config
@@ -23,11 +23,6 @@ def run(*argv):
     with redirect_stdout(out), redirect_stderr(err):
         status = main(list(argv))
     return status, out.getvalue(), err.getvalue()
-
-
-def git(root: Path, *args: str) -> None:
-    subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
-                   check=True, capture_output=True)
 
 
 def repository(root: Path, *, commit: bool = True) -> tuple[Path, Path]:

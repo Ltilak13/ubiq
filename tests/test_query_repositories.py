@@ -1,12 +1,12 @@
 """Query configured checkouts without losing repository identity or pin policy."""
 
 import json
-import subprocess
 from collections import Counter
 from pathlib import Path
 
 import pytest
 import yaml
+from conftest import git
 from test_query import run, save, setup
 
 from ubiq import dependencies
@@ -14,10 +14,6 @@ from ubiq.cli import main
 from ubiq.config import InvalidConfig, load_config
 from ubiq.dependencies import validate_checkout
 from ubiq.integrity import evidence_digest
-
-
-def git(root, *args):
-    return subprocess.check_output(['git', *args], cwd=root, text=True).strip()
 
 
 def commit(root):
