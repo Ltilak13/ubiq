@@ -440,7 +440,16 @@ steps:
       - tests/test_status_proof_warnings.py::test_a_proposed_decision_that_a_document_cites_is_w022
       - tests/test_status_proof_warnings.py::test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved
   ci-health-flag:
+    issue: 591
     requires: []
+    branch: s2/ci-health-flag
+    base: s2/commit-author-check
+    pr: 624
+    checks:
+      - tests/test_ci_health.py::test_failure_rate_counts_failures_and_timeouts_but_not_superseded_pull_request_runs
+      - tests/test_ci_health.py::test_p90_is_the_nearest_rank_of_the_run_times
+      - tests/test_ci_health.py::test_evaluate_names_only_the_metrics_over_their_limit
+      - tests/test_ci_health.py::test_workflow_is_scheduled_states_every_limit_and_writes_no_issue
   release-recipe-tag:
     priority: P1
     requires: []
