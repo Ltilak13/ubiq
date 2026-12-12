@@ -667,7 +667,9 @@ and never generated. A managed block sits in the owner's own file:
 rewrites only the blocks that differ: a fenced `mermaid` flowchart with `accTitle` and
 `accDescr`, then a list of ordinary Markdown links to the same targets as the
 diagram's `click` lines. `ubiq check` reports W016 for a block that differs or names
-no view. `ubiq maps --release <tag>` prints each plan step that sets `pr` and whether
+no view. The `ubiq-maps` pre-commit hook runs `ubiq maps --write`, so a commit rewrites a
+stale map and stops until the rewrite is staged. Without `--write`, `ubiq maps` exits 1
+on a stale map, which is the check for CI. `ubiq maps --release <tag>` prints each plan step that sets `pr` and whether
 the tag contains the pull request's merge commit (`included`, `not included`, or
 `unknown` when the clone is shallow or no local commit is the pull request's merge).
 Only subject lines of commits reachable from the tag count as included: a body line
