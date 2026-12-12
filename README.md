@@ -113,6 +113,8 @@ ubiq check
 
 `init` creates the configuration. It keeps your existing source files intact.
 Review the files it finds. If you already have `ubiq.yaml`, skip `init`.
+`init` also lists the candidate terms in your docs, or says why it found none, so
+the first `ubiq check` has nothing to report until you add a record.
 
 ### 3. Give a word a home
 

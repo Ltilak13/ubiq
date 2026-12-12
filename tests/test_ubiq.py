@@ -166,10 +166,27 @@ def test_cli_refs(tmp_path, capsys):
 def test_init_scaffolds_and_passes_check(tmp_path, capsys):
     assert main(["init", "--root", str(tmp_path)]) == 0
     capsys.readouterr()
-    (tmp_path / "README.md").write_text("Every term needs a [[glossary record]].\n")
     assert main(["check", "--root", str(tmp_path)]) == 0
     # refuses to clobber an existing config
     assert main(["init", "--root", str(tmp_path)]) == 1
+
+
+def test_init_first_check_is_silent_and_init_lists_candidates(tmp_path, capsys):
+    (tmp_path / "README.md").write_text("Use `line-item` and `order`.\n")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "a.md").write_text("A `line-item` and `order`.\n")
+    assert main(["init", "--root", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "1 candidate term: line-item" in out
+    assert main(["check", "--root", str(tmp_path)]) == 0
+    assert "W001" not in capsys.readouterr().out
+
+
+def test_init_says_why_no_candidates(tmp_path, capsys):
+    (tmp_path / "README.md").write_text("Use `order`.\n")
+    assert main(["init", "--root", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "no candidate terms" in out and "hyphenated" in out
 
 
 def test_dogfood_ubiq_repo_is_clean():

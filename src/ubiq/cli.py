@@ -85,21 +85,6 @@ overlays:
 #   wiki: {scans: [comment]}  # regions: inline_code, address, comment
 """
 
-INIT_RECORD = """\
----
-term: glossary record
-aliases: [record]
----
-
-A markdown file that defines exactly one term. The frontmatter carries `term`,
-optional `aliases`, `ns` (namespace), and `id`; the body is the definition.
-Link to this file from your docs, for example
-`[glossary record](.ubiq/glossary/glossary-record.md)` from the repo root.
-Wiki-links such as `[[glossary record]]` also work. Missing references fail
-`ubiq check`. Delete this example once you have real terms.
-"""
-
-
 def _root(args) -> Path:
     return Path(args.root).resolve()
 
@@ -142,12 +127,9 @@ def cmd_init(args) -> int:
             if any(parent.is_symlink() for parent in path.parents if parent != root and parent.is_relative_to(root)):
                 print(f"{path} has a symlink parent — not touching it", file=sys.stderr)
                 return 1
-        example = gdir / "glossary-record.md"
-        if example.is_symlink() or gdir.is_symlink() or (root / ".ubiq").is_symlink():
+        if gdir.is_symlink() or (root / ".ubiq").is_symlink():
             print("glossary path is a symlink — not touching it", file=sys.stderr)
             return 1
-        if not example.exists():
-            writes[example] = INIT_RECORD
         if args.preset or report['groups'] or report['glossaries']:
             writes[cfg] = yaml.safe_dump(config, sort_keys=False)
         else:
@@ -155,6 +137,7 @@ def cmd_init(args) -> int:
         for path, content in writes.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
+        gdir.mkdir(parents=True, exist_ok=True)
     except (OSError, InvalidRecord) as exc:
         print(f"cannot initialize: {exc}", file=sys.stderr)
         return 1
@@ -164,8 +147,28 @@ def cmd_init(args) -> int:
     built = build(root)
     print(_scan_text(sum(path.suffix in {".md", ".mdc"} for path in built.docs),
                      len(markdown_files(root, built.config.ignore, built.index))))
+    print(_candidate_summary(built))
     print("next: `ubiq check` — then add one record per term your docs rely on")
     return 0
+
+
+def _live_candidates(built: Build, min_files: int) -> list[dict]:
+    """Candidate terms in the live docs; historical docs keep retired names on purpose."""
+    docs = [path for path in built.docs if path not in built.historical]
+    return find_candidates(docs, built.glossary, min_files, built.config.candidate_shapes,
+                           built.config.candidate_except)
+
+
+def _candidate_summary(built: Build) -> str:
+    """What `init` tells the user about their own files: the candidate terms, or why there are none."""
+    found = _live_candidates(built, 2)
+    if not found:
+        return ("no candidate terms: none of your docs has a hyphenated name in backticks, such as "
+                "`line-item`, in two or more files; run `ubiq candidates --min-files 1` to see "
+                "names that one file marks")
+    names = ", ".join(c["name"] for c in found[:10])
+    more = f" and {len(found) - 10} more" if len(found) > 10 else ""
+    return f"{len(found)} candidate term{'s' if len(found) != 1 else ''}: {names}{more} (see `ubiq candidates`)"
 
 
 def _starter_text(sources: dict) -> str:
@@ -968,10 +971,7 @@ def cmd_candidates(args) -> int:
     built, failed = _assembled(root, args.json)
     if failed is not None:
         return failed
-    # Live docs only: historical docs keep retired names on purpose.
-    docs = [path for path in built.docs if path not in built.historical]
-    found = find_candidates(docs, built.glossary, args.min_files, built.config.candidate_shapes,
-                            built.config.candidate_except)
+    found = _live_candidates(built, args.min_files)
     if args.json:
         print(json.dumps({"min_files": args.min_files, "count": len(found), "candidates": [
             {"name": c["name"], "files": c["files"], "occurrences": c["occurrences"],
