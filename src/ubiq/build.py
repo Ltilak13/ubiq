@@ -27,7 +27,7 @@ from .dependencies import UnavailableDependency, load_dependency
 from .discovery import markdown_files
 from .files import ScanTrace, close_docs, display_path, expand, installed
 from .globs import GlobError
-from .glossary import glossary_sources, load_glossary
+from .glossary import glossary_sources, read_glossary
 from .graph import (
     Edge,
     Layout,
@@ -219,10 +219,10 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     if root in loaded:
         return loaded[root]
     cfg = cfg or load_config(root)
-    glossary, overlay_files = load_glossary(cfg, _namespace)
+    index = index or Index(cfg)
+    glossary, overlay_files = read_glossary(index, _namespace)
     if trace is not None:
         glossary_sources(cfg, trace)
-    index = index or Index(cfg)
     result = Build(glossary, [], cfg, [], [], set(), Layout([]), index, namespace=_namespace)
     loaded[root] = result
 

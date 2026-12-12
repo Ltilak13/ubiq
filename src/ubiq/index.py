@@ -19,7 +19,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import schemas
+from . import records, schemas
 from .schemas import LoadError
 
 if TYPE_CHECKING:
@@ -93,6 +93,27 @@ class Entry:
     def frontmatter(self) -> tuple[FrozenDict, str] | LoadError:
         """The frontmatter mapping with JSON types (`schemas.load_data(frontmatter=True)`), and its block."""
         return self._typed(True)
+
+    def _vocabulary(self, lenient: bool) -> tuple[FrozenDict, str] | LoadError:
+        if isinstance(self.text, LoadError):
+            return LoadError(f"cannot read record: {self.text}")
+        try:
+            meta, body = records.parse_vocabulary(self.text, lenient)
+        except records.InvalidRecord as exc:
+            return LoadError(str(exc))
+        return freeze(meta), body
+
+    @cached_property
+    def vocabulary(self) -> tuple[FrozenDict, str] | LoadError:
+        """The frontmatter mapping with every scalar as written (`records.parse_frontmatter`),
+        and the body after it."""
+        return self._vocabulary(False)
+
+    @cached_property
+    def lenient_vocabulary(self) -> tuple[FrozenDict, str] | LoadError:
+        """`vocabulary`, with the line-based fallback for frontmatter that is not strict YAML."""
+        strict = self.vocabulary
+        return strict if not isinstance(strict, LoadError) else self._vocabulary(True)
 
     @cached_property
     def data(self) -> tuple[Any, str] | LoadError:

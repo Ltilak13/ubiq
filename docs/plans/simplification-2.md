@@ -32,6 +32,8 @@ steps:
       - tests/test_index.py::test_a_rule_cannot_change_a_shared_parsed_value
   index-vocabulary:
     requires: []
+    checks:
+      - tests/test_index.py::test_a_check_parses_each_frontmatter_once_per_loader
   index-documents:
     requires: []
   index-walk:
