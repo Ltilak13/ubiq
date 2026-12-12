@@ -189,8 +189,15 @@ steps:
   record-index-proof:
     requires: []
   status-follows-proof:
+    issue: 576
     priority: P1
     requires: []
+    branch: s2/status-follows-proof
+    base: s2/warning-noise
+    pr: 595
+    checks:
+      - tests/test_plan_records.py::test_a_proposed_plan_has_no_step_with_proof
+      - tests/test_plan_records.py::test_a_goal_that_an_active_plan_advances_is_not_proposed
   decisions-log-state:
     priority: P1
     requires: []
