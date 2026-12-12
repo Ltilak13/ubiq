@@ -104,7 +104,7 @@ in two places:
 Two further links would keep each fact in its home:
 
 1. **Schema-typed step arguments.** A step argument, docstring, or data table can
-   name a schema location, such as `plan.json#/properties/steps`. `ubiq check` then
+   name a schema location, such as `plan.yaml#/properties/steps`. `ubiq check` then
    validates the scenario's data against it before any scenario runs. Most scenario
    setup in this repository is frontmatter, so this check would cover much of it.
    It extends `fence-field-checks` from field names to values.

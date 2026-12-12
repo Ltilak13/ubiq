@@ -228,8 +228,8 @@ BUNDLED = "ubiq-file:"  # prefix of the $defs keys under which load_schema inlin
 def load_schema(root: Path, path: Path, *, check: bool = False):
     """A schema with each relative-file `$ref` inlined, so every reference is same-document.
 
-    `"$ref": "tracking.json#/properties/pr"` names a schema file next to this one. Its
-    contents are copied to `$defs["ubiq-file:.ubiq/schemas/tracking.json"]` (the key is
+    `"$ref": "tracking.yaml#/properties/pr"` names a schema file next to this one. Its
+    contents are copied to `$defs["ubiq-file:.ubiq/schemas/tracking.yaml"]` (the key is
     the file's repository path) and the reference is
     rewritten to point there; the copied file's own references are rewritten the same way.
     Only files inside `root` can be referenced, and a reference with a scheme (`https:`)
