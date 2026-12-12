@@ -216,7 +216,14 @@ steps:
     checks:
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
   sync-apply-queue:
+    issue: 561
     requires: []
+    branch: s2/sync-apply-queue
+    base: s2/sync-check-quota
+    pr: 620
+    checks:
+      - tests/test_sync_queue.py::test_only_a_pull_request_run_gives_way_to_a_newer_run_that_will_apply
+      - tests/test_sync_queue.py::test_the_apply_job_skips_a_superseded_run_and_caches_scenarios_by_commit_of_main
   required-checks-review:
     requires: []
   toolchain-deadlines:
