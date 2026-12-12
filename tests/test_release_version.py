@@ -411,6 +411,33 @@ def test_release_docs_update_every_pin_site(tmp_path):
     assert module.check("1.3.0", root) == []
 
 
+def test_pinned_docs_cannot_name_what_their_tag_lacks(tmp_path):
+    module = _release_docs_checker()
+    root = tmp_path
+    (root / "src" / "ubiq").mkdir(parents=True)
+    cli = 'sub.add_parser("check")\n'
+    (root / "src" / "ubiq" / "cli.py").write_text(cli)
+    (root / ".pre-commit-hooks.yaml").write_text("- id: ubiq-check\n")
+    git(root, "init", "-q")
+    git(root, "add", ".")
+    git(root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "old")
+    git(root, "tag", "v1.0.0")
+    (root / "src" / "ubiq" / "cli.py").write_text(cli + 'sub.add_parser("next")\n')
+    (root / ".pre-commit-hooks.yaml").write_text("- id: ubiq-check\n- id: ubiq-maps\n")
+    (root / "README.md").write_text(
+        "pip install 'ubiq.git@v1.0.0'\n\n```sh\nubiq check\n```\n\nRun `ubiq next`, or ubiq is fine.\n")
+    (root / "docs").mkdir()
+    (root / "docs" / "guide.md").write_text("Use `uses: Ltilak13/ubiq@v1.0.0` with `id: ubiq-maps`.\n")
+    assert module.check_pinned(root) == [
+        "README.md: names `ubiq next`, which v1.0.0 lacks",
+        "docs/guide.md: names hook id ubiq-maps, which v1.0.0 lacks",
+    ]
+    assert module.main(["x", "--pinned", str(root)]) == 1
+    (root / "README.md").write_text("pip install 'ubiq.git@v9.9.9'\nRun `ubiq next`.\n")
+    (root / "docs" / "guide.md").unlink()
+    assert module.check_pinned(root) == []  # a tag that git cannot resolve is skipped
+
+
 @pytest.mark.repo
 def test_release_workflow_commits_every_pinned_doc():
     workflow = Path(__file__).resolve().parents[1] / ".github/workflows/release-version.yml"

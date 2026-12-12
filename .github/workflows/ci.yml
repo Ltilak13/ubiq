@@ -148,6 +148,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -e .
+      # Visible, not blocking, until a release pins a tag that has the commands
+      # the docs name (plan simplification-2, step pinned-docs-match-release).
+      - name: Docs name only what the pinned release has
+        continue-on-error: true
+        run: python scripts/check_release_docs.py --pinned
       # Typed metadata coverage: a 100% floor and no regression against the
       # pull request base, or the previous main commit on push. `ubiq check`
       # in the test job stays the validation gate.
