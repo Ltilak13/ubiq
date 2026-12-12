@@ -692,7 +692,7 @@ def cmd_adoption(args) -> int:
                 base = measure(build(checked.root, cfg=base_cfg, configs=snapshots.configs))
             report["baseline"] = checked.baseline.as_json()
             report["changes"] = changes(base, report)
-        readme = cfg.adoption.get("readme") if cfg.adoption else None
+        readme = cfg.adoption.readme if cfg.adoption else None
         if args.write and not readme:
             raise ValueError("adoption.readme is not configured")
         reporting = args.json or args.since or args.results
@@ -727,7 +727,7 @@ def cmd_adoption(args) -> int:
             if not report["changes"]:
                 print("No adoption changes.")
         else:
-            print(render(report, root, cfg.adoption.get("readme", "README.md") if cfg.adoption else "README.md"))
+            print(render(report, root, cfg.adoption.readme or "README.md" if cfg.adoption else "README.md"))
             if args.results:
                 print("\nProof results:")
                 for row in report["features"]:

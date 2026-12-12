@@ -220,6 +220,13 @@ class SupportSpec:
 
 
 @dataclass(frozen=True)
+class AdoptionSpec:
+    readme: str | None = None
+    goal: str | None = None
+    finished: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Config:
     root: Path
     glossary: tuple[GlossaryRule, ...]
@@ -242,7 +249,7 @@ class Config:
     candidate_shapes: Shape
     candidate_except: tuple[str, ...]
     edges: EdgeConfig
-    adoption: dict | None = None
+    adoption: AdoptionSpec | None = None
     coverage: CoverageSpec | None = None
     readme_field: str = "readme"
     sync: SyncSpec | None = None
@@ -250,7 +257,7 @@ class Config:
     support: SupportSpec | None = None
     agent_imports: bool = False
     spec_kit: bool = False
-    maps: dict | None = None
+    maps: tuple[Preset, ...] = ()
 
     @property
     def part_rules(self) -> tuple[GlossaryRule, ...]:
@@ -672,6 +679,155 @@ def presets(raw: object) -> list[Preset]:
                             normalize(spec.get("features", "feature")), spec.get("required", False)))
     return found
 
+def _glossary(entries: list, default_field: list[str], root: Path) -> list[GlossaryRule]:
+    rules: list[GlossaryRule] = []
+    for i, entry in enumerate(entries):
+        field = f"glossary[{i}]"
+        if isinstance(entry, str):
+            entry = {"glob": entry}
+        if not isinstance(entry, dict):
+            raise InvalidConfig(f"{field}: expected a glob string or mapping")
+        _known(entry, field, ("glob", "term_field", "term_from", "ns"))
+        pattern = _string(entry.get("glob"), f"{field}.glob")
+        term_from = entry.get("term_from")
+        if term_from is not None and term_from != "stem":
+            raise InvalidConfig(f"{field}.term_from: expected stem")
+        if term_from is not None and entry.get("term_field") is not None:
+            raise InvalidConfig(f"{field} ({pattern}): term_from and term_field cannot both be set")
+        term_field = _strings(entry.get("term_field", default_field), f"{field}.term_field", scalar=True)
+        if not term_field:
+            raise InvalidConfig(f"{field}.term_field: expected at least one field")
+        if entry.get("ns") is not None:
+            _string(entry["ns"], f"{field}.ns")
+        rules.append(GlossaryRule(Glob.parse(pattern, root), tuple(term_field),
+                                  entry.get("ns"), f"{field} ({pattern})", term_from))
+    return rules
+
+
+def _spec_kit(ignore: list[str], root: Path) -> list[GlossaryRule]:
+    """Spec Kit feature artifacts are records even though they have no Ubiq frontmatter.
+
+    Derive one namespaced stem rule per feature so ``spec`` in feature A cannot collide with
+    ``spec`` in feature B. This is evaluated on every load, allowing a newly-created feature to
+    work immediately. The configuration comes before the index that a command reads through, so
+    this one listing of `specs/` is its own.
+    """
+    ignored = tuple(Glob.parse(pattern, root) for pattern in ignore)
+    specs = root / "specs"
+    features = [] if any(g.covers_dir(specs) for g in ignored) else sorted(
+        d for d in specs.glob("*/") if not any(g.covers_dir(d) for g in ignored))
+    rules: list[GlossaryRule] = []
+    for name in ("spec", "plan", "tasks"):
+        for path in (d / f"{name}.md" for d in features):
+            if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
+                continue
+            pattern = escape(path.relative_to(root).as_posix())
+            rules.append(GlossaryRule(Glob.parse(pattern, root), (), path.parent.name,
+                                      f"spec_kit ({pattern})", "stem"))
+    return rules
+
+
+def _catalogs(entries: list, root: Path) -> tuple[CatalogSpec, ...]:
+    catalogs: list[CatalogSpec] = []
+    for i, spec in enumerate(entries):
+        field = f"catalogs[{i}]"
+        if not isinstance(spec, dict):
+            raise InvalidConfig(f"{field}: expected a mapping")
+        _known(spec, field, ("file", "items", "term", "cover"))
+        file = _string(spec.get("file"), f"{field}.file")
+        items = _string(spec.get("items") or "skills", f"{field}.items")
+        try:
+            parse_items(items)
+        except ValueError:
+            raise InvalidConfig(
+                f"{field}.items: '{items}' is not a supported path for {file}; use dotted "
+                "keys with [*], such as plugins[*].name or $.capabilities.skills[*].id") from None
+        term = spec.get("term") or "basename"
+        if term not in ("basename", "name", "literal", "path"):
+            raise InvalidConfig(f"{field}.term: expected basename, name, literal, or path")
+        cover = _strings(spec.get("cover", []), f"{field}.cover", scalar=True)
+        catalogs.append(CatalogSpec(root / file, file, items, term, _globs(cover, root)))
+    return tuple(catalogs)
+
+
+def _schemas(entries: list, root: Path) -> tuple[SchemaSpec, ...]:
+    schemas: list[SchemaSpec] = []
+    for i, spec in enumerate(entries):
+        field = f"schemas[{i}]"
+        if not isinstance(spec, dict):
+            raise InvalidConfig(f"{field}: expected a mapping")
+        _known(spec, field, ("schema", "files", "format"))
+        schema = _string(spec.get("schema"), f"{field}.schema")
+        filename = schema.split("#", 1)[0]
+        if not filename or ":" in filename:
+            raise InvalidConfig(f"{field}.schema: expected a local schema file path")
+        patterns = _strings(spec.get("files"), f"{field}.files")
+        if not patterns:
+            raise InvalidConfig(f"{field}.files: expected at least one pattern")
+        mode = spec.get("format", "document")
+        if mode not in ("document", "frontmatter"):
+            raise InvalidConfig(f"{field}.format: expected document or frontmatter")
+        schemas.append(SchemaSpec(schema, _globs(patterns, root), mode))
+    return tuple(schemas)
+
+
+def _delimiters(entries: list) -> tuple[Delimiter, ...]:
+    delimiters = []
+    for i, spec in enumerate(entries):
+        field = f"delimiters[{i}]"
+        if isinstance(spec, str):
+            pattern = _string(spec, field)
+        elif isinstance(spec, dict):
+            _known(spec, field, ("pattern", "prefix", "except", "only_known", "ns"))
+            pattern = _string(spec.get("pattern") or spec.get("prefix"), field)
+            if "ns" in spec and not _strings(spec["ns"], f"{field}.ns", scalar=True):
+                raise InvalidConfig(f"{field}.ns: expected a string or a list of nonempty strings")
+            _strings(spec.get("except", []), f"{field}.except")
+            if not isinstance(spec.get("only_known", False), bool):
+                raise InvalidConfig(f"{field}.only_known: expected a boolean")
+        else:
+            raise InvalidConfig(f"{field}: expected a string or mapping")
+        if pattern.count("{term}") > 1:
+            raise InvalidConfig(f"{field}: use at most one {{term}} placeholder")
+        try:
+            delimiters.append(compile_delimiter(spec))
+        except (ValueError, re.error) as exc:
+            raise InvalidConfig(f"{field}: {exc}") from exc
+    return tuple(delimiters)
+
+
+def _symbol_coverage(symbols, root: Path) -> tuple[Glob, ...]:
+    if not isinstance(symbols, dict):
+        raise InvalidConfig("symbols: expected a mapping")
+    _known(symbols, "symbols", ("coverage",))
+    return _globs([_relative(pattern, "symbols.coverage")
+                   for pattern in _strings(symbols.get("coverage", []), "symbols.coverage")], root)
+
+
+def _adoption(adoption) -> AdoptionSpec | None:
+    if adoption is None:
+        return None
+    if not isinstance(adoption, dict):
+        raise InvalidConfig("adoption: expected a mapping")
+    _known(adoption, "adoption", ("readme", "goal", "finished"))
+    paths = {}
+    for field in ("readme", "goal"):
+        if field in adoption:
+            paths[field] = _relative(_string(adoption[field], f"adoption.{field}"), f"adoption.{field}")
+    finished: tuple[str, ...] = ()
+    if "finished" in adoption:
+        listed = _strings(adoption["finished"], "adoption.finished")
+        if not listed or set(listed) - {"observed", "partial", "unknown", "not applicable"}:
+            raise InvalidConfig("adoption.finished: expected observed, partial, unknown, or not applicable")
+        finished = tuple(listed)
+    # An empty mapping configures nothing, as it did when the section stayed a raw dict.
+    return AdoptionSpec(paths.get("readme"), paths.get("goal"), finished) if adoption else None
+
+
+def _globs(patterns: list[str], root: Path) -> tuple[Glob, ...]:
+    return tuple(Glob.parse(pattern, root) for pattern in patterns)
+
+
 def load_config(root: Path) -> Config:
     cfg: dict = deepcopy(DEFAULT_CONFIG)
     path = root / "ubiq.yaml"
@@ -692,7 +848,7 @@ def load_config(root: Path) -> Config:
     if not isinstance(cfg["spec_kit"], bool):
         raise InvalidConfig("spec_kit: expected true or false")
     try:
-        presets(cfg["maps"])
+        maps = tuple(presets(cfg["maps"]))
     except (ValueError, TypeError) as exc:
         raise InvalidConfig(str(exc)) from None
 
@@ -713,163 +869,42 @@ def load_config(root: Path) -> Config:
         if not isinstance(cfg[key], list):
             raise InvalidConfig(f"{key}: expected a list")
 
-    def globs(patterns: list[str]) -> tuple[Glob, ...]:
-        return tuple(Glob.parse(pattern, root) for pattern in patterns)
-
-    rules: list[GlossaryRule] = []
-    for i, entry in enumerate(cfg["glossary"]):
-        field = f"glossary[{i}]"
-        if isinstance(entry, str):
-            entry = {"glob": entry}
-        if not isinstance(entry, dict):
-            raise InvalidConfig(f"{field}: expected a glob string or mapping")
-        _known(entry, field, ("glob", "term_field", "term_from", "ns"))
-        pattern = _string(entry.get("glob"), f"{field}.glob")
-        term_from = entry.get("term_from")
-        if term_from is not None and term_from != "stem":
-            raise InvalidConfig(f"{field}.term_from: expected stem")
-        if term_from is not None and entry.get("term_field") is not None:
-            raise InvalidConfig(f"{field} ({pattern}): term_from and term_field cannot both be set")
-        term_field = _strings(entry.get("term_field", cfg["term_field"]),
-                              f"{field}.term_field", scalar=True)
-        if not term_field:
-            raise InvalidConfig(f"{field}.term_field: expected at least one field")
-        if entry.get("ns") is not None:
-            _string(entry["ns"], f"{field}.ns")
-        rules.append(GlossaryRule(Glob.parse(pattern, root), tuple(term_field),
-                                  entry.get("ns"), f"{field} ({pattern})", term_from))
-
-    # Spec Kit feature artifacts are records even though they have no Ubiq
-    # frontmatter. Derive one namespaced stem rule per feature so ``spec`` in
-    # feature A cannot collide with ``spec`` in feature B. This is evaluated
-    # on every load, allowing a newly-created feature to work immediately.
-    # The configuration comes before the index that a command reads through, so this
-    # one listing of `specs/` is its own.
+    rules = _glossary(cfg["glossary"], cfg["term_field"], root)
     if cfg["spec_kit"]:
-        ignored = tuple(Glob.parse(pattern, root) for pattern in cfg["ignore"])
-        specs = root / "specs"
-        features = [] if any(g.covers_dir(specs) for g in ignored) else sorted(
-            d for d in specs.glob("*/") if not any(g.covers_dir(d) for g in ignored))
-        for name in ("spec", "plan", "tasks"):
-            for path in (d / f"{name}.md" for d in features):
-                if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
-                    continue
-                pattern = escape(path.relative_to(root).as_posix())
-                rules.append(GlossaryRule(Glob.parse(pattern, root), (), path.parent.name,
-                                          f"spec_kit ({pattern})", "stem"))
-
-    catalogs: list[CatalogSpec] = []
-    for i, spec in enumerate(cfg["catalogs"]):
-        field = f"catalogs[{i}]"
-        if not isinstance(spec, dict):
-            raise InvalidConfig(f"{field}: expected a mapping")
-        _known(spec, field, ("file", "items", "term", "cover"))
-        file = _string(spec.get("file"), f"{field}.file")
-        items = _string(spec.get("items") or "skills", f"{field}.items")
-        try:
-            parse_items(items)
-        except ValueError:
-            raise InvalidConfig(
-                f"{field}.items: '{items}' is not a supported path for {file}; use dotted "
-                "keys with [*], such as plugins[*].name or $.capabilities.skills[*].id") from None
-        term = spec.get("term") or "basename"
-        if term not in ("basename", "name", "literal", "path"):
-            raise InvalidConfig(f"{field}.term: expected basename, name, literal, or path")
-        cover = _strings(spec.get("cover", []), f"{field}.cover", scalar=True)
-        catalogs.append(CatalogSpec(root / file, file, items, term, globs(cover)))
-
-    schemas: list[SchemaSpec] = []
-    for i, spec in enumerate(cfg["schemas"]):
-        field = f"schemas[{i}]"
-        if not isinstance(spec, dict):
-            raise InvalidConfig(f"{field}: expected a mapping")
-        _known(spec, field, ("schema", "files", "format"))
-        schema = _string(spec.get("schema"), f"{field}.schema")
-        filename = schema.split("#", 1)[0]
-        if not filename or ":" in filename:
-            raise InvalidConfig(f"{field}.schema: expected a local schema file path")
-        patterns = _strings(spec.get("files"), f"{field}.files")
-        if not patterns:
-            raise InvalidConfig(f"{field}.files: expected at least one pattern")
-        mode = spec.get("format", "document")
-        if mode not in ("document", "frontmatter"):
-            raise InvalidConfig(f"{field}.format: expected document or frontmatter")
-        schemas.append(SchemaSpec(schema, globs(patterns), mode))
-
-    delimiters = []
-    for i, spec in enumerate(cfg["delimiters"]):
-        field = f"delimiters[{i}]"
-        if isinstance(spec, str):
-            pattern = _string(spec, field)
-        elif isinstance(spec, dict):
-            _known(spec, field, ("pattern", "prefix", "except", "only_known", "ns"))
-            pattern = _string(spec.get("pattern") or spec.get("prefix"), field)
-            if "ns" in spec and not _strings(spec["ns"], f"{field}.ns", scalar=True):
-                raise InvalidConfig(f"{field}.ns: expected a string or a list of nonempty strings")
-            _strings(spec.get("except", []), f"{field}.except")
-            if not isinstance(spec.get("only_known", False), bool):
-                raise InvalidConfig(f"{field}.only_known: expected a boolean")
-        else:
-            raise InvalidConfig(f"{field}: expected a string or mapping")
-        if pattern.count("{term}") > 1:
-            raise InvalidConfig(f"{field}: use at most one {{term}} placeholder")
-        try:
-            delimiters.append(compile_delimiter(spec))
-        except (ValueError, re.error) as exc:
-            raise InvalidConfig(f"{field}: {exc}") from exc
-
-    symbols = cfg["symbols"]
-    if not isinstance(symbols, dict):
-        raise InvalidConfig("symbols: expected a mapping")
-    _known(symbols, "symbols", ("coverage",))
-    symbol_coverage = [
-        _relative(pattern, "symbols.coverage")
-        for pattern in _strings(symbols.get("coverage", []), "symbols.coverage")
-    ]
-    adoption = cfg["adoption"]
-    if adoption is not None:
-        if not isinstance(adoption, dict):
-            raise InvalidConfig("adoption: expected a mapping")
-        _known(adoption, "adoption", ("readme", "goal", "finished"))
-        for field in ("readme", "goal"):
-            if field in adoption:
-                _relative(_string(adoption[field], f"adoption.{field}"), f"adoption.{field}")
-        if "finished" in adoption:
-            finished = _strings(adoption["finished"], "adoption.finished")
-            if not finished or set(finished) - {"observed", "partial", "unknown", "not applicable"}:
-                raise InvalidConfig("adoption.finished: expected observed, partial, unknown, or not applicable")
+        rules += _spec_kit(cfg["ignore"], root)
+    delimiters = _delimiters(cfg["delimiters"])
 
     config = Config(
         root=root,
         glossary=tuple(rules),
-        docs=globs(cfg["docs"]),
-        historical=globs(cfg["historical"]),
-        ignore=globs(cfg["ignore"]),
-        overlays=globs(cfg["overlays"]),
+        docs=_globs(cfg["docs"], root),
+        historical=_globs(cfg["historical"], root),
+        ignore=_globs(cfg["ignore"], root),
+        overlays=_globs(cfg["overlays"], root),
         term_field=tuple(cfg["term_field"]),
         lenient=cfg["frontmatter"] == "lenient",
         ref_fields=tuple(cfg["ref_fields"]),
         id_patterns=_regexes(cfg["id_patterns"], "id_patterns"),
         external_id_patterns=_regexes(cfg["external_id_patterns"], "external_id_patterns"),
-        delimiters=tuple(delimiters),
+        delimiters=delimiters,
         fences=_fences(cfg["fences"]),
-        catalogs=tuple(catalogs),
-        schemas=tuple(schemas),
+        catalogs=_catalogs(cfg["catalogs"], root),
+        schemas=_schemas(cfg["schemas"], root),
         policies=_policies(cfg["references"], cfg["unlinked_mentions"]),
         unlinked_except=tuple(cfg["unlinked_except"]),
         restated_values=tuple(cfg["restated_values"]),
         candidate_shapes=shapes,
         candidate_except=tuple(cfg["candidate_except"]),
         edges=_edges(cfg["edges"], tuple(cfg["ref_fields"]), root),
-        adoption=adoption,
+        adoption=_adoption(cfg["adoption"]),
         coverage=_coverage(cfg["coverage"], root),
         readme_field=_string(cfg["readme_field"], "readme_field"),
         sync=_sync(cfg["sync"], root),
-        symbol_coverage=globs(symbol_coverage),
+        symbol_coverage=_symbol_coverage(cfg["symbols"], root),
         support=_support(cfg["support"], root),
         agent_imports=cfg["agent_imports"],
         spec_kit=cfg["spec_kit"],
-        maps=cfg["maps"],
+        maps=maps,
     )
     broken = broken_guarantees(config)
     if broken:

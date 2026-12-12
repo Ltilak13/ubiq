@@ -50,7 +50,7 @@ from urllib.parse import quote
 from .base import Diagnostic, LoadError
 from .baseline import digest
 from .blocks import Block, Marker, replace
-from .config import SELECTORS, Preset, Selector, presets
+from .config import SELECTORS, Preset, Selector
 from .mermaid import label
 from .records import Glossary, Term, normalize
 from .schemas import read_frontmatter
@@ -485,7 +485,7 @@ def candidates(built) -> tuple[list[Candidate], list[tuple[Path, Block, str]]]:
     `load_config` has already rejected malformed `maps:` presets (E008).
     """
     found: dict[tuple[str, str, str | None], Candidate] = {}
-    configured = presets(built.config.maps)
+    configured = list(built.config.maps)
     for preset in configured:
         for term in sorted({id(t): t for t in built.glossary.terms
                             if t.ns == preset.owner and _local(built, t)}.values(), key=lambda t: t.qualified):
@@ -656,7 +656,7 @@ def releases(built, tag: str) -> list[str]:
     Raises ValueError when `tag` names no tag.
     """
     subjects = _subjects(built.config.root, _tag(built.config.root, tag))
-    namespaces = {preset.owner for preset in presets(built.config.maps) if preset.select == "plan-steps"}
+    namespaces = {preset.owner for preset in built.config.maps if preset.select == "plan-steps"}
     lines = []
     for term in sorted({id(t): t for t in built.glossary.terms
                         if t.ns in namespaces and _local(built, t)}.values(), key=lambda t: t.qualified):

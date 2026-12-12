@@ -14,6 +14,7 @@ import yaml
 
 from . import coverage, readmes
 from .blocks import Pair, replace
+from .config import AdoptionSpec
 from .mermaid import GRAPH
 from .plan import load_features
 from .proof import all_cited
@@ -110,10 +111,10 @@ def criterion_proofs(root: Path, goal: Path, criteria: dict, results: Path, raw:
     return proofs
 
 
-def _criteria(root: Path, config: dict, shipped: set[str], index: Index) -> tuple[dict, list[str]]:
-    if not config.get("goal"):
+def _criteria(root: Path, config: AdoptionSpec | None, shipped: set[str], index: Index) -> tuple[dict, list[str]]:
+    if not config or not config.goal:
         return {}, []
-    criteria, errors = criterion_inventory(root, root / config["goal"], shipped, index)
+    criteria, errors = criterion_inventory(root, root / config.goal, shipped, index)
     return {c["adopts"]: (label, c) for label, c in criteria.items()
             if isinstance(c.get("adopts"), str)}, errors
 
@@ -135,8 +136,8 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
                      (d.path / "src/ubiq/features").is_dir()), None)
     feature_dir = own_features if own_features.is_dir() else upstream.path / "src/ubiq/features" if upstream else None
     features = [f for f in (load_features(feature_dir, index=built.index) if feature_dir else load_features(index=built.index)) if f.status == "shipped"]
-    criteria, errors = _criteria(root, cfg.adoption or {}, {f.name for f in features}, built.index)
-    marker_path = (root / cfg.adoption["readme"]).resolve() if cfg.adoption and cfg.adoption.get("readme") else None
+    criteria, errors = _criteria(root, cfg.adoption, {f.name for f in features}, built.index)
+    marker_path = (root / cfg.adoption.readme).resolve() if cfg.adoption and cfg.adoption.readme else None
     marker_range = _block_range(marker_path, index) if marker_path and marker_path.is_file() else None
     refs = [r for r in built.refs if not (r.file == marker_path and marker_range
             and marker_range[0] <= r.line <= marker_range[1])]
@@ -219,7 +220,7 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     fresh = False
     if results is not None:
         payload = json.loads(results.read_text())
-        goal_name = (cfg.adoption or {}).get("goal")
+        goal_name = cfg.adoption.goal if cfg.adoption else None
         if goal_name:
             goal = root / goal_name
             all_criteria = {label: criterion for label, criterion in criteria.values()}

@@ -439,21 +439,21 @@ def _adoption_rule(item: Build) -> list[Diagnostic]:
     # adoption imports scenarios, which loads gherkin (about 80 ms) that other commands need not pay for
     from .adoption import measure, render, replace_block, stable
     diags: list[Diagnostic] = []
-    path = cfg.root / cfg.adoption.get("readme", "ubiq.yaml")
+    path = cfg.root / (cfg.adoption.readme or "ubiq.yaml")
     try:
         report = measure(item)
-        if cfg.adoption.get("readme"):
+        if cfg.adoption.readme:
             text = item.index.entry(path).text
             if isinstance(text, Exception):
                 raise OSError(str(text))
-            expected = replace_block(text, render(report, cfg.root, cfg.adoption["readme"]))
+            expected = replace_block(text, render(report, cfg.root, cfg.adoption.readme))
             if stable(expected) != stable(text):
                 diags.append(Diagnostic("E018", "adoption block is stale; run ubiq adoption --write", path, 1))
         for error in report["errors"]:
             diags.append(Diagnostic("E018", error, path, 1))
-        if cfg.adoption.get("finished"):
+        if cfg.adoption.finished:
             for row in report["features"]:
-                if row["status"] not in cfg.adoption["finished"]:
+                if row["status"] not in cfg.adoption.finished:
                     diags.append(Diagnostic("E018", f"{row['feature']}: {row['status']} is unfinished", path, 1))
     except (OSError, ValueError, coverage.MeasurementError, SyncError) as exc:
         diags.append(Diagnostic("E018", f"adoption unavailable: {exc}", path, 1))
