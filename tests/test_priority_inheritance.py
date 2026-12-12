@@ -8,6 +8,7 @@ from test_sync import goal, unmet
 
 from ubiq.cli import main
 from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.schemas import RecordFile
 from ubiq.sync import (
     desired_from_config,
@@ -88,9 +89,9 @@ def test_goal_without_priority_is_unchanged():
 def test_loaders_read_the_container_priority(tmp_path):
     (tmp_path / "plan.md").write_text("---\nname: demo\nstatus: active\nissue: 1\npriority: P2\ntrunk: main\n"
                                       "steps:\n  a:\n    requires: []\n---\n")
-    assert load_plan(RecordFile.read("plan", tmp_path / "plan.md", tmp_path))["priority"] == "P2"
+    assert load_plan(RecordFile.read("plan", tmp_path / "plan.md", tmp_path, Index(load_config(tmp_path))))["priority"] == "P2"
     (tmp_path / "goal.md").write_text("---\nname: g\nstatus: proposed\npriority: P3\ncriteria: {}\n---\n")
-    assert load_goal(RecordFile.read("goal", tmp_path / "goal.md", tmp_path))["priority"] == "P3"
+    assert load_goal(RecordFile.read("goal", tmp_path / "goal.md", tmp_path, Index(load_config(tmp_path))))["priority"] == "P3"
 
 
 def test_goal_schema_takes_priority_from_the_tracking_fields():

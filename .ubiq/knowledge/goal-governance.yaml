@@ -41,7 +41,7 @@ goals:
   source: docs/goals/domain-schema-goal.md
   evidence:
   - path: docs/goals/domain-schema-goal.md
-    sha256: 9ca78f20a89addd5824eb19ffb4003af103b33370479aa3e824d0ae770ec73b9
+    sha256: 454910a2cbc34740da2670852255c90ca0368db9a7649bd6287671e571d15d26
     anchor: '# Goal: explicit domain models'
 - id: ubiq:no-code-spec-goal
   kind: goal

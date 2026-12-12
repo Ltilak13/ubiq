@@ -17,10 +17,14 @@ import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
 
 from .schemas import LoadError, read_frontmatter
+
+if TYPE_CHECKING:
+    from .index import Index
 
 BUNDLED = Path(__file__).resolve().parent / "features"
 
@@ -59,14 +63,14 @@ def feature_status(meta: Mapping[str, object]) -> str:
     return status
 
 
-def load_features(directory: Path = BUNDLED) -> list[Feature]:
-    """Read every feature record in `directory`, sorted by name."""
+def load_features(directory: Path = BUNDLED, index: Index | None = None) -> list[Feature]:
+    """Read every feature record in `directory`, through `index` when given, sorted by name."""
     if not directory.is_dir():
         raise PlanError(f"feature directory does not exist or is not a directory: {directory}")
     features = []
     for path in sorted(directory.glob("*.md")):
         try:
-            meta, _ = read_frontmatter(path)
+            meta, _ = read_frontmatter(path, index)
         except LoadError as exc:
             raise PlanError(f"{path.name}: {exc}") from exc
         name, summary = meta.get("name"), meta.get("summary")

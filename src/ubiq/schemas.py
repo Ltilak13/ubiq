@@ -9,7 +9,6 @@ import re
 from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
-from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -31,6 +30,8 @@ from .scan import SKIP_FIELD_VALUES, Ref
 
 if TYPE_CHECKING:
     from jsonschema.protocols import Validator
+
+    from .index import Index
 
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
@@ -108,29 +109,28 @@ def load_data(path: Path, *, frontmatter: bool = False):
 
     Every failure, from reading the file to checking its values, raises `LoadError`.
     """
-    return _read(path, frontmatter=frontmatter, cached=False)[0]
+    return _load(path, frontmatter)[0]
 
 
-def _read(path: Path, *, frontmatter: bool, cached: bool = True) -> tuple[Any, str]:
-    """What `load_data` returns, and the text it parsed: the frontmatter block in frontmatter mode.
-
-    When `cached`, each distinct text is parsed once, however many rules read the file,
-    so callers share the returned value and must not change it.
-    """
-    parse = _parse_once if cached else _parse
+def _load(path: Path, frontmatter: bool) -> tuple[Any, str]:
+    """What `load_data` returns, and the text it parsed: the frontmatter block in frontmatter mode."""
     try:
-        return parse(path.read_text(encoding="utf-8"), frontmatter, _is_json(path, frontmatter))
+        return _parse(path.read_text(encoding="utf-8"), frontmatter, _is_json(path, frontmatter))
     except _LOAD_FAILURES as exc:
         raise LoadError(str(exc)) from exc
 
 
+def _read(index: Index, path: Path, *, frontmatter: bool) -> tuple[Any, str]:
+    """`_load` through `index`: the value is frozen and shared with every reader of the index."""
+    entry = index.entry(path)
+    result = entry.frontmatter if frontmatter else entry.data
+    if isinstance(result, LoadError):
+        raise LoadError(str(result))  # a fresh one: the cached error must not gather tracebacks
+    return result
+
+
 def _is_json(path: Path, frontmatter: bool) -> bool:
     return path.suffix.lower() == ".json" and not frontmatter
-
-
-@lru_cache(maxsize=4096)
-def _parse_once(text: str, frontmatter: bool, is_json: bool) -> tuple[Any, str]:
-    return _parse(text, frontmatter, is_json)
 
 
 def _parse(text: str, frontmatter: bool, is_json: bool) -> tuple[Any, str]:
@@ -351,8 +351,8 @@ def _selected(cfg, pattern) -> Iterator[Path]:
 class SchemaFile:
     """One readable file of a frontmatter binding.
 
-    `data` is the parsed frontmatter mapping, shared with every other reader of the
-    same text, so do not change it. `text` is the frontmatter block, which
+    `data` is the parsed frontmatter mapping, read-only and shared with every other
+    reader of the index. `text` is the frontmatter block, which
     `xref.line_of` counts lines in. `annotations` are the binding's `x-ubiq-ref`
     annotations.
     """
@@ -363,9 +363,10 @@ class SchemaFile:
     annotations: tuple[xref.Annotation, ...]
 
 
-def schema_files(cfg, where: Callable[[xref.Annotation], bool] | None = None, *,
+def schema_files(index: Index, where: Callable[[xref.Annotation], bool] | None = None, *,
                  documents: bool = False) -> Iterator[SchemaFile]:
-    """Each readable file that a frontmatter binding selects, binding by binding, in path order.
+    """Each readable file that a frontmatter binding of `index.config` selects, binding by binding,
+    in path order, read through `index`.
 
     With `documents`, the files of document bindings (JSON or YAML) come too, and their
     `text` is the whole file.
@@ -375,6 +376,7 @@ def schema_files(cfg, where: Callable[[xref.Annotation], bool] | None = None, *,
     its files no annotations; a pattern or file that cannot be read is skipped.
     `check_schemas` reports each of these (E005, E008, E009).
     """
+    cfg = index.config
     for spec in cfg.schemas:
         frontmatter = spec.format == "frontmatter"
         if not (frontmatter or documents):
@@ -390,19 +392,19 @@ def schema_files(cfg, where: Callable[[xref.Annotation], bool] | None = None, *,
                 continue
         for path in sorted(paths):
             try:
-                data, text = _read(path, frontmatter=frontmatter)
+                data, text = _read(index, path, frontmatter=frontmatter)
             except LoadError:
                 continue
             yield SchemaFile(spec, path, data, text, annotations)
 
 
-def read_frontmatter(path: Path) -> tuple[dict[str, Any], str]:
+def read_frontmatter(path: Path, index: Index | None = None) -> tuple[dict[str, Any], str]:
     """A Markdown file's frontmatter mapping and block, read as `schema_files` reads them.
 
-    Each distinct text is parsed once, so the mapping is shared: do not change it.
-    Raises `LoadError`.
+    Through `index`, the mapping is read-only and shared with every reader of the index;
+    without one, the file is read again and the mapping is the caller's. Raises `LoadError`.
     """
-    return _read(path, frontmatter=True)
+    return _load(path, True) if index is None else _read(index, path, frontmatter=True)
 
 
 class RecordError(ValueError):
@@ -416,8 +418,8 @@ _TYPE_NAMES: dict[type, str] = {str: "string", list: "list", dict: "mapping"}
 class RecordFile:
     """One readable file of a record kind (`goal`, `plan`, `feature`, `decision`).
 
-    `data` is its frontmatter mapping, shared with `schema_files` and every other
-    reader of the same text, so do not change it. `relative` is its path from the
+    `data` is its frontmatter mapping, read-only and shared with `schema_files` and
+    every other reader of the index. `relative` is its path from the
     repository root, as records show it.
     """
     kind: str
@@ -426,10 +428,10 @@ class RecordFile:
     data: dict[str, Any]
 
     @classmethod
-    def read(cls, kind: str, path: Path, root: Path) -> RecordFile:
-        """Read `path` as a `kind` record of the repository at `root`; raises `RecordError`."""
+    def read(cls, kind: str, path: Path, root: Path, index: Index) -> RecordFile:
+        """Read `path` as a `kind` record of the repository at `root`, through `index`; raises `RecordError`."""
         try:
-            data, _ = read_frontmatter(path)
+            data, _ = read_frontmatter(path, index)
             relative = Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
         except ValueError as exc:  # a LoadError, or a path outside the repository
             raise RecordError(f"{path}: not a readable {kind} ({exc})") from exc
@@ -468,15 +470,16 @@ def record_paths(cfg, kind: str, *, skip_unreadable: bool = False) -> list[Path]
     return sorted(paths)
 
 
-def record_files(cfg, kind: str, *, skip_unreadable: bool = False) -> Iterator[RecordFile]:
-    """Each file that `sync.records` selects as `kind`, in path order, read as `schema_files` reads it.
+def record_files(index: Index, kind: str, *, skip_unreadable: bool = False) -> Iterator[RecordFile]:
+    """Each file that `sync.records` of `index.config` selects as `kind`, in path order, read
+    through `index` as `schema_files` reads it.
 
     A file or pattern that cannot be read raises `RecordError`. With `skip_unreadable` it
     is skipped instead, for `ubiq check`, which reports it from its schema binding (E005, E009).
     """
-    for path in record_paths(cfg, kind, skip_unreadable=skip_unreadable):
+    for path in record_paths(index.config, kind, skip_unreadable=skip_unreadable):
         try:
-            file = RecordFile.read(kind, path, cfg.root)
+            file = RecordFile.read(kind, path, index.config.root, index)
         except RecordError:
             if skip_unreadable:
                 continue
@@ -505,7 +508,7 @@ def edge_inverses(cfg) -> dict[str, str]:
     return names
 
 
-def xref_refs(cfg) -> list[Ref]:
+def xref_refs(index: Index) -> list[Ref]:
     """A field reference for each value of an `x-ubiq-ref` property in a bound file.
 
     Each resolves to a record in the annotation's namespace (E006 when none does) and
@@ -514,9 +517,10 @@ def xref_refs(cfg) -> list[Ref]:
     that cannot be read, or do not conform, are reported (E005, E008, E009) elsewhere.
     Names in the same file (`within`) are step_refs.py's to check.
     """
+    cfg = index.config
     refs: list[Ref] = []
     policy = replace(cfg.policies["field"], resolve=_in_namespace)
-    for file in schema_files(cfg, lambda a: not a.ref.within, documents=True):
+    for file in schema_files(index, lambda a: not a.ref.within, documents=True):
         document = file.spec.format != "frontmatter"
         for annotation in file.annotations:
             at = 0
@@ -540,14 +544,14 @@ def xref_refs(cfg) -> list[Ref]:
     return refs
 
 
-def single_diagnostics(cfg) -> list[Diagnostic]:
+def single_diagnostics(index: Index) -> list[Diagnostic]:
     """E009 for a `single` property that names more than one record, at the field's line.
 
     Reads the same files as `xref_refs`; unreadable files and schemas are reported
     elsewhere. Values that are not strings are the schema's to report.
     """
     found: list[Diagnostic] = []
-    for file in schema_files(cfg, lambda a: a.ref.single):
+    for file in schema_files(index, lambda a: a.ref.single):
         for annotation in file.annotations:
             for keys, names in xref.groups(file.data, annotation.steps):
                 if len(names) > 1:
@@ -581,11 +585,13 @@ class Binding:
     scan_errors: list[tuple[str, GlobError]] = field(default_factory=list)
 
 
-def assess_schemas(cfg, glossary, *, retain_scan_errors: bool = False) -> list[Binding]:
-    """Assess bindings. Opt-in scan recovery retains targets discovered before failure."""
+def assess_schemas(index: Index, glossary, *, retain_scan_errors: bool = False) -> list[Binding]:
+    """Assess the bindings of `index.config`, reading through `index`. Opt-in scan recovery
+    retains targets discovered before failure."""
+    cfg = index.config
     bindings = []
-    for index, spec in enumerate(cfg.schemas):
-        binding = Binding(index, spec)
+    for position, spec in enumerate(cfg.schemas):
+        binding = Binding(position, spec)
         bindings.append(binding)
         try:
             schema, validator = _validator(cfg.root, spec.schema)
@@ -614,7 +620,7 @@ def assess_schemas(cfg, glossary, *, retain_scan_errors: bool = False) -> list[B
             target = Target(path)
             binding.targets.append(target)
             try:
-                target.data, _ = _read(path, frontmatter=spec.format == "frontmatter")
+                target.data, _ = _read(index, path, frontmatter=spec.format == "frontmatter")
                 target.loaded = True
                 target.errors = [f"{_pointer(e.absolute_path)}: {e.message}"
                                  for e in validator.iter_errors(target.data)]
@@ -652,11 +658,11 @@ def target_diagnostics(target: Target) -> list[tuple[Diagnostic, Details]]:
               for f in target.integrity or [])]
 
 
-def check_schemas(cfg, glossary, bindings: list[Binding] | None = None) -> list[Diagnostic]:
+def check_schemas(index: Index, glossary, bindings: list[Binding] | None = None) -> list[Diagnostic]:
     """The diagnostics of each binding and of each file it selects (E005, E008, E009, E010)."""
     diagnostics = []
-    for binding in assess_schemas(cfg, glossary) if bindings is None else bindings:
-        found = binding_diagnostics(cfg, binding)
+    for binding in assess_schemas(index, glossary) if bindings is None else bindings:
+        found = binding_diagnostics(index.config, binding)
         found += [item for target in binding.targets for item in target_diagnostics(target)]
         diagnostics += [diagnostic for diagnostic, _ in found]
     return diagnostics

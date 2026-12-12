@@ -18,11 +18,14 @@ import ast
 import re
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .check import Diagnostic
 from .config import load_config
 from .schemas import record_files
+
+if TYPE_CHECKING:
+    from .index import Index
 
 CHECK_RE = re.compile(r"^(?P<path>[^\s:]+\.py)(?P<names>(?:::[A-Za-z_][A-Za-z0-9_]*){1,2})$")
 # Results key namespace for cited tests: (CHECKS, node id) -> outcome.
@@ -137,23 +140,23 @@ def records(kind: str, data: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[s
 def record_parts(root: Path) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
     """(record file, label, spec) for each goal criterion, plan step, and feature record under `root`
     that can cite tests: what the cited-test scripts compare between two revisions."""
-    cfg = load_config(root)
+    from .index import Index
+    index = Index(load_config(root))
     for kind in ("goal", "plan", "feature"):
-        for file in record_files(cfg, kind, skip_unreadable=True):
+        for file in record_files(index, kind, skip_unreadable=True):
             for label, spec in records(kind, file.data):
                 yield file.relative, label, spec
 
 
-def diagnostics(root: Path, kind: str, files: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
-    """E020 for each cited test that names no test function in this repository."""
+def diagnostics(root: Path, kind: str, files: Iterable[tuple[Path, Mapping[str, Any]]],
+                index: Index) -> list[Diagnostic]:
+    """E020 for each cited test that names no test function in this repository; records are read through `index`."""
     found: list[Diagnostic] = []
     for path, data in files:
         if not isinstance(data, Mapping):
             continue
-        try:
-            lines = path.read_text(encoding="utf-8").splitlines()
-        except (OSError, UnicodeError):
-            lines = []
+        text = index.entry(path).text
+        lines = text.splitlines() if isinstance(text, str) else []
         for label, spec in records(kind, data):
             for node in cited(spec):
                 reason = defined(root, node)

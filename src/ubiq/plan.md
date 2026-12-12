@@ -70,6 +70,7 @@ symbols:
       additionalProperties: false
       properties:
         directory: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "Path", "x-python-default": "BUNDLED"}
+        index: {"x-python-kind": "positional-or-keyword", "x-python-type": "Index | None", "x-python-default": "None"}
       required: []
     result: {"type": "array", "x-python-type": "list[Feature]"}
     errors: {"type": "string", "enum": ["PlanError"]}

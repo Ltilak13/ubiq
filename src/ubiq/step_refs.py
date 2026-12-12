@@ -14,16 +14,20 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from itertools import groupby
+from typing import TYPE_CHECKING
 
 from . import xref
 from .check import Diagnostic
 from .schemas import schema_files
 
+if TYPE_CHECKING:
+    from .index import Index
 
-def within_diagnostics(cfg) -> list[Diagnostic]:
+
+def within_diagnostics(index: Index) -> list[Diagnostic]:
     """E006 for each `within` value that is not a key of its mapping, in every bound frontmatter file."""
     found: list[Diagnostic] = []
-    for _, binding in groupby(schema_files(cfg, lambda a: bool(a.ref.within)), key=lambda file: id(file.spec)):
+    for _, binding in groupby(schema_files(index, lambda a: bool(a.ref.within)), key=lambda file: id(file.spec)):
         files = list(binding)
         for file in files:
             for annotation in file.annotations:
@@ -47,7 +51,7 @@ def _keys(data: object, within: str) -> set[str]:
     return set(names) if isinstance(names, Mapping) else set()
 
 
-def step_cycle_diagnostics(cfg) -> list[Diagnostic]:
+def step_cycle_diagnostics(index: Index) -> list[Diagnostic]:
     """E014 for each `acyclic` loop among the steps of one plan file.
 
     Each file is its own graph, so equal step names in different plans never join.
@@ -55,7 +59,7 @@ def step_cycle_diagnostics(cfg) -> list[Diagnostic]:
     the first step.
     """
     found: list[Diagnostic] = []
-    for file in schema_files(cfg, lambda a: bool(a.ref.within and a.ref.acyclic)):
+    for file in schema_files(index, lambda a: bool(a.ref.within and a.ref.acyclic)):
         for annotation in file.annotations:
             ref = annotation.ref
             members = file.data.get(ref.within)

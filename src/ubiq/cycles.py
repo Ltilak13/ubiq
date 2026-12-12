@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from . import xref
 from .check import Diagnostic
@@ -17,18 +18,21 @@ from .records import Glossary, normalize
 from .scan import Ref
 from .schemas import _in_namespace, schema_files
 
+if TYPE_CHECKING:
+    from .index import Index
+
 
 def _top_level_acyclic(annotation: xref.Annotation) -> bool:
     return annotation.ref.acyclic and len(annotation.steps) == 1 and annotation.steps[0][0] == "key"
 
 
-def check_cycles(cfg, glossary: Glossary) -> list[Diagnostic]:
+def check_cycles(index: Index, glossary: Glossary) -> list[Diagnostic]:
     """E014 for each cycle among records through an `acyclic` edge."""
     graphs: dict[tuple[str, str], dict[str, list[str]]] = {}
     where: dict[tuple[str, str], dict[str, tuple[Path, int]]] = {}
     shown: dict[str, str] = {}
-    policy = replace(cfg.policies["field"], resolve=_in_namespace)
-    for file in schema_files(cfg, _top_level_acyclic):
+    policy = replace(index.config.policies["field"], resolve=_in_namespace)
+    for file in schema_files(index, _top_level_acyclic):
         name = file.data.get("name")
         if not isinstance(name, str) or not name.strip():
             continue

@@ -350,7 +350,6 @@ def test_a_check_parses_each_symbol_sidecar_once(repository, capsys, monkeypatch
         return parse(text, frontmatter, is_json)
 
     monkeypatch.setattr(schemas, "_parse", counting_parse)
-    schemas._parse_once.cache_clear()
     status, findings = run_check(repository, capsys)
     assert status == 0, findings
     assert sum(block in text for text in parsed) == 1

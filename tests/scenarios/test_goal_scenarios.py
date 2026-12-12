@@ -208,7 +208,7 @@ def adoption_no_external(adoption_build):
 @then("schemas validate selected real records")
 def adoption_schemas(adoption_build):
     from ubiq.schemas import assess_schemas
-    bindings = assess_schemas(adoption_build.config, adoption_build.glossary)
+    bindings = assess_schemas(adoption_build.index, adoption_build.glossary)
     assert any(binding.targets for binding in bindings)
     assert not any(binding.error or any(t.errors for t in binding.targets) for binding in bindings)
 

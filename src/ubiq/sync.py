@@ -43,6 +43,7 @@ from typing import Any
 
 from . import proof, revision, xref
 from .config import Config, load_config
+from .index import Index
 from .markdown import HTML_COMMENT_RE, blank_code
 from .plan import PlanError, feature_status
 from .records import DEFAULT_NS, normalize
@@ -385,10 +386,12 @@ def _required_prs(item: Mapping[str, Any], pulls: Mapping[str, tuple[int, ...]])
     return tuple((name, pulls[name]) for name in names if pulls.get(name))
 
 
-def tracked_records(cfg: Config) -> dict[str, Tracked]:
-    """Normalized record name -> its tracking fields, for each schema-bound frontmatter record."""
+def tracked_records(cfg: Config, *, index: Index | None = None) -> dict[str, Tracked]:
+    """Normalized record name -> its tracking fields, for each schema-bound frontmatter record.
+
+    Records are read through `index`, a new one when omitted."""
     found: dict[str, Tracked] = {}
-    for file in schema_files(cfg):
+    for file in schema_files(index or Index(cfg)):
         data = file.data
         if not isinstance(data.get('name'), str):
             continue
@@ -596,7 +599,7 @@ def _step_marker(required: str, tracked: Mapping[str, Any], marker_of: Mapping[s
     return _record_marker('plan', other, step)
 
 
-def backed_issue_numbers(cfg: Config) -> set[int]:
+def backed_issue_numbers(cfg: Config, *, index: Index | None = None) -> set[int]:
     """Every issue number that a record selected by `sync.records` names as `issue`, `issues`, or `question`.
 
     This includes plan steps and criteria of any status, whether or not the sync mirrors them.
@@ -614,8 +617,9 @@ def backed_issue_numbers(cfg: Config) -> set[int]:
             found.add(value)
 
     assert cfg.sync is not None
+    index = index or Index(cfg)
     for kind in dict.fromkeys(record.kind for record in cfg.sync.records):
-        for file in record_files(cfg, kind, skip_unreadable=True):  # E009 reports the rest
+        for file in record_files(index, kind, skip_unreadable=True):  # E009 reports the rest
             walk(file.data)
     return found
 
@@ -685,13 +689,17 @@ def feature_desired(feature: Mapping[str, Any], sha: str = '',
 
 def desired_from_config(cfg: Config, sha: str = '',
                         records: Mapping[str, Tracked] | None = None,
-                        results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
-    """Desired state for every record file that `sync.records` selects.
+                        results: Mapping[tuple[str, str], str] | None = None, *,
+                        index: Index | None = None) -> list[Desired]:
+    """Desired state for every record file that `sync.records` selects, read through `index`
+    (a new one when omitted).
 
     `results` holds scenario outcomes (`scenarios.load_results`); without them, scenario-bound
     criteria and the goals that contain them have no scenario proof.
     """
-    return _Records(cfg).desired(sha, tracked_records(cfg) if records is None else records, results)
+    index = index or Index(cfg)
+    return _Records(cfg, index).desired(sha, tracked_records(cfg, index=index) if records is None else records,
+                                        results)
 
 
 # -- record kinds: one adapter per kind, and the records one sync run reads -------------
@@ -714,10 +722,10 @@ class _Kind:
     # Its scenarios are tagged with record or step names (`@demo`), not criterion labels.
     named_tags = False
 
-    def load(self, cfg: Config) -> list[dict[str, Any]]:
+    def load(self, index: Index) -> list[dict[str, Any]]:
         """Its records in path order. A record that cannot be read as this kind is a SyncError."""
         try:
-            return [self.read(file) for file in record_files(cfg, self.name)]
+            return [self.read(file) for file in record_files(index, self.name)]
         except RecordError as exc:
             raise SyncError(str(exc)) from exc
 
@@ -812,9 +820,10 @@ _KINDS: tuple[_Kind, ...] = (_Decisions(), _Goals(), _Plans(), _Features())
 class _Records:
     """The records `sync.records` selects for one sync run; each kind loads once."""
 
-    def __init__(self, cfg: Config):
+    def __init__(self, cfg: Config, index: Index | None = None):
         assert cfg.sync is not None
         self.cfg = cfg
+        self.index = index or Index(cfg)
         self._loaded: dict[str, list[dict[str, Any]]] = {}
 
     def configured(self, kind: _Kind) -> bool:
@@ -823,7 +832,7 @@ class _Records:
 
     def of(self, kind: _Kind) -> list[dict[str, Any]]:
         if kind.name not in self._loaded:
-            self._loaded[kind.name] = kind.load(self.cfg) if self.configured(kind) else []
+            self._loaded[kind.name] = kind.load(self.index) if self.configured(kind) else []
         return self._loaded[kind.name]
 
     def desired(self, sha: str, tracked: Mapping[str, Tracked],
@@ -834,7 +843,7 @@ class _Records:
                            {name: t.issue for name, t in tracked.items() if t.issue is not None},
                            {name: t.prs for name, t in tracked.items()},
                            sync.create == 'prioritized', results)
-        return [item for kind in _KINDS for item in kind.desired(self.of(kind), context)] + _part_of_records(self.cfg)
+        return [item for kind in _KINDS for item in kind.desired(self.of(kind), context)] + _part_of_records(self.index)
 
     def markers(self) -> set[str]:
         """Markers for current records, including records that do not currently mirror issues."""
@@ -845,18 +854,19 @@ class _Records:
         return any(kind.named_tags and self.configured(kind) for kind in _KINDS)
 
 
-def tracked_kinds_and_records(cfg: Config) -> list[tuple[str, dict[str, Any]]]:
-    """(kind, record) for each goal, plan, and feature record that `sync.records` selects."""
-    records = _Records(cfg)
+def tracked_kinds_and_records(cfg: Config, *, index: Index | None = None) -> list[tuple[str, dict[str, Any]]]:
+    """(kind, record) for each goal, plan, and feature record that `sync.records` selects, read through `index`."""
+    records = _Records(cfg, index)
     return [(kind.name, record) for kind in _KINDS if kind.name in ('goal', 'plan', 'feature')
             for record in records.of(kind)]
 
 
-def _part_of_records(cfg: Config) -> list[Desired]:
+def _part_of_records(index: Index) -> list[Desired]:
+    cfg = index.config
     record_issues: dict[tuple[str, str], set[int]] = {}
     children: set[tuple[str, int, str, str]] = set()
     by_path: dict[Path, tuple[dict[str, Any], set[str]]] = {}
-    for file in schema_files(cfg):
+    for file in schema_files(index):
         namespaces = {a.ref.ns for a in file.annotations
                       if a.ref.edge == 'part_of' and a.steps == (('key', 'part_of'),)}
         by_path.setdefault(file.path, (file.data, set()))[1].update(namespaces)
@@ -2266,7 +2276,7 @@ def cmd_next(args, transport: Transport = _urllib_transport) -> int:
     root = Path(args.root).resolve()
     cfg = load_config(root)
     try:
-        plans = _Plans().load(cfg)
+        plans = _Plans().load(Index(cfg))
     except SyncError as exc:
         print(f'note: cannot read the plans: {exc}', file=sys.stderr)
         return 0
@@ -2352,8 +2362,9 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
             return 2
     github = GitHub(repo, token, transport, pause)
     try:
-        tracked = tracked_records(cfg)
-        records = _Records(cfg)
+        index = Index(cfg)
+        tracked = tracked_records(cfg, index=index)
+        records = _Records(cfg, index)
         results = None
         if getattr(args, 'results', None):
             from .scenarios import load_results
@@ -2375,7 +2386,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         merged = github.merged_pulls(n for item in desired if item.trunk and item.state == 'open'
                                      for n in item.prs if n not in open_numbers)
         actions = plan(desired, snapshot, pulls, record_stacks(tracked), tracked.values(),
-                       backed_issue_numbers(cfg), github.branches(), records.markers(), merged_pulls=merged,
+                       backed_issue_numbers(cfg, index=index), github.branches(), records.markers(), merged_pulls=merged,
                        unbacked_drift=cfg.sync.unbacked == 'drift',
                        unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
                        stale_after_days=cfg.sync.stale_after_days,

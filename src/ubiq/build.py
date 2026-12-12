@@ -40,6 +40,7 @@ from .graph import (
     owners,
     walk,
 )
+from .index import Index
 from .records import ConflictingGlossary, Glossary, Term, normalize
 from .scan import Ref, scan_docs
 
@@ -57,6 +58,7 @@ class Build:
     docs: list[Path]               # every scanned document, resolved
     historical: set[Path]          # the historical subset of `docs`
     layout: Layout
+    index: Index                   # this repository's one record index for the command
     dependencies: list[Build] = field(default_factory=list)
     namespace: str | None = None   # `b/c` for dependency `c` of dependency `b`; None at the top
     _edges: list[Edge] | None = field(default=None, init=False, repr=False, compare=False)
@@ -209,7 +211,9 @@ def assemble_layout(cfg: Config, load: Callable[[Config, str], Glossary] | None 
 
 def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None, *,
           _loaded: dict[Path, Build] | None = None, _namespace: str | None = None,
-          configs: dict[Path, Config] | None = None) -> Build:
+          configs: dict[Path, Config] | None = None, index: Index | None = None) -> Build:
+    """Build the repository at `root` and its dependencies, each with its own `Index`;
+    `index` is the top repository's, when the caller shares one."""
     root = root.resolve()
     loaded = {} if _loaded is None else _loaded
     if root in loaded:
@@ -218,7 +222,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     glossary, overlay_files = load_glossary(cfg, _namespace)
     if trace is not None:
         glossary_sources(cfg, trace)
-    result = Build(glossary, [], cfg, [], [], set(), Layout([]), namespace=_namespace)
+    index = index or Index(cfg)
+    result = Build(glossary, [], cfg, [], [], set(), Layout([]), index, namespace=_namespace)
     loaded[root] = result
 
     def compose(other: Config, name: str) -> Glossary:
@@ -280,17 +285,17 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
 
     if cfg.schemas:
         from .schemas import single_diagnostics, xref_refs
-        refs.extend(xref_refs(cfg))
+        refs.extend(xref_refs(index))
         from .step_refs import step_cycle_diagnostics, within_diagnostics
-        extra.extend(within_diagnostics(cfg))
+        extra.extend(within_diagnostics(index))
         from .advances import advances_diagnostics
-        extra.extend(advances_diagnostics(cfg))
-        extra.extend(step_cycle_diagnostics(cfg))
+        extra.extend(advances_diagnostics(index))
+        extra.extend(step_cycle_diagnostics(index))
         from .decisions import decision_diagnostics
-        extra.extend(decision_diagnostics(cfg))
+        extra.extend(decision_diagnostics(index))
         from .moves import move_diagnostics
-        extra.extend(move_diagnostics(cfg))
-        extra.extend(single_diagnostics(cfg))
+        extra.extend(move_diagnostics(index))
+        extra.extend(single_diagnostics(index))
     # Tracking records belong to their own repository's sync: a dependency's are checked
     # by its own `ubiq check`, not by each repository that composes it.
     if cfg.sync is not None and _namespace is None:
@@ -299,20 +304,20 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
 
         def records_of(kind: str) -> list[tuple[Path, dict]]:
             # Unreadable records are skipped: their schema binding reports them (E009).
-            return [(file.path, file.data) for file in record_files(cfg, kind, skip_unreadable=True)]
+            return [(file.path, file.data) for file in record_files(index, kind, skip_unreadable=True)]
         goals = records_of("goal")
         extra.extend(scenario_diagnostics(goals))
         from .scenarios import judged_diagnostics, unrouted_diagnostics
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         extra.extend(judged_diagnostics(goals))
         from .proof import diagnostics as proof_diagnostics
-        extra.extend(proof_diagnostics(cfg.root, "goal", goals))
+        extra.extend(proof_diagnostics(cfg.root, "goal", goals, index))
         from .scenarios import record_diagnostics, unproved_diagnostics
         for kind in ("feature", "plan"):
             records = records_of(kind)
             extra.extend(record_diagnostics(kind, records))
             extra.extend(unproved_diagnostics(kind, records))
-            extra.extend(proof_diagnostics(cfg.root, kind, records))
+            extra.extend(proof_diagnostics(cfg.root, kind, records, index))
             if kind == "plan":
                 from .scenarios import unrouted_step_diagnostics
                 extra.extend(unrouted_step_diagnostics(records))
@@ -348,21 +353,21 @@ def _schema_rule(item: Build) -> list[Diagnostic]:
         return []
     from .cycles import check_cycles
     from .schemas import check_schemas
-    return [*check_schemas(item.config, item.glossary), *check_cycles(item.config, item.glossary)]
+    return [*check_schemas(item.index, item.glossary), *check_cycles(item.index, item.glossary)]
 
 
 def _symbol_rule(item: Build) -> list[Diagnostic]:
     if not item.config.symbol_coverage:
         return []
     from .symbols import load_symbols
-    return list(load_symbols(item.config).diagnostics)
+    return list(load_symbols(item.config, item.index).diagnostics)
 
 
 def _support_rule(item: Build) -> list[Diagnostic]:
     if not item.config.support:
         return []
     from .support_check import check_support
-    return check_support(item.config)
+    return check_support(item.config, index=item.index)
 
 
 def _adoption_rule(item: Build) -> list[Diagnostic]:
@@ -458,9 +463,9 @@ class Checked(NamedTuple):
 
 
 def check(root: Path, cfg: Config | None = None,
-          configs: dict[Path, Config] | None = None) -> Checked:
-    """Every check diagnostic, with the term and reference counts."""
-    result = build(root, cfg=cfg, configs=configs)
+          configs: dict[Path, Config] | None = None, index: Index | None = None) -> Checked:
+    """Every check diagnostic, with the term and reference counts; `index` is a shared index of `root`."""
+    result = build(root, cfg=cfg, configs=configs, index=index)
     composition = result.composition()
     diags = [diag for item in composition
              for diag in [*item.diagnostics, *(d for rule in RULES for d in rule(item))]]

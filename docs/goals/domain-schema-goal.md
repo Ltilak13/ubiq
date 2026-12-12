@@ -264,13 +264,13 @@ flowchart TD
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
   click feature_1 "../../src/ubiq/features/frontmatter-schemas.md"
-  click check_1 "../../tests/test_schemas.py#L27"
+  click check_1 "../../tests/test_schemas.py#L28"
 ```
 
 **Open the records**
 
 - [frontmatter-schemas](../../src/ubiq/features/frontmatter-schemas.md)
-- [tests/test_schemas.py#def test_native_schema_validates_domain_contract_and_reports_pointer(](../../tests/test_schemas.py#L27)
+- [tests/test_schemas.py#def test_native_schema_validates_domain_contract_and_reports_pointer(](../../tests/test_schemas.py#L28)
 <!-- /ubiq:map -->
 
 </details>

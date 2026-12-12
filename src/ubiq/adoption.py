@@ -20,6 +20,7 @@ from .schemas import read_frontmatter
 
 if TYPE_CHECKING:
     from .build import Build
+    from .index import Index
 
 SECTION = Pair("ubiq:adoption")
 
@@ -64,9 +65,10 @@ def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
     return digest.hexdigest()
 
 
-def criterion_inventory(root: Path, goal: Path, shipped: set[str]) -> tuple[dict, list[str]]:
-    """Validate the one-to-one relation between shipped features and criteria."""
-    criteria = read_frontmatter(goal)[0].get("criteria")
+def criterion_inventory(root: Path, goal: Path, shipped: set[str],
+                        index: Index | None = None) -> tuple[dict, list[str]]:
+    """Validate the one-to-one relation between shipped features and criteria, reading through `index`."""
+    criteria = read_frontmatter(goal, index)[0].get("criteria")
     if not isinstance(criteria, dict) or any(not isinstance(c, dict) for c in criteria.values()):
         raise ValueError(f"{goal}: expected a mapping of criteria")
     names = [c["adopts"] for c in criteria.values() if isinstance(c.get("adopts"), str)]
@@ -103,10 +105,10 @@ def criterion_proofs(root: Path, goal: Path, criteria: dict, results: Path) -> d
     return proofs
 
 
-def _criteria(root: Path, config: dict, shipped: set[str]) -> tuple[dict, list[str]]:
+def _criteria(root: Path, config: dict, shipped: set[str], index: Index) -> tuple[dict, list[str]]:
     if not config.get("goal"):
         return {}, []
-    criteria, errors = criterion_inventory(root, root / config["goal"], shipped)
+    criteria, errors = criterion_inventory(root, root / config["goal"], shipped, index)
     return {c["adopts"]: (label, c) for label, c in criteria.items()
             if isinstance(c.get("adopts"), str)}, errors
 
@@ -128,8 +130,8 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     upstream = next((d for d in cfg.edges.external if d.name == "ubiq" and
                      (d.path / "src/ubiq/features").is_dir()), None)
     feature_dir = own_features if own_features.is_dir() else upstream.path / "src/ubiq/features" if upstream else None
-    features = [f for f in (load_features(feature_dir) if feature_dir else load_features()) if f.status == "shipped"]
-    criteria, errors = _criteria(root, cfg.adoption or {}, {f.name for f in features})
+    features = [f for f in (load_features(feature_dir, built.index) if feature_dir else load_features(index=built.index)) if f.status == "shipped"]
+    criteria, errors = _criteria(root, cfg.adoption or {}, {f.name for f in features}, built.index)
     marker_path = (root / cfg.adoption["readme"]).resolve() if cfg.adoption and cfg.adoption.get("readme") else None
     marker_range = _block_range(marker_path) if marker_path and marker_path.is_file() else None
     refs = [r for r in built.refs if not (r.file == marker_path and marker_range
@@ -148,12 +150,12 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
         scopes["composition-edges"] = {"measured": len(sources), "total": len(skill_records),
                                        "unit": "skills with edges"}
     if cfg.coverage:
-        report = coverage.measure(cfg, glossary)
+        report = coverage.measure(cfg, glossary, index=built.index)
         if report["complete"]:
             scopes["typed-coverage"] = {"measured": report["counts"]["typed"],
                                         "total": report["counts"]["eligible"], "unit": "typed files"}
     from .query import select
-    query = select(cfg, glossary)
+    query = select(cfg, glossary, index=built.index)
     corpus_count = len(query["results"]) if query["complete"] else 0
     local_terms = {id(term) for term in glossary.terms}
     external_refs = sum(any(id(term) not in local_terms for term in ref.resolve(glossary)) for ref in refs)
@@ -193,8 +195,8 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     if cfg.sync:
         from .proof import all_cited
         from .sync import desired_from_config, tracked_kinds_and_records
-        sync_records = desired_from_config(cfg)
-        cited = all_cited(tracked_kinds_and_records(cfg))
+        sync_records = desired_from_config(cfg, index=built.index)
+        cited = all_cited(tracked_kinds_and_records(cfg, index=built.index))
     observations = {
         "criterion-scenarios": scenario_files, "cited-tests": len(cited),
         "github-sync": len(sync_records),
