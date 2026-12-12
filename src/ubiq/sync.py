@@ -42,7 +42,9 @@ from pathlib import Path
 from typing import Any
 
 from . import landed, proof, revision, xref
+from .advances import describe, needs_attention
 from .config import Config, InvalidConfig, load_config
+from .decisions import REJECTER_STATUSES, decision_record
 from .files import fail
 from .globs import GlobError
 from .index import Index
@@ -579,7 +581,6 @@ def decision_desired(decisions: Sequence[Mapping[str, Any]],
     reopens) unless the record sets `closes: false`, and carries a generated comment; a `proposed` decision mirrors nothing. A
     superseded decision's comment names the decision that replaced it, and a rejected one's the accepted or superseded decision that rejects it.
     """
-    from .decisions import REJECTER_STATUSES
     replaced_by = {d['rejects']: d for d in decisions if d.get('rejects') and d['status'] in REJECTER_STATUSES}
     replaced_by.update({d['supersedes']: d for d in decisions if d.get('supersedes')})
     items = []
@@ -747,7 +748,6 @@ class _Decisions(_Kind):
     name = 'decision'
 
     def read(self, file: RecordFile) -> dict[str, Any]:
-        from .decisions import decision_record
         return decision_record(file)
 
     def desired(self, records: list[dict[str, Any]], context: _Context) -> list[Desired]:
@@ -2191,6 +2191,7 @@ def revision_root(root: Path, rev: str) -> Iterator[Path]:
                 regular = snapshot.regular()
                 matched = {path for path in regular
                            if any(pattern.matches(snapshot.root / path) for pattern in patterns)}
+                # scenarios loads gherkin (about 80 ms), which most commands do not need
                 from .scenarios import feature_of
                 features = {feature_of(Path(path)).as_posix() for path in matched}
                 for path in regular & (schemas | matched | features):
@@ -2230,7 +2231,6 @@ def _attention(plans: Sequence[Mapping[str, Any]], goals: Sequence[Mapping[str, 
 
     A criterion that nothing can decide yet (`_criterion_met` is None: its tests or scenarios
     have no results) is not reported, since it may be met."""
-    from .advances import needs_attention
     return needs_attention(plans, goals, lambda p, step: _step_proof(p, step, sha, results),
                            lambda g, ac: (_criterion_met(g, ac, results) is not False
                                           or g['criteria'][ac].get('assessment') == 'deferred'))
@@ -2255,7 +2255,6 @@ def _proposed_plans_proved(plans: Sequence[Mapping[str, Any]], sha: str,
 
 
 def _report_attention(actions: Sequence[Action]) -> None:
-    from .advances import describe
     for action in actions:
         if action['action'] == 'needs-attention':
             print(describe(action), file=sys.stderr)
@@ -2355,6 +2354,7 @@ def cmd_next(args, transport: Transport = _urllib_transport) -> int:
         return 0
     results = None
     if args.results:
+        # scenarios loads gherkin (about 80 ms), which most commands do not need
         from .scenarios import load_results
         try:
             results = load_results(Path(args.results), root, plan_tags=True)
@@ -2518,6 +2518,7 @@ def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github:
     plans = records.of(_Plans())
     results = None
     if results_path:
+        # scenarios loads gherkin (about 80 ms), which most commands do not need
         from .scenarios import load_results
         results = load_results(Path(results_path), root, plan_tags=records.named_tags())
     proved = {(p['name'], step): bool(_step_proof(p, step, '', results)) for p in plans for step in p['steps']}
@@ -2601,6 +2602,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
         records = _Records(cfg, index)
         results = None
         if getattr(args, 'results', None):
+            # scenarios loads gherkin (about 80 ms), which most commands do not need
             from .scenarios import load_results
             try:
                 results = load_results(Path(args.results), root, declaration_root=source,

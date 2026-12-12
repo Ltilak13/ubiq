@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from . import (
     authored_mermaid,
+    coverage,
     mermaid,
     readmes,
     record_maps,
@@ -29,9 +30,12 @@ from . import (
     related,
     spec_kit,
 )
+from .advances import advances_diagnostics
 from .catalog import CatalogError, catalog_cover_gaps, catalog_path_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
+from .cycles import check_cycles, check_symmetric
+from .decisions import cited_proposed_diagnostics, decision_diagnostics
 from .dependencies import UnavailableDependency, load_dependency
 from .discovery import markdown_files
 from .files import ScanTrace, close_docs, display_path, expand, installed
@@ -50,8 +54,30 @@ from .graph import (
     walk,
 )
 from .index import Index
+from .interactions import KIND as INTERACTS
+from .interactions import derive, feature_facts, touching
+from .moves import move_diagnostics
+from .plan_index import plan_index_diagnostics
+from .proof import diagnostics as proof_diagnostics
 from .records import ConflictingGlossary, Glossary, Term, normalize
 from .scan import Ref, scan_docs
+from .schema_diagram import render as render_schema
+from .schemas import (
+    check_schemas,
+    constant_field_diagnostics,
+    edge_inverses,
+    edge_names,
+    field_reader_diagnostics,
+    record_files,
+    single_diagnostics,
+    xref_refs,
+)
+from .state_diagram import facts
+from .state_diagram import render as render_states
+from .step_refs import step_cycle_diagnostics, within_diagnostics
+from .support_check import check_support
+from .symbols import load_symbols
+from .sync import SyncError
 
 if TYPE_CHECKING:
     from .symbols import SymbolRegistry
@@ -81,8 +107,6 @@ class Build:
 
         Callers must not change it."""
         if self._symbols is None:
-            # symbols imports schemas, which build imports
-            from .symbols import load_symbols
             self._symbols = load_symbols(self.config, self.index, self.docs)
         return self._symbols
 
@@ -169,10 +193,8 @@ class Build:
     def select_edges(self, target: str | None, kinds, callers: bool,
                      depth: int | None) -> tuple[Term | None, list[Edge]]:
         """The walk's start record and the composition edges it shows."""
-        from .interactions import KIND as INTERACTS
         edges = self.edges()
         if kinds:
-            from .schemas import edge_names
             known = {*EDGE_KINDS, INTERACTS, *self.config.ref_fields, *edge_names(self.index),
                      *(e.kind for e in edges), *(e.name for e in edges if e.name)}
             unknown = sorted(set(kinds) - known)
@@ -186,14 +208,12 @@ class Build:
         shown = walk(edges, start, callers, depth)
         # Interactions are derived only on request: they read every covered Python module.
         if kinds and INTERACTS in kinds:
-            from .interactions import touching
             derived = self.interactions()
             shown += derived if start is None else touching(derived, start, callers)
         return start, shown
 
     def interactions(self) -> list[Edge]:
         """The derived `interacts` edges between this repository's feature records."""
-        from .interactions import derive, feature_facts
         return derive(feature_facts(self.glossary, self.index), self.symbols())
 
     def related(self, target: str, edge: str, forward: bool = False) -> tuple[Term, list[Edge]]:
@@ -322,28 +342,21 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         except CatalogError as e:
             extra.append(Diagnostic("E005", str(e), spec.file))
 
-    from .plan_index import plan_index_diagnostics
     extra.extend(plan_index_diagnostics(index))
     if cfg.schemas:
-        from .schemas import single_diagnostics, xref_refs
         refs.extend(xref_refs(index))
-        from .step_refs import step_cycle_diagnostics, within_diagnostics
         extra.extend(within_diagnostics(index))
-        from .advances import advances_diagnostics
         extra.extend(advances_diagnostics(index))
         extra.extend(step_cycle_diagnostics(index))
-        from .decisions import decision_diagnostics
         extra.extend(decision_diagnostics(index))
-        from .decisions import cited_proposed_diagnostics
         extra.extend(cited_proposed_diagnostics(index, doc_files))
-        from .moves import move_diagnostics
         extra.extend(move_diagnostics(index))
         extra.extend(single_diagnostics(index))
     # Tracking records belong to their own repository's sync: a dependency's are checked
     # by its own `ubiq check`, not by each repository that composes it.
     if cfg.sync is not None and _namespace is None:
+        # scenarios loads gherkin (about 80 ms), which most commands do not need
         from .scenarios import diagnostics as scenario_diagnostics
-        from .schemas import record_files
 
         def records_of(kind: str) -> list[tuple[Path, dict]]:
             # Unreadable records are skipped: their schema binding reports them (E009).
@@ -355,7 +368,6 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         from .scenarios import judged_diagnostics, unrouted_diagnostics
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         extra.extend(judged_diagnostics(goals))
-        from .proof import diagnostics as proof_diagnostics
         extra.extend(proof_diagnostics(cfg.root, "goal", goals, index))
         from .scenarios import record_diagnostics, unproved_diagnostics
         for kind in ("feature", "plan"):
@@ -396,12 +408,6 @@ def _delimiter_rule(item: Build) -> list[Diagnostic]:
 def _schema_rule(item: Build) -> list[Diagnostic]:
     if not item.config.schemas:
         return []
-    from .cycles import check_cycles, check_symmetric
-    from .schemas import (
-        check_schemas,
-        constant_field_diagnostics,
-        field_reader_diagnostics,
-    )
 
     @cache
     def symbols() -> set[str]:
@@ -420,7 +426,6 @@ def _symbol_rule(item: Build) -> list[Diagnostic]:
 def _support_rule(item: Build) -> list[Diagnostic]:
     if not item.config.support:
         return []
-    from .support_check import check_support
     return check_support(item.config, index=item.index)
 
 
@@ -428,9 +433,8 @@ def _adoption_rule(item: Build) -> list[Diagnostic]:
     cfg = item.config
     if not cfg.adoption:
         return []
-    from . import coverage
+    # adoption imports scenarios, which loads gherkin (about 80 ms) that other commands need not pay for
     from .adoption import measure, render, replace_block, stable
-    from .sync import SyncError
     diags: list[Diagnostic] = []
     path = cfg.root / cfg.adoption.get("readme", "ubiq.yaml")
     try:
@@ -467,9 +471,6 @@ def _live_docs(built: Build) -> list[Path]:
 
 def _graph_blocks(built: Build) -> list[Diagnostic]:
     """W009: marked mermaid blocks in this repository's live docs that differ from its graph."""
-    from .schema_diagram import render as render_schema
-    from .state_diagram import facts
-    from .state_diagram import render as render_states
 
     @cache
     def schema_lines() -> list[str]:
@@ -502,7 +503,6 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
 
 def _related_views(built: Build) -> list[Diagnostic]:
     """W013: marked relationship tables in this repository's live docs that differ from its records."""
-    from .schemas import edge_inverses
     return related.check(_live_docs(built), built.config.root, built.related, edge_inverses(built.index),
                          built.index)
 

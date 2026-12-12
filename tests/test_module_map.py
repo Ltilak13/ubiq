@@ -75,3 +75,33 @@ def test_a_load_time_import_cycle_is_an_error_naming_its_modules(tmp_path):
     _package(tmp_path, {"a": "from . import b\n", "b": "from .a import x\n"})
     with pytest.raises(ValueError, match="cycle through a, b"):
         generator.diagram(generator.read_imports(tmp_path / "src/ubiq"))
+
+
+# The lazy imports that stay: each breaks an import cycle, or defers gherkin (about 80 ms).
+CYCLE_BREAKING = {
+    ("blocks", "check"), ("blocks", "index"), ("config", "record_maps"), ("files", "schemas"),
+    ("markdown", "index"), ("records", "markdown"), ("records", "schemas"),
+    ("reference_blocks", "build"), ("reference_blocks", "cli"), ("scan", "index"), ("scan", "schemas"),
+    ("schemas", "index"),
+}
+DEFERS_GHERKIN = {
+    ("build", "adoption"), ("build", "scenarios"), ("cli", "adoption"), ("cli", "feature_impact"),
+    ("sync", "scenarios"),
+}
+
+
+def test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy():
+    lazy = set(_generator().read_imports(ROOT / "src/ubiq").lazy)
+    assert lazy - CYCLE_BREAKING - DEFERS_GHERKIN == set()
+    assert CYCLE_BREAKING <= lazy, "a listed cycle-breaking import is no longer lazy: drop it from the list"
+
+
+def test_no_stdlib_import_sits_inside_a_function():
+    import ast
+    found = []
+    for path in sorted((ROOT / "src/ubiq").glob("*.py")):
+        for func in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                found += [f"{path.name}:{n.lineno}" for n in ast.walk(func)
+                          if isinstance(n, ast.Import)]
+    assert found == []

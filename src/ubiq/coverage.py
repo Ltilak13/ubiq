@@ -16,6 +16,7 @@ from pathlib import Path
 
 from .check import Diagnostic
 from .config import Config, CoverageSpec
+from .discovery import discover
 from .files import display_path
 from .index import Index
 from .integrity import Finding
@@ -199,7 +200,6 @@ def _integrity(checks: list[tuple[str, list[Finding] | None]]) -> tuple[str, str
 
 def _suggestions(root: Path, spec: CoverageSpec, scope: _Scope, git: bool, index: Index) -> list[str]:
     """Discovered assets outside the selected scope and its exclusions. Advisory only."""
-    from .discovery import discover
     try:
         report = discover(root, index)
     except (InvalidRecord, OSError):

@@ -18,14 +18,12 @@ import ast
 import re
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from .check import Diagnostic
 from .config import load_config
+from .index import Index, entry
 from .schemas import record_files
-
-if TYPE_CHECKING:
-    from .index import Index
 
 CHECK_RE = re.compile(r"^(?P<path>[^\s:]+\.py)(?P<names>(?:::[A-Za-z_][A-Za-z0-9_]*){1,2})$")
 # Results key namespace for cited tests: (CHECKS, node id) -> outcome.
@@ -82,7 +80,6 @@ def defined(root: Path, node: str, index: Index | None = None) -> str:
 def _locate(root: Path, node: str, index: Index | None = None
             ) -> tuple[str, ast.FunctionDef | ast.AsyncFunctionDef] | str:
     """(file text, test function) that a node id names under `root`, or why it names none."""
-    from .index import entry  # the index imports schemas, which this module imports
     match = CHECK_RE.match(node)
     if not match:
         return "is not a pytest node id (path.py::test or path.py::Class::test)"
@@ -145,7 +142,6 @@ def records(kind: str, data: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[s
 def record_parts(root: Path) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
     """(record file, label, spec) for each goal criterion, plan step, and feature record under `root`
     that can cite tests: what the cited-test scripts compare between two revisions."""
-    from .index import Index
     index = Index(load_config(root))
     for kind in ("goal", "plan", "feature"):
         for file in record_files(index, kind, skip_unreadable=True):

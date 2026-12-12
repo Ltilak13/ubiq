@@ -51,6 +51,7 @@ from urllib.parse import quote
 from .baseline import digest
 from .blocks import Block, Marker, replace
 from .check import Diagnostic
+from .index import entry
 from .mermaid import label
 from .records import Glossary, Term, normalize
 from .schemas import LoadError, read_frontmatter
@@ -203,7 +204,6 @@ def relative_url(target: Path, doc: Path) -> str:
 def anchor_line(root: Path, path: str, anchor: str, index: Index | None = None) -> int:
     """The 1-based line of the first line in `path` that contains `anchor`, read through `index`.
     Raises `LoadError` when `path` cannot be read."""
-    from .index import entry  # the index imports schemas, which this module imports
     text = entry(root / path, index).text
     if isinstance(text, LoadError):
         raise LoadError(str(text))

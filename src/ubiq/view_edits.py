@@ -28,11 +28,14 @@ from pathlib import Path
 
 import yaml
 
+from . import record_maps
 from .authored_mermaid import Diagram
 from .baseline import Problem, Verdict, digest, verdict
 from .blocks import Block
+from .build import build
 from .field_edits import Edits, plan_field_links
 from .records import FRONTMATTER_RE
+from .schemas import LoadError, load_data
 from .writes import Change, OutsideRoot, finish, inside, relative
 
 # How each labeled arrow of a map reads back: the label, the edge kind, and whether the
@@ -183,7 +186,6 @@ def _requires(text: str, *, step: str, values: list[str]) -> str | None:
 
 
 def _record_data(candidate) -> dict:
-    from .schemas import LoadError, load_data
     try:
         data = load_data(candidate.owner.file, frontmatter=True)
     except LoadError:
@@ -193,8 +195,6 @@ def _record_data(candidate) -> dict:
 
 def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
     """Every file one `ubiq sync --write` would change, or the problems that stop it."""
-    from . import record_maps
-    from .build import build
 
     built = build(root)
     found, stray = record_maps.candidates(built)
@@ -238,8 +238,6 @@ def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
 def _regenerate(root: Path, texts: dict[Path, str]) -> tuple[list[Change], list[Problem]]:
     """The adopted frontmatter and every map it regenerates, worked out in a scratch copy of
     the repository, so that a dry run writes nothing to the repository itself."""
-    from . import record_maps
-    from .build import build
 
     with tempfile.TemporaryDirectory(prefix="ubiq-sync-") as scratch:
         copy = Path(scratch) / "repo"

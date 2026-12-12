@@ -30,6 +30,7 @@ import yaml
 from .baseline import Problem, Verdict, verdict
 from .records import FRONTMATTER_RE
 from .scan import label_text as plain
+from .schemas import bound_schema
 
 LINK = re.compile(r"(?<!!)\[(?P<label>(?:[^\[\]\\\n]|\\.)*)\]\((?P<dest>[^()\s#]*)#(?P<field>[^()\s#]+)\)")
 WRAP = re.compile(r"(?P<open>\*{1,3}|_{1,3}|`+)(?P<inner>.+?)(?P=open)", re.DOTALL)
@@ -150,7 +151,6 @@ def _forms(label: str, old: object) -> list[str]:
 
 
 def _validators(cfg, path: Path) -> list:
-    from .schemas import bound_schema
     found = []
     for spec in cfg.schemas:
         if spec.format == "frontmatter" and any(glob.matches(path) for glob in spec.files):

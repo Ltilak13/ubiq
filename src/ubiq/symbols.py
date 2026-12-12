@@ -17,6 +17,7 @@ from .check import Diagnostic
 from .config import Config
 from .files import display_path
 from .globs import Glob, GlobError, first_match
+from .index import entry
 from .schemas import LoadError, read_frontmatter, validate_schema
 from .support_check import _section_lines
 
@@ -558,7 +559,6 @@ _SCRIPT = re.compile(r"""^\s*(?:"[^"]+"|'[^']+'|[\w.-]+)\s*=\s*["']([\w.]+):([\w
 
 def _scripts(cfg: Config, index: Index | None) -> set[tuple[str, str]]:
     """The (module, name) of each entry point in pyproject.toml's `[project.scripts]`."""
-    from .index import entry
     path = cfg.root / "pyproject.toml"
     text = entry(path, index).text if path.is_file() else ""
     if isinstance(text, LoadError):
@@ -600,7 +600,6 @@ def _unreferenced(cfg: Config, index: Index | None, modules: dict[str, Path], ta
     defining module's own code does not. Entry points need no reason: `[project.scripts]`,
     the CLI command table, and plugin hooks (`pytest_*`). Any other symbol is exempt when its
     record's `unreferenced` field says why."""
-    from .index import entry
     mentioned: dict[str, set[Path]] = {}  # symbol ID -> the documents that name it
     for document in documents:
         text = entry(document, index).text
@@ -633,7 +632,6 @@ def load_symbols(cfg: Config, index: Index | None = None,
 
     Sources and sidecars are read and parsed through `index` when given, else read again.
     With `documents`, the records to search for symbol IDs, it also reports W020."""
-    from .index import entry  # the index imports schemas, which this module imports
     if not cfg.symbol_coverage:
         return SymbolRegistry()
     diagnostics: list[Diagnostic] = []

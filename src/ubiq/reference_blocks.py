@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING
 from .blocks import Block, Marker, replace
 from .check import Diagnostic
 from .plan import BUNDLED, load_features
+from .writes import Change, finish
 
 if TYPE_CHECKING:
     from .index import Index
@@ -39,7 +40,7 @@ REFERENCE = Marker("reference", "W021", "reference block", ("view",), required=(
 
 
 def _commands() -> list[str]:
-    from .cli import parser
+    from .cli import parser  # cli imports this module for `ubiq reference`
     actions = [a for a in parser()._actions if isinstance(a, argparse._SubParsersAction)]
     rows = ["| Command | What it does |", "| --- | --- |"]
     rows.extend(f"| `ubiq {choice.dest}` | {choice.help} |" for choice in actions[0]._choices_actions)
@@ -82,8 +83,7 @@ def rewrite(text: str, path: Path) -> str:
 
 def cmd_reference(args) -> int:
     """`ubiq reference`: the diff `--write` would make to the reference blocks, or `--write` them."""
-    from .build import build
-    from .writes import Change, finish
+    from .build import build  # build imports this module for the reference-block check
     root = Path(args.root).resolve()
     built = build(root)
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(root)]

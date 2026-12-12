@@ -11,14 +11,14 @@ import os
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from .blocks import Pair, replace
 from .check import Diagnostic
+from .config import load_config
+from .index import Index
 from .schemas import record_files, record_paths
-
-if TYPE_CHECKING:
-    from .index import Index
+from .writes import Change, OutsideRoot, finish, inside
 
 INDEX = Pair("ubiq-plans")
 INDEX_START = INDEX.start
@@ -82,9 +82,6 @@ def plan_index_diagnostics(index: Index) -> list[Diagnostic]:
 
 def cmd_plans(args) -> int:
     """`ubiq plans`: the diff `--write` would make to the plans README's generated list, or `--write` it."""
-    from .config import load_config
-    from .index import Index
-    from .writes import Change, OutsideRoot, finish, inside
     root = Path(args.root).resolve()
     cfg = load_config(root)
     index = Index(cfg)

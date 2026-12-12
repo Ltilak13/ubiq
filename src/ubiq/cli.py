@@ -16,7 +16,7 @@ from pathlib import Path
 
 import yaml
 
-from . import __version__, coverage, mermaid, new, query, related, review
+from . import __version__, coverage, mermaid, new, query, record_maps, related, review
 from .build import (
     Build,
     UnknownEdgeKind,
@@ -40,6 +40,7 @@ from .globs import GlobError
 from .glossary import read_glossary
 from .graph import build_edges, owners
 from .index import Index
+from .interactions import derive, feature_facts
 from .kinds import KINDS
 from .overlap import find_overlap
 from .plan import cmd_plan
@@ -47,8 +48,14 @@ from .plan_index import cmd_plans
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .reference_blocks import cmd_reference
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
-from .schemas import assess_schemas
-from .sync import cmd_next, cmd_sync
+from .schema_diagram import render as render_schema
+from .schema_diagram import render_tables
+from .schemas import assess_schemas, edge_inverses
+from .state_diagram import Problem, facts
+from .state_diagram import render as render_states
+from .support_check import load_entries, render_table, rewrite_table
+from .symbols import load_symbols
+from .sync import SyncError, cmd_next, cmd_sync, unrecorded_pr_diagnostics
 from .view_edits import cmd_view_sync
 from .writes import Change, OutsideRoot, finish, inside
 
@@ -229,7 +236,6 @@ def cmd_check(args) -> int:
     root = _root(args)
     result = check(root)
     if getattr(args, "results", None) or getattr(args, "github", False):
-        from .sync import SyncError, unrecorded_pr_diagnostics
         try:
             result.diagnostics.extend(unrecorded_pr_diagnostics(root, args.results, args.github))
         except (OSError, ValueError, KeyError, TypeError, SyncError) as exc:
@@ -242,7 +248,6 @@ def cmd_check(args) -> int:
 
 
 def cmd_maps(args) -> int:
-    from . import record_maps
     root = _root(args)
     built = build(root)
     # Only configuration errors stop it: a view that cannot be selected reports its own problem.
@@ -296,7 +301,6 @@ def cmd_maps(args) -> int:
 
 
 def cmd_support(args) -> int:
-    from .support_check import load_entries, render_table, rewrite_table
     root = _root(args)
     try:
         cfg = load_config(root)
@@ -331,7 +335,6 @@ def cmd_support(args) -> int:
 
 
 def cmd_related(args) -> int:
-    from .schemas import edge_inverses
     root = _root(args)
     built, failed = _assembled(root, args.json)
     if failed is not None:
@@ -353,16 +356,12 @@ def cmd_related(args) -> int:
 
 
 def cmd_schema_diagram(args) -> int:
-    from .schema_diagram import render, render_tables
-
     index = Index(load_config(_root(args)))
-    print("\n".join(render_tables(index) if args.format == "table" else render(index)))
+    print("\n".join(render_tables(index) if args.format == "table" else render_schema(index)))
     return 0
 
 
 def cmd_state_diagram(args) -> int:
-    from .state_diagram import Problem, facts, render
-
     root = _root(args)
     built, failed = _assembled(root, False)
     if failed is not None:
@@ -375,7 +374,7 @@ def cmd_state_diagram(args) -> int:
     except LookupError as exc:
         return fail(str(exc))
     if not problems:
-        print("\n".join(render(term.file, term.qualified)))
+        print("\n".join(render_states(term.file, term.qualified)))
         return 0
     for problem in problems:
         fail(f"{display_path(problem.file, root)}:{problem.line}: {problem.message}")
@@ -486,9 +485,8 @@ def _baseline(root: Path, rev: str) -> Iterator[_Base]:
 
 def _feature_impact(args, root: Path) -> int:
     """`ubiq impact --features`: the features a change involves, and what to run."""
+    # scenarios loads gherkin (about 80 ms), which most commands do not need
     from . import feature_impact
-    from .interactions import derive, feature_facts
-    from .symbols import load_symbols
     try:
         with _baseline(root, args.since) as base:
             baseline, base_root = base.baseline, base.root
@@ -676,6 +674,7 @@ def cmd_coverage(args) -> int:
 
 
 def cmd_adoption(args) -> int:
+    # adoption imports scenarios, which loads gherkin (about 80 ms) that other commands need not pay for
     from .adoption import changes, measure, render, replace_block, scope_word
     root = _root(args)
     try:

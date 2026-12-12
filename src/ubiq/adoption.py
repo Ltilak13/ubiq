@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -15,8 +16,11 @@ from . import coverage, readmes
 from .blocks import Pair, replace
 from .mermaid import GRAPH
 from .plan import load_features
+from .proof import all_cited
+from .query import select
 from .scenarios import load_results, parse
 from .schemas import read_frontmatter
+from .sync import desired_from_config, tracked_kinds_and_records
 
 if TYPE_CHECKING:
     from .build import Build
@@ -84,7 +88,6 @@ def criterion_inventory(root: Path, goal: Path, shipped: set[str],
 def criterion_proofs(root: Path, goal: Path, criteria: dict, results: Path, raw: dict | None = None) -> dict:
     """Accept exactly one result for the one declared scenario for each criterion.
     `raw` is the parsed results file, read from `results` when omitted."""
-    import json
     if raw is None:
         raw = json.loads(results.read_text())
     feature = goal.with_suffix(".feature")
@@ -156,7 +159,6 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
         if report["complete"]:
             scopes["typed-coverage"] = {"measured": report["counts"]["typed"],
                                         "total": report["counts"]["eligible"], "unit": "typed files"}
-    from .query import select
     query = select(cfg, glossary, index=built.index)
     corpus_count = len(query["results"]) if query["complete"] else 0
     local_terms = {id(term) for term in glossary.terms}
@@ -195,8 +197,6 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     sync_records = []
     cited = []
     if cfg.sync:
-        from .proof import all_cited
-        from .sync import desired_from_config, tracked_kinds_and_records
         sync_records = desired_from_config(cfg, index=built.index)
         cited = all_cited(tracked_kinds_and_records(cfg, index=built.index))
     observations = {
@@ -219,7 +219,6 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     stamp = None
     fresh = False
     if results is not None:
-        import json
         payload = json.loads(results.read_text())
         goal_name = (cfg.adoption or {}).get("goal")
         if goal_name:

@@ -23,17 +23,17 @@ import re
 import sys
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from . import xref
 from .blocks import Pair, replace
 from .check import Diagnostic
+from .config import load_config
 from .files import display_path
+from .index import Index, entry
 from .records import FRONTMATTER_RE
 from .schemas import RecordError, RecordFile, record_files, record_paths
-
-if TYPE_CHECKING:
-    from .index import Index
+from .writes import Change, OutsideRoot, finish, inside
 
 INDEX = Pair("ubiq-decisions")
 INDEX_START = INDEX.start
@@ -170,7 +170,6 @@ def cited_proposed_diagnostics(index: Index, documents: Iterable[Path]) -> list[
     Decision, plan, and goal records are not such documents: they discuss decisions that are
     still open, and neither is the decisions README, whose generated list links every record. Any other document in `documents` that links the record's file treats it as
     settled, so accept the decision or take the link out."""
-    from .index import entry
     pending = [d for d in load_decisions(index) if d["status"] == "proposed"]
     if not pending:
         return []
@@ -226,9 +225,6 @@ def _rejection_diagnostics(decisions: Sequence[Mapping[str, Any]],
 
 def cmd_decisions(args) -> int:
     """`ubiq decisions`: the diff `--write` would make to the README's generated list, or `--write` it."""
-    from .config import load_config
-    from .index import Index
-    from .writes import Change, OutsideRoot, finish, inside
     root = Path(args.root).resolve()
     cfg = load_config(root)
     decisions = load_decisions(Index(cfg))
