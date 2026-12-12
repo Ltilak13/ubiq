@@ -45,6 +45,10 @@ exploration questions to criteria or change the current work-in-progress limit.
 - Add a criterion to the goal that owns its outcome, and write it as a scenario
   when it can be one. Add a goal when no goal owns the outcome.
 - Keep at most one plan `active` per goal.
+- Set a goal's `status` to what its work shows. `proposed` means no plan step advances
+  the goal and none of its criteria is scheduled; a criterion that carries a `priority`
+  or an open issue, or a step of an active plan that advances the goal, makes it `active`.
+  The sync does not read a goal's `status`, so the field says only whether work is scheduled.
 - Move a speculative outcome to the goal's Exploration section and the wayfinder map,
   not to its criteria.
 

@@ -1,6 +1,6 @@
 ---
 name: no-code-spec-views
-status: proposed
+status: active
 issue: 64
 steps:
   check-authored-diagrams:

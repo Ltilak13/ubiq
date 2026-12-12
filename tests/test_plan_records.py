@@ -61,7 +61,8 @@ def test_repository_plans_are_in_the_glossary_namespace_and_sync_records():
     cfg = load_config(ROOT)
     assert any(r.kind == "plan" for r in cfg.sync.records)
     mirrored = {d.ident["plan"] for d in desired_from_config(cfg) if d.kind == "plan-step"}
-    active = {"frontmatter-tracking", "init-apply", "code-records-decisions", "simplification", "simplification-2", "view-sync"}
+    active = {"frontmatter-tracking", "init-apply", "code-records-decisions", "simplification", "simplification-2", "view-sync",
+              "feature-interactions", "no-code-dogfood", "no-code-spec-views"}
     assert active <= mirrored and not any(
         d.creates for d in desired_from_config(cfg) if d.kind == "plan-step" and d.ident["plan"] not in active)
 
@@ -544,3 +545,34 @@ def test_sync_names_the_file_and_missing_field_of_a_plan_without_issue(tmp_path,
     assert cmd_sync(flags(cfg.root), Fake({}), 0) == 2
     [line] = capsys.readouterr().err.splitlines()
     assert line.endswith("plans/demo.md: not a readable plan (missing field 'issue')")
+
+
+def front(path):
+    return yaml.safe_load(Path(path).read_text().split("---")[1])
+
+
+# schema-authoring is fully proved but stays proposed: its `issue` is the open AC2 criterion issue of the
+# domain model goal, which a done plan would close. The owner decides whether it gets its own issue.
+PROVED_BUT_PROPOSED = {"schema-authoring"}
+
+
+def test_a_proposed_plan_has_no_step_with_proof():
+    # `proposed` means no work started (docs/github-sync.md); a step with a pr, checks or scenario says it did.
+    for path in sorted(Path("docs/plans").glob("*.md")):
+        record = front(path) if path.name != "README.md" else {}
+        if record.get("status") != "proposed" or record["name"] in PROVED_BUT_PROPOSED:
+            continue
+        started = [s for s, v in record["steps"].items() if v.get("pr") or v.get("checks") or v.get("scenario")]
+        assert not started, f"{path} is proposed but {started} carry proof"
+
+
+def test_a_goal_that_an_active_plan_advances_is_not_proposed():
+    goals = {front(p)["name"]: front(p)["status"] for p in Path("docs/goals").glob("*-goal.md")}
+    for path in sorted(Path("docs/plans").glob("*.md")):
+        record = front(path) if path.name != "README.md" else {}
+        if record.get("status") != "active":
+            continue
+        for step, spec in record["steps"].items():
+            for adv in spec.get("advances") or []:
+                if adv["goal"] == "work-tracking-goal":
+                    assert goals[adv["goal"]] != "proposed", f"{path} step {step} advances a proposed goal"

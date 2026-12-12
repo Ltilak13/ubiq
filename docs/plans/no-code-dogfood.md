@@ -1,6 +1,6 @@
 ---
 name: no-code-dogfood
-status: proposed
+status: active
 issue: 113
 priority: P2
 steps:
@@ -160,8 +160,8 @@ owns the outcome and the acceptance criteria. This record owns the order, the
 blockers, and the branch and pull request of each step, so an agent can check out
 the repository and pick up the next step.
 
-The plan is `proposed`: `ubiq sync github` mirrors nothing for it. Set it to `active`
-to create issues for the steps that have none as sub-issues of #113.
+The plan is `active`: `ubiq sync github` creates issues for the steps that have none as
+sub-issues of #113.
 
 ## Steps
 

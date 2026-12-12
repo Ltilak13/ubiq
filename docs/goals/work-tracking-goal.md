@@ -1,6 +1,6 @@
 ---
 name: work-tracking-goal
-status: proposed
+status: active
 criteria:
   AC1:
     assessment: partial
@@ -153,7 +153,7 @@ says it becomes a goal record so that it tracks itself. The
 (its issue, priority, order, parent, and pull requests) live in frontmatter, and
 GitHub issues are a checked mirror.
 
-This record is `proposed`; #127 asks for it. AC1–AC5 carry no `priority`, so the sync
+This record is `active`; #127 asks for it. AC1–AC5 carry no `priority`, so the sync
 opens no issue for them; AC6 is scheduled, AC7, AC8, and AC10 are proved by the tests they cite, and AC9
 waits on the planned [pr-body-check](../../src/ubiq/features/pr-body-check.md) feature, whose issue the sync opens.
 See [GitHub sync](../github-sync.md) for the mirror. Step `sync-check-pr-drift` of the [init-apply plan](../plans/init-apply.md) built part of AC6; the
@@ -268,7 +268,7 @@ flowchart TD
   click feature_1 "../../src/ubiq/features/github-sync.md"
   click check_1 "../../tests/test_sync.py#L183"
   click feature_2 "../../src/ubiq/features/plan-records.md"
-  click check_2 "../../tests/test_plan_records.py#L321"
+  click check_2 "../../tests/test_plan_records.py#L322"
 ```
 
 **Open the records**
@@ -282,7 +282,7 @@ flowchart TD
 - [github-sync](../../src/ubiq/features/github-sync.md)
 - [tests/test_sync.py#def test_planning_is_idempotent_after_its_own_actions(](../../tests/test_sync.py#L183)
 - [plan-records](../../src/ubiq/features/plan-records.md)
-- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L321)
+- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L322)
 <!-- /ubiq:map -->
 
 </details>
