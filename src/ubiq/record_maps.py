@@ -47,13 +47,24 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
 
+from .baseline import digest
 from .blocks import Block, Marker, replace
 from .check import Diagnostic
 from .mermaid import label
 from .records import Glossary, Term, normalize
 from .schemas import LoadError, load_data
 
-MAP = Marker("map", "W016", "record map", ("preset", "key"), required=("preset",))
+BASE = re.compile(r"[0-9a-f]{12}")
+
+
+def _base_problem(attrs: dict[str, str]) -> str:
+    """A `base=` that is not a digest (decision 0021) cannot be compared."""
+    base = attrs.get("base")
+    return "" if base is None or BASE.fullmatch(base) else f"base={base} is not 12 hexadecimal digits"
+
+
+MAP = Marker("map", "W016", "record map", ("preset", "key", "base"), required=("preset",),
+             validate=_base_problem)
 
 
 @dataclass(frozen=True)
@@ -446,9 +457,18 @@ class Candidate:
         assert self.view is not None
         return body(self.view, self.preset.question)
 
+    def base(self) -> str:
+        """The digest of the facts the view shows, which `--write` records as `base=` (decision 0021)."""
+        assert self.view is not None
+        return digest(facts(self.view))
+
     @property
     def marker(self) -> str:
         return f"<!-- ubiq:map preset={self.preset.name}{f' key={self.key}' if self.key else ''} -->"
+
+    def opening(self) -> str:
+        """The opening marker `--write` leaves: the preset, the key, and the view's baseline."""
+        return f"{self.marker[:-4]} base={self.base()} -->"
 
     @property
     def missing(self) -> bool:
@@ -572,27 +592,47 @@ def candidates(built) -> tuple[list[Candidate], list[tuple[Path, Block, str]]]:
     return ordered, stray
 
 
+def facts(view: View) -> set[tuple[str, str, str]]:
+    """The arrows a map shows, each as its edge kind and the keys at its two ends (a step's
+    name, a pull request's number) in the edge's declared direction: what a reader can edit
+    and what carries back to frontmatter, without the labels and layout around them."""
+    keys = {node.identity: node.key for node in view.nodes}
+    return {(edge.kind, keys[edge.source], keys[edge.target]) for edge in view.edges}
+
+
 def stale(candidate: Candidate, block: Block) -> bool:
-    return [line.rstrip() for line in block.body] != candidate.expected()
+    """The block's lines differ from its view, or its `base=` from the view's facts."""
+    base = block.attrs.get("base")
+    return ([line.rstrip() for line in block.body] != candidate.expected()
+            or (base is not None and base != candidate.base()))
 
 
 def rewrite(candidates_: list[Candidate]) -> dict[Path, str]:
     """The new text of each file whose managed blocks differ from their views."""
-    pending: dict[Path, list[tuple[Block, list[str]]]] = {}
+    pending: dict[Path, list[tuple[Block, Candidate]]] = {}
     for candidate in candidates_:
         if candidate.view is None:
             continue
         for block in candidate.blocks:
             if stale(candidate, block):
-                pending.setdefault(candidate.owner.file, []).append((block, candidate.expected()))
+                pending.setdefault(candidate.owner.file, []).append((block, candidate))
     written = {}
     for path, changes in pending.items():
         text = path.read_text(encoding="utf-8")
         # From the bottom up, so that each block keeps the line numbers `parse` found.
-        for block, lines in sorted(changes, key=lambda change: -change[0].line):
-            text = replace(text, block, lines)
+        for block, candidate in sorted(changes, key=lambda change: -change[0].line):
+            text = _reopen(replace(text, block, candidate.expected()), block.line, candidate.opening())
         written[path] = text
     return written
+
+
+def _reopen(text: str, line: int, marker: str) -> str:
+    """`text` with the opening marker at `line` replaced by `marker`, its indent and newline kept."""
+    lines = text.splitlines(keepends=True)
+    old = lines[line - 1]
+    bare = old.rstrip("\r\n")
+    lines[line - 1] = bare[:len(bare) - len(bare.lstrip())] + marker + old[len(bare):]
+    return "".join(lines)
 
 
 def check(built) -> list[Diagnostic]:

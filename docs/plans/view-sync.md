@@ -18,6 +18,18 @@ steps:
       - tests/test_write_commands.py::test_the_spec_names_every_command_that_writes_and_its_exceptions
   view-baseline:
     requires: []
+    branch: claude/peaceful-bohr-pidpf8
+    base: main
+    pr: 514
+    checks:
+      - tests/test_view_baseline.py::test_a_digest_covers_the_facts_not_their_order_or_repeats
+      - tests/test_view_baseline.py::test_three_digests_decide_which_side_changed
+      - tests/test_view_baseline.py::test_maps_write_records_the_digest_of_the_arrows_in_the_marker
+      - tests/test_view_baseline.py::test_a_layout_change_that_keeps_the_arrows_keeps_the_baseline
+      - tests/test_view_baseline.py::test_a_block_without_a_baseline_is_regenerated_from_frontmatter_and_gains_one
+      - tests/test_view_baseline.py::test_a_current_block_without_a_baseline_is_left_as_it_is
+      - tests/test_view_baseline.py::test_a_baseline_that_differs_from_the_records_is_w016
+      - tests/test_view_baseline.py::test_the_decision_names_the_rule_this_module_runs
   diagram-edits:
     requires: [view-baseline, write-command-rule]
   field-link-edits:
@@ -53,8 +65,9 @@ reverses a decision of that plan's spec (#118).
 - `view-baseline` decides how a run tells which side changed. Comparing a view with what
   frontmatter would generate today shows that they differ, not whether the view or the
   frontmatter was edited. A run needs the last state it generated or adopted. The step
-  records where that state lives (for example, a hash in the view's marker) in a decision
-  record, so the conflict rule in #134 ("both changed and disagree") can be tested.
+  records where that state lives in a decision record, so the conflict rule in #134 ("both
+  changed and disagree") can be tested. [Decision 0021](../decisions/0021-view-baseline.md)
+  proposes a digest of the view's facts in its own marker.
 - `diagram-edits`: an added or removed arrow in a marked Mermaid block becomes an added or
   removed `requires` or `part_of` value, using the edge names that `schema-edge-diagrams`
   gave each field. An arrow that names no record is reported, not invented (#128).
@@ -81,7 +94,7 @@ are the starting point for those tests.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites -->
+<!-- ubiq:map preset=plan-prerequisites base=17e75bfe675f -->
 ```mermaid
 flowchart LR
   accTitle: Which view-sync steps wait on which?
@@ -93,7 +106,7 @@ flowchart LR
     github-adoption waits on view-baseline and write-command-rule.
     readme-line-edits waits on view-baseline and write-command-rule.
     Nothing waits on diagram-edits, field-link-edits, github-adoption and readme-line-edits.
-    Implemented by pull requests: write-command-rule (#514).
+    Implemented by pull requests: view-baseline (#514) and write-command-rule (#514).
   }
   step_1["diagram-edits"]
   step_2["field-link-edits"]
@@ -110,6 +123,7 @@ flowchart LR
   step_6 --> step_3
   step_5 --> step_4
   step_6 --> step_4
+  step_5 -->|implemented by| pr_514
   step_6 -->|implemented by| pr_514
   click pr_514 "https://github.com/Ltilak13/ubiq/pull/514"
 ```

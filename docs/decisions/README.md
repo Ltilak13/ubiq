@@ -37,6 +37,7 @@ earlier record's `status` becomes `superseded`.
 | [[decision:one-record-index-per-run]] | #437 | accepted | 2026-12-07 |
 | [[decision:schema-contract]] | #89 | accepted | 2026-12-11 |
 | [[decision:record-map-coverage]] | #218 | accepted | 2026-12-08 |
+| [[decision:view-baseline]] | #134 | proposed | 2026-12-12 |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq decisions --write`, and

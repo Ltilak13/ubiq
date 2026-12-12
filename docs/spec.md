@@ -653,8 +653,12 @@ and never generated. A managed block sits in the owner's own file:
 `key` names the criterion and is required for `criterion-support`. `ubiq maps --write`
 rewrites only the blocks that differ ([writing commands](#writing-commands)): a fenced `mermaid` flowchart with `accTitle` and
 `accDescr`, then a list of ordinary Markdown links to the same targets as the
-diagram's `click` lines. `ubiq check` reports W016 for a block that differs or names
-no view. `ubiq maps --release <tag>` prints each plan step that sets `pr` and whether
+diagram's `click` lines. Each block it rewrites gets `base=<digest>` in its opening
+marker: the digest of the arrows the block now shows, each as its edge kind and the keys
+at its two ends ([decision 0021](decisions/0021-view-baseline.md)). A block without `base`
+is left as it is while its lines are current. `ubiq check` reports W016 for a block that
+differs, whose `base` differs from its records' arrows or is not 12 hexadecimal digits,
+or that names no view. `ubiq maps --release <tag>` prints each plan step that sets `pr` and whether
 the tag contains the pull request's merge commit (`included`, `not included`, or
 `unknown` when the clone is shallow or no local commit is the pull request's merge).
 Only subject lines of commits reachable from the tag count as included: a body line
