@@ -1,22 +1,30 @@
 """Feature-local requirement references in registered Spec Kit records."""
 
+from __future__ import annotations
+
 import re
 from collections.abc import Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .check import Diagnostic
 from .markdown import mask, read
+
+if TYPE_CHECKING:
+    from .index import Index
 
 REQUIREMENT = re.compile(r"\b(?:FR|NFR)-[0-9]+\b")
 DECLARATION = re.compile(r"^\s*[-*+]\s+\*\*((?:FR|NFR)-[0-9]+)\*\*\s*:", re.MULTILINE)
 
 
-def check(root: Path, records: Iterable[Path]) -> list[Diagnostic]:
+def check(root: Path, records: Iterable[Path], index: Index | None = None) -> list[Diagnostic]:
+    """E006 for each requirement that a feature's plan or tasks cite and its spec does not
+    declare; the records are read through `index`."""
     features: dict[Path, dict[str, str]] = {}
     for path in records:
         if path.parent.parent != root / "specs" or path.name not in {"spec.md", "plan.md", "tasks.md"}:
             continue
-        document = read(path)
+        document = read(path, index)
         features.setdefault(path.parent, {})[path.name] = mask(document.prose, document.comments)
 
     findings = []

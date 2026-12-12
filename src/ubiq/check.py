@@ -68,7 +68,7 @@ from pathlib import Path
 
 from .files import display_path
 from .kinds import Policy, Severity
-from .markdown import interpret, mask
+from .markdown import Document, interpret, mask
 from .records import (
     Glossary,
     InvalidRecord,
@@ -264,7 +264,8 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
                   and v.lower() not in BOOLEANS and normalize(v) not in own}
         if not values:
             continue
-        md = interpret(text)
+        document = glossary.index.entry(t.file).document if glossary.index else None
+        md = document if isinstance(document, Document) else interpret(text)
         prose = mask(md.prose, [*((s, e) for s, e, _ in md.links), *md.addresses, *md.comments,
                                 *(m.span() for m in EXPLICIT_RE.finditer(md.prose))])
         line_of = md.line

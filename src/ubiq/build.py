@@ -85,7 +85,8 @@ class Build:
                 layout, cfg = item.layout, item.config
                 live = [path for path in item.docs if path not in item.historical]
                 edges.extend(build_edges(item.glossary, item.refs, cfg.edges, cfg.root, layout.local))
-                edges.extend(cross_edges(live, layout, owners(item.glossary, cfg.root, layout.local)))
+                edges.extend(cross_edges(live, layout, owners(item.glossary, cfg.root, layout.local),
+                                         item.index))
             self._edges = edges
         return self._edges
 
@@ -255,11 +256,13 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     for p in [*overlay_files, *hist_files]:
         if p not in doc_files:
             doc_files.append(p)
-    doc_files = close_docs(root, doc_files, cfg.ignore, trace, agent_imports=cfg.agent_imports)
+    doc_files = close_docs(root, doc_files, cfg.ignore, trace, agent_imports=cfg.agent_imports,
+                           index=index)
     if trace is not None:
         for path in doc_files:
             trace.files[display_path(path, root)]["scanned"] = True
-    refs = scan_docs(doc_files, glossary, cfg, historical=hist_set, invalid=glossary.invalid)
+    refs = scan_docs(doc_files, glossary, cfg, historical=hist_set, invalid=glossary.invalid,
+                     index=index)
 
     extra.extend(readmes.check_membership(cfg, glossary, memberships, refs, hist_set))
     catalog = cfg.policies["catalog"]
@@ -443,7 +446,7 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
         depth = int(attrs["depth"]) if "depth" in attrs else None
         start, edges = built.select_edges(attrs.get("target"), kinds, callers, depth)
         return mermaid.render(edges, start, callers)
-    diags = mermaid.check(_live_docs(built), generate)
+    diags = mermaid.check(_live_docs(built), generate, built.index)
     return diags + [Diagnostic("W009", f"state diagram: {message}", file, line)
                     for file, line, message in problems]
 
@@ -451,7 +454,8 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
 def _related_views(built: Build) -> list[Diagnostic]:
     """W013: marked relationship tables in this repository's live docs that differ from its records."""
     from .schemas import edge_inverses
-    return related.check(_live_docs(built), built.config.root, built.related, edge_inverses(built.index))
+    return related.check(_live_docs(built), built.config.root, built.related, edge_inverses(built.index),
+                         built.index)
 
 
 class Checked(NamedTuple):
@@ -475,9 +479,9 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(_graph_blocks(result))
     diags.extend(_related_views(result))
     diags.extend(record_maps.check(result))
-    diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges()))
+    diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges(), result.index))
     if result.config.spec_kit:
-        diags.extend(spec_kit.check(result.config.root, result.glossary.by_file))
+        diags.extend(spec_kit.check(result.config.root, result.glossary.by_file, result.index))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}
     diags.extend(d for d in cycles if (d.code, d.message, d.file, d.line) not in existing)
     scanned = sum(path.suffix in {".md", ".mdc"} for path in result.docs)

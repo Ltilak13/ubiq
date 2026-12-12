@@ -83,6 +83,7 @@ flowchart TD
   m_adoption --> m_scenarios
   m_advances --> m_schemas
   m_authored_mermaid --> m_graph
+  m_authored_mermaid --> m_schemas
   m_build --> m_authored_mermaid
   m_build --> m_catalog
   m_build --> m_dependencies
@@ -155,6 +156,7 @@ flowchart TD
   m_adoption -.-> m_query
   m_adoption -.-> m_sync
   m_blocks -.-> m_check
+  m_blocks -.-> m_index
   m_build -.-> m_adoption
   m_build -.-> m_advances
   m_build -.-> m_coverage
@@ -176,10 +178,17 @@ flowchart TD
   m_config -.-> m_record_maps
   m_coverage -.-> m_discovery
   m_decisions -.-> m_index
+  m_files -.-> m_schemas
+  m_markdown -.-> m_index
   m_proof -.-> m_index
   m_pytest_plugin -.-> m_adoption
+  m_record_maps -.-> m_index
   m_records -.-> m_markdown
+  m_records -.-> m_schemas
+  m_scan -.-> m_index
+  m_scan -.-> m_schemas
   m_schemas -.-> m_index
+  m_symbols -.-> m_index
   m_sync -.-> m_advances
   m_sync -.-> m_decisions
   m_sync -.-> m_scenarios

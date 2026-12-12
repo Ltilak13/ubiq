@@ -15,11 +15,13 @@ are shared by every reader, so they are frozen: a change raises `TypeError`, and
 
 from __future__ import annotations
 
+import ast
 from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import records, schemas
+from .markdown import Document
 from .schemas import LoadError
 
 if TYPE_CHECKING:
@@ -53,6 +55,13 @@ class FrozenList(list):
         return [_thaw(value, memo) for value in self]
 
 
+def _failure(exc: BaseException) -> LoadError:
+    """`exc` as the index's one error type; `__cause__` keeps the original for its details."""
+    error = LoadError(str(exc))
+    error.__cause__ = exc
+    return error
+
+
 def _thaw(value: Any, memo: dict) -> Any:
     return value.__deepcopy__(memo) if isinstance(value, (FrozenDict, FrozenList)) else value
 
@@ -78,7 +87,7 @@ class Entry:
         try:
             return self.path.read_text(encoding="utf-8")
         except (OSError, ValueError) as exc:
-            return LoadError(str(exc))
+            return _failure(exc)
 
     def _typed(self, frontmatter: bool) -> tuple[Any, str] | LoadError:
         if isinstance(self.text, LoadError):
@@ -116,9 +125,30 @@ class Entry:
         return strict if not isinstance(strict, LoadError) else self._vocabulary(True)
 
     @cached_property
+    def document(self) -> Document | LoadError:
+        """The file as a Markdown `Document`. A `Document` is not frozen: no reader may change one."""
+        return self.text if isinstance(self.text, LoadError) else Document(self.text)
+
+    @cached_property
+    def syntax(self) -> ast.Module | LoadError:
+        """The file parsed as Python source. The tree is not frozen: no reader may change it.
+        A `SyntaxError` stays as the error's `__cause__`, with its line."""
+        if isinstance(self.text, LoadError):
+            return self.text
+        try:
+            return ast.parse(self.text.removeprefix("\ufeff"), filename=str(self.path))
+        except (SyntaxError, ValueError, RecursionError) as exc:
+            return _failure(exc)
+
+    @cached_property
     def data(self) -> tuple[Any, str] | LoadError:
         """The whole file as JSON-compatible data (`schemas.load_data`), and its text."""
         return self._typed(False)
+
+
+def entry(path: Path, index: Index | None) -> Entry:
+    """`path`'s entry in `index`, or, without one, an entry of its own that no other reader shares."""
+    return index.entry(path) if index is not None else Entry(Path(path).resolve())
 
 
 class Index:

@@ -489,7 +489,8 @@ def _check_orphan_records(cfg: Config, index: Index | None, diagnostics: list[Di
 def load_symbols(cfg: Config, index: Index | None = None) -> SymbolRegistry:
     """Return the checked records for covered modules and diagnostics from static inspection.
 
-    Sidecars are read through `index` when given, else read again."""
+    Sources and sidecars are read and parsed through `index` when given, else read again."""
+    from .index import entry  # the index imports schemas, which this module imports
     if not cfg.symbol_coverage:
         return SymbolRegistry()
     diagnostics: list[Diagnostic] = []
@@ -500,12 +501,12 @@ def load_symbols(cfg: Config, index: Index | None = None) -> SymbolRegistry:
     _check_orphan_records(cfg, index, diagnostics)
     for path in _walk(cfg, (Glob.parse("**/*.py", cfg.root),), diagnostics):
         covered = first_match(cfg.symbol_coverage, path) is not None
-        try:
-            tree = ast.parse(path.read_bytes(), filename=str(path))
-        except (OSError, SyntaxError, ValueError, RecursionError) as exc:
+        tree = entry(path, index).syntax
+        if isinstance(tree, LoadError):
             if covered:
-                line = exc.lineno or 0 if isinstance(exc, SyntaxError) else 0
-                diagnostics.append(Diagnostic("E010", f"Cannot inspect Python symbols: {exc}", path, line))
+                cause = tree.__cause__
+                line = cause.lineno or 0 if isinstance(cause, SyntaxError) else 0
+                diagnostics.append(Diagnostic("E010", f"Cannot inspect Python symbols: {tree}", path, line))
             continue
         trees[path] = tree
         if covered:

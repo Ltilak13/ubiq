@@ -17,6 +17,7 @@ from .scan import file_link_targets
 
 if TYPE_CHECKING:
     from .config import Config
+    from .index import Index
 
 
 def display_path(path: Path, root: Path, *, resolve: bool = False) -> str:
@@ -95,15 +96,18 @@ def expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
 
 
 def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
-               trace: ScanTrace | None = None, *, agent_imports: bool = False) -> list[Path]:
-    """Follow existing in-repo links while recording all encountered reasons."""
+               trace: ScanTrace | None = None, *, agent_imports: bool = False,
+               index: Index | None = None) -> list[Path]:
+    """Follow existing in-repo links while recording all encountered reasons; each
+    document is read through `index`."""
+    from .schemas import LoadError  # schemas imports this module through check
     seen = {path.resolve() for path in seeds}
     queue = sorted(seen)
     while queue:
         path = queue.pop()
         try:
-            linked = file_link_targets(path, root, agent_imports=agent_imports)
-        except (OSError, UnicodeError):
+            linked = file_link_targets(path, root, agent_imports=agent_imports, index=index)
+        except LoadError:
             continue
         for target in linked:
             key = target.resolve()

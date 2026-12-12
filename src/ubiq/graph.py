@@ -257,7 +257,7 @@ def _part_inputs(glossary: Glossary, edges: list[Edge], cfg: EdgeConfig,
         if e.kind != "include" or not inputs:
             continue
         if e.file not in docs:
-            docs[e.file] = read(e.file)
+            docs[e.file] = read(e.file, glossary.index)
         text, links, line_of = docs[e.file].text, docs[e.file].links, docs[e.file].line
         target = e.target.file.resolve()
         for start, end, spec in links:
@@ -404,13 +404,13 @@ class _Link(NamedTuple):
     target: Path | None  # the installed directory it lands in
 
 
-def _leaving(docs: list[Path], layout: Layout) -> Iterator[_Link]:
+def _leaving(docs: list[Path], layout: Layout, index: Index | None = None) -> Iterator[_Link]:
     for doc in docs:
         doc = doc.resolve()
         home = layout.home(doc)
         if home is None:
             continue
-        document = read(doc)
+        document = read(doc, index)
         for start, _, spec in document.links:
             source = doc_link_path(doc, spec)
             if source is None or source.is_relative_to(home):
@@ -443,7 +443,7 @@ def _install_layout(docs: list[Path], layout: Layout, index: Index | None = None
     reads once installed.
     """
     diags = list(layout.problems)
-    for link in _leaving(docs, layout):
+    for link in _leaving(docs, layout, index):
         landed, target = link.landed, link.target
         in_install = landed is not None and landed.is_file()
         in_source = link.source.is_file()
@@ -460,7 +460,7 @@ def _install_layout(docs: list[Path], layout: Layout, index: Index | None = None
             continue
         fragment = unquote(urlsplit(link.spec.strip().strip("<>")).fragment)
         if (fragment and in_install and landed is not None and target is not None
-                and fragment.lower() not in anchors(landed)
+                and fragment.lower() not in anchors(landed, index)
                 and not _names_field(link, landed, fragment, in_source, layout, index)):
             # The installed file is what the agent reads; the source path may not exist.
             caller = f"{link.home.name}/{link.doc.relative_to(link.home).as_posix()}"
@@ -470,16 +470,16 @@ def _install_layout(docs: list[Path], layout: Layout, index: Index | None = None
     return diags
 
 
-def cross_edges(docs: list[Path], layout: Layout, owner) -> list[Edge]:
+def cross_edges(docs: list[Path], layout: Layout, owner, index: Index | None = None) -> list[Edge]:
     """Include edges for links that land, once installed, on another repository's record.
 
     No field here can name that record, so the link is the only declaration, and
     a relative link into another repository resolves only once installed, where
     the agent reads the text in place. That repository's own edges are not read,
-    so a walk ends at its record.
+    so a walk ends at its record. The documents are read through `index`.
     """
     found: dict[tuple, Edge] = {}
-    for link in _leaving(docs, layout):
+    for link in _leaving(docs, layout, index):
         other = layout.external.get(link.target) if link.target is not None else None
         if other is None or link.landed is None or not link.landed.is_file():
             continue  # a link that resolves nowhere is W004
@@ -521,7 +521,7 @@ def across_repositories(refs: list[Ref], layout: Layout,
 def check_edges(glossary: Glossary, refs: list[Ref], cfg: EdgeConfig, root: Path,
                 docs: list[Path], layout: Layout) -> list[Diagnostic]:
     owner = owners(glossary, root, layout.local)
-    edges = build_edges(glossary, refs, cfg, root, layout.local) + cross_edges(docs, layout, owner)
+    edges = build_edges(glossary, refs, cfg, root, layout.local) + cross_edges(docs, layout, owner, glossary.index)
     # W004 and a missing-edge W005 check links, not edges, so no edge kind sets them.
     return (at(cfg.severity.get("include"),
                _include_cycles(edges) + _part_inputs(glossary, edges, cfg, layout))
