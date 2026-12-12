@@ -1084,6 +1084,29 @@ declaration available to other files. The checker follows straight-line
 bindings. Branch-dependent rebinding, dynamic lookups, instance dispatch, and
 inherited constructor parameters are outside this static check.
 
+### Feature interactions
+
+Feature interactions are derived from records, never declared
+([decision 0004](decisions/0004-feature-interactions.md)). The feature records are the
+records in the `feature` namespace, the one a symbol record's `feature` names. Two
+features interact when:
+
+- a covered symbol that one feature owns reads a symbol that the other owns, through
+  an import at the top of its module;
+- they list the same `config` key, or one lists a key nested under the other's
+  (`sync` and `sync.records` share `sync`);
+- they list the same diagnostic code in `codes`.
+
+`ubiq graph --kind interacts` derives the edges on request; other selections leave
+them out. An interaction has no direction: each edge runs from the alphabetically
+first feature and names what is shared, as `shares config sync` in text and `reason`
+in JSON. The file and line are the use of the symbol, or the first feature's `codes`
+or `config` field. A walk from a feature shows every interaction it has, turned to
+start or end at that feature, and does not follow them further. A feature that owns no
+symbol another feature reads, and shares no code or key, has no interactions.
+`--format mermaid` draws an interaction as a line without an arrowhead, so a
+`<!-- ubiq:graph kind=interacts -->` block can keep the map current (W009).
+
 ### Decision records
 
 A *decision record* holds one decision: `docs/decisions/[0-9]*.md`, bound to

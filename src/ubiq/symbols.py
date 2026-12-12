@@ -39,9 +39,19 @@ class Symbol:
 
 
 @dataclass(frozen=True)
+class SymbolUse:
+    """A registered symbol used inside another module's registered top-level symbol."""
+    source: str  # the symbol id whose definition contains the use
+    target: str  # the symbol id it uses
+    file: Path
+    line: int
+
+
+@dataclass(frozen=True)
 class SymbolRegistry:
     records: tuple[Symbol, ...] = ()
     diagnostics: tuple[Diagnostic, ...] = ()
+    uses: tuple[SymbolUse, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -177,6 +187,47 @@ def _definitions(tree: ast.Module) -> dict[str, _Definition]:
                     annotation = _text(node.annotation) if isinstance(node, ast.AnnAssign) else None
                     definitions[target.id] = _Definition(node.lineno, result=annotation, required=False)
     return definitions
+
+
+def _imported(tree: ast.Module, own: str, pkg: bool, tables: _Tables) -> _Aliases:
+    """Module-level import bindings of covered modules (name empty) and their members."""
+    aliases: _Aliases = {}
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom):
+            target = _absolute_from(node, own, pkg)
+            for item in node.names:
+                full = f"{target}.{item.name}" if target else item.name
+                if full in tables:
+                    aliases[item.asname or item.name] = full, ""
+                elif item.name in tables.get(target, {}):
+                    aliases[item.asname or item.name] = target, item.name
+        elif isinstance(node, ast.Import):
+            for item in node.names:
+                if item.name in tables and (item.asname or "." not in item.name):
+                    aliases[item.asname or item.name] = item.name, ""
+    return aliases
+
+
+def _member_uses(tree: ast.Module, aliases: _Aliases) -> Iterator[tuple[str, str, str, int]]:
+    """(enclosing top-level name, module, member, line) for each imported member a definition reads.
+
+    Only module-level imports count, and a local name that shadows one is not told
+    apart: this feeds derived feature interactions, not a diagnostic.
+    """
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names = [node.name]
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names = [t.id for t in targets if isinstance(t, ast.Name)]
+        else:
+            continue
+        for inner in ast.walk(node):
+            if isinstance(inner, ast.Name) and (bound := aliases.get(inner.id)) and bound[1]:
+                yield from ((name, *bound, inner.lineno) for name in names)
+            elif (isinstance(inner, ast.Attribute) and isinstance(inner.value, ast.Name)
+                  and (bound := aliases.get(inner.value.id)) and not bound[1]):
+                yield from ((name, bound[0], inner.attr, inner.lineno) for name in names)
 
 
 def _display(path: Path, root: Path, line: int = 0) -> str:
@@ -523,6 +574,8 @@ def load_symbols(cfg: Config, index: Index | None = None) -> SymbolRegistry:
             names[name], found = _read_module(cfg, index, path, definitions, diagnostics)
             records.extend(found)
 
+    ids = {record.id for record in records}
+    used: set[SymbolUse] = set()
     for path, tree in trees.items():
         own = _name(path, cfg.root)
         try:
@@ -538,4 +591,11 @@ def load_symbols(cfg: Config, index: Index | None = None) -> SymbolRegistry:
             if name not in names[target]:
                 diagnostics.append(Diagnostic("E010", f"Unregistered symbol {target}.{name} used from {own}",
                                               path, line))
-    return SymbolRegistry(tuple(sorted(records, key=lambda record: record.id)), tuple(diagnostics))
+        if own in names:
+            aliases = _imported(tree, own, path.name == "__init__.py", tables)
+            for enclosing, target, name, line in _member_uses(tree, aliases):
+                source, used_id = f"symbol:{own}.{enclosing}", f"symbol:{target}.{name}"
+                if target != own and source in ids and used_id in ids:
+                    used.add(SymbolUse(source, used_id, path, line))
+    return SymbolRegistry(tuple(sorted(records, key=lambda record: record.id)), tuple(diagnostics),
+                          tuple(sorted(used, key=lambda use: (use.source, use.target, str(use.file), use.line))))

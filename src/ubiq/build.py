@@ -145,10 +145,11 @@ class Build:
     def select_edges(self, target: str | None, kinds, callers: bool,
                      depth: int | None) -> tuple[Term | None, list[Edge]]:
         """The walk's start record and the composition edges it shows."""
+        from .interactions import KIND as INTERACTS
         edges = self.edges()
         if kinds:
             from .schemas import edge_names
-            known = {*EDGE_KINDS, *self.config.ref_fields, *edge_names(self.index),
+            known = {*EDGE_KINDS, INTERACTS, *self.config.ref_fields, *edge_names(self.index),
                      *(e.kind for e in edges), *(e.name for e in edges if e.name)}
             unknown = sorted(set(kinds) - known)
             if unknown:
@@ -158,7 +159,19 @@ class Build:
             edges = [e for e in edges if e.kind in kinds
                      or (e.name in kinds and e.name not in EDGE_KINDS)]
         start = self.resolve(target) if target else None
-        return start, walk(edges, start, callers, depth)
+        shown = walk(edges, start, callers, depth)
+        # Interactions are derived only on request: they read every covered Python module.
+        if kinds and INTERACTS in kinds:
+            from .interactions import touching
+            derived = self.interactions()
+            shown += derived if start is None else touching(derived, start, callers)
+        return start, shown
+
+    def interactions(self) -> list[Edge]:
+        """The derived `interacts` edges between this repository's feature records."""
+        from .interactions import derive, feature_facts
+        from .symbols import load_symbols
+        return derive(feature_facts(self.glossary, self.index), load_symbols(self.config, self.index))
 
     def related(self, target: str, edge: str, forward: bool = False) -> tuple[Term, list[Edge]]:
         """The record `target` names and its forward or inverse lookup over `edge`."""

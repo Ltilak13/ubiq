@@ -397,11 +397,13 @@ def cmd_graph(args) -> int:
                           "view": "callers" if args.callers else "dependencies",
                           "count": len(shown), "edges": [
             {"kind": e.kind, "source": e.source.qualified, "target": e.target.qualified,
-             "file": built.composition_path(e.file), "line": e.line} for e in shown]}, indent=2))
+             "file": built.composition_path(e.file), "line": e.line,
+             **({"reason": e.reason} if e.reason else {})} for e in shown]}, indent=2))
     else:
         for e in shown:
+            reason = f"  shares {e.reason}" if e.reason else ""
             print(f"{e.source.qualified} -{e.kind}-> {e.target.qualified}"
-                  f"  {built.composition_path(e.file)}:{e.line}")
+                  f"  {built.composition_path(e.file)}:{e.line}{reason}")
         print(f"{len(shown)} edge{'s' if len(shown) != 1 else ''}")
     return 0
 
@@ -1023,14 +1025,15 @@ def main(argv: list[str] | None = None) -> int:
                     help="table prints one Markdown table of fields per bound schema")
     sd.set_defaults(fn=cmd_schema_diagram)
 
-    g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference")
+    g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference, "
+                                     "or derived feature interactions with --kind interacts")
     g.add_argument("target", nargs="?", help="start from this record (default: all edges)")
     g.add_argument("--root", default=".")
     g.add_argument("--json", action="store_true")
     g.add_argument("--callers", action="store_true", help="follow incoming edges")
     g.add_argument("--kind", action="append", metavar="KIND",
-                   help="include this edge kind, a ref_fields field, or an x-ubiq-ref edge name "
-                        "(repeat to select several)")
+                   help="include this edge kind, a ref_fields field, an x-ubiq-ref edge name, "
+                        "or interacts for derived feature interactions (repeat to select several)")
     g.add_argument("--depth", type=_positive, default=None,
                    help="stop after this many hops from the target (default: no limit)")
     g.add_argument("--format", choices=["text", "mermaid"], default="text",

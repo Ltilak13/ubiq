@@ -13,6 +13,8 @@ Edge kinds:
   include  — a Markdown link to a record in a shared-part namespace, or one that
              lands, once installed, on another repository's record. Derived from
              the link, so authors don't declare the dependency twice.
+  interacts — two feature records share a symbol, config key, or diagnostic code.
+              Derived on request (interactions.py), never declared, and not followed.
 """
 from __future__ import annotations
 
@@ -47,6 +49,7 @@ class Edge:
     file: Path  # where the edge is declared or linked
     line: int
     name: str = ""  # the frontmatter field that declares it, when one does
+    reason: str = ""  # what a derived edge shares, such as `config sync` (interactions.py)
 
 
 def owners(glossary: Glossary, root: Path,

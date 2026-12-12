@@ -7,6 +7,12 @@ steps:
   derive-interactions:
     issue: 157
     requires: []
+    checks:
+      - tests/test_interactions.py::test_interaction_edges_are_derived_and_name_what_is_shared
+      - tests/test_interactions.py::test_a_feature_that_shares_nothing_has_no_interactions
+      - tests/test_interactions.py::test_a_walk_from_a_feature_shows_every_interaction_it_has
+      - tests/test_interactions.py::test_interaction_output_is_deterministic
+      - tests/test_interactions.py::test_a_marked_mermaid_block_draws_interactions
   report-change-impact:
     issue: 158
     requires: [derive-interactions]
