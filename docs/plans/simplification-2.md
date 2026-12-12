@@ -250,7 +250,16 @@ steps:
     priority: P3
     requires: []
   commit-author-check:
+    issue: 566
     requires: []
+    branch: s2/commit-author-check
+    base: s2/local-checks-match-ci
+    pr: 623
+    checks:
+      - tests/test_check_commit_authors.py::test_human_commits_pass_and_history_before_base_is_ignored
+      - tests/test_check_commit_authors.py::test_agent_author_fails
+      - tests/test_check_commit_authors.py::test_agent_co_author_trailer_fails
+      - tests/test_check_commit_authors.py::test_human_co_author_trailer_passes
   spec-stale-statements:
     issue: 567
     requires: []
