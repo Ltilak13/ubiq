@@ -117,7 +117,8 @@ reverses a decision of that plan's spec (#118).
   adopt a hand edit on GitHub (a priority label, a blocked-by link, a sub-issue). CI never
   writes to git. This step reverses #118's rule that the GitHub mirror is one-directional
   and that `--apply` restores drifted facts, so it starts only after a decision record
-  changes that rule.
+  changes that rule. [Decision 0022](../decisions/0022-github-adoption.md) proposes that
+  change; the step starts once it is accepted.
 - Conflicts: in every step, when a view and its frontmatter both changed and disagree, the
   run stops, names both locations, and writes nothing. Only facts carry back; layout,
   styling, and the prose around a value stay as written.
