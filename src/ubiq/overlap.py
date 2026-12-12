@@ -17,9 +17,13 @@ from collections import Counter, defaultdict
 from collections.abc import Set as AbstractSet
 from itertools import combinations
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .graph import Edge, blocks_invoke
 from .markdown import blank, doc_link_path, interpret
+
+if TYPE_CHECKING:
+    from .index import Index
 
 SHINGLE = 4
 # A short block fully inside a longer one is a restatement even when Jaccard
@@ -65,7 +69,8 @@ def _without_includes(path: Path, text: str, parts: AbstractSet[Path]) -> str:
 
 def find_overlap(docs: list[Path], owner, edges: list[Edge], similarity: float = 0.5,
                  unit: str = "paragraph", min_words: int | None = None,
-                 parts: AbstractSet[Path] = frozenset(), blocked_by: str | None = None) -> list[dict]:
+                 parts: AbstractSet[Path] = frozenset(), blocked_by: str | None = None,
+                 index: Index | None = None) -> list[dict]:
     if min_words is None:
         min_words = 7 if unit == "line" else 10
     units = []  # (owner, path, line, text, shingles)
@@ -80,11 +85,11 @@ def find_overlap(docs: list[Path], owner, edges: list[Edge], similarity: float =
                 grams = {tuple(words[i:i + SHINGLE]) for i in range(len(words) - SHINGLE + 1)}
                 units.append((term, path, line, block, grams))
 
-    index: dict[tuple, set[int]] = defaultdict(set)
+    by_shingle: dict[tuple, set[int]] = defaultdict(set)
     for n, u in enumerate(units):
         for g in u[4]:
-            index[g].add(n)
-    pairs = {(a, b) for ids in index.values() if 1 < len(ids) <= COMMON
+            by_shingle[g].add(n)
+    pairs = {(a, b) for ids in by_shingle.values() if 1 < len(ids) <= COMMON
              for a, b in combinations(sorted(ids), 2) if units[a][0] is not units[b][0]}
 
     parent = list(range(len(units)))
@@ -143,7 +148,7 @@ def find_overlap(docs: list[Path], owner, edges: list[Edge], similarity: float =
                            and id(c) not in invokes.get(id(s), ()))
             if could:
                 composites.append({"composite": c.qualified, "records": could,
-                                   "blocked": blocks_invoke(c, blocked_by)})
+                                   "blocked": blocks_invoke(c, blocked_by, index)})
         clusters.append({
             "records": sorted(t.qualified for t in owners),
             "restates_include": restates,

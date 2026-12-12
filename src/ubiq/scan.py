@@ -59,6 +59,7 @@ from .records import (
 
 if TYPE_CHECKING:
     from .config import Config
+    from .index import Index
 
 README = Pair("ubiq:readme")
 
@@ -238,13 +239,13 @@ class Ref:
 
 
 def field_fragment(file: Path, fragment: str, glossary: Glossary | None = None,
-                   lenient: bool = False) -> bool:
+                   lenient: bool = False, index: Index | None = None) -> bool:
     """Whether a link fragment into `file` names a frontmatter field: the file has
     frontmatter and the fragment names none of its headings or HTML anchors.
     A heading wins over a same-named field; a fragment naming neither is a
-    misspelled field."""
+    misspelled field. The file is read through `index`, or else `glossary.index`."""
     try:
-        fields = shared_fields(file, glossary, lenient)
+        fields = shared_fields(file, glossary, lenient, index)
     except InvalidRecord:
         return False
     return bool(fields) and fragment.lower() not in anchors(file)

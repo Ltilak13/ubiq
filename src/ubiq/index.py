@@ -19,7 +19,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import schemas
+from . import records, schemas
 from .schemas import LoadError
 
 if TYPE_CHECKING:
@@ -94,6 +94,27 @@ class Entry:
         """The frontmatter mapping with JSON types (`schemas.load_data(frontmatter=True)`), and its block."""
         return self._typed(True)
 
+    def _vocabulary(self, lenient: bool) -> tuple[FrozenDict, str] | LoadError:
+        if isinstance(self.text, LoadError):
+            return LoadError(f"cannot read record: {self.text}")
+        try:
+            meta, body = records.parse_vocabulary(self.text, lenient)
+        except records.InvalidRecord as exc:
+            return LoadError(str(exc))
+        return freeze(meta), body
+
+    @cached_property
+    def vocabulary(self) -> tuple[FrozenDict, str] | LoadError:
+        """The frontmatter mapping with every scalar as written (`records.parse_frontmatter`),
+        and the body after it."""
+        return self._vocabulary(False)
+
+    @cached_property
+    def lenient_vocabulary(self) -> tuple[FrozenDict, str] | LoadError:
+        """`vocabulary`, with the line-based fallback for frontmatter that is not strict YAML."""
+        strict = self.vocabulary
+        return strict if not isinstance(strict, LoadError) else self._vocabulary(True)
+
     @cached_property
     def data(self) -> tuple[Any, str] | LoadError:
         """The whole file as JSON-compatible data (`schemas.load_data`), and its text."""
@@ -106,6 +127,15 @@ class Index:
     def __init__(self, config: Config):
         self.config = config
         self._entries: dict[Path, Entry] = {}
+        self._schemas: dict[str, schemas.Schema] = {}
+        self.checked: set[Path] = set()  # schema files that passed the metaschema
+
+    def schema(self, location: str) -> schemas.Schema:
+        """The one `Schema` for a configured location (`file.json#fragment`): loaded, bundled,
+        and metaschema-checked once per index."""
+        if location not in self._schemas:
+            self._schemas[location] = schemas.Schema(self, location)
+        return self._schemas[location]
 
     def entry(self, path: Path) -> Entry:
         """The one `Entry` for `path`, keyed by its resolved path."""

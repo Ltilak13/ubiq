@@ -328,7 +328,7 @@ def cmd_related(args) -> int:
     except LookupError as exc:
         print(json.dumps({"error": str(exc)}) if args.json else f"error: {exc}")
         return 1
-    label = args.edge if args.forward else related.phrase(args.edge, edge_inverses(built.config))
+    label = args.edge if args.forward else related.phrase(args.edge, edge_inverses(built.index))
     if args.json:
         print(json.dumps({"target": record.qualified, "relationship": label,
                           "related": [{"record": (e.target if args.forward else e.source).qualified,
@@ -343,8 +343,8 @@ def cmd_related(args) -> int:
 def cmd_schema_diagram(args) -> int:
     from .schema_diagram import render, render_tables
 
-    cfg = load_config(Path(args.root).resolve())
-    print("\n".join(render_tables(cfg) if args.format == "table" else render(cfg)))
+    index = Index(load_config(Path(args.root).resolve()))
+    print("\n".join(render_tables(index) if args.format == "table" else render(index)))
     return 0
 
 
@@ -773,7 +773,8 @@ def cmd_overlap(args) -> int:
              if t.ns in built.config.edges.include_ns}
     blocked_by = built.config.edges.blocked_by
     found = find_overlap(docs, owners(built.glossary, root, install_files), edges,
-                         args.min_similarity, args.unit, parts=parts, blocked_by=blocked_by)
+                         args.min_similarity, args.unit, parts=parts, blocked_by=blocked_by,
+                         index=built.index)
     for c in found:
         for b in c["blocks"]:
             b["file"] = display_path(b["file"], root)

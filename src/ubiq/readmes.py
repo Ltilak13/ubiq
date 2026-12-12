@@ -3,6 +3,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
 
@@ -19,6 +20,9 @@ from .records import (
 )
 from .scan import Ref
 
+if TYPE_CHECKING:
+    from .index import Index
+
 
 @dataclass(frozen=True)
 class Membership:
@@ -28,8 +32,10 @@ class Membership:
     line: int
 
 
-def _declaration_line(path: Path, field: str) -> int:
-    text = path.read_text(encoding="utf-8")
+def _declaration_line(path: Path, field: str, index: "Index | None") -> int:
+    text = index.entry(path).text if index else path.read_text(encoding="utf-8")
+    if not isinstance(text, str):
+        return 1
     match = FRONTMATTER_RE.match(text)
     if match is None:
         return 1
@@ -84,9 +90,9 @@ def declarations(cfg: Config, glossary: Glossary) -> tuple[list[Membership], lis
             if value is None:
                 continue
             sidecar = glossary.overlay_sources.get(record)
-            source = (sidecar if sidecar and parse_frontmatter(sidecar, cfg.lenient)[0].get(field)
+            source = (sidecar if sidecar and parse_frontmatter(sidecar, cfg.lenient, glossary.index)[0].get(field)
                       is not None else record)
-            line = _declaration_line(source, field)
+            line = _declaration_line(source, field, glossary.index)
         except InvalidRecord:
             continue  # Record parsing reports its own diagnostics.
         scopes = value if isinstance(value, list) else [value]

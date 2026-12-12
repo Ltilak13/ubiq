@@ -32,12 +32,23 @@ steps:
       - tests/test_index.py::test_a_rule_cannot_change_a_shared_parsed_value
   index-vocabulary:
     requires: []
+    branch: claude/sleepy-feynman-060cf5
+    base: main
+    pr: 508
+    checks:
+      - tests/test_index.py::test_a_check_parses_each_frontmatter_once_per_loader
   index-documents:
     requires: []
   index-walk:
     requires: []
   index-schemas:
+    issue: 499
     requires: []
+    branch: s2/index-schemas
+    base: main
+    pr: 510
+    checks:
+      - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
   index-query:
     requires: []
   unreferenced-symbols:
