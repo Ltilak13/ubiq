@@ -306,6 +306,11 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
 - `W010` support end of life — a support record is `supported` after its end-of-life date.
 - `W011` unproved record — a feature with `status: shipped`, or a plan step with `status: done`,
   has no proof: no `checks:`, no `scenario: true`, and no `review`.
+- `W012` unrouted criterion — a goal criterion has an issue but no route to proof: no
+  `checks:`, no `scenario: true`, not assessed `met` or `deferred`, not `partial` with a
+  `gap`, and no `assessed_in`. The issue is the criterion's own `issue`, or the one the sync
+  opens for a criterion with a `priority` (its own or the goal's) or under `create: always`.
+  `unassessed` records no review, so it is not a route. The step form is W017.
 - `W014` judged record — a goal criterion met, a plan step done, or a feature shipped by a
   `review` alone, whose review does not say why no test can prove it (`untestable`).
 - `W017` unrouted step — a plan step has an issue but no route to proof: no `checks:`, no
@@ -664,7 +669,7 @@ unknown setting or selector, a missing `owner`, a `required` that is not `true` 
 and state: `current`, `stale`, or `prospective` when the owner has no managed block.
 A preset that sets `required: true` turns `prospective` into `missing`: `ubiq maps`
 exits 1 and `ubiq check` reports W016, so each view it selects needs a block.
-Following [decision 0006](decisions/0006-record-map-placement.md), a single link or a
+Following [decision 0020](decisions/0020-record-map-coverage.md), a single link or a
 flat list stays a link or a table. A criterion needs a supporting feature that cites a
 check. A plan needs a step that branches (it waits on two steps, or two steps wait on
 it) or a chain of three steps (a step that waits on a step with its own prerequisite).
@@ -1084,8 +1089,7 @@ See [native schema validation](schema-validation.md) for the contract and limits
 
 A [[tracking field]] says what a record of work is, what it waits on, and what holds
 it. The fields are one shared fragment, `.ubiq/schemas/tracking.yaml`; the goal
-and feature schemas carry an exact copy in `$defs.tracking` (a schema cannot
-reference another file, and a test keeps the copies equal) and point each property at it.
+and feature schemas point each property at it with `$ref: tracking.yaml#/properties/...`.
 
 | Field | Value |
 | --- | --- |
@@ -1163,7 +1167,7 @@ request, and derives the `status: in review` label (see [GitHub sync](github-syn
 A *plan record* sequences coordination work: `docs/plans/*.md`, bound to
 `.ubiq/schemas/plan.yaml`, glossary namespace `plan` (`term_field: name`). Its
 frontmatter is the source for the order, branches, and pull requests of each step.
-[[plan:frontmatter-tracking]] and [[plan:no-code-dogfood]] are the records here.
+This repository's plans are the files in `docs/plans`.
 
 | Field | Value |
 | --- | --- |
@@ -1215,7 +1219,8 @@ different plans never join a loop.
 module has a Markdown sidecar with the same stem. Bind the sidecar frontmatter
 to the [symbol schema](../.ubiq/schemas/symbol.yaml) to check its shape and resolve
 each `feature` in the feature namespace. See the records for
-[`sync.py`](../src/ubiq/sync.md) and [`plan.py`](../src/ubiq/plan.md).
+[`sync.py`](../src/ubiq/sync.md), [`plan.py`](../src/ubiq/plan.md), and
+[`readmes.py`](../src/ubiq/readmes.md).
 
 The `symbols` map uses the declaration name as its key, including `Class.method`
 for methods. Each entry carries an ID of the form `symbol:package.module.name`,
