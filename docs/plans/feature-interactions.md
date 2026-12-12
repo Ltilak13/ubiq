@@ -37,6 +37,9 @@ steps:
   declare-feature-conflicts:
     issue: 161
     requires: []
+    branch: claude/festive-shannon-vs6luk-declare-feature-conflicts
+    base: claude/festive-shannon-vs6luk-report-change-impact
+    pr: 518
     checks:
       - tests/test_feature_conflicts.py::test_a_one_sided_conflicts_with_fails_check
       - tests/test_feature_conflicts.py::test_a_conflict_must_name_a_feature
@@ -74,7 +77,7 @@ flowchart LR
     map-breaking-changes waits on no-code-dogfood/criterion-scenarios and report-change-impact.
     report-change-impact waits on derive-interactions.
     Nothing waits on declare-feature-conflicts, detect-pr-collisions and map-breaking-changes.
-    Implemented by pull requests: derive-interactions (#516) and report-change-impact (#517).
+    Implemented by pull requests: declare-feature-conflicts (#518), derive-interactions (#516) and report-change-impact (#517).
   }
   ext_1["frontmatter-tracking/pr-stacks"]
   ext_2["no-code-dogfood/criterion-scenarios"]
@@ -83,6 +86,7 @@ flowchart LR
   step_3["detect-pr-collisions (#35;159)"]
   step_4["map-breaking-changes (#35;160)"]
   step_5["report-change-impact (#35;158)"]
+  pr_518["Pull request #35;518"]
   pr_516["Pull request #35;516"]
   pr_517["Pull request #35;517"]
   ext_1 --> step_3
@@ -90,6 +94,7 @@ flowchart LR
   ext_2 --> step_4
   step_5 --> step_4
   step_2 --> step_5
+  step_1 -->|implemented by| pr_518
   step_2 -->|implemented by| pr_516
   step_5 -->|implemented by| pr_517
   click ext_1 "frontmatter-tracking.md"
@@ -99,6 +104,7 @@ flowchart LR
   click step_3 "https://github.com/Ltilak13/ubiq/issues/159"
   click step_4 "https://github.com/Ltilak13/ubiq/issues/160"
   click step_5 "https://github.com/Ltilak13/ubiq/issues/158"
+  click pr_518 "https://github.com/Ltilak13/ubiq/pull/518"
   click pr_516 "https://github.com/Ltilak13/ubiq/pull/516"
   click pr_517 "https://github.com/Ltilak13/ubiq/pull/517"
 ```
@@ -112,6 +118,7 @@ flowchart LR
 - [detect-pr-collisions (#159)](https://github.com/Ltilak13/ubiq/issues/159)
 - [map-breaking-changes (#160)](https://github.com/Ltilak13/ubiq/issues/160)
 - [report-change-impact (#158)](https://github.com/Ltilak13/ubiq/issues/158)
+- [Pull request #518](https://github.com/Ltilak13/ubiq/pull/518)
 - [Pull request #516](https://github.com/Ltilak13/ubiq/pull/516)
 - [Pull request #517](https://github.com/Ltilak13/ubiq/pull/517)
 <!-- /ubiq:map -->
