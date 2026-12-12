@@ -819,6 +819,14 @@ class _Features(_Kind):
 _KINDS: tuple[_Kind, ...] = (_Decisions(), _Goals(), _Plans(), _Features())
 
 
+def _fails(kind: _Kind, record: dict[str, Any], context: _Context) -> bool:
+    try:
+        kind.desired([record], context)
+    except (KeyError, TypeError, AttributeError):
+        return True
+    return False
+
+
 class _Records:
     """The records `sync.records` selects for one sync run; each kind loads once."""
 
@@ -845,7 +853,18 @@ class _Records:
                            {name: t.issue for name, t in tracked.items() if t.issue is not None},
                            {name: t.prs for name, t in tracked.items()},
                            sync.create == 'prioritized', results)
-        return [item for kind in _KINDS for item in kind.desired(self.of(kind), context)] + _part_of_records(self.index)
+        return [item for kind in _KINDS for item in self._kind_desired(kind, context)] + _part_of_records(self.index)
+
+    def _kind_desired(self, kind: _Kind, context: _Context) -> list[Desired]:
+        """A kind's items. A record whose nested field has the wrong shape is a SyncError that names it."""
+        records = self.of(kind)
+        try:
+            return kind.desired(records, context)
+        except (KeyError, TypeError, AttributeError) as exc:
+            culprit = next((r for r in records if _fails(kind, r, context)), None)
+            where = f"{culprit['path']}: " if culprit and 'path' in culprit else f'{kind.name} records: '
+            raise SyncError(f'{where}malformed {kind.name} record ({type(exc).__name__}: {exc}); '
+                            'run ubiq check for the schema error') from exc
 
     def markers(self) -> set[str]:
         """Markers for current records, including records that do not currently mirror issues."""
