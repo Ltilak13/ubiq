@@ -54,7 +54,7 @@ pure function that returns actions:
 | `body` | The generated "Blocked by" section differs; rewrite it between its markers. |
 | `decision-comment` | A decision's question issue has no generated comment; post one. |
 | `decision-comment-update` | The generated comment differs from the record; PATCH it. |
-| `stack` | A pull request is not based on the branch of its required record's pull request. Report only. |
+| `stack` | A pull request is not stacked on the branch of its required record's pull request: that branch is neither its base nor below its base in the stack. Report only. |
 | `plan-complete` | Every step of a plan is proved and its status is not `done`. A note, like `needs-attention`: printed, never drift, and never fails a run. |
 | `contested-step` | Two or more open pull requests work on one plan step: each references one of its issues (`Refs`, a closing keyword, an `issue-<n>` branch), carries its marker in the body, or edits the step in the plan's frontmatter. Only an `--apply` run reads each pull request's files to find frontmatter edits, which costs calls per open pull request; check, preview, and dry runs use the references and markers alone. Names the plan, the step, and every pull request. Quiet when the step's `pr` lists them all. A note: printed, never drift, and never fails a run. |
 | `restarted-step` | An open pull request works on a plan step that landed (it is proved, or its issue is closed): the step lists it in `pr`, it works on the step as in `contested-step`, or its head is the step's `branch`. A merged pull request that reached the trunk covers the step, and the step's `pr` does not list it. A step still in progress, whose work lands across several pull requests, is not reported. A missing `pr` made landed work look free. Check the merged work, then list it in the step's `pr`, or close the open one. Drift, so a pull request that adds itself to such a step fails its sync check. |
@@ -182,8 +182,11 @@ sync reads the body for `Closes #n`, `Fixes #n`, or `Resolves #n` (also `closed`
 ### Stack check
 
 When record X `requires` record Y, and Y has an open pull request, X's pull request must
-target the head ref of Y's. A pull request whose base is anything else is a `stack`
-action in the dry run, which is drift and fails `--check`. The sync only reports it and
+be stacked on the head ref of Y's: its base is that ref, or its base is the head of an
+open pull request that is stacked on it. So a linear stack may hold unrelated pull
+requests between X and Y, and its bottom-to-top order is the merge order. A pull request
+that is not stacked on Y's head, such as one based on the trunk or one below Y's pull
+request in the stack, is a `stack` action in the dry run, which is drift and fails `--check`. The sync only reports it and
 never retargets a pull request.
 
 This repository's stack is #116, #132, #135, #145: each pull request is based on the
@@ -203,13 +206,14 @@ pr: [145]
 requires: [tracking-fields]
 ```
 
-With those records, #145 must target `claude/..-tracking-fields`, the head of #135. If
-#145 were opened against `main`, the dry run reports:
+With those records, #145 must be stacked on `claude/..-tracking-fields`, the head of #135.
+If `requires-links` required `sync-github` instead, #145 would still pass, because #132's
+head is below its base. If #145 were opened against `main`, the dry run reports:
 
 ```json
 {"action": "stack", "record": "requires-links", "pr": 145, "base": "main",
  "expected": ["claude/..-tracking-fields"], "requires": ["tracking fields"],
- "reason": "pull request base is not the head branch of a required record's pull request"}
+ "reason": "pull request is not stacked on the head branch of a required record's pull request"}
 ```
 
 - The check covers every schema-bound frontmatter record with a `pr`, and every goal
@@ -218,7 +222,9 @@ With those records, #145 must target `claude/..-tracking-fields`, the head of #1
 - Only open pull requests count. When #135 merges it is no longer open, so #145 makes no
   claim until it is retargeted to the trunk; a merged or closed `pr` entry is ignored.
 - A pull request has one base. A record that requires several records with open pull
-  requests passes when its base is the head of any of them.
+  requests passes when it is stacked on the head of any of them.
+- The walk down the stack follows open pull requests only, by head ref name, and stops
+  at a branch it has already visited.
 - `--apply` does nothing for a `stack` finding, prints it with the warnings, and exits 1.
 - A pull request from a fork is compared by head ref name only.
 

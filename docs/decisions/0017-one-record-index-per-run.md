@@ -103,11 +103,18 @@ Two guarantees hold for every `Entry`:
 - **Memoized.** Each file is read at most once per index, and each view of it is parsed
   at most once per index. Each property is a `cached_property`, and `entry` returns the
   same `Entry` for the same resolved path. A read or parse failure is kept too, and each
-  caller gets the same failure back.
+  caller gets an equal failure back: a new `LoadError` with the same message.
 - **Read-only.** The parsed values are shared by every rule, so no rule may change them.
-  The index returns frozen values: mappings as `MappingProxyType` and lists as tuples.
-  Where freezing a type is not practical, such as an `ast` tree or a `Document`, a test
-  fails when a rule changes a shared value.
+  The index returns frozen values: mappings as `FrozenDict` and lists as `FrozenList`,
+  subclasses of `dict` and `list` whose changing methods raise `TypeError`. They stay
+  `dict` and `list` because jsonschema checks `object` and `array` against those types
+  and `json.dumps` refuses a `MappingProxyType`; `MappingProxyType` and tuples, as first
+  decided, would have needed a custom type checker on every validator and a copy before
+  every dump. An unbound base method, such as `dict.__setitem__(value, key, item)`, still
+  changes a frozen value; no rule does that, and the read-only test catches the usual
+  ways. Where freezing a type is not practical, such as an `ast` tree or a `Document`, a
+  test fails when a rule changes a shared value. Lucas agreed to the `FrozenDict` form on
+  2026-12-12, in step `index-frontmatter`.
 
 Python sources are entries like any other file. `proof.defined` and `symbols` read
 `Entry.syntax`, so a check parses each test and module once, which removes most of the

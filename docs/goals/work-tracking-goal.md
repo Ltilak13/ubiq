@@ -71,7 +71,7 @@ criteria:
       check:
         path: tests/test_pr_stacks.py
         anchor: def test_a_wrong_base_is_a_stack_finding_and_drift(
-    gap: A pull request whose base is not the head branch of a required record's open pull request is reported. The sync reports only and never retargets a pull request.
+    gap: A pull request that is not stacked on the head branch of a required record's open pull request, as its base or below its base, is reported. The sync reports only and never retargets a pull request.
     issues: [125]
   AC5:
     assessment: partial
@@ -131,6 +131,18 @@ criteria:
     requires: [pr-body-check]
     support: []
     gap: "No check reads a pull request description. #416's description left out #142, which its merge closes, and #400's said \"Part of #379\" while its record closes #379. The planned pr-body-check feature tracks the work."
+  AC11:
+    assessment: unassessed
+    support: []
+    gap: An agent that needs the owner's judgment asks in a chat or a pull request comment, and nothing records the question, its options, or what waits on it. The proposed decision-queue plan sequences the work.
+  AC12:
+    assessment: unassessed
+    support: []
+    gap: No check notices a partial criterion or a stalled step that no filed question explains. The proposed decision-queue plan sequences the work.
+  AC13:
+    assessment: unassessed
+    support: []
+    gap: "`ubiq next` lists the plan steps an agent can start, but nothing lists what waits on the owner: decisions, pull requests to review, and judgments. The proposed decision-queue plan sequences the work."
 ---
 
 # Goal: work tracking from frontmatter
@@ -146,6 +158,8 @@ opens no issue for them; AC6 is scheduled, AC7, AC8, and AC10 are proved by the 
 waits on the planned [pr-body-check](../../src/ubiq/features/pr-body-check.md) feature, whose issue the sync opens.
 See [GitHub sync](../github-sync.md) for the mirror. Step `sync-check-pr-drift` of the [init-apply plan](../plans/init-apply.md) built part of AC6; the
 criterion's `gap` names what remains.
+AC11–AC13 carry no `priority`; the proposed [decision-queue plan](../plans/decision-queue.md)
+sequences them.
 
 ## Objective
 
@@ -166,6 +180,9 @@ The goal is achieved when:
 8. AC8: A plan step can name the goal criteria it advances, and `ubiq check` rejects a goal or criterion that does not exist; when such a step is proved while a criterion it names is neither met nor deferred, the sync reports `needs-attention` with the step, the criterion, and the step's proof, and the report is never drift.
 9. AC9: The sync reports a pull request description that says it closes an issue its merge will not close, that omits an issue its merge closes through a record's `pr`, whose `Contains:` line disagrees with the open pull requests its head branch contains and its base branch does not, or that has a relative link that does not resolve on its head branch. The report never fails a check.
 10. AC10: When every step of a plan is proved and its status is not `done`, the sync names the plan so a person can decide whether it is finished, and the note is never drift: it does not fail the apply run on `main` or any pull request's check.
+11. AC11: An agent files each open decision as a record with its options, the option it recommends, and the evidence for that pick, and the plan step or criterion that waits on it names it. `ubiq decide` presents the open decisions one at a time, most blocking first, and records the owner's pick as an accepted decision, after which `ubiq next` lists the steps that waited on it as ready. The owner writes no issue, comment, or record.
+12. AC12: `ubiq check` warns about a partial criterion that no open plan step advances, and about a stalled plan step, when neither names a filed decision.
+13. AC13: `ubiq next --owner` lists what waits on the owner, most blocking first: the decisions to make, the pull requests to review, and the judgments only the owner can make, each with the command an agent runs to act on the owner's answer.
 
 Each evidence diagram shows what a criterion tracks and what evidence its
 record cites. The issue links track the work. The criterion's cited tests

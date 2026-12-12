@@ -286,9 +286,14 @@ def select(cfg: Config, glossary: Glossary, *, kind: str | None = None,
 
 @dataclass
 class Corpus:
-    config: Config
+    """One checkout's index, the glossary read through it, and its schema assessment."""
+    index: Index
     glossary: Glossary
     bindings: list[Binding]
+
+    @property
+    def config(self) -> Config:
+        return self.index.config
 
 
 def select_repositories(root: Path, corpora: dict[Path, Corpus], entries: list[dict],
@@ -299,7 +304,7 @@ def select_repositories(root: Path, corpora: dict[Path, Corpus], entries: list[d
     """Resolve identities over accepted checkouts before filtering or traversal."""
     if direction is None and relation is not None:
         direction = 'outgoing'
-    reports = {str(path): select(c.config, c.glossary, bindings=c.bindings)
+    reports = {str(path): select(c.config, c.glossary, bindings=c.bindings, index=c.index)
                for path, c in sorted(corpora.items())}
     diagnostics = list(failures)
     for path, report in reports.items():
@@ -325,7 +330,7 @@ def select_repositories(root: Path, corpora: dict[Path, Corpus], entries: list[d
             corpus = corpora[Path(path)]
             traversed = select(corpus.config, corpus.glossary, kind=kind, domain=domain,
                                ident=ident, document=seed['metadata']['file'], direction=direction,
-                               relation=relation, bindings=corpus.bindings)
+                               relation=relation, bindings=corpus.bindings, index=corpus.index)
             selection['seed'] = traversed['selection']['seed']
             results, relationships = traversed['results'], traversed['relationships']
             diagnostics.extend({**d, 'repository': path} for d in traversed['diagnostics'])
