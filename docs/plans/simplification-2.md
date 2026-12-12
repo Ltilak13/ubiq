@@ -50,7 +50,13 @@ steps:
     checks:
       - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
   index-query:
+    issue: 500
     requires: []
+    branch: claude/jolly-johnson-yl6ubl
+    base: main
+    pr: 511
+    checks:
+      - tests/test_query_repositories.py::test_query_of_all_repositories_reads_each_file_once
   unreferenced-symbols:
     issue: 440
     requires: [record-index]
