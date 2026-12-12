@@ -21,4 +21,4 @@ These checks do not establish that an implementation satisfies a criterion.
 The [registered model](../../.ubiq/knowledge/goal-governance.yaml) declares the
 policy-to-goal relationship. Its evidence snapshots identify the source text,
 schema, and tests that support this declaration. A fresh snapshot establishes
-that the cited bytes and anchor still match. It does not establish semantic truth.
+that the paragraph that holds its anchor still matches. It does not establish semantic truth.

@@ -124,6 +124,11 @@ steps:
     requires: []
   evidence-anchor-hash:
     requires: []
+    checks:
+      - tests/test_integrity.py::test_the_anchored_paragraph_is_the_run_of_lines_around_the_anchor_that_are_not_blank
+      - tests/test_integrity.py::test_an_edit_outside_the_anchored_paragraph_is_not_drift
+      - tests/test_integrity.py::test_an_edit_inside_the_anchored_paragraph_is_drift_that_names_the_new_digest
+      - tests/test_integrity.py::test_ubiq_check_never_refreshes_the_digest
 ---
 
 # Plan: no-code dogfood
@@ -222,6 +227,10 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   `anchor`, not the whole file. An edit elsewhere in the file no longer reports E010,
   so the drift error means the supporting text changed and needs review. The hash is
   never refreshed automatically.
+  Paragraph (decided by implementer): the run of lines around the first occurrence of
+  the anchor that are not blank, joined with newlines, so a file with no blank lines,
+  such as a JSON schema, is still hashed whole. The drift error names the paragraph's
+  current digest for the reviewer to record.
 
 ### Inventory change from Markdown
 
