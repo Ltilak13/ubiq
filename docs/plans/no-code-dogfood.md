@@ -123,6 +123,13 @@ steps:
       - tests/test_constant_fields.py::test_a_nested_field_counts_each_file_as_one_record
   field-readers:
     requires: [constant-field-warning]
+    checks:
+      - tests/test_field_readers.py::test_every_field_with_a_symbol_or_people_reader_passes
+      - tests/test_field_readers.py::test_a_field_with_no_reader_fails_at_its_line_in_the_schema
+      - tests/test_field_readers.py::test_a_reader_that_names_no_symbol_fails
+      - tests/test_field_readers.py::test_a_schema_that_declares_no_readers_is_not_checked
+      - tests/test_field_readers.py::test_a_nested_field_takes_the_readers_of_the_field_that_contains_it
+      - tests/test_field_readers.py::test_the_feature_schema_names_a_reader_for_every_field
   vale-vocabulary-export:
     requires: []
   maps-pre-commit:
@@ -219,6 +226,12 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   property with no reader and a reader that names no symbol. A declared reader does not
   prove that the code reads the field; a scenario that covers the reader does. Change
   the schemas by the [schema change workflow](../schema-workflow.md). This completes AC11.
+  Scope (decided by implementer): the check is opt-in per schema, so a schema that names
+  one reader must name one for every field, and a nested field takes the readers of the
+  field that contains it. The feature schema names its readers first, because its
+  readers in `plan.py` and `sync.py` have symbol records. The other schemas wait on
+  symbol records for the modules that read them, and on the `yaml-schemas` step of the
+  [schema authoring plan](schema-authoring.md), which rewrites every schema file.
 - `vale-vocabulary-export`: export the vocabulary as Vale rules, for AC5. AC5 tracks #68. Terms
   and aliases, read from glossary records and overlays, become Vale's accept list. A
   new `use_instead` glossary field lists the words that prose replaces with the term,

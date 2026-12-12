@@ -4,43 +4,49 @@
   "type": "object",
   "required": ["name", "requires", "codes", "config", "docs", "summary"],
   "properties": {
-    "name": {"$ref": "primitives.json#/$defs/slug"},
+    "name": {"$ref": "primitives.json#/$defs/slug", "x-ubiq": {"readers": ["symbol:ubiq.plan.load_features", "symbol:ubiq.sync.feature_desired"]}},
     "requires": {
+      "x-ubiq": {"readers": ["symbol:ubiq.plan.order", "symbol:ubiq.sync.feature_desired"]},
       "type": "array",
       "uniqueItems": true,
       "items": {"$ref": "primitives.json#/$defs/slug"},
       "x-ubiq-ref": {"ns": "feature", "edge": "requires", "acyclic": true}
     },
     "codes": {
+      "x-ubiq": {"readers": ["symbol:ubiq.plan.cmd_plan"]},
       "type": "array",
       "uniqueItems": true,
       "items": {"type": "string", "pattern": "^[EW][0-9]{3}$"}
     },
     "config": {
+      "x-ubiq": {"readers": ["symbol:ubiq.plan.used_features"]},
       "type": "array",
       "uniqueItems": true,
       "items": {"type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)*$"}
     },
-    "docs": {"type": "string", "pattern": "^docs/[A-Za-z0-9_./-]+\\.md(#[a-z0-9-]+)?$"},
-    "summary": {"$ref": "primitives.json#/$defs/nonBlankText"},
+    "docs": {"type": "string", "pattern": "^docs/[A-Za-z0-9_./-]+\\.md(#[a-z0-9-]+)?$", "x-ubiq": {"readers": ["symbol:ubiq.plan.cmd_plan", "symbol:ubiq.sync.feature_desired"]}},
+    "summary": {"$ref": "primitives.json#/$defs/nonBlankText", "x-ubiq": {"readers": ["symbol:ubiq.plan.load_features", "symbol:ubiq.sync.feature_desired"]}},
     "status": {
+      "x-ubiq": {"readers": ["symbol:ubiq.plan.feature_status"]},
       "enum": ["planned", "shipped"],
       "default": "shipped",
       "description": "planned: work in flight, not yet adoptable; shipped (the default when absent): released. A planned feature's codes need not be documented in the spec until it ships."
     },
     "scenario": {
+      "x-ubiq": {"readers": ["symbol:ubiq.sync.feature_desired"]},
       "const": true,
       "description": "True when scenarios tagged with this feature's name in <feature>.feature prove it: the feature ships when every one passes on main."
     },
-    "checks": {"$ref": "tracking.json#/properties/checks"},
-    "review": {"$ref": "tracking.json#/properties/review"},
-    "issue": {"$ref": "tracking.json#/properties/issue"},
-    "priority": {"$ref": "tracking.json#/properties/priority"},
+    "checks": {"$ref": "tracking.json#/properties/checks", "x-ubiq": {"readers": ["symbol:ubiq.sync.feature_desired"]}},
+    "review": {"$ref": "tracking.json#/properties/review", "x-ubiq": {"readers": ["symbol:ubiq.sync.feature_desired"]}},
+    "issue": {"$ref": "tracking.json#/properties/issue", "x-ubiq": {"readers": ["symbol:ubiq.plan.load_features", "symbol:ubiq.sync.feature_desired"]}},
+    "priority": {"$ref": "tracking.json#/properties/priority", "x-ubiq": {"readers": ["symbol:ubiq.sync.feature_desired"]}},
     "part_of": {
+      "x-ubiq": {"readers": ["symbol:ubiq.sync.desired_from_config"]},
       "$ref": "tracking.json#/properties/part_of",
       "x-ubiq-ref": {"ns": "feature", "edge": "part_of", "single": true}
     },
-    "pr": {"$ref": "tracking.json#/properties/pr"}
+    "pr": {"$ref": "tracking.json#/properties/pr", "x-ubiq": {"readers": ["symbol:ubiq.sync.tracked_records"]}}
   },
   "additionalProperties": false
 }
