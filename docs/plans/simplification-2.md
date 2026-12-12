@@ -193,7 +193,16 @@ steps:
     base: s2/guide-stale-sections
     pr: 602
   fact-homes-refresh:
+    issue: 570
     requires: []
+    branch: s2/fact-homes-refresh
+    base: s2/goals-readme-trim
+    pr: 603
+    checks:
+      - tests/test_fact_homes_current.py::test_policy_has_no_stale_diagram_claims
+      - tests/test_fact_homes_current.py::test_policy_names_the_diagram_checks
+      - tests/test_fact_homes_current.py::test_unbuilt_decision_is_a_closing_note
+      - tests/test_fact_homes_current.py::test_glossary_names_only_existing_commands
   one-home-for-repeated-facts:
     requires: []
   split-spec-and-sync-docs:
