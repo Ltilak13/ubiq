@@ -208,7 +208,13 @@ steps:
     checks:
       - tests/test_workflow_concurrency.py::test_pull_request_runs_are_grouped_per_pull_request_and_cancelled_when_superseded
   sync-check-quota:
+    issue: 560
     requires: []
+    branch: s2/sync-check-quota
+    base: s2/cancel-superseded-runs
+    pr: 619
+    checks:
+      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
   sync-apply-queue:
     requires: []
   required-checks-review:
