@@ -37,6 +37,10 @@ steps:
   declare-feature-conflicts:
     issue: 161
     requires: []
+    checks:
+      - tests/test_feature_conflicts.py::test_a_one_sided_conflicts_with_fails_check
+      - tests/test_feature_conflicts.py::test_a_conflict_must_name_a_feature
+      - tests/test_feature_impact.py::test_impact_flags_a_change_that_involves_both_conflicting_features
 ---
 
 # Feature interactions and change impact

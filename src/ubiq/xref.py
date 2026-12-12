@@ -3,7 +3,8 @@
 A property annotated `{"x-ubiq-ref": {"ns": "feature", "edge": "requires"}}` holds a
 record name (or a list of them) that must resolve to a record in `ns` (E006). The
 resolved link is a composition edge named `edge`, so `ubiq graph --kind requires`
-selects it. cycles.py enforces `acyclic` (E014), and schemas.py enforces `single` (E009).
+selects it. cycles.py enforces `acyclic` (E014) and `symmetric` (E009), and schemas.py
+enforces `single` (E009).
 
 This module reads schemas and walks instance data. It does not touch the glossary.
 """
@@ -19,7 +20,7 @@ from referencing.jsonschema import DRAFT202012
 from .config import EDGE_KINDS
 
 KEY = "x-ubiq-ref"
-FIELDS = ("ns", "edge", "acyclic", "single", "within", "inverse")
+FIELDS = ("ns", "edge", "acyclic", "single", "within", "inverse", "symmetric")
 EDGE_RE = re.compile(r"[a-z][a-z0-9_]*(?:-[a-z0-9_]+)*")
 
 # One step from a schema position to a value: an object key, any key that matches
@@ -35,6 +36,7 @@ class XRef:
     single: bool = False
     within: str = ""  # a top-level mapping in the same file whose keys are the valid values
     inverse: str = ""  # how the target names the relationship, e.g. "required by"
+    symmetric: bool = False  # the target must name the source back (cycles.py)
 
 
 @dataclass(frozen=True)
@@ -57,7 +59,7 @@ def parse(value: Any) -> XRef:
         raise ValueError(f"{KEY}.edge: {value['edge']!r} must be lowercase words joined by - or _")
     if value["edge"] in EDGE_KINDS:
         raise ValueError(f"{KEY}.edge: {value['edge']!r} is a built-in edge kind")
-    for name in ("acyclic", "single"):
+    for name in ("acyclic", "single", "symmetric"):
         if not isinstance(value.get(name, False), bool):
             raise TypeError(f"{KEY}.{name}: expected true or false")
     within = value.get("within", "")
@@ -67,7 +69,8 @@ def parse(value: Any) -> XRef:
     if not isinstance(inverse, str) or (inverse and not inverse.strip()):
         raise TypeError(f"{KEY}.inverse: expected the phrase the target uses, such as 'required by'")
     return XRef(value["ns"].strip(), value["edge"], value.get("acyclic", False),
-                value.get("single", False), within.strip(), inverse.strip())
+                value.get("single", False), within.strip(), inverse.strip(),
+                value.get("symmetric", False))
 
 
 def pointer(root: Any, ref: str) -> Any:

@@ -145,3 +145,22 @@ def test_ci_shows_the_feature_report_on_pull_requests_without_failing_the_job():
     assert step["continue-on-error"] is True
     checkout = workflow["jobs"][name]["steps"][0]
     assert checkout["with"]["fetch-depth"] == 0
+
+
+def test_impact_flags_a_change_that_involves_both_conflicting_features(repository, capsys):
+    for name, other in (("core", "user"), ("user", "core")):
+        path = repository / f"features/{name}.md"
+        path.write_text(path.read_text().replace("codes: []", f"conflicts_with: [{other}]\ncodes: []"))
+    (repository / "features/lonely.md").write_text(feature("lonely", extra="conflicts_with: [app]\n"))
+    git(repository, "commit", "-qam", "declare conflicts")
+    assert main(["impact", "--since", "main", "--features", "--root", str(repository), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["conflicts"] == []
+
+    (repository / "src/demo/base.py").write_text("def count() -> int:\n    return 2\n")
+    assert main(["impact", "--since", "main", "--features", "--root", str(repository), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["conflicts"] == [
+        {"features": ["feature:core", "feature:user"], "file": "features/core.md", "line": 4}]
+    assert main(["impact", "--since", "main", "--features", "--root", str(repository)]) == 0
+    assert "conflict feature:core feature:user  features/core.md:4" in capsys.readouterr().out
+    assert main(["impact", "--since", "main", "--features", "--markdown", "--root", str(repository)]) == 0
+    assert "- `feature:core` and `feature:user` (`features/core.md:4`)" in capsys.readouterr().out

@@ -43,6 +43,7 @@ class FeatureFacts:
     requires: tuple[str, ...] = ()
     checks: tuple[str, ...] = ()
     scenario: bool = False
+    conflicts: tuple[str, ...] = ()  # `conflicts_with`, as written
 
 
 def _strings(value: object) -> tuple[str, ...]:
@@ -59,12 +60,13 @@ def feature_facts(glossary: Glossary, index: Index | None = None) -> dict[str, F
             meta, frontmatter = read_frontmatter(term.file, index)
         except LoadError:
             continue  # an unreadable record is already E005
-        lines = {key: xref.line_of(frontmatter, (key,)) for key in ("codes", "config")}
+        lines = {key: xref.line_of(frontmatter, (key,)) for key in ("codes", "config", "conflicts_with")}
         name = meta.get("name")
         facts[normalize(term.term)] = FeatureFacts(
             term, _strings(meta.get("codes")), _strings(meta.get("config")), lines,
             name if isinstance(name, str) else term.term, _strings(meta.get("requires")),
-            _strings(meta.get("checks")), meta.get("scenario") is True)
+            _strings(meta.get("checks")), meta.get("scenario") is True,
+            _strings(meta.get("conflicts_with")))
     return facts
 
 

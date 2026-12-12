@@ -6,7 +6,8 @@ features are directly involved. Every feature that requires an involved feature,
 interacts with one (interactions.py), is indirectly involved, with the shortest path
 that reaches it. The report lists each involved feature's cited tests (its own
 `checks:` and its symbols' `scenarios`) and the scenarios tagged with its name in the
-`.feature` file beside its record. See "Feature impact" in docs/spec.md.
+`.feature` file beside its record. Two involved features that declare each other in
+`conflicts_with` are flagged. See "Feature impact" in docs/spec.md.
 """
 from __future__ import annotations
 
@@ -176,6 +177,38 @@ def involved(facts: Mapping[str, FeatureFacts], interactions: Iterable[Edge],
     return sorted(found.values(), key=lambda i: (not i.direct, len(i.path), i.record))
 
 
+@dataclass(frozen=True)
+class Conflict:
+    """Two involved features that declare `conflicts_with` each other."""
+    first: str
+    second: str
+    file: str
+    line: int
+
+    def as_json(self) -> dict:
+        return {"features": [self.first, self.second], "file": self.file, "line": self.line}
+
+
+def conflicts(items: Iterable[Involved], rel: Callable[[Path], str]) -> list[Conflict]:
+    """Each pair of involved features that one declares in `conflicts_with`, once, sorted.
+
+    `ubiq check` requires the declaration on both sides (E009); the first feature's
+    field locates the conflict."""
+    by_key = {normalize(i.facts.name): i for i in items}
+    found: dict[tuple[str, str], Conflict] = {}
+    for key in sorted(by_key, key=lambda k: by_key[k].record):
+        item = by_key[key]
+        for other in item.facts.conflicts:
+            partner = by_key.get(normalize(other))
+            if partner is None or partner is item:
+                continue
+            first, second = sorted((item, partner), key=lambda i: i.record)
+            found.setdefault((first.record, second.record), Conflict(
+                first.record, second.record, rel(first.facts.term.file),
+                (first.facts.lines or {}).get("conflicts_with", 0)))
+    return sorted(found.values(), key=lambda c: (c.first, c.second))
+
+
 def describe(item: Involved) -> str:
     """How the change reaches a feature: its causes, or its path from a direct feature."""
     if item.direct:
@@ -186,11 +219,16 @@ def describe(item: Involved) -> str:
         else f"<-requires- {h.target}" for h in item.path])
 
 
-def markdown(items: list[Involved], since: str) -> list[str]:
-    """A step-summary section: one table row per involved feature, then what to run."""
+def markdown(items: list[Involved], since: str, clashes: Iterable[Conflict] = ()) -> list[str]:
+    """A step-summary section: conflicts, one table row per involved feature, then what to run."""
     lines = [f"### Features involved since {since}", ""]
     if not items:
         return lines + ["No feature is involved."]
+    clashes = list(clashes)
+    if clashes:
+        lines += ["This change involves features declared to conflict:", ""]
+        lines += [f"- `{c.first}` and `{c.second}` (`{c.file}:{c.line}`)" for c in clashes]
+        lines.append("")
     lines += ["| Feature | Involvement | How |", "| --- | --- | --- |"]
     for item in items:
         how = describe(item).replace("|", "\\|")

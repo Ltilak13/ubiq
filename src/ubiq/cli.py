@@ -474,15 +474,19 @@ def _feature_impact(args, root: Path) -> int:
                 facts, derive(facts, symbols), symbols, base_symbols, lines.head, lines.baseline,
                 lambda p: display_path(p, root), lambda p: display_path(p, base_root), args.depth)
             rel = (lambda p: display_path(p, root))
+            clashes = feature_impact.conflicts(items, rel)
     except RevisionError as exc:
         return _review_error(str(exc), args.json)
     if args.json:
         print(json.dumps({"baseline": baseline.as_json(),
-                          "features": [item.as_json(rel) for item in items]}, indent=2))
+                          "features": [item.as_json(rel) for item in items],
+                          "conflicts": [c.as_json() for c in clashes]}, indent=2))
     elif args.markdown:
-        print("\n".join(feature_impact.markdown(items, args.since)))
+        print("\n".join(feature_impact.markdown(items, args.since, clashes)))
     else:
         print(f"baseline {args.since} ({baseline.commit[:12]})")
+        for c in clashes:
+            print(f"conflict {c.first} {c.second}  {c.file}:{c.line}")
         for item in items:
             print(f"{'direct' if item.direct else 'indirect'} {item.record}  {feature_impact.describe(item)}")
         for test in sorted({t for item in items for t in item.tests}):

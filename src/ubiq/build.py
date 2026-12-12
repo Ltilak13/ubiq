@@ -364,9 +364,10 @@ def _delimiter_rule(item: Build) -> list[Diagnostic]:
 def _schema_rule(item: Build) -> list[Diagnostic]:
     if not item.config.schemas:
         return []
-    from .cycles import check_cycles
+    from .cycles import check_cycles, check_symmetric
     from .schemas import check_schemas
-    return [*check_schemas(item.index, item.glossary), *check_cycles(item.index, item.glossary)]
+    return [*check_schemas(item.index, item.glossary), *check_cycles(item.index, item.glossary),
+            *check_symmetric(item.index, item.glossary)]
 
 
 def _symbol_rule(item: Build) -> list[Diagnostic]:

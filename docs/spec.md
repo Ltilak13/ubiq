@@ -217,7 +217,7 @@ membership. `ubiq check` reports discrepancies without editing the README.
 - `E008` invalid configuration — invalid YAML, unknown settings, field shapes, regular
   expressions, delimiter or `references:` settings, a delimiter `ns` that names no namespace
   in the glossary, conflicting glossary rules, or a setting that contradicts a guarantee. The message names the field or rules.
-- `E009` schema conformance failure — selected frontmatter or structured data violates its declared JSON Schema, or a target is missing.
+- `E009` schema conformance failure — selected frontmatter or structured data violates its declared JSON Schema, or a target is missing. A `symmetric` [[x-ubiq-ref]] field that its target does not declare back is E009 too.
 - `E010` graph integrity failure — declared record coverage, relationships, source evidence, or Python symbol bindings are invalid.
 - `E013` field value — a link into a file with frontmatter whose fragment names no
   anchor of that file, and whose field is absent, null, or not text, or differs
@@ -919,11 +919,17 @@ involved feature lists `tests`, its own `checks` and its symbols' `scenarios`, a
 `scenarios`, the cases tagged with its name in the `.feature` file beside its record
 when it sets `scenario: true` (`file`, `line`, `name`).
 
-`impact --features --json` returns `baseline` and `features`, direct features first,
-then indirect ones by path length, then by qualified name. The readable output lists
-each feature with its causes or path, then every test and scenario to run.
-`--markdown` prints the same as a pull-request summary: a table of features, then the
-tests and scenarios. CI appends it to the step summary of every pull request and
+Two involved features that declare each other in `conflicts_with` are a conflict:
+the feature records' `conflicts_with` declares a semantic clash that no shared symbol,
+key or code shows, and `ubiq check` requires it on both features (E009, as a
+`symmetric` [[x-ubiq-ref]] field). Each conflict has `features`, the pair sorted by
+qualified name, and the `file` and `line` of the first one's field.
+
+`impact --features --json` returns `baseline`, `features`, direct features first,
+then indirect ones by path length, then by qualified name, and `conflicts`, sorted.
+The readable output lists each conflict, then each feature with its causes or path,
+then every test and scenario to run. `--markdown` prints the same as a pull-request
+summary: the conflicts, a table of features, then the tests and scenarios. CI appends it to the step summary of every pull request and
 never fails the job on it.
 
 **Finding comparison.** `compare` runs the checker on both sides. A finding's
@@ -999,6 +1005,7 @@ names:
 | `edge` | required; the [[edge name]]: lowercase words joined by `-` or `_`, and not `invoke`, `include`, `route`, or `reference` |
 | `acyclic` | optional boolean; the edge must have no cycle |
 | `single` | optional boolean; at most one value |
+| `symmetric` | optional boolean, on a top-level field; the record each value names must name the source back in the same field |
 | `within` | optional; the name of a top-level property whose keys are the valid values, so the values resolve inside the file, not through the glossary (see [plan records](#plan-records)) |
 | `inverse` | optional; the phrase the target uses for the relationship (`required by`, `introduces`), shown by `ubiq related`; without it the phrase is `inverse of <edge>` |
 
@@ -1013,6 +1020,12 @@ is `edge`, so `ubiq graph --kind requires` selects it.
 `ref_fields` and `edges.*.fields` keep working unchanged. A top-level field that is in
 `ref_fields` is resolved once, as before (an `invoke` edge, any namespace); annotating
 it only adds the rules. `acyclic` is enforced (E014, below).
+
+`symmetric` is enforced. When record `a` names `b` in a symmetric field and `b`
+does not name `a` there, `a`'s field is E009, at the field's line:
+`conflicts_with: a names b, but b does not name a; declare conflicts_with on both records`.
+A value that names no record is E006 instead, and a record that names itself needs no
+answer.
 
 `single` is enforced. A property that names more than one record is E009, at the
 field's line: `criteria.AC1.part_of: ["a", "b"]` fails, and each property is counted on
