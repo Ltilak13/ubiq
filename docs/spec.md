@@ -312,6 +312,13 @@ membership. `ubiq check` reports discrepancies without editing the README.
   closes its issue, so the issue would stay open after the work lands. A step tracked by its `pr`
   alone, a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
   not reported.
+- `E021` field reader — a schema declares the readers of its fields, and one of its fields
+  names none, or names a reader that is neither `people` nor the id of a symbol record
+  (see Symbol records). A field names its readers with `"x-ubiq": {"readers": [...]}`.
+  A nested field takes the readers of the nearest field that contains it unless it
+  names its own. A schema that declares no readers is not checked. Reported in the
+  schema file, on the first line that names the field. A declared reader does not prove
+  that the code reads the field; a scenario of that symbol does.
 - `W018` constant field — a field of a frontmatter schema binding has the same value in
   every record that sets it, so it holds no information. A field at any depth counts
   (`steps.*.priority`), and each bound file is one record. A field that fewer than two
