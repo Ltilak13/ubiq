@@ -67,3 +67,7 @@ $defs:
           ns: feature
           edge: owned-by
           single: true
+      unreferenced:
+        $ref: primitives.yaml#/$defs/nonBlankText
+        description: Why no other module, test, or record references this public symbol; it exempts the
+          symbol from W020.

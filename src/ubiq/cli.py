@@ -7,8 +7,9 @@
   ubiq discover [--root DIR] [--json] groups, schema proposals, and candidate contexts
   ubiq candidates [--root DIR] [--json] [--min-files N]
                                      marked names (candidate_shapes) in N+ docs with no record
-  ubiq impact --since REV [--root DIR] [--json] [--depth N]
-                                     changed records and the callers they affect
+  ubiq impact --since REV [--root DIR] [--json] [--depth N] [--features [--markdown]]
+                                     changed records and the callers they affect, or the
+                                     features the change involves
   ubiq compare --since REV [--root DIR] [--json | --markdown]
                                      new, resolved, and unchanged findings
   ubiq query [--kind KIND] [--domain DOMAIN] [--id ID] [--root DIR] [--json]
@@ -397,11 +398,13 @@ def cmd_graph(args) -> int:
                           "view": "callers" if args.callers else "dependencies",
                           "count": len(shown), "edges": [
             {"kind": e.kind, "source": e.source.qualified, "target": e.target.qualified,
-             "file": built.composition_path(e.file), "line": e.line} for e in shown]}, indent=2))
+             "file": built.composition_path(e.file), "line": e.line,
+             **({"reason": e.reason} if e.reason else {})} for e in shown]}, indent=2))
     else:
         for e in shown:
+            reason = f"  shares {e.reason}" if e.reason else ""
             print(f"{e.source.qualified} -{e.kind}-> {e.target.qualified}"
-                  f"  {built.composition_path(e.file)}:{e.line}")
+                  f"  {built.composition_path(e.file)}:{e.line}{reason}")
         print(f"{len(shown)} edge{'s' if len(shown) != 1 else ''}")
     return 0
 
@@ -447,8 +450,61 @@ def _review_error(message: str, as_json: bool) -> int:
     return 2
 
 
+def _feature_impact(args, root: Path) -> int:
+    """`ubiq impact --features`: the features a change involves, and what to run."""
+    from . import feature_impact
+    from .interactions import derive, feature_facts
+    from .symbols import load_symbols
+    try:
+        baseline = resolve_baseline(root, args.since)
+        lines = review.changed_lines(baseline)
+        with ExitStack() as stack:
+            base_root = stack.enter_context(checkout(baseline))
+            try:
+                base_symbols = load_symbols(_baseline_config(base_root, root))
+            except (InvalidConfig, GlobError, ConflictingGlossary) as exc:
+                raise RevisionError(f"baseline cannot be built: {exc}") from exc
+            try:
+                head = build(root)
+            except (InvalidConfig, ConflictingGlossary, GlobError) as exc:
+                raise RevisionError(f"head cannot be built: {exc}") from exc
+            facts = feature_facts(head.glossary, head.index)
+            symbols = load_symbols(head.config, head.index)
+            items = feature_impact.involved(
+                facts, derive(facts, symbols), symbols, base_symbols, lines.head, lines.baseline,
+                lambda p: display_path(p, root), lambda p: display_path(p, base_root), args.depth)
+            rel = (lambda p: display_path(p, root))
+            clashes = feature_impact.conflicts(items, rel)
+    except RevisionError as exc:
+        return _review_error(str(exc), args.json)
+    if args.json:
+        print(json.dumps({"baseline": baseline.as_json(),
+                          "features": [item.as_json(rel) for item in items],
+                          "conflicts": [c.as_json() for c in clashes]}, indent=2))
+    elif args.markdown:
+        print("\n".join(feature_impact.markdown(items, args.since, clashes)))
+    else:
+        print(f"baseline {args.since} ({baseline.commit[:12]})")
+        for c in clashes:
+            print(f"conflict {c.first} {c.second}  {c.file}:{c.line}")
+        for item in items:
+            print(f"{'direct' if item.direct else 'indirect'} {item.record}  {feature_impact.describe(item)}")
+        for test in sorted({t for item in items for t in item.tests}):
+            print(f"test {test}")
+        for case in sorted({(c["file"], c["line"], c["name"]) for item in items for c in item.scenarios}):
+            print(f"scenario {case[2]}  {case[0]}:{case[1]}")
+        direct = sum(item.direct for item in items)
+        print(f"{direct} feature{'s' * (direct != 1)} involved directly, {len(items) - direct} indirectly")
+    return 0
+
+
 def cmd_impact(args) -> int:
     root = Path(args.root).resolve()
+    if args.markdown and not args.features:
+        print("error: --markdown needs --features", file=sys.stderr)
+        return 2
+    if args.features:
+        return _feature_impact(args, root)
     try:
         baseline = resolve_baseline(root, args.since)
         files = review.changed_files(baseline)
@@ -1025,14 +1081,15 @@ def main(argv: list[str] | None = None) -> int:
                     help="table prints one Markdown table of fields per bound schema")
     sd.set_defaults(fn=cmd_schema_diagram)
 
-    g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference")
+    g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference, "
+                                     "or derived feature interactions with --kind interacts")
     g.add_argument("target", nargs="?", help="start from this record (default: all edges)")
     g.add_argument("--root", default=".")
     g.add_argument("--json", action="store_true")
     g.add_argument("--callers", action="store_true", help="follow incoming edges")
     g.add_argument("--kind", action="append", metavar="KIND",
-                   help="include this edge kind, a ref_fields field, or an x-ubiq-ref edge name "
-                        "(repeat to select several)")
+                   help="include this edge kind, a ref_fields field, an x-ubiq-ref edge name, "
+                        "or interacts for derived feature interactions (repeat to select several)")
     g.add_argument("--depth", type=_positive, default=None,
                    help="stop after this many hops from the target (default: no limit)")
     g.add_argument("--format", choices=["text", "mermaid"], default="text",
@@ -1112,7 +1169,12 @@ def main(argv: list[str] | None = None) -> int:
     im.add_argument("--root", default=".")
     im.add_argument("--json", action="store_true")
     im.add_argument("--depth", type=_positive, default=None,
-                    help="stop after this many caller hops (default: no limit)")
+                    help="stop after this many caller hops, or feature hops with --features (default: no limit)")
+    im.add_argument("--features", action="store_true",
+                    help="report the features the change involves, directly and through requires and "
+                         "interactions, with the tests and scenarios to run")
+    im.add_argument("--markdown", action="store_true",
+                    help="with --features, print a Markdown section for a CI step summary")
     im.set_defaults(fn=cmd_impact)
 
     cp = sub.add_parser("compare", help="new, resolved, and unchanged findings since a baseline")

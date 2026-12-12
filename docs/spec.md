@@ -217,7 +217,7 @@ membership. `ubiq check` reports discrepancies without editing the README.
 - `E008` invalid configuration — invalid YAML, unknown settings, field shapes, regular
   expressions, delimiter or `references:` settings, a delimiter `ns` that names no namespace
   in the glossary, conflicting glossary rules, or a setting that contradicts a guarantee. The message names the field or rules.
-- `E009` schema conformance failure — selected frontmatter or structured data violates its declared JSON Schema, or a target is missing.
+- `E009` schema conformance failure — selected frontmatter or structured data violates its declared JSON Schema, or a target is missing. A `symmetric` [[x-ubiq-ref]] field that its target does not declare back is E009 too.
 - `E010` graph integrity failure — declared record coverage, relationships, source evidence, or Python symbol bindings are invalid.
 - `E013` field value — a link into a file with frontmatter whose fragment names no
   anchor of that file, and whose field is absent, null, or not text, or differs
@@ -325,6 +325,13 @@ membership. `ubiq check` reports discrepancies without editing the README.
   records set is exempt, and so is one whose schema allows a single value (`const` or
   a one-item `enum`). Reported once per binding and field, at the first record that
   sets it.
+- `W020` unreferenced symbol — a public symbol of a module under `symbols.coverage` has no
+  reference from another Python file, tests included, or from a record (see Python symbol
+  records). Reported at the definition. Entry points are not reported: a script in
+  `pyproject.toml`'s `[project.scripts]`, a function its module puts in the CLI command table
+  (`set_defaults(fn=name)`), and a plugin hook (`pytest_*`). Any other symbol is not reported
+  when its record's `unreferenced` field says why. The check runs alongside vulture, which
+  finds code that nothing uses at all.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
@@ -918,6 +925,35 @@ callers".
 lists the changed records, then each affected record with its path. It exits 0
 unless the review is invalid.
 
+**Feature impact.** `impact --features` reports the [feature interactions](#feature-interactions)
+a change reaches instead of its records. A changed line maps to the symbol whose
+definition, or whose entry in a symbol sidecar, holds it: added and edited lines in
+the head registry, removed and edited lines in the baseline one, so a removed symbol
+still names its feature. A removal with no head lines touches the head lines on both
+sides of it. A changed feature record involves its own feature. These features are
+`direct`, each with its `causes` (`kind` `symbol` or `record`, `item`, `file`, and
+`side`; a symbol changed on both sides is named once, from the head). Every feature
+that requires an involved feature, or interacts with one, is `indirect`, with
+`path`, the shortest list of hops from a direct feature (`kind` `requires` or
+`interacts`, `from`, `to`, and an interaction's `reason`). Among equally short paths,
+the one whose features sort first by qualified name wins. `--depth` limits hops. Each
+involved feature lists `tests`, its own `checks` and its symbols' `scenarios`, and
+`scenarios`, the cases tagged with its name in the `.feature` file beside its record
+when it sets `scenario: true` (`file`, `line`, `name`).
+
+Two involved features that declare each other in `conflicts_with` are a conflict:
+the feature records' `conflicts_with` declares a semantic clash that no shared symbol,
+key or code shows, and `ubiq check` requires it on both features (E009, as a
+`symmetric` [[x-ubiq-ref]] field). Each conflict has `features`, the pair sorted by
+qualified name, and the `file` and `line` of the first one's field.
+
+`impact --features --json` returns `baseline`, `features`, direct features first,
+then indirect ones by path length, then by qualified name, and `conflicts`, sorted.
+The readable output lists each conflict, then each feature with its causes or path,
+then every test and scenario to run. `--markdown` prints the same as a pull-request
+summary: the conflicts, a table of features, then the tests and scenarios. CI appends it to the step summary of every pull request and
+never fails the job on it.
+
 **Finding comparison.** `compare` runs the checker on both sides. A finding's
 identity is its `code`, its `file`, and its `message`, not its line, so moved
 text stays the same finding. A baseline file that git reports as renamed takes
@@ -990,6 +1026,7 @@ requires:
 | `edge` | required; the [[edge name]]: lowercase words joined by `-` or `_`, and not `invoke`, `include`, `route`, or `reference` |
 | `acyclic` | optional boolean; the edge must have no cycle |
 | `single` | optional boolean; at most one value |
+| `symmetric` | optional boolean, on a top-level field; the record each value names must name the source back in the same field |
 | `within` | optional; the name of a top-level property whose keys are the valid values, so the values resolve inside the file, not through the glossary (see [plan records](#plan-records)) |
 | `inverse` | optional; the phrase the target uses for the relationship (`required by`, `introduces`), shown by `ubiq related`; without it the phrase is `inverse of <edge>` |
 
@@ -1004,6 +1041,12 @@ is `edge`, so `ubiq graph --kind requires` selects it.
 `ref_fields` and `edges.*.fields` keep working unchanged. A top-level field that is in
 `ref_fields` is resolved once, as before (an `invoke` edge, any namespace); annotating
 it only adds the rules. `acyclic` is enforced (E014, below).
+
+`symmetric` is enforced. When record `a` names `b` in a symmetric field and `b`
+does not name `a` there, `a`'s field is E009, at the field's line:
+`conflicts_with: a names b, but b does not name a; declare conflicts_with on both records`.
+A value that names no record is E006 instead, and a record that names itself needs no
+answer.
 
 `single` is enforced. A property that names more than one record is E009, at the
 field's line: `criteria.AC1.part_of: ["a", "b"]` fails, and each property is counted on
@@ -1097,6 +1140,37 @@ signature has drifted. A record can make a module assignment or a private
 declaration available to other files. The checker follows straight-line
 bindings. Branch-dependent rebinding, dynamic lookups, instance dispatch, and
 inherited constructor parameters are outside this static check.
+
+`ubiq check` reports W020 for a public symbol with a record that nothing outside its
+module references. A Python file references it through the imports and attribute
+references above, a name it gets from `from module import *`, or, for a method, any
+attribute access with the method's name, because a call through an instance cannot be
+resolved statically. A record references it by its ID, such as `symbol:demo.api.command`,
+in any checked document. The defining module and its own sidecar do not count. A record
+can set `unreferenced` to the reason a symbol needs no reference, which exempts it.
+
+### Feature interactions
+
+Feature interactions are derived from records, never declared
+([decision 0004](decisions/0004-feature-interactions.md)). The feature records are the
+records in the `feature` namespace, the one a symbol record's `feature` names. Two
+features interact when:
+
+- a covered symbol that one feature owns reads a symbol that the other owns, through
+  an import at the top of its module;
+- they list the same `config` key, or one lists a key nested under the other's
+  (`sync` and `sync.records` share `sync`);
+- they list the same diagnostic code in `codes`.
+
+`ubiq graph --kind interacts` derives the edges on request; other selections leave
+them out. An interaction has no direction: each edge runs from the alphabetically
+first feature and names what is shared, as `shares config sync` in text and `reason`
+in JSON. The file and line are the use of the symbol, or the first feature's `codes`
+or `config` field. A walk from a feature shows every interaction it has, turned to
+start or end at that feature, and does not follow them further. A feature that owns no
+symbol another feature reads, and shares no code or key, has no interactions.
+`--format mermaid` draws an interaction as a line without an arrowhead, so a
+`<!-- ubiq:graph kind=interacts -->` block can keep the map current (W009).
 
 ### Decision records
 

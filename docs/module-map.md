@@ -21,7 +21,7 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    49 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    51 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
@@ -42,12 +42,14 @@ flowchart TD
   m_decisions["decisions"]
   m_dependencies["dependencies"]
   m_discovery["discovery"]
+  m_feature_impact["feature_impact"]
   m_files["files"]
   m_globs["globs"]
   m_glossary["glossary"]
   m_graph["graph"]
   m_index["index"]
   m_integrity["integrity"]
+  m_interactions["interactions"]
   m_kinds["kinds"]
   m_markdown["markdown"]
   m_mermaid["mermaid"]
@@ -112,6 +114,8 @@ flowchart TD
   m_dependencies --> m_readmes
   m_dependencies --> m_revision
   m_discovery --> m_config
+  m_feature_impact --> m_interactions
+  m_feature_impact --> m_scenarios
   m_files --> m_globs
   m_files --> m_scan
   m_glossary --> m_index
@@ -119,6 +123,8 @@ flowchart TD
   m_graph --> m_config
   m_index --> m_schemas
   m_integrity --> m_check
+  m_interactions --> m_graph
+  m_interactions --> m_symbols
   m_markdown --> m_records
   m_mermaid --> m_graph
   m_moves --> m_schemas
@@ -147,7 +153,7 @@ flowchart TD
   m_step_refs --> m_schemas
   m_support_check --> m_schemas
   m_support_check --> m_support
-  m_symbols --> m_schemas
+  m_symbols --> m_support_check
   m_sync --> m_index
   m_sync --> m_plan
   m_sync --> m_proof
@@ -162,6 +168,7 @@ flowchart TD
   m_build -.-> m_coverage
   m_build -.-> m_cycles
   m_build -.-> m_decisions
+  m_build -.-> m_interactions
   m_build -.-> m_moves
   m_build -.-> m_proof
   m_build -.-> m_scenarios
@@ -172,9 +179,12 @@ flowchart TD
   m_build -.-> m_symbols
   m_build -.-> m_sync
   m_cli -.-> m_adoption
+  m_cli -.-> m_feature_impact
+  m_cli -.-> m_interactions
   m_cli -.-> m_schema_diagram
   m_cli -.-> m_state_diagram
   m_cli -.-> m_support_check
+  m_cli -.-> m_symbols
   m_config -.-> m_record_maps
   m_coverage -.-> m_discovery
   m_decisions -.-> m_index

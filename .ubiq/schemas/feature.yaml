@@ -28,6 +28,22 @@ properties:
       ns: feature
       edge: requires
       acyclic: true
+  conflicts_with:
+    x-ubiq:
+      readers:
+        - people
+    type: array
+    uniqueItems: true
+    items:
+      $ref: primitives.yaml#/$defs/slug
+    description: Features that clash with this one in a way no shared symbol, config key or code shows,
+      such as rewriting the same prose. Declare it on both features; feature impact flags a change that
+      involves both.
+    x-ubiq-ref:
+      ns: feature
+      edge: conflicts_with
+      symmetric: true
+      inverse: conflicts with
   codes:
     x-ubiq:
       readers:

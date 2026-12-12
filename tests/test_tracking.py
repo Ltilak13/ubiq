@@ -209,4 +209,4 @@ def test_this_repository_declares_edges_on_its_goal_and_feature_schemas():
     for name in ("goal", "feature"):
         schema = yaml.safe_load((SCHEMAS / f"{name}.yaml").read_text())
         names |= {a.ref.edge for a in xref.collect(schema)}
-    assert names == {"requires", "part_of", "supported_by", "assessed_in", "adopts"}
+    assert names == {"requires", "part_of", "supported_by", "assessed_in", "adopts", "conflicts_with"}
