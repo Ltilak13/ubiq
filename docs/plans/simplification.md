@@ -116,7 +116,7 @@ steps:
       - tests/test_schema_cache.py::test_an_edited_schema_is_read_again_by_the_next_check
       - tests/test_schema_cache.py::test_a_same_size_edit_made_right_after_a_check_is_still_seen
       - tests/test_schema_cache.py::test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load
-      - tests/test_schema_cache.py::test_the_cache_keeps_at_most_its_bound_of_parsed_files
+      - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
   remaining-readers:
     requires: []
     branch: claude/simplification-remaining-readers

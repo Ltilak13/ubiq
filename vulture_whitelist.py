@@ -11,6 +11,7 @@ Run `vulture` to check; it fails on any unused code that is not listed.
 check_integrity  # integrity.py: the model check; tests/test_integrity.py drives it
 load_glossary  # glossary.py: reads through a new index; commands share one through read_glossary, and step glossary-module of plan simplification cites its signature
 frontmatter_fields  # records.py: the uncached reader; tests/test_field_values.py drives it
+popitem  # index.py: FrozenDict blocks dict.popitem, a change no module in src/ubiq makes
 record_parts  # proof.py: scripts/cited_test_edits.py and scripts/cited_checks_fail_on_base.py share it
 release_inclusion  # record_maps.py: one pull request's inclusion; releases() shares one history scan instead
 require  # support.py: documented for users, `from ubiq.support import require`
