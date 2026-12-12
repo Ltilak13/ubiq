@@ -238,8 +238,14 @@ steps:
     priority: P3
     requires: []
   stability-page:
+    issue: 573
     priority: P1
     requires: []
+    branch: s2/stability-page
+    base: s2/cli-error-contract
+    pr: 611
+    checks:
+      - tests/test_cli_options.py::test_help_groups_every_command_exactly_once
   reachable-indexes:
     issue: 574
     requires: []
