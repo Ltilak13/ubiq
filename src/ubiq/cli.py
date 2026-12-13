@@ -1015,22 +1015,6 @@ def _positive(value: str) -> int:
     return number
 
 
-def cmd_doctor(args) -> int:
-    running = Path(__file__).resolve().parent
-    start = _root(args)
-    checkout = next((d for d in (start, *start.parents) if (d / "src" / "ubiq" / "__init__.py").is_file()), None)
-    if checkout is None:
-        print(f"ubiq doctor: no ubiq checkout at or above {start}; ubiq imports from {running}")
-        return 0
-    expected = (checkout / "src" / "ubiq").resolve()
-    if running != expected:
-        print(f"ubiq doctor: ubiq imports from {running}, expected {expected}. "
-              "Another install shadows this checkout; run scripts/dev-env.sh.", file=sys.stderr)
-        return 1
-    print(f"ubiq doctor: ok, ubiq imports from {running}")
-    return 0
-
-
 def _fraction(value: str) -> float:
     number = float(value)
     if not 0 < number <= 1:
@@ -1049,7 +1033,7 @@ COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
                         "schema-diagram"),
     "Adopt ubiq": ("plan", "adoption"),
     "Track work on GitHub": ("sync", "next"),
-    "Maintain ubiq's own repository": ("decisions", "plans", "support", "reference", "doctor"),
+    "Maintain ubiq's own repository": ("decisions", "plans", "support", "reference"),
 }
 
 
@@ -1283,9 +1267,6 @@ def parser() -> argparse.ArgumentParser:
                     help="rewrite the stale `ubiq:reference` blocks (default: print the diff it would make)")
     rf.set_defaults(fn=cmd_reference)
 
-    dr = sub.add_parser("doctor", help="fail when the running ubiq is not imported from this checkout's src/")
-    dr.add_argument("--root", default=".", help="a directory inside the checkout to check")
-    dr.set_defaults(fn=cmd_doctor)
     return p
 
 

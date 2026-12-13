@@ -311,7 +311,6 @@ ubiq impact --since main              # changed records and the callers they aff
 ubiq compare --since main --markdown  # new and resolved findings for a PR comment
 ubiq coverage                          # how many selected files have typed metadata
 ubiq coverage --since main --markdown  # coverage change and policies for a PR comment
-ubiq doctor                            # fail if ubiq imports from outside this checkout's src/
 ubiq init --preset spec-kit            # scaffold configuration (--preset agent-config for agent files)
 ubiq new .ubiq/glossary/term.md        # write a stub record from the schema bound to the path
 ubiq related skill:ship --edge uses    # records whose uses field names it
@@ -359,7 +358,6 @@ Every subcommand, generated from the command parser by `ubiq reference --write`:
 | `ubiq overlap` | list near-duplicate prose shared across records |
 | `ubiq new` | write a stub record from the schema bound to a path |
 | `ubiq reference` | preview or write the generated command and feature lists in the docs |
-| `ubiq doctor` | fail when the running ubiq is not imported from this checkout's src/ |
 <!-- /ubiq:reference -->
 
 `--kind` is repeatable: results include any selected kind (`explicit`, `id`,
