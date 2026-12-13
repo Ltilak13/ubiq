@@ -274,7 +274,7 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   or `to`; the state-machine schema reports the last two as E009 where it is bound
   (see Record state diagrams).
 - `W013` related view — a `<!-- ubiq:related -->` table (see Related views) differs from
-  the `ubiq related` output for its selection, or cannot be read: an unknown or repeated
+  the `ubiq graph --edge` output for its selection, or cannot be read: an unknown or repeated
   attribute, a missing `target` or `edge`, a target that names no single record, or a
   missing closing marker. Reported at the opening marker. The message names the view and
   the declarations (record and file:line) that differ.
@@ -631,7 +631,7 @@ inverse lookup from the release `v0.14.0` lists the feature. The inverse is a vi
 the resolved edge, not a second edge, so `ubiq graph`, `acyclic` and E014 still see one
 edge, and a real loop (`a` requires `b` requires `a`) is still E014.
 
-`ubiq related <record> --edge <edge>` lists the records whose `<edge>` field names the
+`ubiq graph <record> --edge <edge>` lists the records whose `<edge>` field names the
 record (the inverse), with the file and line of each declaration; `--forward` lists the
 records it names instead; `--json` prints `target`, `relationship` (the schema's
 `inverse` phrase, or the edge name with `--forward`), and `related` (`record`, `file`,
@@ -651,7 +651,7 @@ A document keeps a generated table between markers, each on its own line:
 
 The attributes are `target` and `edge` (required) and `forward=true`. `ubiq check`
 regenerates each table in the live documents and reports W013 when its lines differ.
-Ubiq never rewrites the table: paste the output of the `ubiq related` command the
+Ubiq never rewrites the table: paste the output of the `ubiq graph --edge` command the
 warning names (without its heading line). Markers inside fenced code blocks are examples.
 
 ### Record maps
@@ -1134,7 +1134,7 @@ requires:
 | `single` | optional boolean; at most one value |
 | `symmetric` | optional boolean, on a top-level field; the record each value names must name the source back in the same field |
 | `within` | optional; the name of a top-level property whose keys are the valid values, so the values resolve inside the file, not through the glossary (see [plan records](#plan-records)) |
-| `inverse` | optional; the phrase the target uses for the relationship (`required by`, `introduces`), shown by `ubiq related`; without it the phrase is `inverse of <edge>` |
+| `inverse` | optional; the phrase the target uses for the relationship (`required by`, `introduces`), shown by `ubiq graph --edge`; without it the phrase is `inverse of <edge>` |
 
 `x-ubiq-ref` sits on a property whose value is a string or a list of strings, anywhere
 a schema reaches (nested properties, `patternProperties`, `items`, `allOf`, `$ref`
@@ -1196,7 +1196,7 @@ folded into this one), `rescoped` (the step belongs to this plan's scope), or `r
 same step under a new name, in its own plan), and `description` says why in prose. The step
 must list its `issue`, which it adopts. The schema annotates `plan` with
 `{"ns": "plan", "edge": "moved_from", "inverse": "moved steps to"}`, so an unknown plan is
-E006, and `ubiq related plan:<old> --edge moved_from` lists the steps that left it. The old
+E006, and `ubiq graph plan:<old> --edge moved_from` lists the steps that left it. The old
 plan's end is checked too (E009): the old plan no longer has the step, `renamed` names its
 own plan and the other reasons another plan, a plan that was `merged` into another is `done`
 or `abandoned`, and no two steps move from the same step. The sync rewrites the old step

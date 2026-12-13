@@ -194,16 +194,16 @@ def test_rejected_decision_named_by_two_decisions_fails(tmp_path, capsys):
     assert d["file"].endswith("0001-alpha.md") and d["line"] == 4
 
 
-def test_rejection_pair_passes_and_related_shows_both_sides(tmp_path, capsys):
+def test_rejection_pair_passes_and_graph_edge_shows_both_sides(tmp_path, capsys):
     repo(tmp_path, {"0001-alpha.md": text("alpha", status="rejected"),
                     "0002-beta.md": text("beta", extra="rejects: alpha\n")})
     status, found = check(tmp_path, capsys)
     assert status == 0 and found == []
     assert "rejected by [beta](0002-beta.md)" in (tmp_path / "d/README.md").read_text()
-    assert main(["related", "decision:alpha", "--edge", "rejects", "--root", str(tmp_path), "--json"]) == 0
+    assert main(["graph", "decision:alpha", "--edge", "rejects", "--root", str(tmp_path), "--json"]) == 0
     back = json.loads(capsys.readouterr().out)
     assert back["relationship"] == "rejected by" and [r["record"] for r in back["related"]] == ["decision:beta"]
-    assert main(["related", "decision:beta", "--edge", "rejects", "--forward", "--root", str(tmp_path),
+    assert main(["graph", "decision:beta", "--edge", "rejects", "--forward", "--root", str(tmp_path),
                  "--json"]) == 0
     forward = json.loads(capsys.readouterr().out)
     assert forward["relationship"] == "rejects" and [r["record"] for r in forward["related"]] == ["decision:alpha"]

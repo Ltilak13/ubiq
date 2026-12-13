@@ -337,7 +337,8 @@ def cmd_support(args) -> int:
         return 1
 
 
-def cmd_related(args) -> int:
+def _related(args) -> int:
+    """`ubiq graph TARGET --edge EDGE`: the records one edge away, as a flat list."""
     root = _root(args)
     built, failed = _assembled(root, args.json)
     if failed is not None:
@@ -384,7 +385,23 @@ def cmd_state_diagram(args) -> int:
     return 1
 
 
+# The options of the edge graph that `--edge` does not take: (attribute, flag, its default).
+EDGE_GRAPH_OPTIONS = (("callers", "--callers", False), ("kind", "--kind", None),
+                      ("depth", "--depth", None), ("format", "--format", "text"))
+
+
 def cmd_graph(args) -> int:
+    if args.edge is not None:
+        given = [flag for name, flag, default in EDGE_GRAPH_OPTIONS if getattr(args, name) != default]
+        problem = (f"{given[0]} cannot be combined with --edge" if given
+                   else "--edge needs a TARGET" if args.target is None else None)
+        if problem is None:
+            return _related(args)
+    else:
+        problem = "--forward needs --edge" if args.forward else None
+    if problem:
+        print(f"error: {problem}", file=sys.stderr)
+        return 2
     root = _root(args)
     built, failed = _assembled(root, args.json)
     if failed is not None:
@@ -1060,7 +1077,7 @@ JSON_HELP = "print JSON instead of text"
 # `ubiq --help` lists the commands under these headings; a test requires each command in one group.
 COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
     "Check a repository": ("init", "discover", "check", "terms", "explain", "new", "coverage", "overlap"),
-    "Explore records": ("query", "graph", "related", "impact", "compare", "maps", "diagram"),
+    "Explore records": ("query", "graph", "impact", "compare", "maps", "diagram"),
     "Adopt ubiq": ("adoption",),
     "Track work on GitHub": ("sync", "next"),
     "Maintain ubiq's own repository": ("decisions", "plans", "support", "reference"),
@@ -1072,6 +1089,7 @@ COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
 REMOVED: dict[str, str] = {
     "refs": "terms --refs TERM",
     "candidates": "terms --candidates",
+    "related": "graph TARGET --edge EDGE",
     "plan": "adoption --plan",
     "state-diagram": "diagram state TARGET",
     "schema-diagram": "diagram schema",
@@ -1156,7 +1174,8 @@ def parser() -> argparse.ArgumentParser:
     sd.set_defaults(fn=cmd_schema_diagram)
 
     g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference, "
-                                     "or derived feature interactions with --kind interacts", parents=[root_option, json_option])
+                                     "derived feature interactions with --kind interacts, "
+                                     "or with --edge the records one edge away", parents=[root_option, json_option])
     g.add_argument("target", nargs="?", help="start from this record (default: all edges)")
     g.add_argument("--callers", action="store_true", help="follow incoming edges")
     g.add_argument("--kind", action="append", metavar="KIND",
@@ -1166,14 +1185,11 @@ def parser() -> argparse.ArgumentParser:
                    help="stop after this many hops from the target (default: no limit)")
     g.add_argument("--format", choices=["text", "mermaid"], default="text",
                    help="mermaid prints a flowchart for `<!-- ubiq:graph -->` blocks")
+    g.add_argument("--edge", metavar="EDGE",
+                   help="list the records that declare this x-ubiq-ref edge to TARGET, one per line")
+    g.add_argument("--forward", action="store_true",
+                   help="with --edge, list what TARGET declares, not what declares it")
     g.set_defaults(fn=cmd_graph)
-
-    rl = sub.add_parser("related", help="list the records that declare an edge to a record "
-                                         "(or with --forward, the records it declares)", parents=[root_option, json_option])
-    rl.add_argument("target", help="the record to look up")
-    rl.add_argument("--edge", required=True, metavar="EDGE", help="an x-ubiq-ref edge name")
-    rl.add_argument("--forward", action="store_true", help="list what the record declares, not what declares it")
-    rl.set_defaults(fn=cmd_related)
 
     ad = sub.add_parser("adoption", help="derive a feature adoption scorecard, or with --plan list ubiq's "
                                          "features in adoption order", parents=[root_option, json_option])

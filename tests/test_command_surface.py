@@ -154,3 +154,46 @@ def test_refs_and_candidates_print_their_replacement_and_exit_2(argv, replacemen
     assert out.out == ""
     assert replacement in out.err
     assert argv[0] not in _subcommands()
+
+
+def _related_repository(root):
+    from test_related import repo
+    repo(root, {"a": ["introduced_in: v0.14.0"], "b": ["introduced_in: v0.14.0", "requires: [a]"]})
+
+
+def test_graph_edge_lists_the_records_one_edge_away(tmp_path, capsys):
+    _related_repository(tmp_path)
+    assert main(["graph", "v0.14.0", "--edge", "introduced_in", "--root", str(tmp_path), "--json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert (out["target"], out["relationship"]) == ("release:v0.14.0", "introduces")
+    assert [r["record"] for r in out["related"]] == ["feature:a", "feature:b"]
+    assert main(["graph", "b", "--edge", "requires", "--forward", "--root", str(tmp_path)]) == 0
+    assert capsys.readouterr().out.startswith("feature:b requires:\n")
+
+
+@pytest.mark.parametrize("argv", [
+    ["graph", "--edge", "requires"], ["graph", "b", "--forward"],
+    ["graph", "b", "--edge", "requires", "--callers"], ["graph", "b", "--edge", "requires", "--kind", "invoke"],
+    ["graph", "b", "--edge", "requires", "--depth", "1"], ["graph", "b", "--edge", "requires", "--format", "mermaid"],
+])
+def test_graph_edge_rejects_options_of_the_edge_graph(argv, tmp_path, capsys):
+    _related_repository(tmp_path)
+    assert main([*argv, "--root", str(tmp_path)]) == 2
+    assert capsys.readouterr().err.startswith("error: ")
+
+
+def test_related_prints_its_replacement_and_exits_2(capsys):
+    assert main(["related", "b", "--edge", "requires", "--forward"]) == 2
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert "`ubiq graph TARGET --edge EDGE`" in out.err
+    assert "related" not in _subcommands()
+
+
+def test_a_stale_related_view_names_the_graph_command(tmp_path, capsys):
+    from test_related import VIEW, repo
+    repo(tmp_path, {"a": ["introduced_in: v0.14.0"]},
+         notes=VIEW.format(target="v0.14.0", edge="introduced_in", body="stale"))
+    assert main(["check", "--root", str(tmp_path), "--json"]) == 0
+    w013 = [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] == "W013"]
+    assert len(w013) == 1 and "`ubiq graph v0.14.0 --edge introduced_in`" in w013[0]["message"]

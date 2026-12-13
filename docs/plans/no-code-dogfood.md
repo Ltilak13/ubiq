@@ -52,7 +52,7 @@ steps:
     pr: 263
     checks:
       - tests/test_related.py::test_forward_and_inverse_lookup_and_moving_the_feature
-      - tests/test_related.py::test_a_stale_view_names_the_view_and_declaration_and_passes_after_regeneration
+      - tests/test_related.py::test_a_stale_related_view_names_the_view_and_declaration_and_passes_after_regeneration
   scoped-record-maps:
     issue: 218
     priority: P1

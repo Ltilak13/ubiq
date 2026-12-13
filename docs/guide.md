@@ -313,7 +313,7 @@ ubiq coverage                          # how many selected files have typed meta
 ubiq coverage --since main --markdown  # coverage change and policies for a PR comment
 ubiq init --preset spec-kit            # scaffold configuration (--preset agent-config for agent files)
 ubiq new .ubiq/glossary/term.md        # write a stub record from the schema bound to the path
-ubiq related skill:ship --edge uses    # records whose uses field names it
+ubiq graph skill:ship --edge uses      # records whose uses field names it
 ubiq query --kind plan --json          # select complete records from declared collections
 ubiq diagram state plan:my-plan        # Mermaid state diagram of a record's states
 ubiq diagram schema --format table     # the bound schemas as Mermaid or field tables
@@ -338,8 +338,7 @@ Every subcommand, generated from the command parser by `ubiq reference --write`:
 | `ubiq terms` | list the glossary, every use of a term (--refs), or names marked as vocabulary with no record (--candidates) |
 | `ubiq explain` | explain discovered files and their inclusion rules |
 | `ubiq diagram` | print a Mermaid diagram: one record's states, or the bound schemas |
-| `ubiq graph` | show composition edges: invoke, include, route, and reference, or derived feature interactions with --kind interacts |
-| `ubiq related` | list the records that declare an edge to a record (or with --forward, the records it declares) |
+| `ubiq graph` | show composition edges: invoke, include, route, and reference, derived feature interactions with --kind interacts, or with --edge the records one edge away |
 | `ubiq adoption` | derive a feature adoption scorecard, or with --plan list ubiq's features in adoption order |
 | `ubiq sync` | carry edited views back to frontmatter, or mirror records to a tracker |
 | `ubiq next` | report the plan steps that can start; never fails |

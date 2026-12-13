@@ -57,7 +57,7 @@ Warnings (reported, exit 0):
                               goal record links as the rule (decisions.py)
   W009 graph-block           a `<!-- ubiq:graph -->` block that differs from `ubiq graph`
                               output, or cannot be read (mermaid.py)
-  W013 related-view           a `<!-- ubiq:related -->` table that differs from `ubiq related`
+  W013 related-view           a `<!-- ubiq:related -->` table that differs from `ubiq graph --edge`
                               output, or cannot be read (related.py)
   W015 authored-diagram       an opted-in Mermaid diagram makes an unsupported assertion or fails to match its records
   W016 record-map             a `<!-- ubiq:map -->` block that differs from `ubiq maps`

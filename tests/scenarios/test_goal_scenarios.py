@@ -423,13 +423,13 @@ def related_repo(repo, features, releases=("v0.14.0", "v0.15.0")):
 
 
 def lookup(repo, capsys, target, edge, *flags):
-    assert main(["related", target, "--edge", edge, *flags, "--root", str(repo["root"]), "--json"]) == 0
+    assert main(["graph", target, "--edge", edge, *flags, "--root", str(repo["root"]), "--json"]) == 0
     out = json.loads(capsys.readouterr().out)
     return out, [(r["record"], r["file"], r["line"]) for r in out["related"]]
 
 
 def regenerate(repo, capsys):
-    assert main(["related", "v0.14.0", "--edge", "introduced_in", "--root", str(repo["root"])]) == 0
+    assert main(["graph", "v0.14.0", "--edge", "introduced_in", "--root", str(repo["root"])]) == 0
     write(repo, "notes.md", VIEW.format(table="\n".join(capsys.readouterr().out.splitlines()[1:])))
 
 
