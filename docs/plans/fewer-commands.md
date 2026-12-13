@@ -75,6 +75,12 @@ steps:
       - related-into-graph
       - adoption-plan
       - vocabulary-lookup
+    checks:
+      - tests/test_command_surface.py::test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum
+      - tests/test_command_surface.py::test_each_removed_name_points_at_a_command_that_stays
+    branch: fc/command-count-guard
+    base: fc/generators-into-maps
+    pr: 668
 ---
 
 # Reduce the number of ubiq commands
@@ -189,7 +195,7 @@ and updates `COMMAND_GROUPS`, the [guide](../guide.md), and the skills that name
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=687b1c4cc3d4 -->
+<!-- ubiq:map preset=plan-prerequisites base=d1d656f313dd -->
 ```mermaid
 flowchart LR
   accTitle: Which fewer-commands steps wait on which?
@@ -204,7 +210,7 @@ flowchart LR
     related-into-graph waits on command-surface-decision.
     vocabulary-lookup waits on command-surface-decision.
     Nothing waits on command-count-guard.
-    Implemented by pull requests: adoption-plan (#657), command-surface-decision (#652), diagram-command (#658), doctor-to-script (#655), generators-into-maps (#667), related-into-graph (#661) and vocabulary-lookup (#660).
+    Implemented by pull requests: adoption-plan (#657), command-count-guard (#668), command-surface-decision (#652), diagram-command (#658), doctor-to-script (#655), generators-into-maps (#667), related-into-graph (#661) and vocabulary-lookup (#660).
   }
   step_1["adoption-plan"]
   step_2["command-count-guard"]
@@ -215,6 +221,7 @@ flowchart LR
   step_7["related-into-graph"]
   step_8["vocabulary-lookup"]
   pr_657["Pull request #35;657"]
+  pr_668["Pull request #35;668"]
   pr_652["Pull request #35;652"]
   pr_658["Pull request #35;658"]
   pr_655["Pull request #35;655"]
@@ -234,6 +241,7 @@ flowchart LR
   step_3 --> step_7
   step_3 --> step_8
   step_1 -->|implemented by| pr_657
+  step_2 -->|implemented by| pr_668
   step_3 -->|implemented by| pr_652
   step_4 -->|implemented by| pr_658
   step_5 -->|implemented by| pr_655
@@ -241,6 +249,7 @@ flowchart LR
   step_7 -->|implemented by| pr_661
   step_8 -->|implemented by| pr_660
   click pr_657 "https://github.com/Ltilak13/ubiq/pull/657"
+  click pr_668 "https://github.com/Ltilak13/ubiq/pull/668"
   click pr_652 "https://github.com/Ltilak13/ubiq/pull/652"
   click pr_658 "https://github.com/Ltilak13/ubiq/pull/658"
   click pr_655 "https://github.com/Ltilak13/ubiq/pull/655"
@@ -252,6 +261,7 @@ flowchart LR
 **Open the records**
 
 - [Pull request #657](https://github.com/Ltilak13/ubiq/pull/657)
+- [Pull request #668](https://github.com/Ltilak13/ubiq/pull/668)
 - [Pull request #652](https://github.com/Ltilak13/ubiq/pull/652)
 - [Pull request #658](https://github.com/Ltilak13/ubiq/pull/658)
 - [Pull request #655](https://github.com/Ltilak13/ubiq/pull/655)
