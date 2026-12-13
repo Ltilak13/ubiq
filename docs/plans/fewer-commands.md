@@ -27,6 +27,14 @@ steps:
     requires: [command-surface-decision]
   adoption-plan:
     requires: [command-surface-decision]
+    checks:
+      - tests/test_command_surface.py::test_adoption_plan_prints_what_plan_printed
+      - tests/test_command_surface.py::test_adoption_plan_options_need_plan
+      - tests/test_command_surface.py::test_ubiq_plan_prints_its_replacement_and_exits_2
+      - tests/test_command_surface.py::test_a_removed_name_runs_nothing_whatever_its_options
+    branch: fc/adoption-plan
+    base: fc/doctor-to-script
+    pr: 657
   vocabulary-lookup:
     requires: [command-surface-decision]
   command-count-guard:
@@ -151,7 +159,7 @@ and updates `COMMAND_GROUPS`, the [guide](../guide.md), and the skills that name
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=e9053e3c584e -->
+<!-- ubiq:map preset=plan-prerequisites base=03e8b9226caa -->
 ```mermaid
 flowchart LR
   accTitle: Which fewer-commands steps wait on which?
@@ -166,7 +174,7 @@ flowchart LR
     related-into-graph waits on command-surface-decision.
     vocabulary-lookup waits on command-surface-decision.
     Nothing waits on command-count-guard.
-    Implemented by pull requests: command-surface-decision (#652) and doctor-to-script (#655).
+    Implemented by pull requests: adoption-plan (#657), command-surface-decision (#652) and doctor-to-script (#655).
   }
   step_1["adoption-plan"]
   step_2["command-count-guard"]
@@ -176,6 +184,7 @@ flowchart LR
   step_6["generators-into-maps"]
   step_7["related-into-graph"]
   step_8["vocabulary-lookup"]
+  pr_657["Pull request #35;657"]
   pr_652["Pull request #35;652"]
   pr_655["Pull request #35;655"]
   step_3 --> step_1
@@ -190,14 +199,17 @@ flowchart LR
   step_3 --> step_6
   step_3 --> step_7
   step_3 --> step_8
+  step_1 -->|implemented by| pr_657
   step_3 -->|implemented by| pr_652
   step_5 -->|implemented by| pr_655
+  click pr_657 "https://github.com/Ltilak13/ubiq/pull/657"
   click pr_652 "https://github.com/Ltilak13/ubiq/pull/652"
   click pr_655 "https://github.com/Ltilak13/ubiq/pull/655"
 ```
 
 **Open the records**
 
+- [Pull request #657](https://github.com/Ltilak13/ubiq/pull/657)
 - [Pull request #652](https://github.com/Ltilak13/ubiq/pull/652)
 - [Pull request #655](https://github.com/Ltilak13/ubiq/pull/655)
 <!-- /ubiq:map -->
