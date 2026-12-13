@@ -245,7 +245,15 @@ steps:
       - tests/test_sync_plan_shape.py::test_plan_reads_github_from_one_snapshot_and_settings_from_one_options
       - tests/test_sync_plan_shape.py::test_sync_options_read_the_flags_and_the_environment_in_one_place
   split-sync-module:
+    issue: 550
     requires: []
+    branch: s2/split-sync-module
+    base: s2/sync-plan-shape
+    pr: 642
+    checks:
+      - tests/test_module_jobs.py::test_the_github_adapter_and_ubiq_next_have_their_own_modules
+      - tests/test_module_jobs.py::test_only_revision_starts_git
+      - tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
   cli-shared-setup:
     issue: 551
     requires: []
