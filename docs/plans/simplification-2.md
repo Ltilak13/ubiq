@@ -366,8 +366,12 @@ steps:
       - tests/test_local_checks_match_ci.py::test_agents_md_lists_each_quality_command_of_ci
       - tests/test_local_checks_match_ci.py::test_recipe_script_installs_into_its_own_environment_with_the_pinned_pre_commit
   lint-type-scope:
+    issue: 565
     priority: P3
     requires: []
+    branch: s2/lint-type-scope
+    base: s2/dead-code-sweep
+    pr: 654
     checks:
       - tests/test_lint_type_scope.py::test_ruff_states_its_rule_selection
       - tests/test_lint_type_scope.py::test_ci_lints_every_python_file_outside_the_research_prototypes
