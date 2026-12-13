@@ -10,6 +10,13 @@ steps:
     pr: 652
   generators-into-maps:
     requires: [command-surface-decision]
+    checks:
+      - tests/test_command_surface.py::test_maps_writes_every_generated_list_in_one_run
+      - tests/test_command_surface.py::test_check_names_maps_for_each_stale_generated_list
+      - tests/test_command_surface.py::test_the_four_generators_print_maps_and_exit_2
+    branch: fc/generators-into-maps
+    base: fc/related-into-graph
+    pr: 667
   doctor-to-script:
     requires: [command-surface-decision]
     checks:
@@ -182,7 +189,7 @@ and updates `COMMAND_GROUPS`, the [guide](../guide.md), and the skills that name
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=a160d6893964 -->
+<!-- ubiq:map preset=plan-prerequisites base=687b1c4cc3d4 -->
 ```mermaid
 flowchart LR
   accTitle: Which fewer-commands steps wait on which?
@@ -197,7 +204,7 @@ flowchart LR
     related-into-graph waits on command-surface-decision.
     vocabulary-lookup waits on command-surface-decision.
     Nothing waits on command-count-guard.
-    Implemented by pull requests: adoption-plan (#657), command-surface-decision (#652), diagram-command (#658), doctor-to-script (#655), related-into-graph (#661) and vocabulary-lookup (#660).
+    Implemented by pull requests: adoption-plan (#657), command-surface-decision (#652), diagram-command (#658), doctor-to-script (#655), generators-into-maps (#667), related-into-graph (#661) and vocabulary-lookup (#660).
   }
   step_1["adoption-plan"]
   step_2["command-count-guard"]
@@ -211,6 +218,7 @@ flowchart LR
   pr_652["Pull request #35;652"]
   pr_658["Pull request #35;658"]
   pr_655["Pull request #35;655"]
+  pr_667["Pull request #35;667"]
   pr_661["Pull request #35;661"]
   pr_660["Pull request #35;660"]
   step_3 --> step_1
@@ -229,12 +237,14 @@ flowchart LR
   step_3 -->|implemented by| pr_652
   step_4 -->|implemented by| pr_658
   step_5 -->|implemented by| pr_655
+  step_6 -->|implemented by| pr_667
   step_7 -->|implemented by| pr_661
   step_8 -->|implemented by| pr_660
   click pr_657 "https://github.com/Ltilak13/ubiq/pull/657"
   click pr_652 "https://github.com/Ltilak13/ubiq/pull/652"
   click pr_658 "https://github.com/Ltilak13/ubiq/pull/658"
   click pr_655 "https://github.com/Ltilak13/ubiq/pull/655"
+  click pr_667 "https://github.com/Ltilak13/ubiq/pull/667"
   click pr_661 "https://github.com/Ltilak13/ubiq/pull/661"
   click pr_660 "https://github.com/Ltilak13/ubiq/pull/660"
 ```
@@ -245,6 +255,7 @@ flowchart LR
 - [Pull request #652](https://github.com/Ltilak13/ubiq/pull/652)
 - [Pull request #658](https://github.com/Ltilak13/ubiq/pull/658)
 - [Pull request #655](https://github.com/Ltilak13/ubiq/pull/655)
+- [Pull request #667](https://github.com/Ltilak13/ubiq/pull/667)
 - [Pull request #661](https://github.com/Ltilak13/ubiq/pull/661)
 - [Pull request #660](https://github.com/Ltilak13/ubiq/pull/660)
 <!-- /ubiq:map -->
