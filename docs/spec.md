@@ -1296,6 +1296,7 @@ frontmatter holds the facts and the body the rationale. The fields are listed in
 | `options`, `outcome` | the options considered; what was decided |
 | `closes` | optional boolean, default `true`; `false` keeps the question issue open (a tracking issue) while its comment is still posted |
 | `built` | optional boolean, default `true`; `false` marks a decision whose outcome nothing builds yet, and the generated list shows it as `no` |
+| `accept_on_merge` | optional boolean, default `false`; `true` says that merging the pull request that proposes the decision accepts it. ubiq only validates it; a repository's own workflow records the acceptance |
 | `supersedes` | optional name of the decision this one replaces; `x-ubiq-ref` (`ns: decision`, edge `supersedes`), so an unknown name is E006 |
 | `rejects` | optional name of the `rejected` decision this one turns down; `x-ubiq-ref` (`ns: decision`, edge `rejects`, `inverse: rejected by`), so an unknown name is E006 |
 

@@ -40,6 +40,7 @@ earlier record's `status` becomes `superseded`.
 | [record-map-coverage](0020-record-map-coverage.md) | #218 | accepted | 2026-12-08 | yes |
 | [view-baseline](0021-view-baseline.md) | #134 | proposed | 2026-12-12 | yes |
 | [github-adoption](0022-github-adoption.md) | #134 | proposed | 2026-12-12 | yes |
+| [decision-first-stack](0025-decision-first-stack.md) | #118 | proposed | 2026-12-13 | yes |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq decisions --write`, and
@@ -84,6 +85,7 @@ decision that takes another option names it in `rejects`.
 | `options` | The options considered |
 | `outcome` | What was decided, as short statements |
 | `built` | Optional, default `true`. Set `false` on a decision whose outcome no goal criterion, plan step, or code builds yet. The list shows it in the `Built` column; `-` means the status is `superseded` or `rejected` |
+| `accept_on_merge` | Optional, default `false`. Set `true` on a proposed decision whose pull request is accepted by its merge ([decision-first stack](0025-decision-first-stack.md)) |
 | `supersedes` | The decision this one replaces, if any |
 | `rejects` | The `rejected` decision this one turns down in favor of its own option, if any ([checks](../spec.md#decision-records)) |
 | `closes` | Optional, default `true`. Set `false` when `question` is a tracking issue that must stay open: the sync still posts the comment but does not close the issue |
