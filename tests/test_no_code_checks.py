@@ -96,6 +96,10 @@ def _run_recipe_with_stub_tools(tmp_path, config):
     stubs.mkdir()
     for tool in ('curl', 'sha256sum', 'tar', 'python', 'npm', 'ubiq', 'cue', 'vale', 'pre-commit'):
         body = f'cp .pre-commit-config.yaml "{seen}"\n' if tool == 'pre-commit' else ''
+        if tool == 'sha256sum':
+            # The recipe pipes the checksum line in under pipefail. A stub that exits before
+            # it reads the line gives the writer SIGPIPE, and the recipe ends with status 141.
+            body = 'cat > /dev/null\n'
         (stubs / tool).write_text(f'#!/bin/sh\n{body}exit 0\n')
         (stubs / tool).chmod(0o755)
     env = {**os.environ, 'PATH': f"{stubs}{os.pathsep}{os.environ['PATH']}"}
