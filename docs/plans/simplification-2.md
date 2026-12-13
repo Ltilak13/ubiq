@@ -582,6 +582,12 @@ steps:
   release-recipe-tag:
     priority: P1
     requires: []
+    branch: claude/fervent-archimedes-f8j7ll
+    base: s2/structure-lint-ratchet
+    pr: 644
+    checks:
+      - tests/test_no_code_checks.py::test_the_recipe_takes_the_ubiq_hook_from_the_checkout_not_from_the_pinned_tag
+      - tests/test_no_code_checks.py::test_the_recipe_fails_when_the_example_has_no_ubiq_pin_to_replace
   release-dry-run:
     issue: 593
     requires: []
