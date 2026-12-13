@@ -138,7 +138,16 @@ steps:
     checks:
       - tests/test_index.py::test_a_check_analyses_the_python_sources_once
   check-hot-paths:
+    issue: 539
     requires: []
+    branch: s2/check-hot-paths
+    base: s2/symbols-once
+    pr: 632
+    checks:
+      - tests/test_check_hot_paths.py::test_glob_tests_compare_strings_not_paths
+      - tests/test_check_hot_paths.py::test_yaml_loaders_use_libyaml_when_present
+      - tests/test_check_hot_paths.py::test_one_assessment_per_index
+      - tests/test_check_hot_paths.py::test_field_refs_reuse_the_parsed_frontmatter
   self-check-fixture:
     issue: 540
     requires: []
