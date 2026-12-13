@@ -123,7 +123,7 @@ DEFAULT_CONFIG: dict = {
     # create: which open goal criteria get a new issue: `always` (default), or
     # `prioritized`, only those whose criterion or goal sets a `priority`.
     "sync": None,
-    # Support matrix as records (E017, W010, `ubiq support`). `records` globs one
+    # Support matrix as records (E017, W010, `ubiq maps`). `records` globs one
     # record per runtime version; `pyproject` and `workflow` (with its test `job`
     # and matrix key `matrix`) are the views checked against them; `table` is the
     # document holding the generated support table; `features` optionally globs

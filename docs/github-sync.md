@@ -620,7 +620,7 @@ comment on the issue its `question` names, and closes that issue.
 - The sync reads the comments of the question issues only.
 
 The map's "Decisions so far" list is generated as Markdown in `docs/decisions/README.md`
-(`ubiq decisions --write`) and kept current by `ubiq check`. Mirroring that block into the
+(`ubiq maps --write`) and kept current by `ubiq check`. Mirroring that block into the
 wayfinder map issue body is follow-up work: the sync has no fact for an issue body yet, and
 the map issue is not a record.
 

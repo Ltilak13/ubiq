@@ -54,7 +54,7 @@ criteria:
     checks:
       - tests/test_decision_records.py::test_rejects_must_name_a_decision
       - tests/test_decision_records.py::test_rejects_target_must_have_status_rejected
-      - tests/test_decision_records.py::test_rejected_decision_needs_an_accepted_rejecting_decision
+      - tests/test_decision_records.py::test_a_rejected_decision_needs_an_accepted_rejecting_decision
       - tests/test_decision_records.py::test_rejected_decision_named_by_two_decisions_fails
       - tests/test_decision_records.py::test_rejection_pair_passes_and_graph_edge_shows_both_sides
       - tests/test_decision_records.py::test_a_superseded_rejecter_still_rejects

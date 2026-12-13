@@ -447,8 +447,8 @@ steps:
     base: s2/one-home-for-repeated-facts
     pr: 605
     checks:
-      - tests/test_reachable_indexes.py::test_the_decision_list_links_each_record_by_a_relative_path
-      - tests/test_reachable_indexes.py::test_a_stale_plan_list_fails_the_check_and_write_fixes_it
+      - tests/test_reachable_indexes.py::test_the_generated_decision_list_links_each_record_by_a_relative_path
+      - tests/test_reachable_indexes.py::test_a_stale_plan_list_fails_the_check_and_maps_write_fixes_it
       - tests/test_reachable_indexes.py::test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links
   record-index-proof:
     requires: []
@@ -562,7 +562,7 @@ steps:
     base: s2/sync-root-flag
     pr: 607
     checks:
-      - tests/test_reference_blocks.py::test_a_stale_block_is_reported_and_write_repairs_it
+      - tests/test_reference_blocks.py::test_a_stale_reference_block_is_reported_and_maps_write_repairs_it
       - tests/test_reference_blocks.py::test_repository_docs_hold_current_reference_blocks
       - tests/test_reference_blocks.py::test_every_subcommand_is_in_the_generated_command_list
   status-proof-warnings:

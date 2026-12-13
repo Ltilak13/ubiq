@@ -319,15 +319,11 @@ ubiq diagram state plan:my-plan        # Mermaid state diagram of a record's sta
 ubiq diagram schema --format table     # the bound schemas as Mermaid or field tables
 ubiq sync                              # carry edited views back to frontmatter
 ubiq sync github                       # mirror records to issues (docs/github-sync.md)
-ubiq maps                              # preview the record maps; --write rewrites them
+ubiq maps                              # preview every generated block and list (--write rewrites them)
 ubiq adoption                          # feature adoption scorecard (--write updates its README)
-ubiq decisions                         # preview the generated decision list (--write)
-ubiq plans                             # preview the generated plan list (--write)
-ubiq reference                         # preview the generated command and feature lists (--write)
-ubiq support                           # preview the support table (--write)
 ```
 
-Every subcommand, generated from the command parser by `ubiq reference --write`:
+Every subcommand, generated from the command parser by `ubiq maps --write`:
 
 <!-- ubiq:reference view=commands -->
 | Command | What it does |
@@ -342,17 +338,13 @@ Every subcommand, generated from the command parser by `ubiq reference --write`:
 | `ubiq adoption` | derive a feature adoption scorecard, or with --plan list ubiq's features in adoption order |
 | `ubiq sync` | carry edited views back to frontmatter, or mirror records to a tracker |
 | `ubiq next` | report the plan steps that can start; never fails |
-| `ubiq decisions` | preview or write the generated list of decision records |
-| `ubiq plans` | preview or write the generated list of plan records |
 | `ubiq impact` | records a change touches and the callers it affects |
 | `ubiq compare` | new, resolved, and unchanged findings since a baseline |
-| `ubiq maps` | preview or write the record maps that the maps: presets select |
-| `ubiq support` | preview or refresh the support table generated from support records |
+| `ubiq maps` | preview or write the generated blocks: the record maps that the maps: presets select, the decision and plan lists, the support table, and the reference blocks |
 | `ubiq coverage` | how much selected repository content has typed metadata |
 | `ubiq query` | select complete records from declared metadata collections |
 | `ubiq overlap` | list near-duplicate prose shared across records |
 | `ubiq new` | write a stub record from the schema bound to a path |
-| `ubiq reference` | preview or write the generated command and feature lists in the docs |
 <!-- /ubiq:reference -->
 
 `--kind` is repeatable: results include any selected kind (`explicit`, `id`,
@@ -460,7 +452,7 @@ test matrix in the CI workflow, and the table below as views of those
 records and reports drift as `E017`: the lowest supported version must equal
 `requires-python`, every supported or deprecated version must be in the matrix,
 and no unsupported one may be. `W010` flags a `supported` record whose end of life
-has passed. Refresh the table with `ubiq support --write`.
+has passed. Refresh the table with `ubiq maps --write`.
 
 <!-- ubiq:support-table -->
 | Runtime | Version | Status | End of life | Reason |

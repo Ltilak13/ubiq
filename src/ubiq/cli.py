@@ -1,7 +1,7 @@
 """ubiq CLI.
 
 `ubiq --help` lists the subcommands, and `ubiq COMMAND --help` their options. The
-command reference in docs/guide.md is generated from `parser()` (`ubiq reference`).
+command reference in docs/guide.md is generated from `parser()` (`ubiq maps`).
 """
 
 from __future__ import annotations
@@ -9,14 +9,26 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
 
-from . import __version__, coverage, mermaid, new, query, record_maps, related, review
+from . import (
+    __version__,
+    coverage,
+    decisions,
+    mermaid,
+    new,
+    plan_index,
+    query,
+    record_maps,
+    reference_blocks,
+    related,
+    review,
+)
 from .base import Diagnostic, display_path
 from .build import (
     Build,
@@ -27,7 +39,6 @@ from .build import (
 from .candidates import find_candidates
 from .check import render_grouped
 from .config import Config, InvalidConfig, load_config
-from .decisions import cmd_decisions
 from .dependencies import (
     LOAD_ERRORS,
     Loads,
@@ -45,10 +56,8 @@ from .interactions import derive, feature_facts
 from .kinds import KINDS
 from .overlap import find_overlap
 from .plan import cmd_plan
-from .plan_index import cmd_plans
 from .ready import cmd_next
 from .records import ConflictingGlossary, InvalidRecord, normalize
-from .reference_blocks import cmd_reference
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schema_diagram import render as render_schema
 from .schema_diagram import render_tables
@@ -250,22 +259,84 @@ def cmd_check(args) -> int:
                    group=not args.no_group)
 
 
+def _generated(built: Build, write: bool) -> tuple[list[tuple[Path, Callable[[str], str | None]]], int, bool]:
+    """The generated blocks besides the record maps: the decision and plan lists, the support table,
+    and the reference blocks. Returns (file, rewrite of its text) for each, the exit status of what
+    cannot be generated, and whether anything applies to this repository."""
+    cfg, index = built.config, built.index
+    live = [p for p in built.docs if p not in built.historical and p.is_relative_to(cfg.root.resolve())]
+    found: list[tuple[Path, Callable[[str], str | None]]] = [
+        *decisions.generated(index), *plan_index.generated(index), *reference_blocks.generated(live, index)]
+    status, applies = 0, bool(found)
+    if cfg.support is not None:
+        applies = True
+        entries, problems = load_entries(cfg, cfg.support, index)
+        for d in problems:
+            print(d.render(), file=sys.stderr)
+        if problems:
+            status = 1
+        elif cfg.support.table is None:
+            if not write:  # no file to write, so the preview is the table
+                print(render_table(entries))
+        else:
+            table = cfg.root / cfg.support.table
+            found.append((table, lambda text: rewrite_table(text, table, entries)))
+    return found, status, applies
+
+
 def cmd_maps(args) -> int:
     root = _root(args)
     built = build(root)
     # Only configuration errors stop it: a view that cannot be selected reports its own problem.
     if errors := [d for d in built.diagnostics if d.code == "E008"]:
         return _report(errors, root, False)
-    if not built.config.maps:
-        print("no `maps:` presets in ubiq.yaml; see docs/spec.md#record-maps", file=sys.stderr)
-        return 2
     if args.release:
+        if not built.config.maps:
+            print("no `maps:` presets in ubiq.yaml; see docs/spec.md#record-maps", file=sys.stderr)
+            return 2
         try:
             print("\n".join(record_maps.releases(built, args.release)))
         except ValueError as exc:  # no tag has that name
             print(f"error: {exc}", file=sys.stderr)
             return 1
         return 0
+    texts: dict[Path, tuple[str, str]] = {}  # file -> (its text, the text with every block generated)
+    failed = _record_maps(built, root, texts) if built.config.maps else 0
+    others, status, applies = _generated(built, args.write)
+    if not built.config.maps and not applies:
+        print("no `maps:` presets in ubiq.yaml and nothing else to generate: no decision or plan list, "
+              "`support:` section, or reference block; see docs/spec.md#record-maps", file=sys.stderr)
+        return 2
+    failed = max(failed, status)
+    for path, rewrite in others:
+        try:
+            inside(path, root)
+            old, current = texts[path] if path in texts else (path.read_text(encoding="utf-8"),) * 2
+            new = rewrite(current)
+        except OutsideRoot as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        except (OSError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            failed = max(failed, 1)
+            continue
+        if new is None:
+            print(f"error: {display_path(path, root)} needs exactly one generated block", file=sys.stderr)
+            failed = max(failed, 1)
+            continue
+        texts[path] = (old, new)
+    sys.stdout.flush()
+    changes = [Change(path, old, new) for path, (old, new) in sorted(texts.items())]
+    try:
+        return max(finish(changes, root, args.write), failed)
+    except OutsideRoot as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+def _record_maps(built: Build, root: Path, texts: dict[Path, tuple[str, str]]) -> int:
+    """List each record map that the `maps:` presets select and put its file's rewrite in `texts`;
+    1 when a map cannot be generated."""
     found, stray = record_maps.candidates(built)
     failed = bool(stray)
     for path, block, problem in stray:
@@ -294,47 +365,9 @@ def cmd_maps(args) -> int:
     for (preset, owner), keys in empty.items():
         named = f" for {', '.join(keys)}" if any(keys) else ""
         print(f"{preset} {owner}: nothing selected{named}; not generated")
-    changes = [Change(path, path.read_text(encoding="utf-8"), text)
-               for path, text in record_maps.rewrite(found).items()]
-    try:
-        return finish(changes, root, args.write) | int(failed)
-    except OutsideRoot as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-
-
-def cmd_support(args) -> int:
-    root = _root(args)
-    try:
-        cfg = load_config(root)
-    except InvalidConfig as exc:
-        return fail(f"E008 invalid configuration: {exc}")
-    if cfg.support is None:
-        print("no `support:` section in ubiq.yaml; see docs/spec.md#support-matrix",
-              file=sys.stderr)
-        return 2
-    entries, problems = load_entries(cfg, cfg.support, Index(cfg))
-    if problems:
-        for d in problems:
-            print(d.render(), file=sys.stderr)
-        return 1
-    if cfg.support.table is None:
-        if args.write:
-            print("support.table is not set; nothing to write", file=sys.stderr)
-            return 2
-        print(render_table(entries))
-        return 0
-    path = root / cfg.support.table
-    try:
-        inside(path, root)
-        text = path.read_text(encoding="utf-8")
-        return finish([Change(path, text, rewrite_table(text, path, entries))], root, args.write)
-    except OutsideRoot as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    except (OSError, ValueError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
+    for path, text in record_maps.rewrite(found).items():
+        texts[path] = (path.read_text(encoding="utf-8"), text)
+    return int(failed)
 
 
 def _related(args) -> int:
@@ -1080,7 +1113,6 @@ COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
     "Explore records": ("query", "graph", "impact", "compare", "maps", "diagram"),
     "Adopt ubiq": ("adoption",),
     "Track work on GitHub": ("sync", "next"),
-    "Maintain ubiq's own repository": ("decisions", "plans", "support", "reference"),
 }
 
 
@@ -1091,6 +1123,10 @@ REMOVED: dict[str, str] = {
     "candidates": "terms --candidates",
     "related": "graph TARGET --edge EDGE",
     "plan": "adoption --plan",
+    "decisions": "maps",
+    "plans": "maps",
+    "support": "maps",
+    "reference": "maps",
     "state-diagram": "diagram state TARGET",
     "schema-diagram": "diagram schema",
 }
@@ -1245,15 +1281,7 @@ def parser() -> argparse.ArgumentParser:
                          "that declares tests or scenarios is undecided")
     nx.set_defaults(fn=cmd_next)
 
-    dc = sub.add_parser("decisions", help="preview or write the generated list of decision records", parents=[root_option])
-    dc.add_argument("--write", action="store_true",
-                    help="rewrite the block in the decisions README (default: print the diff it would make)")
-    dc.set_defaults(fn=cmd_decisions)
 
-    pi = sub.add_parser("plans", help="preview or write the generated list of plan records", parents=[root_option])
-    pi.add_argument("--write", action="store_true",
-                    help="rewrite the block in the plans README (default: print the diff it would make)")
-    pi.set_defaults(fn=cmd_plans)
 
     im = sub.add_parser("impact", help="records a change touches and the callers it affects", parents=[root_option, json_option])
     im.add_argument("--since", required=True, metavar="REV",
@@ -1275,17 +1303,15 @@ def parser() -> argparse.ArgumentParser:
     out.add_argument("--markdown", action="store_true", help="a PR-ready summary")
     cp.set_defaults(fn=cmd_compare)
 
-    mp = sub.add_parser("maps", help="preview or write the record maps that the maps: presets select", parents=[root_option])
+    mp = sub.add_parser("maps", help="preview or write the generated blocks: the record maps that the maps: presets "
+                                     "select, the decision and plan lists, the support table, and the "
+                                     "reference blocks", parents=[root_option])
     mp.add_argument("--write", action="store_true",
-                    help="rewrite the stale managed map blocks (default: print the diff it would make)")
+                    help="rewrite the stale generated blocks (default: print the diff it would make)")
     mp.add_argument("--release", metavar="TAG",
                     help="list each plan step with a pr and whether TAG contains its merge")
     mp.set_defaults(fn=cmd_maps)
 
-    sp = sub.add_parser("support", help="preview or refresh the support table generated from support records", parents=[root_option])
-    sp.add_argument("--write", action="store_true",
-                    help="rewrite the marked table in support.table (default: print the diff it would make)")
-    sp.set_defaults(fn=cmd_support)
 
     cv = sub.add_parser("coverage", help="how much selected repository content has typed metadata", parents=[root_option])
     cv.add_argument("--since", metavar="REV", default=None,
@@ -1323,10 +1349,6 @@ def parser() -> argparse.ArgumentParser:
     n.add_argument("path", help="where the record goes, relative to --root")
     n.set_defaults(fn=cmd_new)
 
-    rf = sub.add_parser("reference", help="preview or write the generated command and feature lists in the docs", parents=[root_option])
-    rf.add_argument("--write", action="store_true",
-                    help="rewrite the stale `ubiq:reference` blocks (default: print the diff it would make)")
-    rf.set_defaults(fn=cmd_reference)
 
     return p
 

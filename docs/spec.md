@@ -345,7 +345,7 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   finds code that nothing uses at all.
 - `W021` reference block — a `<!-- ubiq:reference view=NAME -->` block lists the subcommands
   (`view=commands`) or the feature records (`view=features`) and differs from the parser or the
-  records, names another view, or has no closing marker. `ubiq reference --write` rewrites it.
+  records, names another view, or has no closing marker. `ubiq maps --write` rewrites it.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
@@ -929,13 +929,9 @@ The commands that follow the rule:
 
 | Command | It writes | Without a destination |
 | --- | --- | --- |
-| `ubiq maps` | the managed `<!-- ubiq:map -->` blocks | lists each view |
+| `ubiq maps` | the managed `<!-- ubiq:map -->` blocks, the block in `support.table`, the generated lists in the decisions and plans READMEs, and the `<!-- ubiq:reference -->` blocks | lists each view, and prints the support table |
 | `ubiq sync` | frontmatter that adopts an edited view, and the views it regenerates | |
-| `ubiq support` | the block in `support.table` | prints the table |
 | `ubiq adoption` | the block in `adoption.readme` | prints the scorecard |
-| `ubiq decisions` | the generated list in the decisions README | |
-| `ubiq plans` | the generated list in the plans README | |
-| `ubiq reference` | the `<!-- ubiq:reference -->` blocks | |
 | `ubiq sync github` | GitHub issues, with `--apply` | |
 
 `ubiq adoption --json`, `--since`, and `--results` print a report and no diff; with
@@ -1307,8 +1303,8 @@ named by no `accepted` or `superseded` decision, or by more than one. A decision
 rejects another keeps rejecting it after a later decision supersedes it. It also reports
 E009 when the generated list
 between `<!-- ubiq-decisions:start -->` and `<!-- ubiq-decisions:end -->` in
-`docs/decisions/README.md` differs from the records; `ubiq decisions --write` rewrites it,
-and `ubiq decisions` prints the diff it would make ([writing commands](#writing-commands)). `question` is a number, so offline `ubiq check` verifies
+`docs/decisions/README.md` differs from the records; `ubiq maps --write` rewrites it,
+and `ubiq maps` prints the diff it would make ([writing commands](#writing-commands)). `question` is a number, so offline `ubiq check` verifies
 that it is present and valid; that the issue exists is checked by `ubiq sync github`
 (a `warn` action, which is drift).
 
@@ -1316,7 +1312,7 @@ The generated list links each decision to its file with a relative Markdown link
 GitHub opens it. A plans README may hold a list too, a table of the plan records between
 `<!-- ubiq-plans:start -->` and `<!-- ubiq-plans:end -->`, each plan a relative link.
 `ubiq check` reports E009 when that list differs from the records, and a README without the
-markers opts out; `ubiq plans --write` rewrites it and `ubiq plans` prints the diff it would
+markers opts out; `ubiq maps --write` rewrites it and `ubiq maps` prints the diff it would
 make ([writing commands](#writing-commands)).
 
 `ubiq sync github` mirrors decisions with `sync.records` entries of kind `decision`; see
@@ -1472,8 +1468,8 @@ A record has `name` (`<runtime>-<version>`), `runtime` (`python`), `version`
 - a feature record's `runtime.python` is not a specifier of `>=`, `>`, `<=`, `<`,
   `==`, `!=` clauses, or its `extra` is not in `[project.optional-dependencies]`.
 
-`W010` reports a `supported` record whose `eol` has passed. `ubiq support` prints the
-diff that `ubiq support --write` would make to the block, or the table when `support.table`
+`W010` reports a `supported` record whose `eol` has passed. `ubiq maps` prints the
+diff that `ubiq maps --write` would make to the block, or the table when `support.table`
 is not set ([writing commands](#writing-commands)). `ubiq.support.require`
 raises `RuntimeUnmet` (an `ImportError`) with an actionable message when a feature's
 declared `python` or `extra` is not met, and `unmet` returns the message instead.

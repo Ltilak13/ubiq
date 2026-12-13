@@ -29,7 +29,7 @@ DECISIONS = ROOT / "docs/decisions"
 
 
 def index_block(decisions):
-    """The generated list with its markers, as `ubiq decisions --write` puts it in the README."""
+    """The generated list with its markers, as `ubiq maps --write` puts it in the README."""
     return "\n".join([INDEX_START, *index_rows(decisions, DECISIONS), INDEX_END])
 
 
@@ -89,12 +89,12 @@ def repo(root, files, readme=True):
     if readme:
         (root / "d/README.md").write_text("# D\n\n<!-- ubiq-decisions:start -->\n<!-- ubiq-decisions:end -->\n")
         with redirect_stdout(io.StringIO()):
-            main(["decisions", "--root", str(root), "--write"])
+            main(["maps", "--root", str(root), "--write"])
 
 
 def check(root, capsys):
     """The status and diagnostics, without W018: these records share `decided`, `by`, and `options`."""
-    capsys.readouterr()  # drop what an earlier `ubiq decisions --write` printed
+    capsys.readouterr()  # drop what an earlier `ubiq maps --write` printed
     status = main(["check", "--root", str(root), "--json"])
     return status, [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] != "W018"]
 
@@ -140,7 +140,7 @@ def test_stale_or_missing_index_fails_and_write_fixes_it(tmp_path, capsys):
     (tmp_path / "d/0002-beta.md").write_text(text("beta", question="6"))
     status, found = check(tmp_path, capsys)
     assert status == 1 and "out of date" in found[0]["message"]
-    assert main(["decisions", "--root", str(tmp_path), "--write"]) == 0
+    assert main(["maps", "--root", str(tmp_path), "--write"]) == 0
     status, found = check(tmp_path, capsys)
     assert status == 0 and "[beta](0002-beta.md)" in (tmp_path / "d/README.md").read_text()
     (tmp_path / "d/README.md").write_text("# no block\n")
@@ -170,7 +170,7 @@ def test_rejects_target_must_have_status_rejected(tmp_path, capsys):
     assert d["file"].endswith("0002-beta.md") and d["line"] == 10
 
 
-def test_rejected_decision_needs_an_accepted_rejecting_decision(tmp_path, capsys):
+def test_a_rejected_decision_needs_an_accepted_rejecting_decision(tmp_path, capsys):
     repo(tmp_path, {"0001-alpha.md": text("alpha", status="rejected")})
     status, found = check(tmp_path, capsys)
     [d] = found
@@ -179,7 +179,7 @@ def test_rejected_decision_needs_an_accepted_rejecting_decision(tmp_path, capsys
     # A proposed decision does not stand in for an accepted one.
     repo_dir = tmp_path / "d"
     (repo_dir / "0002-beta.md").write_text(text("beta", status="proposed", extra="rejects: alpha\n"))
-    main(["decisions", "--root", str(tmp_path), "--write"])
+    main(["maps", "--root", str(tmp_path), "--write"])
     status, found = check(tmp_path, capsys)
     assert status == 1 and any("no accepted or superseded decision rejects it" in d["message"] for d in found)
 
