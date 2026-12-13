@@ -9,7 +9,7 @@ import pytest
 from ubiq import cli, schemas
 from ubiq.config import InvalidConfig, load_config
 from ubiq.index import Index
-from ubiq.support import RuntimeUnmet, declared, require, satisfies, skip_reason, unmet
+from ubiq.support import RuntimeUnmet, declared, require, satisfies, unmet
 from ubiq.support_check import BEGIN, END, check_support, extras, requires_python
 
 REPO = Path(__file__).resolve().parents[1]
@@ -73,13 +73,6 @@ def test_declared_reads_a_feature_records_runtime_mapping():
     assert declared({"python": ">=3.11"}, "jsonpath", "JSONPath") is None or sys.version_info < (3, 11)
     assert declared(None) is None
     assert declared({"python": ">=99"}, "jsonpath") is not None
-
-
-def test_skip_reason_takes_keywords_only():
-    assert skip_reason(python=">=99") is not None
-    assert skip_reason(python=">=3.10") is None
-    with pytest.raises(TypeError, match="keyword"):
-        skip_reason(">=3.11")
 
 
 @pytest.mark.runtime(python=">=3.11")
