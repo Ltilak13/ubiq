@@ -3,7 +3,6 @@ name: trials
 status: proposed
 issue: 76
 priority: P3
-trunk: main
 steps:
   trials-decision:
     requires: []
