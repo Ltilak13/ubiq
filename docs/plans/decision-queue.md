@@ -5,6 +5,9 @@ issue: 118
 steps:
   decision-first-stack:
     requires: []
+    branch: dq/decision-first-stack
+    base: main
+    pr: 663
   decision-gate:
     requires: [decision-first-stack]
     advances:
@@ -217,7 +220,7 @@ of #118. `queue-design` asks whether the sync should open a plan's issue the way
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=a16fcb96256d -->
+<!-- ubiq:map preset=plan-prerequisites base=9273e5ee8a71 -->
 ```mermaid
 flowchart LR
   accTitle: Which decision-queue steps wait on which?
@@ -235,6 +238,7 @@ flowchart LR
     track-work-filing waits on decide-command and owner-next.
     unfiled-question-warning waits on filed-decision-fields.
     Nothing waits on backfill-questions, decision-first-docs and track-work-filing.
+    Implemented by pull requests: decision-first-stack (#663).
   }
   step_1["accept-on-merge"]
   step_2["backfill-questions"]
@@ -248,6 +252,7 @@ flowchart LR
   step_10["queue-design"]
   step_11["track-work-filing"]
   step_12["unfiled-question-warning"]
+  pr_663["Pull request #35;663"]
   step_5 --> step_1
   step_9 --> step_2
   step_12 --> step_2
@@ -261,7 +266,13 @@ flowchart LR
   step_3 --> step_11
   step_8 --> step_11
   step_7 --> step_12
+  step_5 -->|implemented by| pr_663
+  click pr_663 "https://github.com/Ltilak13/ubiq/pull/663"
 ```
+
+**Open the records**
+
+- [Pull request #663](https://github.com/Ltilak13/ubiq/pull/663)
 <!-- /ubiq:map -->
 
 </details>
