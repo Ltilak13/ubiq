@@ -31,9 +31,9 @@ def test_sync_github_invalid_config_is_exit_2_on_stderr(tmp_path, capsys):
 @pytest.mark.parametrize("argv", [
     ["related", "no-such-record", "--edge", "refs"],
     ["graph", "no-such-record"],
-    ["state-diagram", "no-such-record"],
+    ["diagram", "state", "no-such-record"],
 ])
-def test_text_errors_go_to_stderr(tmp_path, capsys, argv):
+def test_text_errors_of_each_command_go_to_stderr(tmp_path, capsys, argv):
     (tmp_path / "ubiq.yaml").write_text("docs: [docs]\n", encoding="utf-8")
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "a.md").write_text("# A\n", encoding="utf-8")

@@ -477,7 +477,7 @@ here that include it, then their callers.
 
 ### Schema class diagrams
 
-Run `ubiq schema-diagram` to see which fields and relationships the bound
+Run `ubiq diagram schema` to see which fields and relationships the bound
 schemas declare. It prints a Mermaid `classDiagram` with one class per distinct
 schema location in `schemas:`, even if no records exist yet. Classes list
 top-level properties, including those supplied by references and applicators.
@@ -492,7 +492,7 @@ schema of that name without an explicit namespace. When a namespace has no uniqu
 labeled endpoint. A `within` reference points to the named collection inside
 its own record. Types, fields, and associations are sorted.
 
-`ubiq schema-diagram --format table` prints the same schemas as Markdown, one
+`ubiq diagram schema --format table` prints the same schemas as Markdown, one
 section per distinct schema location with a table of its top-level fields,
 sorted by name. The columns are field, type, required, expected values,
 description, and links to. Type lists each declared `type`, and an array with
@@ -512,7 +512,7 @@ To check a published copy, put the generated Mermaid fence between
 
 ### Record state diagrams
 
-Run `ubiq state-diagram <record>` to draw the state machine that one record
+Run `ubiq diagram state <record>` to draw the state machine that one record
 declares. Its frontmatter lists `states` (names) and `transitions` (mappings
 with `from`, `to`, and an optional `on` event label):
 

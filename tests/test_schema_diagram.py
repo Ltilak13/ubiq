@@ -15,7 +15,7 @@ def configure(root, schemas):
 
 
 def output(root, capsys):
-    assert main(["schema-diagram", "--root", str(root)]) == 0
+    assert main(["diagram", "schema", "--root", str(root)]) == 0
     return capsys.readouterr().out
 
 
@@ -46,7 +46,7 @@ def test_bound_types_fields_and_associations(tmp_path, capsys):
     assert output(tmp_path, capsys) == diagram
 
 
-def test_marked_schema_drift(tmp_path, capsys):
+def test_marked_schema_drift_names_diagram_schema(tmp_path, capsys):
     configure(tmp_path, [("model.json", "entry.json")])
     (tmp_path / "entry.json").write_text("{}")
     (tmp_path / "model.json").write_text('{"properties":{"name":{}}}')
@@ -65,7 +65,7 @@ def test_marked_schema_drift(tmp_path, capsys):
     (tmp_path / "model.json").write_text('{"properties":{"name":{},"status":{}}}')
     [drift] = warnings()
     assert drift["file"] == "README.md" and drift["line"] == 2
-    assert "ubiq schema-diagram" in drift["message"]
+    assert "ubiq diagram schema" in drift["message"]
     publish()
     assert warnings() == []
 
@@ -74,7 +74,7 @@ def test_invalid_schema_never_prints_a_partial_diagram(tmp_path, capsys):
     configure(tmp_path, [("a.json", "entry.json"), ("z.json", "other.json")])
     (tmp_path / "a.json").write_text("{}")
     (tmp_path / "z.json").write_text('{"$ref":"missing.json"}')
-    assert main(["schema-diagram", "--root", str(tmp_path)]) == 1
+    assert main(["diagram", "schema", "--root", str(tmp_path)]) == 1
     message = capsys.readouterr().out
     assert "E008" in message and "classDiagram" not in message
 
@@ -109,7 +109,7 @@ def test_bound_anchor_and_local_collection_are_scoped_to_each_type(tmp_path, cap
 
 
 def table(root, capsys):
-    assert main(["schema-diagram", "--root", str(root), "--format", "table"]) == 0
+    assert main(["diagram", "schema", "--root", str(root), "--format", "table"]) == 0
     return capsys.readouterr().out
 
 
@@ -149,11 +149,11 @@ def test_table_lists_each_field_with_its_constraints_and_links(tmp_path, capsys)
     ]
 
 
-def test_invalid_schema_never_prints_a_partial_table(tmp_path, capsys):
+def test_an_invalid_schema_never_prints_a_partial_table(tmp_path, capsys):
     configure(tmp_path, [("a.json", "entry.json"), ("z.json", "other.json")])
     (tmp_path / "a.json").write_text('{"properties":{"name":{}}}')
     (tmp_path / "z.json").write_text('{"$ref":"missing.json"}')
-    assert main(["schema-diagram", "--root", str(tmp_path), "--format", "table"]) == 1
+    assert main(["diagram", "schema", "--root", str(tmp_path), "--format", "table"]) == 1
     message = capsys.readouterr().out
     assert "E008" in message and "| Field |" not in message
 

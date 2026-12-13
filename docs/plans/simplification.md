@@ -157,7 +157,7 @@ steps:
     pr: 447
     checks:
       - tests/test_schema_diagram.py::test_table_lists_each_field_with_its_constraints_and_links
-      - tests/test_schema_diagram.py::test_invalid_schema_never_prints_a_partial_table
+      - tests/test_schema_diagram.py::test_an_invalid_schema_never_prints_a_partial_table
 ---
 
 # Simplify ubiq's internals

@@ -1040,8 +1040,7 @@ JSON_HELP = "print JSON instead of text"
 COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
     "Check a repository": ("init", "discover", "check", "terms", "refs", "explain", "candidates", "new",
                            "coverage", "overlap"),
-    "Explore records": ("query", "graph", "related", "impact", "compare", "maps", "state-diagram",
-                        "schema-diagram"),
+    "Explore records": ("query", "graph", "related", "impact", "compare", "maps", "diagram"),
     "Adopt ubiq": ("adoption",),
     "Track work on GitHub": ("sync", "next"),
     "Maintain ubiq's own repository": ("decisions", "plans", "support", "reference"),
@@ -1052,6 +1051,8 @@ COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
 # and it runs nothing: it prints the command that replaced it and exits 2, whatever its options.
 REMOVED: dict[str, str] = {
     "plan": "adoption --plan",
+    "state-diagram": "diagram state TARGET",
+    "schema-diagram": "diagram schema",
 }
 
 
@@ -1125,11 +1126,13 @@ def parser() -> argparse.ArgumentParser:
                    help="report names used in at least this many docs (default 2)")
     k.set_defaults(fn=cmd_candidates)
 
-    st = sub.add_parser("state-diagram", help="print a Mermaid state diagram of one record's states and transitions", parents=[root_option])
+    dg = sub.add_parser("diagram", help="print a Mermaid diagram: one record's states, or the bound schemas")
+    diagrams = dg.add_subparsers(dest="view", required=True, metavar="view")
+    st = diagrams.add_parser("state", help="print a Mermaid state diagram of one record's states and transitions",
+                             parents=[root_option])
     st.add_argument("target", help="the record whose frontmatter declares states and transitions")
     st.set_defaults(fn=cmd_state_diagram)
-
-    sd = sub.add_parser("schema-diagram", help="print a Mermaid class diagram of the bound schemas", parents=[root_option])
+    sd = diagrams.add_parser("schema", help="print a Mermaid class diagram of the bound schemas", parents=[root_option])
     sd.add_argument("--format", choices=["mermaid", "table"], default="mermaid",
                     help="table prints one Markdown table of fields per bound schema")
     sd.set_defaults(fn=cmd_schema_diagram)
