@@ -2,7 +2,6 @@
 from pathlib import Path
 
 import pytest
-
 from conftest import REPO_ROOT
 
 # A bundled skill installs into other repositories, where a link to this glossary would leave the install.
