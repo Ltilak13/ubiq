@@ -25,6 +25,9 @@ This repository keeps one linear stack of pull requests: `main <- first <- secon
 
 ### Merge a stack
 
+The owner merges. An agent never merges a pull request ([AGENTS.md](../../AGENTS.md)); these
+steps are the owner's.
+
 1. Read the stack, bottom to top: `gh api 'repos/{owner}/{repo}/stacks?pull_request=<n>'`.
 2. Require passed checks on the top pull request's head:
    `gh api 'repos/{owner}/{repo}/commits/<sha>/check-runs?per_page=100'`.

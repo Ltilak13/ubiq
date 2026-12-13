@@ -43,6 +43,8 @@ before you change what it covers, and link to it instead of restating it
   in this repository; GitHub and Obsidian don't open it.
 - Don't change the version or the install pins. The release workflow sets them
   ([check_release_docs.py](scripts/check_release_docs.py)).
+- Never merge a pull request. Open it, stack the work that depends on it on top
+  ([stacks](docs/agents/stacks.md)), and leave every merge to the owner.
 - Give each pull request one change and a Conventional Commits title
   ([check_pr_title.py](scripts/check_pr_title.py)).
 - Author commits as the user. Don't add AI co-author trailers: no
