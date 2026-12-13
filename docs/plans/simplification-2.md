@@ -96,7 +96,13 @@ steps:
       - tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
       - tests/test_plan_records.py::test_reviewed_step_closes_only_its_issue_and_records_proof
   malformed-record-crash:
+    issue: 534
     requires: []
+    branch: s2/malformed-record-crash
+    base: s2/pinned-docs-match-release
+    pr: 627
+    checks:
+      - tests/test_sync.py::test_malformed_nested_field_is_a_sync_error_naming_the_record
   sync-root-flag:
     issue: 535
     requires: []
