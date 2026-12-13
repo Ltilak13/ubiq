@@ -21,7 +21,7 @@ Feature: Composable knowledge
       """
       Then [checkout](../_shared/checkout.md) again.
       """
-    When I run "ubiq refs part:checkout"
+    When I run "ubiq terms --refs part:checkout"
     Then the references come from:
       | file                 |
       | skills/push/SKILL.md |

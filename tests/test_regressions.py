@@ -39,7 +39,7 @@ def test_catalog_yaml_scalars_stay_text(tmp_path):
     assert main(["check", "--root", str(tmp_path)]) == 0
 
 
-def test_delimiter_skips_link_destinations_and_html_attributes(tmp_path, capsys):
+def test_a_delimiter_skips_link_destinations_and_html_attributes(tmp_path, capsys):
     recs = {"tdd.md": "---\nterm: tdd\n---\n\nThe loop.\n"}
     doc = ("Run /tdd first, or [run /tdd](./other.md).\n\n"
            "See the [setup guide](/setup.md), ![logo](/logo.png), and\n"
@@ -48,7 +48,7 @@ def test_delimiter_skips_link_destinations_and_html_attributes(tmp_path, capsys)
     make_repo(tmp_path, recs, {"doc.md": doc, "other.md": "Other.\n"}, config=cfg)
     assert main(["check", "--root", str(tmp_path)]) == 0
     capsys.readouterr()
-    assert main(["refs", "tdd", "--kind", "explicit", "--root", str(tmp_path)]) == 0
+    assert main(["terms", "--refs", "tdd", "--kind", "explicit", "--root", str(tmp_path)]) == 0
     assert capsys.readouterr().out.count("explicit '/tdd'") == 2
 
     (tmp_path / "doc.md").write_text("Run /ghost, then read [setup](/setup.md).\n")
@@ -84,7 +84,7 @@ def test_checks_resolve_paths_once_not_per_term(tmp_path):
     assert calls < 20, calls  # was 16,000+ (200 refs x 40 terms x 2 passes)
 
 
-def test_delimiter_skips_bare_url_paths_and_queries(tmp_path, capsys):
+def test_a_delimiter_skips_bare_url_paths_and_queries(tmp_path, capsys):
     recs = {"tdd.md": "---\nterm: tdd\n---\n\nThe loop.\n"}
     doc = ("Run /tdd, then open https://example.com/?next=/nope or"
            " www.example.com/a/ghost and <https://x.dev/?to=/gone>.\n")
@@ -92,7 +92,7 @@ def test_delimiter_skips_bare_url_paths_and_queries(tmp_path, capsys):
     make_repo(tmp_path, recs, {"doc.md": doc}, config=cfg)
     assert main(["check", "--root", str(tmp_path)]) == 0
     capsys.readouterr()
-    assert main(["refs", "tdd", "--kind", "explicit", "--root", str(tmp_path)]) == 0
+    assert main(["terms", "--refs", "tdd", "--kind", "explicit", "--root", str(tmp_path)]) == 0
     assert capsys.readouterr().out.count("explicit '/tdd'") == 1
 
 

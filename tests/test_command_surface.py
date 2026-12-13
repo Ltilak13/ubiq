@@ -101,3 +101,56 @@ def test_the_two_diagram_names_print_their_replacement_and_exit_2(argv, replacem
     assert replacement in out.err
     assert argv[0] not in _subcommands()
     assert "diagram" in COMMAND_GROUPS["Explore records"]
+
+
+SESSION = "---\nterm: session\n---\n\nA play session.\n"
+
+
+def _vocabulary_repository(root):
+    (root / "ubiq.yaml").write_text("glossary: ['glossary/*.md']\ndocs: ['*.md']\n")
+    (root / "glossary").mkdir()
+    (root / "glossary" / "session.md").write_text(SESSION)
+    (root / "a.md").write_text("A [[session]] uses `line-item`.\n")
+    (root / "b.md").write_text("Each session lists a `line-item`.\n")
+
+
+def test_terms_refs_lists_every_use_of_a_term(tmp_path, capsys):
+    _vocabulary_repository(tmp_path)
+    assert main(["terms", "--refs", "session", "--root", str(tmp_path), "--json", "--kind", "wiki"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["query"] == "session"
+    assert [(r["file"], r["policy"]) for r in out["references"]] == [("a.md", "wiki")]
+    assert main(["terms", "--refs", "missing", "--root", str(tmp_path)]) == 1
+    assert "no record defines 'missing'" in capsys.readouterr().err
+
+
+def test_terms_candidates_lists_unrecorded_names(tmp_path, capsys):
+    _vocabulary_repository(tmp_path)
+    assert main(["terms", "--candidates", "--root", str(tmp_path), "--json", "--min-files", "2"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert (out["min_files"], [c["name"] for c in out["candidates"]]) == (2, ["line-item"])
+    assert main(["terms", "--candidates", "--root", str(tmp_path)]) == 0
+    assert capsys.readouterr().out.endswith("1 candidate\n")
+
+
+@pytest.mark.parametrize("argv", [
+    ["terms", "--json"], ["terms", "--kind", "wiki"], ["terms", "--min-files", "1"],
+    ["terms", "--refs", "session", "--candidates"], ["terms", "--refs", "session", "--format", "context"],
+    ["terms", "--candidates", "--ns", "core"],
+])
+def test_terms_rejects_options_of_another_mode(argv, tmp_path, capsys):
+    _vocabulary_repository(tmp_path)
+    assert main([*argv, "--root", str(tmp_path)]) == 2
+    assert capsys.readouterr().err.startswith("error: ")
+
+
+@pytest.mark.parametrize(("argv", "replacement"), [
+    (["refs", "session", "--json"], "`ubiq terms --refs TERM`"),
+    (["candidates", "--min-files", "1"], "`ubiq terms --candidates`"),
+])
+def test_refs_and_candidates_print_their_replacement_and_exit_2(argv, replacement, capsys):
+    assert main(argv) == 2
+    out = capsys.readouterr()
+    assert out.out == ""
+    assert replacement in out.err
+    assert argv[0] not in _subcommands()

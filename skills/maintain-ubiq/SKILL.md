@@ -138,7 +138,7 @@ A new term not yet used is fine; leave it. A term whose concept is gone: propose
 
 ## 5. New vocabulary
 
-Run `ubiq candidates --json` for names used in two or more docs with no record. It reports backticked identifiers. It also reports bold names when `candidate_shapes` in `ubiq.yaml` includes `bold`. For each one, decide:
+Run `ubiq terms --candidates --json` for names used in two or more docs with no record. It reports backticked identifiers. It also reports bold names when `candidate_shapes` in `ubiq.yaml` includes `bold`. For each one, decide:
 
 - **A retired name of a term** (`to-prd` after a rename to `to-spec`) — add it as an alias.
 - **A retired name that appears only as invocation syntax** (`superpowers:old`) — mark it historical. Do not add it as an alias.
@@ -147,7 +147,7 @@ Run `ubiq candidates --json` for names used in two or more docs with no record. 
 
 If most bold candidates are emphasis, propose to remove `bold` from `candidate_shapes`.
 
-Then scan the files changed since the last pass (`git diff --name-only <base>`) for what `candidates` can't see:
+Then scan the files changed since the last pass (`git diff --name-only <base>`) for what `ubiq terms --candidates` can't see:
 
 - New asset groups, including skills, rules, scripts, hooks, and domain records
 - New naming fields or metadata formats reported by `ubiq discover --json`

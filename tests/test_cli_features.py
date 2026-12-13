@@ -67,11 +67,11 @@ def test_config_errors_are_diagnostics(tmp_path, capsys):
 
 def test_all_read_commands_handle_invalid_config(tmp_path, capsys):
     (tmp_path / "ubiq.yaml").write_text("[]")
-    for command in (["terms"], ["refs", "session"], ["explain"]):
+    for command in (["terms"], ["terms", "--refs", "session"], ["explain"]):
         assert main([*command, "--root", str(tmp_path)]) == 1
         output = capsys.readouterr()
         assert "E008" in output.out and "Traceback" not in output.err
-    for command in (["refs", "session"], ["explain"]):
+    for command in (["terms", "--refs", "session"], ["explain"]):
         assert main([*command, "--root", str(tmp_path), "--json"]) == 1
         assert json.loads(capsys.readouterr().out)["errors"] == 1
 
@@ -150,7 +150,7 @@ def test_refs_json_filters_and_default_text(tmp_path, capsys):
               {"README.md": "[[session]] then session. [play](glossary/session.md)\n",
                "CHANGELOG.md": "[[session]]\n"},
               'glossary: ["glossary/*.md"]\ndocs: [README.md]\nhistorical: [CHANGELOG.md]\n')
-    args = ["refs", "session", "--root", str(tmp_path)]
+    args = ["terms", "--refs", "session", "--root", str(tmp_path)]
     assert main(args) == 0
     text = capsys.readouterr().out
     assert "defined: core:session" in text and "4 references" in text
@@ -170,7 +170,7 @@ def test_refs_json_filters_and_default_text(tmp_path, capsys):
 
 
 def test_refs_unknown_term_is_json_failure(tmp_path, capsys):
-    assert main(["refs", "missing", "--root", str(tmp_path), "--json"]) == 1
+    assert main(["terms", "--refs", "missing", "--root", str(tmp_path), "--json"]) == 1
     output = capsys.readouterr()
     result = json.loads(output.out)
     assert result["definitions"] == [] and result["references"] == []
@@ -186,7 +186,7 @@ def test_refs_json_external_record_keeps_absolute_path(tmp_path, capsys):
     (root / "glossary.md").symlink_to(outside)
     (root / "README.md").write_text("[[session]]")
     (root / "ubiq.yaml").write_text('glossary: [glossary.md]\ndocs: [README.md]\n')
-    assert main(["refs", "session", "--root", str(root), "--json"]) == 0
+    assert main(["terms", "--refs", "session", "--root", str(root), "--json"]) == 0
     result = json.loads(capsys.readouterr().out)
     assert result["definitions"][0]["file"] == str(outside)
 
@@ -290,7 +290,7 @@ def test_document_overlay_reference_fields_without_a_term(tmp_path, capsys):
                     ["E006"] if value == "[missing]" else [])
                 assert main(["terms", "--root", str(tmp_path)]) == 0
                 assert "core:session" in capsys.readouterr().out
-                assert main(["refs", "session", "--kind", "field", "--json",
+                assert main(["terms", "--refs", "session", "--kind", "field", "--json",
                              "--root", str(tmp_path)]) == 0
                 refs = json.loads(capsys.readouterr().out)["references"]
                 assert len(refs) == (1 if value == "[session]" else 0)

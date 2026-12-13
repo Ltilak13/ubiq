@@ -93,7 +93,7 @@ same glossary resolution as the rest of the repository.
 Run `ubiq check` locally and in CI. A passing check means the configured
 references and constraints pass. Domain modeling still requires reviewing
 meaning, responsibilities, and relationships. Running `discover`, `check`, and
-`candidates` alone does not complete that review.
+`terms --candidates` alone does not complete that review.
 
 If you need typed records or domain constraints, use the
 [schema change workflow](schema-workflow.md): stage the schema and record
@@ -146,7 +146,7 @@ Start a [session](.ubiq/glossary/session.md).
 That link is a checked vocabulary reference. If the file disappears or no longer
 defines a record, `ubiq check` fails with `E002` and the source location.
 Link the first useful mention in a section and leave repeated mentions plain.
-Those plain mentions still appear in `ubiq refs session`.
+Those plain mentions still appear in `ubiq terms --refs session`.
 
 To find sections that skip the link, turn on the unlinked-mention warning:
 
@@ -293,15 +293,15 @@ ubiq check                             # exit 1 on errors, 0 otherwise
 ubiq check --json                      # diagnostics for CI and agents
 ubiq terms                             # list the glossary
 ubiq terms --format context --ns repo   # emit a CONTEXT.md Language section
-ubiq refs session                      # find links and ordinary mentions
-ubiq refs game:session                 # restrict the query to a namespace
-ubiq refs session --json               # structured definitions and references
-ubiq refs session --kind explicit --kind markdown
+ubiq terms --refs session              # find links and ordinary mentions
+ubiq terms --refs game:session         # restrict the query to a namespace
+ubiq terms --refs session --json       # structured definitions and references
+ubiq terms --refs session --kind explicit --kind markdown
 ubiq discover --json                   # propose groups and schemas from source files
 ubiq explain                          # show why files were discovered
 ubiq explain --json                    # the same discovery evidence as JSON
-ubiq candidates                        # marked names in 2+ docs with no record
-ubiq candidates --json --min-files 3
+ubiq terms --candidates                # marked names in 2+ docs with no record
+ubiq terms --candidates --json --min-files 3
 ubiq graph skill:ship                  # invoke, include, and route edges from a record
 ubiq graph part:checkout --callers     # who reuses a shared part
 ubiq overlap --unit line               # prose that several records repeat
@@ -335,10 +335,8 @@ Every subcommand, generated from the command parser by `ubiq reference --write`:
 | `ubiq init` | infer asset schemas and scaffold grouped glossary metadata |
 | `ubiq discover` | group assets and propose contexts from repository structure |
 | `ubiq check` | lint the vocabulary |
-| `ubiq terms` | list the glossary |
-| `ubiq refs` | find every use of a term |
+| `ubiq terms` | list the glossary, every use of a term (--refs), or names marked as vocabulary with no record (--candidates) |
 | `ubiq explain` | explain discovered files and their inclusion rules |
-| `ubiq candidates` | list names marked as vocabulary across docs with no record |
 | `ubiq diagram` | print a Mermaid diagram: one record's states, or the bound schemas |
 | `ubiq graph` | show composition edges: invoke, include, route, and reference, or derived feature interactions with --kind interacts |
 | `ubiq related` | list the records that declare an edge to a record (or with --forward, the records it declares) |
@@ -360,7 +358,7 @@ Every subcommand, generated from the command parser by `ubiq reference --write`:
 
 `--kind` is repeatable: results include any selected kind (`explicit`, `id`,
 `field`, `mention`, `catalog`, `markdown`, `value`, or `link`) or policy (`wiki` or `delimiter`,
-the two halves of `explicit`). Without filters, `refs` includes all kinds. Its JSON output contains `query`, `definitions`, `references`, and
+the two halves of `explicit`). Without filters, `--refs` includes all kinds. Its JSON output contains `query`, `definitions`, `references`, and
 `count`; an unknown query returns an empty result with `error` and exits 1.
 Paths inside the repository are relative to its root; external paths are absolute.
 
@@ -374,7 +372,7 @@ The JSON output distinguishes files selected for discovery from documents actual
 scanned. Use `check` to validate references; `explain` reports discovery and
 assembly errors. Invalid configuration reports `E008` instead of a traceback.
 
-`candidates` lists possible missing terms: inline-code spans that are a whole
+`terms --candidates` lists possible missing terms: inline-code spans that are a whole
 hyphenated lowercase identifier (`ready-for-agent`), match no term or alias, and
 appear in at least `--min-files` live docs (default 2). If your docs bold their
 terms (`**tracer bullet**`), set `candidate_shapes: [code, bold]` to report bold

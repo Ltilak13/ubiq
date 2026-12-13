@@ -99,7 +99,7 @@ overrides onto the table, per kind: `severity` (`error`, `warn`, or `off`) and
 `scans` (the list of regions, replacing the default). A `warn` kind reports its
 codes as warnings, which never fail the check, and an ambiguous ref (E003) takes
 its kind's severity too. An `off` kind reports nothing, and its refs stay indexed
-for `ubiq refs`. `unlinked_mentions` is shorthand for the mention severity, off by default.
+for `ubiq terms --refs`. `unlinked_mentions` is shorthand for the mention severity, off by default.
 
 A `link` ref is a relative Markdown link to a file or directory that does not
 exist, when no record or glossary rule claims the destination; such a link
@@ -839,7 +839,7 @@ a bounded synthetic sample with captured GitHub Markdown API output. That sample
 does not establish full renderer compatibility. Fragments are validated by
 W004 in installed layouts and by E013 in links to files with frontmatter.
 
-Checks, orphan detection, and `ubiq refs` use the same resolution rules. A
+Checks, orphan detection, and `ubiq terms --refs` use the same resolution rules. A
 qualified reference credits only the selected namespace. Markdown vocabulary
 links count once, without also indexing their label or destination as mentions.
 Plain mentions with multiple possible definitions remain searchable in each
@@ -881,7 +881,7 @@ visited files, without rescanning cycles. It does not enumerate unrelated files.
 Reference errors belong to `check`; `explain` fails on configuration or assembly
 errors.
 
-`candidates --json` returns `min_files`, `count`, and `candidates`. A candidate
+`terms --candidates --json` returns `min_files`, `count`, and `candidates`. A candidate
 is a name that the docs mark as vocabulary, that resolves to no term or alias,
 and that is used in at least `min_files` scanned non-historical docs.
 `candidate_shapes` selects the markup; the default is `[code]`:

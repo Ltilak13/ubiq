@@ -32,7 +32,7 @@ def test_qualified_metadata_alias_and_explicit_refs(tmp_path, capsys, target):
     consumer, _ = repositories(tmp_path, target)
     assert main(["check", "--root", str(consumer), "--json"]) == 0
     capsys.readouterr()
-    assert main(["refs", target, "--root", str(consumer), "--json"]) == 0
+    assert main(["terms", "--refs", target, "--root", str(consumer), "--json"]) == 0
     result = json.loads(capsys.readouterr().out)
     assert result["definitions"][0]["qualified"] == "shared-tools/skill:publish"
     assert {r["policy"] for r in result["references"]} == {"field", "wiki"}

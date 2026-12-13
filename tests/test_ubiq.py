@@ -162,7 +162,7 @@ def test_cli_check_json_and_exit_codes(tmp_path, capsys):
 def test_cli_refs(tmp_path, capsys):
     make_repo(tmp_path, {"s.md": REC_SESSION},
               {"doc.md": "A [[session]] and later another session.\n"})
-    assert main(["refs", "session", "--root", str(tmp_path)]) == 0
+    assert main(["terms", "--refs", "session", "--root", str(tmp_path)]) == 0
     out = capsys.readouterr().out
     assert "explicit" in out and "mention" in out
 
@@ -204,7 +204,7 @@ def test_delimiter_slash_resolves_including_inline_code(tmp_path, capsys):
               config='glossary: ["glossary/**/*.md"]\ndocs: ["**/*.md"]\ndelimiters: ["/"]\n')
     assert main(["check", "--root", str(tmp_path)]) == 0
     capsys.readouterr()
-    assert main(["refs", "session", "--root", str(tmp_path)]) == 0
+    assert main(["terms", "--refs", "session", "--root", str(tmp_path)]) == 0
     out = capsys.readouterr().out
     assert "explicit" in out
 
@@ -296,7 +296,7 @@ ref_fields: [uses]
     assert main(["terms", "--root", str(tmp_path)]) == 0
     assert "impl" in capsys.readouterr().out
     capsys.readouterr()
-    assert main(["refs", "tdd", "--root", str(tmp_path)]) == 0
+    assert main(["terms", "--refs", "tdd", "--root", str(tmp_path)]) == 0
     assert "field" in capsys.readouterr().out
 
 
@@ -332,7 +332,7 @@ historical: ["CHANGELOG.md"]
               config=cfg)
     assert main(["check", "--root", str(tmp_path)]) == 0
     capsys.readouterr()
-    assert main(["refs", "session", "--root", str(tmp_path)]) == 0
+    assert main(["terms", "--refs", "session", "--root", str(tmp_path)]) == 0
 
 
 def test_historical_does_not_hide_live_docs(tmp_path):
@@ -464,7 +464,7 @@ def test_markdown_reference_resolves_by_destination_once(tmp_path, capsys):
               {"doc.md": "Start [playing](glossary/s.md#definition).\n"})
     assert main(["check", "--root", str(tmp_path)]) == 0
     capsys.readouterr()
-    assert main(["refs", "session", "--root", str(tmp_path)]) == 0
+    assert main(["terms", "--refs", "session", "--root", str(tmp_path)]) == 0
     out = capsys.readouterr().out
     assert "markdown '[playing](glossary/s.md#definition)'" in out
     assert "1 references" in out
@@ -559,7 +559,7 @@ def test_qualified_reference_does_not_credit_other_namespace(tmp_path, capsys):
     recs = {"game.md": "---\nterm: session\nns: game\n---\n\nPlay.\n",
             "auth.md": "---\nterm: session\nns: auth\n---\n\nLogin.\n"}
     make_repo(tmp_path, recs, {"doc.md": "[[game:session]]\n[[auth:session]]\n"})
-    assert main(["refs", "game:session", "--root", str(tmp_path)]) == 0
+    assert main(["terms", "--refs", "game:session", "--root", str(tmp_path)]) == 0
     out = capsys.readouterr().out
     assert "[[game:session]]" in out and "[[auth:session]]" not in out
     assert "1 references" in out

@@ -139,7 +139,7 @@ def test_external_records_read_their_repositorys_overlays(tmp_path, capsys):
 
 def test_refs_lists_same_file_and_cross_record_links(tmp_path, capsys):
     make_repo(tmp_path, {"discount.md": DISCOUNT}, {"doc.md": f"[10]({LINK}#pct)\n"}, CONFIG)
-    main(["refs", "discount", "--root", str(tmp_path), "--kind", "value", "--json"])
+    main(["terms", "--refs", "discount", "--root", str(tmp_path), "--kind", "value", "--json"])
     refs = json.loads(capsys.readouterr().out)["references"]
     assert [(r["file"], r["raw"]) for r in refs] == [
         ("doc.md", f"[10]({LINK}#pct)"), (LINK, "[10](#pct)")]

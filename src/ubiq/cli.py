@@ -174,11 +174,11 @@ def _candidate_summary(built: Build) -> str:
     found = _live_candidates(built, 2)
     if not found:
         return ("no candidate terms: none of your docs has a hyphenated name in backticks, such as "
-                "`line-item`, in two or more files; run `ubiq candidates --min-files 1` to see "
+                "`line-item`, in two or more files; run `ubiq terms --candidates --min-files 1` to see "
                 "names that one file marks")
     names = ", ".join(c["name"] for c in found[:10])
     more = f" and {len(found) - 10} more" if len(found) > 10 else ""
-    return f"{len(found)} candidate term{'s' if len(found) != 1 else ''}: {names}{more} (see `ubiq candidates`)"
+    return f"{len(found)} candidate term{'s' if len(found) != 1 else ''}: {names}{more} (see `ubiq terms --candidates`)"
 
 
 def _starter_text(sources: dict) -> str:
@@ -912,7 +912,28 @@ def cmd_explain(args) -> int:
     return int(any(d.is_error for d in diags))
 
 
+# The options that belong to one mode of `ubiq terms`: (attribute, flag, the modes that take it).
+TERMS_OPTIONS = (("json", "--json", ("refs", "candidates")), ("kind", "--kind", ("refs",)),
+                 ("min_files", "--min-files", ("candidates",)), ("format", "--format", ("list",)),
+                 ("ns", "--ns", ("list",)))
+
+
 def cmd_terms(args) -> int:
+    if args.refs is not None and args.candidates:
+        print("error: --refs cannot be combined with --candidates", file=sys.stderr)
+        return 2
+    mode = "refs" if args.refs is not None else "candidates" if args.candidates else "list"
+    for name, flag, modes in TERMS_OPTIONS:
+        if mode not in modes and getattr(args, name) not in (None, False):
+            needs = " or ".join(f"--{m}" for m in modes if m != "list") or "the glossary list"
+            print(f"error: {flag} needs {needs}", file=sys.stderr)
+            return 2
+    if mode == "refs":
+        return cmd_refs(argparse.Namespace(**{**vars(args), "term": args.refs}))
+    if mode == "candidates":
+        args.min_files = 2 if args.min_files is None else args.min_files
+        return cmd_candidates(args)
+    args.format = args.format or "list"
     root = _root(args)
     built, failed = _assembled(root, False)
     if failed is not None:
@@ -1038,8 +1059,7 @@ JSON_HELP = "print JSON instead of text"
 
 # `ubiq --help` lists the commands under these headings; a test requires each command in one group.
 COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
-    "Check a repository": ("init", "discover", "check", "terms", "refs", "explain", "candidates", "new",
-                           "coverage", "overlap"),
+    "Check a repository": ("init", "discover", "check", "terms", "explain", "new", "coverage", "overlap"),
     "Explore records": ("query", "graph", "related", "impact", "compare", "maps", "diagram"),
     "Adopt ubiq": ("adoption",),
     "Track work on GitHub": ("sync", "next"),
@@ -1050,6 +1070,8 @@ COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
 # Decision 0024: a removed name stays for one minor release, then goes. `--help` does not list it,
 # and it runs nothing: it prints the command that replaced it and exits 2, whatever its options.
 REMOVED: dict[str, str] = {
+    "refs": "terms --refs TERM",
+    "candidates": "terms --candidates",
     "plan": "adoption --plan",
     "state-diagram": "diagram state TARGET",
     "schema-diagram": "diagram schema",
@@ -1106,25 +1128,21 @@ def parser() -> argparse.ArgumentParser:
                         "step whose issue is closed")
     c.set_defaults(fn=cmd_check)
 
-    t = sub.add_parser("terms", help="list the glossary", parents=[root_option])
-    t.add_argument("--format", choices=["list", "context"], default="list")
-    t.add_argument("--ns", default=None, help="restrict to one namespace")
+    t = sub.add_parser("terms", help="list the glossary, every use of a term (--refs), or names marked as "
+                                     "vocabulary with no record (--candidates)", parents=[root_option, json_option])
+    t.add_argument("--format", choices=["list", "context"], default=None, help="the glossary list's format (default: list)")
+    t.add_argument("--ns", default=None, help="restrict the glossary list to one namespace")
+    t.add_argument("--refs", metavar="TERM", help="find every use of TERM")
+    t.add_argument("--kind", action="append", choices=KINDS,
+                   help="with --refs, include this reference kind (repeat to select several)")
+    t.add_argument("--candidates", action="store_true",
+                   help="list names marked as vocabulary across docs with no record")
+    t.add_argument("--min-files", type=_positive, default=None,
+                   help="with --candidates, report names used in at least this many docs (default 2)")
     t.set_defaults(fn=cmd_terms)
-
-    r = sub.add_parser("refs", help="find every use of a term", parents=[root_option, json_option])
-    r.add_argument("term")
-    r.add_argument("--kind", action="append", choices=KINDS,
-                   help="include this reference kind (repeat to select several)")
-    r.set_defaults(fn=cmd_refs)
 
     e = sub.add_parser("explain", help="explain discovered files and their inclusion rules", parents=[root_option, json_option])
     e.set_defaults(fn=cmd_explain)
-
-    k = sub.add_parser("candidates",
-                       help="list names marked as vocabulary across docs with no record", parents=[root_option, json_option])
-    k.add_argument("--min-files", type=_positive, default=2,
-                   help="report names used in at least this many docs (default 2)")
-    k.set_defaults(fn=cmd_candidates)
 
     dg = sub.add_parser("diagram", help="print a Mermaid diagram: one record's states, or the bound schemas")
     diagrams = dg.add_subparsers(dest="view", required=True, metavar="view")

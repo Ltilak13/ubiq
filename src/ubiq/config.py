@@ -82,11 +82,11 @@ DEFAULT_CONFIG: dict = {
     # W008: frontmatter fields whose values a record's own prose must not repeat
     # (`pct: 10` with "10%" in the body). Off (empty) by default.
     "restated_values": [],
-    # Markup that `ubiq candidates` reads as possible vocabulary: `code` spans
+    # Markup that `ubiq terms --candidates` reads as possible vocabulary: `code` spans
     # that are hyphenated identifiers, and `bold` names for repos that bold
     # their terms. Bold is off by default because most bold is emphasis.
     "candidate_shapes": ["code"],
-    # Names the owner rejected as vocabulary; `ubiq candidates` stops proposing
+    # Names the owner rejected as vocabulary; `ubiq terms --candidates` stops proposing
     # them. Matched like term names (case, spaces, and hyphens ignored).
     "candidate_except": [],
     # Composition edges between records (`ubiq graph`, E011, E012, W003-W005).
