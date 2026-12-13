@@ -8,6 +8,7 @@ import yaml
 
 from ubiq.cli import main
 from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.new import NewError, binding_for, stub, write
 
 SCHEMA = """{
@@ -36,7 +37,7 @@ def repo(tmp_path: Path) -> Path:
 
 
 def test_stub_takes_required_fields_from_the_bound_schema_and_lists_what_remains(repo: Path):
-    text, todo = stub(load_config(repo), repo / "decisions" / "0001-rule-language.md")
+    text, todo = stub(Index(load_config(repo)), repo / "decisions" / "0001-rule-language.md")
     assert text == ("---\nname: rule-language\nstatus: proposed\nquestion: 0\ndecided: TODO\noptions: []\noutcome: []\n---\n\n"
                     "# 0001-rule-language\n")
     assert [item.split(":")[0] for item in todo] == ["decided", "question"]
@@ -54,7 +55,7 @@ def test_new_creates_the_file_and_never_overwrites_it(repo: Path, capsys):
 
 def test_a_path_no_binding_selects_is_refused(repo: Path):
     with pytest.raises(NewError, match="found 0"):
-        write(load_config(repo), repo / "notes" / "a.md")
+        write(Index(load_config(repo)), repo / "notes" / "a.md")
     assert not (repo / "notes").exists()
 
 
@@ -62,7 +63,7 @@ def test_a_fixed_file_name_takes_its_record_name_from_the_directory(repo: Path):
     (repo / "ubiq.yaml").write_text(
         'schemas:\n  - schema: "decision.json"\n    files: ["skills/*/SKILL.md"]\n    format: frontmatter\n',
         encoding="utf-8")
-    text, _ = stub(load_config(repo), repo / "skills" / "demo" / "SKILL.md")
+    text, _ = stub(Index(load_config(repo)), repo / "skills" / "demo" / "SKILL.md")
     assert "name: demo\n" in text and text.endswith("# demo\n")
 
 
@@ -73,18 +74,18 @@ def test_track_work_starts_a_new_record_file_with_the_documented_command(repo: P
 
 
 def test_a_yaml_schema_gives_the_same_stub_as_its_json_form(repo: Path):
-    expected = stub(load_config(repo), repo / "decisions" / "0004-yaml.md")
+    expected = stub(Index(load_config(repo)), repo / "decisions" / "0004-yaml.md")
     (repo / "decision.yaml").write_text(yaml.safe_dump(json.loads(SCHEMA), sort_keys=False), encoding="utf-8")
     (repo / "decision.json").unlink()
     (repo / "ubiq.yaml").write_text(
         'schemas:\n  - schema: "decision.yaml"\n    files: ["decisions/[0-9]*.md"]\n    format: frontmatter\n',
         encoding="utf-8")
-    assert stub(load_config(repo), repo / "decisions" / "0004-yaml.md") == expected
+    assert stub(Index(load_config(repo)), repo / "decisions" / "0004-yaml.md") == expected
 
 
 def test_this_repository_stubs_a_decision_from_its_yaml_schema():
     root = Path(__file__).parent.parent
     cfg = load_config(root)
     assert binding_for(cfg, root / "docs" / "decisions" / "9999-demo.md").schema == ".ubiq/schemas/decision.yaml"
-    text, todo = stub(cfg, root / "docs" / "decisions" / "9999-demo.md")
+    text, todo = stub(Index(cfg), root / "docs" / "decisions" / "9999-demo.md")
     assert text.startswith("---\nname: demo\n") and todo

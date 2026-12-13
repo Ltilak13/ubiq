@@ -1,8 +1,7 @@
 ---
 name: no-code-spec-views
-status: proposed
+status: active
 issue: 64
-trunk: main
 steps:
   check-authored-diagrams:
     issue: 128
@@ -11,6 +10,7 @@ steps:
       - tests/test_authored_mermaid.py::test_supported_diagrams_resolve_labels_and_arrows
       - tests/test_authored_mermaid.py::test_wrong_direction_and_unknown_record_have_source_lines
       - tests/test_authored_mermaid.py::test_complete_reports_missing_typed_edge_between_visible_records
+    pr: 384
   generate-record-diagrams:
     issue: 129
     requires: []
@@ -21,12 +21,14 @@ steps:
       - tests/test_state_diagram.py::test_undeclared_state_is_reported_at_its_transition
       - tests/test_state_diagram.py::test_marked_state_diagram_drift
       - tests/test_state_diagram.py::test_the_state_machine_schema_catches_a_malformed_transition
+    pr: 445
   generate-schema-diagrams:
     issue: 130
     requires: []
     checks:
       - tests/test_schema_diagram.py::test_bound_types_fields_and_associations
       - tests/test_schema_diagram.py::test_marked_schema_drift
+    pr: 385
   diagnostic-table:
     issue: 144
     priority: P3
@@ -67,7 +69,7 @@ steps:
 
 # Checked views of repository facts
 
-The [[goal:no-code-spec-goal]] calls for each fact to have one home.
+The [no-code-spec-goal](../goals/no-code-spec-goal.md) calls for each fact to have one home.
 The diagram work checks or generates Mermaid from record and schema data.
 The diagnostic table and runtime support matrix apply the same rule to
 Ubiq's specification, release metadata, and CI.

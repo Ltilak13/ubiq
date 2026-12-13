@@ -3,6 +3,8 @@
 import pytest
 
 from ubiq.blocks import Marker, Pair, replace
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.mermaid import GRAPH
 from ubiq.related import VIEW
 
@@ -81,7 +83,7 @@ def test_check_reports_unreadable_unselectable_and_stale_blocks(tmp_path):
             return "demo block: bad", block.line
         return None if block.body == ["new"] else ("stale", block.line + 1)
 
-    found = [(d.code, d.message, d.line) for d in DEMO.check([doc, other, tmp_path / "missing.md"], stale)]
+    found = [(d.code, d.message, d.line) for d in DEMO.check([doc, other, tmp_path / "missing.md"], stale, Index(load_config(tmp_path)))]
     assert found == [
         ("W999", "demo block: bad", 1),
         ("W999", "demo block: no record 'gone'", 3),
@@ -117,3 +119,25 @@ def test_pair_markers_in_fenced_code_inside_a_pair_are_examples():
     ]
     [block] = Pair("demo").parse("\n".join(lines))
     assert (block.line, block.problem, block.body, block.end) == (1, "", lines[1:7], 8)
+
+
+FENCE_CASES = {
+    "backtick fence with a backtick in its info string is no fence": ("```a`b", "```", False),
+    "tilde fence with a backtick in its info string opens a fence": ("~~~ a`b", "~~~", True),
+    "tab-indented fence is no fence": ("\t```", "```", False),
+    "a closing line with an info string does not close": ("```", "```python\n```", True),
+}
+
+
+@pytest.mark.parametrize("opening, closing, hides", FENCE_CASES.values(), ids=FENCE_CASES)
+def test_every_reader_of_fences_agrees(opening, closing, hides, tmp_path):
+    from ubiq.field_edits import links
+    from ubiq.markdown import blank_code, fence_lines
+
+    example = "<!-- ubiq:demo target=a -->\n<!-- /ubiq:demo -->"
+    link = "[x](rec.md#field)"
+    text = f"{opening}\n{example}\n{link}\n{closing}\n"
+    assert [r == "body" for _, r, _ in fence_lines(text.splitlines())][1] is hides
+    assert (not DEMO.parse(text)) is hides
+    assert (not links(text, tmp_path / "doc.md")) is hides
+    assert (link not in blank_code(text)) is hides

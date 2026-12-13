@@ -29,6 +29,7 @@ ubiq sync github --repo o/n  # override sync.repo
 ubiq sync github --check --ref origin/main  # read the records as they are at a revision
 ubiq sync github --check --ignore-derived   # do not count the derived status labels
 ubiq sync github --check --baseline base.json  # fail only on what is new since base.json
+ubiq sync github --record-prs --results FILE   # write `pr:` into plan steps that landed without one
 ```
 
 A dry run needs only read access. It reads public repositories without a token.
@@ -41,8 +42,10 @@ quota left and the time it resets, instead of a bare `403 Forbidden`. A workflow
 ## How it plans
 
 Each sync is a difference between the desired state (the records) and the actual
-state (a snapshot of the repository's issues). `plan(desired, snapshot)` is a
-pure function that returns actions:
+state (a `Snapshot` of the repository's issues, pull requests, and branches).
+`plan(desired, snapshot, options)` is a pure function that returns actions; each
+finding about a record comes from one function in `FACTS`, and `options` holds
+the `sync:` settings that decide `unbacked` and `stale`:
 
 | Action | Meaning |
 | --- | --- |
@@ -56,6 +59,7 @@ pure function that returns actions:
 | `stack` | A pull request is not stacked on the branch of its required record's pull request: that branch is neither its base nor below its base in the stack. Report only. |
 | `plan-complete` | Every step of a plan is proved and its status is not `done`. A note, like `needs-attention`: printed, never drift, and never fails a run. |
 | `contested-step` | Two or more open pull requests work on one plan step: each references one of its issues (`Refs`, a closing keyword, an `issue-<n>` branch), carries its marker in the body, or edits the step in the plan's frontmatter. Only an `--apply` run reads each pull request's files to find frontmatter edits, which costs calls per open pull request; check, preview, and dry runs use the references and markers alone. Names the plan, the step, and every pull request. Quiet when the step's `pr` lists them all. A note: printed, never drift, and never fails a run. |
+| `restarted-step` | An open pull request works on a plan step that landed (it is proved, or its issue is closed): the step lists it in `pr`, it works on the step as in `contested-step`, or its head is the step's `branch`. A merged pull request that reached the trunk covers the step, and the step's `pr` does not list it. A step still in progress, whose work lands across several pull requests, is not reported. A missing `pr` made landed work look free. Check the merged work, then list it in the step's `pr`, or close the open one. Drift, so a pull request that adds itself to such a step fails its sync check. |
 | `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
 | `step-pr` | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. A landed step's branch is spent: a pull request created after it landed is not reported. Drift. |
 | `pr-landed` | A merged stacked pull request said it closes an issue that is still open, and its commits reached the trunk. Names the issue, the pull request, and its record. Drift. |
@@ -77,12 +81,12 @@ counts them by action and names the first few, such as
 `apply failed: 2 findings a sync cannot fix: 1 step-pr: simplification/file-helpers (#458); 1 unbacked: #460`.
 The `drift:` line of a failed `--check` names its differences the same way.
 Each mirrored fact is one small function in `FACTS` (`src/ubiq/sync.py`); a new
-fact adds a function and an adapter handler, and the planner, drift check, and
-command stay as they are.
+fact adds a function and an adapter handler (`GitHub.handlers` in
+`src/ubiq/github.py`), and the planner, drift check, and command stay as they are.
 
 ## Priority
 
-A criterion's `priority` (`P1`, `P2`, or `P3`, one of the [[tracking field]]s) is
+A criterion's `priority` (`P1`, `P2`, or `P3`, one of the [tracking fields](../glossary/tracking-field.md)) is
 mirrored as the label `<label_prefix>Pn`, for example `priority: P1`. The `_fact_priority`
 function in `FACTS` plans it, and one `GitHub` handler performs it.
 
@@ -170,7 +174,7 @@ handlers perform it.
 
 ## Pull requests
 
-A record's `pr` (one of the [[tracking field]]s) lists its implementing pull requests.
+A record's `pr` (one of the [tracking fields](../glossary/tracking-field.md)) lists its implementing pull requests.
 Each sync reads the open pull requests (`GET repos/{o}/{r}/pulls?state=open`): head
 ref, base ref, and closing references from each PR body. REST has no closing-issues field, so the
 sync reads the body for `Closes #n`, `Fixes #n`, or `Resolves #n` (also `closed`,
@@ -317,11 +321,11 @@ replaces it once a pull request opens.
   `no longer pending` for what `--apply` fixes and the head no longer has, because the pull
   request removed it or an apply run finished between the two reads. When the pull request check fails, the job reads the base again and compares
   once more, because another pull request can merge and change GitHub between the two
-  reads. The scheduled drift job still fails on every difference.
+  reads. It does not read again after a rate-limit error, which another read would only repeat. The scheduled drift job still fails on every difference.
 
 ## Requires
 
-A criterion's `requires` (one of the [[tracking field]]s) is mirrored two ways. A name
+A criterion's `requires` (one of the [tracking fields](../glossary/tracking-field.md)) is mirrored two ways. A name
 that resolves to a record with an `issue` (a feature record, for example) becomes a
 native GitHub blocked-by link on the criterion's open issue. An entry `"pr: <n>"`
 cannot be a link, because GitHub rejects a pull request as a blocker ("Target issue may
@@ -514,6 +518,20 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   Two plans with the same `name` make a `<plan>/<step>` name ambiguous; the sync warns on stderr.
 - A step's `priority` is optional. A step without one takes the plan's (see
   [Priority inheritance](#priority-inheritance)).
+- A step's `pr` records that its work merged. `ubiq sync github --record-prs` writes it, so no
+  person has to: for each step of an active or done plan that names no `pr` while it is proved or
+  its `issue` is closed, it finds the merged pull requests that reached the trunk and cover the
+  step (its `branch`, a closing keyword or `Refs #n` for its issue, an `issue-<n>` branch, or its
+  marker in the body), among the 300 most recently updated closed ones. When none does, it uses
+  the pull requests that brought the commits that last changed the step's cited tests,
+  `scenario: true`, or `status: done` line (`git blame`, then
+  `GET repos/{o}/{r}/commits/{sha}/pulls`). When a stack landed through its bottom pull request,
+  it names the layer merged into it whose own diff wrote those lines. A step with no `issue` whose
+  marker is on an issue the sync opened also gets that `issue`, so it keeps tracking it. It adds `pr` as the step's last field and prints what
+  it wrote, and what it could not match, as JSON. It edits only the plan files in the checkout.
+  In this repository the `record-prs` job of the sync workflow runs it on `main` and commits the
+  change once the required checks pass on it. `ubiq check --results FILE --github` reports each
+  step it would fill as [W019](spec.md#diagnostics).
 - A proved step that lists `advances` entries ([plan records](spec.md#plan-records)) for a
   criterion that is neither met nor deferred gets a `needs-attention` action and a stderr line.
   A criterion proved by tests or scenarios that have no results yet is not reported.
@@ -538,6 +556,10 @@ ubiq next --results FILE       # decide the steps that cite tests or tag scenari
 - Without `--results`, a step that declares tests or scenarios cannot be decided. It is
   listed as undecided instead of ready, and a step that requires it is not ready.
 - A proposed plan also lists its steps that have no `issue`.
+- With GitHub, the closed pull requests are read too. A step that would be ready but whose work
+  merged, through a pull request in its `pr` or one that covers it as `--record-prs` reads it, is
+  listed under `landed` instead: prove it or record it, don't start it again. A missing `pr` is not
+  evidence that a step is free ([picking free work](plans/README.md#picking-free-work)).
 
 [`ubiq query`](query.md) selects records by exact field values, so it cannot work out which
 prerequisites are done. `ubiq plan --next` lists the ubiq features a repository has not adopted.
@@ -614,15 +636,14 @@ read-only `git show`) and writes only to GitHub issues and their generated comme
 Drift is GitHub disagreeing with the plan produced by a revision's code and
 records. On a pull request, CI reads the drift of the base (the merge commit's
 first parent, in a separate worktree) and of the merge commit, and compares them.
-A base revision without an issue mirror has no drift to compare with. When the base supports scenario results, CI runs its scenarios in
-the base worktree and supplies those results to the check. A historical base without
-the runner uses the workflow checkout’s runner as a compatibility shim; its tests and
-package still come from the base. A configured historical base that supports results
-but collects no scenario tests fails the check rather than inventing evidence.
+CI runs its scenarios in the base worktree and supplies those results to the check;
+a base that collects no scenario tests fails the check rather than inventing evidence.
+The steps are subcommands of [sync_check.sh](../scripts/sync_check.sh), which the tests run.
 
-The preview job uses the pull request's exact head commit and prints its plan
-as "Pending on merge" in the job summary, using scenarios run at that head.
-The preview is read-only and does not block the pull request.
+The `compare` step also prints the pending list as "Pending on merge" in the job summary,
+using the scenarios run at the merge commit. CI caches the base's scenario results and its
+drift by base commit, so a rerun, or another pull request on the same base, reads GitHub
+and runs the scenarios once less.
 
 The pull request checks use the current state of GitHub when the revision
 supports pull request sync. Opening, editing, retargeting, or closing a pull
@@ -634,7 +655,11 @@ request can change review labels between pushes to `main`. Use the manual
 `.github/workflows/github-sync.yml` runs `--apply` on every push to `main`, on manual
 dispatch, and on pull request events from this repository. A pull request merged into
 `main`, alone or in a stack, applies only from the push. Apply runs wait in one queue,
-so two never write at once. The workflow has no `paths:` filter, because GitHub path
+so two never write at once. A pull request run that finds a newer run of the workflow
+still waiting for its own `apply` job ends without syncing
+([sync_queue.py](../scripts/sync_queue.py)), because every run syncs every record as
+GitHub is when it starts; pushes and dispatches never end this way. The scenario results
+are cached by the commit of `main`, so runs on one commit run the scenarios once. The workflow has no `paths:` filter, because GitHub path
 filters cannot read `sync.records` from `ubiq.yaml`, and a plan with nothing to do is cheap. A
 daily schedule runs `--check --ignore-derived` against `main`, reports edits made on GitHub in
 the step summary, and may fail the run; it never applies. The apply and scheduled

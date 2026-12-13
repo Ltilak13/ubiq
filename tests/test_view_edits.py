@@ -140,6 +140,7 @@ def test_requires_is_rewritten_in_place_or_not_at_all(text, step, values, expect
     assert set_requires(text, step, values) == expected
 
 
+@pytest.mark.repo
 def test_every_map_in_this_repository_reads_back_as_its_records():
     changes, problems = plan_sync(ROOT)
     assert [p.render(ROOT) for p in problems] == []

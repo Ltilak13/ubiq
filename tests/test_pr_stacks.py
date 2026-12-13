@@ -5,11 +5,11 @@ from types import SimpleNamespace
 from test_sync import Fake, goal, issue, unmet
 
 from ubiq.config import load_config
+from ubiq.github import GitHub, closing_numbers
 from ubiq.sync import (
-    GitHub,
+    Snapshot,
     Stack,
     Tracked,
-    closing_numbers,
     cmd_sync,
     desired_from_config,
     drift,
@@ -29,7 +29,7 @@ def labelled(number, *names, **kwargs):
 
 
 def run_plan(criterion, existing, pulls, pulls_by_name=None):
-    found = plan(goal_desired(goal(AC1=criterion), pulls=pulls_by_name), existing, pulls)
+    found = plan(goal_desired(goal(AC1=criterion), pulls=pulls_by_name), Snapshot(existing, pulls))
     # A closed issue on an unmet criterion is `closed-unproved`, which has its own tests.
     return [a for a in found if a['action'] != 'closed-unproved'] or [{'action': 'noop'}]
 
@@ -96,9 +96,9 @@ def test_a_cycle_of_bases_ends_the_walk():
 
 def test_record_stacks_cover_records_that_mirror_no_issue():
     stack = Stack({"record": "requires-links"}, (145,), (("tracking-fields", (135,)),))
-    [finding] = plan([], [], [*STACK[:2], pull(145, "requires-links")], [stack])
+    [finding] = plan([], Snapshot([], [*STACK[:2], pull(145, "requires-links")], [stack]))
     assert finding["action"] == "stack" and finding["record"] == "requires-links"
-    assert plan([], [], STACK, [stack]) == []
+    assert plan([], Snapshot([], STACK, [stack])) == []
 
 
 # -- the in-review label --------------------------------------------------------------
@@ -128,11 +128,11 @@ def test_a_matching_label_state_is_noop_and_a_closed_issue_is_never_labelled():
 
 def test_untracked_issues_get_and_lose_the_derived_status():
     untracked = issue(8)
-    [add] = plan([], [untracked], [pull(30, "w", closes=[8])])
+    [add] = plan([], Snapshot([untracked], [pull(30, "w", closes=[8])]))
     assert add == {"action": "label", "issue": 8, "add": ["status: in review"], "remove": []}
     labelled_issue = {**untracked, "labels": [{"name": n} for n in add["add"]]}
-    assert plan([], [labelled_issue], []) == []  # an open issue keeps a label nobody's records own
-    [remove] = plan([], [{**labelled_issue, "state": "closed"}], [])
+    assert plan([], Snapshot([labelled_issue], [])) == []  # an open issue keeps a label nobody's records own
+    [remove] = plan([], Snapshot([{**labelled_issue, "state": "closed"}], []))
     assert remove["remove"] == ["status: in review"]
 
 
@@ -181,11 +181,11 @@ def test_pulls_separates_default_branch_closures_from_stacked_review_intent():
     assert [u for _, u in seen if "/commits" not in u] == [
         "https://api.github.com/repos/o/r/pulls?state=open&per_page=100&page=1"]
     existing = [{**issue(8), "labels": ["status: in review"]}, issue(10)]
-    assert plan([], existing, found) == []
-    [addition] = plan([], [issue(8)], found)
+    assert plan([], Snapshot(existing, found)) == []
+    [addition] = plan([], Snapshot([issue(8)], found))
     assert addition["add"] == ["status: in review"]
-    assert plan([], existing, [found[0]]) == []  # no record tracks #8, so the label stays while it is open
-    [removal] = plan([], [{**existing[0], "state": "closed"}], [found[0]])
+    assert plan([], Snapshot(existing, [found[0]])) == []  # no record tracks #8, so the label stays while it is open
+    [removal] = plan([], Snapshot([{**existing[0], "state": "closed"}], [found[0]]))
     assert removal["remove"] == ["status: in review"]
 
 
@@ -194,9 +194,9 @@ def test_an_explicit_implementing_pr_counts_without_a_closing_reference():
     [criterion_label] = run_plan(unmet(pr=[30]), EXISTING, pulls)
     assert criterion_label["add"] == ["status: in review"]
     record = Tracked(8, (30,), ())
-    [record_label] = plan([], [issue(8)], pulls, records=[record])
+    [record_label] = plan([], Snapshot([issue(8)], pulls, records=[record]))
     assert record_label["add"] == ["status: in review"]
-    assert plan([], [issue(8)], [], records=[record]) == []
+    assert plan([], Snapshot([issue(8)], [], records=[record])) == []
 
 
 def test_apply_has_no_handler_for_a_stack_finding():

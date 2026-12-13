@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from ubiq.build import build
 from ubiq.check import run_checks
 from ubiq.coverage import measure
@@ -75,6 +77,7 @@ def test_an_entry_naming_a_missing_feature_fails_at_its_line(tmp_path):
     assert "no-such-feature" in lines[error.line - 1]
 
 
+@pytest.mark.repo
 def test_this_repository_catalogs_and_types_every_workflow_the_action_and_the_hooks():
     built = build(ROOT)
     catalog = [d for d in built.diagnostics + run_checks(built.glossary, built.refs,

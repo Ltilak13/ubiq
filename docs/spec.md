@@ -5,24 +5,24 @@ This document is itself checked. Its explicit references must resolve, or
 
 ## Model
 
-The vocabulary is a set of terms. Each [[term]] (UB-1) is defined by exactly one
-[[glossary record]] (UB-2) within its [[namespace]] (UB-3). Documents use terms via
-references (UB-4); the linker resolves every [[reference]] against the glossary and emits a
-[[diagnostic]] (UB-5) for anything broken. A [[delimiter]] (UB-6) is an extra explicit
-wrapper; an [[overlay]] (UB-7) is sidecar frontmatter for a file the linter does not own;
-a [[catalog]] (UB-8) is a JSON/YAML inventory of terms that is not itself a glossary.
+The vocabulary is a set of terms. Each [term](../glossary/term.md) (UB-1) is defined by exactly one
+[glossary record](../glossary/glossary-record.md) (UB-2) within its [namespace](../glossary/namespace.md) (UB-3). Documents use terms via
+references (UB-4); the linker resolves every [reference](../glossary/reference.md) against the glossary and emits a
+[diagnostic](../glossary/diagnostic.md) (UB-5) for anything broken. A [delimiter](../glossary/delimiter.md) (UB-6) is an extra explicit
+wrapper; an [overlay](../glossary/overlay.md) (UB-7) is sidecar frontmatter for a file the linter does not own;
+a [catalog](../glossary/catalog.md) (UB-8) is a JSON/YAML inventory of terms that is not itself a glossary.
 
 Resolution rules, in order: an explicit qualified reference resolves within its namespace
 only; an explicit unqualified reference resolves across all namespaces and must land on
-exactly one [[record]]. A colon qualifies a reference only when the text before it
-names a [[namespace]] in the glossary; otherwise the colon is part of the name, so a
+exactly one [record](../glossary/glossary-record.md). A colon qualifies a reference only when the text before it
+names a [namespace](../glossary/namespace.md) in the glossary; otherwise the colon is part of the name, so a
 term such as `ratio:2` stays linkable. `::` is never a separator, so `stitch::x` is one
 unqualified name. Markdown links to registered records or configured
 glossary locations resolve by destination, regardless of the visible label.
 A missing destination or a file without a defining record is E002.
 An id reference resolves against record `id:` fields. Configured
-[[delimiter]]s (UB-6) are explicit references with the same rules. An [[overlay]] (UB-7)
-is sidecar frontmatter linked to a source file the linter does not own. A [[catalog]]
+[delimiters](../glossary/delimiter.md) (UB-6) are explicit references with the same rules. An [overlay](../glossary/overlay.md) (UB-7)
+is sidecar frontmatter linked to a source file the linter does not own. A [catalog](../glossary/catalog.md)
 is an inventory (not a second glossary): entries must resolve, and optional `cover`
 globs require every matching record to be listed. Catalog entries resolve by ID
 before name; coverage credits only a uniquely resolved record. An ambiguous entry
@@ -37,7 +37,7 @@ that names no file is E006 at its line, and a file matching `cover` that no entr
 E007. This repository describes its GitHub workflows, `action.yml`, and
 `.pre-commit-hooks.yaml` this way in `.ubiq/catalogs/workflows.json`, because GitHub
 validates workflow YAML and the description cannot live inside it; each entry's
-`implements` names the feature records it implements, through [[x-ubiq-ref]]. Docs listed under `historical`
+`implements` names the feature records it implements, through [x-ubiq-ref](../glossary/x-ubiq-ref.md). Docs listed under `historical`
 are scanned for mentions and resolved refs. Unresolved vocabulary links,
 `[[old]]`, and `/old-name` do not fail the build.
 
@@ -47,7 +47,7 @@ A glob may set `term_from: stem` instead of `term_field`, for files with no name
 (such as `commands/web3-audit.md`): each file is a record named after its file name
 without the extension, in the glob's `ns`. Setting both is E008, as is any other
 `term_from` value. Aliases, `id`, and `ref_fields` still come from frontmatter or an overlay.
-`only_known: true` on a [[delimiter]] matches a token only if it is already a
+`only_known: true` on a [delimiter](../glossary/delimiter.md) matches a token only if it is already a
 glossary name. A delimiter's `ns` is the namespace that an unqualified token resolves
 in; a qualified `/ns:name` overrides it. An ordered list `ns: [skill, command]` resolves
 an unqualified token in the first namespace that defines it, so a name in both is one
@@ -78,7 +78,7 @@ report E005.
 
 ## Reference kinds
 
-Each kind of [[reference]] has one policy: the regions it matches in, how it
+Each kind of [reference](../glossary/reference.md) has one policy: the regions it matches in, how it
 resolves, what it reports, and whether it links its term for W002.
 
 | Kind | Reported as | Resolves by | Reports | Scans by default | Can scan |
@@ -195,14 +195,14 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
 ## Diagnostics
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
-  same [[namespace]], or one id claimed twice. The report is the consolidation work order.
-- `E002` unresolved reference — an explicit [[reference]] with no defining [[record]].
+  same [namespace](../glossary/namespace.md), or one id claimed twice. The report is the consolidation work order.
+- `E002` unresolved reference — an explicit [reference](../glossary/reference.md) with no defining [record](../glossary/glossary-record.md).
   Similar known names produce a suggestion for unresolved wiki-links or delimiters.
 - `E003` ambiguous reference — a reference resolves to records with different qualified
   names. Records that share one qualified name are E001 instead, since qualifying cannot help.
   Qualify names in wiki-links, frontmatter fields, and catalog entries with a namespace.
 - `E004` unresolved id — an id-pattern match with no record carrying that id.
-- `E005` invalid record — a [[record]] file exists but its frontmatter cannot be parsed
+- `E005` invalid record — a [record](../glossary/glossary-record.md) file exists but its frontmatter cannot be parsed
   (strict mode; `frontmatter: lenient` opts into line-based parsing for non-YAML dialects).
   Unreadable records/catalogs, malformed overlays, duplicate overlay sources, and
   term, alias, `id`, or `ns` values that are not nonempty strings also use E005.
@@ -211,15 +211,15 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   frontmatter in a document scanned for `ref_fields` (strict mode), and a catalog
   entry that is not a string or number are E005 too.
 - `E006` unresolved field ref — a value in a configured `ref_fields` frontmatter field,
-  a value of a schema property annotated [[x-ubiq-ref]] (the message names its namespace),
-  or a [[catalog]] entry with no defining [[record]] by id or name (with `term: path`, no file);
+  a value of a schema property annotated [x-ubiq-ref](../glossary/x-ubiq-ref.md) (the message names its namespace),
+  or a [catalog](../glossary/catalog.md) entry with no defining [record](../glossary/glossary-record.md) by id or name (with `term: path`, no file);
   `external_id_patterns` whitelists ids defined outside records.
-- `E007` catalog cover gap — a [[record]] matching a [[catalog]]'s `cover` globs is
+- `E007` catalog cover gap — a [record](../glossary/glossary-record.md) matching a [catalog](../glossary/catalog.md)'s `cover` globs is
   not listed in the inventory (with `term: path`, a file).
 - `E008` invalid configuration — invalid YAML, unknown settings, field shapes, regular
   expressions, delimiter or `references:` settings, a delimiter `ns` that names no namespace
   in the glossary, conflicting glossary rules, or a setting that contradicts a guarantee. The message names the field or rules.
-- `E009` schema conformance failure — selected frontmatter or structured data violates its declared JSON Schema, or a target is missing. A `symmetric` [[x-ubiq-ref]] field that its target does not declare back is E009 too.
+- `E009` schema conformance failure — selected frontmatter or structured data violates its declared JSON Schema, or a target is missing. A `symmetric` [x-ubiq-ref](../glossary/x-ubiq-ref.md) field that its target does not declare back is E009 too.
 - `E010` graph integrity failure — declared record coverage, relationships, source evidence, or Python symbol bindings are invalid.
 - `E013` field value — a link into a file with frontmatter whose fragment names no
   anchor of that file, and whose field is absent, null, or not text, or differs
@@ -238,9 +238,9 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   `checks:` that names no test function or method in the repository: the file is missing,
   the name is not defined there, or the value is not a `path.py::test` node id. Reported at
   the line that cites it. See [cited tests](github-sync.md#cited-tests).
-- `W001` orphan term — a [[term]] defined but never used outside its own record. Warning,
+- `W001` orphan term — a [term](../glossary/term.md) defined but never used outside its own record. Warning,
   not error: new terms are born orphaned.
-- `W002` unlinked mention — a section mentions a [[term]] but no wiki-link, delimiter,
+- `W002` unlinked mention — a section mentions a [term](../glossary/term.md) but no wiki-link, delimiter,
   Markdown vocabulary link, or id reference in that section resolves to it. Reported
   once per term per section, at the first mention. A section starts at an ATX heading
   or the top of the file. Mentions on heading lines, in historical docs, in the term's
@@ -255,8 +255,8 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
 - `W006` coverage scope — a `coverage.files` pattern matches no file, or a
   `coverage.exclude` glob matches no selected file. Only `ubiq coverage` reports it.
 - `W007` broken link — a relative Markdown link to a missing file or directory that
-  is not a [[record]] (see the `link` kind). `references.link.severity` tunes it.
-- `W008` restated value — a [[record]]'s prose repeats the value of one of its own
+  is not a [record](../glossary/glossary-record.md) (see the `link` kind). `references.link.severity` tunes it.
+- `W008` restated value — a [record](../glossary/glossary-record.md)'s prose repeats the value of one of its own
   frontmatter fields listed in `restated_values` (`pct: 10` and "10% off"). Each
   value lives in frontmatter only. Fenced and inline code, links, wiki-links, URLs,
   HTML, and comments are not prose. Lists, booleans, one-character values, and
@@ -286,7 +286,7 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   a file that defines no single owner record, or a missing or unknown `key`. Reported
   at the opening marker. A view that a `required: true` preset selects and whose owner
   has no block is also W016, reported at line 1 of the owner's file.
-- `E011` include cycle — a [[shared part]] includes itself through Markdown links
+- `E011` include cycle — a [shared part](../glossary/shared-part.md) includes itself through Markdown links
   to other parts. The agent would read the same files forever.
 - `E012` part input — an include names no value, or an undeclared value, for an
   input its part declares; or a part's `edges.include.inputs` field is not a
@@ -306,13 +306,18 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
 - `W010` support end of life — a support record is `supported` after its end-of-life date.
 - `W011` unproved record — a feature with `status: shipped`, or a plan step with `status: done`,
   has no proof: no `checks:`, no `scenario: true`, and no `review`.
+- `W012` unrouted criterion — a goal criterion has an issue but no route to proof: no
+  `checks:`, no `scenario: true`, not assessed `met` or `deferred`, not `partial` with a
+  `gap`, and no `assessed_in`. The issue is the criterion's own `issue`, or the one the sync
+  opens for a criterion with a `priority` (its own or the goal's) or under `create: always`.
+  `unassessed` records no review, so it is not a route. The step form is W017.
 - `W014` judged record — a goal criterion met, a plan step done, or a feature shipped by a
   `review` alone, whose review does not say why no test can prove it (`untestable`).
 - `W017` unrouted step — a plan step has an issue but no route to proof: no `checks:`, no
   `scenario: true`, and not `status: done`. The issue is the step's own `issue`, or the one the
   sync opens for a step of an active plan that names no `issue` and no `pr`. Only a proved step
-  closes its issue, so the issue would stay open after the work lands. A step tracked by its `pr`
-  alone, a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
+  closes its issue, so the issue would stay open after the work lands. A step that has not started
+  (no `branch` and no `pr`), a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
   not reported.
 - `E021` field reader — a schema declares the readers of its fields, and one of its fields
   names none, or names a reader that is neither `people` nor the id of a symbol record
@@ -325,8 +330,12 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   every record that sets it, so it holds no information. A field at any depth counts
   (`steps.*.priority`), and each bound file is one record. A field that fewer than two
   records set is exempt, and so is one whose schema allows a single value (`const` or
-  a one-item `enum`). Reported once per binding and field, at the first record that
+  a one-item `enum`), and so is a boolean that holds its schema `default`. Reported once per binding and field, at the first record that
   sets it.
+- `W019` unrecorded pull request — a step of an active or done plan names no `pr` while it landed:
+  its proof passed in `ubiq check --results FILE`, or its `issue` is closed on GitHub with
+  `ubiq check --github`. The step looks free to start though its work merged. Plain `ubiq check`
+  reads neither, so it does not report W019. `ubiq sync github --record-prs` writes the missing `pr`.
 - `W020` unreferenced symbol — a public symbol of a module under `symbols.coverage` has no
   reference from another Python file, tests included, or from a record (see Python symbol
   records). Reported at the definition. Entry points are not reported: a script in
@@ -334,6 +343,9 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   (`set_defaults(fn=name)`), and a plugin hook (`pytest_*`). Any other symbol is not reported
   when its record's `unreferenced` field says why. The check runs alongside vulture, which
   finds code that nothing uses at all.
+- `W021` reference block — a `<!-- ubiq:reference view=NAME -->` block lists the subcommands
+  (`view=commands`) or the feature records (`view=features`) and differs from the parser or the
+  records, names another view, or has no closing marker. `ubiq reference --write` rewrites it.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
@@ -350,7 +362,7 @@ W005 for a declared edge (see Composition edges).
 
 ## Composition edges
 
-A [[composition edge]] connects the record that owns a document to a record it reuses.
+A [composition edge](../glossary/composition-edge.md) connects the record that owns a document to a record it reuses.
 A document's owner is the record defined in it, the record its overlay sources,
 or the single record defined directly in an enclosing directory (a skill's sibling files).
 The repository root never owns by directory. When `edges.install` is set, only
@@ -363,14 +375,14 @@ Documents with no owner contribute no edges.
 | `route` | a value in an `edges.route.fields` field (default: none) | W005 when the source's text never names the target |
 | `reference` | a value in an `edges.reference.fields` field (default: none) | W005 when the source's text never names the target |
 | `include` | a Markdown link to a record in an `edges.include.ns` namespace (default: `part`), or one that lands on another repository's record once installed | E011 on a cycle; E012 on a part input |
-| *edge name* | a value of a schema property annotated [[x-ubiq-ref]]; the kind is the annotation's `edge` | E006 when the target is not in its namespace |
+| *edge name* | a value of a schema property annotated [x-ubiq-ref](../glossary/x-ubiq-ref.md); the kind is the annotation's `edge` | E006 when the target is not in its namespace |
 
 Invoke and include edges are dependencies: the source needs the target to run.
 A route edge points elsewhere without depending on the target, as in "not for X;
 use Y". A reference edge identifies an informational example, comparison, or caller
 without declaring a dependency or directing the reader to another workflow.
 Route and reference edges are shown in graph walks but are not followed. So are
-the edges that [[x-ubiq-ref]] declares: they record order or containment, not a call.
+the edges that [x-ubiq-ref](../glossary/x-ubiq-ref.md) declares: they record order or containment, not a call.
 Each configured edge field must also be in `ref_fields`, so every target resolves
 (E006). A field may have only one edge kind; either
 mistake is E008. Unresolved and ambiguous references make no edge. Invoke cycles
@@ -453,7 +465,7 @@ W017) run in its own `ubiq check`, not in a check here.
 and `edges`, each with `kind`, `source`, `target`, `file`, and `line`. Without a
 target it lists every edge. `--callers` follows incoming edges; `--depth` limits
 hops; `--kind` filters by kind. A kind is one of the four above, or the edge name that
-an [[x-ubiq-ref]] annotation declares (`--kind requires`). A `ref_fields` field name
+an [x-ubiq-ref](../glossary/x-ubiq-ref.md) annotation declares (`--kind requires`). A `ref_fields` field name
 selects the edges that field declares too, so `--kind requires` finds a record's
 `requires:` list whether the schema annotates it or `ref_fields` names it. An unknown
 kind exits 2. A walk shows route edges where it reaches them
@@ -473,7 +485,7 @@ The class name comes from the schema file stem or the final component of a
 bound fragment. When names repeat, the labels include their full locations.
 Special characters in names are percent-encoded for Mermaid.
 
-Each distinct [[x-ubiq-ref]] edge from a schema to a namespace produces a
+Each distinct [x-ubiq-ref](../glossary/x-ubiq-ref.md) edge from a schema to a namespace produces a
 labeled association. A namespace maps to the schema bindings that share a file
 pattern with its glossary rule. Where none match, the renderer looks for a
 schema of that name without an explicit namespace. When a namespace has no unique binding, it gets its own
@@ -489,7 +501,7 @@ requires the field, `conditional` when only an `anyOf`, `oneOf`, `then`, or
 `else` branch does, and `no` otherwise. Expected values lists each `enum`,
 `const`, and `pattern` of the field and, prefixed `items:`, of its array items.
 Description is the field's first `description`. Links to lists each
-[[x-ubiq-ref]] at or under the field as its edge and namespace, with `within`
+[x-ubiq-ref](../glossary/x-ubiq-ref.md) at or under the field as its edge and namespace, with `within`
 when set. A schema with no top-level fields prints `No top-level fields.`
 instead of a table. An invalid schema fails the command the same way it fails
 the diagram, and no partial output prints.
@@ -660,7 +672,7 @@ unknown setting or selector, a missing `owner`, a `required` that is not `true` 
 and state: `current`, `stale`, or `prospective` when the owner has no managed block.
 A preset that sets `required: true` turns `prospective` into `missing`: `ubiq maps`
 exits 1 and `ubiq check` reports W016, so each view it selects needs a block.
-Following [decision 0006](decisions/0006-record-map-placement.md), a single link or a
+Following [decision 0020](decisions/0020-record-map-coverage.md), a single link or a
 flat list stays a link or a table. A criterion needs a supporting feature that cites a
 check. A plan needs a step that branches (it waits on two steps, or two steps wait on
 it) or a chain of three steps (a step that waits on a step with its own prerequisite).
@@ -769,14 +781,14 @@ skip inline code as well. Markdown vocabulary links also skip code and images.
 Fences may have up to three leading spaces and at least three backticks or tildes.
 The closing marker must use the same character and be at least as long. An unclosed
 fence hides the remaining document. Inline code spans use matching backtick runs.
-By default, configured [[delimiter]]s *do* match inside backticks —
+By default, configured [delimiters](../glossary/delimiter.md) *do* match inside backticks —
 that is how slash-commands are written. They skip Markdown link and image
 destinations, bare URLs, and raw HTML tags, which hold paths such as `(/setup.md)` and
 `href="/install"`, not commands. Id patterns skip the same addresses, so
 a ticket URL is not an id reference. Frontmatter is never scanned as prose,
 so field names are not mentions. Record, overlay, reference-field, and catalog
 YAML keeps scalars as text: `No`, `007`, and `1.10` stay strings rather than
-becoming a boolean or numbers. Null still reads as absent. Plain-prose mentions of a defined [[term]] are
+becoming a boolean or numbers. Null still reads as absent. Plain-prose mentions of a defined [term](../glossary/term.md) are
 indexed for search and orphan detection but can never fail the build — the
 error surface is exactly what the author explicitly marked (wiki-links, Markdown
 vocabulary links, delimiters, id patterns, `ref_fields`, catalogs, configured fence field
@@ -790,7 +802,7 @@ A name that starts or ends in punctuation, such as `C++` or `.NET`, matches wher
 letter, digit, or underscore touches it, so `ASP.NET` is not a mention of `.NET`.
 Wiki-links that look like
 file paths (`[[GLOSSARY.md]]`, `[[dir/file]]`, `[[./x]]`) are not term
-references unless that name is a defined [[term]]. If the target exists in-repo
+references unless that name is a defined [term](../glossary/term.md). If the target exists in-repo
 as markdown, it is pulled into the scan (the `docs:` globs are roots; links are
 followed to a fixpoint). Missing wiki-link file targets are not errors because
 workspace templates name files outside this repo. Relative markdown links (`[x](./a.md)`)
@@ -922,6 +934,8 @@ The commands that follow the rule:
 | `ubiq support` | the block in `support.table` | prints the table |
 | `ubiq adoption` | the block in `adoption.readme` | prints the scorecard |
 | `ubiq decisions` | the generated list in the decisions README | |
+| `ubiq plans` | the generated list in the plans README | |
+| `ubiq reference` | the `<!-- ubiq:reference -->` blocks | |
 | `ubiq sync github` | GitHub issues, with `--apply` | |
 
 `ubiq adoption --json`, `--since`, and `--results` print a report and no diff; with
@@ -1037,7 +1051,7 @@ when it sets `scenario: true` (`file`, `line`, `name`).
 Two involved features that declare each other in `conflicts_with` are a conflict:
 the feature records' `conflicts_with` declares a semantic clash that no shared symbol,
 key or code shows, and `ubiq check` requires it on both features (E009, as a
-`symmetric` [[x-ubiq-ref]] field). Each conflict has `features`, the pair sorted by
+`symmetric` [x-ubiq-ref](../glossary/x-ubiq-ref.md) field). Each conflict has `features`, the pair sorted by
 qualified name, and the `file` and `line` of the first one's field.
 
 `impact --features --json` returns `baseline`, `features`, direct features first,
@@ -1078,10 +1092,9 @@ See [native schema validation](schema-validation.md) for the contract and limits
 
 ### Tracking fields and `x-ubiq-ref`
 
-A [[tracking field]] says what a record of work is, what it waits on, and what holds
+A [tracking field](../glossary/tracking-field.md) says what a record of work is, what it waits on, and what holds
 it. The fields are one shared fragment, `.ubiq/schemas/tracking.yaml`; the goal
-and feature schemas carry an exact copy in `$defs.tracking` (a schema cannot
-reference another file, and a test keeps the copies equal) and point each property at it.
+and feature schemas point each property at it with `$ref: tracking.yaml#/properties/...`.
 
 | Field | Value |
 | --- | --- |
@@ -1116,7 +1129,7 @@ requires:
 | Member | Meaning |
 | --- | --- |
 | `ns` | required; the namespace of the records the values name |
-| `edge` | required; the [[edge name]]: lowercase words joined by `-` or `_`, and not `invoke`, `include`, `route`, or `reference` |
+| `edge` | required; the [edge name](../glossary/x-ubiq-ref.md): lowercase words joined by `-` or `_`, and not `invoke`, `include`, `route`, or `reference` |
 | `acyclic` | optional boolean; the edge must have no cycle |
 | `single` | optional boolean; at most one value |
 | `symmetric` | optional boolean, on a top-level field; the record each value names must name the source back in the same field |
@@ -1159,7 +1172,7 @@ request, and derives the `status: in review` label (see [GitHub sync](github-syn
 A *plan record* sequences coordination work: `docs/plans/*.md`, bound to
 `.ubiq/schemas/plan.yaml`, glossary namespace `plan` (`term_field: name`). Its
 frontmatter is the source for the order, branches, and pull requests of each step.
-[[plan:frontmatter-tracking]] and [[plan:no-code-dogfood]] are the records here.
+This repository's plans are the files in `docs/plans`.
 
 | Field | Value |
 | --- | --- |
@@ -1167,7 +1180,7 @@ frontmatter is the source for the order, branches, and pull requests of each ste
 | `status` | `proposed`, `active`, `done`, or `abandoned` (the shared lifecycle in `tracking.yaml`, which goals use too) |
 | `issue` | the issue the plan coordinates; each step's issue is a sub-issue of it |
 | `priority` | optional `P1`, `P2`, or `P3`; the default for steps without their own |
-| `trunk` | the branch the work lands on |
+| `trunk` | optional; the branch the work lands on, `main` when absent |
 | `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario`, `advances`, `moved_from` |
 
 A step's `advances` is an optional list of `{goal, criterion}` entries naming the goal criteria
@@ -1211,7 +1224,9 @@ different plans never join a loop.
 module has a Markdown sidecar with the same stem. Bind the sidecar frontmatter
 to the [symbol schema](../.ubiq/schemas/symbol.yaml) to check its shape and resolve
 each `feature` in the feature namespace. See the records for
-[`sync.py`](../src/ubiq/sync.md) and [`plan.py`](../src/ubiq/plan.md).
+[`sync.py`](../src/ubiq/sync.md), [`github.py`](../src/ubiq/github.md),
+[`ready.py`](../src/ubiq/ready.md), [`plan.py`](../src/ubiq/plan.md), and
+[`readmes.py`](../src/ubiq/readmes.md).
 
 The `symbols` map uses the declaration name as its key, including `Class.method`
 for methods. Each entry carries an ID of the form `symbol:package.module.name`,
@@ -1280,6 +1295,7 @@ frontmatter holds the facts and the body the rationale. The fields are listed in
 | `decided`, `by` | the date (`YYYY-MM-DD`) and who decided |
 | `options`, `outcome` | the options considered; what was decided |
 | `closes` | optional boolean, default `true`; `false` keeps the question issue open (a tracking issue) while its comment is still posted |
+| `built` | optional boolean, default `true`; `false` marks a decision whose outcome nothing builds yet, and the generated list shows it as `no` |
 | `supersedes` | optional name of the decision this one replaces; `x-ubiq-ref` (`ns: decision`, edge `supersedes`), so an unknown name is E006 |
 | `rejects` | optional name of the `rejected` decision this one turns down; `x-ubiq-ref` (`ns: decision`, edge `rejects`, `inverse: rejected by`), so an unknown name is E006 |
 
@@ -1295,6 +1311,13 @@ between `<!-- ubiq-decisions:start -->` and `<!-- ubiq-decisions:end -->` in
 and `ubiq decisions` prints the diff it would make ([writing commands](#writing-commands)). `question` is a number, so offline `ubiq check` verifies
 that it is present and valid; that the issue exists is checked by `ubiq sync github`
 (a `warn` action, which is drift).
+
+The generated list links each decision to its file with a relative Markdown link, so that
+GitHub opens it. A plans README may hold a list too, a table of the plan records between
+`<!-- ubiq-plans:start -->` and `<!-- ubiq-plans:end -->`, each plan a relative link.
+`ubiq check` reports E009 when that list differs from the records, and a README without the
+markers opts out; `ubiq plans --write` rewrites it and `ubiq plans` prints the diff it would
+make ([writing commands](#writing-commands)).
 
 `ubiq sync github` mirrors decisions with `sync.records` entries of kind `decision`; see
 [decision behavior](github-sync.md#decision-behavior).

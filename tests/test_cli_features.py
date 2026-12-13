@@ -3,10 +3,13 @@
 import json
 from pathlib import Path
 
+import pytest
 from test_ubiq import REC_SESSION, make_repo
 
 from ubiq.build import build
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.index import Index
 
 
 def check_json(root, capsys):
@@ -214,6 +217,7 @@ def test_explain_tracks_discovery_without_crawling(tmp_path, capsys):
     assert "unmatched docs: empty/*.md" in capsys.readouterr().out
 
 
+@pytest.mark.repo
 def test_json_catalogs_trigger_precommit():
     import yaml
     hook = yaml.safe_load((Path(__file__).parents[1] / ".pre-commit-hooks.yaml").read_text())[0]
@@ -372,5 +376,5 @@ def test_glob_walk_visits_a_symlink_cycle_once(tmp_path):
     (tmp_path / "glossary").mkdir()
     (tmp_path / "glossary/s.md").write_text(REC_SESSION)
     (tmp_path / "glossary/loop").symlink_to(tmp_path / "glossary")
-    found = list(Glob.parse("glossary/**/*.md", tmp_path).walk())
+    found = list(Glob.parse("glossary/**/*.md", tmp_path).walk(index=Index(load_config(tmp_path))))
     assert found == [tmp_path / "glossary/s.md"]  # without the guard: 129 paths

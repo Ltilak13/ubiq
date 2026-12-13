@@ -211,14 +211,14 @@ of fields or a single successful example.
 
 ## Staged improvement loop
 
-Use the [schema change workflow](../schema-workflow.md) for [[schema-staging]].
+Use the [schema change workflow](../schema-workflow.md) for [schema-staging](../../glossary/schema-staging.md).
 The setup or maintenance skill inspects repository changes and selects useful,
 evidence-backed additions. It stages each schema change with the corresponding
 record migration and tests. The skill tries the candidate against affected
 records and invalid cases, then repairs or rejects unsupported changes.
 
-A candidate becomes active through [[schema-promotion]] only when its migration
-passes and the normal checker enforces the new [[domain-schema]]. Preserve prior
+A candidate becomes active through [schema-promotion](../../glossary/schema-promotion.md) only when its migration
+passes and the normal checker enforces the new [domain-schema](../../glossary/domain-schema.md). Preserve prior
 versions for recovery. Sample success alone does not authorize or establish promotion.
 
 ## Acceptance evidence
@@ -278,7 +278,7 @@ flowchart TD
 <details>
 <summary>AC5 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC5 -->
+<!-- ubiq:map preset=criterion-evidence key=AC5 base=907eeac5b7c0 -->
 ```mermaid
 flowchart TD
   accTitle: Does domain-schema-goal meet AC5, and what supports it?
@@ -294,13 +294,13 @@ flowchart TD
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
   click feature_1 "../../src/ubiq/features/record-graphs.md"
-  click check_1 "../../tests/test_integrity.py#L35"
+  click check_1 "../../tests/test_integrity.py#L37"
 ```
 
 **Open the records**
 
 - [record-graphs](../../src/ubiq/features/record-graphs.md)
-- [tests/test_integrity.py#def test_graph_rejects_invalid_constraints(](../../tests/test_integrity.py#L35)
+- [tests/test_integrity.py#def test_graph_rejects_invalid_constraints(](../../tests/test_integrity.py#L37)
 <!-- /ubiq:map -->
 
 </details>

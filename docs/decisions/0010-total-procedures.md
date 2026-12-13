@@ -4,6 +4,7 @@ question: 137
 status: accepted
 decided: 2026-12-05
 by: Lucas accepted it in the 2026-12-05 design review
+built: false
 options: [procedures are total by default, with three loop forms and an opt-in for a procedure that may not end, every procedure may loop without a bound and only tests check it]
 outcome:
   - A procedure is total by default. A proof of its termination is required, and the compiler checks the loop forms below.

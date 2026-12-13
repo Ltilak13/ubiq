@@ -66,16 +66,15 @@ def find_candidates(paths: list[Path], glossary: Glossary, min_files: int = 2,
     Spellings that normalize alike are one candidate, named by the first one
     found (by path, then shape). Sorted by file count (descending), then
     normalized name. `locations` lists each (file, line) once; `occurrences`
-    counts every use.
+    counts every use. Each doc is read through `glossary.index`.
     """
     extractors = [extract for shape, extract in EXTRACTORS.items() if shape in shapes]
     skip = {normalize(name) for name in rejected}
     spelling: dict[str, str] = {}
     uses: dict[str, list[tuple[Path, int]]] = {}
     for path in sorted(paths):
-        try:
-            text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeError):
+        text = glossary.index.entry(path).text
+        if not isinstance(text, str):
             continue
         for extract in extractors:
             for line, name in extract(text):

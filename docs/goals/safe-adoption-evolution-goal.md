@@ -63,7 +63,7 @@ but it does not define a domain by itself. Extract a shared part when it has a
 coherent responsibility or useful reuse. Account for navigation and maintenance costs.
 
 Use the [schema change workflow](../schema-workflow.md)
-for [[schema-staging]] and [[schema-promotion]]. Preserve prior versions for recovery.
+for [schema-staging](../../glossary/schema-staging.md) and [schema-promotion](../../glossary/schema-promotion.md). Preserve prior versions for recovery.
 Detect new record types, missing records, and drift without silently reclassifying files.
 Report unsupported formats and migrations before changing affected records.
 

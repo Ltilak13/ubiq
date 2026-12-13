@@ -1,9 +1,13 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from ubiq.build import build
 from ubiq.check import run_checks
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.records import parse_record
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +48,7 @@ def codes(diags):
 def test_parse_record(tmp_path):
     p = tmp_path / "r.md"
     p.write_text("---\nterm: At-Bat\nns: Game\naliases: [ab]\nid: T1\n---\n\nOne attempt.\n")
-    t = parse_record(p)
+    t = parse_record(p, index=Index(load_config(p.parent)))
     assert t.term == "at bat" and t.ns == "game" and t.aliases == ["ab"] and t.id == "T1"
     assert t.definition == "One attempt."
 
@@ -166,14 +170,32 @@ def test_cli_refs(tmp_path, capsys):
 def test_init_scaffolds_and_passes_check(tmp_path, capsys):
     assert main(["init", "--root", str(tmp_path)]) == 0
     capsys.readouterr()
-    (tmp_path / "README.md").write_text("Every term needs a [[glossary record]].\n")
     assert main(["check", "--root", str(tmp_path)]) == 0
     # refuses to clobber an existing config
     assert main(["init", "--root", str(tmp_path)]) == 1
 
 
-def test_dogfood_ubiq_repo_is_clean():
-    assert main(["check", "--root", str(ROOT)]) == 0
+def test_init_first_check_is_silent_and_init_lists_candidates(tmp_path, capsys):
+    (tmp_path / "README.md").write_text("Use `line-item` and `order`.\n")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "a.md").write_text("A `line-item` and `order`.\n")
+    assert main(["init", "--root", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "1 candidate term: line-item" in out
+    assert main(["check", "--root", str(tmp_path)]) == 0
+    assert "W001" not in capsys.readouterr().out
+
+
+def test_init_says_why_no_candidates(tmp_path, capsys):
+    (tmp_path / "README.md").write_text("Use `order`.\n")
+    assert main(["init", "--root", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "no candidate terms" in out and "hyphenated" in out
+
+
+@pytest.mark.repo
+def test_dogfood_ubiq_repo_is_clean(repo_check):
+    assert repo_check[0] == 0
 
 
 def test_delimiter_slash_resolves_including_inline_code(tmp_path, capsys):

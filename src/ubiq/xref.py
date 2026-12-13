@@ -133,29 +133,6 @@ def collect(schema: Any, root: Any = None) -> list[Annotation]:
     return list(found.values())
 
 
-def values(data: Any, steps: tuple[Step, ...], keys: tuple[str, ...] = ()
-           ) -> Iterator[tuple[tuple[str, ...], str]]:
-    """Each string at `steps` in `data` with the object keys on the way (for its line).
-
-    A string, or a list of strings, is a value. Anything else is not: the schema
-    reports a wrong type (E009), so it makes no reference here.
-    """
-    if not steps:
-        if isinstance(data, str):
-            yield keys, data
-        elif isinstance(data, list):
-            yield from ((keys, item) for item in data if isinstance(item, str))
-        return
-    (kind, name), rest = steps[0], steps[1:]
-    if kind == "items":
-        for item in data if isinstance(data, list) else []:
-            yield from values(item, rest, keys)
-    elif isinstance(data, Mapping):
-        for key, item in data.items():
-            if (kind == "key" and key == name) or (kind == "pattern" and re.search(name, key)):
-                yield from values(item, rest, (*keys, key))
-
-
 def instances(data: Any, steps: tuple[Step, ...], keys: tuple[str, ...] = ()
               ) -> Iterator[tuple[tuple[str, ...], Any]]:
     """Each value at `steps` in `data`, of any type, with the object keys on the way."""
@@ -204,28 +181,27 @@ def value_line(text: str, value: str, start: int = 0) -> int:
     return next((i for i in range(start, len(lines)) if pattern.search(lines[i])), start)
 
 
-def groups(data: Any, steps: tuple[Step, ...], keys: tuple[str, ...] = ()
-           ) -> Iterator[tuple[tuple[str, ...], list[str]]]:
+def groups(data: Any, steps: tuple[Step, ...]) -> Iterator[tuple[tuple[str, ...], list[str]]]:
     """The values of each annotated property in `data`, one list per property.
+
+    A string, or a list of strings, is a value. Anything else is not: the schema
+    reports a wrong type (E009), so it makes no reference here.
 
     `single` is checked on these lists: `criteria.AC1.part_of` is one group, and
     `criteria.AC2.part_of` is another. Items of an array on the way stay separate
     groups even though their keys match.
     """
-    if not steps:
-        if isinstance(data, str):
-            yield keys, [data]
-        elif isinstance(data, list):
-            yield keys, [item for item in data if isinstance(item, str)]
-        return
-    (kind, name), rest = steps[0], steps[1:]
-    if kind == "items":
-        for item in data if isinstance(data, list) else []:
-            yield from groups(item, rest, keys)
-    elif isinstance(data, Mapping):
-        for key, item in data.items():
-            if (kind == "key" and key == name) or (kind == "pattern" and re.search(name, key)):
-                yield from groups(item, rest, (*keys, key))
+    for keys, value in instances(data, steps):
+        if isinstance(value, str):
+            yield keys, [value]
+        elif isinstance(value, list):
+            yield keys, [item for item in value if isinstance(item, str)]
+
+
+def values(data: Any, steps: tuple[Step, ...]) -> Iterator[tuple[tuple[str, ...], str]]:
+    """Each string at `steps` in `data` with the object keys on the way (for its line)."""
+    for keys, strings in groups(data, steps):
+        yield from ((keys, item) for item in strings)
 
 
 # A `requires` entry that names a pull request, not a record: `pr: 12`.

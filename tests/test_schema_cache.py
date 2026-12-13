@@ -5,6 +5,8 @@ from pathlib import Path
 
 import ubiq.schemas
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.index import Index
 
 
 def schema(name):
@@ -82,12 +84,13 @@ def test_a_same_size_edit_made_right_after_a_check_is_still_seen(tmp_path, capsy
 def test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load(tmp_path):
     (tmp_path / "mapping.json").write_text(json.dumps({"properties": {"a": {"enum": [1, 2]}}}))
     (tmp_path / "list.json").write_text(json.dumps([1, {"x": [2]}]))
-    first = ubiq.schemas.load_schema(tmp_path, tmp_path / "mapping.json")
+    index = Index(load_config(tmp_path))
+    first = ubiq.schemas.load_schema(tmp_path, tmp_path / "mapping.json", index=index)
     first["properties"]["a"]["enum"].append(3)
-    assert ubiq.schemas.load_schema(tmp_path, tmp_path / "mapping.json") == {"properties": {"a": {"enum": [1, 2]}}}
-    first = ubiq.schemas.load_schema(tmp_path, tmp_path / "list.json")
+    assert ubiq.schemas.load_schema(tmp_path, tmp_path / "mapping.json", index=index) == {"properties": {"a": {"enum": [1, 2]}}}
+    first = ubiq.schemas.load_schema(tmp_path, tmp_path / "list.json", index=index)
     first[1]["x"].append(3)
-    assert ubiq.schemas.load_schema(tmp_path, tmp_path / "list.json") == [1, {"x": [2]}]
+    assert ubiq.schemas.load_schema(tmp_path, tmp_path / "list.json", index=index) == [1, {"x": [2]}]
 
 
 def test_a_check_checks_each_schema_file_against_the_metaschema_once(tmp_path, capsys, monkeypatch):

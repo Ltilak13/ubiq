@@ -1,7 +1,8 @@
 """Contested steps: two or more open pull requests that work on one plan step get a note."""
 import base64
 
-from ubiq.sync import Desired, GitHub, drift, edited_steps, plan
+from ubiq.github import GitHub, edited_steps
+from ubiq.sync import Desired, Snapshot, drift, plan
 
 MARKER = 'ubiq-plan: p s'
 ISSUE = {'number': 21, 'state': 'open', 'body': f'text\n<!-- {MARKER} -->',
@@ -18,7 +19,7 @@ def pull(number, **fields):
 
 
 def contested(pulls, prs=()):
-    return [a for a in plan([step(prs)], [ISSUE], pulls) if a['action'] == 'contested-step']
+    return [a for a in plan([step(prs)], Snapshot([ISSUE], pulls)) if a['action'] == 'contested-step']
 
 
 def test_two_open_pull_requests_on_one_step_warn_naming_both():
@@ -76,7 +77,7 @@ def test_github_pulls_read_body_refs_markers_and_plan_step_edits():
     content = base64.b64encode(PLAN.encode()).decode()
 
     def transport(method, url, token, payload=None):
-        if url.endswith('/commits?per_page=100'):
+        if '/pulls/5/commits?' in url:
             return []
         if '/pulls/5/files' in url:
             return [{'filename': 'docs/plans/p.md', 'patch': patch}, {'filename': 'README.md', 'patch': patch}]
@@ -117,3 +118,39 @@ def test_only_an_apply_run_reads_each_pull_requests_files(tmp_path, monkeypatch)
         cmd_sync(args, transport, 0)
         assert any('/pulls?state=open' in url for url in urls), mode
         assert any('/pulls/5/files' in url for url in urls) is reads, mode
+
+
+def test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback(tmp_path, monkeypatch, capsys):
+    from types import SimpleNamespace
+    from urllib.error import HTTPError
+
+    from ubiq.sync import cmd_sync
+    (tmp_path / 'docs/plans').mkdir(parents=True)
+    (tmp_path / 'docs/plans/p.md').write_text(PLAN.replace('name: p\n', 'name: p\nissue: 20\n'))
+    (tmp_path / 'ubiq.yaml').write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "docs/plans/*.md", kind: plan}\n')
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+
+    def transport(method, url, token, payload=None):
+        if method != 'GET':
+            raise HTTPError(url, 403, 'rate limit exceeded', {}, None)
+        return []
+
+    args = SimpleNamespace(root=str(tmp_path), repo=None, apply=True, check=False, dry_run=False)
+    assert cmd_sync(args, transport, 0) == 2
+    assert 'error: apply stopped' in capsys.readouterr().err
+
+
+def test_github_pulls_read_every_page_of_a_pull_requests_commits():
+    repo = {'full_name': 'o/r', 'default_branch': 'main'}
+    pull = {'number': 5, 'head': {'ref': 'x', 'sha': 'abc', 'repo': repo}, 'base': {'ref': 'main', 'repo': repo},
+            'body': ''}
+    first = [{'commit': {'message': f'work {n}'}} for n in range(100)]
+    last = [{'commit': {'message': 'Refs #21\n\nFixes #22'}}]
+
+    def transport(method, url, token, payload=None):
+        if '/pulls/5/commits?' in url:
+            return last if url.endswith('page=2') else first
+        return [pull]
+
+    [found] = GitHub('o/r', 't', transport, 0).pulls()
+    assert 21 in found['refs'] and found['keyword_closes'] == (22,)

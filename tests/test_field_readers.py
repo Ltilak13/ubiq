@@ -4,6 +4,7 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
 import yaml
 
 from ubiq.cli import main
@@ -91,6 +92,7 @@ def test_a_reader_list_that_is_empty_or_not_text_fails(tmp_path, capsys):
     assert all("must be a non-empty list" in message for _, message in found)
 
 
+@pytest.mark.repo
 def test_the_feature_schema_names_a_reader_for_every_field(tmp_path, capsys):
     """This repository's feature schema declares readers, so removing one fails `ubiq check`."""
     shutil.copytree(ROOT / ".ubiq/schemas", tmp_path / ".ubiq/schemas")

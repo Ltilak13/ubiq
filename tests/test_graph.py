@@ -744,6 +744,7 @@ def test_reference_severity_preserves_target_validation(tmp_path, capsys):
             assert len(drift) == 1 and drift[0]["severity"] == ("warning" if severity == "warn" else "error")
 
 
+@pytest.mark.repo
 def test_bundled_skills_include_schema_workflow(capsys):
     root = Path(__file__).resolve().parents[1]
     status, out = run(root, capsys, "graph")

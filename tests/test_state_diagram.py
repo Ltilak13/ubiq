@@ -2,9 +2,12 @@
 
 import json
 
+import pytest
 import yaml
 
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.index import Index
 
 RECORD = """---
 term: order
@@ -29,7 +32,8 @@ def setup(root, record=RECORD):
 
 def output(root, capsys, code=0):
     assert main(["state-diagram", "order", "--root", str(root)]) == code
-    return capsys.readouterr().out
+    captured = capsys.readouterr()
+    return captured.out + captured.err
 
 
 def w009(root, capsys):
@@ -92,6 +96,7 @@ def test_states_view_takes_only_a_target(tmp_path, capsys):
     assert "view=states takes exactly one target=" in problem["message"]
 
 
+@pytest.mark.repo
 def test_the_state_machine_schema_catches_a_malformed_transition(tmp_path, capsys):
     from pathlib import Path
 
@@ -107,7 +112,7 @@ def test_the_state_machine_schema_catches_a_malformed_transition(tmp_path, capsy
     assert error["file"] == "machines/order.md" and "'to' is a required property" in error["message"]
     # Without a schema, ubiq still refuses to draw it (W009 at a marker; see the spec).
     from ubiq.state_diagram import facts
-    assert [p.message for p in facts(tmp_path / "machines/order.md")[2]] == ["a transition needs a `to` state"]
+    assert [p.message for p in facts(tmp_path / "machines/order.md", Index(load_config(tmp_path)))[2]] == ["a transition needs a `to` state"]
     setup(tmp_path)
     assert main(["check", "--root", str(tmp_path), "--json"]) == 0
     assert not [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] == "E009"]

@@ -1,0 +1,32 @@
+name: ci-health
+# Reads the Actions and releases APIs once a day and fails when the repository's CI health passes
+# a limit below. The failed run is the flag; the job writes no issue. The numbers are in the job
+# summary, so a passing run is a record too. scripts/ci_health.py computes them.
+on:
+  schedule:
+    - cron: "43 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  ci-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      # The limits. Each is the value at which the audit of 2026-12-12 called the number a problem.
+      MAX_FAILURE_RATE: "0.15"            # of the last 100 completed `ci` runs
+      MAX_CI_P90_MINUTES: "30"            # 90th percentile run time of `ci`
+      MAX_SYNC_P90_MINUTES: "15"          # 90th percentile run time of `github-sync`
+      MAX_WAITING_RUNS: "5"               # `github-sync` runs queued, pending or waiting
+      MAX_COMMITS_SINCE_RELEASE: "200"    # commits on main past the latest release tag
+      MAX_DAYS_SINCE_RELEASE: "30"        # days since the latest release was published
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/ci_health.py

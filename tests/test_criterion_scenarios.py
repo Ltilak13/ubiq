@@ -9,9 +9,11 @@ import pytest
 from jsonschema import Draft202012Validator, ValidationError
 
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.scenarios import load_results, parse
 from ubiq.schemas import load_schema
-from ubiq.sync import goal_desired, goal_issue_desired, plan
+from ubiq.sync import Snapshot, goal_desired, goal_issue_desired, plan
 from ubiq.xref import collect, values
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,7 +102,7 @@ def test_a_tag_that_names_no_bound_criterion_is_e016_at_the_scenario(tmp_path, c
 
 # -- the schema ----------------------------------------------------------------------
 
-SCHEMA = load_schema(ROOT, ROOT / ".ubiq/schemas/goal.yaml")
+SCHEMA = load_schema(ROOT, ROOT / ".ubiq/schemas/goal.yaml", index=Index(load_config(ROOT)))
 
 
 def criterion(**fields):
@@ -229,13 +231,13 @@ def gh(number, state="open", marker=MARK):
 
 
 def actions(items, snapshot):
-    return [(a["action"], a.get("issue"), a.get("title", "")) for a in plan(items, snapshot) if a["action"] != "noop"]
+    return [(a["action"], a.get("issue"), a.get("title", "")) for a in plan(items, Snapshot(snapshot)) if a["action"] != "noop"]
 
 
 def test_a_passing_scenario_closes_the_criterion_issue():
     items = goal_desired(goal(AC1=BOUND), "abc", results={(FEATURE, "AC1"): "passed"})
     assert actions(items, [gh(5)]) == [("close", 5, "")]
-    assert "every scenario tagged `@AC1`" in items[0].close_comment
+    assert f"Every scenario tagged `@AC1` in `{FEATURE}` passed at abc." in items[0].close_comment
 
 
 @pytest.mark.parametrize("results", [None, {}, {(FEATURE, "AC1"): "failed"}])

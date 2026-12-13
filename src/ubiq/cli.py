@@ -1,22 +1,7 @@
 """ubiq CLI.
 
-  ubiq init  [--root DIR]            infer asset schemas and scaffold grouped glossary metadata
-  ubiq check [--root DIR] [--json] [--no-group]   lint the vocabulary; exit 1 on errors
-  ubiq terms [--root DIR] [--format list|context] [--ns NS]
-  ubiq refs TERM [--root DIR]        every place a term is used (traceability = search)
-  ubiq discover [--root DIR] [--json] groups, schema proposals, and candidate contexts
-  ubiq candidates [--root DIR] [--json] [--min-files N]
-                                     marked names (candidate_shapes) in N+ docs with no record
-  ubiq impact --since REV [--root DIR] [--json] [--depth N] [--features [--markdown]]
-                                     changed records and the callers they affect, or the
-                                     features the change involves
-  ubiq compare --since REV [--root DIR] [--json | --markdown]
-                                     new, resolved, and unchanged findings
-  ubiq query [--kind KIND] [--domain DOMAIN] [--id ID] [--root DIR] [--json]
-                                     select complete declared records with source evidence
-  ubiq coverage [--since REV] [--root DIR] [--json | --markdown]
-                                     how much selected content has typed metadata
-  ubiq new PATH [--root DIR]         write a stub record from the schema bound to PATH
+`ubiq --help` lists the subcommands, and `ubiq COMMAND --help` their options. The
+command reference in docs/guide.md is generated from `parser()` (`ubiq reference`).
 """
 
 from __future__ import annotations
@@ -24,13 +9,15 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from contextlib import ExitStack
-from dataclasses import replace
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
 
-from . import __version__, coverage, mermaid, new, query, related, review
+from . import __version__, coverage, mermaid, new, query, record_maps, related, review
+from .base import Diagnostic, display_path
 from .build import (
     Build,
     UnknownEdgeKind,
@@ -38,7 +25,7 @@ from .build import (
     check,
 )
 from .candidates import find_candidates
-from .check import Diagnostic, render_grouped
+from .check import render_grouped
 from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
 from .dependencies import (
@@ -49,18 +36,28 @@ from .dependencies import (
     load_dependency,
 )
 from .discovery import discover, init_assets, markdown_files, starter_sources
-from .files import ScanTrace, display_path, installed
+from .files import ScanTrace, fail, installed
 from .globs import GlobError
 from .glossary import read_glossary
 from .graph import build_edges, owners
 from .index import Index
+from .interactions import derive, feature_facts
 from .kinds import KINDS
 from .overlap import find_overlap
 from .plan import cmd_plan
+from .plan_index import cmd_plans
+from .ready import cmd_next
 from .records import ConflictingGlossary, InvalidRecord, normalize
+from .reference_blocks import cmd_reference
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
-from .schemas import assess_schemas
-from .sync import cmd_next, cmd_sync
+from .schema_diagram import render as render_schema
+from .schema_diagram import render_tables
+from .schemas import assess_schemas, edge_inverses
+from .state_diagram import Problem, facts
+from .state_diagram import render as render_states
+from .support_check import load_entries, render_table, rewrite_table
+from .symbols import load_symbols
+from .sync import SyncError, cmd_sync, unrecorded_pr_diagnostics
 from .view_edits import cmd_view_sync
 from .writes import Change, OutsideRoot, finish, inside
 
@@ -97,23 +94,19 @@ overlays:
 #   wiki: {scans: [comment]}  # regions: inline_code, address, comment
 """
 
-INIT_RECORD = """\
----
-term: glossary record
-aliases: [record]
----
+def _root(args) -> Path:
+    return Path(args.root).resolve()
 
-A markdown file that defines exactly one term. The frontmatter carries `term`,
-optional `aliases`, `ns` (namespace), and `id`; the body is the definition.
-Link to this file from your docs, for example
-`[glossary record](.ubiq/glossary/glossary-record.md)` from the repo root.
-Wiki-links such as `[[glossary record]]` also work. Missing references fail
-`ubiq check`. Delete this example once you have real terms.
-"""
+
+def _assembled(root: Path, as_json: bool) -> tuple[Build, int | None]:
+    """The build, and the exit code of reporting its assembly errors (None when there are none)."""
+    built = build(root)
+    errors = built.assembly_errors()
+    return built, (_report(errors, root, as_json) if errors else None)
 
 
 def cmd_init(args) -> int:
-    root = Path(args.root).resolve()
+    root = _root(args)
     cfg = root / "ubiq.yaml"
     gdir = root / ".ubiq" / "glossary"
     if cfg.exists() or cfg.is_symlink():
@@ -121,12 +114,13 @@ def cmd_init(args) -> int:
         return 1
     try:
         root.mkdir(parents=True, exist_ok=True)
-        report = discover(root)
+        index = Index(load_config(root))
+        report = discover(root, index)
         config = yaml.safe_load(INIT_CONFIG)
         config['docs'], historical = starter_sources(root)
         if historical:
             config['historical'] = historical
-        writes = init_assets(root, report, config)
+        writes = init_assets(root, report, config, index)
         if args.preset == 'spec-kit':
             config['spec_kit'] = True
             config['docs'].append('specs/**/*.md')
@@ -143,12 +137,9 @@ def cmd_init(args) -> int:
             if any(parent.is_symlink() for parent in path.parents if parent != root and parent.is_relative_to(root)):
                 print(f"{path} has a symlink parent — not touching it", file=sys.stderr)
                 return 1
-        example = gdir / "glossary-record.md"
-        if example.is_symlink() or gdir.is_symlink() or (root / ".ubiq").is_symlink():
+        if gdir.is_symlink() or (root / ".ubiq").is_symlink():
             print("glossary path is a symlink — not touching it", file=sys.stderr)
             return 1
-        if not example.exists():
-            writes[example] = INIT_RECORD
         if args.preset or report['groups'] or report['glossaries']:
             writes[cfg] = yaml.safe_dump(config, sort_keys=False)
         else:
@@ -156,6 +147,7 @@ def cmd_init(args) -> int:
         for path, content in writes.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
+        gdir.mkdir(parents=True, exist_ok=True)
     except (OSError, InvalidRecord) as exc:
         print(f"cannot initialize: {exc}", file=sys.stderr)
         return 1
@@ -165,8 +157,28 @@ def cmd_init(args) -> int:
     built = build(root)
     print(_scan_text(sum(path.suffix in {".md", ".mdc"} for path in built.docs),
                      len(markdown_files(root, built.config.ignore, built.index))))
+    print(_candidate_summary(built))
     print("next: `ubiq check` — then add one record per term your docs rely on")
     return 0
+
+
+def _live_candidates(built: Build, min_files: int) -> list[dict]:
+    """Candidate terms in the live docs; historical docs keep retired names on purpose."""
+    docs = [path for path in built.docs if path not in built.historical]
+    return find_candidates(docs, built.glossary, min_files, built.config.candidate_shapes,
+                           built.config.candidate_except)
+
+
+def _candidate_summary(built: Build) -> str:
+    """What `init` tells the user about their own files: the candidate terms, or why there are none."""
+    found = _live_candidates(built, 2)
+    if not found:
+        return ("no candidate terms: none of your docs has a hyphenated name in backticks, such as "
+                "`line-item`, in two or more files; run `ubiq candidates --min-files 1` to see "
+                "names that one file marks")
+    names = ", ".join(c["name"] for c in found[:10])
+    more = f" and {len(found) - 10} more" if len(found) > 10 else ""
+    return f"{len(found)} candidate term{'s' if len(found) != 1 else ''}: {names}{more} (see `ubiq candidates`)"
 
 
 def _starter_text(sources: dict) -> str:
@@ -176,12 +188,12 @@ def _starter_text(sources: dict) -> str:
 
 
 def cmd_discover(args) -> int:
-    root = Path(args.root).resolve()
+    root = _root(args)
     if not root.is_dir():
         print(f"repository directory does not exist: {root}", file=sys.stderr)
         return 1
     try:
-        report = discover(root)
+        report = discover(root, Index(load_config(root)))
     except (OSError, InvalidRecord) as exc:
         print(f"cannot discover repository: {exc}", file=sys.stderr)
         return 1
@@ -224,8 +236,14 @@ def _scan_text(scanned: int, total: int) -> str:
 
 
 def cmd_check(args) -> int:
-    root = Path(args.root).resolve()
+    root = _root(args)
     result = check(root)
+    if getattr(args, "results", None) or getattr(args, "github", False):
+        try:
+            result.diagnostics.extend(unrecorded_pr_diagnostics(root, args.results, args.github))
+        except (OSError, ValueError, KeyError, TypeError, SyncError) as exc:
+            print(f"error: W019 not checked: {exc}", file=sys.stderr)
+            return 2
     # JSON stays a single document on stdout, so the scan line goes to stderr there.
     print(_scan_text(result.scanned, result.markdown), file=sys.stderr if args.json else sys.stdout)
     return _report(result.diagnostics, root, args.json, result.terms, result.refs,
@@ -233,8 +251,7 @@ def cmd_check(args) -> int:
 
 
 def cmd_maps(args) -> int:
-    from . import record_maps
-    root = Path(args.root).resolve()
+    root = _root(args)
     built = build(root)
     # Only configuration errors stop it: a view that cannot be selected reports its own problem.
     if errors := [d for d in built.diagnostics if d.code == "E008"]:
@@ -287,18 +304,16 @@ def cmd_maps(args) -> int:
 
 
 def cmd_support(args) -> int:
-    from .support_check import load_entries, render_table, rewrite_table
-    root = Path(args.root).resolve()
+    root = _root(args)
     try:
         cfg = load_config(root)
     except InvalidConfig as exc:
-        print(f"E008 invalid configuration: {exc}", file=sys.stderr)
-        return 1
+        return fail(f"E008 invalid configuration: {exc}")
     if cfg.support is None:
         print("no `support:` section in ubiq.yaml; see docs/spec.md#support-matrix",
               file=sys.stderr)
         return 2
-    entries, problems = load_entries(cfg, cfg.support)
+    entries, problems = load_entries(cfg, cfg.support, Index(cfg))
     if problems:
         for d in problems:
             print(d.render(), file=sys.stderr)
@@ -323,17 +338,14 @@ def cmd_support(args) -> int:
 
 
 def cmd_related(args) -> int:
-    from .schemas import edge_inverses
-    root = Path(args.root).resolve()
-    built = build(root)
-    errors = built.assembly_errors()
-    if errors:
-        return _report(errors, root, args.json)
+    root = _root(args)
+    built, failed = _assembled(root, args.json)
+    if failed is not None:
+        return failed
     try:
         record, found = built.related(args.target, args.edge, args.forward)
     except LookupError as exc:
-        print(json.dumps({"error": str(exc)}) if args.json else f"error: {exc}")
-        return 1
+        return fail(str(exc), args.json)
     label = args.edge if args.forward else related.phrase(args.edge, edge_inverses(built.index))
     if args.json:
         print(json.dumps({"target": record.qualified, "relationship": label,
@@ -347,51 +359,43 @@ def cmd_related(args) -> int:
 
 
 def cmd_schema_diagram(args) -> int:
-    from .schema_diagram import render, render_tables
-
-    index = Index(load_config(Path(args.root).resolve()))
-    print("\n".join(render_tables(index) if args.format == "table" else render(index)))
+    index = Index(load_config(_root(args)))
+    print("\n".join(render_tables(index) if args.format == "table" else render_schema(index)))
     return 0
 
 
 def cmd_state_diagram(args) -> int:
-    from .state_diagram import Problem, facts, render
-
-    root = Path(args.root).resolve()
-    built = build(root)
-    errors = built.assembly_errors()
-    if errors:
-        return _report(errors, root, False)
+    root = _root(args)
+    built, failed = _assembled(root, False)
+    if failed is not None:
+        return failed
     try:
         term = built.resolve(args.target)
-        problems = facts(term.file)[2]
+        problems = facts(term.file, built.index)[2]
     except Problem as exc:
         problems = [exc]
     except LookupError as exc:
-        print(f"error: {exc}")
-        return 1
+        return fail(str(exc))
     if not problems:
-        print("\n".join(render(term.file, term.qualified)))
+        print("\n".join(render_states(term.file, term.qualified, built.index)))
         return 0
     for problem in problems:
-        print(f"error: {display_path(problem.file, root)}:{problem.line}: {problem.message}")
+        fail(f"{display_path(problem.file, root)}:{problem.line}: {problem.message}")
     return 1
 
 
 def cmd_graph(args) -> int:
-    root = Path(args.root).resolve()
-    built = build(root)
-    errors = built.assembly_errors()
-    if errors:
-        return _report(errors, root, args.json)
+    root = _root(args)
+    built, failed = _assembled(root, args.json)
+    if failed is not None:
+        return failed
     try:
         start, shown = built.select_edges(args.target, args.kind, args.callers, args.depth)
     except UnknownEdgeKind as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except LookupError as exc:
-        print(json.dumps({"error": str(exc)}) if args.json else f"error: {exc}")
-        return 1
+        return fail(str(exc), args.json)
     if args.format == "mermaid":
         if args.json:
             print("error: --format mermaid cannot be combined with --json", file=sys.stderr)
@@ -450,38 +454,60 @@ def _baseline_config(base_root: Path, head_root: Path) -> Config:
     return replace(cfg, edges=replace(cfg.edges, external=external))
 
 
-def _review_error(message: str, as_json: bool) -> int:
-    print(json.dumps({"error": message}, indent=2) if as_json else f"error: {message}")
-    return 2
+LOAD_FAILURES = (InvalidConfig, ConflictingGlossary, GlobError)
+
+
+@contextmanager
+def _unbuildable(side: str, verb: str) -> Iterator[None]:
+    """Report a configuration or scan failure on one side of a comparison as a RevisionError."""
+    try:
+        yield
+    except LOAD_FAILURES as exc:
+        raise RevisionError(f"{side} cannot be {verb}: {exc}") from exc
+
+
+@dataclass
+class _Base:
+    baseline: Baseline
+    root: Path  # the checkout of the baseline revision
+    stack: ExitStack
+
+    def prepared(self, head_root: Path) -> tuple[Config, Snapshots]:
+        """The baseline configuration with its named dependencies replaced by snapshots."""
+        snapshots = Snapshots(self.stack)
+        return snapshots.prepare(_baseline_config(self.root, head_root), head_root), snapshots
+
+
+@contextmanager
+def _baseline(root: Path, rev: str) -> Iterator[_Base]:
+    """Resolve the baseline of REV and check it out for the duration of the block."""
+    baseline = resolve_baseline(root, rev)
+    with ExitStack() as stack:
+        yield _Base(baseline, stack.enter_context(checkout(baseline)), stack)
 
 
 def _feature_impact(args, root: Path) -> int:
     """`ubiq impact --features`: the features a change involves, and what to run."""
+    # scenarios loads gherkin (about 80 ms), which most commands do not need
     from . import feature_impact
-    from .interactions import derive, feature_facts
-    from .symbols import load_symbols
     try:
-        baseline = resolve_baseline(root, args.since)
-        lines = review.changed_lines(baseline)
-        with ExitStack() as stack:
-            base_root = stack.enter_context(checkout(baseline))
-            try:
-                base_symbols = load_symbols(_baseline_config(base_root, root))
-            except (InvalidConfig, GlobError, ConflictingGlossary) as exc:
-                raise RevisionError(f"baseline cannot be built: {exc}") from exc
-            try:
+        with _baseline(root, args.since) as base:
+            baseline, base_root = base.baseline, base.root
+            lines = review.changed_lines(baseline)
+            with _unbuildable("baseline", "built"):
+                base_config = _baseline_config(base_root, root)
+                base_symbols = load_symbols(base_config, Index(base_config))
+            with _unbuildable("head", "built"):
                 head = build(root)
-            except (InvalidConfig, ConflictingGlossary, GlobError) as exc:
-                raise RevisionError(f"head cannot be built: {exc}") from exc
             facts = feature_facts(head.glossary, head.index)
-            symbols = load_symbols(head.config, head.index)
+            symbols = head.symbols()
             items = feature_impact.involved(
                 facts, derive(facts, symbols), symbols, base_symbols, lines.head, lines.baseline,
                 lambda p: display_path(p, root), lambda p: display_path(p, base_root), args.depth)
             rel = (lambda p: display_path(p, root))
             clashes = feature_impact.conflicts(items, rel)
     except RevisionError as exc:
-        return _review_error(str(exc), args.json)
+        return fail(str(exc), args.json, 2)
     if args.json:
         print(json.dumps({"baseline": baseline.as_json(),
                           "features": [item.as_json(rel) for item in items],
@@ -504,33 +530,27 @@ def _feature_impact(args, root: Path) -> int:
 
 
 def cmd_impact(args) -> int:
-    root = Path(args.root).resolve()
+    root = _root(args)
     if args.markdown and not args.features:
         print("error: --markdown needs --features", file=sys.stderr)
         return 2
     if args.features:
         return _feature_impact(args, root)
     try:
-        baseline = resolve_baseline(root, args.since)
-        files = review.changed_files(baseline)
-        with ExitStack() as stack:
-            base_root = stack.enter_context(checkout(baseline))
-            snapshots = Snapshots(stack)
-            try:
-                cfg = snapshots.prepare(_baseline_config(base_root, root), root)
-                base = _side("baseline", build(base_root, cfg=cfg, configs=snapshots.configs))
+        with _baseline(root, args.since) as checked:
+            baseline = checked.baseline
+            files = review.changed_files(baseline)
+            with _unbuildable("baseline", "built"):
+                cfg, snapshots = checked.prepared(root)
+                base = _side("baseline", build(checked.root, cfg=cfg, configs=snapshots.configs))
                 base.unread.extend(snapshots.unread)
-            except (InvalidConfig, GlobError, ConflictingGlossary) as exc:
-                raise RevisionError(f"baseline cannot be built: {exc}") from exc
-            try:
+            with _unbuildable("head", "built"):
                 head = _side("head", build(root))
-            except (InvalidConfig, ConflictingGlossary, GlobError) as exc:
-                raise RevisionError(f"head cannot be built: {exc}") from exc
             changes = review.classify(files, base, head)
             affected = review.affected(changes, base, head, args.depth)
             gaps = review.incomplete(base, head)
     except RevisionError as exc:
-        return _review_error(str(exc), args.json)
+        return fail(str(exc), args.json, 2)
     if args.json:
         print(json.dumps({"baseline": baseline.as_json(), "complete": not gaps,
                           "incomplete": gaps,
@@ -574,30 +594,24 @@ def _as_head(findings: list[dict], base_root: Path, baseline: Baseline,
 
 
 def cmd_compare(args) -> int:
-    root = Path(args.root).resolve()
+    root = _root(args)
     try:
-        baseline = resolve_baseline(root, args.since)
-        renamed = {c.source: c.file for c in review.changed_files(baseline) if c.source}
-        with ExitStack() as stack:
-            base_root = stack.enter_context(checkout(baseline))
-            snapshots = Snapshots(stack)
-            try:
-                cfg = snapshots.prepare(_baseline_config(base_root, root), root)
+        with _baseline(root, args.since) as checked:
+            baseline, base_root = checked.baseline, checked.root
+            renamed = {c.source: c.file for c in review.changed_files(baseline) if c.source}
+            with _unbuildable("baseline", "checked"):
+                cfg, snapshots = checked.prepared(root)
                 if snapshots.unread:
                     raise RevisionError("; ".join(reason for _, reason in snapshots.unread))
                 base_diags = check(base_root, cfg, snapshots.configs).diagnostics
-            except (InvalidConfig, GlobError, ConflictingGlossary) as exc:
-                raise RevisionError(f"baseline cannot be checked: {exc}") from exc
             findings = _findings(base_diags, base_root)
             for finding in findings:
                 for temporary, original in snapshots.originals.items():
                     finding["file"] = finding["file"].replace(str(temporary), str(original))
                     finding["message"] = finding["message"].replace(str(temporary), str(original))
             base = _as_head(findings, base_root, baseline, root, renamed)
-        try:
+        with _unbuildable("head", "checked"):
             head = _findings(check(root).diagnostics, root)
-        except (InvalidConfig, ConflictingGlossary, GlobError) as exc:
-            raise RevisionError(f"head cannot be checked: {exc}") from exc
     except RevisionError as exc:
         result = {"status": "unavailable", "reason": str(exc)}
         if args.json:
@@ -619,17 +633,17 @@ def cmd_compare(args) -> int:
 def _coverage_baseline(root: Path, rev: str) -> tuple[dict, dict | None]:
     """(baseline summary, baseline report). The report is None when the baseline
     has no coverage section; each side uses its own configuration."""
-    baseline = resolve_baseline(root, rev)
-    renamed = {c.source: c.file for c in review.changed_files(baseline) if c.source}
-    summary = baseline.as_json()
-    with checkout(baseline) as base_root:
+    with _baseline(root, rev) as base:
+        baseline, base_root = base.baseline, base.root
+        renamed = {c.source: c.file for c in review.changed_files(baseline) if c.source}
+        summary = baseline.as_json()
         cfg = _baseline_config(base_root, root)
         if cfg.coverage is None:
             return {**summary, "status": "unconfigured"}, None
         try:
             built = build(base_root, cfg=replace(cfg, edges=replace(cfg.edges, external=())))
             report = coverage.measure(built.config, built.glossary, git=False, suggest=False, index=built.index)
-        except (GlobError, ConflictingGlossary, coverage.MeasurementError) as exc:
+        except (*LOAD_FAILURES, coverage.MeasurementError) as exc:
             raise RevisionError(f"baseline cannot be measured: {exc}") from exc
         _as_head(report["diagnostics"], base_root, baseline, root, renamed)
         for f in report["files"]:
@@ -641,7 +655,7 @@ def _coverage_baseline(root: Path, rev: str) -> tuple[dict, dict | None]:
 
 
 def cmd_coverage(args) -> int:
-    root = Path(args.root).resolve()
+    root = _root(args)
     code = 2
     try:
         cfg = load_config(root)
@@ -654,7 +668,7 @@ def cmd_coverage(args) -> int:
                 summary, base = _coverage_baseline(root, args.since)
                 coverage.attach_baseline(report, summary, base)
             code = coverage.evaluate(report, cfg.coverage, args.since)
-    except (InvalidConfig, ConflictingGlossary, GlobError, coverage.MeasurementError) as exc:
+    except (*LOAD_FAILURES, coverage.MeasurementError) as exc:
         report = coverage.unavailable(f"{exc}")
     except RevisionError as exc:
         report = coverage.unavailable(f"baseline unavailable: {exc}")
@@ -664,24 +678,22 @@ def cmd_coverage(args) -> int:
 
 
 def cmd_adoption(args) -> int:
+    # adoption imports scenarios, which loads gherkin (about 80 ms) that other commands need not pay for
     from .adoption import changes, measure, render, replace_block, scope_word
-    root = Path(args.root).resolve()
+    root = _root(args)
     try:
         cfg = load_config(root)
         built = build(root, cfg=cfg)
         report = measure(built, results=Path(args.results).resolve() if args.results else None)
         if args.since:
-            baseline = resolve_baseline(root, args.since)
-            with ExitStack() as stack:
-                base_root = stack.enter_context(checkout(baseline))
-                snapshots = Snapshots(stack)
-                base_cfg = snapshots.prepare(_baseline_config(base_root, root), root)
+            with _baseline(root, args.since) as checked:
+                base_cfg, snapshots = checked.prepared(root)
                 if snapshots.unread:
                     raise RevisionError("; ".join(reason for _, reason in snapshots.unread))
-                base = measure(build(base_root, cfg=base_cfg, configs=snapshots.configs))
-            report["baseline"] = baseline.as_json()
+                base = measure(build(checked.root, cfg=base_cfg, configs=snapshots.configs))
+            report["baseline"] = checked.baseline.as_json()
             report["changes"] = changes(base, report)
-        readme = cfg.adoption.get("readme") if cfg.adoption else None
+        readme = cfg.adoption.readme if cfg.adoption else None
         if args.write and not readme:
             raise ValueError("adoption.readme is not configured")
         reporting = args.json or args.since or args.results
@@ -689,7 +701,9 @@ def cmd_adoption(args) -> int:
             path = root / readme
             inside(path, root)
             text = path.read_text(encoding="utf-8")
-            status = finish([Change(path, text, replace_block(text, render(measure(built), root, readme)))],
+            # A report without results or a baseline is the one the README shows.
+            shown = measure(built) if args.results or args.since else report
+            status = finish([Change(path, text, replace_block(text, render(shown, root, readme)))],
                             root, args.write)
             if not reporting:
                 for error in report["errors"]:
@@ -714,7 +728,7 @@ def cmd_adoption(args) -> int:
             if not report["changes"]:
                 print("No adoption changes.")
         else:
-            print(render(report, root, cfg.adoption.get("readme", "README.md") if cfg.adoption else "README.md"))
+            print(render(report, root, cfg.adoption.readme or "README.md" if cfg.adoption else "README.md"))
             if args.results:
                 print("\nProof results:")
                 for row in report["features"]:
@@ -723,8 +737,7 @@ def cmd_adoption(args) -> int:
             for error in report["errors"]:
                 print(f"adoption: {error}", file=sys.stderr)
         return 1 if report["errors"] else 0
-    except (InvalidConfig, ConflictingGlossary, GlobError, ValueError, OSError, RevisionError,
-            coverage.MeasurementError) as exc:
+    except (*LOAD_FAILURES, ValueError, OSError, RevisionError, coverage.MeasurementError) as exc:
         if args.json:
             print(json.dumps({"status": "unavailable", "reason": str(exc)}))
         else:
@@ -799,7 +812,7 @@ def _query_repositories(cfg: Config, args) -> dict:
 
 
 def cmd_query(args) -> int:
-    root = Path(args.root).resolve()
+    root = _root(args)
     try:
         cfg = load_config(root)
         if args.repository is not None or args.all_repositories:
@@ -810,7 +823,7 @@ def cmd_query(args) -> int:
             report = query.select(cfg, glossary, kind=args.kind, domain=args.domain,
                                   ident=args.id, document=args.document,
                                   direction=args.direction, relation=args.relation, index=index)
-    except (InvalidConfig, ConflictingGlossary, GlobError, OSError, UnicodeError) as exc:
+    except (*LOAD_FAILURES, OSError, UnicodeError) as exc:
         report = query.unavailable(root, str(exc))
         if args.repository is not None or args.all_repositories:
             report['scope'].update(mode='repository' if args.repository is not None else 'all_repositories',
@@ -825,18 +838,17 @@ def cmd_query(args) -> int:
 
 
 def cmd_overlap(args) -> int:
-    root = Path(args.root).resolve()
-    built = build(root)
-    errors = built.assembly_errors()
-    if errors:
-        return _report(errors, root, args.json)
+    root = _root(args)
+    built, failed = _assembled(root, args.json)
+    if failed is not None:
+        return failed
     # Tracked records follow ubiq's templates and overlays are linker metadata, so
     # neither is prose that a shared part could replace.
     templated = [*built.config.overlays,
                  *(r.glob for r in (built.config.sync.records if built.config.sync else ()))]
     docs = [path for path in built.docs if path not in built.historical
             and not any(glob.matches(path) for glob in templated)]
-    install_files = installed(built.config)
+    install_files = installed(built.config, built.index)
     edges = build_edges(built.glossary, built.refs, built.config.edges, root, install_files)
     parts = {t.file.resolve() for t in built.glossary.terms
              if t.ns in built.config.edges.include_ns}
@@ -864,7 +876,7 @@ def cmd_overlap(args) -> int:
 
 
 def cmd_explain(args) -> int:
-    root = Path(args.root).resolve()
+    root = _root(args)
     trace = ScanTrace(root)
     built = build(root, trace)
     diags = built.assembly_errors()
@@ -890,12 +902,11 @@ def cmd_explain(args) -> int:
 
 
 def cmd_terms(args) -> int:
-    root = Path(args.root).resolve()
-    built = build(root)
+    root = _root(args)
+    built, failed = _assembled(root, False)
+    if failed is not None:
+        return failed
     glossary = built.glossary
-    errors = built.assembly_errors()
-    if errors:
-        return _report(errors, root, False)
     terms = glossary.terms
     if args.ns:
         terms = [t for t in terms if t.ns == normalize(args.ns)]
@@ -917,12 +928,11 @@ def cmd_terms(args) -> int:
 
 
 def cmd_refs(args) -> int:
-    root = Path(args.root).resolve()
-    built = build(root)
+    root = _root(args)
+    built, failed = _assembled(root, args.json)
+    if failed is not None:
+        return failed
     glossary = built.glossary
-    errors = built.assembly_errors()
-    if errors:
-        return _report(errors, root, args.json)
     wanted = glossary.resolve(args.term) or glossary.by_id.get(args.term, [])
     wanted_ids = {id(term) for term in wanted}
     # `--kind explicit` selects wiki-links and delimiters; `--kind wiki` one of them.
@@ -962,15 +972,11 @@ def cmd_refs(args) -> int:
 
 
 def cmd_candidates(args) -> int:
-    root = Path(args.root).resolve()
-    built = build(root)
-    errors = built.assembly_errors()
-    if errors:
-        return _report(errors, root, args.json)
-    # Live docs only: historical docs keep retired names on purpose.
-    docs = [path for path in built.docs if path not in built.historical]
-    found = find_candidates(docs, built.glossary, args.min_files, built.config.candidate_shapes,
-                            built.config.candidate_except)
+    root = _root(args)
+    built, failed = _assembled(root, args.json)
+    if failed is not None:
+        return failed
+    found = _live_candidates(built, args.min_files)
     if args.json:
         print(json.dumps({"min_files": args.min_files, "count": len(found), "candidates": [
             {"name": c["name"], "files": c["files"], "occurrences": c["occurrences"],
@@ -989,10 +995,10 @@ def cmd_candidates(args) -> int:
 
 
 def cmd_new(args) -> int:
-    root = Path(args.root).resolve()
+    root = _root(args)
     path = (root / args.path).resolve()
     try:
-        todo = new.write(load_config(root), path)
+        todo = new.write(Index(load_config(root)), path)
     except (new.NewError, ValueError) as exc:
         print(f"ubiq new: {exc}", file=sys.stderr)
         return 1
@@ -1011,7 +1017,7 @@ def _positive(value: str) -> int:
 
 def cmd_doctor(args) -> int:
     running = Path(__file__).resolve().parent
-    start = Path(args.root).resolve()
+    start = _root(args)
     checkout = next((d for d in (start, *start.parents) if (d / "src" / "ubiq" / "__init__.py").is_file()), None)
     if checkout is None:
         print(f"ubiq doctor: no ubiq checkout at or above {start}; ubiq imports from {running}")
@@ -1032,72 +1038,97 @@ def _fraction(value: str) -> float:
     return number
 
 
+JSON_HELP = "print JSON instead of text"
+
+
+# `ubiq --help` lists the commands under these headings; a test requires each command in one group.
+COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
+    "Check a repository": ("init", "discover", "check", "terms", "refs", "explain", "candidates", "new",
+                           "coverage", "overlap"),
+    "Explore records": ("query", "graph", "related", "impact", "compare", "maps", "state-diagram",
+                        "schema-diagram"),
+    "Adopt ubiq": ("plan", "adoption"),
+    "Track work on GitHub": ("sync", "next"),
+    "Maintain ubiq's own repository": ("decisions", "plans", "support", "reference", "doctor"),
+}
+
+
+class _GroupedHelp(argparse.HelpFormatter):
+    """Print the subcommands under COMMAND_GROUPS headings instead of one flat list."""
+
+    def _format_action(self, action: argparse.Action) -> str:
+        if not isinstance(action, argparse._SubParsersAction):
+            return super()._format_action(action)
+        helps = {choice.dest: choice for choice in action._choices_actions}
+        parts = []
+        for heading, names in COMMAND_GROUPS.items():
+            parts.append(f"{heading}:\n")
+            for name in names:
+                parts.append(super()._format_action(helps[name]))
+            parts.append("\n")
+        return "".join(parts)
+
+
 def parser() -> argparse.ArgumentParser:
     """The `ubiq` command line: one subcommand for each `cmd_` function."""
-    p = argparse.ArgumentParser(prog="ubiq", description="A linker for prose.")
+    p = argparse.ArgumentParser(prog="ubiq", description="A linker for prose.", formatter_class=_GroupedHelp)
     p.add_argument("--version", action="version", version=f"ubiq {__version__}")
-    sub = p.add_subparsers(dest="cmd", required=True)
+    sub = p.add_subparsers(dest="cmd", required=True, metavar="command")
+    root_option = argparse.ArgumentParser(add_help=False)
+    root_option.add_argument("--root", default=".", help="the repository directory (default: .)")
+    json_option = argparse.ArgumentParser(add_help=False)
+    json_option.add_argument("--json", action="store_true", help=JSON_HELP)
 
-    i = sub.add_parser("init", help="infer asset schemas and scaffold grouped glossary metadata")
-    i.add_argument("--root", default=".")
+    i = sub.add_parser("init", help="infer asset schemas and scaffold grouped glossary metadata", parents=[root_option])
     i.add_argument("--preset", choices=["agent-config", "spec-kit"], default=None)
     i.set_defaults(fn=cmd_init)
 
-    d = sub.add_parser("discover", help="group assets and propose contexts from repository structure")
-    d.add_argument("--root", default=".")
-    d.add_argument("--json", action="store_true")
+    d = sub.add_parser("discover", help="group assets and propose contexts from repository structure", parents=[root_option, json_option])
     d.set_defaults(fn=cmd_discover)
 
-    c = sub.add_parser("check", help="lint the vocabulary")
-    c.add_argument("--root", default=".")
-    c.add_argument("--json", action="store_true")
+    c = sub.add_parser("check", help="lint the vocabulary", parents=[root_option, json_option])
     c.add_argument("--no-group", action="store_true",
                    help="print each diagnostic on its own line instead of folding repeats")
+    c.add_argument("--results", metavar="FILE",
+                   help="outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`: W019 reports each plan "
+                        "step they prove that names no pr")
+    c.add_argument("--github", action="store_true",
+                   help="read the issues of plan steps without a pr (GITHUB_TOKEN, sync.repo): W019 reports each "
+                        "step whose issue is closed")
     c.set_defaults(fn=cmd_check)
 
-    t = sub.add_parser("terms", help="list the glossary")
-    t.add_argument("--root", default=".")
+    t = sub.add_parser("terms", help="list the glossary", parents=[root_option])
     t.add_argument("--format", choices=["list", "context"], default="list")
     t.add_argument("--ns", default=None, help="restrict to one namespace")
     t.set_defaults(fn=cmd_terms)
 
-    r = sub.add_parser("refs", help="find every use of a term")
+    r = sub.add_parser("refs", help="find every use of a term", parents=[root_option, json_option])
     r.add_argument("term")
-    r.add_argument("--root", default=".")
-    r.add_argument("--json", action="store_true")
     r.add_argument("--kind", action="append", choices=KINDS,
                    help="include this reference kind (repeat to select several)")
     r.set_defaults(fn=cmd_refs)
 
-    e = sub.add_parser("explain", help="explain discovered files and their inclusion rules")
-    e.add_argument("--root", default=".")
-    e.add_argument("--json", action="store_true")
+    e = sub.add_parser("explain", help="explain discovered files and their inclusion rules", parents=[root_option, json_option])
     e.set_defaults(fn=cmd_explain)
 
     k = sub.add_parser("candidates",
-                       help="list names marked as vocabulary across docs with no record")
-    k.add_argument("--root", default=".")
-    k.add_argument("--json", action="store_true")
+                       help="list names marked as vocabulary across docs with no record", parents=[root_option, json_option])
     k.add_argument("--min-files", type=_positive, default=2,
                    help="report names used in at least this many docs (default 2)")
     k.set_defaults(fn=cmd_candidates)
 
-    st = sub.add_parser("state-diagram", help="print a Mermaid state diagram of one record's states and transitions")
+    st = sub.add_parser("state-diagram", help="print a Mermaid state diagram of one record's states and transitions", parents=[root_option])
     st.add_argument("target", help="the record whose frontmatter declares states and transitions")
-    st.add_argument("--root", default=".")
     st.set_defaults(fn=cmd_state_diagram)
 
-    sd = sub.add_parser("schema-diagram", help="print a Mermaid class diagram of the bound schemas")
-    sd.add_argument("--root", default=".")
+    sd = sub.add_parser("schema-diagram", help="print a Mermaid class diagram of the bound schemas", parents=[root_option])
     sd.add_argument("--format", choices=["mermaid", "table"], default="mermaid",
                     help="table prints one Markdown table of fields per bound schema")
     sd.set_defaults(fn=cmd_schema_diagram)
 
     g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference, "
-                                     "or derived feature interactions with --kind interacts")
+                                     "or derived feature interactions with --kind interacts", parents=[root_option, json_option])
     g.add_argument("target", nargs="?", help="start from this record (default: all edges)")
-    g.add_argument("--root", default=".")
-    g.add_argument("--json", action="store_true")
     g.add_argument("--callers", action="store_true", help="follow incoming edges")
     g.add_argument("--kind", action="append", metavar="KIND",
                    help="include this edge kind, a ref_fields field, an x-ubiq-ref edge name, "
@@ -1109,17 +1140,13 @@ def parser() -> argparse.ArgumentParser:
     g.set_defaults(fn=cmd_graph)
 
     rl = sub.add_parser("related", help="list the records that declare an edge to a record "
-                                         "(or with --forward, the records it declares)")
+                                         "(or with --forward, the records it declares)", parents=[root_option, json_option])
     rl.add_argument("target", help="the record to look up")
     rl.add_argument("--edge", required=True, metavar="EDGE", help="an x-ubiq-ref edge name")
     rl.add_argument("--forward", action="store_true", help="list what the record declares, not what declares it")
-    rl.add_argument("--root", default=".")
-    rl.add_argument("--json", action="store_true")
     rl.set_defaults(fn=cmd_related)
 
-    pl = sub.add_parser("plan", help="list ubiq's features in adoption order, or the next ones to adopt")
-    pl.add_argument("--root", default=".")
-    pl.add_argument("--json", action="store_true")
+    pl = sub.add_parser("plan", help="list ubiq's features in adoption order, or the next ones to adopt", parents=[root_option, json_option])
     pl.add_argument("--next", action="store_true",
                     help="only features not yet used whose requirements are met")
     pl.add_argument("--used", action="append", metavar="FEATURE",
@@ -1127,28 +1154,28 @@ def parser() -> argparse.ArgumentParser:
     pl.add_argument("--features", metavar="DIR", help="feature records (default: ubiq's own)")
     pl.set_defaults(fn=cmd_plan)
 
-    ad = sub.add_parser("adoption", help="derive a feature adoption scorecard")
-    ad.add_argument("--root", default=".")
-    ad.add_argument("--json", action="store_true")
+    ad = sub.add_parser("adoption", help="derive a feature adoption scorecard", parents=[root_option, json_option])
     ad.add_argument("--since", metavar="REV")
     ad.add_argument("--results", metavar="FILE")
     ad.add_argument("--write", action="store_true",
                     help="rewrite the block in adoption.readme (default: print the diff it would make)")
     ad.set_defaults(fn=cmd_adoption)
 
-    sy = sub.add_parser("sync", help="carry edited views back to frontmatter, or mirror records to a tracker")
-    sy.add_argument("--root", default=".")
+    sy = sub.add_parser("sync", help="carry edited views back to frontmatter, or mirror records to a tracker", parents=[root_option])
     sy.add_argument("--write", action="store_true",
                     help="write the adopted frontmatter and the regenerated views (default: print the diff)")
     sy.set_defaults(fn=cmd_view_sync)
     targets = sy.add_subparsers(dest="target")
     gh = targets.add_parser("github", help="mirror records to GitHub issues, or check that they match")
-    gh.add_argument("--root", default=".")
+    gh.add_argument("--root", default=argparse.SUPPRESS)
     mode = gh.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="print the plan as JSON (default)")
     mode.add_argument("--apply", action="store_true", help="perform the plan (needs GITHUB_TOKEN)")
     mode.add_argument("--check", action="store_true",
                       help="exit 1 when GitHub differs from the records; skips without GITHUB_TOKEN")
+    mode.add_argument("--record-prs", action="store_true",
+                      help="write `pr:` into each plan step that landed (proved, or its issue closed) with no pr, "
+                           "from the merged pull requests that cover it; edits the plan files, never GitHub")
     gh.add_argument("--ref", metavar="REV",
                     help="read the records and ubiq.yaml as they are at REV (a pull request's base)")
     gh.add_argument("--ignore-derived", action="store_true",
@@ -1165,9 +1192,7 @@ def parser() -> argparse.ArgumentParser:
                          "`scenario: true` is met when its tagged scenarios passed")
     gh.set_defaults(fn=cmd_sync)
 
-    nx = sub.add_parser("next", help="report the plan steps that can start; never fails")
-    nx.add_argument("--root", default=".")
-    nx.add_argument("--json", action="store_true")
+    nx = sub.add_parser("next", help="report the plan steps that can start; never fails", parents=[root_option, json_option])
     nx.add_argument("--repo", metavar="OWNER/NAME",
                     help="repository whose open pull requests cover steps (default: sync.repo, then $GITHUB_REPOSITORY)")
     nx.add_argument("--results", metavar="FILE",
@@ -1175,17 +1200,19 @@ def parser() -> argparse.ArgumentParser:
                          "that declares tests or scenarios is undecided")
     nx.set_defaults(fn=cmd_next)
 
-    dc = sub.add_parser("decisions", help="preview or write the generated list of decision records")
-    dc.add_argument("--root", default=".")
+    dc = sub.add_parser("decisions", help="preview or write the generated list of decision records", parents=[root_option])
     dc.add_argument("--write", action="store_true",
                     help="rewrite the block in the decisions README (default: print the diff it would make)")
     dc.set_defaults(fn=cmd_decisions)
 
-    im = sub.add_parser("impact", help="records a change touches and the callers it affects")
+    pi = sub.add_parser("plans", help="preview or write the generated list of plan records", parents=[root_option])
+    pi.add_argument("--write", action="store_true",
+                    help="rewrite the block in the plans README (default: print the diff it would make)")
+    pi.set_defaults(fn=cmd_plans)
+
+    im = sub.add_parser("impact", help="records a change touches and the callers it affects", parents=[root_option, json_option])
     im.add_argument("--since", required=True, metavar="REV",
                     help="baseline: the merge base of REV and HEAD")
-    im.add_argument("--root", default=".")
-    im.add_argument("--json", action="store_true")
     im.add_argument("--depth", type=_positive, default=None,
                     help="stop after this many caller hops, or feature hops with --features (default: no limit)")
     im.add_argument("--features", action="store_true",
@@ -1195,40 +1222,35 @@ def parser() -> argparse.ArgumentParser:
                     help="with --features, print a Markdown section for a CI step summary")
     im.set_defaults(fn=cmd_impact)
 
-    cp = sub.add_parser("compare", help="new, resolved, and unchanged findings since a baseline")
+    cp = sub.add_parser("compare", help="new, resolved, and unchanged findings since a baseline", parents=[root_option])
     cp.add_argument("--since", required=True, metavar="REV",
                     help="baseline: the merge base of REV and HEAD")
-    cp.add_argument("--root", default=".")
     out = cp.add_mutually_exclusive_group()
-    out.add_argument("--json", action="store_true")
+    out.add_argument("--json", action="store_true", help=JSON_HELP)
     out.add_argument("--markdown", action="store_true", help="a PR-ready summary")
     cp.set_defaults(fn=cmd_compare)
 
-    mp = sub.add_parser("maps", help="preview or write the record maps that the maps: presets select")
-    mp.add_argument("--root", default=".")
+    mp = sub.add_parser("maps", help="preview or write the record maps that the maps: presets select", parents=[root_option])
     mp.add_argument("--write", action="store_true",
                     help="rewrite the stale managed map blocks (default: print the diff it would make)")
     mp.add_argument("--release", metavar="TAG",
                     help="list each plan step with a pr and whether TAG contains its merge")
     mp.set_defaults(fn=cmd_maps)
 
-    sp = sub.add_parser("support", help="preview or refresh the support table generated from support records")
-    sp.add_argument("--root", default=".")
+    sp = sub.add_parser("support", help="preview or refresh the support table generated from support records", parents=[root_option])
     sp.add_argument("--write", action="store_true",
                     help="rewrite the marked table in support.table (default: print the diff it would make)")
     sp.set_defaults(fn=cmd_support)
 
-    cv = sub.add_parser("coverage", help="how much selected repository content has typed metadata")
-    cv.add_argument("--root", default=".")
+    cv = sub.add_parser("coverage", help="how much selected repository content has typed metadata", parents=[root_option])
     cv.add_argument("--since", metavar="REV", default=None,
                     help="compare with the merge base of REV and HEAD")
     cv_out = cv.add_mutually_exclusive_group()
-    cv_out.add_argument("--json", action="store_true")
+    cv_out.add_argument("--json", action="store_true", help=JSON_HELP)
     cv_out.add_argument("--markdown", action="store_true", help="a PR-ready summary")
     cv.set_defaults(fn=cmd_coverage)
 
-    q = sub.add_parser("query", help="select complete records from declared metadata collections")
-    q.add_argument("--root", default=".")
+    q = sub.add_parser("query", help="select complete records from declared metadata collections", parents=[root_option, json_option])
     repositories = q.add_mutually_exclusive_group()
     repositories.add_argument("--repository", help="select a configured dependency by its declared name")
     repositories.add_argument("--all-repositories", action="store_true",
@@ -1243,22 +1265,23 @@ def parser() -> argparse.ArgumentParser:
     direction.add_argument("--outgoing", dest="direction", action="store_const", const="outgoing",
                            help="return records with declared edges from the selected ID")
     q.add_argument("--relation", help="match an exact edge kind (default direction: outgoing)")
-    q.add_argument("--json", action="store_true")
     q.set_defaults(fn=cmd_query)
 
-    o = sub.add_parser("overlap", help="list near-duplicate prose shared across records")
-    o.add_argument("--root", default=".")
-    o.add_argument("--json", action="store_true")
+    o = sub.add_parser("overlap", help="list near-duplicate prose shared across records", parents=[root_option, json_option])
     o.add_argument("--unit", choices=["paragraph", "line"], default="paragraph",
                    help="compare paragraphs, or single lines for one-sentence-per-line prose")
     o.add_argument("--min-similarity", type=_fraction, default=0.5,
                    help="word-shingle Jaccard similarity to join a cluster (default 0.5)")
     o.set_defaults(fn=cmd_overlap)
 
-    n = sub.add_parser("new", help="write a stub record from the schema bound to a path")
+    n = sub.add_parser("new", help="write a stub record from the schema bound to a path", parents=[root_option])
     n.add_argument("path", help="where the record goes, relative to --root")
-    n.add_argument("--root", default=".")
     n.set_defaults(fn=cmd_new)
+
+    rf = sub.add_parser("reference", help="preview or write the generated command and feature lists in the docs", parents=[root_option])
+    rf.add_argument("--write", action="store_true",
+                    help="rewrite the stale `ubiq:reference` blocks (default: print the diff it would make)")
+    rf.set_defaults(fn=cmd_reference)
 
     dr = sub.add_parser("doctor", help="fail when the running ubiq is not imported from this checkout's src/")
     dr.add_argument("--root", default=".", help="a directory inside the checkout to check")
@@ -1271,15 +1294,17 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     if args.cmd == "query" and (args.direction is not None or args.relation is not None) and args.id is None:
         p.error("relationship queries require --id")
+    if args.cmd == "sync" and getattr(args, "target", None) == "github" and args.write:
+        p.error("--write does not apply to `sync github`")
     try:
         return args.fn(args)
     except GlobError as exc:
-        root = Path(args.root).resolve()
+        root = _root(args)
         return _report([Diagnostic("E005", f"cannot scan directory: {exc}",
                                    Path(exc.filename) if exc.filename else root)],
                        root, getattr(args, "json", False))
     except (InvalidConfig, ConflictingGlossary) as exc:
-        root = Path(args.root).resolve()
+        root = _root(args)
         return _report([Diagnostic("E008", str(exc), root / "ubiq.yaml")],
                        root, getattr(args, "json", False))
 

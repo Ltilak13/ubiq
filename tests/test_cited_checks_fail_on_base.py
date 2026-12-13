@@ -1,6 +1,5 @@
 """A test that a pull request newly cites in `checks:` must not already pass at the merge base."""
 
-import subprocess
 import sys
 from pathlib import Path
 
@@ -8,12 +7,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import cited_checks_fail_on_base as script
+from conftest import git
 
 CONFIG = 'sync:\n  repo: o/r\n  records:\n    - {glob: "plans/*.md", kind: plan}\n'
-
-
-def git(root, *args):
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
 def plan(steps):

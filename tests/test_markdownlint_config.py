@@ -118,6 +118,7 @@ def unexplained_inline_disables(path: str, text: str) -> list[str]:
     return found
 
 
+@pytest.mark.repo
 def test_every_relaxed_markdownlint_rule_states_its_reason():
     text = CONFIG.read_text()
     assert relaxed_settings(_parse(text)), "the configuration relaxes no rule, so this test checks nothing"
@@ -205,6 +206,7 @@ def _lint_failure_fails_the_job(job: dict) -> bool:
                 for step in steps))
 
 
+@pytest.mark.repo
 def test_ci_lints_all_markdown_on_main_and_at_the_top_of_each_pull_request_stack():
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
     triggers = workflow.get("on", workflow.get(True))
@@ -225,6 +227,7 @@ def test_ci_lints_all_markdown_on_main_and_at_the_top_of_each_pull_request_stack
     assert 'if [ "$above" = 0 ]; then top=true; else top=false; fi' in gate
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize("settings, matcher", [(".claude/settings.json", "Edit"), (".codex/hooks.json", "apply_patch")])
 def test_the_agent_edit_hooks_run_the_markdownlint_hook(settings, matcher):
     hooks = json.loads((ROOT / settings).read_text())["hooks"]["PostToolUse"]

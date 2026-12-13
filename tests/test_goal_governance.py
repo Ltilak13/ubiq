@@ -1,15 +1,12 @@
 """Exercise the repository's accepted policy/goal corpus, not a synthetic model."""
 
 import copy
-import json
 from pathlib import Path
 
 import pytest
 from test_query import run
 from test_unrouted_steps import untracked_diagnostics
 
-from ubiq.build import build
-from ubiq.cli import main
 from ubiq.integrity import assess_integrity
 from ubiq.schemas import load_data
 
@@ -20,7 +17,8 @@ POLICY = 'ubiq:goal-evidence-policy'
 GOAL = 'ubiq:domain-schema-goal'
 
 
-def test_registered_goal_governance_queries(capsys):
+@pytest.mark.repo
+def test_registered_goal_governance_queries(capsys, repo_check):
     data = load_data(ROOT / MODEL)
     for kind, ident, collection in [('policy', POLICY, 'policies'), ('goal', GOAL, 'goals')]:
         code, result = run(ROOT, capsys, '--kind', kind, '--domain', 'goal-assessment')
@@ -40,10 +38,12 @@ def test_registered_goal_governance_queries(capsys):
         assert edge['metadata'] == {'file': MODEL, 'pointer': '/relationships/0'}
         assert edge['resolution'] == 'resolved' and edge['evidence_status'] == 'fresh'
         assert edge['evidence_scope'] == 'source_record'
-    assert main(['check', '--root', str(ROOT), '--json']) == 0
-    assert untracked_diagnostics(json.loads(capsys.readouterr().out)['diagnostics']) == []
+    status, report = repo_check
+    assert status == 0
+    assert untracked_diagnostics(report['diagnostics']) == []
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize('case, expected', [
     ('missing-target', ('relationship', 'unresolved')),
     ('wrong-type', ('relationship', 'incompatible')),
@@ -51,8 +51,8 @@ def test_registered_goal_governance_queries(capsys):
     ('stale-evidence', ('evidence', 'stale')),
     ('missing-anchor', ('evidence', 'stale')),
 ])
-def test_goal_governance_rejects_invalid_declarations(case, expected):
-    built = build(ROOT)
+def test_goal_governance_rejects_invalid_declarations(case, expected, repo_build):
+    built = repo_build
     data = load_data(ROOT / MODEL)
     spec = load_data(ROOT / SCHEMA)['x-ubiq']
     assert assess_integrity(data, spec, ROOT, built.glossary) == []
@@ -69,3 +69,10 @@ def test_goal_governance_rejects_invalid_declarations(case, expected):
         bad['relationships'][0]['evidence']['anchor'] = 'absent policy claim'
     findings = assess_integrity(bad, spec, ROOT, built.glossary)
     assert expected in {(finding.category, finding.kind) for finding in findings}
+
+
+def test_query_baseline_note_lives_with_the_research_notes():
+    """The v0.10.0 baseline is a dated note, so it sits in docs/research, not beside the guide."""
+    assert (ROOT / 'docs/research/query-baseline.md').is_file()
+    assert not (ROOT / 'docs/query-baseline.md').exists()
+    assert '(research/query-baseline.md)' in (ROOT / 'docs/query.md').read_text()

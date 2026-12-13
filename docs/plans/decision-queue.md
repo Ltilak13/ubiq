@@ -2,7 +2,6 @@
 name: decision-queue
 status: proposed
 issue: 118
-trunk: main
 steps:
   queue-design:
     requires: []

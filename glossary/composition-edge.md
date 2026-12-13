@@ -4,7 +4,7 @@ ns: core
 ---
 
 A typed edge from a record to another record that defines reuse or navigation.
-Skills and [[shared part]] records provide the current concrete examples. An invoke edge
+Skills and [shared part](shared-part.md) records provide the current concrete examples. An invoke edge
 runs another skill as its own step and is declared in `uses`; the target's
 invocation policy applies. An include edge tells the agent to read a part and
 follow it in place; it comes from a link to the part's record and must resolve

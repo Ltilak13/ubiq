@@ -43,21 +43,27 @@ def repo(root):
     return [root / "plans/demo.md", root / "data.yaml"]
 
 
+def counted_reads(monkeypatch) -> Counter[Path]:
+    """The number of times each resolved path is read, as text or as bytes, from now on."""
+    reads: Counter[Path] = Counter()
+    for method in ("read_text", "read_bytes"):
+        original = getattr(Path, method)
+
+        def counting(self, *args, _original=original, **kwargs):
+            reads[self.resolve()] += 1
+            return _original(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, method, counting)
+    return reads
+
+
 def test_a_check_reads_each_schema_bound_file_once(tmp_path, capsys, monkeypatch):
     bound = {path.resolve() for path in repo(tmp_path)}
-    reads: Counter[Path] = Counter()
-    original = Path.read_text
-
-    def counting(self, *args, **kwargs):
-        if self.resolve() in bound:
-            reads[self.resolve()] += 1
-        return original(self, *args, **kwargs)
-
-    monkeypatch.setattr(Path, "read_text", counting)
+    reads = counted_reads(monkeypatch)
     status = main(["check", "--root", str(tmp_path), "--json"])
     report = json.loads(capsys.readouterr().out)
     assert status == 0, report
-    assert reads == Counter(bound), reads
+    assert {path: n for path, n in reads.items() if path in bound} == Counter(bound), reads
 
 
 def test_a_rule_cannot_change_a_shared_parsed_value(tmp_path):
@@ -147,14 +153,7 @@ def documents_repo(root):
 
 def test_a_check_reads_each_file_once(tmp_path, capsys, monkeypatch):
     documents_repo(tmp_path)
-    reads: Counter[Path] = Counter()
-    original = Path.read_text
-
-    def counting(self, *args, **kwargs):
-        reads[self.resolve()] += 1
-        return original(self, *args, **kwargs)
-
-    monkeypatch.setattr(Path, "read_text", counting)
+    reads = counted_reads(monkeypatch)
     status = main(["check", "--root", str(tmp_path), "--json"])
     report = json.loads(capsys.readouterr().out)
     assert status == 0, report
@@ -227,3 +226,121 @@ def test_a_check_walks_each_repository_once(tmp_path, capsys, monkeypatch):
     inside = {path: n for path, n in listed.items() if Path(path).is_relative_to(tmp_path)}
     assert {str(tmp_path), str(tmp_path / "plans"), str(tmp_path / "terms")} <= set(inside), inside
     assert {path: n for path, n in inside.items() if n > 1} == {}
+
+
+def test_a_check_analyses_the_python_sources_once(tmp_path, capsys, monkeypatch):
+    """The schema rule and the symbol rule share one `load_symbols` run."""
+    import ubiq.build
+    documents_repo(tmp_path)
+    (tmp_path / "any.json").write_text(json.dumps({"type": "object", "properties": {
+        "owner": {"type": "string", "x-ubiq": {"readers": ["symbol:demo.api.command"]}}}}))
+    (tmp_path / "data.yaml").write_text("owner: x\n")
+    with (tmp_path / "ubiq.yaml").open("a") as handle:
+        handle.write("schemas:\n  - {schema: any.json, files: [data.yaml]}\n")
+    runs: list[object] = []
+    original = ubiq.build.load_symbols
+
+    def counting(*args, **kwargs):
+        runs.append(args)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(ubiq.build, "load_symbols", counting)
+    status = main(["check", "--root", str(tmp_path), "--json"])
+    report = json.loads(capsys.readouterr().out)
+    assert status == 0, report
+    assert len(runs) == 1, runs
+
+
+GOAL = """---
+name: g
+issue: 3
+criteria:
+  AC1:
+    scenario: true
+  AC2:
+    issue: 4
+---
+
+# Goal
+
+1. AC1: The first criterion.
+2. AC2: The second criterion.
+"""
+OLD_PLAN = "---\nname: old\nstatus: abandoned\nissue: 1\nsteps:\n  a: {}\n---\n\nOld.\n"
+NEW_PLAN = """---
+name: new
+status: active
+issue: 2
+steps:
+  a:
+    issue: 5
+    moved_from: {plan: old, step: a, reason: rescoped}
+---
+
+New.
+"""
+DECISION = """---
+name: pick
+question: 9
+status: rejected
+decided: 2026-01-01
+by: someone
+options: [a, b]
+outcome: [a]
+---
+
+Rationale.
+"""
+
+
+def records_repo(root):
+    """Goals with scenarios, plans with a moved step, and decisions with their generated index:
+    the records whose readers each used to read the file again."""
+    (root / "any.json").write_text(json.dumps({"type": "object"}))
+    for name, text in {"goals/g.md": GOAL, "goals/g.feature": "Feature: g\n\n  @AC1\n  Scenario: one\n    Given x\n",
+                       "plans/old.md": OLD_PLAN, "plans/new.md": NEW_PLAN, "decisions/0001-pick.md": DECISION}.items():
+        (root / name).parent.mkdir(exist_ok=True)
+        (root / name).write_text(text)
+    (root / "decisions/README.md").write_text(
+        "# Decisions\n\n<!-- ubiq-decisions:start -->\n<!-- ubiq-decisions:end -->\n")
+    (root / "ubiq.yaml").write_text(
+        'docs: ["goals/*.md"]\n'
+        'schemas:\n  - {schema: any.json, files: ["goals/*.md", "plans/*.md", "decisions/0*.md"], format: frontmatter}\n'
+        'sync:\n  repo: o/r\n  records:\n    - {glob: "goals/*.md", kind: goal}\n'
+        '    - {glob: "plans/*.md", kind: plan}\n    - {glob: "decisions/0*.md", kind: decision}\n')
+
+
+def test_a_check_reads_each_record_file_once(tmp_path, capsys, monkeypatch):
+    """Goals, moved steps, decisions and their scenarios are read through the index, as other files are."""
+    records_repo(tmp_path)
+    reads = counted_reads(monkeypatch)
+    main(["check", "--root", str(tmp_path), "--json"])
+    codes = {d["code"] for d in json.loads(capsys.readouterr().out)["diagnostics"]}
+    assert {"E009", "W012"} <= codes  # the decision index is stale; AC2 has no route to proof
+    corpus = {path for path in reads if path.name != "ubiq.yaml"}
+    assert {path.relative_to(tmp_path.resolve()).as_posix() for path in corpus} >= {
+        "goals/g.md", "goals/g.feature", "plans/old.md", "plans/new.md", "decisions/0001-pick.md",
+        "decisions/README.md"}
+    assert {path: reads[path] for path in corpus} == dict.fromkeys(corpus, 1), reads
+
+
+def test_record_diagnostics_point_at_the_field_they_name(tmp_path, capsys):
+    """A diagnostic about one field of a record points at that field's line, not at line 1."""
+    records_repo(tmp_path)
+    main(["check", "--root", str(tmp_path), "--json"])
+    found = {(d["code"], d["file"]): d["line"] for d in json.loads(capsys.readouterr().out)["diagnostics"]}
+    assert found[("W012", "goals/g.md")] == GOAL.splitlines().index("  AC2:") + 1
+    assert found[("E009", "plans/new.md")] == NEW_PLAN.splitlines().index("    moved_from: {plan: old, step: a, reason: rescoped}") + 1
+    assert found[("E009", "decisions/0001-pick.md")] == DECISION.splitlines().index("status: rejected") + 1
+
+
+def test_a_check_of_this_repository_reads_each_file_once(capsys, monkeypatch):
+    """This repository has goals, moved steps, decisions, catalogs, a support matrix, an adoption
+    report and integrity evidence, so every reader of a check takes part. Only `ubiq.yaml` is
+    read twice: the configuration reads it before the index exists."""
+    root = Path(__file__).resolve().parents[1]
+    reads = counted_reads(monkeypatch)
+    main(["check", "--root", str(root), "--json"])
+    capsys.readouterr()
+    again = {path: n for path, n in reads.items() if n > 1 and path != root / "ubiq.yaml"}
+    assert again == {}, again

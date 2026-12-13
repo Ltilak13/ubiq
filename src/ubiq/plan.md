@@ -4,7 +4,6 @@ symbols:
     id: symbol:ubiq.plan.BUNDLED
     feature: feature-planning
     term: BUNDLED
-    form: bound
     scenarios: [tests/test_plan.py::test_shipped_features_form_a_valid_order]
     params:
       type: object
@@ -16,7 +15,6 @@ symbols:
     id: symbol:ubiq.plan.PlanError
     feature: feature-planning
     term: PlanError
-    form: bound
     scenarios: [tests/test_plan.py::test_missing_requirement_fails]
     params:
       type: object
@@ -28,7 +26,6 @@ symbols:
     id: symbol:ubiq.plan.Feature
     feature: feature-planning
     term: Feature
-    form: bound
     scenarios: [tests/test_plan.py::test_order_follows_requirements_with_alphabetical_ties]
     params:
       type: object
@@ -49,7 +46,6 @@ symbols:
     id: symbol:ubiq.plan.feature_status
     feature: feature-planning
     term: feature status
-    form: bound
     scenarios: [tests/test_feature_lifecycle.py::test_bad_status_is_a_plan_error]
     params:
       type: object
@@ -63,22 +59,20 @@ symbols:
     id: symbol:ubiq.plan.load_features
     feature: feature-planning
     term: load features
-    form: bound
     scenarios: [tests/test_plan.py::test_shipped_features_form_a_valid_order]
     params:
       type: object
       additionalProperties: false
       properties:
         directory: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "Path", "x-python-default": "BUNDLED"}
-        index: {"x-python-kind": "positional-or-keyword", "x-python-type": "Index | None", "x-python-default": "None"}
-      required: []
+        index: {"x-python-kind": "keyword-only", "x-python-type": "Index"}
+      required: ["index"]
     result: {"type": "array", "x-python-type": "list[Feature]"}
     errors: {"type": "string", "enum": ["PlanError"]}
   order:
     id: symbol:ubiq.plan.order
     feature: feature-planning
     term: order
-    form: bound
     scenarios: [tests/test_plan.py::test_order_follows_requirements_with_alphabetical_ties]
     params:
       type: object
@@ -92,7 +86,6 @@ symbols:
     id: symbol:ubiq.plan.used_features
     feature: feature-planning
     term: used features
-    form: bound
     scenarios: [tests/test_plan.py::test_used_features_come_from_config_and_requirements]
     params:
       type: object
@@ -108,7 +101,6 @@ symbols:
     id: symbol:ubiq.plan.next_steps
     feature: feature-planning
     term: next steps
-    form: bound
     scenarios: [tests/test_plan.py::test_next_steps_skip_used_and_unmet_features]
     params:
       type: object
@@ -123,7 +115,6 @@ symbols:
     id: symbol:ubiq.plan.cmd_plan
     feature: feature-planning
     term: cmd plan
-    form: bound
     scenarios: [tests/test_plan.py::test_plan_lists_every_feature_in_order]
     params:
       type: object

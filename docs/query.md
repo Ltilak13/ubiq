@@ -12,7 +12,7 @@ ubiq query --root "$SKILL_REPO" --kind script --domain capability-distribution -
 ```
 
 These examples use declarations inspected in the skill repository. See the
-[baseline and question matrix](query-baseline.md) for expected results and gaps.
+[baseline and question matrix](research/query-baseline.md) for expected results and gaps.
 The command does not require those particular kinds, domains, or IDs.
 
 ## Ubiq's policy and goal example
