@@ -1,6 +1,6 @@
 ---
 name: fewer-commands
-status: proposed
+status: active
 issue: 460
 priority: P2
 steps:
@@ -38,8 +38,8 @@ that a new user reads and that the docs, the skills and the tests keep current. 
 removes ten of them and leaves 17. No behavior goes away: each removed command becomes a
 mode of a command that stays, or a script of this repository.
 
-The plan is `proposed`, so the sync mirrors nothing. Its `issue` is #460, the issue of
-[simplification-2](simplification-2.md), until the plan has its own issue. A step gets
+The plan is `active`, so the sync opens an issue for each step that has none. Its `issue`
+is #460, the issue of [simplification-2](simplification-2.md), until the plan has its own issue. A step gets
 `checks:` in the pull request that starts its work, which cites the tests that prove it.
 See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
 
