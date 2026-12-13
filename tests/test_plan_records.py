@@ -555,9 +555,7 @@ def front(path):
 
 # schema-authoring is fully proved but stays proposed: its `issue` is the open AC2 criterion issue of the
 # domain model goal, which a done plan would close. The owner decides whether it gets its own issue.
-# fewer-commands tracks its steps' pull requests while decision 0024, which they implement, is still
-# proposed: the owner chose to start the steps on the decision's stack before accepting it.
-PROVED_BUT_PROPOSED = {"schema-authoring", "fewer-commands"}
+PROVED_BUT_PROPOSED = {"schema-authoring"}
 
 
 def test_a_proposed_plan_has_no_step_with_proof():
