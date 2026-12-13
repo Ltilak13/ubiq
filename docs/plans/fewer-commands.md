@@ -6,6 +6,8 @@ priority: P2
 steps:
   command-surface-decision:
     requires: []
+    branch: claude/bold-cray-0tj2v3
+    pr: 652
   generators-into-maps:
     requires: [command-surface-decision]
   doctor-to-script:
@@ -140,7 +142,7 @@ and updates `COMMAND_GROUPS`, the [guide](../guide.md), and the skills that name
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=4b049078ed04 -->
+<!-- ubiq:map preset=plan-prerequisites base=189ddf221581 -->
 ```mermaid
 flowchart LR
   accTitle: Which fewer-commands steps wait on which?
@@ -155,6 +157,7 @@ flowchart LR
     related-into-graph waits on command-surface-decision.
     vocabulary-lookup waits on command-surface-decision.
     Nothing waits on command-count-guard.
+    Implemented by pull requests: command-surface-decision (#652).
   }
   step_1["adoption-plan"]
   step_2["command-count-guard"]
@@ -164,6 +167,7 @@ flowchart LR
   step_6["generators-into-maps"]
   step_7["related-into-graph"]
   step_8["vocabulary-lookup"]
+  pr_652["Pull request #35;652"]
   step_3 --> step_1
   step_1 --> step_2
   step_4 --> step_2
@@ -176,7 +180,13 @@ flowchart LR
   step_3 --> step_6
   step_3 --> step_7
   step_3 --> step_8
+  step_3 -->|implemented by| pr_652
+  click pr_652 "https://github.com/Ltilak13/ubiq/pull/652"
 ```
+
+**Open the records**
+
+- [Pull request #652](https://github.com/Ltilak13/ubiq/pull/652)
 <!-- /ubiq:map -->
 
 </details>
