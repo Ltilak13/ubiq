@@ -224,7 +224,15 @@ steps:
       - tests/test_module_jobs.py::test_no_module_writes_the_relative_path_display_again
       - tests/test_module_jobs.py::test_the_names_other_modules_import_are_public
   proof-judgment:
+    issue: 548
     requires: []
+    branch: s2/proof-judgment
+    base: s2/module-jobs
+    pr: 640
+    checks:
+      - tests/test_proof_judgment.py::test_judge_returns_the_outcome_and_its_text
+      - tests/test_proof_judgment.py::test_one_scenario_proof_reads_the_same_for_a_criterion_a_step_and_a_feature
+      - tests/test_proof_judgment.py::test_e019_reports_a_done_step_whose_review_the_sync_does_not_accept
   sync-plan-shape:
     requires: []
   split-sync-module:
