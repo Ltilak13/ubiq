@@ -213,7 +213,16 @@ steps:
     checks:
       - tests/test_tracking.py::test_step_prs_ignores_a_bool
   module-jobs:
+    issue: 547
     requires: []
+    branch: s2/module-jobs
+    base: s2/frontmatter-key-lines
+    pr: 639
+    checks:
+      - tests/test_module_jobs.py::test_run_git_returns_the_process_for_any_exit_code
+      - tests/test_module_jobs.py::test_only_revision_starts_git
+      - tests/test_module_jobs.py::test_no_module_writes_the_relative_path_display_again
+      - tests/test_module_jobs.py::test_the_names_other_modules_import_are_public
   proof-judgment:
     requires: []
   sync-plan-shape:
