@@ -274,8 +274,12 @@ steps:
       - tests/test_cli_error_contract.py::test_text_errors_go_to_stderr
       - tests/test_cli_error_contract.py::test_plan_error_goes_to_stderr
   dead-code-sweep:
+    issue: 553
     priority: P3
     requires: []
+    branch: s2/dead-code-sweep
+    base: main
+    pr: 653
     checks:
       - tests/test_dead_code.py::test_each_vulture_whitelist_entry_names_a_name_vulture_reports
       - tests/test_dead_code.py::test_every_scenario_step_definition_matches_a_feature_step
