@@ -414,6 +414,13 @@ steps:
     branch: s2/goals-readme-trim
     base: s2/guide-stale-sections
     pr: 602
+    status: done
+    review:
+      by: Claude Code
+      note: The README has no "Acceptance continuity" section, no "last three goals" sentence and no rule of one active plan per goal. Its index lists self-adoption-goal, its assessment section names `checks:`, and "Criterion issues" is a pointer to github-sync.md. The architecture, organization and assessment sections stay, because other records link to them.
+      at: c93757f7d00465980a571e125f2b7105cffd15b8
+      date: 2026-12-13
+      untestable: The step trims prose; no executable test can decide that a README says enough.
   fact-homes-refresh:
     issue: 570
     requires: []
@@ -596,6 +603,7 @@ steps:
       - tests/test_ci_health.py::test_evaluate_names_only_the_metrics_over_their_limit
       - tests/test_ci_health.py::test_workflow_is_scheduled_states_every_limit_and_writes_no_issue
   release-recipe-tag:
+    issue: 592
     priority: P1
     requires: []
     branch: claude/fervent-archimedes-f8j7ll
