@@ -419,7 +419,13 @@ steps:
       - tests/test_ubiq.py::test_init_first_check_is_silent_and_init_lists_candidates
       - tests/test_ubiq.py::test_init_says_why_no_candidates
   malformed-input-guard:
+    issue: 586
     requires: []
+    branch: s2/malformed-input-guard
+    base: s2/malformed-record-crash
+    pr: 628
+    checks:
+      - tests/test_malformed_input_guard.py::test_a_malformed_record_field_never_ends_a_command_in_a_traceback
   cli-parser-guard:
     issue: 587
     requires: []
