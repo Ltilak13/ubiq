@@ -20,7 +20,15 @@ from functools import cache
 from pathlib import Path
 from typing import NamedTuple
 
-from . import authored_mermaid, mermaid, readmes, record_maps, related, spec_kit
+from . import (
+    authored_mermaid,
+    mermaid,
+    readmes,
+    record_maps,
+    reference_blocks,
+    related,
+    spec_kit,
+)
 from .catalog import CatalogError, catalog_cover_gaps, catalog_path_gaps, catalog_refs
 from .check import Diagnostic, at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
@@ -301,6 +309,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         except CatalogError as e:
             extra.append(Diagnostic("E005", str(e), spec.file))
 
+    from .plan_index import plan_index_diagnostics
+    extra.extend(plan_index_diagnostics(index))
     if cfg.schemas:
         from .schemas import single_diagnostics, xref_refs
         refs.extend(xref_refs(index))
@@ -311,6 +321,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(step_cycle_diagnostics(index))
         from .decisions import decision_diagnostics
         extra.extend(decision_diagnostics(index))
+        from .decisions import cited_proposed_diagnostics
+        extra.extend(cited_proposed_diagnostics(index, doc_files))
         from .moves import move_diagnostics
         extra.extend(move_diagnostics(index))
         extra.extend(single_diagnostics(index))
@@ -325,6 +337,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             return [(file.path, file.data) for file in record_files(index, kind, skip_unreadable=True)]
         goals = records_of("goal")
         extra.extend(scenario_diagnostics(goals))
+        from .scenarios import proposed_goal_diagnostics
+        extra.extend(proposed_goal_diagnostics(goals, records_of("plan")))
         from .scenarios import judged_diagnostics, unrouted_diagnostics
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         extra.extend(judged_diagnostics(goals))
@@ -502,6 +516,7 @@ def check(root: Path, cfg: Config | None = None,
               [d for d in cycles if d.file in item.docs])]
     diags.extend(_graph_blocks(result))
     diags.extend(_related_views(result))
+    diags.extend(reference_blocks.check(_live_docs(result), result.index))
     diags.extend(record_maps.check(result))
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges(), result.index))
     if result.config.spec_kit:

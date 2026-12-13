@@ -109,7 +109,7 @@ def test_init_keeps_existing_grouped_glossary_out_of_asset_classification(tmp_pa
     capsys.readouterr()
     assert main(['check', '--root', str(tmp_path), '--json']) == 0
     result = json.loads(capsys.readouterr().out)
-    assert result['errors'] == 0 and result['terms'] == 2
+    assert result['errors'] == 0 and result['terms'] == 1
     report = json.loads((tmp_path / '.ubiq/discovery.json').read_text())
     assert report['groups'] == {}
     assert report['schemas'][0]['ns'] == 'rule'
@@ -144,7 +144,7 @@ def test_init_registers_one_glob_for_a_flat_skill_root(tmp_path, capsys):
     assert [r for r in config['glossary'] if isinstance(r, dict)] == [
         {'glob': 'skills/*/SKILL.md', 'term_field': ['name'], 'ns': 'skill'}]
     assert main(['check', '--root', str(tmp_path), '--json']) == 0
-    assert json.loads(capsys.readouterr().out)['terms'] == 16
+    assert json.loads(capsys.readouterr().out)['terms'] == 15
 
 
 def test_init_uses_a_recursive_glob_when_skill_depths_vary(tmp_path, capsys):

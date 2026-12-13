@@ -2,7 +2,6 @@
 name: code-records-decisions
 status: done
 issue: 137
-trunk: main
 steps:
   identifier-vocabulary:
     issue: 141

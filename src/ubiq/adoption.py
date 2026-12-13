@@ -246,6 +246,7 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
                      "configured": configured, "observations": observed, "unit": UNITS.get(feature.name),
                      "scope": scope,
                      "proof": proof, "criterion": criterion[0] if criterion else None,
+                     "scenario": bool(criterion and criterion[1].get("scenario") is True),
                      "warnings": {warning[0]: warning[1]} if warning else None,
                      "reason": reason, "contradiction": contradiction})
     return {"version": 1, "status": "ok", "features": rows, "errors": errors,
@@ -297,6 +298,13 @@ def _measured(row: dict) -> str:
     return value
 
 
+def _unobserved(row: dict) -> str:
+    """Why a row with no observation is not a claim of non-use: the goal may still prove the feature."""
+    if row.get("criterion") and row.get("scenario"):
+        return f"No use observed in files; criterion {row['criterion']} proves it with a scenario"
+    return "No use observed in files"
+
+
 def render(report: dict, root: Path, readme: str = "README.md") -> str:
     statuses = Counter(row["status"] for row in report["features"])
     order = ["observed", "partial", "not applicable", "unknown"]
@@ -313,10 +321,12 @@ def render(report: dict, root: Path, readme: str = "README.md") -> str:
             # Pinning the installed revision would change the view on every upgrade.
             target = f"https://github.com/Ltilak13/ubiq/blob/main/src/ubiq/features/{name}.md#name"
         reason = (row["reason"] or ("Observed in repository" if row["observations"] else
-                  "Configured; use not established" if row["configured"] else "No use observed")).replace("|", "\\|").replace("\n", " ")
+                  "Configured; use not established" if row["configured"] else _unobserved(row))).replace("|", "\\|").replace("\n", " ")
         lines.append(f"| [{name}]({target}) | {row['status']} | {_measured(row)} | {reason} |")
     lines += ["", ("Counts are as of the last `ubiq adoption --write`. "
-                   "`ubiq check` flags a changed status or scope, not a changed count.")]
+                   "`ubiq check` flags a changed status or scope, not a changed count. "
+                   "\"unknown\" means the repository's files show no use, not that the feature is unused: "
+                   "a criterion that cites a scenario is proved by that scenario.")]
     return "\n".join(lines)
 
 

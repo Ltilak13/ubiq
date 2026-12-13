@@ -4,7 +4,6 @@ symbols:
     id: symbol:ubiq.sync.SyncError
     feature: github-sync
     term: SyncError
-    form: bound
     scenarios: [tests/test_sync.py::test_unreadable_goal_is_a_sync_error]
     params:
       type: object
@@ -16,7 +15,6 @@ symbols:
     id: symbol:ubiq.sync.Desired
     feature: github-sync
     term: Desired
-    form: bound
     scenarios: [tests/test_plan_records.py::test_each_step_is_an_item_with_its_links]
     params:
       type: object
@@ -57,7 +55,6 @@ symbols:
     id: symbol:ubiq.sync.Stack
     feature: tracking-fields
     term: Stack
-    form: bound
     scenarios: [tests/test_pr_stacks.py::test_record_stacks_cover_records_that_mirror_no_issue]
     params:
       type: object
@@ -73,7 +70,6 @@ symbols:
     id: symbol:ubiq.sync.Tracked
     feature: tracking-fields
     term: Tracked
-    form: bound
     scenarios: [tests/test_pr_stacks.py::test_an_explicit_implementing_pr_counts_without_a_closing_reference]
     params:
       type: object
@@ -89,7 +85,6 @@ symbols:
     id: symbol:ubiq.sync.goal_issue_desired
     feature: criterion-scenarios
     term: goal issue desired
-    form: bound
     scenarios: [tests/test_criterion_scenarios.py::test_the_goal_issue_closes_when_every_criterion_holds]
     params:
       type: object
@@ -105,7 +100,6 @@ symbols:
     id: symbol:ubiq.sync.resolve_priority
     feature: tracking-fields
     term: resolve priority
-    form: bound
     scenarios: [tests/test_priority_inheritance.py::test_resolve_priority_prefers_the_item]
     params:
       type: object
@@ -120,7 +114,6 @@ symbols:
     id: symbol:ubiq.sync.load_goal
     feature: github-sync
     term: load goal
-    form: bound
     scenarios: [tests/test_sync.py::test_wrapped_criterion_is_read_whole]
     params:
       type: object
@@ -134,7 +127,6 @@ symbols:
     id: symbol:ubiq.sync.goal_desired
     feature: github-sync
     term: goal desired
-    form: bound
     scenarios: [tests/test_sync.py::test_unmet_criterion_without_issue_is_created_with_verifiable_body]
     params:
       type: object
@@ -155,7 +147,6 @@ symbols:
     id: symbol:ubiq.sync.tracked_records
     feature: tracking-fields
     term: tracked records
-    form: bound
     scenarios: [tests/test_pr_stacks.py::test_tracked_records_read_pr_and_requires]
     params:
       type: object
@@ -170,7 +161,6 @@ symbols:
     id: symbol:ubiq.sync.tracked_kinds_and_records
     feature: cited-tests
     term: tracked kinds and records
-    form: bound
     scenarios: [tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can]
     params:
       type: object
@@ -185,7 +175,6 @@ symbols:
     id: symbol:ubiq.sync.load_plan
     feature: plan-records
     term: load plan
-    form: bound
     scenarios: [tests/test_plan_records.py::test_load_plan_reads_frontmatter_and_rejects_unreadable]
     params:
       type: object
@@ -199,7 +188,6 @@ symbols:
     id: symbol:ubiq.sync.plan_desired
     feature: plan-records
     term: plan desired
-    form: bound
     scenarios: [tests/test_plan_records.py::test_each_step_is_an_item_with_its_links, tests/test_plan_records.py::test_step_requires_become_blocked_by_links_through_fact_requires]
     params:
       type: object
@@ -217,7 +205,6 @@ symbols:
     id: symbol:ubiq.sync.plan_issue_desired
     feature: plan-records
     term: plan issue desired
-    form: bound
     scenarios: [tests/test_status_labels.py::test_a_plans_own_issue_follows_the_plans_priority_even_when_proposed, tests/test_plan_closes_issue.py::test_a_done_plan_closes_its_issue_with_each_step_and_its_proof]
     params:
       type: object
@@ -234,7 +221,6 @@ symbols:
     id: symbol:ubiq.sync.decision_desired
     feature: decision-records
     term: decision desired
-    form: bound
     scenarios: [tests/test_decision_records.py::test_accepted_decision_gets_one_comment_and_closes_the_question]
     params:
       type: object
@@ -249,7 +235,6 @@ symbols:
     id: symbol:ubiq.sync.backed_issue_numbers
     feature: github-sync
     term: backed issue numbers
-    form: bound
     scenarios: [tests/test_sync.py::test_every_issue_number_a_record_names_is_backed]
     params:
       type: object
@@ -264,7 +249,6 @@ symbols:
     id: symbol:ubiq.sync.record_stacks
     feature: tracking-fields
     term: record stacks
-    form: bound
     scenarios: [tests/test_pr_stacks.py::test_tracked_records_read_pr_and_requires]
     params:
       type: object
@@ -278,7 +262,6 @@ symbols:
     id: symbol:ubiq.sync.feature_desired
     feature: github-sync
     term: feature desired
-    form: bound
     scenarios: [tests/test_feature_lifecycle.py::test_feature_desired_rejects_an_unknown_status]
     params:
       type: object
@@ -295,7 +278,6 @@ symbols:
     id: symbol:ubiq.sync.desired_from_config
     feature: github-sync
     term: desired from config
-    form: bound
     scenarios: [tests/test_sync.py::test_this_repository_creates_only_for_untracked_criteria]
     params:
       type: object
@@ -313,7 +295,6 @@ symbols:
     id: symbol:ubiq.sync.confirmable
     feature: github-sync
     term: confirmable
-    form: bound
     scenarios: [tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once]
     params:
       type: object
@@ -328,7 +309,6 @@ symbols:
     id: symbol:ubiq.sync.BLOCKED_BEGIN
     feature: tracking-fields
     term: BLOCKED BEGIN
-    form: bound
     scenarios: [tests/test_requires_links.py::test_removing_the_requires_field_clears_its_generated_section]
     params:
       type: object
@@ -340,7 +320,6 @@ symbols:
     id: symbol:ubiq.sync.BLOCKED_END
     feature: tracking-fields
     term: BLOCKED END
-    form: bound
     scenarios: [tests/test_requires_links.py::test_removing_the_requires_field_clears_its_generated_section]
     params:
       type: object
@@ -352,7 +331,6 @@ symbols:
     id: symbol:ubiq.sync.set_blocked_by
     feature: tracking-fields
     term: set blocked by
-    form: bound
     scenarios: [tests/test_requires_links.py::test_changing_and_dropping_a_pr_rewrites_only_between_the_markers]
     params:
       type: object
@@ -367,7 +345,6 @@ symbols:
     id: symbol:ubiq.sync.referenced_numbers
     feature: github-sync
     term: referenced numbers
-    form: bound
     scenarios: [tests/test_sync.py::test_commit_messages_and_branch_names_name_issues]
     params:
       type: object
@@ -382,7 +359,6 @@ symbols:
     id: symbol:ubiq.sync.branch_numbers
     feature: github-sync
     term: branch numbers
-    form: bound
     scenarios: [tests/test_sync.py::test_commit_messages_and_branch_names_name_issues]
     params:
       type: object
@@ -396,7 +372,6 @@ symbols:
     id: symbol:ubiq.sync.closing_numbers
     feature: github-sync
     term: closing numbers
-    form: bound
     scenarios: [tests/test_pr_stacks.py::test_closing_keywords_in_the_body]
     params:
       type: object
@@ -411,7 +386,6 @@ symbols:
     id: symbol:ubiq.sync.edited_steps
     feature: github-sync
     term: edited steps
-    form: bound
     scenarios: [tests/test_contested_step.py::test_edited_steps_maps_changed_frontmatter_lines_to_their_step]
     params:
       type: object
@@ -426,7 +400,6 @@ symbols:
     id: symbol:ubiq.sync.relanded_numbers
     feature: step-pr-drift
     term: relanded numbers
-    form: bound
     scenarios: [tests/test_pr_evidence.py::test_relanded_numbers_reads_the_body_outside_code_and_quotes]
     params:
       type: object
@@ -441,7 +414,6 @@ symbols:
     id: symbol:ubiq.sync.plan
     feature: github-sync
     term: plan
-    form: bound
     scenarios: [tests/test_sync.py::test_planning_is_idempotent_after_its_own_actions]
     params:
       type: object
@@ -468,7 +440,6 @@ symbols:
     id: symbol:ubiq.sync.drift
     feature: github-sync
     term: drift
-    form: bound
     scenarios: [tests/test_sync.py::test_drift_is_every_action_but_noop]
     params:
       type: object
@@ -483,7 +454,6 @@ symbols:
     id: symbol:ubiq.sync.GitHub
     feature: github-sync
     term: GitHub
-    form: bound
     scenarios: [tests/test_sync.py::test_snapshot_pages_and_drops_pull_requests]
     params:
       type: object
@@ -500,7 +470,6 @@ symbols:
     id: symbol:ubiq.sync.GitHub.snapshot
     feature: github-sync
     term: GitHub snapshot
-    form: bound
     scenarios: [tests/test_sync.py::test_snapshot_pages_and_drops_pull_requests]
     params:
       type: object
@@ -514,7 +483,6 @@ symbols:
     id: symbol:ubiq.sync.GitHub.pulls
     feature: github-sync
     term: GitHub pulls
-    form: bound
     scenarios: [tests/test_part_of.py::test_create_then_attach_in_one_apply]
     params:
       type: object
@@ -528,7 +496,6 @@ symbols:
     id: symbol:ubiq.sync.GitHub.closed_pulls
     feature: github-sync
     term: GitHub closed pulls
-    form: bound
     scenarios: [tests/test_pr_evidence.py::test_closed_pulls_reads_reachability_from_the_compare_status]
     params:
       type: object
@@ -542,7 +509,6 @@ symbols:
     id: symbol:ubiq.sync.GitHub.merged_pulls
     feature: plan-records
     term: GitHub merged pulls
-    form: bound
     unreferenced: The sync in this module calls it on its GitHub client, and no other module talks to GitHub for merged pull requests.
     scenarios: [tests/test_plan_records.py::test_merge_into_trunk_is_drift_without_step_proof]
     params:
@@ -557,7 +523,6 @@ symbols:
     id: symbol:ubiq.sync.GitHub.branches
     feature: github-sync
     term: GitHub branches
-    form: bound
     scenarios: [tests/test_status_labels.py::test_branches_pages]
     params:
       type: object
@@ -569,7 +534,6 @@ symbols:
     id: symbol:ubiq.sync.GitHub.comments
     feature: decision-records
     term: GitHub comments
-    form: bound
     scenarios: [tests/test_decision_records.py::test_with_comments_reads_only_the_named_issues]
     params:
       type: object
@@ -583,7 +547,6 @@ symbols:
     id: symbol:ubiq.sync.GitHub.with_comments
     feature: decision-records
     term: GitHub with comments
-    form: bound
     scenarios: [tests/test_decision_records.py::test_with_comments_reads_only_the_named_issues]
     params:
       type: object
@@ -598,7 +561,6 @@ symbols:
     id: symbol:ubiq.sync.GitHub.apply
     feature: github-sync
     term: GitHub apply
-    form: bound
     scenarios: [tests/test_sync.py::test_apply_creates_an_issue_and_skips_noop_and_warn]
     params:
       type: object
@@ -613,7 +575,6 @@ symbols:
     id: symbol:ubiq.sync.revision_root
     feature: github-sync
     term: revision root
-    form: bound
     scenarios: [tests/test_sync.py::test_ref_reads_only_the_records_and_ignores_symlinks]
     params:
       type: object
@@ -628,7 +589,6 @@ symbols:
     id: symbol:ubiq.sync.cmd_sync
     feature: github-sync
     term: cmd sync
-    form: bound
     scenarios: [tests/test_sync.py::test_dry_run_prints_the_plan_and_never_writes]
     params:
       type: object
@@ -644,7 +604,6 @@ symbols:
     id: symbol:ubiq.sync.ready_work
     feature: github-sync
     term: ready work
-    form: bound
     unreferenced: cmd_next prints it, and its tests run it through `ubiq next`.
     scenarios: [tests/test_ready_work.py::test_ready_steps_are_open_steps_whose_requires_are_all_proved]
     params:
@@ -662,7 +621,6 @@ symbols:
     id: symbol:ubiq.sync.cmd_next
     feature: github-sync
     term: cmd next
-    form: bound
     scenarios: [tests/test_ready_work.py::test_an_open_pull_request_covers_a_step_through_its_pr_or_its_branch]
     params:
       type: object
@@ -677,7 +635,6 @@ symbols:
     id: symbol:ubiq.sync.unrecorded_pr_diagnostics
     feature: github-sync
     term: unrecorded pr diagnostics
-    form: bound
     scenarios: [tests/test_landed_steps.py::test_w019_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr]
     params:
       type: object

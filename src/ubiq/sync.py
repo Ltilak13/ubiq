@@ -42,11 +42,13 @@ from pathlib import Path
 from typing import Any
 
 from . import landed, proof, revision, xref
-from .config import Config, load_config
+from .config import Config, InvalidConfig, load_config
+from .files import fail
+from .globs import GlobError
 from .index import Index
 from .markdown import HTML_COMMENT_RE, blank_code
 from .plan import PlanError, feature_status
-from .records import DEFAULT_NS, normalize
+from .records import DEFAULT_NS, ConflictingGlossary, normalize
 from .schemas import RecordError, RecordFile, record_files, schema_files
 
 # A criterion line and its indented continuation lines.
@@ -408,7 +410,7 @@ def load_plan(file: RecordFile) -> dict[str, Any]:
     """A plan record's name, repository path, status, issue, and steps."""
     return {'name': file.require('name', str), 'path': file.relative, 'status': file.require('status'),
             'issue': file.require('issue'), 'steps': file.require('steps', dict),
-            'trunk': file.data.get('trunk', ''), 'priority': file.data.get('priority', '')}
+            'trunk': file.data.get('trunk', 'main'), 'priority': file.data.get('priority', '')}
 
 
 def _step_body(plan_record: Mapping[str, Any], step: str, spec: Mapping[str, Any], marker: str) -> str:
@@ -1778,7 +1780,7 @@ def _derived_status(action: Action) -> bool:
 
 # Notes ask a person for a judgment that no record states yet. They are printed, never drift,
 # and never fail a run.
-NOTES = ('needs-attention', 'plan-complete', 'contested-step')
+NOTES = ('needs-attention', 'plan-complete', 'contested-step', 'proposed-plan-proved')
 
 
 def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Action]:
@@ -2227,14 +2229,13 @@ def cmd_sync(args, transport: Transport = _urllib_transport, pause: float = 1.0)
     """
     root = Path(args.root).resolve()
     ref = getattr(args, 'ref', None)
-    if not ref:
-        return _sync(args, root, root, transport, pause)
     try:
+        if not ref:
+            return _sync(args, root, root, transport, pause)
         with revision_root(root, ref) as snapshot:
             return _sync(args, root, snapshot, transport, pause)
-    except SyncError as exc:
-        print(f'error: {exc}', file=sys.stderr)
-        return 2
+    except (SyncError, InvalidConfig, ConflictingGlossary, GlobError) as exc:
+        return fail(str(exc), code=2)
 
 
 def _report_unbacked(actions: Sequence[Action]) -> None:
@@ -2255,6 +2256,24 @@ def _attention(plans: Sequence[Mapping[str, Any]], goals: Sequence[Mapping[str, 
                                           or g['criteria'][ac].get('assessment') == 'deferred'))
 
 
+def _proposed_plans_proved(plans: Sequence[Mapping[str, Any]], sha: str,
+                          results: Mapping[tuple[str, str], str] | None) -> list[Action]:
+    """A `proposed-plan-proved` note for each `proposed` plan with more than half of its steps proved.
+
+    A proposed plan mirrors nothing, so work that is mostly proved contradicts the status: set the
+    plan to `active`. It needs the proof results, so `ubiq check` cannot see it. Like the other notes,
+    it is never drift and never fails a run."""
+    found: list[Action] = []
+    for p in plans:
+        steps = p['steps']
+        done = sum(bool(_step_proof(p, step, sha, results)) for step in steps)
+        if p.get('status') == 'proposed' and steps and done * 2 > len(steps):
+            found.append({'action': 'proposed-plan-proved', 'plan': p['name'], 'proved': done, 'steps': len(steps),
+                          'reason': f'{done} of {len(steps)} steps are proved but the plan is proposed; '
+                                    f'set its status to active'})
+    return found
+
+
 def _report_attention(actions: Sequence[Action]) -> None:
     from .advances import describe
     for action in actions:
@@ -2264,6 +2283,8 @@ def _report_attention(actions: Sequence[Action]) -> None:
             print(f"plan complete: {action['plan']}: {action['reason']}", file=sys.stderr)
         elif action['action'] == 'contested-step':
             print(f"contested step: {action['plan']}/{action['step']}: {action['reason']}", file=sys.stderr)
+        elif action['action'] == 'proposed-plan-proved':
+            print(f"proposed plan: {action['plan']}: {action['reason']}", file=sys.stderr)
 
 
 def _report_stale(actions: Sequence[Action]) -> None:
@@ -2343,10 +2364,10 @@ def _ready_text(report: Sequence[Mapping[str, Any]]) -> str:
 def cmd_next(args, transport: Transport = _urllib_transport) -> int:
     """`ubiq next`: print `ready_work`. A report: it always exits 0 and names what it could not read."""
     root = Path(args.root).resolve()
-    cfg = load_config(root)
     try:
+        cfg = load_config(root)
         plans = _Plans().load(Index(cfg))
-    except SyncError as exc:
+    except (SyncError, InvalidConfig, ConflictingGlossary) as exc:
         print(f'note: cannot read the plans: {exc}', file=sys.stderr)
         return 0
     if not plans:
@@ -2374,6 +2395,8 @@ def cmd_next(args, transport: Transport = _urllib_transport) -> int:
               "check the merged pull requests before calling a step free", file=sys.stderr)
     report = ready_work(plans, pulls, results, closed)
     print(json.dumps(report, indent=2) if args.json else _ready_text(report))
+    if results is not None:
+        _report_attention(_proposed_plans_proved(plans, _head(root), results))
     return 0
 
 
@@ -2629,6 +2652,7 @@ def _sync(args, root: Path, source: Path, transport: Transport, pause: float) ->
                        stale_after_days=cfg.sync.stale_after_days,
                        closed_pulls=closed_pulls)
         actions += _attention(records.of(_Plans()), records.of(_Goals()), sha, results)
+        actions += _proposed_plans_proved(records.of(_Plans()), sha, results)
     except SyncError as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2

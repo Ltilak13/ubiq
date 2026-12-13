@@ -25,6 +25,10 @@ You and your agents decide what the rules should be. Ubiq checks the structure
 you declare; it cannot judge whether the prose is true or run your agents.
 The checks need no AI model.
 
+[What ubiq makes checkable](docs/checkable-prose.md) lists each check, what a person still
+judges, and which parts are built or only decided. That page is a draft the
+owner has not reviewed.
+
 ## Start with your agent
 
 Use the [apply-ubiq skill](skills/apply-ubiq/SKILL.md) to add ubiq to a project.
@@ -109,6 +113,8 @@ ubiq check
 
 `init` creates the configuration. It keeps your existing source files intact.
 Review the files it finds. If you already have `ubiq.yaml`, skip `init`.
+`init` also lists the candidate terms in your docs, or says why it found none, so
+the first `ubiq check` has nothing to report until you add a record.
 
 ### 3. Give a word a home
 
@@ -180,6 +186,8 @@ Keep the first setup small. Add these when your project needs them:
 - [Full guide](docs/guide.md): setup choices, reference rules, configuration, and all commands.
 - [Contributing checks](docs/guide.md#pr-validation): test a change to ubiq itself.
 - [Specification](docs/spec.md): exact rules and error codes.
+- [Decisions](docs/decisions/README.md) and [plans](docs/plans/README.md): the records that
+  say why ubiq is built as it is and what is scheduled, each listed with a link.
 
 ## Feature adoption
 

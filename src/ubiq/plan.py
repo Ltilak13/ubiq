@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 
 import yaml
 
+from .files import fail
 from .schemas import LoadError, read_frontmatter
 
 if TYPE_CHECKING:
@@ -191,8 +192,7 @@ def cmd_plan(args) -> int:
         if unknown:
             raise PlanError(f"--used names no feature: {', '.join(unknown)}")
     except PlanError as exc:
-        print(json.dumps({"error": str(exc)}) if args.json else f"error: {exc}")
-        return 1
+        return fail(str(exc), args.json)
     used: set[str] | None = None
     shown = ordered
     if args.next:

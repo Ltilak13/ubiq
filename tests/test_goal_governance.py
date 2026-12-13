@@ -69,3 +69,10 @@ def test_goal_governance_rejects_invalid_declarations(case, expected):
         bad['relationships'][0]['evidence']['anchor'] = 'absent policy claim'
     findings = assess_integrity(bad, spec, ROOT, built.glossary)
     assert expected in {(finding.category, finding.kind) for finding in findings}
+
+
+def test_query_baseline_note_lives_with_the_research_notes():
+    """The v0.10.0 baseline is a dated note, so it sits in docs/research, not beside the guide."""
+    assert (ROOT / 'docs/research/query-baseline.md').is_file()
+    assert not (ROOT / 'docs/query-baseline.md').exists()
+    assert '(research/query-baseline.md)' in (ROOT / 'docs/query.md').read_text()

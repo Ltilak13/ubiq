@@ -306,13 +306,18 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
 - `W010` support end of life — a support record is `supported` after its end-of-life date.
 - `W011` unproved record — a feature with `status: shipped`, or a plan step with `status: done`,
   has no proof: no `checks:`, no `scenario: true`, and no `review`.
+- `W012` unrouted criterion — a goal criterion has an issue but no route to proof: no
+  `checks:`, no `scenario: true`, not assessed `met` or `deferred`, not `partial` with a
+  `gap`, and no `assessed_in`. The issue is the criterion's own `issue`, or the one the sync
+  opens for a criterion with a `priority` (its own or the goal's) or under `create: always`.
+  `unassessed` records no review, so it is not a route. The step form is W017.
 - `W014` judged record — a goal criterion met, a plan step done, or a feature shipped by a
   `review` alone, whose review does not say why no test can prove it (`untestable`).
 - `W017` unrouted step — a plan step has an issue but no route to proof: no `checks:`, no
   `scenario: true`, and not `status: done`. The issue is the step's own `issue`, or the one the
   sync opens for a step of an active plan that names no `issue` and no `pr`. Only a proved step
-  closes its issue, so the issue would stay open after the work lands. A step tracked by its `pr`
-  alone, a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
+  closes its issue, so the issue would stay open after the work lands. A step that has not started
+  (no `branch` and no `pr`), a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
   not reported.
 - `E021` field reader — a schema declares the readers of its fields, and one of its fields
   names none, or names a reader that is neither `people` nor the id of a symbol record
@@ -325,7 +330,7 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   every record that sets it, so it holds no information. A field at any depth counts
   (`steps.*.priority`), and each bound file is one record. A field that fewer than two
   records set is exempt, and so is one whose schema allows a single value (`const` or
-  a one-item `enum`). Reported once per binding and field, at the first record that
+  a one-item `enum`), and so is a boolean that holds its schema `default`. Reported once per binding and field, at the first record that
   sets it.
 - `W019` unrecorded pull request — a step of an active or done plan names no `pr` while it landed:
   its proof passed in `ubiq check --results FILE`, or its `issue` is closed on GitHub with
@@ -338,6 +343,9 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   (`set_defaults(fn=name)`), and a plugin hook (`pytest_*`). Any other symbol is not reported
   when its record's `unreferenced` field says why. The check runs alongside vulture, which
   finds code that nothing uses at all.
+- `W021` reference block — a `<!-- ubiq:reference view=NAME -->` block lists the subcommands
+  (`view=commands`) or the feature records (`view=features`) and differs from the parser or the
+  records, names another view, or has no closing marker. `ubiq reference --write` rewrites it.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
@@ -664,7 +672,7 @@ unknown setting or selector, a missing `owner`, a `required` that is not `true` 
 and state: `current`, `stale`, or `prospective` when the owner has no managed block.
 A preset that sets `required: true` turns `prospective` into `missing`: `ubiq maps`
 exits 1 and `ubiq check` reports W016, so each view it selects needs a block.
-Following [decision 0006](decisions/0006-record-map-placement.md), a single link or a
+Following [decision 0020](decisions/0020-record-map-coverage.md), a single link or a
 flat list stays a link or a table. A criterion needs a supporting feature that cites a
 check. A plan needs a step that branches (it waits on two steps, or two steps wait on
 it) or a chain of three steps (a step that waits on a step with its own prerequisite).
@@ -926,6 +934,8 @@ The commands that follow the rule:
 | `ubiq support` | the block in `support.table` | prints the table |
 | `ubiq adoption` | the block in `adoption.readme` | prints the scorecard |
 | `ubiq decisions` | the generated list in the decisions README | |
+| `ubiq plans` | the generated list in the plans README | |
+| `ubiq reference` | the `<!-- ubiq:reference -->` blocks | |
 | `ubiq sync github` | GitHub issues, with `--apply` | |
 
 `ubiq adoption --json`, `--since`, and `--results` print a report and no diff; with
@@ -1084,8 +1094,7 @@ See [native schema validation](schema-validation.md) for the contract and limits
 
 A [[tracking field]] says what a record of work is, what it waits on, and what holds
 it. The fields are one shared fragment, `.ubiq/schemas/tracking.yaml`; the goal
-and feature schemas carry an exact copy in `$defs.tracking` (a schema cannot
-reference another file, and a test keeps the copies equal) and point each property at it.
+and feature schemas point each property at it with `$ref: tracking.yaml#/properties/...`.
 
 | Field | Value |
 | --- | --- |
@@ -1163,7 +1172,7 @@ request, and derives the `status: in review` label (see [GitHub sync](github-syn
 A *plan record* sequences coordination work: `docs/plans/*.md`, bound to
 `.ubiq/schemas/plan.yaml`, glossary namespace `plan` (`term_field: name`). Its
 frontmatter is the source for the order, branches, and pull requests of each step.
-[[plan:frontmatter-tracking]] and [[plan:no-code-dogfood]] are the records here.
+This repository's plans are the files in `docs/plans`.
 
 | Field | Value |
 | --- | --- |
@@ -1171,7 +1180,7 @@ frontmatter is the source for the order, branches, and pull requests of each ste
 | `status` | `proposed`, `active`, `done`, or `abandoned` (the shared lifecycle in `tracking.yaml`, which goals use too) |
 | `issue` | the issue the plan coordinates; each step's issue is a sub-issue of it |
 | `priority` | optional `P1`, `P2`, or `P3`; the default for steps without their own |
-| `trunk` | the branch the work lands on |
+| `trunk` | optional; the branch the work lands on, `main` when absent |
 | `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario`, `advances`, `moved_from` |
 
 A step's `advances` is an optional list of `{goal, criterion}` entries naming the goal criteria
@@ -1215,7 +1224,8 @@ different plans never join a loop.
 module has a Markdown sidecar with the same stem. Bind the sidecar frontmatter
 to the [symbol schema](../.ubiq/schemas/symbol.yaml) to check its shape and resolve
 each `feature` in the feature namespace. See the records for
-[`sync.py`](../src/ubiq/sync.md) and [`plan.py`](../src/ubiq/plan.md).
+[`sync.py`](../src/ubiq/sync.md), [`plan.py`](../src/ubiq/plan.md), and
+[`readmes.py`](../src/ubiq/readmes.md).
 
 The `symbols` map uses the declaration name as its key, including `Class.method`
 for methods. Each entry carries an ID of the form `symbol:package.module.name`,
@@ -1284,6 +1294,7 @@ frontmatter holds the facts and the body the rationale. The fields are listed in
 | `decided`, `by` | the date (`YYYY-MM-DD`) and who decided |
 | `options`, `outcome` | the options considered; what was decided |
 | `closes` | optional boolean, default `true`; `false` keeps the question issue open (a tracking issue) while its comment is still posted |
+| `built` | optional boolean, default `true`; `false` marks a decision whose outcome nothing builds yet, and the generated list shows it as `no` |
 | `supersedes` | optional name of the decision this one replaces; `x-ubiq-ref` (`ns: decision`, edge `supersedes`), so an unknown name is E006 |
 | `rejects` | optional name of the `rejected` decision this one turns down; `x-ubiq-ref` (`ns: decision`, edge `rejects`, `inverse: rejected by`), so an unknown name is E006 |
 
@@ -1299,6 +1310,13 @@ between `<!-- ubiq-decisions:start -->` and `<!-- ubiq-decisions:end -->` in
 and `ubiq decisions` prints the diff it would make ([writing commands](#writing-commands)). `question` is a number, so offline `ubiq check` verifies
 that it is present and valid; that the issue exists is checked by `ubiq sync github`
 (a `warn` action, which is drift).
+
+The generated list links each decision to its file with a relative Markdown link, so that
+GitHub opens it. A plans README may hold a list too, a table of the plan records between
+`<!-- ubiq-plans:start -->` and `<!-- ubiq-plans:end -->`, each plan a relative link.
+`ubiq check` reports E009 when that list differs from the records, and a README without the
+markers opts out; `ubiq plans --write` rewrites it and `ubiq plans` prints the diff it would
+make ([writing commands](#writing-commands)).
 
 `ubiq sync github` mirrors decisions with `sync.records` entries of kind `decision`; see
 [decision behavior](github-sync.md#decision-behavior).

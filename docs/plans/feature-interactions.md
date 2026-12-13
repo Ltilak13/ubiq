@@ -1,8 +1,7 @@
 ---
 name: feature-interactions
-status: proposed
+status: active
 issue: 156
-trunk: main
 steps:
   derive-interactions:
     issue: 157

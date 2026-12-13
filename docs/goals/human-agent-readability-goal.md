@@ -1,6 +1,6 @@
 ---
 name: human-agent-readability-goal
-status: proposed
+status: active
 criteria:
   AC1:
     assessment: deferred
@@ -240,7 +240,7 @@ decide whether it holds. Refresh these views with `ubiq maps --write`.
 <details>
 <summary>AC10 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC10 -->
+<!-- ubiq:map preset=criterion-evidence key=AC10 base=5a3b80998722 -->
 ```mermaid
 flowchart TD
   accTitle: Does human-agent-readability-goal meet AC10, and what supports it?
@@ -256,13 +256,13 @@ flowchart TD
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
   click feature_1 "../../src/ubiq/features/adoption-scorecard.md"
-  click check_1 "../../tests/test_adoption.py#L86"
+  click check_1 "../../tests/test_adoption.py#L87"
 ```
 
 **Open the records**
 
 - [adoption-scorecard](../../src/ubiq/features/adoption-scorecard.md)
-- [tests/test_adoption.py#def test_view_shows_counts_but_stays_stable_across_them(](../../tests/test_adoption.py#L86)
+- [tests/test_adoption.py#def test_view_shows_counts_but_stays_stable_across_them(](../../tests/test_adoption.py#L87)
 <!-- /ubiq:map -->
 
 </details>

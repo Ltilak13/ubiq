@@ -1,6 +1,6 @@
 """Validate the plan records and targeted cases against plan.yaml and a LinkML-generated schema.
 
-Usage: python examples/linkml-trial/compare.py GENERATED.json
+Usage: python docs/research/prototypes/linkml-trial/compare.py GENERATED.json
 Prints a Markdown table of each case's verdict under both schemas.
 """
 import copy
@@ -12,7 +12,7 @@ from jsonschema import Draft201909Validator, Draft202012Validator
 
 from ubiq.schemas import load_data, load_schema
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 GENERATED = Path(sys.argv[1])
 current = Draft202012Validator(load_schema(ROOT, ROOT / ".ubiq/schemas/plan.yaml"))
 generated = Draft201909Validator(json.loads(GENERATED.read_text()))

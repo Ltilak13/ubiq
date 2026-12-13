@@ -201,7 +201,9 @@ def unrouted_step_diagnostics(plans: Iterable[tuple[Path, Mapping[str, Any]]]) -
 
     The issue is the step's own `issue`, or one the sync opens: an active plan opens an issue
     for a step with no `issue` and no `pr`, and tracks it by the step's marker. Only a proved step
-    closes its issue, so without a route the issue stays open after the work lands. Routes are
+    closes its issue, so without a route the issue stays open after the work lands. A step that
+    has not started (no `branch` and no `pr`) is exempt: its plan says it gets `checks:` in the
+    pull request that starts it, and a test it cites must exist. Routes are
     `checks:`, `scenario: true`, and `status: done` (W011 and W014 judge its review). A step
     tracked by its `pr` alone is not reported, nor is a step of a proposed plan with no `issue`,
     which gets none. An abandoned plan mirrors nothing, and a done plan is left to E019.
@@ -216,6 +218,8 @@ def unrouted_step_diagnostics(plans: Iterable[tuple[Path, Mapping[str, Any]]]) -
         for name, spec in steps.items():
             if not isinstance(spec, Mapping) or executable(spec) or spec.get("status") == "done":
                 continue
+            if not (spec.get("branch") or spec.get("pr")):
+                continue
             if spec.get("issue"):
                 tracked = f"tracks issue #{spec['issue']}"
             elif status != "proposed" and not spec.get("pr"):
@@ -227,6 +231,28 @@ def unrouted_step_diagnostics(plans: Iterable[tuple[Path, Mapping[str, Any]]]) -
                                             f"scenario: true, or, where no test can decide it, set status: done "
                                             f"with a review", path, 1))
     return found
+
+
+def proposed_goal_diagnostics(goals: Iterable[tuple[Path, Mapping[str, Any]]],
+                              plans: Iterable[tuple[Path, Mapping[str, Any]]]) -> list[Diagnostic]:
+    """W021 for a `proposed` goal that a step of an `active` plan advances.
+
+    A proposed goal says no work on it is scheduled, and an active plan schedules some. Records
+    alone show it: the step's `advances` names the goal."""
+    advanced: dict[str, str] = {}
+    for _, data in plans:
+        steps = data.get("steps") if isinstance(data, Mapping) else None
+        if not isinstance(steps, Mapping) or data.get("status") != "active":
+            continue
+        for spec in steps.values():
+            entries = spec.get("advances") if isinstance(spec, Mapping) else None
+            for entry in entries if isinstance(entries, list) else ():
+                if isinstance(entry, Mapping) and isinstance(entry.get("goal"), str):
+                    advanced.setdefault(entry["goal"], str(data.get("name", "")))
+    return [Diagnostic("W021", f"goal {data.get('name', path.stem)} is proposed but its plan {advanced[data['name']]} "
+                               f"is active; set the goal to active", path, 1)
+            for path, data in goals
+            if isinstance(data, Mapping) and data.get("status") == "proposed" and data.get("name") in advanced]
 
 
 def _tolerant_declarations(text: str, plan_tags: bool = False) -> tuple[list[Any], list[Scenario]]:

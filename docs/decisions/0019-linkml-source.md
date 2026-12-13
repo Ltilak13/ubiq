@@ -8,7 +8,7 @@ options: [LinkML as the source of ubiq's own schemas, YAML JSON Schema as the on
 outcome:
   - LinkML is not the source of ubiq's own schemas. The schemas in `.ubiq/schemas/` stay hand-written JSON Schema 2020-12 in YAML, as decision 0018 set.
   - A repository that uses ubiq may still generate its schemas from LinkML under decision 0018, when the committed JSON Schema keeps every required constraint. On LinkML 1.12.1 it does not without post-processing.
-  - The trial source and comparison script stay in `examples/linkml-trial` so the trial can run again on a later LinkML release.
+  - The trial source and comparison script stay in `docs/research/prototypes/linkml-trial` so the trial can run again on a later LinkML release.
 closes: false
 ---
 
@@ -31,7 +31,7 @@ fixing each loss after generation would make the fix-up script the real source.
 
 A LinkML release whose generator writes Draft 2020-12, keeps structured
 annotations, and expresses a single-or-list slot and a boolean constant. Run the
-commands in [examples/linkml-trial](../../examples/linkml-trial/README.md)
+commands in [docs/research/prototypes/linkml-trial](../research/prototypes/linkml-trial/README.md)
 again; the comparison must agree on every case.
 
 `closes` is `false` because question #89 is the domain model goal's AC2

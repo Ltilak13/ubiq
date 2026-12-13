@@ -135,7 +135,7 @@ The `linkml-trial` step of the [schema authoring plan](../plans/schema-authoring
 wrote the plan schema (`plan.yaml` with the `tracking.yaml` and `primitives.yaml`
 parts it uses) in LinkML, generated JSON Schema from it with `gen-json-schema
 --closed`, and validated the same values against both. The source, the comparison
-script, and the commands are in [examples/linkml-trial](../../examples/linkml-trial/README.md).
+script, and the commands are in [docs/research/prototypes/linkml-trial](prototypes/linkml-trial/README.md).
 The trial ran LinkML 1.12.1 on 2026-12-12.
 
 The generated schema agreed with `plan.yaml` on 11 of 24 cases:

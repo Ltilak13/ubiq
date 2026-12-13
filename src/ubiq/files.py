@@ -3,12 +3,13 @@
 `display_path` names a file relative to the repository root when it is inside it.
 `expand` lists the files a set of globs selects, `close_docs` follows the in-repo
 links from a set of documents, and `installed` lists the files `edges.install`
-places. A `ScanTrace` records why each file was read, for `ubiq explain`.
+places. `fail` reports a command's error the same way everywhere. A `ScanTrace` records why each file was read, for `ubiq explain`.
 """
 
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -18,6 +19,16 @@ from .scan import file_link_targets
 if TYPE_CHECKING:
     from .config import Config
     from .index import Index
+
+
+def fail(message: str, as_json: bool = False, code: int = 1) -> int:
+    """Report an error and return its exit code: `error: MESSAGE` on stderr, or with JSON
+    `{"error": MESSAGE}` on stdout, where the caller reads the result."""
+    if as_json:
+        print(json.dumps({"error": message}))
+    else:
+        print(f"error: {message}", file=sys.stderr)
+    return code
 
 
 def display_path(path: Path, root: Path, *, resolve: bool = False) -> str:

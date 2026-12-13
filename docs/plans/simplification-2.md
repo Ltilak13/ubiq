@@ -98,7 +98,14 @@ steps:
   malformed-record-crash:
     requires: []
   sync-root-flag:
+    issue: 535
     requires: []
+    branch: s2/sync-root-flag
+    base: s2/reachable-indexes
+    pr: 606
+    checks:
+      - tests/test_sync.py::test_sync_root_before_github_is_kept
+      - tests/test_sync.py::test_sync_write_with_github_is_rejected
   results-and-apply-errors:
     requires: []
   github-paging:
@@ -130,9 +137,24 @@ steps:
   split-sync-module:
     requires: []
   cli-shared-setup:
+    issue: 551
     requires: []
+    branch: s2/cli-shared-setup
+    base: s2/cli-parser-guard
+    pr: 609
+    checks:
+      - tests/test_cli_options.py::test_root_and_json_options_share_one_definition
   cli-error-contract:
+    issue: 552
     requires: []
+    branch: s2/cli-error-contract
+    base: s2/cli-shared-setup
+    pr: 610
+    checks:
+      - tests/test_cli_error_contract.py::test_next_exits_zero_on_invalid_config
+      - tests/test_cli_error_contract.py::test_sync_github_invalid_config_is_exit_2_on_stderr
+      - tests/test_cli_error_contract.py::test_text_errors_go_to_stderr
+      - tests/test_cli_error_contract.py::test_plan_error_goes_to_stderr
   dead-code-sweep:
     priority: P3
     requires: []
@@ -166,34 +188,98 @@ steps:
   commit-author-check:
     requires: []
   spec-stale-statements:
+    issue: 567
     requires: []
+    branch: s2/spec-stale-statements
+    base: s2/adoption-board
+    pr: 600
+    checks:
+      - tests/test_spec_statements.py::test_spec_lists_w012_the_criterion_form_of_w017
+      - tests/test_spec_statements.py::test_spec_does_not_claim_the_schemas_copy_the_tracking_fields
+      - tests/test_spec_statements.py::test_spec_cites_the_decision_that_is_in_force
+      - tests/test_spec_statements.py::test_spec_names_every_symbol_record
+      - tests/test_spec_statements.py::test_spec_does_not_name_plans_as_the_only_records
   guide-stale-sections:
+    issue: 568
     requires: []
+    branch: s2/guide-stale-sections
+    base: s2/spec-stale-statements
+    pr: 601
+    checks:
+      - tests/test_guide_commands.py::test_command_block_names_every_subcommand
+      - tests/test_guide_commands.py::test_guide_has_no_roadmap_or_second_quick_start
   goals-readme-trim:
+    issue: 569
     requires: []
+    branch: s2/goals-readme-trim
+    base: s2/guide-stale-sections
+    pr: 602
   fact-homes-refresh:
+    issue: 570
     requires: []
+    branch: s2/fact-homes-refresh
+    base: s2/goals-readme-trim
+    pr: 603
+    checks:
+      - tests/test_fact_homes_current.py::test_policy_has_no_stale_diagram_claims
+      - tests/test_fact_homes_current.py::test_policy_names_the_diagram_checks
+      - tests/test_fact_homes_current.py::test_unbuilt_decision_is_a_closing_note
+      - tests/test_fact_homes_current.py::test_glossary_names_only_existing_commands
   one-home-for-repeated-facts:
+    issue: 571
     requires: []
+    branch: s2/one-home-for-repeated-facts
+    base: s2/fact-homes-refresh
+    pr: 604
+    checks:
+      - tests/test_one_home.py::test_features_page_keeps_no_hand_list_of_records
+      - tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
   split-spec-and-sync-docs:
     priority: P3
     requires: []
   stability-page:
+    issue: 573
     priority: P1
     requires: []
+    branch: s2/stability-page
+    base: s2/cli-error-contract
+    pr: 611
+    checks:
+      - tests/test_cli_options.py::test_help_groups_every_command_exactly_once
   reachable-indexes:
+    issue: 574
     requires: []
     advances:
       - goal: human-agent-readability-goal
         criterion: AC9
+    branch: s2/reachable-indexes
+    base: s2/one-home-for-repeated-facts
+    pr: 605
+    checks:
+      - tests/test_reachable_indexes.py::test_the_decision_list_links_each_record_by_a_relative_path
+      - tests/test_reachable_indexes.py::test_a_stale_plan_list_fails_the_check_and_write_fixes_it
+      - tests/test_reachable_indexes.py::test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links
   record-index-proof:
     requires: []
   status-follows-proof:
+    issue: 576
     priority: P1
     requires: []
+    branch: s2/status-follows-proof
+    base: s2/warning-noise
+    pr: 595
+    checks:
+      - tests/test_plan_records.py::test_a_proposed_plan_has_no_step_with_proof
+      - tests/test_plan_records.py::test_a_goal_that_an_active_plan_advances_is_not_proposed
   decisions-log-state:
+    issue: 577
     priority: P1
     requires: []
+    branch: s2/decisions-log-state
+    base: s2/status-proof-warnings
+    pr: 597
+    checks:
+      - tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
   criteria-without-route:
     priority: P1
     requires: []
@@ -201,34 +287,85 @@ steps:
     priority: P3
     requires: []
   governance-example:
+    issue: 580
     requires: []
+    branch: s2/governance-example
+    base: s2/decisions-log-state
+    pr: 598
+    checks:
+      - tests/test_goal_governance.py::test_query_baseline_note_lives_with_the_research_notes
   warning-noise:
+    issue: 581
     requires: []
+    branch: s2/warning-noise
+    base: main
+    pr: 594
+    checks:
+      - tests/test_unrouted_steps.py::test_a_step_that_has_not_started_does_not_warn
+      - tests/test_constant_fields.py::test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_from_it_does
+      - tests/test_plan_records.py::test_a_plan_may_omit_its_trunk_and_defaults_to_main
   record-hygiene:
     priority: P3
     requires: []
   adoption-board:
+    issue: 583
     priority: P1
     requires: []
+    branch: s2/adoption-board
+    base: s2/governance-example
+    pr: 599
+    checks:
+      - tests/test_adoption.py::test_unknown_row_cites_the_criterion_that_proves_it
+      - tests/test_adoption.py::test_precommit_config_rewrites_the_scorecard
   pinned-docs-match-release:
     priority: P1
     requires: []
   first-run-finding:
+    issue: 585
     priority: P1
     requires: []
     advances:
       - goal: quick-adoption-goal
         criterion: AC4
+    branch: s2/first-run-finding
+    base: s2/stability-page
+    pr: 612
+    checks:
+      - tests/test_ubiq.py::test_init_first_check_is_silent_and_init_lists_candidates
+      - tests/test_ubiq.py::test_init_says_why_no_candidates
   malformed-input-guard:
     requires: []
   cli-parser-guard:
+    issue: 587
     requires: []
+    branch: s2/cli-parser-guard
+    base: s2/generated-reference-blocks
+    pr: 608
+    checks:
+      - tests/test_reference_blocks.py::test_no_option_is_defined_at_two_levels_without_a_suppressed_default
+      - tests/test_reference_blocks.py::test_every_subcommand_is_in_the_generated_command_list
   structure-lint-ratchet:
     requires: []
   generated-reference-blocks:
+    issue: 589
     requires: []
+    branch: s2/generated-reference-blocks
+    base: s2/sync-root-flag
+    pr: 607
+    checks:
+      - tests/test_reference_blocks.py::test_a_stale_block_is_reported_and_write_repairs_it
+      - tests/test_reference_blocks.py::test_repository_docs_hold_current_reference_blocks
+      - tests/test_reference_blocks.py::test_every_subcommand_is_in_the_generated_command_list
   status-proof-warnings:
+    issue: 590
     requires: []
+    branch: s2/status-proof-warnings
+    base: s2/status-follows-proof
+    pr: 596
+    checks:
+      - tests/test_status_proof_warnings.py::test_a_proposed_goal_that_an_active_plan_advances_is_w021
+      - tests/test_status_proof_warnings.py::test_a_proposed_decision_that_a_document_cites_is_w022
+      - tests/test_status_proof_warnings.py::test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved
   ci-health-flag:
     requires: []
   release-recipe-tag:
@@ -336,7 +473,7 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 - `decisions-log-state`: The decision log misstates its state. Decision 0021 is `proposed`, and it shipped in merged pull request 514 and `spec.md` cites it as the rule in three places. `docs/decisions/README.md` says decisions are numbered in the order they were accepted; 0020 was accepted before 0018 and 0019. Decisions 0007 to 0014 are `accepted`, and no goal criterion or plan step builds them; only the draft `checkable-prose.md` says "not built", for two of them. Accept or revert 0021 in its own pull request, fix the numbering sentence, and show in the generated list whether a decision is built.
 - `criteria-without-route`: Most open criterion issues cannot be closed by a run. Of the 61 open issues on 2026-12-12, 36 track goal criteria that are `unassessed` (30) or `partial` (6) with no `checks:` and no `scenario: true`. The route that remains is a `met` review, and no criterion has one: 0 of 119 criteria are `met`, and `review_freshness.py` prints "no met criteria". W012 names 18 of the 36. Each sync run on `main` also prints five `needs attention` notes for proved steps whose criterion nobody reassessed (work-tracking AC6 twice, human-agent-readability AC8, domain-schema AC2 and AC4). Nine gaps read "Criterion needs a recorded review against its acceptance text". Decide for each goal whether to defer its criteria, restate them as tests (step `restate-criteria` of plan [no-code-dogfood](no-code-dogfood.md), #186), or review them, and reassess the five criteria that the notes name.
 - `gap-fields`: Many `gap:` values are a changelog, boilerplate, or stale. The gap of AC6 in `work-tracking-goal.md` has 1,303 characters with dates and pull request numbers, and one in `human-agent-readability-goal.md` has 1,007. Twelve deferred gaps are identical except for the issue number. The gap of AC1 in [quick-adoption-goal.md](../goals/quick-adoption-goal.md) says glossary rules cannot take a term from a file name, and `spec.md` documents `term_from: stem`. All 47 unassessed criteria carry an empty `support: []`. Keep a gap to one sentence about what is missing, move history to the pull request, derive the text of a deferred gap, and make `support` optional when it is empty.
-- `governance-example`: The goal-governance example is a second model that costs an edit for every new record. [goal-governance.yaml](../../.ubiq/knowledge/goal-governance.yaml) models 2 goals and 2 policies by hand, and its schema [goal-governance.yaml](../../.ubiq/schemas/goal-governance.yaml) (242 lines) carries more than 100 `exclude` entries, one for each other record, so each new goal, plan or decision adds lines there. That is why `ubiq query --kind goal` returns 2 of the 13 goals and nothing for plans, features or decisions, and [query.md](../query.md) calls the example removable. [query-baseline.md](../query-baseline.md) is a note about v0.10.0. Let `ubiq query` read schema-bound frontmatter, or move the example under `examples/`, and move the baseline note to `docs/research/`.
+- `governance-example`: The goal-governance example is a second model that costs an edit for every new record. [goal-governance.yaml](../../.ubiq/knowledge/goal-governance.yaml) models 2 goals and 2 policies by hand, and its schema [goal-governance.yaml](../../.ubiq/schemas/goal-governance.yaml) (242 lines) carries more than 100 `exclude` entries, one for each other record, so each new goal, plan or decision adds lines there. That is why `ubiq query --kind goal` returns 2 of the 13 goals and nothing for plans, features or decisions, and [query.md](../query.md) calls the example removable. [query-baseline.md](../research/query-baseline.md) is a note about v0.10.0. Let `ubiq query` read schema-bound frontmatter, or move the example under `examples/`, and move the baseline note to `docs/research/`.
 - `warning-noise`: Of the 37 warnings of a check of b3d54af, 19 come from two rules that mostly report structure, not a defect. W017 fires 12 times, each for a step that has not started: the plans say a step gets `checks:` in the pull request that starts it, and E020 forbids citing a test that does not exist, so a planned step always warns, and [test_unrouted_steps.py](../../tests/test_unrouted_steps.py) pins the list (this section adds to it). W018 fires 7 times: `trunk: main` is required and the same in all 11 plans, `symbols.*.form: bound` is the same in all 54 symbols, and the other five are opt-out flags or coincidences. Make `trunk` and `form` optional with defaults, and exempt a step that has not started and a boolean that holds its default from the two warnings.
 - `record-hygiene`: Small inconsistencies in the records. [state-machine.yaml](../../.ubiq/schemas/state-machine.yaml) is bound to nothing in [ubiq.yaml](../../ubiq.yaml), and only tests use it. Three overlays of four lines (`.ubiq/overlays/feature-*.md`) exist only to set `readme:` on files that this repository owns. Plans frontmatter-tracking and decision-queue share `issue: 118`. Two feature records set `status: shipped` while 29 rely on the default. `pr` is an integer in some records and a list in others. `work-tracking-goal.md` lists AC10 before AC9. Bind or remove the unused schema, set `readme:` in the feature records, give decision-queue its own issue, and make the remaining fields consistent.
 - `adoption-board`: [adoption.md](../adoption.md), which `README.md` sends a reader to, is stale and reads as if ubiq does not use six of its features. `ubiq adoption` prints a diff for 10 of its 31 rows (for example 207 to 393 cited tests and 16 to 22 decision records), because `ubiq check` flags a changed status and not a changed count. Six shipped features show "unknown" and "No use observed" (feature-planning, mermaid-accessibility, met-at-backfill, no-code-checks, overlap, step-pr-drift), though the `done` self-adoption goal proves each one with a scenario. Show the proof in the board or say what "unknown" means, and regenerate the counts in the pre-commit hook as the record maps are.

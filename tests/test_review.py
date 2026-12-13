@@ -151,7 +151,7 @@ def test_impact_invalid_rev_exits_2(tmp_path, capsys, rev):
 def test_impact_outside_git_exits_2(tmp_path, capsys):
     (tmp_path / "ubiq.yaml").write_text(SKILLS_CONFIG)
     assert main(["impact", "--since", "main", "--root", str(tmp_path)]) == 2
-    assert "git" in capsys.readouterr().out
+    assert "git" in capsys.readouterr().err
 
 
 def test_impact_baseline_with_invalid_config_exits_2(tmp_path, capsys):

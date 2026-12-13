@@ -177,7 +177,8 @@ def write(directory, name, status="shipped", requires=()):
 
 def run_plan(capsys, *argv):
     status = main(["plan", *argv])
-    return status, capsys.readouterr().out
+    captured = capsys.readouterr()
+    return status, captured.out + captured.err
 
 
 def test_plan_leaves_planned_features_out_of_the_order(tmp_path, capsys):

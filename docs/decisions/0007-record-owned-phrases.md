@@ -4,6 +4,7 @@ question: 137
 status: accepted
 decided: 2026-12-03
 by: Lucas decided
+built: false
 options: [keep literal phrases on each function, a record owns the step phrase of each function]
 outcome:
   - Each step phrase is the function's notation, so the phrase lives on the function's symbol record.
