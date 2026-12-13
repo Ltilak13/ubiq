@@ -6,7 +6,7 @@ steps:
   decision-first-stack:
     requires: []
     branch: dq/decision-first-stack
-    base: main
+    base: claude/agents-never-merge
     pr: 663
   decision-gate:
     requires: [decision-first-stack]
