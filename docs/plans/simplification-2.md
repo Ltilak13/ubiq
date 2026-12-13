@@ -158,7 +158,14 @@ steps:
       - tests/test_self_check_fixture.py::test_the_self_check_fixtures_are_session_scoped_and_shared
       - tests/test_self_check_fixture.py::test_tests_of_the_live_checkout_use_the_shared_fixtures
   hoist-lazy-imports:
+    issue: 541
     requires: []
+    branch: s2/hoist-lazy-imports
+    base: s2/check-hot-paths
+    pr: 633
+    checks:
+      - tests/test_module_map.py::test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
+      - tests/test_module_map.py::test_no_stdlib_import_sits_inside_a_function
   leaf-types-module:
     requires: []
   index-only-reads:
