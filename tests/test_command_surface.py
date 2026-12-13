@@ -253,3 +253,22 @@ def test_maps_without_presets_or_generated_lists_still_says_so(tmp_path, capsys)
     (tmp_path / "a.md").write_text("# A\n")
     assert main(["maps", "--root", str(tmp_path)]) == 2
     assert "no `maps:` presets" in capsys.readouterr().err
+
+
+# Decision 0024 fixes ubiq's top-level commands at 17. A pull request that adds a command raises this
+# number, so its reviewer sees the new name.
+MAX_COMMANDS = 17
+
+
+def test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum():
+    commands = _subcommands()
+    assert len(commands) <= MAX_COMMANDS, sorted(commands)
+    assert sorted(commands) == sorted(name for names in COMMAND_GROUPS.values() for name in names)
+
+
+def test_each_removed_name_points_at_a_command_that_stays():
+    from ubiq.cli import REMOVED
+    commands = _subcommands()
+    for name, replacement in REMOVED.items():
+        assert name not in commands
+        assert replacement.split()[0] in commands, (name, replacement)
