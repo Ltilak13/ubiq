@@ -43,10 +43,10 @@ def test_text_errors_go_to_stderr(tmp_path, capsys, argv):
     assert out.err.startswith("error: ")
 
 
-def test_plan_error_goes_to_stderr(tmp_path, capsys):
-    assert main(["plan", "--used", "no-such-feature"]) == 1
+def test_adoption_plan_error_goes_to_stderr(tmp_path, capsys):
+    assert main(["adoption", "--plan", "--used", "no-such-feature"]) == 1
     out = capsys.readouterr()
     assert out.out == ""
     assert out.err.startswith("error: ")
-    assert main(["plan", "--used", "no-such-feature", "--json"]) == 1
+    assert main(["adoption", "--plan", "--used", "no-such-feature", "--json"]) == 1
     assert "error" in json.loads(capsys.readouterr().out)

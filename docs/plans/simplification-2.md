@@ -272,7 +272,7 @@ steps:
       - tests/test_cli_error_contract.py::test_next_exits_zero_on_invalid_config
       - tests/test_cli_error_contract.py::test_sync_github_invalid_config_is_exit_2_on_stderr
       - tests/test_cli_error_contract.py::test_text_errors_go_to_stderr
-      - tests/test_cli_error_contract.py::test_plan_error_goes_to_stderr
+      - tests/test_cli_error_contract.py::test_adoption_plan_error_goes_to_stderr
   dead-code-sweep:
     priority: P3
     requires: []

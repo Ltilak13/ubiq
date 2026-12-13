@@ -305,7 +305,7 @@ ubiq candidates --json --min-files 3
 ubiq graph skill:ship                  # invoke, include, and route edges from a record
 ubiq graph part:checkout --callers     # who reuses a shared part
 ubiq overlap --unit line               # prose that several records repeat
-ubiq plan --next                       # ubiq features to adopt next (docs/features.md)
+ubiq adoption --plan --next           # ubiq features to adopt next (docs/features.md)
 ubiq next                              # plan steps that can start (docs/github-sync.md)
 ubiq impact --since main              # changed records and the callers they affect
 ubiq compare --since main --markdown  # new and resolved findings for a PR comment
@@ -343,8 +343,7 @@ Every subcommand, generated from the command parser by `ubiq reference --write`:
 | `ubiq schema-diagram` | print a Mermaid class diagram of the bound schemas |
 | `ubiq graph` | show composition edges: invoke, include, route, and reference, or derived feature interactions with --kind interacts |
 | `ubiq related` | list the records that declare an edge to a record (or with --forward, the records it declares) |
-| `ubiq plan` | list ubiq's features in adoption order, or the next ones to adopt |
-| `ubiq adoption` | derive a feature adoption scorecard |
+| `ubiq adoption` | derive a feature adoption scorecard, or with --plan list ubiq's features in adoption order |
 | `ubiq sync` | carry edited views back to frontmatter, or mirror records to a tracker |
 | `ubiq next` | report the plan steps that can start; never fails |
 | `ubiq decisions` | preview or write the generated list of decision records |

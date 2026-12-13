@@ -1,4 +1,4 @@
-"""Feature records, their adoption order (`ubiq plan`), and the checks that keep them honest."""
+"""Feature records, their adoption order (`ubiq adoption --plan`), and the checks that keep them honest."""
 
 import json
 import re
@@ -94,7 +94,7 @@ def test_empty_config_does_not_count_as_a_glossary(tmp_path):
 
 
 def run(capsys, *argv):
-    status = main(["plan", *argv])
+    status = main(["adoption", "--plan", *argv])
     captured = capsys.readouterr()
     return status, captured.out + captured.err
 

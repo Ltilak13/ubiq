@@ -180,7 +180,7 @@ Run `ubiq check` again. When a previous pass revision is available, run `ubiq ad
 
 ## 8. Recommend next features
 
-Run `ubiq plan --next` and `ubiq adoption` and list the features they name as next, in their order.
+Run `ubiq adoption --plan --next` and `ubiq adoption` and list the features they name as next, in their order.
 List each path that `ubiq discover --json` found and no record covers, with the group it belongs to. Route each one through section 5 before proposing a record.
 The recommendation is advice. Do not start a feature without the owner's request.
 

@@ -677,7 +677,18 @@ def cmd_coverage(args) -> int:
     return code
 
 
+PLAN_OPTIONS = (("next", "--next"), ("used", "--used"), ("features", "--features"))
+REPORT_OPTIONS = (("since", "--since"), ("results", "--results"), ("write", "--write"))
+
+
 def cmd_adoption(args) -> int:
+    given = [flag for name, flag in (REPORT_OPTIONS if args.plan else PLAN_OPTIONS) if getattr(args, name)]
+    if given:
+        need = "cannot be combined with --plan" if args.plan else "needs --plan"
+        print(f"error: {given[0]} {need}", file=sys.stderr)
+        return 2
+    if args.plan:
+        return cmd_plan(args)
     # adoption imports scenarios, which loads gherkin (about 80 ms) that other commands need not pay for
     from .adoption import changes, measure, render, replace_block, scope_word
     root = _root(args)
@@ -1031,10 +1042,23 @@ COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
                            "coverage", "overlap"),
     "Explore records": ("query", "graph", "related", "impact", "compare", "maps", "state-diagram",
                         "schema-diagram"),
-    "Adopt ubiq": ("plan", "adoption"),
+    "Adopt ubiq": ("adoption",),
     "Track work on GitHub": ("sync", "next"),
     "Maintain ubiq's own repository": ("decisions", "plans", "support", "reference"),
 }
+
+
+# Decision 0024: a removed name stays for one minor release, then goes. `--help` does not list it,
+# and it runs nothing: it prints the command that replaced it and exits 2, whatever its options.
+REMOVED: dict[str, str] = {
+    "plan": "adoption --plan",
+}
+
+
+def _removed(name: str) -> int:
+    print(f"error: `ubiq {name}` was removed; run `ubiq {REMOVED[name]}` with the same options",
+          file=sys.stderr)
+    return 2
 
 
 class _GroupedHelp(argparse.HelpFormatter):
@@ -1130,15 +1154,15 @@ def parser() -> argparse.ArgumentParser:
     rl.add_argument("--forward", action="store_true", help="list what the record declares, not what declares it")
     rl.set_defaults(fn=cmd_related)
 
-    pl = sub.add_parser("plan", help="list ubiq's features in adoption order, or the next ones to adopt", parents=[root_option, json_option])
-    pl.add_argument("--next", action="store_true",
-                    help="only features not yet used whose requirements are met")
-    pl.add_argument("--used", action="append", metavar="FEATURE",
-                    help="count this feature as used (repeat); ubiq.yaml is read as well")
-    pl.add_argument("--features", metavar="DIR", help="feature records (default: ubiq's own)")
-    pl.set_defaults(fn=cmd_plan)
-
-    ad = sub.add_parser("adoption", help="derive a feature adoption scorecard", parents=[root_option, json_option])
+    ad = sub.add_parser("adoption", help="derive a feature adoption scorecard, or with --plan list ubiq's "
+                                         "features in adoption order", parents=[root_option, json_option])
+    ad.add_argument("--plan", action="store_true",
+                    help="list ubiq's features in adoption order, or with --next the next ones to adopt")
+    ad.add_argument("--next", action="store_true",
+                    help="with --plan, only features not yet used whose requirements are met")
+    ad.add_argument("--used", action="append", metavar="FEATURE",
+                    help="with --plan, count this feature as used (repeat); ubiq.yaml is read as well")
+    ad.add_argument("--features", metavar="DIR", help="with --plan, feature records (default: ubiq's own)")
     ad.add_argument("--since", metavar="REV")
     ad.add_argument("--results", metavar="FILE")
     ad.add_argument("--write", action="store_true",
@@ -1271,6 +1295,9 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in REMOVED:
+        return _removed(argv[0])
     p = parser()
     args = p.parse_args(argv)
     if args.cmd == "query" and (args.direction is not None or args.relation is not None) and args.id is None:

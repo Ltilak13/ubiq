@@ -215,7 +215,7 @@ def adoption_schemas(adoption_build):
 
 @then("the plan command orders shipped features")
 def adoption_plan(adoption_build, capsys):
-    assert main(["plan", "--root", str(adoption_build.config.root), "--json"]) == 0
+    assert main(["adoption", "--plan", "--root", str(adoption_build.config.root), "--json"]) == 0
     assert "glossary" in capsys.readouterr().out
 
 

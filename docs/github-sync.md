@@ -562,7 +562,7 @@ ubiq next --results FILE       # decide the steps that cite tests or tag scenari
   evidence that a step is free ([picking free work](plans/README.md#picking-free-work)).
 
 [`ubiq query`](query.md) selects records by exact field values, so it cannot work out which
-prerequisites are done. `ubiq plan --next` lists the ubiq features a repository has not adopted.
+prerequisites are done. `ubiq adoption --plan --next` lists the ubiq features a repository has not adopted.
 
 ## Feature records
 
