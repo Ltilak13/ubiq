@@ -167,7 +167,16 @@ steps:
       - tests/test_module_map.py::test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
       - tests/test_module_map.py::test_no_stdlib_import_sits_inside_a_function
   leaf-types-module:
+    issue: 542
     requires: []
+    branch: s2/leaf-types-module
+    base: s2/hoist-lazy-imports
+    pr: 634
+    checks:
+      - tests/test_leaf_module.py::test_the_leaf_module_imports_only_kinds
+      - tests/test_leaf_module.py::test_no_leaf_symbol_is_imported_inside_a_function
+      - tests/test_leaf_module.py::test_each_leaf_symbol_has_one_home
+      - tests/test_module_map.py::test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
   index-only-reads:
     requires: []
   load-config-sections:
