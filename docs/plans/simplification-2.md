@@ -205,7 +205,13 @@ steps:
     checks:
       - tests/test_blocks.py::test_every_reader_of_fences_agrees
   frontmatter-key-lines:
+    issue: 546
     requires: []
+    branch: s2/frontmatter-key-lines
+    base: s2/one-fence-reader
+    pr: 638
+    checks:
+      - tests/test_tracking.py::test_step_prs_ignores_a_bool
   module-jobs:
     requires: []
   proof-judgment:
