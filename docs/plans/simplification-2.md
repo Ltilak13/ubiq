@@ -234,7 +234,16 @@ steps:
       - tests/test_proof_judgment.py::test_one_scenario_proof_reads_the_same_for_a_criterion_a_step_and_a_feature
       - tests/test_proof_judgment.py::test_e019_reports_a_done_step_whose_review_the_sync_does_not_accept
   sync-plan-shape:
+    issue: 549
     requires: []
+    branch: s2/sync-plan-shape
+    base: s2/proof-judgment
+    pr: 641
+    checks:
+      - tests/test_sync_plan_shape.py::test_every_finding_about_an_item_comes_from_a_fact
+      - tests/test_sync_plan_shape.py::test_a_new_fact_is_one_function_in_facts
+      - tests/test_sync_plan_shape.py::test_plan_reads_github_from_one_snapshot_and_settings_from_one_options
+      - tests/test_sync_plan_shape.py::test_sync_options_read_the_flags_and_the_environment_in_one_place
   split-sync-module:
     requires: []
   cli-shared-setup:
