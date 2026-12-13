@@ -23,6 +23,13 @@ steps:
     pr: 655
   diagram-command:
     requires: [command-surface-decision]
+    checks:
+      - tests/test_command_surface.py::test_diagram_state_prints_the_state_diagram_of_a_record
+      - tests/test_command_surface.py::test_diagram_schema_prints_the_bound_schemas
+      - tests/test_command_surface.py::test_the_two_diagram_names_print_their_replacement_and_exit_2
+    branch: fc/diagram-command
+    base: fc/adoption-plan
+    pr: 658
   related-into-graph:
     requires: [command-surface-decision]
   adoption-plan:
@@ -159,7 +166,7 @@ and updates `COMMAND_GROUPS`, the [guide](../guide.md), and the skills that name
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=03e8b9226caa -->
+<!-- ubiq:map preset=plan-prerequisites base=3678908fd78d -->
 ```mermaid
 flowchart LR
   accTitle: Which fewer-commands steps wait on which?
@@ -174,7 +181,7 @@ flowchart LR
     related-into-graph waits on command-surface-decision.
     vocabulary-lookup waits on command-surface-decision.
     Nothing waits on command-count-guard.
-    Implemented by pull requests: adoption-plan (#657), command-surface-decision (#652) and doctor-to-script (#655).
+    Implemented by pull requests: adoption-plan (#657), command-surface-decision (#652), diagram-command (#658) and doctor-to-script (#655).
   }
   step_1["adoption-plan"]
   step_2["command-count-guard"]
@@ -186,6 +193,7 @@ flowchart LR
   step_8["vocabulary-lookup"]
   pr_657["Pull request #35;657"]
   pr_652["Pull request #35;652"]
+  pr_658["Pull request #35;658"]
   pr_655["Pull request #35;655"]
   step_3 --> step_1
   step_1 --> step_2
@@ -201,9 +209,11 @@ flowchart LR
   step_3 --> step_8
   step_1 -->|implemented by| pr_657
   step_3 -->|implemented by| pr_652
+  step_4 -->|implemented by| pr_658
   step_5 -->|implemented by| pr_655
   click pr_657 "https://github.com/Ltilak13/ubiq/pull/657"
   click pr_652 "https://github.com/Ltilak13/ubiq/pull/652"
+  click pr_658 "https://github.com/Ltilak13/ubiq/pull/658"
   click pr_655 "https://github.com/Ltilak13/ubiq/pull/655"
 ```
 
@@ -211,6 +221,7 @@ flowchart LR
 
 - [Pull request #657](https://github.com/Ltilak13/ubiq/pull/657)
 - [Pull request #652](https://github.com/Ltilak13/ubiq/pull/652)
+- [Pull request #658](https://github.com/Ltilak13/ubiq/pull/658)
 - [Pull request #655](https://github.com/Ltilak13/ubiq/pull/655)
 <!-- /ubiq:map -->
 
