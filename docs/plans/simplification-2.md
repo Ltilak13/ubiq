@@ -197,7 +197,13 @@ steps:
       - tests/test_config_sections.py::test_maps_and_adoption_are_parsed_on_the_config
       - tests/test_config_sections.py::test_absent_sections_are_empty
   one-fence-reader:
+    issue: 545
     requires: []
+    branch: s2/one-fence-reader
+    base: s2/load-config-sections
+    pr: 637
+    checks:
+      - tests/test_blocks.py::test_every_reader_of_fences_agrees
   frontmatter-key-lines:
     requires: []
   module-jobs:
