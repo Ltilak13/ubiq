@@ -7,10 +7,11 @@ from types import SimpleNamespace
 from test_sync import Fake, goal, issue, unmet
 
 from ubiq.config import load_config
+from ubiq.github import GitHub
 from ubiq.sync import (
     BLOCKED_BEGIN,
     BLOCKED_END,
-    GitHub,
+    Snapshot,
     cmd_sync,
     desired_from_config,
     drift,
@@ -32,7 +33,7 @@ def blocker(number, **kwargs):
 
 
 def run_plan(criterion, existing, numbers):
-    found = plan(goal_desired(goal(AC1=criterion), numbers=numbers), existing)
+    found = plan(goal_desired(goal(AC1=criterion), numbers=numbers), Snapshot(existing))
     # A closed issue on an unmet criterion is `closed-unproved`, which has its own tests.
     return [a for a in found if a['action'] != 'closed-unproved'] or [{'action': 'noop'}]
 
@@ -199,7 +200,7 @@ def test_a_required_marker_on_an_open_issue_and_a_not_planned_duplicate_links_on
     item = replace(item, requires_markers=("ubiq-goal: demo-goal AC2",))
     snapshot = [blocked(7), {**issue(20, marker="AC2"), "id": 1020},
                 {**issue(21, "closed", "AC2"), "id": 1021, "state_reason": "not_planned"}]
-    links = [(a["issue"], a["blocked_by"]) for a in plan([item], snapshot) if a["action"] == "link"]
+    links = [(a["issue"], a["blocked_by"]) for a in plan([item], Snapshot(snapshot)) if a["action"] == "link"]
     assert links == [(7, 20)]
 
 

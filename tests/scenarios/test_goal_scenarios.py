@@ -15,6 +15,7 @@ pytest.importorskip("pytest_bdd")  # the minimum-dependency and wheel jobs insta
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from ubiq.cli import main
+from ubiq.index import Index
 
 GOALS = Path(__file__).resolve().parents[2] / "docs" / "goals"
 scenarios(*sorted(str(p) for p in GOALS.glob("*.feature")))
@@ -149,9 +150,8 @@ def _(repo, count):
 
 # Self-adoption scenarios inspect this checkout, not the synthetic repositories above.
 @pytest.fixture(scope="session")
-def adoption_build():
-    from ubiq.build import build
-    return build(GOALS.parents[1])
+def adoption_build(repo_build):
+    return repo_build
 
 
 @then("the configured glossary loads actual records")
@@ -250,17 +250,17 @@ def adoption_scenarios(adoption_build):
     path = adoption_build.config.root / "docs/goals/composable-knowledge-goal.feature"
     assert any(s.labels for s in parse(path.read_text()))
     from ubiq.scenarios import diagnostics
-    from ubiq.schemas import load_data
-    goal = path.with_suffix(".md")
-    assert not diagnostics([(goal, load_data(goal, frontmatter=True))])
+    from ubiq.schemas import RecordFile
+    index = adoption_build.index
+    goal = RecordFile.read("goal", path.with_suffix(".md"), adoption_build.config.root, index)
+    assert not diagnostics([goal], index)
 
 
 @then("a graph block is checked in a scanned document")
-def adoption_graph(adoption_build):
-    from ubiq.build import check
+def adoption_graph(adoption_build, repo_check):
     path = adoption_build.config.root / "docs/guide.md"
     assert path in adoption_build.docs and "<!-- ubiq:graph" in path.read_text()
-    assert not [d for d in check(adoption_build.config.root).diagnostics if d.code == "W009"]
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W009"]
 
 
 @then("the summary field is checked for restatement")
@@ -270,7 +270,7 @@ def adoption_restated(adoption_build):
     from ubiq.build import check
     assert "summary" in adoption_build.config.restated_values
     assert not [d for d in check(adoption_build.config.root, cfg=replace(
-        adoption_build.config, restated_values=("summary",)))[0] if d.code == "W008"]
+        adoption_build.config, restated_values=("summary",)), index=adoption_build.index).diagnostics if d.code == "W008"]
 
 
 @then("the goal query returns valid fresh results")
@@ -303,14 +303,14 @@ def adoption_support(adoption_build):
     from ubiq.support_check import check_support, load_entries
     cfg = adoption_build.config
     assert cfg.support
-    entries, errors = load_entries(cfg, cfg.support)
-    assert entries and not errors and not check_support(cfg)
+    entries, errors = load_entries(cfg, cfg.support, Index(cfg))
+    assert entries and not errors and not check_support(cfg, index=Index(cfg))
 
 
 @then("the configured symbol coverage resolves actual contracts")
 def adoption_symbols(adoption_build):
     from ubiq.symbols import load_symbols
-    registry = load_symbols(adoption_build.config)
+    registry = load_symbols(adoption_build.config, adoption_build.index)
     assert registry.records and not registry.diagnostics
     assert any(r.module.name == "readmes.py" for r in registry.records)
 
@@ -361,15 +361,15 @@ def adoption_scorecard(adoption_build):
 
 @then("the sync checks this repository's plan step branches for unlisted pull requests")
 def adoption_step_pr(adoption_build):
-    from ubiq.sync import desired_from_config, plan
+    from ubiq.sync import Snapshot, desired_from_config, plan
     steps = [d for d in desired_from_config(adoption_build.config) if d.kind == 'plan-step' and d.branch and d.prs]
     assert steps
     step = steps[0]
     listed = [{'number': n, 'head': step.branch, 'base': 'main', 'closes': ()} for n in step.prs]
     unlisted = {'number': max(step.prs) + 100000, 'head': step.branch, 'base': 'main', 'closes': ()}
-    found = [a for a in plan([step], [], closed_pulls=listed) if a['action'] == 'step-pr']
+    found = [a for a in plan([step], Snapshot([], closed_pulls=listed)) if a['action'] == 'step-pr']
     assert not found
-    found = [a for a in plan([step], [], closed_pulls=[*listed, unlisted]) if a['action'] == 'step-pr']
+    found = [a for a in plan([step], Snapshot([], closed_pulls=[*listed, unlisted])) if a['action'] == 'step-pr']
     assert [a['pr'] for a in found] == [unlisted['number']]
 
 
@@ -535,7 +535,7 @@ def _(repo, capsys):
 @then("the sync gives a met criterion of this repository whose issue closed first one met-at comment")
 def adoption_met_at(adoption_build):
     from ubiq.proof import CHECKS, all_cited
-    from ubiq.sync import desired_from_config, plan, tracked_kinds_and_records
+    from ubiq.sync import Snapshot, desired_from_config, plan, tracked_kinds_and_records
 
     config = adoption_build.config
     results = {(CHECKS, node): 'passed' for node in all_cited(tracked_kinds_and_records(config))}
@@ -545,13 +545,13 @@ def adoption_met_at(adoption_build):
     item = met[0]
     number = item.listed[0]
     closed = {'number': number, 'state': 'closed', 'body': 'x', 'user': {'login': 'someone'}, 'ubiq_comments': []}
-    [comment] = [a for a in plan([item], [closed]) if a['action'] == 'comment']
+    [comment] = [a for a in plan([item], Snapshot([closed])) if a['action'] == 'comment']
     assert comment['issue'] == number and 'met` at' in comment['comment']
     marker = '<!-- ' + comment['comment'].rsplit('<!-- ', 1)[1]
     by_person = {'user': {'login': 'someone'}, 'body': marker}
-    assert [a for a in plan([item], [{**closed, 'ubiq_comments': [by_person]}]) if a['action'] == 'comment']
+    assert [a for a in plan([item], Snapshot([{**closed, 'ubiq_comments': [by_person]}])) if a['action'] == 'comment']
     by_bot = {'user': {'login': 'github-actions[bot]'}, 'body': marker}
-    assert not [a for a in plan([item], [{**closed, 'ubiq_comments': [by_person, by_bot]}])
+    assert not [a for a in plan([item], Snapshot([{**closed, 'ubiq_comments': [by_person, by_bot]}]))
                 if a['action'] == 'comment']
 
 
@@ -563,7 +563,7 @@ def adoption_cited_tests(adoption_build):
     from ubiq.sync import tracked_kinds_and_records
     root = adoption_build.config.root
     cited = all_cited(tracked_kinds_and_records(adoption_build.config))
-    assert cited and [node for node in cited if defined(root, node)] == []
+    assert cited and [node for node in cited if defined(root, node, adoption_build.index)] == []
     spec = importlib.util.spec_from_file_location("run_sync_scenarios", root / "scripts/run_sync_scenarios.py")
     runner = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(runner)

@@ -1,16 +1,17 @@
 """Step field-link-edits of plan view-sync: a changed field-link label carries back to its field."""
 import io
 import json
-import subprocess
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 import pytest
 import yaml
+from conftest import git
 
 from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.field_edits import assign
+from ubiq.index import Index
 
 SCHEMA = {"type": "object", "properties": {
     "pct": {"type": "integer"}, "code": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}}}
@@ -23,11 +24,6 @@ def run(*argv):
     with redirect_stdout(out), redirect_stderr(err):
         status = main(list(argv))
     return status, out.getvalue(), err.getvalue()
-
-
-def git(root: Path, *args: str) -> None:
-    subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
-                   check=True, capture_output=True)
 
 
 def repository(root: Path, *, commit: bool = True) -> tuple[Path, Path]:
@@ -137,4 +133,4 @@ def test_without_a_commit_the_field_wins(tmp_path):
 def test_a_field_is_assigned_in_place_or_not_at_all(tmp_path, text, label, expected):
     repository(tmp_path, commit=False)
     name = "tags" if "tags" in text else "pct"
-    assert assign(load_config(tmp_path), tmp_path / "record.md", name, label)(text) == expected
+    assert assign(Index(load_config(tmp_path)), tmp_path / "record.md", name, label)(text) == expected

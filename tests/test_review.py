@@ -6,10 +6,10 @@ Expected outputs live in tests/fixtures/review/. See "Change review" in docs/spe
 import json
 import os
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
+from conftest import git
 
 from ubiq.cli import main
 
@@ -30,13 +30,6 @@ def skill(name: str, uses: str = "") -> str:
     head = f"---\nname: {name}\n{'uses: [' + uses + ']' if uses else 'title: ' + name}\n---\n"
     # Enough shared body that git pairs a moved, renamed skill as a rename.
     return head + "\n## Steps\n\n1. Read the task.\n2. Plan the change.\n3. Make it.\n4. Check it.\n"
-
-
-def git(root: Path, *args: str) -> str:
-    return subprocess.run(
-        ["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
-         "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
-        cwd=root, check=True, capture_output=True, text=True).stdout
 
 
 def commit_repo(root: Path, files: dict[str, str]) -> Path:
@@ -151,7 +144,7 @@ def test_impact_invalid_rev_exits_2(tmp_path, capsys, rev):
 def test_impact_outside_git_exits_2(tmp_path, capsys):
     (tmp_path / "ubiq.yaml").write_text(SKILLS_CONFIG)
     assert main(["impact", "--since", "main", "--root", str(tmp_path)]) == 2
-    assert "git" in capsys.readouterr().out
+    assert "git" in capsys.readouterr().err
 
 
 def test_impact_baseline_with_invalid_config_exits_2(tmp_path, capsys):

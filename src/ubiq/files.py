@@ -1,17 +1,19 @@
 """File and path helpers that the rules and commands share.
 
-`display_path` names a file relative to the repository root when it is inside it.
+`display_path` (in `base`) names a file relative to the repository root when it is inside it.
 `expand` lists the files a set of globs selects, `close_docs` follows the in-repo
 links from a set of documents, and `installed` lists the files `edges.install`
-places. A `ScanTrace` records why each file was read, for `ubiq explain`.
+places. `fail` reports a command's error the same way everywhere. A `ScanTrace` records why each file was read, for `ubiq explain`.
 """
 
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .base import LoadError, display_path
 from .globs import Glob, first_match
 from .scan import file_link_targets
 
@@ -20,16 +22,14 @@ if TYPE_CHECKING:
     from .index import Index
 
 
-def display_path(path: Path, root: Path, *, resolve: bool = False) -> str:
-    """`path` relative to `root` with POSIX separators when it is inside `root`, else `path` as given.
-
-    With `resolve`, `path` is resolved first and `root` is used as given. A link that leads
-    outside `root` shows its real location. So does every path under a `root` reached through a
-    symlink, because the resolved path is not inside the unresolved `root`.
-    """
-    if resolve:
-        path = path.resolve()
-    return path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
+def fail(message: str, as_json: bool = False, code: int = 1) -> int:
+    """Report an error and return its exit code: `error: MESSAGE` on stderr, or with JSON
+    `{"error": MESSAGE}` on stdout, where the caller reads the result."""
+    if as_json:
+        print(json.dumps({"error": message}))
+    else:
+        print(f"error: {message}", file=sys.stderr)
+    return code
 
 
 class ScanTrace:
@@ -73,9 +73,9 @@ def _ignored(path: Path, ignore: tuple[Glob, ...]) -> str | None:
 
 
 def expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
-           trace: ScanTrace | None = None, role: str = "docs", index: Index | None = None) -> list[Path]:
+           trace: ScanTrace | None = None, role: str = "docs", *, index: Index) -> list[Path]:
     """The files `globs` match that `ignore` does not, recorded in `trace` when given, listing
-    directories through `index` when given."""
+    directories through `index`."""
     out: set[Path] = set()
     for glob in globs:
         matched = False
@@ -98,10 +98,9 @@ def expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
 
 def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
                trace: ScanTrace | None = None, *, agent_imports: bool = False,
-               index: Index | None = None) -> list[Path]:
+               index: Index) -> list[Path]:
     """Follow existing in-repo links while recording all encountered reasons; each
     document is read through `index`."""
-    from .schemas import LoadError  # schemas imports this module through check
     seen = {path.resolve() for path in seeds}
     queue = sorted(seen)
     while queue:
@@ -122,6 +121,6 @@ def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
     return sorted(seen, key=str)
 
 
-def installed(cfg: Config, index: Index | None = None) -> list[Path]:
-    """The files `edges.install` places once the repository is installed, walked through `index` when given."""
-    return expand(cfg.edges.install, cfg.ignore, None, "install", index)
+def installed(cfg: Config, index: Index) -> list[Path]:
+    """The files `edges.install` places once the repository is installed, walked through `index`."""
+    return expand(cfg.edges.install, cfg.ignore, None, "install", index=index)

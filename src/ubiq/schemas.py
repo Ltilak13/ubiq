@@ -19,12 +19,19 @@ from referencing.exceptions import Unresolvable
 from referencing.jsonschema import DRAFT202012
 
 from . import xref
-from .check import Diagnostic
+from .base import (
+    FRONTMATTER_RE,
+    Diagnostic,
+    LoadError,
+    display_path,
+    load_typed_yaml,
+    unique_mapping,
+)
 from .config import SchemaSpec
 from .globs import GlobError
 from .integrity import Finding, assess_integrity, validate_spec
 from .kinds import by_id, by_name
-from .records import FRONTMATTER_RE, normalize
+from .records import normalize
 from .scan import SKIP_FIELD_VALUES, Ref
 
 if TYPE_CHECKING:
@@ -35,41 +42,6 @@ if TYPE_CHECKING:
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
 
-class _TypedLoader(yaml.SafeLoader):
-    """JSON scalar types in YAML; legacy spellings such as `on` stay strings."""
-
-
-_TypedLoader.yaml_implicit_resolvers = {
-    first: [(tag, regex) for tag, regex in resolvers
-            if tag not in {"tag:yaml.org,2002:bool", "tag:yaml.org,2002:int",
-                           "tag:yaml.org,2002:float", "tag:yaml.org,2002:timestamp"}]
-    for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
-}
-_TypedLoader.add_implicit_resolver("tag:yaml.org,2002:bool", re.compile(r"^(?:true|false)$"), list("tf"))
-_TypedLoader.add_implicit_resolver("tag:yaml.org,2002:int", re.compile(r"^-?(?:0|[1-9][0-9]*)$"), list("-0123456789"))
-_TypedLoader.add_implicit_resolver(
-    "tag:yaml.org,2002:float",
-    re.compile(r"^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+(?:[eE][+-]?[0-9]+)?|[eE][+-]?[0-9]+)$"),
-    list("-0123456789"))
-
-
-def _mapping(loader, node):
-    pairs = [(loader.construct_object(k), loader.construct_object(v)) for k, v in node.value]
-    return _unique_mapping(pairs)
-
-
-def _unique_mapping(pairs):
-    result = {}
-    for key, value in pairs:
-        if not isinstance(key, str):
-            raise TypeError("object keys must be strings")
-        if key in result:
-            raise ValueError(f"duplicate object key: {key}")
-        result[key] = value
-    return result
-
-
-_TypedLoader.add_constructor("tag:yaml.org,2002:map", _mapping)
 
 
 def _json_value(value, active=None):
@@ -96,31 +68,23 @@ def _json_value(value, active=None):
     active.remove(id(value))
 
 
-class LoadError(ValueError):
-    """A data file that `load_data` cannot read or parse as JSON-compatible data."""
-
-
 _LOAD_FAILURES = (OSError, ValueError, TypeError, yaml.YAMLError, RecursionError)
 
 
 def load_data(path: Path, *, frontmatter: bool = False):
     """Read strict JSON-compatible YAML/JSON, or a Markdown frontmatter mapping.
 
-    Every failure, from reading the file to checking its values, raises `LoadError`.
+    Every failure, from reading the file to checking its values, raises `LoadError`. A command
+    reads through its index instead (`Entry.data`, `Entry.frontmatter`); this is for scripts.
     """
-    return _load(path, frontmatter)[0]
-
-
-def _load(path: Path, frontmatter: bool) -> tuple[Any, str]:
-    """What `load_data` returns, and the text it parsed: the frontmatter block in frontmatter mode."""
     try:
-        return _parse(path.read_text(encoding="utf-8"), frontmatter, _is_json(path, frontmatter))
+        return _parse(path.read_text(encoding="utf-8"), frontmatter, _is_json(path, frontmatter))[0]
     except _LOAD_FAILURES as exc:
         raise LoadError(str(exc)) from exc
 
 
 def _read(index: Index, path: Path, *, frontmatter: bool) -> tuple[Any, str]:
-    """`_load` through `index`: the value is frozen and shared with every reader of the index."""
+    """`load_data` through `index`, with the text it parsed: the value is frozen and shared with every reader of the index."""
     entry = index.entry(path)
     result = entry.frontmatter if frontmatter else entry.data
     if isinstance(result, LoadError):
@@ -138,8 +102,8 @@ def _parse(text: str, frontmatter: bool, is_json: bool) -> tuple[Any, str]:
         if match is None:
             raise ValueError("required YAML frontmatter is missing or not closed")
         text = match.group(1)
-    value = (json.loads(text, object_pairs_hook=_unique_mapping) if is_json
-             else yaml.load(text, Loader=_TypedLoader))
+    value = (json.loads(text, object_pairs_hook=unique_mapping) if is_json
+             else load_typed_yaml(text))
     _json_value(value)
     if frontmatter and not isinstance(value, dict):
         raise ValueError("frontmatter must be a mapping")
@@ -176,28 +140,27 @@ def _pointer(parts):
     return "/" + "/".join(str(p).replace("~", "~0").replace("/", "~1") for p in parts)
 
 
-def _schema_data(path: Path, check: bool = False, index: Index | None = None):
-    """`load_data(path)`, read through `index` when given, so it is parsed once per index and frozen.
+def _schema_data(path: Path, check: bool = False, *, index: Index):
+    """`load_data(path)`, read through `index`, so it is parsed once per index and frozen.
 
     With `check`, the value is also checked against the Draft 2020-12 metaschema, once per
-    index (raises `SchemaError`). Without an index, the file is read, parsed, and checked again.
+    index (raises `SchemaError`).
     """
     path = Path(path).resolve()
-    value = _load(path, False)[0] if index is None else _read(index, path, frontmatter=False)[0]
-    if check and (index is None or path not in index.checked):
+    value = _read(index, path, frontmatter=False)[0]
+    if check and path not in index.checked:
         try:
             Draft202012Validator.check_schema(value)
         except SchemaError as exc:  # its location is relative to this file, not the bound schema
             raise SchemaError(f"{path}: {exc}") from exc
-        if index is not None:
-            index.checked.add(path)
+        index.checked.add(path)
     return value
 
 
 BUNDLED = "ubiq-file:"  # prefix of the $defs keys under which load_schema inlines files
 
 
-def load_schema(root: Path, path: Path, *, check: bool = False, index: Index | None = None):
+def load_schema(root: Path, path: Path, *, check: bool = False, index: Index):
     """A schema with each relative-file `$ref` inlined, so every reference is same-document.
 
     `"$ref": "tracking.yaml#/properties/pr"` names a schema file next to this one. Its
@@ -207,10 +170,10 @@ def load_schema(root: Path, path: Path, *, check: bool = False, index: Index | N
     Only files inside `root` can be referenced, and a reference with a scheme (`https:`)
     stays as written, which the validator rejects (E008). With `check`, each file is
     checked against the metaschema, so the bundle conforms to it too. Files are read
-    through `index` when given; the bundle is always a new value the caller may change.
+    through `index`; the bundle is always a new value the caller may change.
     """
     root = Path(root).resolve()
-    schema = _schema_data(path, check, index)
+    schema = _schema_data(path, check, index=index)
     files: dict[str, Any] = {}
 
     def key_of(base: Path, target: str) -> str:
@@ -220,7 +183,7 @@ def load_schema(root: Path, path: Path, *, check: bool = False, index: Index | N
         name = resolved.relative_to(root).as_posix()
         if name not in files:
             files[name] = None  # reserve the key first, so a reference cycle ends
-            files[name] = rewrite(_schema_data(resolved, check, index), resolved, f"/$defs/{_escape(BUNDLED + name)}")
+            files[name] = rewrite(_schema_data(resolved, check, index=index), resolved, f"/$defs/{_escape(BUNDLED + name)}")
         return name
 
     def rewrite(node: Any, base: Path, prefix: str) -> Any:
@@ -268,14 +231,11 @@ def _index_refs(schema):
     return resolver, locations
 
 
-def bound_schema(root: Path, location: str, index: Index | None = None):
+def bound_schema(root: Path, location: str, index: Index):
     """The selected schema, its reference resolver and validator for a configured location.
 
     Through `index` (whose root is `root`), the result is computed once per index and shared."""
-    if index is not None:
-        return index.schema(location).bound
-    filename, _, _ = location.partition("#")
-    return _bind(load_schema(root, root / filename, check=True), location)
+    return index.schema(location).bound
 
 
 def _bind(schema, location: str):
@@ -343,7 +303,7 @@ def _annotations(index: Index, location: str) -> tuple[xref.Annotation, ...]:
     return index.schema(location).annotations
 
 
-def _readable_annotations(index: Index, location: str) -> tuple[xref.Annotation, ...]:
+def readable_annotations(index: Index, location: str) -> tuple[xref.Annotation, ...]:
     """`_annotations`, or none when the schema cannot be read: `check_schemas` reports that (E008)."""
     try:
         return _annotations(index, location)
@@ -351,7 +311,7 @@ def _readable_annotations(index: Index, location: str) -> tuple[xref.Annotation,
         return ()
 
 
-def _in_namespace(glossary, ref: Ref):
+def in_namespace(glossary, ref: Ref):
     """A record id or name that resolves, among the records of the annotation's namespace."""
     return [t for t in by_id(glossary, ref) if t.ns == ref.ns] or by_name(glossary, ref)
 
@@ -361,6 +321,17 @@ def _selected(index: Index, pattern) -> Iterator[Path]:
     through `index`; a failed scan raises GlobError."""
     ignore = index.config.ignore
     return (path for path in pattern.walk(ignore, index=index) if not any(g.matches(path) for g in ignore))
+
+
+def spec_paths(index: Index, spec) -> list[Path]:
+    """The files that the binding `spec` selects, in path order; a pattern that cannot be scanned adds none."""
+    paths: set[Path] = set()
+    for pattern in spec.files:
+        try:
+            paths.update(_selected(index, pattern))
+        except GlobError:
+            continue
+    return sorted(paths)
 
 
 @dataclass(frozen=True)
@@ -397,16 +368,10 @@ def schema_files(index: Index, where: Callable[[xref.Annotation], bool] | None =
         frontmatter = spec.format == "frontmatter"
         if not (frontmatter or documents):
             continue
-        annotations = tuple(a for a in _readable_annotations(index, spec.schema) if where is None or where(a))
+        annotations = tuple(a for a in readable_annotations(index, spec.schema) if where is None or where(a))
         if where is not None and not annotations:
             continue
-        paths: set[Path] = set()
-        for pattern in spec.files:
-            try:
-                paths.update(_selected(index, pattern))
-            except GlobError:
-                continue
-        for path in sorted(paths):
+        for path in spec_paths(index, spec):
             try:
                 data, text = _read(index, path, frontmatter=frontmatter)
             except LoadError:
@@ -414,13 +379,12 @@ def schema_files(index: Index, where: Callable[[xref.Annotation], bool] | None =
             yield SchemaFile(spec, path, data, text, annotations)
 
 
-def read_frontmatter(path: Path, index: Index | None = None) -> tuple[dict[str, Any], str]:
+def read_frontmatter(path: Path, index: Index) -> tuple[dict[str, Any], str]:
     """A Markdown file's frontmatter mapping and block, read as `schema_files` reads them.
 
-    Through `index`, the mapping is read-only and shared with every reader of the index;
-    without one, the file is read again and the mapping is the caller's. Raises `LoadError`.
+    The mapping is read-only and shared with every reader of `index`. Raises `LoadError`.
     """
-    return _load(path, True) if index is None else _read(index, path, frontmatter=True)
+    return _read(index, path, frontmatter=True)
 
 
 class RecordError(ValueError):
@@ -435,23 +399,34 @@ class RecordFile:
     """One readable file of a record kind (`goal`, `plan`, `feature`, `decision`).
 
     `data` is its frontmatter mapping, read-only and shared with `schema_files` and
-    every other reader of the index. `relative` is its path from the
-    repository root, as records show it.
+    every other reader of the index. `frontmatter` is the block it was parsed from, and
+    `text` the whole file, so no reader of a record reads the file again. `relative` is
+    its path from the repository root, as records show it.
     """
     kind: str
     path: Path
     relative: str
     data: dict[str, Any]
+    frontmatter: str
+    text: str
+
+    def line(self, *keys: str) -> int:
+        """The file line of the field at `keys` (`xref.line_of`)."""
+        return xref.line_of(self.frontmatter, keys)
 
     @classmethod
     def read(cls, kind: str, path: Path, root: Path, index: Index) -> RecordFile:
         """Read `path` as a `kind` record of the repository at `root`, through `index`; raises `RecordError`."""
         try:
-            data, _ = read_frontmatter(path, index)
-            relative = Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
+            data, frontmatter = read_frontmatter(path, index)
+            relative = display_path(path, Path(root).resolve(), resolve=True)
+            if Path(relative).is_absolute():
+                raise ValueError("outside the repository")
         except ValueError as exc:  # a LoadError, or a path outside the repository
             raise RecordError(f"{path}: not a readable {kind} ({exc})") from exc
-        return cls(kind, Path(path), relative, data)
+        text = index.entry(path).text  # read already: the frontmatter was parsed from it
+        assert isinstance(text, str)
+        return cls(kind, Path(path), relative, data, frontmatter, text)
 
     def error(self, reason: str) -> RecordError:
         """The error every record kind raises for this file."""
@@ -467,8 +442,8 @@ class RecordFile:
         return value
 
 
-def record_paths(cfg, kind: str, *, skip_unreadable: bool = False, index: Index | None = None) -> list[Path]:
-    """The files that `sync.records` selects as `kind`, in path order, walked through `index` when given.
+def record_paths(cfg, kind: str, *, skip_unreadable: bool = False, index: Index) -> list[Path]:
+    """The files that `sync.records` selects as `kind`, in path order, walked through `index`.
 
     A pattern that cannot be scanned raises `RecordError`, or with `skip_unreadable` adds no files.
     """
@@ -507,7 +482,7 @@ def edge_names(index: Index) -> set[str]:
     """The edge and field names that the bound schemas of `index.config` declare with `x-ubiq-ref`."""
     names: set[str] = set()
     for spec in index.config.schemas:
-        for annotation in _readable_annotations(index, spec.schema):
+        for annotation in readable_annotations(index, spec.schema):
             names.add(annotation.ref.edge)
             if annotation.steps and annotation.steps[-1][0] == "key":
                 names.add(annotation.steps[-1][1])
@@ -518,7 +493,7 @@ def edge_inverses(index: Index) -> dict[str, str]:
     """The phrase each `x-ubiq-ref` edge's target uses for it (`inverse`), by edge name."""
     names: dict[str, str] = {}
     for spec in index.config.schemas:
-        for annotation in _readable_annotations(index, spec.schema):
+        for annotation in readable_annotations(index, spec.schema):
             if annotation.ref.inverse:
                 names.setdefault(annotation.ref.edge, annotation.ref.inverse)
     return names
@@ -535,7 +510,7 @@ def xref_refs(index: Index) -> list[Ref]:
     """
     cfg = index.config
     refs: list[Ref] = []
-    policy = replace(cfg.policies["field"], resolve=_in_namespace)
+    policy = replace(cfg.policies["field"], resolve=in_namespace)
     for file in schema_files(index, lambda a: not a.ref.within, documents=True):
         document = file.spec.format != "frontmatter"
         for annotation in file.annotations:
@@ -593,13 +568,20 @@ def _fixed(node: dict) -> bool:
     return "const" in node or (isinstance(node.get("enum"), list) and len(node["enum"]) == 1)
 
 
+def _default(nodes: list[dict], value: str) -> bool:
+    """Whether `value` (JSON) is the `default` that a schema position declares for a boolean."""
+    return any(node.get("type") == "boolean" and "default" in node and json.dumps(node["default"]) == value
+               for node in nodes)
+
+
 def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
     """W018 for a frontmatter schema field that has one value in every record that sets it.
 
     A field at any depth counts: `status`, `steps.*.priority`, or `advances[].goal`. Each
     bound file is one record, so two steps of one plan that set `priority` are one record.
     A field that fewer than two records set is exempt, and so is one whose schema fixes its
-    value (`const` or a one-item `enum`): there, setting the field is the information.
+    value (`const` or a one-item `enum`): there, setting the field is the information. A boolean
+    that holds its schema `default` is an opt-out flag and is exempt too.
     Reported once per binding and field, at the first record that sets it. A schema that
     cannot load is E008 elsewhere.
     """
@@ -623,6 +605,8 @@ def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
             if len(records) < 2 or len({value for _, _, value in seen}) > 1:
                 continue
             file, keys, value = seen[0]
+            if _default(nodes, value):
+                continue
             found.append(Diagnostic(
                 "W018", f"field {xref.field_path(steps)} is {value} in all {len(records)} records of "
                 f"{spec.schema} that set it, so it holds no information", file.path,
@@ -675,10 +659,8 @@ def field_reader_diagnostics(index: Index, symbols: Callable[[], set[str]]) -> l
         if not any(value is not None for value in readers.values()):
             continue
         path = index.config.root / location.partition("#")[0]
-        try:
-            lines = path.read_text(encoding="utf-8").splitlines()
-        except OSError:
-            lines = []
+        text = index.entry(path).text
+        lines = text.splitlines() if isinstance(text, str) else []
         for steps, message in _reader_findings(readers, symbols):
             name = re.escape(steps[-1][1])
             key = re.compile(rf'(?:^|[\s{{,])(?:"{name}"|{name})\s*:')
@@ -713,8 +695,11 @@ class Binding:
 def assess_schemas(index: Index, glossary, *, retain_scan_errors: bool = False) -> list[Binding]:
     """Assess the bindings of `index.config`, reading through `index`. Opt-in scan recovery
     retains targets discovered before failure."""
+    cached = index.assessments.get(retain_scan_errors)
+    if cached is not None:
+        return cached
     cfg = index.config
-    bindings = []
+    bindings: list[Binding] = []
     for position, spec in enumerate(cfg.schemas):
         binding = Binding(position, spec)
         bindings.append(binding)
@@ -754,6 +739,7 @@ def assess_schemas(index: Index, glossary, *, retain_scan_errors: bool = False) 
                                                         cfg.root, glossary)
             except (LoadError, OSError, ValueError, TypeError, Unresolvable, RecursionError) as exc:
                 target.errors = [f"schema validation failed: {exc}"]
+    index.assessments[retain_scan_errors] = bindings
     return bindings
 
 

@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 
 from ubiq.adoption import criterion_inventory, criterion_proofs
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.plan import load_features
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,8 +14,9 @@ GOAL = ROOT / "docs/goals/self-adoption-goal.md"
 
 def inventory(root: Path) -> tuple[dict, list[str]]:
     goal = root / GOAL.relative_to(ROOT)
-    shipped = {f.name for f in load_features(root / "src/ubiq/features") if f.status == "shipped"}
-    return criterion_inventory(root, goal, shipped)
+    index = Index(load_config(root))
+    shipped = {f.name for f in load_features(root / "src/ubiq/features", index=index) if f.status == "shipped"}
+    return criterion_inventory(root, goal, shipped, index)
 
 
 def report(root: Path, results: Path, recipe_passed: bool) -> tuple[list[dict], list[str]]:

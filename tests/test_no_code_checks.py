@@ -1,8 +1,10 @@
 """The no-code checks sample passes ubiq check, and ubiq check can fail it."""
 import os
 import platform
+import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -45,6 +47,7 @@ def test_the_sample_runs_every_check_in_pre_commit():
     assert {'ubiq-check', 'cue-vet', 'vale', 'cucumber'} <= hooks
 
 
+@pytest.mark.repo
 def test_ci_runs_the_recipe_on_every_push_and_pull_request():
     workflow = yaml.safe_load((ROOT / '.github/workflows/no-code-checks.yml').read_text())
     triggers = workflow[True] if True in workflow else workflow['on']  # YAML 1.1 reads `on` as true
@@ -53,6 +56,7 @@ def test_ci_runs_the_recipe_on_every_push_and_pull_request():
     assert 'scripts/check_no_code_recipe.sh' in runs
 
 
+@pytest.mark.repo
 def test_the_no_code_recipe_passes_with_no_agent():
     """Runs the published recipe end to end: it installs cue and vale by checksum, then runs
     ubiq check, cue vet, vale, cucumber, and pre-commit on a copy of the sample.
@@ -71,3 +75,59 @@ def test_the_no_code_recipe_passes_with_no_agent():
     done = subprocess.run(['bash', str(ROOT / 'scripts/check_no_code_recipe.sh')], cwd=ROOT,
                           capture_output=True, text=True, timeout=900, check=False)
     assert done.returncode == 0, (done.stdout + done.stderr)[-4000:]
+
+
+# -- simplification-2/release-recipe-tag: the recipe takes the ubiq hook from the checkout ---
+
+def _run_recipe_with_stub_tools(tmp_path, config):
+    """Run the recipe script in a fixture checkout whose tools are stubs; return the run and
+    the pre-commit config that the script handed to pre-commit."""
+    root = tmp_path / 'checkout'
+    (root / 'scripts').mkdir(parents=True)
+    (root / 'examples/no-code-checks').mkdir(parents=True)
+    shutil.copy(ROOT / 'scripts/check_no_code_recipe.sh', root / 'scripts')
+    (root / 'examples/no-code-checks/.pre-commit-config.yaml').write_text(config)
+    git = ['git', '-C', str(root), '-c', 'user.name=t', '-c', 'user.email=t@example.com']
+    subprocess.run([*git, 'init', '--quiet'], check=True)
+    subprocess.run([*git, 'add', '.'], check=True)
+    subprocess.run([*git, 'commit', '--quiet', '--no-verify', '-m', 'fixture'], check=True)
+    head = subprocess.run([*git, 'rev-parse', 'HEAD'], check=True, capture_output=True, text=True).stdout.strip()
+    stubs, seen = tmp_path / 'stubs', tmp_path / 'seen.yaml'
+    stubs.mkdir()
+    for tool in ('curl', 'sha256sum', 'tar', 'python', 'npm', 'ubiq', 'cue', 'vale', 'pre-commit'):
+        body = f'cp .pre-commit-config.yaml "{seen}"\n' if tool == 'pre-commit' else ''
+        if tool == 'sha256sum':
+            # The recipe pipes the checksum line in under pipefail. A stub that exits before
+            # it reads the line gives the writer SIGPIPE, and the recipe ends with status 141.
+            body = 'cat > /dev/null\n'
+        (stubs / tool).write_text(f'#!/bin/sh\n{body}exit 0\n')
+        (stubs / tool).chmod(0o755)
+    env = {**os.environ, 'PATH': f"{stubs}{os.pathsep}{os.environ['PATH']}"}
+    done = subprocess.run(['bash', str(root / 'scripts/check_no_code_recipe.sh')], check=False, env=env,
+                          capture_output=True, text=True, timeout=120)
+    return done, root, head, seen
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='the recipe script is a bash script')
+def test_the_recipe_takes_the_ubiq_hook_from_the_checkout_not_from_the_pinned_tag(tmp_path):
+    """The release pins the example to a tag that exists only after its last step, so
+    pre-commit must not be asked for that tag."""
+    config = (SAMPLE / '.pre-commit-config.yaml').read_text()
+    unreleased = re.sub(r'rev: v[\d.]+', 'rev: v999.0.0', config)
+    assert unreleased != config
+    done, root, head, seen = _run_recipe_with_stub_tools(tmp_path, unreleased)
+    assert done.returncode == 0, done.stderr
+    repos = yaml.safe_load(seen.read_text())['repos']
+    assert {'repo': str(root), 'rev': head, 'hooks': [{'id': 'ubiq-check'}]} in repos
+    assert 'v999.0.0' not in seen.read_text()
+    assert [repo for repo in repos if repo['repo'] == 'local'] == [
+        repo for repo in yaml.safe_load(config)['repos'] if repo['repo'] == 'local']
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='the recipe script is a bash script')
+def test_the_recipe_fails_when_the_example_has_no_ubiq_pin_to_replace(tmp_path):
+    config = (SAMPLE / '.pre-commit-config.yaml').read_text().replace(
+        'https://github.com/Ltilak13/ubiq', 'https://example.com/other')
+    done, _root, _head, seen = _run_recipe_with_stub_tools(tmp_path, config)
+    assert done.returncode == 1 and 'No ubiq pin to replace' in done.stderr
+    assert not seen.exists()

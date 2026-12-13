@@ -38,6 +38,10 @@ properties:
       $ref: primitives.yaml#/$defs/nonBlankText
   closes:
     type: boolean
+    default: false
+  built:
+    type: boolean
+    default: true
   supersedes:
     $ref: primitives.yaml#/$defs/slug
     x-ubiq-ref:

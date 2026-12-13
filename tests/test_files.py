@@ -4,10 +4,12 @@ import ast
 from pathlib import Path
 
 from ubiq import files
+from ubiq.config import load_config
 from ubiq.globs import Glob
+from ubiq.index import Index
 
 SRC = Path(files.__file__).parent
-HELPERS = {"ScanTrace", "_ignored", "expand", "close_docs", "installed", "display_path"}
+HELPERS = {"ScanTrace", "_ignored", "expand", "close_docs", "installed"}
 
 
 def _defined(module: str) -> set[str]:
@@ -19,6 +21,8 @@ def _defined(module: str) -> set[str]:
 def test_file_helpers_are_defined_in_files_and_not_in_build():
     assert HELPERS <= _defined("files.py")
     assert not HELPERS & _defined("build.py")
+    assert "display_path" in _defined("base.py")
+    assert not {"display_path"} & _defined("build.py")
 
 
 def test_expand_and_close_docs_record_their_reasons_in_a_trace(tmp_path):
@@ -29,9 +33,10 @@ def test_expand_and_close_docs_record_their_reasons_in_a_trace(tmp_path):
     ignore = (Glob.parse("docs/skip.md", tmp_path),)
     trace = files.ScanTrace(tmp_path)
     globs = (Glob.parse("docs/a.md", tmp_path), *ignore)
-    seeds = files.expand(globs, ignore, trace)
+    index = Index(load_config(tmp_path))
+    seeds = files.expand(globs, ignore, trace, index=index)
     assert seeds == [tmp_path / "docs" / "a.md"]
-    closed = files.close_docs(tmp_path, seeds, ignore, trace)
+    closed = files.close_docs(tmp_path, seeds, ignore, trace, index=index)
     assert [path.name for path in closed] == ["a.md", "b.md"]
     result = {item["file"]: item for item in trace.result()["files"]}
     assert result["docs/skip.md"]["included"] is False

@@ -13,11 +13,10 @@ from jsonschema.exceptions import SchemaError
 from referencing.exceptions import Unresolvable
 
 from . import xref
-from .check import Diagnostic
+from .base import Diagnostic, LoadError, display_path
 from .config import Config
-from .files import display_path
 from .globs import Glob, GlobError, first_match
-from .schemas import LoadError, read_frontmatter, validate_schema
+from .schemas import read_frontmatter, validate_schema
 from .support_check import _section_lines
 
 if TYPE_CHECKING:
@@ -316,7 +315,7 @@ def _record(root: Path, path: Path, module: str, name: str, spec: Any, line: int
                   unreferenced.strip() or None if isinstance(unreferenced, str) else None)
 
 
-def _read_module(cfg: Config, index: Index | None, path: Path, definitions: dict[str, _Definition],
+def _read_module(cfg: Config, index: Index, path: Path, definitions: dict[str, _Definition],
                  diagnostics: list[Diagnostic]) -> tuple[set[str], list[Symbol]]:
     sidecar = path.with_suffix(".md")
     try:
@@ -521,7 +520,7 @@ def _uses(path: Path, own: str, scope: ast.AST, tables: _Tables,
 
 
 def _walk(cfg: Config, globs: tuple[Glob, ...], diagnostics: list[Diagnostic],
-          index: Index | None = None) -> list[Path]:
+          index: Index) -> list[Path]:
     paths: set[Path] = set()
     for pattern in globs:
         try:
@@ -538,7 +537,7 @@ def _walk(cfg: Config, globs: tuple[Glob, ...], diagnostics: list[Diagnostic],
     return sorted(paths)
 
 
-def _check_orphan_records(cfg: Config, index: Index | None, diagnostics: list[Diagnostic]) -> None:
+def _check_orphan_records(cfg: Config, index: Index, diagnostics: list[Diagnostic]) -> None:
     for sidecar in _walk(cfg, (Glob.parse("**/*.md", cfg.root),), diagnostics, index):
         source = sidecar.with_suffix(".py")
         if first_match(cfg.symbol_coverage, source) is None or source.is_file():
@@ -556,11 +555,10 @@ _SYMBOL_ID = re.compile(r"symbol:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+")
 _SCRIPT = re.compile(r"""^\s*(?:"[^"]+"|'[^']+'|[\w.-]+)\s*=\s*["']([\w.]+):([\w.]+)""")
 
 
-def _scripts(cfg: Config, index: Index | None) -> set[tuple[str, str]]:
+def _scripts(cfg: Config, index: Index) -> set[tuple[str, str]]:
     """The (module, name) of each entry point in pyproject.toml's `[project.scripts]`."""
-    from .index import entry
     path = cfg.root / "pyproject.toml"
-    text = entry(path, index).text if path.is_file() else ""
+    text = index.entry(path).text if path.is_file() else ""
     if isinstance(text, LoadError):
         return set()
     return {(match[1], match[2]) for line in _section_lines(text, "project.scripts")
@@ -591,7 +589,7 @@ def _unresolved_uses(path: Path, own: str, tree: ast.Module, tables: _Tables) ->
             yield from ((target, node.id) for target in starred if node.id in tables[target])
 
 
-def _unreferenced(cfg: Config, index: Index | None, modules: dict[str, Path], tables: _Tables,
+def _unreferenced(cfg: Config, index: Index, modules: dict[str, Path], tables: _Tables,
                   trees: dict[Path, ast.Module], records: list[Symbol], referenced: set[tuple[str, str]],
                   attributes: dict[str, set[str]], documents: Iterable[Path]) -> list[Diagnostic]:
     """W020 for each public symbol with a record that no other module, test, or record names.
@@ -600,10 +598,9 @@ def _unreferenced(cfg: Config, index: Index | None, modules: dict[str, Path], ta
     defining module's own code does not. Entry points need no reason: `[project.scripts]`,
     the CLI command table, and plugin hooks (`pytest_*`). Any other symbol is exempt when its
     record's `unreferenced` field says why."""
-    from .index import entry
     mentioned: dict[str, set[Path]] = {}  # symbol ID -> the documents that name it
     for document in documents:
-        text = entry(document, index).text
+        text = index.entry(document).text
         if not isinstance(text, LoadError):
             for ident in _SYMBOL_ID.findall(text):
                 mentioned.setdefault(ident, set()).add(document.resolve())
@@ -627,13 +624,12 @@ def _unreferenced(cfg: Config, index: Index | None, modules: dict[str, Path], ta
     return diagnostics
 
 
-def load_symbols(cfg: Config, index: Index | None = None,
+def load_symbols(cfg: Config, index: Index,
                  documents: Iterable[Path] | None = None) -> SymbolRegistry:
     """Return the checked records for covered modules and diagnostics from static inspection.
 
-    Sources and sidecars are read and parsed through `index` when given, else read again.
+    Sources and sidecars are read and parsed through `index`.
     With `documents`, the records to search for symbol IDs, it also reports W020."""
-    from .index import entry  # the index imports schemas, which this module imports
     if not cfg.symbol_coverage:
         return SymbolRegistry()
     diagnostics: list[Diagnostic] = []
@@ -645,7 +641,7 @@ def load_symbols(cfg: Config, index: Index | None = None,
     _check_orphan_records(cfg, index, diagnostics)
     for path in _walk(cfg, (Glob.parse("**/*.py", cfg.root),), diagnostics, index):
         covered = first_match(cfg.symbol_coverage, path) is not None
-        tree = entry(path, index).syntax
+        tree = index.entry(path).syntax
         if isinstance(tree, LoadError):
             if covered:
                 cause = tree.__cause__

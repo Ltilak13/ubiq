@@ -14,15 +14,15 @@ from .index import Index
 from .records import Glossary, assemble_glossary
 
 
-def glossary_sources(cfg: Config, trace: ScanTrace | None = None, index: Index | None = None
+def glossary_sources(cfg: Config, trace: ScanTrace | None = None, *, index: Index
                      ) -> tuple[list[Path], list[tuple[Path, GlossaryRule]]]:
     """The overlay files, and each glossary file with the rule that matched it.
 
     `load_glossary` reads these files, and `ubiq explain` traces them in `trace`.
     """
-    overlay_files = expand(cfg.overlays, cfg.ignore, trace, "overlay", index)
+    overlay_files = expand(cfg.overlays, cfg.ignore, trace, "overlay", index=index)
     rule_files = [(path, rule) for rule in cfg.glossary
-                  for path in expand((rule.glob,), cfg.ignore, trace, "glossary", index)]
+                  for path in expand((rule.glob,), cfg.ignore, trace, "glossary", index=index)]
     return overlay_files, rule_files
 
 

@@ -2,13 +2,13 @@
 
 A throwaway generator with two cases, written with the standard library only:
 
-- [.ubiq/schemas/decision.yaml](../../.ubiq/schemas/decision.yaml) becomes a
+- [.ubiq/schemas/decision.yaml](../../../../.ubiq/schemas/decision.yaml) becomes a
   Python dataclass, with its `$ref`s to
-  [primitives.yaml](../../.ubiq/schemas/primitives.yaml) resolved.
+  [primitives.yaml](../../../../.ubiq/schemas/primitives.yaml) resolved.
 - [commands/decisions.json](commands/decisions.json), a minimal command record
   for `ubiq decisions`, becomes an argparse subcommand function.
 
-The findings are in [Code generation from records](../../docs/research/code-generation-prototype.md).
+The findings are in [Code generation from records](../../code-generation-prototype.md).
 It builds on the [Markdown compiler](../markdown-compiler/README.md), which
 generates from a record too, with pyyaml and jsonschema.
 
@@ -28,8 +28,8 @@ Do not edit `generated/`. Change the input, then run the generator.
 From the repository root:
 
 ```sh
-python examples/codegen-prototype/generate.py           # write generated/
-python examples/codegen-prototype/generate.py --check   # exit 1 if generated/ is stale
+python docs/research/prototypes/codegen-prototype/generate.py           # write generated/
+python docs/research/prototypes/codegen-prototype/generate.py --check   # exit 1 if generated/ is stale
 ```
 
 `--check` prints one line per problem:
@@ -52,9 +52,9 @@ Each command works on a copy, so the checked-in files do not change:
 ```sh
 S=$(mktemp -d)
 cp -r .ubiq examples "$S"/ && cd "$S"
-python examples/codegen-prototype/generate.py --check       # 0: up to date
-echo '# hand edit' >> examples/codegen-prototype/generated/decisions_command.py
-python examples/codegen-prototype/generate.py --check       # 1: text differs
+python docs/research/prototypes/codegen-prototype/generate.py --check       # 0: up to date
+echo '# hand edit' >> docs/research/prototypes/codegen-prototype/generated/decisions_command.py
+python docs/research/prototypes/codegen-prototype/generate.py --check       # 1: text differs
 ```
 
 ## What it does not do

@@ -108,15 +108,20 @@ def test_needs_attention_is_silent_while_the_step_is_unproved(tmp_path, token, c
 
 
 def test_an_unknown_goal_or_criterion_makes_no_signal():
-    plans = [{"name": "demo", "status": "active", "steps": {"first": {"advances": [
-        {"goal": "nowhere-goal", "criterion": "AC1"}, {"goal": "demo-goal", "criterion": "AC9"}]}}}]
-    goals = [{"name": "demo-goal", "criteria": {"AC1": {}}}]
-    assert needs_attention(plans, goals, lambda p, s: "proved", lambda g, ac: False) == []
+    review = {"by": "Lucas", "note": "ok", "at": SHA, "date": "2026-12-05"}
+    plans = [{"name": "demo", "path": "plans/demo.md", "status": "active", "steps": {"first": {
+        "status": "done", "review": review,
+        "advances": [{"goal": "nowhere-goal", "criterion": "AC1"}, {"goal": "demo-goal", "criterion": "AC9"}]}}}]
+    goals = [{"name": "demo-goal", "path": "goals/demo-goal.md", "criteria": {"AC1": {}}}]
+    assert needs_attention(plans, goals, None) == []
     plans[0]["steps"]["first"]["advances"] = [{"goal": "demo-goal", "criterion": "AC1"}]
-    [action] = needs_attention(plans, goals, lambda p, s: "proved", lambda g, ac: False)
-    assert action["proof"] == "proved"
-    assert needs_attention(plans, goals, lambda p, s: "proved", lambda g, ac: True) == []
-    assert needs_attention(plans, goals, lambda p, s: "", lambda g, ac: False) == []
+    [action] = needs_attention(plans, goals, None)
+    assert action["proof"] == f"Review by Lucas at {SHA}: ok"
+    goals[0]["criteria"]["AC1"] = {"assessment": "deferred"}
+    assert needs_attention(plans, goals, None) == []
+    goals[0]["criteria"]["AC1"] = {}
+    del plans[0]["steps"]["first"]["review"]
+    assert needs_attention(plans, goals, None) == []
 
 
 # -- the signal is not drift ----------------------------------------------------------------
@@ -147,7 +152,7 @@ def test_the_baseline_comparison_does_not_count_needs_attention(tmp_path, token,
 
 
 def test_apply_does_not_exit_one_for_needs_attention(tmp_path, token, capsys, monkeypatch):
-    monkeypatch.setattr("ubiq.sync.GitHub.apply", lambda self, actions, done: None)
+    monkeypatch.setattr("ubiq.github.GitHub.apply", lambda self, actions, done: None)
     code = synced(write_repo(tmp_path), apply=True)
     out = capsys.readouterr()
     assert code == 0 and "needs attention: " in out.err

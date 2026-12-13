@@ -11,4 +11,5 @@ properties:
     $ref: primitives.yaml#/$defs/nonBlankText
   alwaysApply:
     type: boolean
+    default: false
 additionalProperties: false

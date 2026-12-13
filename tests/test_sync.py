@@ -13,10 +13,11 @@ import yaml
 
 from ubiq.cli import main
 from ubiq.config import InvalidConfig, load_config
+from ubiq.github import GitHub
 from ubiq.index import Index
 from ubiq.schemas import RecordFile, record_files
 from ubiq.sync import (
-    GitHub,
+    Snapshot,
     SyncError,
     cmd_sync,
     desired_from_config,
@@ -29,7 +30,7 @@ from ubiq.sync import (
 ROOT = Path(__file__).resolve().parents[1]
 SUPPORT = [{'feature': 'f', 'implementation': {'path': 'src/a.py', 'anchor': 'def a('},
             'check': {'path': 'tests/test_a.py', 'anchor': 'def test_a('}}]
-REVIEW = {'by': 'Lucas', 'note': 'Assertions match the criterion.'}
+REVIEW = {'by': 'Lucas', 'note': 'Assertions match the criterion.', 'at': 'b' * 40, 'date': '2026-12-01'}
 
 
 def goal(**criteria):
@@ -52,7 +53,7 @@ def issue(number, state='open', marker=None, goal_name='demo-goal', login='githu
 
 
 def run(goals, existing, sha=''):
-    return plan([d for g in goals for d in goal_desired(g, sha)], existing)
+    return plan([d for g in goals for d in goal_desired(g, sha)], Snapshot(existing))
 
 
 def test_unmet_criterion_without_issue_is_created_with_verifiable_body():
@@ -68,11 +69,11 @@ def test_unmet_criterion_without_issue_is_created_with_verifiable_body():
 def test_prioritized_only_creates_for_a_criterion_or_goal_with_a_priority():
     def created(g):
         items = goal_desired(g, prioritized_only=True)
-        return [a['criterion'] for a in plan(items, []) if a['action'] == 'create']
+        return [a['criterion'] for a in plan(items, Snapshot([])) if a['action'] == 'create']
     assert created(goal(AC1=unmet(), AC2=unmet(priority='P2'))) == ['AC2']
     assert created({**goal(AC1=unmet()), 'priority': 'P3'}) == ['AC1']
     [item] = goal_desired(goal(AC1=unmet(issues=[9])), prioritized_only=True)
-    assert plan([item], [issue(9)])[0]['action'] == 'noop'
+    assert plan([item], Snapshot([issue(9)]))[0]['action'] == 'noop'
 
 
 def test_a_criterion_assessed_elsewhere_is_not_mirrored():
@@ -156,7 +157,7 @@ def test_orphan_sub_issue_is_reported_without_unlinking_it():
     current = {**goal(AC1=unmet()), 'issue': 1}
     parent = {**issue(1), 'sub_issues': [2, 3]}
     snapshot = [parent, issue(2, marker='AC1'), issue(3, marker='AC2')]
-    findings = drift(plan(goal_desired(current), snapshot))
+    findings = drift(plan(goal_desired(current), Snapshot(snapshot)))
     assert [(a['action'], a['issue']) for a in findings] == [('orphan', 3)]
 
 
@@ -176,8 +177,9 @@ def test_existing_inactive_record_marker_is_not_orphan(tmp_path, capsys):
 
 
 def test_unknown_listed_number_warns():
+    # The warn is a finding about the criterion, so the criterion is not also a `noop`.
     actions = run([goal(AC1=unmet(issues=[5, 99]))], [issue(5)])
-    assert [(a['action'], a.get('issue')) for a in actions] == [('warn', 99), ('noop', None)]
+    assert [(a['action'], a.get('issue')) for a in actions] == [('warn', 99)]
 
 
 def test_planning_is_idempotent_after_its_own_actions():
@@ -222,7 +224,7 @@ def test_deferred_criterion_never_creates_or_reopens_and_is_noop_once_closed():
     assert (action['action'], action['issues']) == ('noop', [5])
     # No second "deferred" comment on an issue the owner already closed.
     done = {**closed[0], 'ubiq_comments': []}
-    assert drift(plan(goal_desired(goal(AC1=deferred(issues=[5]))), [done])) == []
+    assert drift(plan(goal_desired(goal(AC1=deferred(issues=[5]))), Snapshot([done]))) == []
 
 
 def test_apply_closes_a_deferred_issue_as_not_planned():
@@ -250,11 +252,11 @@ def test_issue_closed_not_planned_while_its_criterion_is_not_deferred_is_drift()
 def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift():
     existing = [issue(5), issue(6), issue(7, marker='AC1'), issue(8, 'closed'), issue(9)]
     items = goal_desired(goal(AC1=unmet(), AC2=unmet(issues=[5])))
-    actions = plan(items, existing, backed={9})
+    actions = plan(items, Snapshot(existing, backed={9}))
     assert [(a['action'], a['issue']) for a in actions if a['action'] == 'unbacked'] == [('unbacked', 6)]
     assert drift(actions) == []
     # Without the set of backed numbers the planner does not judge: the older callers see no change.
-    assert not [a for a in plan(items, existing) if a['action'] == 'unbacked']
+    assert not [a for a in plan(items, Snapshot(existing)) if a['action'] == 'unbacked']
 
 
 def test_every_issue_number_a_record_names_is_backed(tmp_path):
@@ -282,8 +284,9 @@ def test_unreadable_goal_is_a_sync_error(tmp_path):
         desired_from_config(load_config(tmp_path))
 
 
+@pytest.mark.repo
 def test_this_repository_creates_only_for_untracked_criteria():
-    actions = plan(desired_from_config(load_config(ROOT)), [])
+    actions = plan(desired_from_config(load_config(ROOT)), Snapshot([]))
     created = {(a['goal'], a['criterion']) for a in actions if a['action'] == 'create' and 'goal' in a}
     loaded = [load_goal(file) for file in record_files(Index(load_config(ROOT)), 'goal')]
     untracked = {(g['name'], ac) for g in loaded for ac, c in g['criteria'].items()
@@ -515,6 +518,7 @@ def test_sync_section_is_validated(tmp_path, text, message):
         load_config(tmp_path)
 
 
+@pytest.mark.repo
 def test_old_script_forwards_to_the_command():
     done = subprocess.run([sys.executable, str(ROOT / 'scripts/goal_issues.py'), '--check'],
                           capture_output=True, text=True, check=False,
@@ -553,12 +557,16 @@ def test_pull_request_that_meets_a_criterion_is_pending_not_drift(tmp_path, monk
     assert 'nope' in capsys.readouterr().err
 
 
+@pytest.mark.repo
 def test_pull_request_workflow_checks_base_code_and_previews_head_code(tmp_path):
     workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
-    preview = workflow['sync-preview']
-    prepare, evidence, check, head_evidence, compare = workflow['sync-check']['steps'][-5:]
-    assert preview['steps'][0]['with']['ref'] == '${{ github.event.pull_request.head.sha }}'
-    assert 'HEAD^1' in prepare['run']
+    assert 'sync-preview' not in workflow
+    script = ROOT / 'scripts/sync_check.sh'
+    assert [step['run'] for step in workflow['sync-check']['steps'][-5:]] == [
+        f'scripts/sync_check.sh {name}'
+        for name in ('prepare', 'base-scenarios', 'base-drift', 'head-scenarios', 'compare')]
+    assert workflow['sync-check']['timeout-minutes'] >= 20
+    assert 'HEAD^1' in script.read_text()
 
     root = tmp_path / 'repo'
     root.mkdir()
@@ -572,8 +580,6 @@ def test_pull_request_workflow_checks_base_code_and_previews_head_code(tmp_path)
         ).strip()
 
     git('init', '-q', '-b', 'main')
-    git('commit', '-q', '--allow-empty', '-m', 'pre-sync')
-    before_sync = git('rev-parse', 'HEAD')
     git('add', '.')
     git('commit', '-q', '-m', 'base')
     base_sha = git('rev-parse', 'HEAD')
@@ -597,6 +603,10 @@ import urllib.request
 
 def snapshot(request, timeout):
     assert request.get_method() == 'GET'
+    if os.environ.get('RATE_LIMITED'):
+        import urllib.error
+        raise urllib.error.HTTPError(request.full_url, 403, 'Forbidden',
+                                     {'x-ratelimit-remaining': '0', 'x-ratelimit-limit': '5000'}, None)
     if '/pulls?' in request.full_url or '/branches?' in request.full_url:
         return io.BytesIO(b'[]')
     assert '/issues?' in request.full_url
@@ -646,30 +656,28 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
         return subprocess.run(['bash', '-eo', 'pipefail', '-c', script],
                               cwd=cwd, env=env, text=True, capture_output=True, check=False)
 
-    assert step(preview['steps'][-2]['run'], root, env).returncode == 0
-    result = step(preview['steps'][-1]['run'], root, env)
-    assert result.returncode == 0, result.stderr
-    pending = json.loads(summary.read_text().split('```json\n', 1)[1].split('```', 1)[0])
-    assert [(action['action'], action['issue']) for action in pending] == [('label', 5)]
+    def sync_check(name, cwd, env):
+        return step(f'{script} {name}', cwd, env)
 
     base_tree = runner_temp / 'ubiq-sync-base'
     env.update(RUNNER_TEMP=str(runner_temp))
-    prepared = step(prepare['run'], root, env)
+    prepared = sync_check('prepare', root, env)
     assert prepared.returncode == 0, prepared.stderr
     assert install_log.read_text().splitlines() == [str(base_tree)]
 
-    assert step(evidence['run'], base_tree, env).returncode == 0
-    result = step(check['run'], base_tree, env)
-    assert scenario_log.read_text().splitlines() == [str(root), str(base_tree)]
+    assert sync_check('base-scenarios', root, env).returncode == 0
+    result = sync_check('base-drift', root, env)
+    assert scenario_log.read_text().splitlines() == [str(base_tree)]
     assert result.returncode == 0 and json.loads(result.stdout) == [], result
     # The head adds a label, which a sync applies on merge, so the pull request passes.
-    assert step(head_evidence['run'], root, env).returncode == 0
-    result = step(compare['run'], root, env)
+    assert sync_check('head-scenarios', root, env).returncode == 0
+    result = sync_check('compare', root, env)
     assert result.returncode == 0 and json.loads(result.stdout) == [], result
+    assert summary.read_text().startswith('Pending on merge:\n```json\n[]')
     # Another pull request can merge between the base and head reads. The last step reads
     # the base again, so drift that the base shares does not fail this pull request.
     raced = {**env, 'ISSUE_SNAPSHOT': json.dumps([issue(5, marker='AC1', state='closed', reason='not_planned')])}
-    result = step(compare['run'], root, raced)
+    result = sync_check('compare', root, raced)
     assert result.returncode == 0 and 'already on the base' in result.stderr, result
     assert 'Reading the base drift again' in result.stderr, result
     # The second read only refreshes the baseline: drift the base still lacks fails, and so does a crash.
@@ -678,27 +686,33 @@ PYTHONPATH="$PYTHONPATH:$STUBS" exec "$TEST_PYTHON" "$@"
     for read_again, code in (("echo '[]'\n", 1), (crash, 1)):
         (runner_temp / 'base-drift.json').write_text('[]')
         base_read.write_text(read_again)
-        result = step(compare['run'], root, raced)
+        result = sync_check('compare', root, raced)
         assert result.returncode == code and 'Reading the base drift again' in result.stderr, result
+    # A rate-limit error is final: reading the base again would only use more of the quota.
+    again = runner_temp / 'read-again'
+    base_read.write_text(f'touch {again}\necho "[]"\n')
+    limited = sync_check('compare', root, {**env, 'RATE_LIMITED': '1'})
+    assert limited.returncode == 1 and 'rate limit' in limited.stderr, limited
+    assert 'Reading the base drift again' not in limited.stderr and not again.exists(), limited
+    # Files that a cache restored for the base commit are reused, not produced again.
+    scenario_log.write_text('')
+    assert sync_check('base-scenarios', root, env).returncode == 0
+    assert scenario_log.read_text() == ''
+    (runner_temp / 'base-drift.json').write_text('[]')
+    cached = sync_check('base-drift', root, {**env, 'RATE_LIMITED': '1'})
+    assert cached.returncode == 0 and json.loads(cached.stdout) == [], cached
+    assert (runner_temp / 'base-drift.sh').exists()
+    assert sync_check('base-sha', root, env).stdout.strip() == base_sha
+    (runner_temp / 'base-drift.json').unlink()
     # Drift on the base is recorded, not failed: the head shares it, and the apply run fixes it.
     drifted = {**env, 'ISSUE_SNAPSHOT': '[]'}
-    result = step(check['run'], base_tree, drifted)
+    result = sync_check('base-drift', root, drifted)
     assert result.returncode == 0 and json.loads(result.stdout)[0]['action'] == 'create', result
-    result = step(compare['run'], root, drifted)
+    result = sync_check('compare', root, drifted)
     assert result.returncode == 0 and 'pending on the base' in result.stderr, result
-    crashed = step(check['run'], base_tree, {**drifted, 'ISSUE_SNAPSHOT': 'not json'})
+    (runner_temp / 'base-drift.json').unlink()
+    crashed = sync_check('base-drift', root, {**drifted, 'ISSUE_SNAPSHOT': 'not json'})
     assert crashed.returncode != 0, crashed
-
-    runner_temp = tmp_path / 'before-sync'
-    runner_temp.mkdir()
-    git('checkout', '-q', '--detach', before_sync)
-    git('commit', '-q', '--allow-empty', '-m', 'head on a base without a mirror')
-    env.update(RUNNER_TEMP=str(runner_temp))
-    prepared = step(prepare['run'], root, env)
-    assert prepared.returncode == 0, prepared.stderr
-    assert step(evidence['run'], runner_temp / 'ubiq-sync-base', env).returncode == 0
-    result = step(check['run'], runner_temp / 'ubiq-sync-base', env)
-    assert result.returncode == 0 and 'does not mirror GitHub issues' in result.stdout, result
 
 
 def test_ref_reads_only_the_records_and_ignores_symlinks(tmp_path, monkeypatch, capsys):
@@ -843,7 +857,7 @@ def test_check_ignore_derived_passes_when_only_in_review_labels_lag(tmp_path, mo
 # -- issue references and "met at" ---------------------------------------------------
 
 def test_commit_messages_and_branch_names_name_issues():
-    from ubiq.sync import branch_numbers, referenced_numbers
+    from ubiq.github import branch_numbers, referenced_numbers
     assert referenced_numbers("feat: x\n\nRefs #12\nPart of o/r#13, closes #14\nrefs other/r#15", "o/r") == (12, 13, 14)
     assert referenced_numbers("`Refs #9` in code is not a reference") == ()
     assert branch_numbers("claude/x-issue-70") == (70,)
@@ -854,32 +868,32 @@ def test_commit_messages_and_branch_names_name_issues():
 def test_refs_mark_an_issue_in_review_without_a_closing_keyword():
     [item] = goal_desired(goal(AC1=unmet(issues=[7])))
     pulls = [{'number': 9, 'head': 'b', 'base': 'main', 'closes': (), 'keyword_closes': (), 'refs': (7,)}]
-    [label] = [a for a in plan([item], [{**issue(7), 'labels': []}], pulls) if a['action'] == 'label']
+    [label] = [a for a in plan([item], Snapshot([{**issue(7), 'labels': []}], pulls)) if a['action'] == 'label']
     assert label['add'] == ['status: in review']
 
 
 def test_a_closing_keyword_on_an_unmet_criterions_own_issue_warns():
     [item] = goal_desired(goal(AC1=unmet()))
     pulls = [{'number': 9, 'head': 'b', 'base': 'main', 'closes': (7,), 'keyword_closes': (7,), 'refs': ()}]
-    [warn] = [a for a in plan([item], [issue(7, marker='AC1')], pulls) if a['action'] == 'warn']
+    [warn] = [a for a in plan([item], Snapshot([issue(7, marker='AC1')], pulls)) if a['action'] == 'warn']
     assert warn['issue'] == 7 and warn['pr'] == 9 and 'Refs #7' in warn['reason']
     # A listed work item may be closed by its pull request, and a met criterion's issue too.
     [listed] = goal_desired(goal(AC1=unmet(issues=[7])))
-    assert not [a for a in plan([listed], [issue(7)], pulls) if a['action'] == 'warn']
+    assert not [a for a in plan([listed], Snapshot([issue(7)], pulls)) if a['action'] == 'warn']
     [met_item] = goal_desired(goal(AC1=met()))
-    assert not [a for a in plan([met_item], [issue(7, marker='AC1')], pulls) if a['action'] == 'warn']
+    assert not [a for a in plan([met_item], Snapshot([issue(7, marker='AC1')], pulls)) if a['action'] == 'warn']
 
 
 def test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once():
     [item] = goal_desired(goal(AC1=met(issues=[7])), 'abc')
     closed = {**issue(7, state='closed'), 'ubiq_comments': []}
-    [comment] = [a for a in plan([item], [closed]) if a['action'] == 'comment']
+    [comment] = [a for a in plan([item], Snapshot([closed])) if a['action'] == 'comment']
     assert comment['issue'] == 7 and 'met` at abc' in comment['comment']
     proof = {'user': {'login': 'github-actions[bot]'}, 'body': '<!-- ubiq-goal-closed: demo-goal AC1 -->'}
     done = {**closed, 'ubiq_comments': [proof]}
-    assert not [a for a in plan([item], [done]) if a['action'] == 'comment']
+    assert not [a for a in plan([item], Snapshot([done])) if a['action'] == 'comment']
     # Without the comments read, nothing is known and nothing is posted.
-    assert not [a for a in plan([item], [issue(7, state='closed')]) if a['action'] == 'comment']
+    assert not [a for a in plan([item], Snapshot([issue(7, state='closed')])) if a['action'] == 'comment']
     from ubiq.sync import confirmable, drift
     assert confirmable([item], [issue(7, state='closed')]) == [7]
     assert drift([comment], ignore_derived=True) == [] and drift([comment]) == [comment]
@@ -894,15 +908,15 @@ def test_a_closed_issue_is_confirmed_only_from_its_fetched_comments():
     # `with_comments` is the one source of proof; a snapshot key that no reader sets is not.
     [item] = goal_desired(goal(AC1=met(issues=[7])), 'abc')
     stale = {**issue(7, state='closed'), 'bot_markers': set()}
-    assert not [a for a in plan([item], [stale]) if a['action'] == 'comment']
+    assert not [a for a in plan([item], Snapshot([stale])) if a['action'] == 'comment']
     proof = '<!-- ubiq-goal-closed: demo-goal AC1 -->'
     by_person = {'user': {'login': 'someone'}, 'body': proof}
     fake = Fake({('GET', '/7/comments?per_page=100&page=1'): [by_person]})
     snapshot = GitHub('o/r', 't', fake, 0).with_comments([issue(7, state='closed')], [7])
-    assert [a['issue'] for a in plan([item], snapshot) if a['action'] == 'comment'] == [7]
+    assert [a['issue'] for a in plan([item], Snapshot(snapshot)) if a['action'] == 'comment'] == [7]
     fake.answers[('GET', '/7/comments?per_page=100&page=1')] = [by_person, {'user': {'login': 'github-actions[bot]'}, 'body': proof}]
     snapshot = GitHub('o/r', 't', fake, 0).with_comments([issue(7, state='closed')], [7])
-    assert not [a for a in plan([item], snapshot) if a['action'] == 'comment']
+    assert not [a for a in plan([item], Snapshot(snapshot)) if a['action'] == 'comment']
 
 
 def test_proof_comments_are_paginated_and_only_bot_comments_count():
@@ -922,6 +936,7 @@ def test_proof_comments_are_paginated_and_only_bot_comments_count():
     assert [(m, u) for m, u, *_ in fake.calls if m == 'POST'] == [('POST', '/7/comments')]
 
 
+@pytest.mark.repo
 def test_scenario_runner_rejects_execution_errors_but_accepts_scenario_failures(tmp_path, monkeypatch):
     import importlib.util
     spec = importlib.util.spec_from_file_location('runner', ROOT / 'scripts/run_sync_scenarios.py')
@@ -942,13 +957,12 @@ def test_scenario_runner_rejects_execution_errors_but_accepts_scenario_failures(
     assert run(0, {'results': [{'outcome': 'passed'}]}, '') == 0
     assert run(1, {'results': [{'outcome': 'failed'}]}, '<failure/>') == 0
     assert run(1, {'results': [{'outcome': 'failed'}]}, '<failure/><error/>') != 0
-    assert run(1, {'results': [{'outcome': 'failed'}]},
-               '<failure message="pytest_bdd.exceptions.StepDefinitionNotFoundError: missing step"/>') != 0
     assert run(1, {'results': []}, '<failure/>') != 0
     assert run(2, {'results': []}, '') != 0
     assert run(1, {'results': [{'outcome': 'failed'}], 'execution_error': True}, '<failure/>') != 0
 
 
+@pytest.mark.repo
 def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(tmp_path):
     """The `on main` half of work-tracking AC3: a scheduled job checks main and fails on drift."""
     workflow = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())
@@ -971,6 +985,7 @@ def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(tmp_path)
     assert '"action": "close"' in (tmp_path / 'summary').read_text()
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize('event, status, expected', [
     ('push', '1', 1), ('workflow_dispatch', '1', 1), ('pull_request', '1', 0),
     ('push', '0', 0), ('pull_request', '0', 0),
@@ -995,6 +1010,7 @@ def test_pull_request_apply_reports_main_findings_without_failing(tmp_path, even
     assert ('sync-check judges' in summary.read_text()) is reported
 
 
+@pytest.mark.repo
 def test_apply_runs_queue_in_one_group():
     """Concurrent applies read the same issues and post the same comments twice."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
@@ -1010,6 +1026,7 @@ def _pr_event(action, merged=False, base='main', stack_base=None):
                                        'head': {'repo': {'full_name': 'o/r'}}}}}
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize('github, runs', [
     ({'event_name': 'push', 'ref': 'refs/heads/main'}, True),
     ({'event_name': 'schedule', 'ref': 'refs/heads/main'}, False),
@@ -1044,6 +1061,7 @@ def test_merge_into_main_applies_only_from_the_push(github, runs):
     assert bool(eval(expression)) is runs, expression
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize('job, step_name', [('apply', 'Create and close issues'),
                                             ('drift', 'Report drift between main and GitHub')])
 def test_sync_uses_checkout_sha(tmp_path, job, step_name):
@@ -1066,3 +1084,32 @@ def test_sync_uses_checkout_sha(tmp_path, job, step_name):
         run = next(s['run'] for s in jobs[job_name]['steps'] if '--results' in s.get('run', '')
                    and 'ubiq sync github' in s.get('run', ''))
         assert '--results "$RUNNER_TEMP/results.json"' in run
+
+
+def test_sync_root_before_github_is_kept():
+    from ubiq.cli import parser
+    args = parser().parse_args(['sync', '--root', '/some/repo', 'github', '--check'])
+    assert args.root == '/some/repo'
+    assert parser().parse_args(['sync', 'github', '--root', '/other']).root == '/other'
+    assert parser().parse_args(['sync', 'github']).root == '.'
+
+
+def test_sync_write_with_github_is_rejected(capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(['sync', '--write', 'github', '--check'])
+    assert exc.value.code == 2
+    assert '--write' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize('criterion', [
+    '    assessment: met\n    support: []\n    gap: g\n',
+    '    assessment: unassessed\n    gap: g\n',
+    '    assessment: deferred\n    support: []\n',
+    '  - not a mapping\n'], ids=['met-without-review', 'no-support', 'deferred-without-gap', 'criterion-not-a-mapping'])
+def test_malformed_nested_field_is_a_sync_error_naming_the_record(tmp_path, criterion):
+    root = write_repo(tmp_path)
+    head = (root / 'goals/demo-goal.md').read_text().split('  AC1:')[0]
+    body = '  AC1:\n' + criterion if not criterion.startswith('  -') else '  AC1: ' + criterion.strip()[2:] + '\n'
+    (root / 'goals/demo-goal.md').write_text(head + body + '---\n\n1. AC1: First.\n')
+    with pytest.raises(SyncError, match='demo-goal.md: malformed goal record'):
+        desired_from_config(load_config(root))

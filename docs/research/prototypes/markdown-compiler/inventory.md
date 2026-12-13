@@ -89,7 +89,7 @@ instances:
 # Inventory
 
 This module holds units of an item for a customer and gives the units back. It
-is the worked example for the [Markdown compiler design](../../docs/research/markdown-compiler.md).
+is the worked example for the [Markdown compiler design](../../markdown-compiler.md).
 [compile.py](compile.py) reads it and writes the files in [generated](generated/).
 
 The frontmatter declares the words: types, errors, and the step phrases of each

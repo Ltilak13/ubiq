@@ -1,0 +1,48 @@
+name: release-dry-run
+# Runs the Release workflow's steps for the next tag without the push, so a break shows
+# in the pull request that causes it. Not a required check: it runs only on these paths.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/release-dry-run.yml
+      - .github/workflows/release-version.yml
+      - scripts/release_dry_run.sh
+      - scripts/release_validate.sh
+      - scripts/release_version.py
+      - scripts/check_release_docs.py
+      - scripts/check_no_code_recipe.sh
+      - scripts/check_self_adoption.py
+      - pyproject.toml
+      - README.md
+      - .pre-commit-hooks.yaml
+      - docs/guide.md
+      - docs/no-code-checks.md
+      - examples/no-code-checks/**
+      - skills/apply-ubiq/SKILL.md
+
+permissions:
+  contents: read
+
+jobs:
+  stack:
+    uses: ./.github/workflows/stack-top.yml
+    permissions:
+      pull-requests: read
+
+  release-dry-run:
+    needs: stack
+    if: needs.stack.outputs.top == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - run: scripts/release_dry_run.sh

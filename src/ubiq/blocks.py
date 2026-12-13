@@ -31,19 +31,11 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .base import Diagnostic
+from .markdown import fence_lines
+
 if TYPE_CHECKING:
-    from .check import Diagnostic
     from .index import Index
-
-FENCE = re.compile(r"^\s{0,3}(?P<mark>`{3,}|~{3,})\s*(?P<info>[^`]*)$")
-
-
-def closes(line: str, opening: str) -> bool:
-    """Whether `line` closes the fence that the run `opening` (such as "```") opened."""
-    m = FENCE.match(line)
-    return bool(m and not m["info"].strip() and m["mark"][0] == opening[0]
-                and len(m["mark"]) >= len(opening))
-
 
 @dataclass
 class Block:
@@ -99,14 +91,13 @@ class Marker:
             return attrs, f"missing attribute {missing}="
         return attrs, ""
 
-    def find(self, docs: Iterable[Path], index: Index | None = None) -> Iterator[tuple[Path, Block]]:
+    def find(self, docs: Iterable[Path], index: Index) -> Iterator[tuple[Path, Block]]:
         """Each block in the Markdown files among `docs`, read through `index`. An unreadable
         file has none."""
-        from .index import entry  # the index imports this module through scan
         for path in docs:
             if path.suffix.lower() not in (".md", ".markdown"):
                 continue
-            text = entry(path, index).text
+            text = index.entry(path).text
             if isinstance(text, Exception):
                 continue
             if f"ubiq:{self.name}" in text:
@@ -115,7 +106,7 @@ class Marker:
 
     def check(self, docs: Iterable[Path],
               stale: Callable[[Block], tuple[str, int] | None],
-              index: Index | None = None) -> list[Diagnostic]:
+              index: Index) -> list[Diagnostic]:
         """`code` for each block in `docs` that cannot be read or that `stale` reports.
         The documents are read through `index`.
 
@@ -123,9 +114,6 @@ class Marker:
         to report, or None when the block is current. It raises LookupError when the
         attributes select nothing.
         """
-        # Imported here: `check` imports `scan`, and `scan` imports this module.
-        from .check import Diagnostic
-
         diags: list[Diagnostic] = []
         for path, block in self.find(docs, index):
             if block.problem:
@@ -151,15 +139,12 @@ def _scan(text: str, opening: re.Pattern[str], closing: re.Pattern[str],
     """
     lines = text.splitlines()
     found: list[Block] = []
-    fence = ""
+    roles = [role for _, role, _ in fence_lines(lines)]
     i = 0
     while i < len(lines):
         line = lines[i]
-        if fence:
-            if closes(line, fence):
-                fence = ""
-        elif (m := FENCE.match(line)):
-            fence = m["mark"]
+        if roles[i]:
+            pass
         elif (match := opening.match(line)):
             attrs, problem = read_open(match)
             block = Block(i + 1, attrs, problem)
@@ -170,6 +155,9 @@ def _scan(text: str, opening: re.Pattern[str], closing: re.Pattern[str],
             else:
                 block.body, block.end = lines[i + 1:end], end + 1
                 i = end
+                if not skip_fences:
+                    # The fences inside the block were not tracked, so read on from its end.
+                    roles[end + 1:] = [role for _, role, _ in fence_lines(lines[end + 1:])]
         i += 1
     return found
 
@@ -180,17 +168,14 @@ def _closing(lines: list[str], start: int, opening: re.Pattern[str], closing: re
 
     None when another opening marker or the end of the text comes first.
     """
-    fence = ""
-    for j in range(start + 1, len(lines)):
-        line = lines[j]
-        if fence:
-            if closes(line, fence):
-                fence = ""
-        elif skip_fences and (m := FENCE.match(line)):
-            fence = m["mark"]
-        elif closing.match(line):
+    rest = lines[start + 1:]
+    roles = [role for _, role, _ in fence_lines(rest)] if skip_fences else [""] * len(rest)
+    for j, line in enumerate(rest, start + 1):
+        if roles[j - start - 1]:
+            continue
+        if closing.match(line):
             return j
-        elif opening.match(line):
+        if opening.match(line):
             return None
     return None
 

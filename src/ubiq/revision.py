@@ -33,9 +33,18 @@ class RevisionError(RuntimeError):
         self.stderr = stderr  # git's whole error output, when a command failed
 
 
+def run_git(cwd: Path, *args: str, env: dict | None = None,
+            stdin: bytes | None = None) -> subprocess.CompletedProcess[bytes]:
+    """Run `git *args` in `cwd` and return the finished process, whatever its exit code.
+
+    The one place that starts git. `OSError` (no git) is the caller's to handle.
+    """
+    return subprocess.run(["git", *args], check=False, cwd=cwd, capture_output=True, env=env, input=stdin)
+
+
 def git(cwd: Path, *args: str, env: dict | None = None, data: bool = False):
     """Run `git *args` in `cwd`: its output as text, or as bytes with `data`."""
-    proc = subprocess.run(["git", *args], check=False, cwd=cwd, capture_output=True, env=env)
+    proc = run_git(cwd, *args, env=env)
     if proc.returncode:
         stderr = proc.stderr.decode(errors="replace").strip()
         lines = stderr.splitlines()

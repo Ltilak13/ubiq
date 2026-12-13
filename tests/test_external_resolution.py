@@ -8,6 +8,8 @@ from test_graph import CFG, repo, skill
 
 from ubiq.build import build
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.records import Glossary, Term
 
 
@@ -60,8 +62,8 @@ def test_missing_optional_explicit_reference_fails(tmp_path, capsys):
 
 
 def test_dependency_names_are_exact_and_local_slash_names_keep_working(tmp_path):
-    glossary = Glossary()
-    first, second = Glossary(), Glossary()
+    glossary = Glossary(index=Index(load_config(tmp_path)))
+    first, second = Glossary(index=Index(load_config(tmp_path))), Glossary(index=Index(load_config(tmp_path)))
     first.add(Term("first", "skill", tmp_path / "first.md"))
     second.add(Term("second", "skill", tmp_path / "second.md"))
     glossary.add_external("shared-tools", first)
@@ -78,7 +80,7 @@ def test_dependency_names_are_exact_and_local_slash_names_keep_working(tmp_path)
 
 
 def test_double_colon_is_one_name_even_when_its_prefix_is_a_namespace(tmp_path):
-    glossary = Glossary()
+    glossary = Glossary(index=Index(load_config(tmp_path)))
     namespace_term = Term("x", "stitch", tmp_path / "namespace.md")
     record = Term("stitch::x", "core", tmp_path / "record.md")
     alias = Term("ship-it", "core", tmp_path / "alias.md", aliases=["stitch::y"])
@@ -90,7 +92,7 @@ def test_double_colon_is_one_name_even_when_its_prefix_is_a_namespace(tmp_path):
 
 
 def test_single_colon_still_qualifies_and_ratio_terms_still_resolve(tmp_path):
-    glossary = Glossary()
+    glossary = Glossary(index=Index(load_config(tmp_path)))
     qualified = Term("x", "stitch", tmp_path / "qualified.md")
     ratio = Term("ratio:2", "core", tmp_path / "ratio.md")
     glossary.add(qualified)

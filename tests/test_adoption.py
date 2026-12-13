@@ -1,5 +1,6 @@
 """Scorecards derive observations and check their managed view."""
 import json
+from pathlib import Path
 
 import pytest
 
@@ -208,3 +209,19 @@ def test_unreadable_schema_bound_record_is_e009_not_a_crash(tmp_path, capsys, fr
     assert main(["check", "--root", str(tmp_path), "--json"]) == 1
     codes = {(d["code"], d["file"]) for d in json.loads(capsys.readouterr().out)["diagnostics"]}
     assert ("E009", "f/a.md") in codes
+
+
+def test_unknown_row_cites_the_criterion_that_proves_it(tmp_path):
+    row = {**_view_row("overlap", None, None), "observations": 0, "configured": [], "criterion": "AC17", "scenario": True}
+    view = adoption.render({"features": [row, {**row, "feature": "other", "criterion": None, "scenario": False}]},
+                           tmp_path)
+    assert "criterion AC17 proves it with a scenario" in view
+    assert "| No use observed in files |" in view
+    assert '"unknown" means' in view
+
+
+def test_precommit_config_rewrites_the_scorecard():
+    import yaml
+    config = yaml.safe_load((Path(__file__).parents[1] / ".pre-commit-config.yaml").read_text())
+    entries = {hook["entry"] for repo in config["repos"] for hook in repo["hooks"] if "entry" in hook}
+    assert "ubiq adoption --write" in entries

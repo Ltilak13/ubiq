@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 
 from ubiq.build import build
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.records import parse_frontmatter
 from ubiq.scenarios import parse
 
@@ -60,6 +62,7 @@ def test_report_rejects_missing_feature_criterion(adoption_input):
     assert "unknown or unshipped criterion: nonexistent" in errors
 
 
+@pytest.mark.repo
 def test_removing_real_field_links_breaks_adoption_proof(tmp_path):
     # Keep the criteria unchanged while removing a real use from a checkout copy.
     shutil.copytree(ROOT, tmp_path, dirs_exist_ok=True,
@@ -71,9 +74,10 @@ def test_removing_real_field_links_breaks_adoption_proof(tmp_path):
     built = build(tmp_path)
     assert not any(r.kind == "value" and r.readme_entry and r.field == "summary"
                    and r.resolve(built.glossary) for r in built.refs)
-    assert parse_frontmatter(tmp_path / "docs/goals/self-adoption-goal.md", False)[0]["criteria"]
+    assert parse_frontmatter(tmp_path / "docs/goals/self-adoption-goal.md", False, index=Index(load_config(tmp_path)))[0]["criteria"]
 
 
+@pytest.mark.repo
 def test_every_shipped_feature_has_one_real_criterion():
     criteria, errors = checker.inventory(ROOT)
     assert criteria and not errors, "\n".join(errors)
@@ -94,6 +98,7 @@ def test_duplicate_criterion_yaml_is_rejected(adoption_input):
         checker.inventory(root)
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize(("receipt_bytes", "expected"), [
     (None, 1), (b"", 1), (b"failed\n", 1), (b"passed\n", 0),
 ])
@@ -109,3 +114,14 @@ def test_report_requires_the_recipes_success_receipt(adoption_input, monkeypatch
     assert checker.main() == expected
     report = json.loads(capsys.readouterr().out)
     assert ("no-code recipe has not passed" in report["errors"]) == bool(expected)
+
+
+@pytest.mark.parametrize("payload", [{"version": 1, "results": {}}, {"version": 1, "results": [{}]},
+                                     {"version": 1, "results": [3]}, {"version": 1, "results": [], "checks": {}}])
+def test_adoption_reports_a_malformed_results_file_without_a_traceback(adoption_input, payload, capsys):
+    from ubiq import cli
+    root, _, results, _ = adoption_input
+    (root / "ubiq.yaml").write_text("adoption:\n  goal: docs/goals/self-adoption-goal.md\n")
+    results.write_text(json.dumps(payload))
+    assert cli.main(["adoption", "--root", str(root), "--results", str(results)]) == 2
+    assert "adoption unavailable" in capsys.readouterr().err

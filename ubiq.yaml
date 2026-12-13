@@ -19,7 +19,7 @@ glossary:
   - glob: "src/ubiq/features/*.md"
     term_field: name
     ns: feature
-  - glob: "docs/plans/*.md"
+  - glob: "docs/plans/[a-z]*.md"
     term_field: name
     ns: plan
   - glob: "docs/decisions/[0-9]*.md"
@@ -73,7 +73,7 @@ sync:
   records:
     - glob: "docs/goals/*-goal.md"
       kind: goal
-    - glob: "docs/plans/*.md"
+    - glob: "docs/plans/[a-z]*.md"
       kind: plan
     - glob: "docs/decisions/[0-9]*.md"
       kind: decision
@@ -97,7 +97,7 @@ edges:
 
 # Typed contracts for each owned asset family.
 symbols:
-  coverage: ["src/ubiq/sync.py", "src/ubiq/plan.py", "src/ubiq/readmes.py"]
+  coverage: ["src/ubiq/sync.py", "src/ubiq/github.py", "src/ubiq/ready.py", "src/ubiq/plan.py", "src/ubiq/readmes.py"]
 
 schemas:
   - schema: ".ubiq/schemas/goal-governance.yaml"
@@ -112,10 +112,10 @@ schemas:
     files: ["src/ubiq/features/*.md"]
     format: frontmatter
   - schema: ".ubiq/schemas/plan.yaml"
-    files: ["docs/plans/*.md"]
+    files: ["docs/plans/[a-z]*.md"]
     format: frontmatter
   - schema: ".ubiq/schemas/symbol.yaml"
-    files: ["src/ubiq/sync.md", "src/ubiq/plan.md", "src/ubiq/readmes.md"]
+    files: ["src/ubiq/sync.md", "src/ubiq/github.md", "src/ubiq/ready.md", "src/ubiq/plan.md", "src/ubiq/readmes.md"]
     format: frontmatter
   - schema: ".ubiq/schemas/decision.yaml"
     files: ["docs/decisions/[0-9]*.md"]
@@ -172,7 +172,7 @@ coverage:
     - "src/ubiq/sync.md"
     - "src/ubiq/plan.md"
     - "src/ubiq/readmes.md"
-    - "docs/plans/*.md"
+    - "docs/plans/[a-z]*.md"
     - "docs/decisions/[0-9]*.md"
     - ".ubiq/glossary/*.md"
     - ".ubiq/overlays/*.md"

@@ -17,6 +17,13 @@ repos:
         language: system
         pass_filenames: false
         types_or: [markdown, yaml, json, python]
+      # The scorecard's counts change with most edits, and `ubiq check` flags only a changed status.
+      - id: ubiq-adoption
+        name: ubiq adoption --write
+        entry: ubiq adoption --write
+        language: system
+        pass_filenames: false
+        types_or: [markdown, yaml, json, python]
       - id: ubiq-check
         name: ubiq check
         entry: ubiq check

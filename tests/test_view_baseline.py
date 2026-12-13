@@ -112,6 +112,7 @@ def test_a_baseline_that_differs_from_the_records_is_w016(tmp_path):
     assert "W016 record map: base=nothex is not 12 hexadecimal digits" in out
 
 
+@pytest.mark.repo
 def test_the_decision_names_the_rule_this_module_runs():
     text = (ROOT / "docs/decisions/0021-view-baseline.md").read_text(encoding="utf-8")
     assert "name: view-baseline" in text and "`base=<digest>`" in text

@@ -2,9 +2,12 @@
 
 from pathlib import Path
 
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.markdown import doc_link_path, read
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
+INDEX = Index(load_config(SKILLS.parent))
 CALLERS = [SKILLS / "apply-ubiq/SKILL.md", SKILLS / "maintain-ubiq/SKILL.md"]
 
 
@@ -12,7 +15,7 @@ def assert_rule_lives_once(reference, rule):
     part = SKILLS / "references" / reference
     assert rule in part.read_text(encoding="utf-8")
     for caller in CALLERS:
-        assert part in {doc_link_path(caller, link) for _, _, link in read(caller).links}, caller
+        assert part in {doc_link_path(caller, link) for _, _, link in read(caller, INDEX).links}, caller
         assert rule not in caller.read_text(encoding="utf-8"), caller
 
 
