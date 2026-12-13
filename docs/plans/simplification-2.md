@@ -113,7 +113,14 @@ steps:
       - tests/test_sync.py::test_sync_root_before_github_is_kept
       - tests/test_sync.py::test_sync_write_with_github_is_rejected
   results-and-apply-errors:
+    issue: 536
     requires: []
+    branch: s2/results-and-apply-errors
+    base: s2/malformed-input-guard
+    pr: 629
+    checks:
+      - tests/test_adoption_results.py::test_adoption_reports_a_malformed_results_file_without_a_traceback
+      - tests/test_contested_step.py::test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback
   github-paging:
     requires: []
   symbols-once:
