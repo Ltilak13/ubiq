@@ -541,7 +541,13 @@ steps:
       - tests/test_reference_blocks.py::test_no_option_is_defined_at_two_levels_without_a_suppressed_default
       - tests/test_reference_blocks.py::test_every_subcommand_is_in_the_generated_command_list
   structure-lint-ratchet:
+    issue: 588
     requires: []
+    branch: s2/structure-lint-ratchet
+    base: s2/split-sync-module
+    pr: 643
+    checks:
+      - tests/test_lint_structure.py::test_new_structure_violation_fails_lint
   generated-reference-blocks:
     issue: 589
     requires: []
