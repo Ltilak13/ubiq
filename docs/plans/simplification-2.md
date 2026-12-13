@@ -178,7 +178,15 @@ steps:
       - tests/test_leaf_module.py::test_each_leaf_symbol_has_one_home
       - tests/test_module_map.py::test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
   index-only-reads:
+    issue: 543
     requires: []
+    branch: s2/index-only-reads
+    base: s2/leaf-types-module
+    pr: 635
+    checks:
+      - tests/test_index.py::test_a_check_reads_each_record_file_once
+      - tests/test_index.py::test_record_diagnostics_point_at_the_field_they_name
+      - tests/test_index.py::test_a_check_of_this_repository_reads_each_file_once
   load-config-sections:
     requires: []
   one-fence-reader:
