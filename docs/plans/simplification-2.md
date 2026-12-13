@@ -188,7 +188,14 @@ steps:
       - tests/test_index.py::test_record_diagnostics_point_at_the_field_they_name
       - tests/test_index.py::test_a_check_of_this_repository_reads_each_file_once
   load-config-sections:
+    issue: 544
     requires: []
+    branch: s2/load-config-sections
+    base: s2/index-only-reads
+    pr: 636
+    checks:
+      - tests/test_config_sections.py::test_maps_and_adoption_are_parsed_on_the_config
+      - tests/test_config_sections.py::test_absent_sections_are_empty
   one-fence-reader:
     requires: []
   frontmatter-key-lines:
