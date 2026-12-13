@@ -130,7 +130,13 @@ steps:
     checks:
       - tests/test_contested_step.py::test_github_pulls_read_every_page_of_a_pull_requests_commits
   symbols-once:
+    issue: 538
     requires: []
+    branch: s2/symbols-once
+    base: s2/github-paging
+    pr: 631
+    checks:
+      - tests/test_index.py::test_a_check_analyses_the_python_sources_once
   check-hot-paths:
     requires: []
   self-check-fixture:
