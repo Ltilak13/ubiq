@@ -89,3 +89,7 @@ already uses for a run that could not do its work.
   The plan's table counts 13 mentions of `ubiq refs` outside `tests/`.
 - Whether `diagram` should be a new name at all, or the two diagrams should be
   `graph --state TARGET` and `graph --schema`. That would leave 16 names.
+- Whether `ubiq decide` counts. Plan [decision-queue](../plans/decision-queue.md) adds it
+  as a top-level command, which would be an 18th name and would fail the test this
+  decision asks for. Either the maximum becomes 18 when that plan starts, or the queue
+  becomes a mode of `next`, which already takes the owner view in that plan.
