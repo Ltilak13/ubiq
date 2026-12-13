@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
-import subprocess
 from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -13,10 +13,15 @@ import yaml
 
 from . import coverage, readmes
 from .blocks import Pair, replace
+from .config import AdoptionSpec
 from .mermaid import GRAPH
 from .plan import load_features
+from .proof import all_cited
+from .query import select
+from .revision import run_git
 from .scenarios import load_results, parse
 from .schemas import read_frontmatter
+from .sync import desired_from_config, tracked_kinds_and_records
 
 if TYPE_CHECKING:
     from .build import Build
@@ -41,8 +46,7 @@ UNITS = {
 def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
     """Hash the source contents, including untracked inputs, without trusting dates."""
     try:
-        proc = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-                              cwd=root, capture_output=True, check=False)
+        proc = run_git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     except OSError:
         return None
     if proc.returncode:
@@ -66,7 +70,7 @@ def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
 
 
 def criterion_inventory(root: Path, goal: Path, shipped: set[str],
-                        index: Index | None = None) -> tuple[dict, list[str]]:
+                        index: Index) -> tuple[dict, list[str]]:
     """Validate the one-to-one relation between shipped features and criteria, reading through `index`."""
     criteria = read_frontmatter(goal, index)[0].get("criteria")
     if not isinstance(criteria, dict) or any(not isinstance(c, dict) for c in criteria.values()):
@@ -81,12 +85,13 @@ def criterion_inventory(root: Path, goal: Path, shipped: set[str],
     return criteria, errors
 
 
-def criterion_proofs(root: Path, goal: Path, criteria: dict, results: Path) -> dict:
-    """Accept exactly one result for the one declared scenario for each criterion."""
-    import json
+def criterion_proofs(root: Path, goal: Path, criteria: dict, results: Path, raw: dict | None = None) -> dict:
+    """Accept exactly one result for the one declared scenario for each criterion.
+    `raw` is the parsed results file, read from `results` when omitted."""
+    if raw is None:
+        raw = json.loads(results.read_text())
     feature = goal.with_suffix(".feature")
     cases = parse(feature.read_text())
-    raw = json.loads(results.read_text())
     outcomes = load_results(results, root)
     proofs: dict[str, tuple[str, str | None]] = {}
     for label, criterion in criteria.items():
@@ -105,10 +110,10 @@ def criterion_proofs(root: Path, goal: Path, criteria: dict, results: Path) -> d
     return proofs
 
 
-def _criteria(root: Path, config: dict, shipped: set[str], index: Index) -> tuple[dict, list[str]]:
-    if not config.get("goal"):
+def _criteria(root: Path, config: AdoptionSpec | None, shipped: set[str], index: Index) -> tuple[dict, list[str]]:
+    if not config or not config.goal:
         return {}, []
-    criteria, errors = criterion_inventory(root, root / config["goal"], shipped, index)
+    criteria, errors = criterion_inventory(root, root / config.goal, shipped, index)
     return {c["adopts"]: (label, c) for label, c in criteria.items()
             if isinstance(c.get("adopts"), str)}, errors
 
@@ -123,17 +128,16 @@ def _configured(settings, dotted: str) -> bool:
 
 def measure(built: Build, *, results: Path | None = None) -> dict:
     """Measure the repository; absence of an observation is not proof of non-use."""
-    cfg, root, glossary = built.config, built.config.root, built.glossary
-    raw = yaml.safe_load((root / "ubiq.yaml").read_text()) if (root / "ubiq.yaml").is_file() else {}
-    raw = raw or {}
+    cfg, root, glossary, index = built.config, built.config.root, built.glossary, built.index
+    raw = yaml.safe_load(_text(index, root / "ubiq.yaml")) or {}
     own_features = root / "src/ubiq/features"
     upstream = next((d for d in cfg.edges.external if d.name == "ubiq" and
                      (d.path / "src/ubiq/features").is_dir()), None)
     feature_dir = own_features if own_features.is_dir() else upstream.path / "src/ubiq/features" if upstream else None
-    features = [f for f in (load_features(feature_dir, built.index) if feature_dir else load_features(index=built.index)) if f.status == "shipped"]
-    criteria, errors = _criteria(root, cfg.adoption or {}, {f.name for f in features}, built.index)
-    marker_path = (root / cfg.adoption["readme"]).resolve() if cfg.adoption and cfg.adoption.get("readme") else None
-    marker_range = _block_range(marker_path) if marker_path and marker_path.is_file() else None
+    features = [f for f in (load_features(feature_dir, index=built.index) if feature_dir else load_features(index=built.index)) if f.status == "shipped"]
+    criteria, errors = _criteria(root, cfg.adoption, {f.name for f in features}, built.index)
+    marker_path = (root / cfg.adoption.readme).resolve() if cfg.adoption and cfg.adoption.readme else None
+    marker_range = _block_range(marker_path, index) if marker_path and marker_path.is_file() else None
     refs = [r for r in built.refs if not (r.file == marker_path and marker_range
             and marker_range[0] <= r.line <= marker_range[1])]
     kinds = Counter(r.kind for r in refs if r.resolve(glossary))
@@ -154,7 +158,6 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
         if report["complete"]:
             scopes["typed-coverage"] = {"measured": report["counts"]["typed"],
                                         "total": report["counts"]["eligible"], "unit": "typed files"}
-    from .query import select
     query = select(cfg, glossary, index=built.index)
     corpus_count = len(query["results"]) if query["complete"] else 0
     local_terms = {id(term) for term in glossary.terms}
@@ -176,8 +179,8 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
                     yield from runs(item)
         for path in sorted([*workflow.glob("*.yml"), *workflow.glob("*.yaml")]):
             try:
-                document = yaml.safe_load(path.read_text())
-            except (OSError, yaml.YAMLError):
+                document = yaml.safe_load(_text(index, path))
+            except yaml.YAMLError:
                 continue
             compare += sum(bool(re.search(r"(?:\bubiq|\bpython3?\s+-m\s+ubiq\.cli)\s+compare\s+--since\b", line))
                            for command in runs(document) for line in command.splitlines()
@@ -189,12 +192,10 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     if cfg.restated_values:
         warning_counts["restated-values"] = ("W008", warnings["W008"])
     term_namespaces = Counter(term.ns for term in glossary.terms)
-    scenario_files = sum(bool(parse(path.read_text())) for path in (root / "docs/goals").glob("*.feature"))
+    scenario_files = sum(bool(parse(_text(index, path))) for path in (root / "docs/goals").glob("*.feature"))
     sync_records = []
     cited = []
     if cfg.sync:
-        from .proof import all_cited
-        from .sync import desired_from_config, tracked_kinds_and_records
         sync_records = desired_from_config(cfg, index=built.index)
         cited = all_cited(tracked_kinds_and_records(cfg, index=built.index))
     observations = {
@@ -217,13 +218,12 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     stamp = None
     fresh = False
     if results is not None:
-        import json
         payload = json.loads(results.read_text())
-        goal_name = (cfg.adoption or {}).get("goal")
+        goal_name = cfg.adoption.goal if cfg.adoption else None
         if goal_name:
             goal = root / goal_name
             all_criteria = {label: criterion for label, criterion in criteria.values()}
-            proof_results = criterion_proofs(root, goal, all_criteria, results)
+            proof_results = criterion_proofs(root, goal, all_criteria, results, payload)
         stamp = source_stamp(root, results)
         fresh = bool(stamp and payload.get("source", {}).get("sha256") == stamp)
     rows = []
@@ -254,9 +254,15 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
                        "feature_revision": upstream.revision if upstream else None}}
 
 
-def _block_range(path: Path) -> tuple[int, int] | None:
+def _text(index: Index, path: Path) -> str:
+    """The text of `path`, read through `index`, or "" when it cannot be read."""
+    text = index.entry(path).text
+    return text if isinstance(text, str) else ""
+
+
+def _block_range(path: Path, index: Index) -> tuple[int, int] | None:
     """The opening and closing marker lines of the one readable section in `path`, or None."""
-    found = SECTION.parse(path.read_text())
+    found = SECTION.parse(_text(index, path))
     return (found[0].line, found[0].end) if len(found) == 1 and not found[0].problem else None
 
 

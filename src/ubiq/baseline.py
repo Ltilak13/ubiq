@@ -18,6 +18,8 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from .base import display_path
+
 Fact = Sequence[str]
 
 
@@ -55,4 +57,4 @@ class Problem:
     message: str
 
     def render(self, root: Path) -> str:
-        return f"{self.path.resolve().relative_to(root.resolve()).as_posix()}:{self.line}: {self.message}"
+        return f"{display_path(self.path, root.resolve(), resolve=True)}:{self.line}: {self.message}"

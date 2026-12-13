@@ -8,7 +8,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from .check import Diagnostic
+from .base import Diagnostic, LoadError
 from .records import Glossary
 
 _TEXT = {'type': 'string', 'minLength': 1, 'pattern': r'\S'}
@@ -259,9 +259,12 @@ def assess_integrity(data, spec, root: Path, glossary: Glossary) -> list[Finding
             continue
         try:
             if path not in snapshots:
-                snapshots[path] = path.read_bytes().decode('utf-8')
+                raw = glossary.index.entry(path).raw
+                if isinstance(raw, Exception):
+                    raise LoadError(str(raw))
+                snapshots[path] = raw.decode('utf-8')
             text = snapshots[path]
-        except (OSError, UnicodeError) as exc:
+        except (OSError, LoadError, UnicodeError) as exc:
             error('evidence', 'invalid', f"evidence: cannot read {item['path']}: {exc}", owner)
             continue
         # Only the anchored paragraph is hashed, so an edit elsewhere in the file is no drift.

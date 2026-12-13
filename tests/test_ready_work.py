@@ -5,7 +5,7 @@ from test_plan_records import plan_text, sync_repo
 from test_sync import Fake
 
 from ubiq.cli import main
-from ubiq.sync import cmd_next
+from ubiq.ready import cmd_next
 
 REVIEW = "    status: done\n    review: {by: me, note: ok, at: " + "a" * 40 + ", date: 2026-01-01}\n"
 PULLS = ("GET", "https://api.github.com/repos/o/r/pulls?state=open&per_page=100&page=1")

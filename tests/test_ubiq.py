@@ -1,9 +1,13 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from ubiq.build import build
 from ubiq.check import run_checks
 from ubiq.cli import main
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.records import parse_record
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +48,7 @@ def codes(diags):
 def test_parse_record(tmp_path):
     p = tmp_path / "r.md"
     p.write_text("---\nterm: At-Bat\nns: Game\naliases: [ab]\nid: T1\n---\n\nOne attempt.\n")
-    t = parse_record(p)
+    t = parse_record(p, index=Index(load_config(p.parent)))
     assert t.term == "at bat" and t.ns == "game" and t.aliases == ["ab"] and t.id == "T1"
     assert t.definition == "One attempt."
 
@@ -189,8 +193,9 @@ def test_init_says_why_no_candidates(tmp_path, capsys):
     assert "no candidate terms" in out and "hyphenated" in out
 
 
-def test_dogfood_ubiq_repo_is_clean():
-    assert main(["check", "--root", str(ROOT)]) == 0
+@pytest.mark.repo
+def test_dogfood_ubiq_repo_is_clean(repo_check):
+    assert repo_check[0] == 0
 
 
 def test_delimiter_slash_resolves_including_inline_code(tmp_path, capsys):

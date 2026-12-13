@@ -14,7 +14,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from .check import Diagnostic
+from .base import Diagnostic
 
 # The pull request fields that name the issues it works on (see `GitHub.pulls` and `closed_pulls`).
 ISSUE_FIELDS = ('closes', 'keyword_closes', 'closing_intent', 'refs', 'mentions')

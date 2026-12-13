@@ -47,7 +47,7 @@ steps:
 
 # Feature interactions and change impact
 
-AC9 of the [[goal:code-records-goal]] covers interactions derived from
+AC9 of the [code-records-goal](../goals/code-records-goal.md) covers interactions derived from
 records. The [feature interactions decision](../decisions/0004-feature-interactions.md)
 distinguishes derived interactions from declared conflicts.
 

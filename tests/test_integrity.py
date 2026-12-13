@@ -1,5 +1,7 @@
 import copy
 
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.integrity import check_integrity, evidence_digest, validate_spec
 from ubiq.records import Glossary, Term
 
@@ -26,7 +28,7 @@ def example(root):
             'references': [{'kind': 'hook', 'field': 'handler', 'target_kind': 'script',
                             'relationship': 'invokes'}],
             'coverage': {'glossary': True, 'exclude': []}, 'evidence': True}
-    glossary = Glossary()
+    glossary = Glossary(index=Index(load_config(root)))
     glossary.add(Term('source', 'core', root / 's.md'))
     glossary.add(Term('hook', 'core', root / 'h.md'))
     return data, spec, glossary
@@ -122,7 +124,7 @@ def test_reference_to_wrong_kind_is_incompatible_not_unresolved(tmp_path):
 
 def test_dependency_records_do_not_require_local_coverage(tmp_path):
     data, spec, glossary = example(tmp_path)
-    dependency = Glossary()
+    dependency = Glossary(index=Index(load_config(tmp_path)))
     dependency.add(Term('dependency', 'core', tmp_path / 'vendor' / 'dep.md'))
     glossary.add_external('vendor', dependency)
     assert not check_integrity(data, spec, tmp_path, glossary, tmp_path / 'model.yaml')
@@ -144,7 +146,7 @@ def test_local_symlink_requires_exclusion_even_when_dependency_imports_it(tmp_pa
     link = root / 'linked.md'
     link.symlink_to(external)
     glossary.add(Term('linked', 'core', link))
-    dependency = Glossary()
+    dependency = Glossary(index=Index(load_config(tmp_path)))
     dependency.add(Term('linked', 'core', external))
     glossary.add_external('vendor', dependency)
     errors = check_integrity(data, spec, root, glossary, root / 'model.yaml')

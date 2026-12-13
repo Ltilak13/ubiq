@@ -42,8 +42,10 @@ quota left and the time it resets, instead of a bare `403 Forbidden`. A workflow
 ## How it plans
 
 Each sync is a difference between the desired state (the records) and the actual
-state (a snapshot of the repository's issues). `plan(desired, snapshot)` is a
-pure function that returns actions:
+state (a `Snapshot` of the repository's issues, pull requests, and branches).
+`plan(desired, snapshot, options)` is a pure function that returns actions; each
+finding about a record comes from one function in `FACTS`, and `options` holds
+the `sync:` settings that decide `unbacked` and `stale`:
 
 | Action | Meaning |
 | --- | --- |
@@ -79,12 +81,12 @@ counts them by action and names the first few, such as
 `apply failed: 2 findings a sync cannot fix: 1 step-pr: simplification/file-helpers (#458); 1 unbacked: #460`.
 The `drift:` line of a failed `--check` names its differences the same way.
 Each mirrored fact is one small function in `FACTS` (`src/ubiq/sync.py`); a new
-fact adds a function and an adapter handler, and the planner, drift check, and
-command stay as they are.
+fact adds a function and an adapter handler (`GitHub.handlers` in
+`src/ubiq/github.py`), and the planner, drift check, and command stay as they are.
 
 ## Priority
 
-A criterion's `priority` (`P1`, `P2`, or `P3`, one of the [[tracking field]]s) is
+A criterion's `priority` (`P1`, `P2`, or `P3`, one of the [tracking fields](../glossary/tracking-field.md)) is
 mirrored as the label `<label_prefix>Pn`, for example `priority: P1`. The `_fact_priority`
 function in `FACTS` plans it, and one `GitHub` handler performs it.
 
@@ -172,7 +174,7 @@ handlers perform it.
 
 ## Pull requests
 
-A record's `pr` (one of the [[tracking field]]s) lists its implementing pull requests.
+A record's `pr` (one of the [tracking fields](../glossary/tracking-field.md)) lists its implementing pull requests.
 Each sync reads the open pull requests (`GET repos/{o}/{r}/pulls?state=open`): head
 ref, base ref, and closing references from each PR body. REST has no closing-issues field, so the
 sync reads the body for `Closes #n`, `Fixes #n`, or `Resolves #n` (also `closed`,
@@ -319,11 +321,11 @@ replaces it once a pull request opens.
   `no longer pending` for what `--apply` fixes and the head no longer has, because the pull
   request removed it or an apply run finished between the two reads. When the pull request check fails, the job reads the base again and compares
   once more, because another pull request can merge and change GitHub between the two
-  reads. The scheduled drift job still fails on every difference.
+  reads. It does not read again after a rate-limit error, which another read would only repeat. The scheduled drift job still fails on every difference.
 
 ## Requires
 
-A criterion's `requires` (one of the [[tracking field]]s) is mirrored two ways. A name
+A criterion's `requires` (one of the [tracking fields](../glossary/tracking-field.md)) is mirrored two ways. A name
 that resolves to a record with an `issue` (a feature record, for example) becomes a
 native GitHub blocked-by link on the criterion's open issue. An entry `"pr: <n>"`
 cannot be a link, because GitHub rejects a pull request as a blocker ("Target issue may
@@ -634,15 +636,14 @@ read-only `git show`) and writes only to GitHub issues and their generated comme
 Drift is GitHub disagreeing with the plan produced by a revision's code and
 records. On a pull request, CI reads the drift of the base (the merge commit's
 first parent, in a separate worktree) and of the merge commit, and compares them.
-A base revision without an issue mirror has no drift to compare with. When the base supports scenario results, CI runs its scenarios in
-the base worktree and supplies those results to the check. A historical base without
-the runner uses the workflow checkout’s runner as a compatibility shim; its tests and
-package still come from the base. A configured historical base that supports results
-but collects no scenario tests fails the check rather than inventing evidence.
+CI runs its scenarios in the base worktree and supplies those results to the check;
+a base that collects no scenario tests fails the check rather than inventing evidence.
+The steps are subcommands of [sync_check.sh](../scripts/sync_check.sh), which the tests run.
 
-The preview job uses the pull request's exact head commit and prints its plan
-as "Pending on merge" in the job summary, using scenarios run at that head.
-The preview is read-only and does not block the pull request.
+The `compare` step also prints the pending list as "Pending on merge" in the job summary,
+using the scenarios run at the merge commit. CI caches the base's scenario results and its
+drift by base commit, so a rerun, or another pull request on the same base, reads GitHub
+and runs the scenarios once less.
 
 The pull request checks use the current state of GitHub when the revision
 supports pull request sync. Opening, editing, retargeting, or closing a pull
@@ -654,7 +655,11 @@ request can change review labels between pushes to `main`. Use the manual
 `.github/workflows/github-sync.yml` runs `--apply` on every push to `main`, on manual
 dispatch, and on pull request events from this repository. A pull request merged into
 `main`, alone or in a stack, applies only from the push. Apply runs wait in one queue,
-so two never write at once. The workflow has no `paths:` filter, because GitHub path
+so two never write at once. A pull request run that finds a newer run of the workflow
+still waiting for its own `apply` job ends without syncing
+([sync_queue.py](../scripts/sync_queue.py)), because every run syncs every record as
+GitHub is when it starts; pushes and dispatches never end this way. The scenario results
+are cached by the commit of `main`, so runs on one commit run the scenarios once. The workflow has no `paths:` filter, because GitHub path
 filters cannot read `sync.records` from `ubiq.yaml`, and a plan with nothing to do is cheap. A
 daily schedule runs `--check --ignore-derived` against `main`, reports edits made on GitHub in
 the step summary, and may fail the run; it never applies. The apply and scheduled

@@ -23,8 +23,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import records, schemas
+from .base import LoadError
 from .markdown import Document
-from .schemas import LoadError
 
 if TYPE_CHECKING:
     from .config import Config
@@ -84,11 +84,21 @@ class Entry:
         self.path = path  # resolved
 
     @cached_property
-    def text(self) -> str | LoadError:
-        """The file's contents."""
+    def raw(self) -> bytes | LoadError:
+        """The file's bytes, as stored: what a digest of the file hashes."""
         try:
-            return self.path.read_text(encoding="utf-8")
-        except (OSError, ValueError) as exc:
+            return self.path.read_bytes()
+        except OSError as exc:
+            return _failure(exc)
+
+    @cached_property
+    def text(self) -> str | LoadError:
+        """The file's contents as UTF-8, with each line ending read as `\n`, as `Path.read_text` reads them."""
+        if isinstance(self.raw, LoadError):
+            return self.raw
+        try:
+            return self.raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        except ValueError as exc:
             return _failure(exc)
 
     def _typed(self, frontmatter: bool) -> tuple[Any, str] | LoadError:
@@ -148,17 +158,14 @@ class Entry:
         return self._typed(False)
 
 
-def entry(path: Path, index: Index | None) -> Entry:
-    """`path`'s entry in `index`, or, without one, an entry of its own that no other reader shares."""
-    return index.entry(path) if index is not None else Entry(Path(path).resolve())
-
-
 class Index:
     """The files one command reads from one repository; see the module docstring."""
 
     def __init__(self, config: Config):
         self.config = config
         self._entries: dict[Path, Entry] = {}
+        # `schemas.assess_schemas`, once per index and `retain_scan_errors`.
+        self.assessments: dict[bool, list[schemas.Binding]] = {}
         self._schemas: dict[str, schemas.Schema] = {}
         self._listings: dict[str, tuple[tuple[str, ...], tuple[str, ...], frozenset[str]] | OSError] = {}
         self.checked: set[Path] = set()  # schema files that passed the metaschema

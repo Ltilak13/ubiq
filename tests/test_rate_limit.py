@@ -6,7 +6,7 @@ import urllib.request
 
 import pytest
 
-from ubiq.sync import GitHub
+from ubiq.github import GitHub
 
 RESET = 1796615510  # 2026-12-07T03:51:50Z
 

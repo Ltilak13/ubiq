@@ -19,6 +19,8 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.proof import cited, defined, record_parts
 from ubiq.revision import checkout, resolve_baseline
 
@@ -26,10 +28,11 @@ ROOT = Path(__file__).resolve().parents[1]
 Citation = tuple[str, str, str]  # (record file, record label, node id)
 
 
-def _new(root: Path, base_root: Path) -> list[Citation]:
-    """The citations under `root` that the same record does not make under `base_root`, in order."""
-    before = {(path, label, node) for path, label, spec in record_parts(base_root) for node in cited(spec)}
-    return [(path, label, node) for path, label, spec in record_parts(root) for node in cited(spec)
+def _new(root: Path, base: Index) -> list[Citation]:
+    """The citations under `root` that the same record does not make in `base`, in order."""
+    before = {(path, label, node) for path, label, spec in record_parts(base) for node in cited(spec)}
+    return [(path, label, node) for path, label, spec in record_parts(Index(load_config(root)))
+            for node in cited(spec)
             if (path, label, node) not in before]
 
 
@@ -45,9 +48,10 @@ def passing_at_base(root: Path, base: str, run: Callable[[Path, str], bool] = ru
     """The new citations whose test exists at the merge base and passes there."""
     with checkout(resolve_baseline(root, base)) as base_root:
         found, verdicts = [], {}
-        for item in _new(root, base_root):
+        base_index = Index(load_config(base_root))
+        for item in _new(root, base_index):
             node = item[2]
-            if defined(base_root, node):
+            if defined(base_root, node, base_index):
                 continue  # absent at the base: a new test
             if node not in verdicts:
                 verdicts[node] = run(base_root, node)

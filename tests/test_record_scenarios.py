@@ -7,7 +7,14 @@ import pytest
 
 from ubiq.cli import main
 from ubiq.scenarios import load_results
-from ubiq.sync import drift, feature_desired, plan, plan_desired, plan_issue_desired
+from ubiq.sync import (
+    Snapshot,
+    drift,
+    feature_desired,
+    plan,
+    plan_desired,
+    plan_issue_desired,
+)
 
 SHA = "a" * 40
 REVIEW = {"by": "Lucas", "note": "Read the diff.", "at": SHA, "date": "2026-11-30"}
@@ -26,7 +33,7 @@ def gh(number, state="open", marker=FEATURE_MARK):
 
 
 def actions(items, snapshot):
-    return [(a["action"], a.get("issue"), a.get("title", "")) for a in plan(items, snapshot) if a["action"] not in ("noop", "warn")]
+    return [(a["action"], a.get("issue"), a.get("title", "")) for a in plan(items, Snapshot(snapshot)) if a["action"] not in ("noop", "warn")]
 
 
 # -- features ------------------------------------------------------------------------
@@ -34,8 +41,7 @@ def actions(items, snapshot):
 def test_a_feature_ships_when_its_scenarios_pass_on_main():
     items = feature_desired(feature(scenario=True), "abc123", results={(FEATURE_PATH, "demo"): "passed"})
     assert actions(items, [gh(5)]) == [("close", 5, "")]
-    assert "abc123" in items[0].close_comment and "every scenario tagged `@demo`" in items[0].close_comment
-    assert FEATURE_PATH in items[0].close_comment
+    assert f"Every scenario tagged `@demo` in `{FEATURE_PATH}` passed at abc123." in items[0].close_comment
 
 
 @pytest.mark.parametrize("results", [None, {}, {(FEATURE_PATH, "demo"): "failed"}])
@@ -174,7 +180,7 @@ def test_results_read_the_record_name_tag(tmp_path):
 # -- closed issues carry proof (issues 190, 241) -------------------------------------
 
 def test_an_issue_closed_by_hand_while_its_record_is_open_is_closed_unproved():
-    found = plan(feature_desired(feature()), [gh(5, "closed")])
+    found = plan(feature_desired(feature()), Snapshot([gh(5, "closed")]))
     [a] = [a for a in found if a["action"] == "closed-unproved"]
     assert (a["issue"], a["feature"]) == (5, "demo")
     assert [a["action"] for a in drift(found)] == ["closed-unproved"]
@@ -182,23 +188,23 @@ def test_an_issue_closed_by_hand_while_its_record_is_open_is_closed_unproved():
 
 def test_a_done_record_with_a_closed_issue_is_not_closed_unproved():
     items = feature_desired(feature(status="shipped", review=REVIEW), "abc")
-    assert not [a for a in plan(items, [gh(5, "closed")]) if a["action"] == "closed-unproved"]
+    assert not [a for a in plan(items, Snapshot([gh(5, "closed")])) if a["action"] == "closed-unproved"]
 
 
 def test_an_open_step_whose_issue_closed_is_closed_unproved_but_the_plan_issue_is_not():
     items = [*plan_desired(plan_record()), *plan_issue_desired(plan_record())]
     snapshot = [step_issue(6, "a", "closed"), step_issue(7, "b"), {"number": 1, "state": "closed"}]
-    found = [a for a in plan(items, snapshot) if a["action"] == "closed-unproved"]
+    found = [a for a in plan(items, Snapshot(snapshot)) if a["action"] == "closed-unproved"]
     assert [a["issue"] for a in found] == [6]
 
 
 def test_a_proved_step_whose_issue_closed_first_gets_its_comment_once():
     items = plan_desired(plan_record(), sha="abc123", results={(PLAN_PATH, "a"): "passed"})
     closed = {**step_issue(6, "a", "closed"), "ubiq_comments": []}
-    [comment] = [a for a in plan(items, [closed, step_issue(7, "b")]) if a["action"] == "comment"]
+    [comment] = [a for a in plan(items, Snapshot([closed, step_issue(7, "b")])) if a["action"] == "comment"]
     assert comment["issue"] == 6 and "abc123" in comment["comment"] and PLAN_PATH in comment["comment"]
     posted = {**closed, "ubiq_comments": [{"body": comment["comment"], "user": {"login": "github-actions[bot]"}}]}
-    assert not [a for a in plan(items, [posted, step_issue(7, "b")]) if a["action"] == "comment"]
+    assert not [a for a in plan(items, Snapshot([posted, step_issue(7, "b")])) if a["action"] == "comment"]
 
 
 # -- a step closes on its own proof (issue 236) ----------------------------------------
@@ -209,14 +215,14 @@ def test_a_proved_step_closes_while_the_plan_stays_active():
                        "b": {"issue": 7, "requires": []}}
     snapshot = [step_issue(6, "a"), step_issue(7, "b")]
     assert actions(plan_desired(record), snapshot) == [("close", 6, "")]
-    [closing] = [a for a in plan(plan_desired(record), snapshot) if a["action"] == "close"]
+    [closing] = [a for a in plan(plan_desired(record), Snapshot(snapshot)) if a["action"] == "close"]
     assert "Review by Lucas" in closing["comment"]
 
 
 def test_a_merged_pull_request_alone_is_not_proof():
     record = plan_record()
     record["steps"] = {"a": {"issue": 6, "requires": [], "pr": [40]}}
-    found = plan(plan_desired(record), [step_issue(6, "a")], merged_pulls={40: "main"})
+    found = plan(plan_desired(record), Snapshot([step_issue(6, "a")], merged_pulls={40: "main"}))
     landed = [a for a in found if a["action"] == "step-landed"]
     assert [(a["step"], a["pr"]) for a in landed] == [("a", 40)]
     assert not [a for a in found if a["action"] == "close"]

@@ -14,6 +14,7 @@ from ubiq.adoption import measure, replace_block
 from ubiq.build import build
 from ubiq.config import load_config
 from ubiq.decisions import INDEX_END, INDEX_START, index_rows, render_index
+from ubiq.index import Index
 from ubiq.support_check import check_support, load_entries, render_table
 
 README_LINK = "[A feature.](glossary/feature.md#summary)\n"
@@ -35,13 +36,13 @@ def test_support_table_bytes_are_replaced_between_its_markers(tmp_path, capsys):
     capsys.readouterr()
     assert cli.main(["support", "--root", str(tmp_path)]) == 1
     assert "-stale\n+| Runtime |" in capsys.readouterr().out
-    table = render_table(load_entries(load_config(tmp_path), load_config(tmp_path).support)[0]) + "\n"
+    table = render_table(load_entries(load_config(tmp_path), load_config(tmp_path).support, Index(load_config(tmp_path)))[0]) + "\n"
     assert table.startswith("<!-- ubiq:support-table -->\n| Runtime |")
     assert table.endswith("<!-- /ubiq:support-table -->\n")
 
     assert cli.main(["support", "--root", str(tmp_path), "--write"]) == 0
     assert guide.read_text() == "# Guide\n\n" + table + "after\n"
-    assert not [d for d in check_support(load_config(tmp_path)) if "support table" in d.message]
+    assert not [d for d in check_support(load_config(tmp_path), index=Index(load_config(tmp_path))) if "support table" in d.message]
 
 
 def test_adoption_section_bytes_are_replaced_between_its_markers():

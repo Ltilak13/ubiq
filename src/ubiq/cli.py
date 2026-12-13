@@ -16,7 +16,8 @@ from pathlib import Path
 
 import yaml
 
-from . import __version__, coverage, mermaid, new, query, related, review
+from . import __version__, coverage, mermaid, new, query, record_maps, related, review
+from .base import Diagnostic, display_path
 from .build import (
     Build,
     UnknownEdgeKind,
@@ -24,7 +25,7 @@ from .build import (
     check,
 )
 from .candidates import find_candidates
-from .check import Diagnostic, render_grouped
+from .check import render_grouped
 from .config import Config, InvalidConfig, load_config
 from .decisions import cmd_decisions
 from .dependencies import (
@@ -35,20 +36,28 @@ from .dependencies import (
     load_dependency,
 )
 from .discovery import discover, init_assets, markdown_files, starter_sources
-from .files import ScanTrace, display_path, fail, installed
+from .files import ScanTrace, fail, installed
 from .globs import GlobError
 from .glossary import read_glossary
 from .graph import build_edges, owners
 from .index import Index
+from .interactions import derive, feature_facts
 from .kinds import KINDS
 from .overlap import find_overlap
 from .plan import cmd_plan
 from .plan_index import cmd_plans
+from .ready import cmd_next
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .reference_blocks import cmd_reference
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
-from .schemas import assess_schemas
-from .sync import cmd_next, cmd_sync
+from .schema_diagram import render as render_schema
+from .schema_diagram import render_tables
+from .schemas import assess_schemas, edge_inverses
+from .state_diagram import Problem, facts
+from .state_diagram import render as render_states
+from .support_check import load_entries, render_table, rewrite_table
+from .symbols import load_symbols
+from .sync import SyncError, cmd_sync, unrecorded_pr_diagnostics
 from .view_edits import cmd_view_sync
 from .writes import Change, OutsideRoot, finish, inside
 
@@ -105,12 +114,13 @@ def cmd_init(args) -> int:
         return 1
     try:
         root.mkdir(parents=True, exist_ok=True)
-        report = discover(root)
+        index = Index(load_config(root))
+        report = discover(root, index)
         config = yaml.safe_load(INIT_CONFIG)
         config['docs'], historical = starter_sources(root)
         if historical:
             config['historical'] = historical
-        writes = init_assets(root, report, config)
+        writes = init_assets(root, report, config, index)
         if args.preset == 'spec-kit':
             config['spec_kit'] = True
             config['docs'].append('specs/**/*.md')
@@ -183,7 +193,7 @@ def cmd_discover(args) -> int:
         print(f"repository directory does not exist: {root}", file=sys.stderr)
         return 1
     try:
-        report = discover(root)
+        report = discover(root, Index(load_config(root)))
     except (OSError, InvalidRecord) as exc:
         print(f"cannot discover repository: {exc}", file=sys.stderr)
         return 1
@@ -229,7 +239,6 @@ def cmd_check(args) -> int:
     root = _root(args)
     result = check(root)
     if getattr(args, "results", None) or getattr(args, "github", False):
-        from .sync import SyncError, unrecorded_pr_diagnostics
         try:
             result.diagnostics.extend(unrecorded_pr_diagnostics(root, args.results, args.github))
         except (OSError, ValueError, KeyError, TypeError, SyncError) as exc:
@@ -242,7 +251,6 @@ def cmd_check(args) -> int:
 
 
 def cmd_maps(args) -> int:
-    from . import record_maps
     root = _root(args)
     built = build(root)
     # Only configuration errors stop it: a view that cannot be selected reports its own problem.
@@ -296,7 +304,6 @@ def cmd_maps(args) -> int:
 
 
 def cmd_support(args) -> int:
-    from .support_check import load_entries, render_table, rewrite_table
     root = _root(args)
     try:
         cfg = load_config(root)
@@ -306,7 +313,7 @@ def cmd_support(args) -> int:
         print("no `support:` section in ubiq.yaml; see docs/spec.md#support-matrix",
               file=sys.stderr)
         return 2
-    entries, problems = load_entries(cfg, cfg.support)
+    entries, problems = load_entries(cfg, cfg.support, Index(cfg))
     if problems:
         for d in problems:
             print(d.render(), file=sys.stderr)
@@ -331,7 +338,6 @@ def cmd_support(args) -> int:
 
 
 def cmd_related(args) -> int:
-    from .schemas import edge_inverses
     root = _root(args)
     built, failed = _assembled(root, args.json)
     if failed is not None:
@@ -353,29 +359,25 @@ def cmd_related(args) -> int:
 
 
 def cmd_schema_diagram(args) -> int:
-    from .schema_diagram import render, render_tables
-
     index = Index(load_config(_root(args)))
-    print("\n".join(render_tables(index) if args.format == "table" else render(index)))
+    print("\n".join(render_tables(index) if args.format == "table" else render_schema(index)))
     return 0
 
 
 def cmd_state_diagram(args) -> int:
-    from .state_diagram import Problem, facts, render
-
     root = _root(args)
     built, failed = _assembled(root, False)
     if failed is not None:
         return failed
     try:
         term = built.resolve(args.target)
-        problems = facts(term.file)[2]
+        problems = facts(term.file, built.index)[2]
     except Problem as exc:
         problems = [exc]
     except LookupError as exc:
         return fail(str(exc))
     if not problems:
-        print("\n".join(render(term.file, term.qualified)))
+        print("\n".join(render_states(term.file, term.qualified, built.index)))
         return 0
     for problem in problems:
         fail(f"{display_path(problem.file, root)}:{problem.line}: {problem.message}")
@@ -486,19 +488,19 @@ def _baseline(root: Path, rev: str) -> Iterator[_Base]:
 
 def _feature_impact(args, root: Path) -> int:
     """`ubiq impact --features`: the features a change involves, and what to run."""
+    # scenarios loads gherkin (about 80 ms), which most commands do not need
     from . import feature_impact
-    from .interactions import derive, feature_facts
-    from .symbols import load_symbols
     try:
         with _baseline(root, args.since) as base:
             baseline, base_root = base.baseline, base.root
             lines = review.changed_lines(baseline)
             with _unbuildable("baseline", "built"):
-                base_symbols = load_symbols(_baseline_config(base_root, root))
+                base_config = _baseline_config(base_root, root)
+                base_symbols = load_symbols(base_config, Index(base_config))
             with _unbuildable("head", "built"):
                 head = build(root)
             facts = feature_facts(head.glossary, head.index)
-            symbols = load_symbols(head.config, head.index)
+            symbols = head.symbols()
             items = feature_impact.involved(
                 facts, derive(facts, symbols), symbols, base_symbols, lines.head, lines.baseline,
                 lambda p: display_path(p, root), lambda p: display_path(p, base_root), args.depth)
@@ -676,6 +678,7 @@ def cmd_coverage(args) -> int:
 
 
 def cmd_adoption(args) -> int:
+    # adoption imports scenarios, which loads gherkin (about 80 ms) that other commands need not pay for
     from .adoption import changes, measure, render, replace_block, scope_word
     root = _root(args)
     try:
@@ -690,7 +693,7 @@ def cmd_adoption(args) -> int:
                 base = measure(build(checked.root, cfg=base_cfg, configs=snapshots.configs))
             report["baseline"] = checked.baseline.as_json()
             report["changes"] = changes(base, report)
-        readme = cfg.adoption.get("readme") if cfg.adoption else None
+        readme = cfg.adoption.readme if cfg.adoption else None
         if args.write and not readme:
             raise ValueError("adoption.readme is not configured")
         reporting = args.json or args.since or args.results
@@ -698,7 +701,9 @@ def cmd_adoption(args) -> int:
             path = root / readme
             inside(path, root)
             text = path.read_text(encoding="utf-8")
-            status = finish([Change(path, text, replace_block(text, render(measure(built), root, readme)))],
+            # A report without results or a baseline is the one the README shows.
+            shown = measure(built) if args.results or args.since else report
+            status = finish([Change(path, text, replace_block(text, render(shown, root, readme)))],
                             root, args.write)
             if not reporting:
                 for error in report["errors"]:
@@ -723,7 +728,7 @@ def cmd_adoption(args) -> int:
             if not report["changes"]:
                 print("No adoption changes.")
         else:
-            print(render(report, root, cfg.adoption.get("readme", "README.md") if cfg.adoption else "README.md"))
+            print(render(report, root, cfg.adoption.readme or "README.md" if cfg.adoption else "README.md"))
             if args.results:
                 print("\nProof results:")
                 for row in report["features"]:
@@ -843,7 +848,7 @@ def cmd_overlap(args) -> int:
                  *(r.glob for r in (built.config.sync.records if built.config.sync else ()))]
     docs = [path for path in built.docs if path not in built.historical
             and not any(glob.matches(path) for glob in templated)]
-    install_files = installed(built.config)
+    install_files = installed(built.config, built.index)
     edges = build_edges(built.glossary, built.refs, built.config.edges, root, install_files)
     parts = {t.file.resolve() for t in built.glossary.terms
              if t.ns in built.config.edges.include_ns}
@@ -993,7 +998,7 @@ def cmd_new(args) -> int:
     root = _root(args)
     path = (root / args.path).resolve()
     try:
-        todo = new.write(load_config(root), path)
+        todo = new.write(Index(load_config(root)), path)
     except (new.NewError, ValueError) as exc:
         print(f"ubiq new: {exc}", file=sys.stderr)
         return 1

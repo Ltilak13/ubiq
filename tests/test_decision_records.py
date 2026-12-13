@@ -12,9 +12,10 @@ from test_unrouted_steps import untracked_diagnostics
 from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.decisions import INDEX_END, INDEX_START, index_rows, load_decisions
+from ubiq.github import GitHub
 from ubiq.index import Index
 from ubiq.sync import (
-    GitHub,
+    Snapshot,
     cmd_sync,
     decision_desired,
     desired_from_config,
@@ -48,15 +49,18 @@ def with_comments(n, comments, state="open"):
 
 # -- the repository's own records ----------------------------------------------------
 
-def test_repository_decisions_validate_and_the_index_is_current(capsys):
-    assert main(["check", "--root", str(ROOT), "--json"]) == 0
-    assert untracked_diagnostics(json.loads(capsys.readouterr().out)["diagnostics"]) == []
+@pytest.mark.repo
+def test_repository_decisions_validate_and_the_index_is_current(repo_check):
+    status, report = repo_check
+    assert status == 0
+    assert untracked_diagnostics(report["diagnostics"]) == []
     cfg = load_config(ROOT)
     names = [d["name"] for d in load_decisions(Index(cfg))]
     assert "rule-language" in names and "feature-interactions" in names
     assert index_block(load_decisions(Index(cfg))) in (ROOT / "docs/decisions/README.md").read_text()
 
 
+@pytest.mark.repo
 def test_repository_decisions_are_desired_items_with_comments():
     items = [d for d in desired_from_config(load_config(ROOT)) if d.kind == "decision"]
     assert items and all(d.comment.startswith(d.comment_marker) and d.listed for d in items)
@@ -225,18 +229,18 @@ def test_index_names_the_rejecting_decision():
 def test_rejected_comment_names_the_rejecting_decision_and_the_question_closes():
     old, _new = decision_desired([rec("old", 5, "rejected"), rec("new", 6, rejects="old")])
     assert "rejected by `new` (answers #6, decided 2026-11-27)" in old.comment
-    first, second = plan([old], [with_comments(5, [])])
+    first, second = plan([old], Snapshot([with_comments(5, [])]))
     assert (first["action"], second["action"]) == ("close", "decision-comment")
     assert "rejected by `new`" in second["body"]
     [kept] = decision_desired([rec("old", 5, "rejected", closes=False), rec("new", 6, rejects="old")])[:1]
-    assert [a["action"] for a in plan([kept], [with_comments(5, [])])] == ["decision-comment"]
+    assert [a["action"] for a in plan([kept], Snapshot([with_comments(5, [])]))] == ["decision-comment"]
 
 
 # -- the comment mirror --------------------------------------------------------------
 
 def test_accepted_decision_gets_one_comment_and_closes_the_question():
     [item] = decision_desired([rec()])
-    first, second = plan([item], [with_comments(5, [])])
+    first, second = plan([item], Snapshot([with_comments(5, [])]))
     assert (first["action"], second["action"]) == ("close", "decision-comment")
     assert first["comment"] == "" and second["issue"] == 5
     assert second["body"].startswith("<!-- ubiq-decision: alpha -->")
@@ -247,7 +251,7 @@ def test_accepted_decision_gets_one_comment_and_closes_the_question():
 def test_a_current_comment_is_a_noop_and_a_closed_issue_is_never_reopened():
     [item] = decision_desired([rec()])
     snapshot = [with_comments(5, [comment(1, item.comment)], state="closed")]
-    assert drift(plan([item], snapshot)) == []
+    assert drift(plan([item], Snapshot(snapshot))) == []
 
 
 def test_changed_record_updates_the_generated_comment_only():
@@ -255,20 +259,20 @@ def test_changed_record_updates_the_generated_comment_only():
     old = decision_desired([rec()])[0].comment
     person = comment(2, item.comment, login="someone")
     quoting_bot = comment(3, "see " + item.comment_marker)
-    found = drift(plan([item], [with_comments(5, [person, quoting_bot, comment(1, old)], "closed")]))
+    found = drift(plan([item], Snapshot([with_comments(5, [person, quoting_bot, comment(1, old)], "closed")])))
     assert [(a["action"], a["comment_id"]) for a in found] == [("decision-comment-update", 1)]
 
 
 def test_a_person_comment_with_the_marker_is_not_ours_and_a_new_one_is_made():
     [item] = decision_desired([rec()])
-    found = drift(plan([item], [with_comments(5, [comment(2, item.comment, login="someone")], "closed")]))
+    found = drift(plan([item], Snapshot([with_comments(5, [comment(2, item.comment, login="someone")], "closed")])))
     assert [a["action"] for a in found] == ["decision-comment"]
 
 
 def test_duplicate_generated_comments_warn():
     [item] = decision_desired([rec()])
     snapshot = [with_comments(5, [comment(1, item.comment), comment(2, item.comment)], "closed")]
-    assert [(a["action"], a["comment_id"]) for a in drift(plan([item], snapshot))] == [("warn", 2)]
+    assert [(a["action"], a["comment_id"]) for a in drift(plan([item], Snapshot(snapshot)))] == [("warn", 2)]
 
 
 def test_superseded_comment_names_the_replacement_and_proposed_mirrors_nothing():
@@ -277,18 +281,18 @@ def test_superseded_comment_names_the_replacement_and_proposed_mirrors_nothing()
     assert "superseded by `new` (answers #6, decided 2026-11-27)" in old.comment
     assert "(accepted)" in new.comment
     snapshot = [with_comments(7, [])]
-    assert draft.comment == "" and plan([draft], snapshot)[0]["action"] == "noop"
+    assert draft.comment == "" and plan([draft], Snapshot(snapshot))[0]["action"] == "noop"
 
 
 def test_question_that_is_not_an_issue_warns():
     [item] = decision_desired([rec(question=99)])
-    assert [a["action"] for a in plan([item], [with_comments(5, [])]) if a["action"] == "warn"] == ["warn"]
+    assert [a["action"] for a in plan([item], Snapshot([with_comments(5, [])])) if a["action"] == "warn"] == ["warn"]
 
 
 def test_apply_posts_then_patches_the_comment_endpoint():
     [item] = decision_desired([rec()])
     fake = Fake({("POST", "/5/comments"): {"id": 77}})
-    create = plan([item], [with_comments(5, [], "closed")])[0]
+    create = plan([item], Snapshot([with_comments(5, [], "closed")]))[0]
     GitHub("o/r", "t", fake, 0).apply([create], [])
     assert create["comment_id"] == 77 and fake.calls[0][:2] == ("POST", "/5/comments")
     update = {"action": "decision-comment-update", "issue": 5, "comment_id": 77, "body": "x"}
@@ -325,7 +329,7 @@ def test_sync_check_fails_for_a_question_with_no_issue(tmp_path, capsys, monkeyp
 def test_closes_false_posts_the_comment_but_leaves_the_question_open():
     [item] = decision_desired([rec(closes=False)])
     assert item.state == "open"
-    found = plan([item], [with_comments(5, [])])
+    found = plan([item], Snapshot([with_comments(5, [])]))
     assert [a["action"] for a in found] == ["decision-comment"]
     [default] = decision_desired([rec()])
     assert default.state == "closed"
@@ -337,6 +341,7 @@ def test_closes_must_be_a_boolean(tmp_path, capsys):
     assert status == 1 and any(d["code"] == "E009" for d in found)
 
 
+@pytest.mark.repo
 def test_decision_0004_does_not_close_its_tracking_issue():
     by_name = {d.ident["decision"]: d for d in desired_from_config(load_config(ROOT)) if d.kind == "decision"}
     assert by_name["feature-interactions"].state == "open" and by_name["rule-language"].state == "closed"

@@ -42,18 +42,20 @@ from __future__ import annotations
 import os
 import re
 import subprocess
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import quote
 
+from .base import Diagnostic, LoadError
 from .baseline import digest
 from .blocks import Block, Marker, replace
-from .check import Diagnostic
+from .config import SELECTORS, Preset, Selector
 from .mermaid import label
 from .records import Glossary, Term, normalize
-from .schemas import LoadError, read_frontmatter
+from .revision import run_git
+from .schemas import read_frontmatter
+from .xref import pr_numbers
 
 if TYPE_CHECKING:
     from .index import Index
@@ -69,73 +71,6 @@ def _base_problem(attrs: dict[str, str]) -> str:
 
 MAP = Marker("map", "W016", "record map", ("preset", "key", "base"), required=("preset",),
              validate=_base_problem)
-
-
-@dataclass(frozen=True)
-class Selector:
-    kind: str           # the view kind: plan or goal
-    direction: str      # the flowchart direction
-    edges: tuple[str, ...]
-    chain: tuple[str, ...]  # a view needs two chained edges of these kinds (or a branch, below)
-    question: str       # the default question, formatted with `owner` and `key`
-    branching: bool = False  # a node with two chain edges on one side also makes a view worth a map
-
-
-SELECTORS = {
-    "plan-steps": Selector("plan", "LR", ("requires", "implemented_by"), ("requires",),
-                           "Which {owner} steps wait on which?", branching=True),
-    "criterion-support": Selector("goal", "TD", ("part_of", "tracked_by", "supported_by", "cites"),
-                                  ("supported_by", "cites"), "Does {owner} meet {key}, and what supports it?"),
-}
-
-
-@dataclass(frozen=True)
-class Preset:
-    name: str
-    select: str
-    owner: str                      # the owning records' namespace
-    question: str
-    edges: tuple[str, ...]
-    features: str = "feature"       # criterion-support: the supporting records' namespace
-    required: bool = False          # a selected view without a managed block is W016
-
-    @property
-    def selector(self) -> Selector:
-        return SELECTORS[self.select]
-
-
-def presets(raw: object) -> list[Preset]:
-    """The presets of `ubiq.yaml`'s `maps:` section. Raises ValueError or TypeError for a malformed one."""
-    if raw is None:
-        return []
-    if not isinstance(raw, Mapping):
-        raise TypeError("maps: expected a mapping of preset names to presets")
-    found = []
-    for name, spec in raw.items():
-        where = f"maps.{name}"
-        if not isinstance(spec, Mapping):
-            raise TypeError(f"{where}: expected a mapping")
-        unknown = sorted(set(spec) - {"select", "owner", "question", "edges", "features", "required"})
-        if unknown:
-            raise ValueError(f"{where}: unknown setting {unknown[0]}")
-        select = spec.get("select")
-        if select not in SELECTORS:
-            raise ValueError(f"{where}.select: expected one of {', '.join(SELECTORS)}")
-        selector = SELECTORS[select]
-        edges = spec.get("edges", list(selector.edges))
-        if not isinstance(edges, list) or not edges or not set(edges) <= set(selector.edges):
-            raise ValueError(f"{where}.edges: expected a list of {', '.join(selector.edges)}")
-        for key in ("owner", "question", "features"):
-            if key in spec and not (isinstance(spec[key], str) and spec[key].strip()):
-                raise ValueError(f"{where}.{key}: expected text")
-        if not isinstance(spec.get("required", False), bool):
-            raise TypeError(f"{where}.required: expected true or false")
-        if "owner" not in spec:
-            raise ValueError(f"{where}.owner: give the namespace of the owning records")
-        found.append(Preset(str(name), select, normalize(spec["owner"]),
-                            spec.get("question", selector.question), tuple(edges),
-                            normalize(spec.get("features", "feature")), spec.get("required", False)))
-    return found
 
 
 # -- selection ------------------------------------------------------------------------
@@ -179,8 +114,7 @@ def criterion_issues(criterion: dict) -> list[int]:
 
 def step_prs(step: dict) -> list[int]:
     """The pull requests a step records in `pr`: one number or a list of numbers."""
-    value = step.get("pr")
-    return [value] if isinstance(value, int) else [n for n in value if isinstance(n, int)] if isinstance(value, list) else []
+    return list(pr_numbers(step.get("pr", [])))
 
 
 def external_requires(steps: dict) -> list[str]:
@@ -200,11 +134,10 @@ def relative_url(target: Path, doc: Path) -> str:
     return quote(Path(os.path.relpath(target, doc.parent)).as_posix(), safe="/")
 
 
-def anchor_line(root: Path, path: str, anchor: str, index: Index | None = None) -> int:
+def anchor_line(root: Path, path: str, anchor: str, index: Index) -> int:
     """The 1-based line of the first line in `path` that contains `anchor`, read through `index`.
     Raises `LoadError` when `path` cannot be read."""
-    from .index import entry  # the index imports schemas, which this module imports
-    text = entry(root / path, index).text
+    text = index.entry(root / path).text
     if isinstance(text, LoadError):
         raise LoadError(str(text))
     for number, line in enumerate(text.splitlines(), 1):
@@ -219,7 +152,7 @@ def _owner_id(glossary: Glossary, owner: str, ns: str) -> str:
 
 
 def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str | None = None,
-                pulls: str | None = None, index: Index | None = None) -> View:
+                pulls: str | None = None, *, index: Index) -> View:
     """Select owner-qualified steps, declared prerequisite edges, and implementing pull requests once.
     Prerequisite plans are read through `index`."""
     steps = plan.get("steps") or {}
@@ -274,7 +207,7 @@ def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str 
 
 def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: str,
                 root: Path, goal_ns: str = "goal", issues: str | None = None,
-                index: Index | None = None) -> View:
+                *, index: Index) -> View:
     """Select each feature once and each distinct check anchor once; check files are read
     through `index`."""
     selected = (goal.get("criteria") or {}).get(criterion)
@@ -503,11 +436,11 @@ def _select(built, candidate: Candidate, data: dict) -> None:
     try:
         if preset.select == "plan-steps":
             view = select_plan(data, built.glossary, doc, preset.owner, _repo_url(built, "issues"),
-                               _repo_url(built, "pull"), built.index)
+                               _repo_url(built, "pull"), index=built.index)
         else:
             assert candidate.key is not None
             view = select_goal(data, candidate.key, built.glossary, doc, preset.features, root,
-                               preset.owner, _repo_url(built, "issues"), built.index)
+                               preset.owner, _repo_url(built, "issues"), index=built.index)
     except (ValueError, KeyError, TypeError, OSError) as exc:
         candidate.problem = f"cannot select {candidate.name}: {exc}"
         return
@@ -539,7 +472,7 @@ def worth_a_map(view: View, selector: Selector) -> bool:
     return len(set(sources)) < len(sources) or len(set(targets)) < len(targets)
 
 
-def _record(term: Term, index: Index | None = None) -> dict | None:
+def _record(term: Term, index: Index) -> dict | None:
     try:
         data, _ = read_frontmatter(term.file, index)
     except LoadError:
@@ -553,7 +486,7 @@ def candidates(built) -> tuple[list[Candidate], list[tuple[Path, Block, str]]]:
     `load_config` has already rejected malformed `maps:` presets (E008).
     """
     found: dict[tuple[str, str, str | None], Candidate] = {}
-    configured = presets(built.config.maps)
+    configured = list(built.config.maps)
     for preset in configured:
         for term in sorted({id(t): t for t in built.glossary.terms
                             if t.ns == preset.owner and _local(built, t)}.values(), key=lambda t: t.qualified):
@@ -677,7 +610,8 @@ def check(built) -> list[Diagnostic]:
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)
+    done = run_git(root, *args)
+    return subprocess.CompletedProcess(done.args, done.returncode, done.stdout.decode(), done.stderr.decode())
 
 
 def _tag(root: Path, tag: str) -> str:
@@ -724,7 +658,7 @@ def releases(built, tag: str) -> list[str]:
     Raises ValueError when `tag` names no tag.
     """
     subjects = _subjects(built.config.root, _tag(built.config.root, tag))
-    namespaces = {preset.owner for preset in presets(built.config.maps) if preset.select == "plan-steps"}
+    namespaces = {preset.owner for preset in built.config.maps if preset.select == "plan-steps"}
     lines = []
     for term in sorted({id(t): t for t in built.glossary.terms
                         if t.ns in namespaces and _local(built, t)}.values(), key=lambda t: t.qualified):

@@ -6,9 +6,9 @@ aliases:
 id: UB-4
 ---
 
-A use of a [[term]] in a document. Explicit references (`[[term]]`, `[[ns:term]]`,
-configured [[delimiter]]s), id references, `ref_fields`, and [[catalog]] entries
-must resolve to a [[glossary record]] or the check fails. A link whose fragment
+A use of a [term](term.md) in a document. Explicit references (`[[term]]`, `[[ns:term]]`,
+configured [delimiters](delimiter.md)), id references, `ref_fields`, and [catalog](catalog.md) entries
+must resolve to a [glossary record](glossary-record.md) or the check fails. A link whose fragment
 names a frontmatter field is a field value reference: its label must equal the
 field's value. Wiki-links that look
 like file paths (`[[GLOSSARY.md]]`, `[[dir/x]]`) are not term references unless

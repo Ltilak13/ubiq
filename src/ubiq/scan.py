@@ -23,14 +23,13 @@ from __future__ import annotations
 import os
 import re
 from bisect import bisect_right
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlsplit
 
-import yaml
-
+from .base import FRONTMATTER_RE, LoadError
 from .blocks import Pair
 from .kinds import Context, Policy
 from .markdown import (
@@ -47,12 +46,9 @@ from .markdown import (
     read,
 )
 from .records import (
-    FRONTMATTER_RE,
     Glossary,
     InvalidRecord,
     Term,
-    _parse_lenient,
-    load_vocabulary_yaml,
     normalize,
     shared_fields,
 )
@@ -134,7 +130,7 @@ def _agent_imports(document):
 
 
 def file_link_targets(path: Path, root: Path, *, agent_imports: bool = False,
-                      index: Index | None = None) -> list[Path]:
+                      index: Index) -> list[Path]:
     """Existing markdown files this doc points at via path wiki-links or relative md links.
     The doc is read through `index`; raises `LoadError` when it cannot be read."""
     document = read(path, index)
@@ -240,17 +236,17 @@ class Ref:
         return self.policy.resolve(glossary, self)
 
 
-def field_fragment(file: Path, fragment: str, glossary: Glossary | None = None,
-                   lenient: bool = False, index: Index | None = None) -> bool:
+def field_fragment(file: Path, fragment: str, index: Index, glossary: Glossary | None = None,
+                   lenient: bool = False) -> bool:
     """Whether a link fragment into `file` names a frontmatter field: the file has
     frontmatter and the fragment names none of its headings or HTML anchors.
     A heading wins over a same-named field; a fragment naming neither is a
-    misspelled field. The file is read through `index`, or else `glossary.index`."""
+    misspelled field. The file is read through `index`."""
     try:
-        fields = shared_fields(file, glossary, lenient, index)
+        fields = shared_fields(file, index, glossary, lenient)
     except InvalidRecord:
         return False
-    return bool(fields) and fragment.lower() not in anchors(file, index or (glossary.index if glossary else None))
+    return bool(fields) and fragment.lower() not in anchors(file, index)
 
 
 def value_of(glossary: Glossary, ref: Ref, lenient: bool = False) -> str:
@@ -265,7 +261,7 @@ def value_of(glossary: Glossary, ref: Ref, lenient: bool = False) -> str:
     owner = next((g for g in glossary.external.values() if path in g.by_file), glossary)
     where = Path(os.path.relpath(path, ref.file.resolve().parent)).as_posix()
     try:
-        fields = shared_fields(path, owner, lenient)
+        fields = shared_fields(path, owner.index, owner, lenient)
     except InvalidRecord as exc:
         raise LookupError(f"{where}: {exc}") from None
     if ref.field not in fields:
@@ -324,19 +320,13 @@ def _readme_sections(text: str, comments: Sequence[tuple[int, int]]) -> list[tup
     return sections
 
 
-def _field_refs(fm_text: str, path: Path, ref_fields: tuple[str, ...],
-                lenient: bool, policy: Policy, errors: list[str]) -> list[Ref]:
-    """Field refs, appending malformed declarations to `errors` (E005)."""
+def _field_refs(fm_text: str, meta: Mapping | Exception, path: Path, ref_fields: tuple[str, ...],
+                policy: Policy, errors: list[str]) -> list[Ref]:
+    """Field refs from the parsed frontmatter `meta` (`Entry.vocabulary`), appending a
+    malformed declaration, or the parse error, to `errors` (E005)."""
     refs: list[Ref] = []
-    try:
-        meta = load_vocabulary_yaml(fm_text) or {}
-    except yaml.YAMLError as exc:
-        if not lenient:
-            errors.append(f"invalid YAML frontmatter: {str(exc).splitlines()[0]}")
-            return refs
-        meta = _parse_lenient(fm_text)
-    if not isinstance(meta, dict):
-        errors.append("frontmatter must be a mapping")
+    if isinstance(meta, Exception):
+        errors.append(str(meta))
         return refs
     lines = fm_text.splitlines()
     for fld in ref_fields:
@@ -366,12 +356,10 @@ def _mention_pattern(name: str) -> str:
 
 
 def scan_file(path: Path, glossary: Glossary, cfg: Config,
-              invalid: list[tuple[Path, str]] | None = None,
-              index: Index | None = None) -> list[Ref]:
-    """The refs in the document at `path`, read through `index`, or else `glossary.index`.
+              invalid: list[tuple[Path, str]] | None = None) -> list[Ref]:
+    """The refs in the document at `path`, read through `glossary.index`.
     Raises `LoadError` when the document cannot be read."""
-    from .index import entry  # the index imports this module through schemas
-    document = entry(path, index or glossary.index).document
+    document = glossary.index.entry(path).document
     if not isinstance(document, Document):
         raise type(document)(str(document))
     text = document.text
@@ -380,8 +368,10 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
     fm = FRONTMATTER_RE.match(text)
     if fm and cfg.ref_fields:
         errors: list[str] = []
-        refs += _field_refs(fm.group(1), path, cfg.ref_fields, cfg.lenient,
-                            policies["field"], errors)
+        parsed = glossary.index.entry(path)
+        loaded = parsed.lenient_vocabulary if cfg.lenient else parsed.vocabulary
+        meta = loaded if isinstance(loaded, Exception) else loaded[0]
+        refs += _field_refs(fm.group(1), meta, path, cfg.ref_fields, policies["field"], errors)
         if invalid is not None:
             # A record's own parse error is already reported once.
             reported = {(p.resolve(), msg) for p, msg in invalid}
@@ -421,7 +411,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
             # frontmatter, a fragment naming neither is a misspelled field.
             file = path if not url.path else doc_link_path(path, spec, cfg.root)
             if (file is not None and file.is_file()
-                    and field_fragment(file, fragment, glossary, cfg.lenient)):
+                    and field_fragment(file, fragment, glossary.index, glossary, cfg.lenient)):
                 found = MD_LINK_RE.match(document.delimiters, start)
                 label = label_text(found["label"]) if found else ""
                 refs.append(Ref(value, text[start:end], "", None, path, line_of(start),
@@ -562,15 +552,13 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
 
 def scan_docs(paths: list[Path], glossary: Glossary, cfg: Config,
               historical: set[Path] | None = None,
-              invalid: list[tuple[Path, str]] | None = None,
-              index: Index | None = None) -> list[Ref]:
-    """The refs in each document of `paths`, read through `index`, or else `glossary.index`."""
-    from .schemas import LoadError  # schemas imports this module
+              invalid: list[tuple[Path, str]] | None = None) -> list[Ref]:
+    """The refs in each document of `paths`, read through `glossary.index`."""
     hist = {p.resolve() for p in (historical or [])}
     refs: list[Ref] = []
     for p in sorted(paths):
         try:
-            found = scan_file(p, glossary, cfg, invalid, index)
+            found = scan_file(p, glossary, cfg, invalid)
         except LoadError as exc:
             if invalid is None:
                 raise

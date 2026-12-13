@@ -8,7 +8,6 @@ from glob import escape
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
-from .config import load_config
 from .globs import Glob, first_match
 from .records import (
     InvalidRecord,
@@ -29,16 +28,16 @@ TECHNICAL = {'src', 'lib', 'utils', 'util', 'shared', 'common', 'types', 'tests'
 SCRIPT_SUFFIXES = {'.sh', '.bash', '.zsh', '.py', '.js', '.mjs', '.cjs', '.ts', '.ps1'}
 
 
-def discover(root: Path, index: Index | None = None) -> dict:
+def discover(root: Path, index: Index) -> dict:
     """Return path groups, glossary locations, and unconfirmed context candidates.
 
     Directory names are evidence to review, not inferred business semantics.
-    Never follow symlinks or inspect dependency/build directories. Frontmatter is read
-    through `index` when given.
+    Never follow symlinks or inspect dependency/build directories. Directories are listed
+    and frontmatter is read through `index`, an index of `root`.
     """
     ignore = tuple(Glob.parse(f'**/{name}/**', root) for name in EXCLUDED)
     if (root / 'ubiq.yaml').exists():
-        ignore += load_config(root).ignore
+        ignore += index.config.ignore
     groups: dict[str, dict[str, list[str]]] = {}
     contexts: dict[str, str] = {}
     glossaries: list[str] = []
@@ -47,8 +46,7 @@ def discover(root: Path, index: Index | None = None) -> dict:
     def walk_error(error: OSError):
         raise error
 
-    walk = os.walk if index is None else index.walk
-    for directory, dirs, files in walk(root, followlinks=False, onerror=walk_error):
+    for directory, dirs, files in index.walk(root, followlinks=False, onerror=walk_error):
         parent = Path(directory)
         if parent == root / '.ubiq':
             dirs[:] = [d for d in dirs if d == 'glossary']
@@ -180,7 +178,7 @@ def skill_rules(root: Path, skills: list[str]) -> list[tuple[str, list[str]]]:
     return rules
 
 
-def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
+def init_assets(root: Path, report: dict, config: dict, index: Index) -> dict[Path, str]:
     """Prepare linker files without writing or editing source files.
 
     Only files that already name themselves become records. Init writes no asset
@@ -210,7 +208,7 @@ def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
                 if source in globbed or not (family == 'skills' or schema['storage'] == 'frontmatter'):
                     continue
                 fields = [schema['term_field']] if schema['term_field'] else ['name', 'term']
-                if parse_record(root / source, tuple(fields), default_ns=family[:-1]) is None:
+                if parse_record(root / source, tuple(fields), default_ns=family[:-1], index=index) is None:
                     raise InvalidRecord(f'{source}: a skill needs name or term frontmatter')
                 config['glossary'].append({'glob': escape(source), 'term_field': fields, 'ns': family[:-1]})
     if skills and command_docs:
@@ -237,11 +235,11 @@ def init_assets(root: Path, report: dict, config: dict) -> dict[Path, str]:
     return writes
 
 
-def markdown_files(root: Path, ignore: tuple[Glob, ...], index: Index | None = None) -> list[Path]:
+def markdown_files(root: Path, ignore: tuple[Glob, ...], index: Index) -> list[Path]:
     """Every Markdown file under root that the configured ignore patterns do not exclude,
-    listing directories through `index` when given."""
+    listing directories through `index`."""
     found: list[Path] = []
-    for directory, dirs, files in (os.walk if index is None else index.walk)(root, followlinks=False):
+    for directory, dirs, files in index.walk(root, followlinks=False):
         parent = Path(directory)
         dirs[:] = sorted(d for d in dirs if not (parent / d).is_symlink()
                          and not any(g.covers_dir(parent / d) for g in ignore))

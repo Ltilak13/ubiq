@@ -94,7 +94,7 @@ The skill examples and AC1–AC6 retain their original scope and evidence.
 They establish a concrete foundation, not proof of support for every record type.
 AC7–AC10 define the broader outcomes and remain unassessed.
 
-A [[composition edge]] must define its meaning and which constraints apply. Other relationships can organize knowledge without implying reuse or execution.
+A [composition edge](../../glossary/composition-edge.md) must define its meaning and which constraints apply. Other relationships can organize knowledge without implying reuse or execution.
 The following relationships are proposed domain semantics, not new built-in edge kinds:
 
 | Source | Relationship | Target | Meaning |
@@ -170,10 +170,10 @@ Text can also point at a skill without reusing it: "not for X; use Y". A route
 edge, declared in a field such as `routes`, records that relation so it is
 neither mistaken for a dependency nor reported as drift.
 
-A [[shared part]] holds one procedure, policy, or precondition that several skills
+A [shared part](../../glossary/shared-part.md) holds one procedure, policy, or precondition that several skills
 follow. Skills include it by link. Nobody invokes it on its own.
 
-A [[composition edge]] connects a skill or part to what it reuses. An invoke edge
+A [composition edge](../../glossary/composition-edge.md) connects a skill or part to what it reuses. An invoke edge
 runs another skill as its own step, so the target's invocation policy applies.
 An include edge tells the agent to read a part and follow it in place, so the
 link has to resolve wherever the skill is installed. Copying is what this goal
@@ -222,7 +222,7 @@ code span followed by the input name, the way callers already wrote it: ``Follow
 undeclared value is E012. Ubiq checks the field's shape itself; a repository
 that wants more, such as required inputs or descriptions, binds a frontmatter
 schema to its parts through the [schema change workflow](../schema-workflow.md) like
-any other [[domain-schema]].
+any other [domain-schema](../../glossary/domain-schema.md).
 
 ## Show one graph with typed edges
 

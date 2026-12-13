@@ -1,6 +1,7 @@
 """Check that release documentation matches the version being published.
 
 Usage: python scripts/check_release_docs.py [--update-pin] VERSION [ROOT]
+       python scripts/check_release_docs.py --pinned [ROOT]
 
 Every ubiq pin in PINNED_DOCS must equal the release tag: pip installs
 (`ubiq.git@TAG`, `Ltilak13/ubiq@TAG`), the GitHub Action (`uses: Ltilak13/ubiq@TAG`),
@@ -10,9 +11,15 @@ rewrites every pin to the tag, as the release workflow does for its version
 commit. The checked guides must not call a feature unreleased, because
 everything on the release commit ships with the tag. Remove or reword such
 claims before releasing.
+
+`--pinned` reads the tag that each pinned doc names from git and fails when
+the doc names a subcommand (`ubiq next`) or a hook id (`id: ubiq-maps`) that
+this checkout defines and the tag lacks. A tag that git cannot resolve is
+skipped, so fetch tags first.
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -57,6 +64,49 @@ def check(version: str, root: Path) -> list[str]:
     return problems
 
 
+SUBCOMMAND = re.compile(r"""add_parser\(\s*["']([\w-]+)["']""")
+HOOK_ID = re.compile(r"^\s*-\s*id:\s*(\S+)", re.MULTILINE)
+SUBCOMMAND_USE = re.compile(r"(?:^[ \t]*(?:\$ )?|`)ubiq ([a-z][a-z-]*)", re.MULTILINE)
+HOOK_USE = re.compile(r"\bid:\s*(ubiq-[\w-]+)")
+CLI = "src/ubiq/cli.py"
+HOOKS = ".pre-commit-hooks.yaml"
+
+
+def _tag_file(root: Path, tag: str, name: str) -> str | None:
+    """The text of `name` at `tag`, or None when git cannot resolve either."""
+    done = subprocess.run(["git", "-C", str(root), "show", f"{tag}:{name}"], capture_output=True, text=True)
+    return done.stdout if done.returncode == 0 else None
+
+
+def _names(text: str | None, pattern: re.Pattern[str]) -> set[str]:
+    return set(pattern.findall(text)) if text else set()
+
+
+def check_pinned(root: Path) -> list[str]:
+    """Docs that name a subcommand or hook id which the tag they pin lacks."""
+    current_cli = (root / CLI).read_text() if (root / CLI).is_file() else ""
+    current_hooks = (root / HOOKS).read_text() if (root / HOOKS).is_file() else ""
+    commands = _names(current_cli, SUBCOMMAND)
+    hooks = _names(current_hooks, HOOK_ID)
+    problems = []
+    for name in PINNED_DOCS:
+        path = root / name
+        if not path.is_file():
+            continue
+        text = path.read_text()
+        for tag in sorted({match.group(1) for pattern in PINS for match in pattern.finditer(text)}):
+            cli = _tag_file(root, tag, CLI)
+            if cli is None:
+                continue
+            known = _names(cli, SUBCOMMAND)
+            known_hooks = _names(_tag_file(root, tag, HOOKS), HOOK_ID)
+            for word in sorted(set(SUBCOMMAND_USE.findall(text)) & commands - known):
+                problems.append(f"{name}: names `ubiq {word}`, which {tag} lacks")
+            for hook in sorted(set(HOOK_USE.findall(text)) & hooks - known_hooks):
+                problems.append(f"{name}: names hook id {hook}, which {tag} lacks")
+    return problems
+
+
 def update_pin(version: str, root: Path) -> None:
     tag = "v" + version.removeprefix("v")
     for name in PINNED_DOCS:
@@ -71,6 +121,12 @@ def update_pin(version: str, root: Path) -> None:
 
 def main(argv: list[str]) -> int:
     args = argv[1:]
+    if args[:1] == ["--pinned"]:
+        root = Path(args[1]) if len(args) == 2 else Path(".")
+        problems = check_pinned(root)
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        return 1 if problems else 0
     update = args[:1] == ["--update-pin"]
     if update:
         args = args[1:]

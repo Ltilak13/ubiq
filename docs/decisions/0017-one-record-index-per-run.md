@@ -145,8 +145,11 @@ messages.
 ## Interactions
 
 - `ubiq query` does not run `build`, so the index depends only on the configuration and
-  the files, never on `build`. It sits below `glossary` and `schemas` in the
-  [module map](../module-map.md).
+  the files, never on `build`. It imports `records`, `schemas` and `markdown` to
+  parse each view, so the modules it serves (`markdown`, `records`, `blocks` and
+  `schemas`) import it inside the function that needs it. The types and loaders
+  that all of them share sit in the leaf module `base`, which imports nothing
+  from the index. See the [module map](../module-map.md).
 - Dependencies get their own index, made once per checkout and shared through `loads`.
   Pinned inputs can become the files that a dependency's index selected, which keeps
   `check` and `query` from listing them separately again.

@@ -13,6 +13,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from .base import display_path
+
 
 class OutsideRoot(ValueError):
     """A destination that resolves outside the repository."""
@@ -29,7 +31,7 @@ class Change:
 
 def relative(path: Path, root: Path) -> str:
     """`path` as the diff and the messages name it: relative to the root, with `/`."""
-    return path.resolve().relative_to(root.resolve()).as_posix()
+    return display_path(path, root.resolve(), resolve=True)
 
 
 def inside(path: Path, root: Path) -> Path:

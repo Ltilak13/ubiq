@@ -22,6 +22,7 @@ from typing import Any
 
 import pytest
 
+from .adoption import source_stamp
 from .scenarios import RESULTS_VERSION, TAG_RE
 
 _RESULTS = pytest.StashKey[list]()
@@ -117,7 +118,6 @@ def pytest_collection_finish(session: pytest.Session) -> None:
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     target = session.config.getoption("ubiq_results")
     if target:
-        from .adoption import source_stamp
         root = Path(session.config.rootpath).resolve()
         Path(target).write_text(json.dumps(
             {"version": RESULTS_VERSION, "execution_error": session.config.stash[_ERROR] or exitstatus not in (0, 1),

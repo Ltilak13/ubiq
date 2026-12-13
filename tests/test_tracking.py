@@ -8,7 +8,8 @@ import yaml
 
 from ubiq import xref
 from ubiq.cli import main
-from ubiq.config import EDGE_KINDS
+from ubiq.config import EDGE_KINDS, load_config
+from ubiq.index import Index
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = ROOT / ".ubiq/schemas"
@@ -67,9 +68,10 @@ def test_schemas_reference_the_tracking_fields_instead_of_copying_them(name):
     assert "\ntracking:" not in text
 
 
+@pytest.mark.repo
 def test_bundled_schema_inlines_tracking_json_as_one_same_document_definition():
     from ubiq.schemas import load_schema
-    schema = load_schema(ROOT, SCHEMAS / "feature.yaml")
+    schema = load_schema(ROOT, SCHEMAS / "feature.yaml", index=Index(load_config(ROOT)))
     fragment = schema["$defs"]["ubiq-file:.ubiq/schemas/tracking.yaml"]
     assert fragment["properties"]["requires"] == {
         "$ref": "#/$defs/ubiq-file:.ubiq~1schemas~1primitives.yaml/$defs/uniqueTextList"}
@@ -83,7 +85,7 @@ def test_a_ref_outside_the_repository_is_an_unloadable_schema(tmp_path):
     from ubiq.schemas import load_schema
     (tmp_path / "s.json").write_text('{"$ref": "../outside.json"}')
     with pytest.raises(ValueError, match="no schema file inside"):
-        load_schema(tmp_path, tmp_path / "s.json")
+        load_schema(tmp_path, tmp_path / "s.json", index=Index(load_config(tmp_path)))
 
 
 # -- ubiq check and ubiq graph ----------------------------------------------------------
@@ -210,3 +212,11 @@ def test_this_repository_declares_edges_on_its_goal_and_feature_schemas():
         schema = yaml.safe_load((SCHEMAS / f"{name}.yaml").read_text())
         names |= {a.ref.edge for a in xref.collect(schema)}
     assert names == {"requires", "part_of", "supported_by", "assessed_in", "adopts", "conflicts_with"}
+
+
+def test_step_prs_ignores_a_bool():
+    from ubiq.record_maps import step_prs
+
+    assert step_prs({"pr": True}) == []
+    assert step_prs({"pr": [3, False, 4]}) == [3, 4]
+    assert step_prs({"pr": 5}) == [5]

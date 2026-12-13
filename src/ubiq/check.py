@@ -76,11 +76,11 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from difflib import get_close_matches
 from pathlib import Path
 
-from .files import display_path
+from .base import Diagnostic
 from .kinds import Policy, Severity
 from .markdown import Document, interpret, mask
 from .records import (
@@ -91,41 +91,6 @@ from .records import (
     shared_fields,
 )
 from .scan import EXPLICIT_RE, Ref, value_of
-
-
-@dataclass
-class Diagnostic:
-    code: str
-    message: str
-    file: Path
-    line: int = 0
-    # ERROR or WARN, the type reference policies use; unset takes the code letter's default.
-    severity: Severity | None = None
-
-    def __post_init__(self):
-        if self.severity is None:
-            self.severity = Severity.ERROR if self.code.startswith("E") else Severity.WARN
-
-    @property
-    def is_error(self) -> bool:
-        return self.severity is Severity.ERROR
-
-    @property
-    def label(self) -> str:
-        """The severity as reports name it: `error` or `warning`."""
-        return "error" if self.is_error else "warning"
-
-    def render(self) -> str:
-        loc = f"{self.file}:{self.line}" if self.line else str(self.file)
-        # Configuration can move a code off its letter's default; say so next to it.
-        note = f" ({self.label})" if self.is_error != self.code.startswith("E") else ""
-        return f"{loc}: {self.code}{note} {self.message}"
-
-    def as_json(self, root: Path) -> dict:
-        """The JSON form of a diagnostic in every report; a file inside `root` is relative to it."""
-        return {"code": self.code, "message": self.message, "file": display_path(self.file, root),
-                "line": self.line, "severity": self.label}
-
 
 # Fewer repeats print one line each: a header would not shorten them.
 GROUP_MIN = 3
@@ -264,10 +229,9 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
     diags: list[Diagnostic] = []
     for t in glossary.terms:
         try:
-            meta, _ = parse_frontmatter(t.file, lenient, glossary.index)
-            text = (glossary.index.entry(t.file).text if glossary.index
-                    else t.file.read_text(encoding="utf-8"))
-        except (InvalidRecord, OSError, UnicodeError):
+            meta, _ = parse_frontmatter(t.file, lenient, index=glossary.index)
+            text = glossary.index.entry(t.file).text
+        except InvalidRecord:
             continue  # already E005
         if not isinstance(text, str):
             continue  # unreadable: parse_frontmatter has raised already
@@ -278,7 +242,7 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
                   and v.lower() not in BOOLEANS and normalize(v) not in own}
         if not values:
             continue
-        document = glossary.index.entry(t.file).document if glossary.index else None
+        document = glossary.index.entry(t.file).document
         md = document if isinstance(document, Document) else interpret(text)
         prose = mask(md.prose, [*((s, e) for s, e, _ in md.links), *md.addresses, *md.comments,
                                 *(m.span() for m in EXPLICIT_RE.finditer(md.prose))])
@@ -336,7 +300,7 @@ def run_checks(glossary: Glossary, refs: list[Ref],
                 if r.historical:
                     continue
                 if r.fenced:
-                    if r.field not in shared_fields(r.file, glossary, lenient):
+                    if r.field not in shared_fields(r.file, glossary.index, glossary, lenient):
                         raise LookupError(f"no frontmatter field '{r.field}' in this file")
                 else:
                     value = " ".join(value_of(glossary, r, lenient).split())

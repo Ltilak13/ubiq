@@ -96,7 +96,13 @@ steps:
       - tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
       - tests/test_plan_records.py::test_reviewed_step_closes_only_its_issue_and_records_proof
   malformed-record-crash:
+    issue: 534
     requires: []
+    branch: s2/malformed-record-crash
+    base: s2/pinned-docs-match-release
+    pr: 627
+    checks:
+      - tests/test_sync.py::test_malformed_nested_field_is_a_sync_error_naming_the_record
   sync-root-flag:
     issue: 535
     requires: []
@@ -107,35 +113,147 @@ steps:
       - tests/test_sync.py::test_sync_root_before_github_is_kept
       - tests/test_sync.py::test_sync_write_with_github_is_rejected
   results-and-apply-errors:
+    issue: 536
     requires: []
+    branch: s2/results-and-apply-errors
+    base: s2/malformed-input-guard
+    pr: 629
+    checks:
+      - tests/test_adoption_results.py::test_adoption_reports_a_malformed_results_file_without_a_traceback
+      - tests/test_contested_step.py::test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback
   github-paging:
+    issue: 537
     requires: []
+    branch: s2/github-paging
+    base: s2/results-and-apply-errors
+    pr: 630
+    checks:
+      - tests/test_contested_step.py::test_github_pulls_read_every_page_of_a_pull_requests_commits
   symbols-once:
+    issue: 538
     requires: []
+    branch: s2/symbols-once
+    base: s2/github-paging
+    pr: 631
+    checks:
+      - tests/test_index.py::test_a_check_analyses_the_python_sources_once
   check-hot-paths:
+    issue: 539
     requires: []
+    branch: s2/check-hot-paths
+    base: s2/symbols-once
+    pr: 632
+    checks:
+      - tests/test_check_hot_paths.py::test_glob_tests_compare_strings_not_paths
+      - tests/test_check_hot_paths.py::test_yaml_loaders_use_libyaml_when_present
+      - tests/test_check_hot_paths.py::test_one_assessment_per_index
+      - tests/test_check_hot_paths.py::test_field_refs_reuse_the_parsed_frontmatter
   self-check-fixture:
+    issue: 540
     requires: []
+    branch: s2/self-check-fixture
+    base: s2/test-git-isolation
+    pr: 614
+    checks:
+      - tests/test_self_check_fixture.py::test_the_self_check_fixtures_are_session_scoped_and_shared
+      - tests/test_self_check_fixture.py::test_tests_of_the_live_checkout_use_the_shared_fixtures
   hoist-lazy-imports:
+    issue: 541
     requires: []
+    branch: s2/hoist-lazy-imports
+    base: s2/check-hot-paths
+    pr: 633
+    checks:
+      - tests/test_module_map.py::test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
+      - tests/test_module_map.py::test_no_stdlib_import_sits_inside_a_function
   leaf-types-module:
+    issue: 542
     requires: []
+    branch: s2/leaf-types-module
+    base: s2/hoist-lazy-imports
+    pr: 634
+    checks:
+      - tests/test_leaf_module.py::test_the_leaf_module_imports_only_kinds
+      - tests/test_leaf_module.py::test_no_leaf_symbol_is_imported_inside_a_function
+      - tests/test_leaf_module.py::test_each_leaf_symbol_has_one_home
+      - tests/test_module_map.py::test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
   index-only-reads:
+    issue: 543
     requires: []
+    branch: s2/index-only-reads
+    base: s2/leaf-types-module
+    pr: 635
+    checks:
+      - tests/test_index.py::test_a_check_reads_each_record_file_once
+      - tests/test_index.py::test_record_diagnostics_point_at_the_field_they_name
+      - tests/test_index.py::test_a_check_of_this_repository_reads_each_file_once
   load-config-sections:
+    issue: 544
     requires: []
+    branch: s2/load-config-sections
+    base: s2/index-only-reads
+    pr: 636
+    checks:
+      - tests/test_config_sections.py::test_maps_and_adoption_are_parsed_on_the_config
+      - tests/test_config_sections.py::test_absent_sections_are_empty
   one-fence-reader:
+    issue: 545
     requires: []
+    branch: s2/one-fence-reader
+    base: s2/load-config-sections
+    pr: 637
+    checks:
+      - tests/test_blocks.py::test_every_reader_of_fences_agrees
   frontmatter-key-lines:
+    issue: 546
     requires: []
+    branch: s2/frontmatter-key-lines
+    base: s2/one-fence-reader
+    pr: 638
+    checks:
+      - tests/test_tracking.py::test_step_prs_ignores_a_bool
   module-jobs:
+    issue: 547
     requires: []
+    branch: s2/module-jobs
+    base: s2/frontmatter-key-lines
+    pr: 639
+    checks:
+      - tests/test_module_jobs.py::test_run_git_returns_the_process_for_any_exit_code
+      - tests/test_module_jobs.py::test_only_revision_starts_git
+      - tests/test_module_jobs.py::test_no_module_writes_the_relative_path_display_again
+      - tests/test_module_jobs.py::test_the_names_other_modules_import_are_public
   proof-judgment:
+    issue: 548
     requires: []
+    branch: s2/proof-judgment
+    base: s2/module-jobs
+    pr: 640
+    checks:
+      - tests/test_proof_judgment.py::test_judge_returns_the_outcome_and_its_text
+      - tests/test_proof_judgment.py::test_one_scenario_proof_reads_the_same_for_a_criterion_a_step_and_a_feature
+      - tests/test_proof_judgment.py::test_e019_reports_a_done_step_whose_review_the_sync_does_not_accept
   sync-plan-shape:
+    issue: 549
     requires: []
+    branch: s2/sync-plan-shape
+    base: s2/proof-judgment
+    pr: 641
+    checks:
+      - tests/test_sync_plan_shape.py::test_every_finding_about_an_item_comes_from_a_fact
+      - tests/test_sync_plan_shape.py::test_a_new_fact_is_one_function_in_facts
+      - tests/test_sync_plan_shape.py::test_plan_reads_github_from_one_snapshot_and_settings_from_one_options
+      - tests/test_sync_plan_shape.py::test_sync_options_read_the_flags_and_the_environment_in_one_place
   split-sync-module:
+    issue: 550
     requires: []
+    branch: s2/split-sync-module
+    base: s2/sync-plan-shape
+    pr: 642
+    checks:
+      - tests/test_module_jobs.py::test_the_github_adapter_and_ubiq_next_have_their_own_modules
+      - tests/test_module_jobs.py::test_only_revision_starts_git
+      - tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
   cli-shared-setup:
     issue: 551
     requires: []
@@ -159,34 +277,100 @@ steps:
     priority: P3
     requires: []
   test-git-isolation:
+    issue: 554
     requires: []
+    branch: s2/test-git-isolation
+    base: s2/first-run-finding
+    pr: 613
+    checks:
+      - tests/test_git_isolation.py::test_global_and_system_configuration_are_not_read
+      - tests/test_git_isolation.py::test_commit_uses_the_fixed_identity
   shared-test-helpers:
     priority: P3
     requires: []
   repo-tests-marker:
+    issue: 556
     requires: []
+    branch: s2/repo-tests-marker
+    base: s2/self-check-fixture
+    pr: 615
+    checks:
+      - tests/test_repo_marker.py::test_the_repo_marker_selects_the_self_check_and_not_a_library_test
+      - tests/test_repo_marker.py::test_a_replacement_that_changes_nothing_fails
   workflow-code-to-scripts:
+    issue: 557
     requires: []
+    branch: s2/workflow-code-to-scripts
+    base: s2/repo-tests-marker
+    pr: 616
+    checks:
+      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+      - tests/test_release_version.py::test_release_workflow_runs_its_logic_from_the_script
+      - tests/test_release_version.py::test_release_version_update
   scripts-into-cli:
     priority: P3
     requires: []
   cancel-superseded-runs:
+    issue: 559
     requires: []
+    branch: s2/cancel-superseded-runs
+    base: s2/release-dry-run
+    pr: 618
+    checks:
+      - tests/test_workflow_concurrency.py::test_pull_request_runs_are_grouped_per_pull_request_and_cancelled_when_superseded
   sync-check-quota:
+    issue: 560
     requires: []
+    branch: s2/sync-check-quota
+    base: s2/cancel-superseded-runs
+    pr: 619
+    checks:
+      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
   sync-apply-queue:
+    issue: 561
     requires: []
+    branch: s2/sync-apply-queue
+    base: s2/sync-check-quota
+    pr: 620
+    checks:
+      - tests/test_sync_queue.py::test_only_a_pull_request_run_gives_way_to_a_newer_run_that_will_apply
+      - tests/test_sync_queue.py::test_the_apply_job_skips_a_superseded_run_and_caches_scenarios_by_commit_of_main
   required-checks-review:
     requires: []
   toolchain-deadlines:
+    issue: 563
     requires: []
+    branch: s2/toolchain-deadlines
+    base: s2/sync-apply-queue
+    pr: 621
+    checks:
+      - tests/test_toolchain_deadlines.py::test_license_is_an_spdx_string_read_by_the_required_setuptools
+      - tests/test_toolchain_deadlines.py::test_remote_actions_are_pinned_by_commit
+      - tests/test_toolchain_deadlines.py::test_an_updater_covers_github_actions
   local-checks-match-ci:
+    issue: 564
     requires: []
+    branch: s2/local-checks-match-ci
+    base: s2/toolchain-deadlines
+    pr: 622
+    checks:
+      - tests/test_local_checks_match_ci.py::test_pytest_options_live_in_pyproject
+      - tests/test_local_checks_match_ci.py::test_agents_md_lists_each_quality_command_of_ci
+      - tests/test_local_checks_match_ci.py::test_recipe_script_installs_into_its_own_environment_with_the_pinned_pre_commit
   lint-type-scope:
     priority: P3
     requires: []
   commit-author-check:
+    issue: 566
     requires: []
+    branch: s2/commit-author-check
+    base: s2/local-checks-match-ci
+    pr: 623
+    checks:
+      - tests/test_check_commit_authors.py::test_human_commits_pass_and_history_before_base_is_ignored
+      - tests/test_check_commit_authors.py::test_agent_author_fails
+      - tests/test_check_commit_authors.py::test_agent_co_author_trailer_fails
+      - tests/test_check_commit_authors.py::test_human_co_author_trailer_passes
   spec-stale-statements:
     issue: 567
     requires: []
@@ -318,8 +502,14 @@ steps:
       - tests/test_adoption.py::test_unknown_row_cites_the_criterion_that_proves_it
       - tests/test_adoption.py::test_precommit_config_rewrites_the_scorecard
   pinned-docs-match-release:
+    issue: 584
     priority: P1
     requires: []
+    branch: s2/pinned-docs-match-release
+    base: s2/ci-health-flag
+    pr: 625
+    checks:
+      - tests/test_release_version.py::test_pinned_docs_cannot_name_what_their_tag_lacks
   first-run-finding:
     issue: 585
     priority: P1
@@ -334,7 +524,13 @@ steps:
       - tests/test_ubiq.py::test_init_first_check_is_silent_and_init_lists_candidates
       - tests/test_ubiq.py::test_init_says_why_no_candidates
   malformed-input-guard:
+    issue: 586
     requires: []
+    branch: s2/malformed-input-guard
+    base: s2/malformed-record-crash
+    pr: 628
+    checks:
+      - tests/test_malformed_input_guard.py::test_a_malformed_record_field_never_ends_a_command_in_a_traceback
   cli-parser-guard:
     issue: 587
     requires: []
@@ -345,7 +541,13 @@ steps:
       - tests/test_reference_blocks.py::test_no_option_is_defined_at_two_levels_without_a_suppressed_default
       - tests/test_reference_blocks.py::test_every_subcommand_is_in_the_generated_command_list
   structure-lint-ratchet:
+    issue: 588
     requires: []
+    branch: s2/structure-lint-ratchet
+    base: s2/split-sync-module
+    pr: 643
+    checks:
+      - tests/test_lint_structure.py::test_new_structure_violation_fails_lint
   generated-reference-blocks:
     issue: 589
     requires: []
@@ -367,12 +569,33 @@ steps:
       - tests/test_status_proof_warnings.py::test_a_proposed_decision_that_a_document_cites_is_w022
       - tests/test_status_proof_warnings.py::test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved
   ci-health-flag:
+    issue: 591
     requires: []
+    branch: s2/ci-health-flag
+    base: s2/commit-author-check
+    pr: 624
+    checks:
+      - tests/test_ci_health.py::test_failure_rate_counts_failures_and_timeouts_but_not_superseded_pull_request_runs
+      - tests/test_ci_health.py::test_p90_is_the_nearest_rank_of_the_run_times
+      - tests/test_ci_health.py::test_evaluate_names_only_the_metrics_over_their_limit
+      - tests/test_ci_health.py::test_workflow_is_scheduled_states_every_limit_and_writes_no_issue
   release-recipe-tag:
     priority: P1
     requires: []
+    branch: claude/fervent-archimedes-f8j7ll
+    base: s2/structure-lint-ratchet
+    pr: 644
+    checks:
+      - tests/test_no_code_checks.py::test_the_recipe_takes_the_ubiq_hook_from_the_checkout_not_from_the_pinned_tag
+      - tests/test_no_code_checks.py::test_the_recipe_fails_when_the_example_has_no_ubiq_pin_to_replace
   release-dry-run:
+    issue: 593
     requires: []
+    branch: s2/release-dry-run
+    base: s2/workflow-code-to-scripts
+    pr: 617
+    checks:
+      - tests/test_release_version.py::test_release_dry_run_covers_what_the_release_pins_and_runs
 ---
 
 # Simplify ubiq's internals, part 2

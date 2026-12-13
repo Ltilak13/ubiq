@@ -22,33 +22,12 @@ from typing import TYPE_CHECKING
 
 import yaml
 
+from .base import FRONTMATTER_RE, LoadError, load_vocabulary_yaml
+
 if TYPE_CHECKING:
     from .index import Index
 
-FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n?", re.DOTALL)
-
 DEFAULT_NS = "core"
-
-
-class _VocabularyLoader(yaml.SafeLoader):
-    """SafeLoader that keeps scalars as written.
-
-    Vocabulary is text: `term: No`, `id: 007`, and `id: 1.10` must not become
-    False, 7, and 1.1 (YAML 1.1 implicit typing). Null and merge keys still
-    resolve, so an empty field reads as absent.
-    """
-
-
-_KEEP_IMPLICIT = {"tag:yaml.org,2002:null", "tag:yaml.org,2002:merge"}
-_VocabularyLoader.yaml_implicit_resolvers = {
-    first: [(tag, regexp) for tag, regexp in resolvers if tag in _KEEP_IMPLICIT]
-    for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
-}
-
-
-def load_vocabulary_yaml(text: str):
-    """Parse record, overlay, reference-field, and catalog YAML without type coercion."""
-    return yaml.load(text, Loader=_VocabularyLoader)
 
 
 class InvalidRecord(ValueError):
@@ -134,23 +113,17 @@ def parse_vocabulary(text: str, lenient: bool = False) -> tuple[dict, str]:
 
 
 def parse_frontmatter(path: Path, lenient: bool = False,
-                      index: Index | None = None) -> tuple[dict, str]:
+                      *, index: Index) -> tuple[dict, str]:
     """Return (frontmatter dict, body). Empty dict if the file has no frontmatter.
 
-    With `index`, the file is read and parsed once per index (`Entry.vocabulary`), and the
-    frontmatter is the index's read-only value. Raises InvalidRecord when the file cannot
-    be read or its frontmatter parsed."""
-    if index is not None:
-        entry = index.entry(path)
-        result = entry.lenient_vocabulary if lenient else entry.vocabulary
-        if isinstance(result, Exception):
-            raise InvalidRecord(str(result))  # a fresh one: the cached error must not gather tracebacks
-        return result
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError) as exc:
-        raise InvalidRecord(f"cannot read record: {exc}") from exc
-    return parse_vocabulary(text, lenient)
+    The file is read and parsed once per index (`Entry.vocabulary`), and the frontmatter is
+    the index's read-only value. Raises InvalidRecord when the file cannot be read or its
+    frontmatter parsed."""
+    entry = index.entry(path)
+    result = entry.lenient_vocabulary if lenient else entry.vocabulary
+    if isinstance(result, Exception):
+        raise InvalidRecord(str(result))  # a fresh one: the cached error must not gather tracebacks
+    return result
 
 
 def _name(value, field: str) -> str:
@@ -184,7 +157,7 @@ def _tracking_priority(meta: dict, fallback: str = "") -> str:
 
 def parse_record(path: Path, term_fields: tuple[str, ...] = ("term",),
                  lenient: bool = False, default_ns: str | None = None,
-                 term_from: str | None = None, index: Index | None = None) -> Term | None:
+                 term_from: str | None = None, *, index: Index) -> Term | None:
     """Parse a glossary record. Returns None if no term field is present.
 
     `term_fields` lets existing repos keep their schema: e.g. ("name", "title")
@@ -192,9 +165,9 @@ def parse_record(path: Path, term_fields: tuple[str, ...] = ("term",),
     `term_from="stem"` names the record after its file name instead, so every file
     is a record and `term_fields` is unused.
     `default_ns` is used when the file itself has no `ns:` (glob-level overlay).
-    With `index`, the file is read through it.
+    The file is read through `index`.
     """
-    meta, body = parse_frontmatter(path, lenient, index)
+    meta, body = parse_frontmatter(path, lenient, index=index)
     if term_from == "stem":
         term = _name(path.stem, "file name")
     else:
@@ -237,19 +210,18 @@ def overlay_onto(term: Term, meta: dict) -> Term:
                 priority=_tracking_priority(meta, term.priority), anchor=term.anchor)
 
 
-def shared_fields(path: Path, glossary: Glossary | None = None,
-                  lenient: bool = False, index: Index | None = None) -> dict:
+def shared_fields(path: Path, index: Index, glossary: Glossary | None = None,
+                  lenient: bool = False) -> dict:
     """`frontmatter_fields` without the copy, which callers must not change.
 
-    Read through `index`, or else through `glossary.index`. Its values are the index's
-    read-only ones."""
-    index = index or (glossary.index if glossary else None)
+    Read through `index`, the index of the repository that holds `path`. Its values are the
+    index's read-only ones."""
     sidecar = (glossary.overlay_sources.get(path.resolve())
                if glossary and glossary.overlay_sources else None)
-    meta, _ = parse_frontmatter(path, lenient, index)
+    meta, _ = parse_frontmatter(path, lenient, index=index)
     if sidecar is None:
         return meta
-    extra, _ = parse_frontmatter(sidecar, lenient, index)
+    extra, _ = parse_frontmatter(sidecar, lenient, index=index)
     merged = dict(meta)
     for key, value in extra.items():
         if value is not None and key not in ("source", "on"):
@@ -258,7 +230,7 @@ def shared_fields(path: Path, glossary: Glossary | None = None,
     return merged
 
 
-def frontmatter_fields(path: Path, glossary: Glossary | None = None,
+def frontmatter_fields(path: Path, index: Index, glossary: Glossary | None = None,
                        lenient: bool = False) -> dict:
     """The frontmatter of the file at `path`, as written.
 
@@ -266,7 +238,7 @@ def frontmatter_fields(path: Path, glossary: Glossary | None = None,
     as in `overlay_onto`. Raises InvalidRecord when the frontmatter cannot be read.
     Each call returns a deep copy, which the caller may change.
     """
-    return copy.deepcopy(shared_fields(path, glossary, lenient))
+    return copy.deepcopy(shared_fields(path, index, glossary, lenient))
 
 
 @dataclass
@@ -285,7 +257,7 @@ class Glossary:
     namespaces: set[str] = field(default_factory=set)
     external: dict[str, Glossary] = field(default_factory=dict)
     # The index the records were read through; the readers of their fields read through it too.
-    index: Index | None = field(default=None, repr=False, compare=False)
+    index: Index = field(kw_only=True, repr=False, compare=False)
 
     def add_external(self, name: str, glossary: Glossary) -> None:
         self.external[name] = glossary
@@ -344,7 +316,7 @@ def assemble_glossary(root: Path,
                       sources: list[tuple[Path, tuple[str, ...], str | None, str, str | None]],
                       overlay_paths: list[Path], term_fields: tuple[str, ...],
                       lenient: bool = False, *, ref_fields: tuple[str, ...] = (),
-                      index: Index | None = None) -> Glossary:
+                      index: Index) -> Glossary:
     """Build one glossary from discovered sources and sidecar records, read through `index`."""
     glossary = Glossary(index=index)
     overlays: dict[Path, tuple[Path, dict]] = {}
@@ -357,7 +329,7 @@ def assemble_glossary(root: Path,
             continue
         seen_overlays.add(path.resolve())
         try:
-            meta, _ = parse_frontmatter(path, lenient, index)
+            meta, _ = parse_frontmatter(path, lenient, index=index)
             source = meta.get("source") or meta.get("on")
             if not isinstance(source, str) or not source.strip():
                 raise InvalidRecord("overlay source: expected a nonempty path string")
@@ -413,7 +385,7 @@ def assemble_glossary(root: Path,
                 _, meta = overlays[source]
                 if term is None and meta.get("term") is not None:
                     written = _name(meta["term"], "overlay term")
-                    source_fields = shared_fields(source, lenient=lenient, index=index)
+                    source_fields = shared_fields(source, index, lenient=lenient)
                     term = Term(normalize(written), ns, source, spellings=[written],
                                 priority=_tracking_priority(source_fields))
                 if term is None:
@@ -437,11 +409,10 @@ def assemble_glossary(root: Path,
     return glossary
 
 
-def _section_record(source: Path, slug: str, meta: dict, index: Index | None = None) -> Term:
+def _section_record(source: Path, slug: str, meta: dict, index: Index) -> Term:
     """The record an overlay defines on one heading of `source`, named after the
     heading unless the overlay sets `term`. `source` is read through `index`."""
     from .markdown import read  # markdown imports this module
-    from .schemas import LoadError
     try:
         heading = read(source, index).headings.get(slug)
     except LoadError:

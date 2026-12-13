@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -27,9 +26,13 @@ from urllib.parse import unquote
 
 import yaml
 
+from .base import FRONTMATTER_RE
 from .baseline import Problem, Verdict, verdict
-from .records import FRONTMATTER_RE
+from .index import Index
+from .markdown import fence_lines
+from .revision import run_git
 from .scan import label_text as plain
+from .schemas import bound_schema
 
 LINK = re.compile(r"(?<!!)\[(?P<label>(?:[^\[\]\\\n]|\\.)*)\]\((?P<dest>[^()\s#]*)#(?P<field>[^()\s#]+)\)")
 WRAP = re.compile(r"(?P<open>\*{1,3}|_{1,3}|`+)(?P<inner>.+?)(?P=open)", re.DOTALL)
@@ -80,13 +83,9 @@ def links(text: str, path: Path) -> list[Link]:
     """The field links in `text`, the document at `path`, outside fenced code."""
     found: list[Link] = []
     seen: dict[tuple[Path, str], int] = {}
-    offset, fence = 0, ""
-    for number, line in enumerate(text.splitlines(keepends=True), 1):
-        stripped = line.strip()
-        marker = re.match(r"(`{3,}|~{3,})", stripped)
-        if marker and (not fence or stripped.startswith(fence)):
-            fence = "" if fence else marker[1]
-        elif not fence:
+    offset = 0
+    for number, (line, role, _) in enumerate(fence_lines(text.splitlines(keepends=True)), 1):
+        if not role:
             for match in LINK.finditer(line):
                 record = (path.parent / unquote(match["dest"])).resolve() if match["dest"] else path.resolve()
                 key = (record, match["field"])
@@ -123,8 +122,7 @@ class Committed:
         if path not in self._texts:
             try:
                 name = path.resolve().relative_to(self.root).as_posix()
-                shown = subprocess.run(["git", "-C", str(self.root), "show", f"HEAD:{name}"],
-                                       capture_output=True, check=False)
+                shown = run_git(self.root, "show", f"HEAD:{name}")
                 self._texts[path] = shown.stdout.decode("utf-8") if shown.returncode == 0 else None
             except (OSError, ValueError, UnicodeDecodeError):
                 self._texts[path] = None
@@ -149,26 +147,27 @@ def _forms(label: str, old: object) -> list[str]:
     return [label, json.dumps(label)]
 
 
-def _validators(cfg, path: Path) -> list:
-    from .schemas import bound_schema
+def _validators(index: Index, path: Path) -> list:
     found = []
+    cfg = index.config
     for spec in cfg.schemas:
         if spec.format == "frontmatter" and any(glob.matches(path) for glob in spec.files):
             try:
-                found.append(bound_schema(cfg.root, spec.schema)[2])
+                found.append(bound_schema(cfg.root, spec.schema, index)[2])
             except (OSError, ValueError):
                 continue
     return found
 
 
-def assign(cfg, path: Path, name: str, label: str) -> Callable[[str], str | None]:
+def assign(index: Index, path: Path, name: str, label: str) -> Callable[[str], str | None]:
     """An edit that sets top-level field `name` of the record at `path` to read as `label`.
 
     The value takes the first form, plain or quoted, that the record's schemas accept at
     that field, or without a schema, the form that keeps the value's YAML type. The edit
-    returns None when the field is not a top-level field it can rewrite.
+    returns None when the field is not a top-level field it can rewrite. The schemas are
+    read through `index`.
     """
-    validators = _validators(cfg, path)
+    validators = _validators(index, path)
 
     def edit(text: str) -> str | None:
         match = FRONTMATTER_RE.match(text)
@@ -239,7 +238,7 @@ def plan_field_links(built, edits: dict[Path, Edits]) -> list[Problem]:
         if adopted:
             target = adopted.pop()
             edits.setdefault(record, Edits()).fields.append(
-                (f"set {name} in {where} to '{target}'", assign(built.config, record, name, target)))
+                (f"set {name} in {where} to '{target}'", assign(built.index, record, name, target)))
         for link in group:
             if plain(link.raw) != target:
                 edits.setdefault(link.path, Edits()).labels.append((link.start, link.end, relabel(link.raw, target)))

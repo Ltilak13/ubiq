@@ -38,14 +38,16 @@ before you change what it covers, and link to it instead of restating it
   ([picking free work](docs/plans/README.md#picking-free-work)).
 - Never write a GitHub issue by hand. Change the record, and the sync acts on
   `main` ([hook](.codex/hooks/block-issue-writes.py)).
-- Link for people with relative Markdown links. Use `[[term]]` only for
-  vocabulary that ubiq should check; GitHub and Obsidian don't open it.
+- Link with relative Markdown links, and link a term to its record the same
+  way: ubiq checks a link to a record as a reference. Don't write `[[term]]`
+  in this repository; GitHub and Obsidian don't open it.
 - Don't change the version or the install pins. The release workflow sets them
   ([check_release_docs.py](scripts/check_release_docs.py)).
 - Give each pull request one change and a Conventional Commits title
   ([check_pr_title.py](scripts/check_pr_title.py)).
 - Author commits as the user. Don't add AI co-author trailers: no
-  `Co-Authored-By` line that names an AI or agent.
+  `Co-Authored-By` line that names an AI or agent
+  ([check_commit_authors.py](scripts/check_commit_authors.py)).
 
 ## Before you finish
 
@@ -59,10 +61,17 @@ calls:
 ```sh
 .venv/bin/ruff check src tests && .venv/bin/python -m mypy
 .venv/bin/vulture
+.venv/bin/python scripts/module_map.py --check
 .venv/bin/python -m pytest -n auto
 .venv/bin/ubiq check
+.venv/bin/ubiq maps
 .venv/bin/pre-commit run markdownlint-cli2 --files <paths>
 ```
+
+The `quality` job also runs actionlint on the workflows; run it too when you
+change one. `pyproject.toml` sets the test path and turns an unregistered
+marker into an error, so the bare `pytest` command matches CI, which splits the
+suite with `-m 'not repo'` and `-m repo`.
 
 Pass the Markdown files you changed as `<paths>`. To lint every Markdown file,
 as CI does, use `--all-files` instead of `--files <paths>`. Don't lint with

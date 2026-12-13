@@ -27,7 +27,7 @@ relates it to type theory and the boundaries of Ubiq as a checker.
 Consider these foundations before choosing new primitives, expanding schemas,
 or committing to implementation mechanisms. Reuse existing records and
 specialized verification tools where they satisfy the intended contract.
-The [[plan:simplification]] plan gives each responsibility that several modules
+The [simplification](../plans/simplification.md) plan gives each responsibility that several modules
 implement today one owner.
 
 Store each relationship once, in the record that owns it. Ubiq derives the
@@ -67,7 +67,7 @@ defines how their relationships differ.
 
 ## Assessment and evidence
 
-Each goal is a [[glossary record]] in the `goal` namespace. Its frontmatter
+Each goal is a [glossary record](../../glossary/glossary-record.md) in the `goal` namespace. Its frontmatter
 connects acceptance criteria to supporting features and evidence. The body
 explains the objective and defines each criterion with a stable `AC` label.
 Preserve those labels when reordering criteria.

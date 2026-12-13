@@ -4,7 +4,7 @@ ns: core
 id: UB-6
 ---
 
-A configured prefix or wrapper that marks an explicit [[reference]] besides
+A configured prefix or wrapper that marks an explicit [reference](reference.md) besides
 `[[term]]`. The usual form is a prefix (`/` → `/term`) so slash-commands are
 load-bearing. Delimiters match inside inline code; fenced blocks are still
 ignored. Tokens listed in `except` are not references. `only_known: true`

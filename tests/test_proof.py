@@ -5,8 +5,10 @@ from pathlib import Path
 import pytest
 import yaml
 
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.proof import CHECKS, all_cited, defined, describe, executable, outcome
-from ubiq.sync import feature_desired, goal_desired, plan, plan_desired
+from ubiq.sync import Snapshot, feature_desired, goal_desired, plan, plan_desired
 
 SHA = "a" * 40
 REVIEW = {"by": "Lucas", "note": "Read the diff.", "at": SHA, "date": "2026-12-01"}
@@ -64,7 +66,7 @@ def suite(tmp_path):
 
 @pytest.mark.parametrize("node", [TEST, "tests/test_demo.py::TestGroup::test_inside"])
 def test_a_function_or_class_method_is_a_test(suite, node):
-    assert defined(suite, node) == ""
+    assert defined(suite, node, Index(load_config(suite))) == ""
 
 
 @pytest.mark.parametrize("node, reason", [
@@ -75,7 +77,7 @@ def test_a_function_or_class_method_is_a_test(suite, node):
     ("../outside.py::test_x", "is outside the repository"),
 ])
 def test_a_citation_that_names_no_test_says_why(suite, node, reason):
-    assert reason in defined(suite, node)
+    assert reason in defined(suite, node, Index(load_config(suite)))
 
 
 def test_a_run_includes_every_cited_test_once():
@@ -99,7 +101,7 @@ def gh(number, state="open", marker="ubiq-goal: demo-goal AC1"):
 
 
 def actions(items, snapshot):
-    return [(a["action"], a.get("issue")) for a in plan(items, snapshot) if a["action"] not in ("noop", "warn")]
+    return [(a["action"], a.get("issue")) for a in plan(items, Snapshot(snapshot)) if a["action"] not in ("noop", "warn")]
 
 
 def test_a_criterion_is_met_when_its_cited_tests_pass_on_main():
@@ -162,6 +164,7 @@ def test_a_feature_ships_on_its_cited_tests_whatever_its_status():
 
 # -- the schema keeps a tested criterion free of hand assessment -------------------------
 
+@pytest.mark.repo
 def test_a_criterion_that_cites_tests_stores_no_assessment():
     from jsonschema import Draft202012Validator
     from referencing import Registry, Resource
@@ -192,11 +195,12 @@ def test_a_citation_that_names_no_test_is_e020_at_its_line(suite):
     from ubiq.config import load_config
     from ubiq.index import Index
     from ubiq.proof import diagnostics
+    from ubiq.schemas import RecordFile
 
     record = suite / "p.md"
     record.write_text("---\nsteps:\n  a:\n    checks: [tests/test_demo.py::test_demo, tests/test_demo.py::test_gone]\n---\n")
-    data = {"steps": {"a": {"checks": [TEST, "tests/test_demo.py::test_gone"]}}}
-    [found] = diagnostics(suite, "plan", [(record, data)], Index(load_config(suite)))
+    index = Index(load_config(suite))
+    [found] = diagnostics(suite, "plan", [RecordFile.read("plan", record, suite, index)], index)
     assert (found.code, found.line) == ("E020", 4)
     assert found.message == ("step a cites tests/test_demo.py::test_gone, which names no test function "
                              "test_gone in tests/test_demo.py")
@@ -204,18 +208,20 @@ def test_a_citation_that_names_no_test_is_e020_at_its_line(suite):
 
 # -- this repository governs itself -------------------------------------------------------
 
+@pytest.mark.repo
 def test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can():
     from ubiq.config import load_config
     from ubiq.proof import records
     from ubiq.sync import tracked_kinds_and_records
 
     root = Path(__file__).resolve().parents[1]
+    index = Index(load_config(root))
     problems = []
-    for kind, record in tracked_kinds_and_records(load_config(root)):
+    for kind, record in tracked_kinds_and_records(index.config, index=index):
         for label, spec in records(kind, record):
             where = f"{record.get('path', record.get('name'))} {label}"
             problems += [f"{where}: {node} {reason}" for node in spec.get("checks", [])
-                         if (reason := defined(root, node))]
+                         if (reason := defined(root, node, index))]
             review = spec.get("review")
             if isinstance(review, dict) and not executable(spec) and not review.get("untestable"):
                 problems.append(f"{where}: proved by a review that does not say why no test can prove it")

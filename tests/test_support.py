@@ -157,7 +157,7 @@ def repo(tmp_path, statuses=STATUSES, *, pyproject=PYPROJECT, workflow=WORKFLOW,
 
 
 def drift(root):
-    return [d for d in check_support(load_config(root), TODAY)]
+    return [d for d in check_support(load_config(root), TODAY, index=Index(load_config(root)))]
 
 
 def messages(root):
@@ -168,8 +168,9 @@ def test_consistent_records_and_views_report_nothing(tmp_path):
     assert drift(repo(tmp_path)) == []
 
 
+@pytest.mark.repo
 def test_this_repository_has_no_support_drift():
-    diags = check_support(load_config(REPO), TODAY)
+    diags = check_support(load_config(REPO), TODAY, index=Index(load_config(REPO)))
     assert diags == []
     statuses = {p.stem: p.read_text() for p in (REPO / ".ubiq/support").glob("*.md")}
     assert sorted(statuses) == [f"python-3.{n}" for n in range(10, 15)]

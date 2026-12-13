@@ -6,6 +6,10 @@
       "implements": ["support-matrix", "typed-coverage", "change-review", "overlap", "cited-tests", "github-sync"]
     },
     {
+      "file": ".github/workflows/ci-health.yml",
+      "purpose": "Read the Actions and releases APIs daily and fail when the CI failure rate, run times, waiting runs, or the commits and days since the last release pass a stated limit."
+    },
+    {
       "file": ".github/workflows/github-sync.yml",
       "purpose": "Mirror records to GitHub issues on main, record the pull requests of landed plan steps, and report drift on a schedule.",
       "implements": ["github-sync"]
@@ -23,6 +27,10 @@
     {
       "file": ".github/workflows/pr-title.yml",
       "purpose": "Require a Conventional Commits pull request title."
+    },
+    {
+      "file": ".github/workflows/release-dry-run.yml",
+      "purpose": "Run the Release workflow's steps for the next tag, without the push, when a release input changes."
     },
     {
       "file": ".github/workflows/release-version.yml",

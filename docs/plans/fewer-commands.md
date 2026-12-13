@@ -1,0 +1,182 @@
+---
+name: fewer-commands
+status: proposed
+issue: 460
+priority: P2
+steps:
+  command-surface-decision:
+    requires: []
+  generators-into-maps:
+    requires: [command-surface-decision]
+  doctor-to-script:
+    requires: [command-surface-decision]
+  diagram-command:
+    requires: [command-surface-decision]
+  related-into-graph:
+    requires: [command-surface-decision]
+  adoption-plan:
+    requires: [command-surface-decision]
+  vocabulary-lookup:
+    requires: [command-surface-decision]
+  command-count-guard:
+    requires:
+      - generators-into-maps
+      - doctor-to-script
+      - diagram-command
+      - related-into-graph
+      - adoption-plan
+      - vocabulary-lookup
+---
+
+# Reduce the number of ubiq commands
+
+`ubiq --help` lists 27 commands at commit 6dff252. The help groups them under five
+headings (`COMMAND_GROUPS` in [cli.py](../../src/ubiq/cli.py)), but each one is still a name
+that a new user reads and that the docs, the skills and the tests keep current. This plan
+removes ten of them and leaves 17. No behavior goes away: each removed command becomes a
+mode of a command that stays, or a script of this repository.
+
+The plan is `proposed`, so the sync mirrors nothing. Its `issue` is #460, the issue of
+[simplification-2](simplification-2.md), until the plan has its own issue. A step gets
+`checks:` in the pull request that starts its work, which cites the tests that prove it.
+See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
+
+## What the commands look like today
+
+The count of mentions is the number of times `ubiq <command>` appears in the Markdown,
+workflow, script and source files of this repository outside `tests/`, at commit 6dff252.
+It is a rough measure of use, not a ranking.
+
+| Group in `--help` | Command | Mentions | After this plan |
+| --- | --- | --- | --- |
+| Check a repository | `init` | 19 | stays |
+| Check a repository | `discover` | 8 | stays; see the open questions |
+| Check a repository | `check` | 261 | stays |
+| Check a repository | `terms` | 4 | stays, and takes `refs` and `candidates` |
+| Check a repository | `refs` | 13 | `terms --refs TERM` |
+| Check a repository | `explain` | 8 | stays; see the open questions |
+| Check a repository | `candidates` | 15 | `terms --candidates` |
+| Check a repository | `new` | 14 | stays |
+| Check a repository | `coverage` | 17 | stays |
+| Check a repository | `overlap` | 22 | stays |
+| Explore records | `query` | 41 | stays |
+| Explore records | `graph` | 41 | stays, and takes `related` |
+| Explore records | `related` | 19 | `graph TARGET --edge EDGE` |
+| Explore records | `impact` | 11 | stays; see the open questions |
+| Explore records | `compare` | 7 | stays; see the open questions |
+| Explore records | `maps` | 69 | stays, and takes the four generators |
+| Explore records | `state-diagram` | 6 | `diagram state TARGET` |
+| Explore records | `schema-diagram` | 9 | `diagram schema` |
+| Adopt ubiq | `plan` | 25 | `adoption --plan` |
+| Adopt ubiq | `adoption` | 25 | stays |
+| Track work on GitHub | `sync` | 101 | stays |
+| Track work on GitHub | `next` | 42 | stays |
+| Maintain ubiq's own repository | `decisions` | 31 | `maps` |
+| Maintain ubiq's own repository | `plans` | not counted | `maps` |
+| Maintain ubiq's own repository | `support` | 15 | `maps` |
+| Maintain ubiq's own repository | `reference` | not counted | `maps` |
+| Maintain ubiq's own repository | `doctor` | 13 | a script in `scripts/` |
+
+## Steps
+
+- `command-surface-decision`: Propose a decision record that fixes the 17 names in the
+  table and the rule for a removed name, then accept it in a separate pull request
+  ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
+  The proposal for the rule: a removed name stays for one minor release as a hidden
+  subcommand that prints the replacement and exits 2, and the release after that removes
+  it. The decision also answers the open questions below. Every other step starts after it.
+- `generators-into-maps`: `decisions`, `plans`, `support` and `reference` each take
+  `--root` and `--write`, preview a generated block, and exit 1 when it is stale. `maps`
+  does the same for record maps. Make `ubiq maps` preview every generated block and
+  `ubiq maps --write` rewrite them, and remove the four commands. A repository that has
+  no decision, plan or support records has nothing to generate for them, so its output
+  does not change. Update the pre-commit hooks, [AGENTS.md](../../AGENTS.md) and the
+  messages of `ubiq check` that name the old commands.
+- `doctor-to-script`: `doctor` fails when the running `ubiq` does not import from this
+  checkout's `src/`. Only [dev-env.sh](../../scripts/dev-env.sh) and the contributors of
+  this repository need it. Move the check into a script that `dev-env.sh` calls, and remove
+  the command.
+- `diagram-command`: Replace `state-diagram TARGET` and `schema-diagram` with
+  `diagram state TARGET` and `diagram schema`, with the same options and output.
+- `related-into-graph`: `related TARGET --edge EDGE [--forward]` lists the records one
+  edge away from a record, and `graph [TARGET] [--callers] [--kind KIND]` shows the same
+  edges. Give `graph` the `--edge` selection and the flat list that `related` prints, and
+  remove `related`. The docs that name `related` change with it.
+- `adoption-plan`: `ubiq plan` lists ubiq's own features in adoption order, and it has
+  nothing to do with the plan records in this folder or with `ubiq next`, which reports
+  plan steps. Move it to `ubiq adoption --plan`, with `--next`, `--used` and `--features`
+  unchanged, and remove `plan`.
+- `vocabulary-lookup`: `terms`, `refs` and `candidates` all answer a question about the
+  glossary. Keep `terms`, and move the other two to `terms --refs TERM` and
+  `terms --candidates`, each with its present options.
+- `command-count-guard`: Add a test that fails when the parser has more top-level
+  commands than a stated maximum, set to the count after the steps above. A new command
+  then needs a change to that number in the same pull request, which a reviewer sees.
+  [test_reference_blocks.py](../../tests/test_reference_blocks.py) already fails when a
+  command is missing from the generated command list.
+
+Each step that removes a command also regenerates the command list in the docs
+(`ubiq reference --write` until `generators-into-maps` lands, then `ubiq maps --write`),
+and updates `COMMAND_GROUPS`, the [guide](../guide.md), and the skills that name the command.
+
+## Open questions for the decision
+
+- `discover` and `explain` both describe what `init` and `check` would read. They might
+  become `init --preview` and `check --explain`. This plan leaves them alone because their
+  output formats differ from their would-be hosts.
+- `impact --since REV` reports the records a change touches, and `compare --since REV`
+  reports the findings a change adds or resolves. They might become one command with two
+  reports. This plan leaves them alone because CI calls each one by name in adopting
+  repositories.
+- Whether the generators stay reachable to other repositories at all. `decisions`,
+  `plans` and `support` generate lists from record kinds that an adopting repository can
+  also have, so this plan keeps them inside `maps` instead of moving them to `scripts/`.
+
+## Step map
+
+<details>
+<summary>Dependency diagram</summary>
+
+Arrows point from prerequisites to the steps they unlock. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites base=4b049078ed04 -->
+```mermaid
+flowchart LR
+  accTitle: Which fewer-commands steps wait on which?
+  accDescr {
+    fewer-commands has 8 steps.
+    No prerequisites: command-surface-decision.
+    adoption-plan waits on command-surface-decision.
+    command-count-guard waits on adoption-plan, diagram-command, doctor-to-script, generators-into-maps, related-into-graph and vocabulary-lookup.
+    diagram-command waits on command-surface-decision.
+    doctor-to-script waits on command-surface-decision.
+    generators-into-maps waits on command-surface-decision.
+    related-into-graph waits on command-surface-decision.
+    vocabulary-lookup waits on command-surface-decision.
+    Nothing waits on command-count-guard.
+  }
+  step_1["adoption-plan"]
+  step_2["command-count-guard"]
+  step_3["command-surface-decision"]
+  step_4["diagram-command"]
+  step_5["doctor-to-script"]
+  step_6["generators-into-maps"]
+  step_7["related-into-graph"]
+  step_8["vocabulary-lookup"]
+  step_3 --> step_1
+  step_1 --> step_2
+  step_4 --> step_2
+  step_5 --> step_2
+  step_6 --> step_2
+  step_7 --> step_2
+  step_8 --> step_2
+  step_3 --> step_4
+  step_3 --> step_5
+  step_3 --> step_6
+  step_3 --> step_7
+  step_3 --> step_8
+```
+<!-- /ubiq:map -->
+
+</details>

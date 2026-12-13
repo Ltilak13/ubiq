@@ -101,6 +101,7 @@ def test_a_payload_that_is_not_json_is_allowed():
     assert result.returncode == 0
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize("settings, matcher", [(".claude/settings.json", "Bash"), (".codex/hooks.json", "^Bash$")])
 def test_the_agent_shell_hooks_run_the_issue_write_hook(settings, matcher):
     hooks = json.loads((ROOT / settings).read_text())["hooks"]["PreToolUse"]

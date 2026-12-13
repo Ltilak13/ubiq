@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator, ValidationError
 
+from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.schemas import load_data, load_schema
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,9 +15,10 @@ GOALS = (
     "checkable-contracts-evidence", "safe-adoption-evolution", "no-code-spec",
     "code-records", "work-tracking",
 )
-SCHEMA = load_schema(ROOT, ROOT / '.ubiq/schemas/goal.yaml')
+SCHEMA = load_schema(ROOT, ROOT / '.ubiq/schemas/goal.yaml', index=Index(load_config(ROOT)))
 
 
+@pytest.mark.repo
 @pytest.mark.parametrize('name', GOALS)
 def test_goal_evidence_locations_and_criteria(name):
     goal = ROOT / 'docs/goals' / f'{name}-goal.md'
@@ -104,6 +107,7 @@ def test_a_criterion_assessed_elsewhere_carries_no_assessment_or_evidence_of_its
             Draft202012Validator(SCHEMA).validate(_criterion(**bad))
 
 
+@pytest.mark.repo
 def test_assessed_in_names_an_existing_criterion_of_another_goal():
     goals = {p.name.removesuffix('.md'): load_data(p, frontmatter=True)
              for p in (ROOT / 'docs/goals').glob('*-goal.md')}

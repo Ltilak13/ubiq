@@ -23,17 +23,14 @@ import re
 import sys
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-from . import xref
+from .base import Diagnostic, LoadError, display_path
 from .blocks import Pair, replace
-from .check import Diagnostic
-from .files import display_path
-from .records import FRONTMATTER_RE
+from .config import load_config
+from .index import Index
 from .schemas import RecordError, RecordFile, record_files, record_paths
-
-if TYPE_CHECKING:
-    from .index import Index
+from .writes import Change, OutsideRoot, finish, inside
 
 INDEX = Pair("ubiq-decisions")
 INDEX_START = INDEX.start
@@ -41,14 +38,15 @@ INDEX_END = INDEX.end
 
 
 def decision_record(file: RecordFile) -> dict[str, Any]:
-    """A decision record's fields, its repository path, and its file; raises `RecordError`."""
+    """A decision record's fields, its repository path, its file, and the `RecordFile` it was
+    read from (`record`), which knows each field's line; raises `RecordError`."""
     return {"name": file.require("name", str), "question": file.require("question"),
             "status": file.require("status", str), "decided": str(file.require("decided")),
             "by": file.require("by"), "options": list(file.require("options", list)),
             "outcome": list(file.require("outcome", list)),
             "supersedes": file.data.get("supersedes", ""), "rejects": file.data.get("rejects", ""),
             "closes": file.data.get("closes", True), "built": file.data.get("built", True),
-            "path": file.relative, "file": file.path}
+            "path": file.relative, "file": file.path, "record": file}
 
 
 def load_decisions(index: Index) -> list[dict[str, Any]]:
@@ -77,15 +75,6 @@ def rejecters(decisions: Sequence[Mapping[str, Any]]) -> dict[str, str]:
             if d.get("rejects") and d["status"] in REJECTER_STATUSES}
 
 
-def _field_line(path: Path, field: str) -> int:
-    """The file line of `field:` in the file's frontmatter (`xref.line_of`), or 0."""
-    try:
-        match = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError):
-        return 0
-    return xref.line_of(match.group(1), (field,)) if match else 0
-
-
 def index_rows(decisions: Sequence[Mapping[str, Any]], directory: Path) -> list[str]:
     """The lines between the markers, in file order, each decision a relative link from `directory`.
 
@@ -105,7 +94,7 @@ def index_rows(decisions: Sequence[Mapping[str, Any]], directory: Path) -> list[
     return rows
 
 
-def index_path(cfg, index: Index | None = None) -> Path:
+def index_path(cfg, index: Index) -> Path:
     """The README beside the decision records, which holds the generated block."""
     paths = record_paths(cfg, "decision", skip_unreadable=True, index=index)
     return (paths[0].parent if paths else cfg.root / "docs/decisions") / "README.md"
@@ -149,9 +138,8 @@ def decision_diagnostics(index: Index) -> list[Diagnostic]:
             found.append(Diagnostic("E009", "status is superseded but no decision supersedes it", d["file"]))
     found.extend(_rejection_diagnostics(decisions, by_name))
     readme = index_path(cfg, index)
-    try:
-        text = readme.read_text(encoding="utf-8")
-    except OSError:
+    text = index.entry(readme).text
+    if isinstance(text, LoadError):
         return found
     want = render_index(text, decisions, readme.parent)
     if want is None:
@@ -170,7 +158,6 @@ def cited_proposed_diagnostics(index: Index, documents: Iterable[Path]) -> list[
     Decision, plan, and goal records are not such documents: they discuss decisions that are
     still open, and neither is the decisions README, whose generated list links every record. Any other document in `documents` that links the record's file treats it as
     settled, so accept the decision or take the link out."""
-    from .index import entry
     pending = [d for d in load_decisions(index) if d["status"] == "proposed"]
     if not pending:
         return []
@@ -181,15 +168,15 @@ def cited_proposed_diagnostics(index: Index, documents: Iterable[Path]) -> list[
     for document in documents:
         if document.resolve() in records:
             continue
-        text = entry(document, index).text
-        if isinstance(text, Exception):
+        text = index.entry(document).text
+        if isinstance(text, LoadError):
             continue
         for d in pending:
             if re.search(rf"\]\([^)\s]*{re.escape(d['file'].name)}", text):
                 found.append(Diagnostic(
                     "W022", f"decision {d['name']} is proposed but {display_path(document, index.config.root)} "
                             f"cites it as the rule; accept the decision or drop the link", d["file"],
-                    _field_line(d["file"], "status")))
+                    d["record"].line("status")))
     return found
 
 
@@ -202,7 +189,7 @@ def _rejection_diagnostics(decisions: Sequence[Mapping[str, Any]],
         target = d["rejects"]
         if not target:
             continue
-        line = _field_line(d["file"], "rejects")
+        line = d["record"].line("rejects")
         if target == d["name"]:
             found.append(Diagnostic("E009", "a decision cannot reject itself", d["file"], line))
         elif target in by_name and by_name[target]["status"] != "rejected":
@@ -214,7 +201,7 @@ def _rejection_diagnostics(decisions: Sequence[Mapping[str, Any]],
         if d["status"] != "rejected":
             continue
         claimers = claimed.get(d["name"], [])
-        line = _field_line(d["file"], "status")
+        line = d["record"].line("status")
         if not claimers:
             found.append(Diagnostic("E009", "status is rejected but no accepted or superseded decision rejects it",
                                     d["file"], line))
@@ -226,13 +213,11 @@ def _rejection_diagnostics(decisions: Sequence[Mapping[str, Any]],
 
 def cmd_decisions(args) -> int:
     """`ubiq decisions`: the diff `--write` would make to the README's generated list, or `--write` it."""
-    from .config import load_config
-    from .index import Index
-    from .writes import Change, OutsideRoot, finish, inside
     root = Path(args.root).resolve()
     cfg = load_config(root)
-    decisions = load_decisions(Index(cfg))
-    readme = index_path(cfg)
+    index = Index(cfg)
+    decisions = load_decisions(index)
+    readme = index_path(cfg, index)
     try:
         inside(readme, root)
         text = readme.read_text(encoding="utf-8")

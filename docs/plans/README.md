@@ -15,6 +15,7 @@ add or schedule a step.
 | [code-records-decisions](code-records-decisions.md) | done | #137 |
 | [decision-queue](decision-queue.md) | proposed | #118 |
 | [feature-interactions](feature-interactions.md) | active | #156 |
+| [fewer-commands](fewer-commands.md) | proposed | #460 |
 | [frontmatter-tracking](frontmatter-tracking.md) | active | #118 |
 | [init-apply](init-apply.md) | done | #306 |
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |

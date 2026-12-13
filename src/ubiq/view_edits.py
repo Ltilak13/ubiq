@@ -28,11 +28,15 @@ from pathlib import Path
 
 import yaml
 
+from . import record_maps
 from .authored_mermaid import Diagram
+from .base import FRONTMATTER_RE, LoadError
 from .baseline import Problem, Verdict, digest, verdict
 from .blocks import Block
+from .build import build
 from .field_edits import Edits, plan_field_links
-from .records import FRONTMATTER_RE
+from .markdown import fence_lines
+from .schemas import load_data
 from .writes import Change, OutsideRoot, finish, inside, relative
 
 # How each labeled arrow of a map reads back: the label, the edge kind, and whether the
@@ -56,13 +60,10 @@ def read_arrows(block: Block, path: Path, labels: dict[str, str]) -> tuple[set[F
     generate is read as a step name, without the issue number a step's label carries.
     """
     diagram, problems = Diagram(), []
-    fenced = describing = False
-    for number, raw in enumerate(block.body, block.line + 1):
+    describing = False
+    for number, (raw, role, language) in enumerate(fence_lines(block.body), block.line + 1):
         text = raw.strip()
-        if text.startswith("```"):
-            fenced = not fenced and text[3:].strip() == "mermaid"
-            continue
-        if not fenced or not text:
+        if role != "body" or language != "mermaid" or not text:
             continue
         if describing:
             describing = text != "}"
@@ -183,7 +184,6 @@ def _requires(text: str, *, step: str, values: list[str]) -> str | None:
 
 
 def _record_data(candidate) -> dict:
-    from .schemas import LoadError, load_data
     try:
         data = load_data(candidate.owner.file, frontmatter=True)
     except LoadError:
@@ -193,8 +193,6 @@ def _record_data(candidate) -> dict:
 
 def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
     """Every file one `ubiq sync --write` would change, or the problems that stop it."""
-    from . import record_maps
-    from .build import build
 
     built = build(root)
     found, stray = record_maps.candidates(built)
@@ -238,8 +236,6 @@ def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
 def _regenerate(root: Path, texts: dict[Path, str]) -> tuple[list[Change], list[Problem]]:
     """The adopted frontmatter and every map it regenerates, worked out in a scratch copy of
     the repository, so that a dry run writes nothing to the repository itself."""
-    from . import record_maps
-    from .build import build
 
     with tempfile.TemporaryDirectory(prefix="ubiq-sync-") as scratch:
         copy = Path(scratch) / "repo"

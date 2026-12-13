@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +20,7 @@ def test_commits_run_ubiq_check_and_markdownlint():
     assert {"ubiq-check", "markdownlint-cli2"} <= hooks.keys()
 
 
+@pytest.mark.repo
 def test_agents_and_ci_lint_markdown_through_pre_commit():
     # npx resolves the version at run time and hangs when parallel agents share its cache.
     ci = (ROOT / ".github/workflows/ci.yml").read_text()
@@ -39,6 +41,7 @@ def _local_hooks():
     return [hook for repo in config["repos"] if repo["repo"] == "local" for hook in repo["hooks"]]
 
 
+@pytest.mark.repo
 def test_commits_rewrite_stale_record_maps_before_ubiq_check():
     """maps-pre-commit: the hook writes maps, so `ubiq check` after it sees the rewrite. Maps link to
     cited test lines, so a Python change runs it too. The offered hook runs the same command."""
@@ -51,6 +54,7 @@ def test_commits_rewrite_stale_record_maps_before_ubiq_check():
     assert offered["ubiq-maps"]["entry"] == "ubiq maps --write"
 
 
+@pytest.mark.repo
 def test_ci_fails_on_a_stale_record_map():
     """CI runs `ubiq maps` without `--write`, which exits 1 when a map is stale."""
     steps = [step.get("run", "") for job in yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
@@ -58,13 +62,18 @@ def test_ci_fails_on_a_stale_record_map():
     assert "ubiq maps" in steps
 
 
+@pytest.mark.repo
 def test_the_hook_rewrites_a_stale_map_that_the_ci_command_reports(tmp_path):
-    from test_dogfood_diagrams import _copy_pilot, maps
+    from test_dogfood_diagrams import (
+        STALE_PREREQUISITES,
+        _copy_pilot,
+        maps,
+        replace_once,
+    )
 
     _copy_pilot(ROOT, tmp_path)
     plan = tmp_path / "docs/plans/no-code-dogfood.md"
-    plan.write_text(plan.read_text().replace(
-        "requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]", "requires: [cli-spec-slice]"))
+    plan.write_text(replace_once(plan.read_text(), *STALE_PREREQUISITES))
     command = {h["id"]: h for h in _local_hooks()}["ubiq-maps"]["entry"].split()
     assert command[:2] == ["ubiq", "maps"]
     assert maps(tmp_path)[0] == 1  # what CI runs fails on the stale map

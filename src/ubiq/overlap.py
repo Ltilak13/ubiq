@@ -19,6 +19,7 @@ from itertools import combinations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .base import LoadError
 from .graph import Edge, blocks_invoke
 from .markdown import blank, doc_link_path, interpret
 
@@ -70,7 +71,7 @@ def _without_includes(path: Path, text: str, parts: AbstractSet[Path]) -> str:
 def find_overlap(docs: list[Path], owner, edges: list[Edge], similarity: float = 0.5,
                  unit: str = "paragraph", min_words: int | None = None,
                  parts: AbstractSet[Path] = frozenset(), blocked_by: str | None = None,
-                 index: Index | None = None) -> list[dict]:
+                 *, index: Index) -> list[dict]:
     if min_words is None:
         min_words = 7 if unit == "line" else 10
     units = []  # (owner, path, line, text, shingles)
@@ -78,7 +79,9 @@ def find_overlap(docs: list[Path], owner, edges: list[Edge], similarity: float =
         term = owner(path)
         if term is None:
             continue
-        text = path.read_text(encoding="utf-8")
+        text = index.entry(path).text
+        if not isinstance(text, str):
+            raise LoadError(str(text))
         for line, block in _blocks(_without_includes(path, text, parts) if parts else text, unit):
             words = _words(block)
             if len(words) >= min_words:

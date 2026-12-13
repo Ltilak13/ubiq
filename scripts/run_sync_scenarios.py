@@ -39,14 +39,9 @@ def main() -> int:
         suite = ET.parse(junit).getroot()
         failures = list(suite.iter('failure'))
         errors = next(suite.iter('error'), None) is not None
-        # Older result plugins report an unbound Gherkin step as a failed call.
-        missing_step = any(
-            failure.get('message', '').partition(':')[0].endswith('StepDefinitionNotFoundError')
-            for failure in failures
-        )
         failed_scenarios = (sum(item.get('outcome') == 'failed' for item in report['results'])
                             + sum(item.get('outcome') == 'failed' for item in report.get('checks', [])))
-        valid = (status in (0, 1) and not errors and not missing_step and not report.get('execution_error', False)
+        valid = (status in (0, 1) and not errors and not report.get('execution_error', False)
                  and len(failures) == failed_scenarios
                  and ((status == 0 and not failures) or (status == 1 and failures)))
     except (OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseError):
