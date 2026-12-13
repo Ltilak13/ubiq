@@ -92,7 +92,7 @@ def merged_into(repo_slug: str, branch: str) -> list[dict]:
 
 def is_ancestor(repo: Path, sha: str, head: str) -> bool:
     command = ["git", "-C", str(repo), "merge-base", "--is-ancestor", sha, head]
-    return subprocess.run(command, capture_output=True).returncode == 0
+    return subprocess.run(command, capture_output=True, check=False).returncode == 0
 
 
 def main() -> int:
