@@ -107,8 +107,9 @@ repository configures it. AC8–AC11 are scheduled; AC1–AC7 stay deferred.
 | GitHub | Canonical rendered and raw view | Relative Markdown links. `[[term]]` renders as plain text. |
 | Obsidian | Editing | Relative Markdown links. `[[x]]` resolves by file name only, so Ubiq's `[[term]]` and `[[ns:term]]` do not open. |
 
-Navigation for people uses relative Markdown links. `[[term]]` stays a checked
-vocabulary reference, not a navigation path.
+This repository links a term with a relative Markdown link to its record, which
+ubiq checks as a reference. `[[term]]` stays a supported reference for other
+repositories.
 
 ## Shared outcomes
 
@@ -165,12 +166,12 @@ When a preview omits frontmatter, choose a supported way to expose required
 facts. A derived display must identify its source and stay synchronized with it.
 Do not require authors to maintain two independent copies of the same value.
 
-A [[reference]] must lead to the intended [[glossary record]] in the supported
-reading environments. A [[term]] keeps its meaning across metadata, prose, and
+A [reference](../../glossary/reference.md) must lead to the intended [glossary record](../../glossary/glossary-record.md) in the supported
+reading environments. A [term](../../glossary/term.md) keeps its meaning across metadata, prose, and
 link labels. Presentation changes must preserve identities and relationships.
 
 The [composable knowledge goal](composable-knowledge-goal.md) owns reuse through a
-[[shared part]] and a [[composition edge]]. Evaluate the reading cost of that
+[shared part](../../glossary/shared-part.md) and a [composition edge](../../glossary/composition-edge.md). Evaluate the reading cost of that
 reuse here: readers must know when to follow an included procedure and how to
 return to the task. Count required file visits and navigation failures alongside
 the reduction in duplicated text.

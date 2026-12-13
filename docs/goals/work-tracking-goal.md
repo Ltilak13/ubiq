@@ -149,7 +149,7 @@ criteria:
 
 This goal defines outcomes and acceptance evidence for issue #118, whose spec
 says it becomes a goal record so that it tracks itself. The
-[[plan:frontmatter-tracking]] plan sequences the work. Facts about the work
+[frontmatter-tracking](../plans/frontmatter-tracking.md) plan sequences the work. Facts about the work
 (its issue, priority, order, parent, and pull requests) live in frontmatter, and
 GitHub issues are a checked mirror.
 

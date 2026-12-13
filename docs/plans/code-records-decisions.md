@@ -140,7 +140,7 @@ steps:
 
 # Investigations for code as records
 
-These investigations support the [[goal:code-records-goal]]. The existing
+These investigations support the [code-records-goal](../goals/code-records-goal.md). The existing
 [decision records](../decisions/README.md) capture the choices already made
 about rule evaluation, test bindings, and symbol contracts.
 

@@ -86,7 +86,7 @@ fact adds a function and an adapter handler (`GitHub.handlers` in
 
 ## Priority
 
-A criterion's `priority` (`P1`, `P2`, or `P3`, one of the [[tracking field]]s) is
+A criterion's `priority` (`P1`, `P2`, or `P3`, one of the [tracking fields](../glossary/tracking-field.md)) is
 mirrored as the label `<label_prefix>Pn`, for example `priority: P1`. The `_fact_priority`
 function in `FACTS` plans it, and one `GitHub` handler performs it.
 
@@ -174,7 +174,7 @@ handlers perform it.
 
 ## Pull requests
 
-A record's `pr` (one of the [[tracking field]]s) lists its implementing pull requests.
+A record's `pr` (one of the [tracking fields](../glossary/tracking-field.md)) lists its implementing pull requests.
 Each sync reads the open pull requests (`GET repos/{o}/{r}/pulls?state=open`): head
 ref, base ref, and closing references from each PR body. REST has no closing-issues field, so the
 sync reads the body for `Closes #n`, `Fixes #n`, or `Resolves #n` (also `closed`,
@@ -325,7 +325,7 @@ replaces it once a pull request opens.
 
 ## Requires
 
-A criterion's `requires` (one of the [[tracking field]]s) is mirrored two ways. A name
+A criterion's `requires` (one of the [tracking fields](../glossary/tracking-field.md)) is mirrored two ways. A name
 that resolves to a record with an `issue` (a feature record, for example) becomes a
 native GitHub blocked-by link on the criterion's open issue. An entry `"pr: <n>"`
 cannot be a link, because GitHub rejects a pull request as a blocker ("Target issue may

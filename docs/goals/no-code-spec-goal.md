@@ -134,9 +134,9 @@ criteria:
 This goal defines outcomes and acceptance evidence. It replaces the tracking
 issue #64. It does not claim that Ubiq supports these outcomes today.
 The sequence of work that proves the outcomes, with each step's issue and
-blockers, is in [[plan:no-code-dogfood]] (issue #113).
+blockers, is in [no-code-dogfood](../plans/no-code-dogfood.md) (issue #113).
 
-The [[plan:no-code-spec-views]] plan tracks checked diagrams and tables.
+The [no-code-spec-views](../plans/no-code-spec-views.md) plan tracks checked diagrams and tables.
 
 ## Objective
 

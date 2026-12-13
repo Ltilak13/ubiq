@@ -6,7 +6,7 @@ id: UB-7
 ---
 
 A sidecar markdown file that attaches metadata to a source file without editing it.
-The overlay identifies the source with `source:`. It can modify a [[glossary record]]
+The overlay identifies the source with `source:`. It can modify a [glossary record](glossary-record.md)
 with `term`, `ns`, `aliases`, or `id`.
 
 For an ordinary document without a term, include at least one configured

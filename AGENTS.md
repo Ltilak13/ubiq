@@ -38,8 +38,9 @@ before you change what it covers, and link to it instead of restating it
   ([picking free work](docs/plans/README.md#picking-free-work)).
 - Never write a GitHub issue by hand. Change the record, and the sync acts on
   `main` ([hook](.codex/hooks/block-issue-writes.py)).
-- Link for people with relative Markdown links. Use `[[term]]` only for
-  vocabulary that ubiq should check; GitHub and Obsidian don't open it.
+- Link with relative Markdown links, and link a term to its record the same
+  way: ubiq checks a link to a record as a reference. Don't write `[[term]]`
+  in this repository; GitHub and Obsidian don't open it.
 - Don't change the version or the install pins. The release workflow sets them
   ([check_release_docs.py](scripts/check_release_docs.py)).
 - Give each pull request one change and a Conventional Commits title
