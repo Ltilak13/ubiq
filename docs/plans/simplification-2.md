@@ -122,7 +122,13 @@ steps:
       - tests/test_adoption_results.py::test_adoption_reports_a_malformed_results_file_without_a_traceback
       - tests/test_contested_step.py::test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback
   github-paging:
+    issue: 537
     requires: []
+    branch: s2/github-paging
+    base: s2/results-and-apply-errors
+    pr: 630
+    checks:
+      - tests/test_contested_step.py::test_github_pulls_read_every_page_of_a_pull_requests_commits
   symbols-once:
     requires: []
   check-hot-paths:
