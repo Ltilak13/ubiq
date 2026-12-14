@@ -278,7 +278,7 @@ def _generated(built: Build, write: bool) -> tuple[list[tuple[Path, Callable[[st
     status, applies = 0, bool(found)
     if cfg.support is not None:
         applies = True
-        entries, problems = load_entries(cfg, cfg.support, index)
+        entries, problems = load_entries(cfg.support, index)
         for d in problems:
             print(d.render(), file=sys.stderr)
         if problems:
@@ -564,7 +564,7 @@ def _feature_impact(args, root: Path) -> int:
             with _unbuildable("baseline", "built"):
                 base_config = _baseline_config(base_root, root)
                 base_index = Index(base_config)
-                base_symbols = load_symbols(base_config, base_index)
+                base_symbols = load_symbols(base_index)
                 base_contracts = breakage.contracts(base_symbols, base_index)
             with _unbuildable("head", "built"):
                 head = build(root)
