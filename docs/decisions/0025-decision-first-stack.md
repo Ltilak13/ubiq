@@ -1,11 +1,11 @@
 ---
 name: decision-first-stack
 question: 118
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-13
-by: proposed in a Claude Code session on 2026-12-13, for step decision-first-stack of plan decision-queue
+decided: 2026-12-14
+by: "Ltilak13 accepted it by merging pull request 663 on 2026-12-14"
 options: [propose and accept in separate pull requests, accept every proposed decision when its pull request merges, accept a decision that opts in when its pull request merges, accept by an approving review, accept with ubiq decide in a follow-up pull request]
 outcome:
   - A decision that work waits on is proposed in its own pull request, with `status proposed` and `accept_on_merge true`. That pull request is the proposal. An agent stacks the plan steps that build it on that pull request, one pull request per step, and goes on without the owner. The stack above the decision is a prototype of the decision.
@@ -42,10 +42,13 @@ act of acceptance, and the owner merges the whole stack in one action. The work 
 overtake the decision, because a check holds every layer above the decision red until the
 decision merges.
 
-The owner answered the open points of the first draft on 2026-12-14, and this record was
-amended in the same stack to match: the meaning of the stack, the one-action merge, green
-stacks as the agents' duty, the prototype section, how a proposal changes, one stack per
-decision, who signs a review, and `ubiq decide`.
+The owner answered the open points of the first draft: the meaning of the
+stack, the one-action merge, green stacks as the agents' duty, the prototype section, how a
+proposal changes, one stack per decision, who signs a review, and `ubiq decide`. The owner
+merged pull request 663 before the amendment that records those answers, so `main` accepted
+the first draft. Pull request 689 amends the accepted record in place, and the owner's merge
+of it accepts the amendment. The record stays `accepted`, and `decided` and `by` still name
+the acceptance of the first draft.
 
 Plan `fewer-commands` already works this way in pull request 652 and its stack, but under
 the old rule: its decision record says that merging does not accept it.
