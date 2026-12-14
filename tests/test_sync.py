@@ -809,6 +809,54 @@ def test_baseline_matches_pr_landed_after_a_record_names_its_issue(tmp_path, mon
     assert json.loads(capsys.readouterr().out) == []
 
 
+def test_the_base_and_head_checks_of_one_job_read_github_once(tmp_path, monkeypatch, capsys):
+    """`sync-check` checks the base, then the head, against GitHub. With UBIQ_GITHUB_READS they
+    share the first check's reads, so the second spends no API quota and sees the same issues."""
+    (tmp_path / 'repo').mkdir()
+    root = write_repo(tmp_path / 'repo')
+    reads = tmp_path / 'github-reads.json'
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    monkeypatch.setenv('UBIQ_GITHUB_READS', str(reads))
+    base = Fake({READ: []})
+    assert cmd_sync(flags(root, check=True), base, 0) == 1
+    first = json.loads(capsys.readouterr().out)
+    assert first and base.calls and {c[0] for c in base.calls} == {'GET'}
+    assert reads.exists()
+    # GitHub changed since: the head check still compares against what the base check read.
+    head = Fake({READ: [issue(5, marker='AC1')]})
+    baseline = tmp_path / 'base.json'
+    baseline.write_text(json.dumps(first))
+    assert cmd_sync(flags(root, check=True, baseline=str(baseline)), head, 0) == 0
+    assert json.loads(capsys.readouterr().out) == []
+    assert cmd_sync(flags(root, check=True), head, 0) == 1
+    assert json.loads(capsys.readouterr().out) == first
+    assert head.calls == []
+    # An apply acts on GitHub as it is now, so it neither reads nor writes the shared file.
+    live = Fake({READ: [issue(5, marker='AC1')]})
+    assert cmd_sync(flags(root), live, 0) == 0
+    assert live.calls
+    capsys.readouterr()
+    # Without the variable every check reads GitHub.
+    monkeypatch.delenv('UBIQ_GITHUB_READS')
+    again = Fake({READ: []})
+    assert cmd_sync(flags(root, check=True), again, 0) == 1
+    assert again.calls
+
+
+@pytest.mark.repo
+def test_sync_check_shares_its_reads_and_caches_only_what_the_base_commit_decides():
+    """The base drift depends on GitHub as well as the base commit, so no cache keeps it; the two
+    checks share one read of GitHub instead."""
+    steps = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['sync-check']['steps']
+    [cache] = [step for step in steps if str(step.get('uses', '')).startswith('actions/cache@')]
+    assert 'base-drift.json' not in cache['with']['path']
+    assert 'steps.base.outputs.sha' in cache['with']['key']
+    shared = {step['run']: step.get('env', {}).get('UBIQ_GITHUB_READS') for step in steps
+              if 'GITHUB_TOKEN' in step.get('env', {})}
+    assert set(shared) == {'scripts/sync_check.sh base-drift', 'scripts/sync_check.sh compare'}
+    assert len(set(shared.values())) == 1 and None not in shared.values()
+
+
 def test_ignore_derived_drops_only_the_derived_status_labels():
     from ubiq.sync import drift
     review = {'action': 'label', 'issue': 1, 'add': ['status: in review'], 'remove': ['status: in progress']}

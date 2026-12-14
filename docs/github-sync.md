@@ -324,6 +324,11 @@ replaces it once a pull request opens.
   request removed it or an apply run finished between the two reads. When the pull request check fails, the job reads the base again and compares
   once more, because another pull request can merge and change GitHub between the two
   reads. It does not read again after a rate-limit error, which another read would only repeat. The scheduled drift job still fails on every difference.
+- In `sync-check`, both checks set `UBIQ_GITHUB_READS` to one file. A `--check` run with it set
+  answers each GitHub read the file holds from the file and adds the others, so the head's check
+  reads nothing that the base's check read and both compare against one state of GitHub. Only
+  `--check` uses the file. The job caches the base's scenario results by base commit, but not
+  the base's drift, which depends on GitHub too.
 
 ## Requires
 

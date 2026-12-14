@@ -12,9 +12,10 @@
 #   compare          fail on drift that the pull request adds, and add the pending list to
 #                    the job summary
 #
-# `results.json`, `results.xml` and `base-drift.json` in RUNNER_TEMP depend only on the base
-# commit and GitHub, so the job caches them by base commit. A rate-limit error is final:
-# another read would fail the same way and use more of the quota.
+# `results.json` and `results.xml` in RUNNER_TEMP depend only on the base commit, so the job
+# caches them by base commit. With UBIQ_GITHUB_READS set, the base and head checks share one read
+# of GitHub, so they compare against the same state and the second check reads nothing again.
+# A rate-limit error is final: another read would fail the same way and use more of the quota.
 set -euo pipefail
 
 temp="${RUNNER_TEMP:?RUNNER_TEMP is not set}"
