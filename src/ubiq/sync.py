@@ -55,6 +55,7 @@ from .github import (
     Transport,
     branch_numbers,
     has_proof_comment,
+    read_workers,
     urllib_fetch,
     urllib_transport,
 )
@@ -1844,19 +1845,21 @@ class SyncOptions:
     base_ref: str = ''  # GITHUB_BASE_REF: a pull request's base branch
     shared_reads: str = ''  # UBIQ_GITHUB_READS: the file of GitHub reads that `--check` runs share
     etags: str = ''  # UBIQ_GITHUB_ETAGS: the file of replies and ETags that later runs send back
+    workers: str = ''  # UBIQ_GITHUB_WORKERS: how many GitHub reads run at once (`github.read_workers`)
     pull_number: int = 0  # GITHUB_REF `refs/pull/<n>/merge`: the pull request a workflow checks
 
     @classmethod
     def from_args(cls, args: Any, environ: Mapping[str, str] | None = None) -> SyncOptions:
         env = os.environ if environ is None else environ
         flags = {f.name for f in fields(cls)} - {'token', 'default_repo', 'head_sha', 'base_ref', 'shared_reads',
-                                                 'etags', 'pull_number'}
+                                                 'etags', 'workers', 'pull_number'}
         given = {k: v for k, v in vars(args).items() if k in flags and v is not None}
         pull = re.fullmatch(r'refs/pull/(\d+)/merge', env.get('GITHUB_REF', ''))
         return cls(**given, token=env.get('GITHUB_TOKEN', ''), default_repo=env.get('GITHUB_REPOSITORY', ''),
                    head_sha=env.get('GITHUB_SHA', ''), base_ref=env.get('GITHUB_BASE_REF', ''),
                    shared_reads=env.get('UBIQ_GITHUB_READS', ''),
-                   etags=env.get('UBIQ_GITHUB_ETAGS', ''), pull_number=int(pull[1]) if pull else 0)
+                   etags=env.get('UBIQ_GITHUB_ETAGS', ''), workers=env.get('UBIQ_GITHUB_WORKERS', ''),
+                   pull_number=int(pull[1]) if pull else 0)
 
 
 def _head(root: Path, options: SyncOptions) -> str:
@@ -2180,6 +2183,11 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
         print(f'skipped: --check needs GITHUB_TOKEN to read {repo}; the mirror was not compared',
               file=sys.stderr)
         return 0
+    try:
+        workers = read_workers(options.workers)
+    except ValueError as exc:
+        print(f'error: {exc}', file=sys.stderr)
+        return 2
     baseline = None
     if options.baseline:
         try:
@@ -2193,7 +2201,7 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
     reads: Transport = etags or transport
     # Only a check shares its reads: an apply or a record of pull requests acts on GitHub as it is now.
     shared = SharedReads(Path(options.shared_reads), reads) if options.check and options.shared_reads else None
-    github = GitHub(repo, options.token, shared or reads, pause)
+    github = GitHub(repo, options.token, shared or reads, pause, workers)
     settings = PlanOptions(unbacked_drift=cfg.sync.unbacked == 'drift',
                            unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
                            stale_after_days=cfg.sync.stale_after_days)

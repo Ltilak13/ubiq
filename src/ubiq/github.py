@@ -15,14 +15,16 @@ import gzip
 import json
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from .markdown import HTML_COMMENT_RE, blank_code
 
@@ -222,7 +224,8 @@ class SharedReads:
 
     Two checks in one job, such as the base's and the head's in `sync-check`, then read GitHub once
     and compare against the same state. Writes and failed reads always go to GitHub. `save` writes
-    the file; a missing or unreadable file starts empty.
+    the file; a missing or unreadable file starts empty. Threads may call it at once: a URL that two
+    of them ask for is still read once, and the second waits for the first one's reply.
     """
 
     def __init__(self, path: Path, transport: Transport = urllib_transport) -> None:
@@ -233,18 +236,25 @@ class SharedReads:
             saved = None
         self.replies: dict[str, Any] = saved if isinstance(saved, dict) else {}
         self.added = False
+        self._lock = threading.Lock()
+        self._reading: dict[str, threading.Lock] = {}  # one per URL, held while its read is under way
 
     def __call__(self, method: str, url: str, token: str, payload: dict | None = None) -> Any:
         if method != 'GET':
             return self.transport(method, url, token, payload)
-        if url not in self.replies:
-            self.replies[url] = self.transport(method, url, token, payload)
-            self.added = True
-        return copy.deepcopy(self.replies[url])
+        with self._lock:
+            reading = self._reading.setdefault(url, threading.Lock())
+        with reading:
+            if url not in self.replies:
+                reply = self.transport(method, url, token, payload)
+                with self._lock:
+                    self.replies[url] = reply
+                    self.added = True
+            return copy.deepcopy(self.replies[url])
 
     def save(self) -> None:
-        if self.added:
-            self.path.write_text(json.dumps(self.replies), encoding='utf-8')
+        if self.added:  # sorted, so the file does not depend on the order the replies arrived in
+            self.path.write_text(json.dumps(self.replies, sort_keys=True), encoding='utf-8')
 
 
 class ETagReads:
@@ -256,6 +266,8 @@ class ETagReads:
     JSON (URLs, ETags and bodies; no token). A missing, unreadable or malformed file, or an entry of the
     wrong shape, means plain requests. Each page of a paginated list has its own URL, so its own ETag.
     `save` ends a run: a complete run keeps only what it read, so the file does not grow with old URLs.
+    Threads may call it at once: the request runs outside the lock that guards the replies and the
+    counts. Call `save` when no read is under way.
     """
 
     def __init__(self, path: Path, transport: Transport = urllib_transport, fetch: Fetch = urllib_fetch) -> None:
@@ -271,24 +283,27 @@ class ETagReads:
         self.loaded = dict(self.kept)
         self.read: set[str] = set()
         self.requests = self.not_modified = 0
+        self._lock = threading.Lock()
 
     def __call__(self, method: str, url: str, token: str, payload: dict | None = None) -> Any:
         if method != 'GET':
             return self.transport(method, url, token, payload)
-        self.requests += 1
-        kept = self.kept.get(url)
+        with self._lock:
+            self.requests += 1
+            kept = self.kept.get(url)
         modified, body, etag = self.fetch(url, token, kept['etag'] if kept else None)
-        if not modified and kept is not None:
-            self.not_modified += 1
-            self.read.add(url)
-            return copy.deepcopy(kept['body'])
-        if not modified:  # a 304 for a request that sent no ETag: nothing to answer from
+        if not modified and kept is None:  # a 304 for a request that sent no ETag: nothing to answer from
             raise urllib.error.HTTPError(url, 304, 'Not Modified without a stored reply', None, None)  # type: ignore[arg-type]
-        if etag:
-            self.kept[url] = {'etag': etag, 'body': body}
-            self.read.add(url)
-        else:
-            self.kept.pop(url, None)
+        with self._lock:
+            if not modified and kept is not None:
+                self.not_modified += 1
+                self.read.add(url)
+                return copy.deepcopy(kept['body'])
+            if etag:
+                self.kept[url] = {'etag': etag, 'body': body}
+                self.read.add(url)
+            else:
+                self.kept.pop(url, None)
         return copy.deepcopy(body)
 
     def save(self, complete: bool = True) -> None:
@@ -304,12 +319,44 @@ class ETagReads:
               f'from {len(self.loaded)} stored replies', file=sys.stderr)
 
 
+# GitHub asks clients to make requests one after another, and answers a burst with a secondary rate
+# limit (a 403 with `retry-after`). So the reads run only a few at a time: enough to stop waiting on
+# one connection after another, far below the 100 concurrent requests GitHub allows.
+READ_WORKERS = 4
+MAX_READ_WORKERS = 8
+
+_Item = TypeVar('_Item')
+_Read = TypeVar('_Read')
+
+
+class _Stopped(Exception):
+    """A read that did not start, because an earlier one failed."""
+
+
+def read_workers(value: str) -> int:
+    """The number of GitHub reads under way at once, from `UBIQ_GITHUB_WORKERS`: `READ_WORKERS` when it
+    is unset, 1 to read one at a time. Raises ValueError for anything but 1 to `MAX_READ_WORKERS`."""
+    if not value.strip():
+        return READ_WORKERS
+    try:
+        workers = int(value)
+    except ValueError:
+        workers = 0
+    if not 1 <= workers <= MAX_READ_WORKERS:
+        raise ValueError(f'UBIQ_GITHUB_WORKERS: expected a whole number from 1 to {MAX_READ_WORKERS}, got {value!r}')
+    return workers
+
+
 class GitHub:
-    """Read the issue snapshot and perform actions on one repository."""
+    """Read the issue snapshot and perform actions on one repository.
+
+    `workers` is how many of the reads that cost one request per issue or pull request run at once
+    (`_each`); 1 reads them one after another. Lists are paged, and writes made, one at a time always.
+    """
 
     def __init__(self, repo: str, token: str = '', transport: Transport = urllib_transport,
-                 pause: float = 1.0) -> None:
-        self.repo, self.token, self.transport, self.pause = repo, token, transport, pause
+                 pause: float = 1.0, workers: int = 1) -> None:
+        self.repo, self.token, self.transport, self.pause, self.workers = repo, token, transport, pause, workers
         self.api = f'https://api.github.com/repos/{repo}'
         self.base = f'{self.api}/issues'
         self.handlers: dict[str, Callable[[Action], None]] = {
@@ -320,6 +367,40 @@ class GitHub:
 
     def _call(self, method: str, url: str, payload: dict | None = None) -> Any:
         return self.transport(method, url, self.token, payload)
+
+    def _each(self, read: Callable[[_Item], _Read], items: Iterable[_Item]) -> list[_Read]:
+        """`read(item)` for each item, in the order of `items`, with up to `self.workers` under way at once.
+
+        The result does not depend on which reply arrives first. When a read fails, no item after it
+        is started, those under way finish, and the error raised is the one of the first item that
+        failed, as when the items are read one after another.
+        """
+        items = list(items)
+        if self.workers <= 1 or len(items) < 2:
+            return [read(item) for item in items]
+        failed = [len(items)]  # the index of the first item whose read failed
+        lock = threading.Lock()
+
+        def guarded(index: int) -> _Read:
+            with lock:
+                if index > failed[0]:
+                    raise _Stopped
+            try:
+                return read(items[index])
+            except BaseException:
+                with lock:
+                    failed[0] = min(failed[0], index)
+                raise
+
+        with ThreadPoolExecutor(max_workers=min(self.workers, len(items))) as pool:
+            futures = [pool.submit(guarded, index) for index in range(len(items))]
+            try:
+                # An item is stopped only after an earlier one failed, so the first error in order is a real one.
+                return [future.result() for future in futures]
+            except BaseException:
+                with lock:
+                    failed[0] = -1  # an interrupt as well: start nothing more
+                raise
 
     def _paged(self, path: str, query: str = '', pages: int | None = None) -> Iterator[Any]:
         """Every item of a list endpoint under the repository (`path`), page by page, 100 to a page.
@@ -340,15 +421,18 @@ class GitHub:
 
     def snapshot(self, parents: Iterable[int] = ()) -> list[Issue]:
         """Every issue (not pull request) in the repository, open or closed."""
-        issues: list[Issue] = [self._with_links(i) for i in self._paged('/issues', 'state=all') if 'pull_request' not in i]
+        listed = [i for i in self._paged('/issues', 'state=all') if 'pull_request' not in i]
+        issues: list[Issue] = self._each(self._with_links, listed)
         by_number: dict[int, Any] = {i['number']: i for i in issues}
-        for parent in dict.fromkeys(parents):
-            if parent in by_number:
-                by_number[parent]['sub_issues'] = self._sub_issues(parent)
+        tracked = [parent for parent in dict.fromkeys(parents) if parent in by_number]
+        for parent, children in zip(tracked, self._each(self._sub_issues, tracked)):
+            by_number[parent]['sub_issues'] = children
         # The list lags behind issues created minutes ago. Read each sub-issue it omits directly,
         # so that its body (markers) and id are known.
-        for n in dict.fromkeys(n for i in list(by_number.values()) for n in i.get('sub_issues', ())):
-            if n not in by_number and (fetched := self._issue(n)) is not None:
+        omitted = [n for n in dict.fromkeys(n for i in list(by_number.values()) for n in i.get('sub_issues', ()))
+                   if n not in by_number]
+        for n, fetched in zip(omitted, self._each(self._issue, omitted)):
+            if fetched is not None:
                 by_number[n] = fetched
                 issues.append(fetched)
         return issues
@@ -384,7 +468,14 @@ class GitHub:
         found: list[Pull] = []
         same_repo_heads: set[str] = set()
         pending_intent: list[tuple[dict[str, Any], tuple[int, ...]]] = []
-        for pull in self._paged('/pulls', 'state=open'):
+        def details(pull: Mapping[str, Any]) -> tuple[list[str], tuple[tuple[str, str], ...]]:
+            """What costs requests of its own: the commit messages, and the plan steps the diff edits."""
+            return ([((c.get('commit') or {}).get('message') or '')
+                     for c in self._paged(f"/pulls/{pull['number']}/commits") if isinstance(c, dict)],
+                    self._edited_plan_steps(pull, plan_paths) if plan_paths else ())
+
+        listed = list(self._paged('/pulls', 'state=open'))
+        for pull, (messages, steps) in zip(listed, self._each(details, listed)):
             head = pull['head']['ref']
             base = pull['base']['ref']
             head_repo = (pull['head'].get('repo') or {}).get('full_name', '')
@@ -392,8 +483,6 @@ class GitHub:
                 same_repo_heads.add(head)
             default = (pull['base'].get('repo') or {}).get('default_branch', base)
             references = closing_numbers(pull.get('body'), self.repo)
-            messages = [((c.get('commit') or {}).get('message') or '')
-                            for c in self._paged(f"/pulls/{pull['number']}/commits") if isinstance(c, dict)]
             entry: dict[str, Any] = {
                 'number': pull['number'], 'head': head, 'base': base, 'created_at': pull.get('created_at', ''),
                 'closes': references if base == default else (),
@@ -409,7 +498,7 @@ class GitHub:
                 # What the body says it works on, for `_contested_steps`: `Refs #n`, and record markers.
                 'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
                 'markers': tuple(MARKER_RE.findall(pull.get('body') or '')),
-                'steps': self._edited_plan_steps(pull, plan_paths) if plan_paths else ()}
+                'steps': steps}
             found.append(entry)
             if base != default and references:
                 pending_intent.append((entry, references))
@@ -459,17 +548,22 @@ class GitHub:
                           'markers': tuple(MARKER_RE.findall(pull.get('body') or ''))})
         landed = {p['head'] for p in found if p['merged'] and p['trunk']}
         wanted = None if used is None else set(used(found))
-        for index, pull in enumerate(found):
-            if pull['merged'] and not pull['trunk'] and (pull['closes'] or pull['base'] in landed) and (
-                    wanted is None or pull['number'] in wanted):
-                try:
-                    status = self._call('GET', f"{self.api}/compare/"
-                                               f"{pull['default']}...{pull['sha']}").get('status')
-                except urllib.error.HTTPError as exc:
-                    if exc.code != 404:
-                        raise
-                    status = None  # the commit is gone: not reachable
-                found[index] = {**pull, 'reachable': status in ('identical', 'behind')}
+
+        def reachable(index: int) -> bool:
+            pull = found[index]
+            try:
+                status = self._call('GET', f"{self.api}/compare/{pull['default']}...{pull['sha']}").get('status')
+            except urllib.error.HTTPError as exc:
+                if exc.code != 404:
+                    raise
+                status = None  # the commit is gone: not reachable
+            return status in ('identical', 'behind')
+
+        stacked = [index for index, pull in enumerate(found)
+                   if pull['merged'] and not pull['trunk'] and (pull['closes'] or pull['base'] in landed)
+                   and (wanted is None or pull['number'] in wanted)]
+        for index, answer in zip(stacked, self._each(reachable, stacked)):
+            found[index] = {**found[index], 'reachable': answer}
         return found
 
     def merged_pulls(self, numbers: Iterable[int], closed: Iterable[Pull] = ()) -> dict[int, str]:
@@ -540,8 +634,9 @@ class GitHub:
     def with_comments(self, snapshot: Sequence[Issue], numbers: Iterable[int]) -> list[Issue]:
         """`snapshot` with `ubiq_comments` added to the issues in `numbers`, for `_fact_comment`."""
         wanted = set(numbers)
-        return [{**i, 'ubiq_comments': self.comments(i['number'])} if i['number'] in wanted else i
-                for i in snapshot]
+        read = [i['number'] for i in snapshot if i['number'] in wanted]
+        comments = iter(self._each(self.comments, read))
+        return [{**i, 'ubiq_comments': next(comments)} if i['number'] in wanted else i for i in snapshot]
 
     def _decision_comment(self, action: Action) -> None:
         created = self._call('POST', f"{self.base}/{action['issue']}/comments", {'body': action['body']})
