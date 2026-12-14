@@ -18,7 +18,7 @@ from pathlib import Path
 
 from .base import Diagnostic
 from .kinds import Policy, Severity
-from .markdown import Document, interpret, mask
+from .markdown import mask, read
 from .records import (
     Glossary,
     InvalidRecord,
@@ -166,11 +166,8 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
     for t in glossary.terms:
         try:
             meta, _ = parse_frontmatter(t.file, lenient, index=glossary.index)
-            text = glossary.index.entry(t.file).text
         except InvalidRecord:
             continue  # already E005
-        if not isinstance(text, str):
-            continue  # unreadable: parse_frontmatter has raised already
         own = {normalize(s) for s in t.spellings}
         values = {f: str(meta[f]).strip() for f in fields
                   if isinstance(meta.get(f), str)}
@@ -178,8 +175,7 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
                   and v.lower() not in BOOLEANS and normalize(v) not in own}
         if not values:
             continue
-        document = glossary.index.entry(t.file).document
-        md = document if isinstance(document, Document) else interpret(text)
+        md = read(t.file, glossary.index)  # readable: parse_frontmatter read it
         prose = mask(md.prose, [*((s, e) for s, e, _ in md.links), *md.addresses, *md.comments,
                                 *(m.span() for m in EXPLICIT_RE.finditer(md.prose))])
         line_of = md.line
@@ -197,12 +193,11 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
 
 
 def run_checks(glossary: Glossary, refs: list[Ref],
-               external_id_patterns=(), *,
+               external_id_patterns: Sequence[re.Pattern] = (), *,
                skip_unlinked: set[Path] | None = None,
                unlinked_except: Sequence[str] | None = None,
                lenient: bool = False) -> list[Diagnostic]:
     diags: list[Diagnostic] = []
-    external = [re.compile(p) for p in external_id_patterns]
 
     # E005 — records that exist but cannot be parsed
     for path, msg in glossary.invalid:
@@ -260,7 +255,7 @@ def run_checks(glossary: Glossary, refs: list[Ref],
             continue
         if r.historical:
             continue
-        if r.kind in ("field", "catalog") and any(p.fullmatch(r.target) for p in external):
+        if r.kind in ("field", "catalog") and any(p.fullmatch(r.target) for p in external_id_patterns):
             continue
         diags += reported(r.policy, r.policy.code, _unresolved(glossary, r), r.file, r.line)
 
