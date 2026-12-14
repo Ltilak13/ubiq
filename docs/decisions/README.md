@@ -70,6 +70,8 @@ written lands in one pull request, already `accepted`.
    `active`. The sync acts on `main` only, so the step issues open when the decision
    merges. Add the step that tracks the decision and commit its `branch`, `base`, and
    `pr` ([integration pull request](../agents/add-work.md#integration-pull-request)).
+   Name that step in `by` ("for step NAME of plan NAME"): the gate and the acceptance job read
+   the decision's pull request from the step's `pr`.
 2. Build the prototype. Open each plan step that builds the decision as a pull request
    on top of the decision's pull request, in the decision's own stack
    ([build a stack](../agents/stacks.md#build-a-stack)). Each step `requires` the step
