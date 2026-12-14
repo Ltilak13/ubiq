@@ -812,9 +812,8 @@ def cmd_adoption(args) -> int:
             path = root / readme
             inside(path, root)
             text = path.read_text(encoding="utf-8")
-            # A report without results or a baseline is the one the README shows.
-            shown = measure(built) if args.results or args.since else report
-            status = finish([Change(path, text, replace_block(text, render(shown, root, readme)))],
+            # Results and a baseline add fields that the rendered view does not read.
+            status = finish([Change(path, text, replace_block(text, render(report, root, readme)))],
                             root, args.write)
             if not reporting:
                 for error in report["errors"]:
