@@ -226,7 +226,7 @@ def select(cfg: Config, glossary: Glossary, filters: Filters | None = None, *,
     if direction not in (None, 'incoming', 'outgoing') or direction is not None and filters.ident is None:
         raise ValueError('relationship queries require an ID and an incoming or outgoing direction')
     if bindings is None:
-        bindings = assess_schemas(index or Index(cfg), glossary, retain_scan_errors=True)
+        bindings = assess_schemas(index or Index(cfg), glossary)
     repository = _repository(cfg.root)
     diagnostics: list[dict] = []
     complete = True
@@ -345,7 +345,7 @@ def _corpora(cfg: Config, requested: str | None) -> tuple[dict[Path, Corpus], li
         index = Index(cfg)
         try:
             glossary, _ = read_glossary(index)
-            bindings = assess_schemas(index, glossary, retain_scan_errors=True)
+            bindings = assess_schemas(index, glossary)
         except LOAD_ERRORS as exc:
             loads[cfg.root, None] = exc
             unavailable(entry, str(exc))
