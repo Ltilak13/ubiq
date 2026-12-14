@@ -88,6 +88,11 @@ steps:
       - {goal: work-tracking-goal, criterion: AC11}
   prototype-rule:
     requires: [decision-first-stack]
+    branch: dq/prototype-rule
+    base: dq/prototype-section
+    pr: 685
+    checks:
+      - tests/test_decision_records.py::test_the_rule_makes_the_stack_a_prototype_that_agents_keep_green_and_build_top_down
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   queue-design:
@@ -306,7 +311,7 @@ of #118. `queue-design` asks whether the sync should open a plan's issue the way
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=b082134ab56e -->
+<!-- ubiq:map preset=plan-prerequisites base=63ee8903fda1 -->
 ```mermaid
 flowchart LR
   accTitle: Which decision-queue steps wait on which?
@@ -329,7 +334,7 @@ flowchart LR
     track-work-filing waits on decide-command and owner-next.
     unfiled-question-warning waits on filed-decision-fields.
     Nothing waits on backfill-questions, decision-first-docs, prototype-gate, prototype-proposal, prototype-rule, prototype-section, stack-merge-accept and track-work-filing.
-    Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663), decision-gate (#666), prototype-gate (#688), prototype-proposal (#689), prototype-section (#686) and stack-merge-accept (#687).
+    Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663), decision-gate (#666), prototype-gate (#688), prototype-proposal (#689), prototype-rule (#685), prototype-section (#686) and stack-merge-accept (#687).
   }
   step_1["accept-on-merge"]
   step_2["backfill-questions"]
@@ -354,6 +359,7 @@ flowchart LR
   pr_666["Pull request #35;666"]
   pr_688["Pull request #35;688"]
   pr_689["Pull request #35;689"]
+  pr_685["Pull request #35;685"]
   pr_686["Pull request #35;686"]
   pr_687["Pull request #35;687"]
   step_5 --> step_1
@@ -380,6 +386,7 @@ flowchart LR
   step_6 -->|implemented by| pr_666
   step_9 -->|implemented by| pr_688
   step_10 -->|implemented by| pr_689
+  step_11 -->|implemented by| pr_685
   step_12 -->|implemented by| pr_686
   step_15 -->|implemented by| pr_687
   click pr_670 "https://github.com/Ltilak13/ubiq/pull/670"
@@ -388,6 +395,7 @@ flowchart LR
   click pr_666 "https://github.com/Ltilak13/ubiq/pull/666"
   click pr_688 "https://github.com/Ltilak13/ubiq/pull/688"
   click pr_689 "https://github.com/Ltilak13/ubiq/pull/689"
+  click pr_685 "https://github.com/Ltilak13/ubiq/pull/685"
   click pr_686 "https://github.com/Ltilak13/ubiq/pull/686"
   click pr_687 "https://github.com/Ltilak13/ubiq/pull/687"
 ```
@@ -400,6 +408,7 @@ flowchart LR
 - [Pull request #666](https://github.com/Ltilak13/ubiq/pull/666)
 - [Pull request #688](https://github.com/Ltilak13/ubiq/pull/688)
 - [Pull request #689](https://github.com/Ltilak13/ubiq/pull/689)
+- [Pull request #685](https://github.com/Ltilak13/ubiq/pull/685)
 - [Pull request #686](https://github.com/Ltilak13/ubiq/pull/686)
 - [Pull request #687](https://github.com/Ltilak13/ubiq/pull/687)
 <!-- /ubiq:map -->
