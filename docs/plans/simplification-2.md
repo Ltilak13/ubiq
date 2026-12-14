@@ -636,6 +636,13 @@ steps:
     branch: pi/plan-issue-decision
     base: main
     pr: 682
+    status: done
+    review:
+      by: Ltilak13
+      note: Ltilak13 accepted decision 0026 by merging pull request PRNUM, the top layer of its stack.
+      at: b6859eb394afd09f6764e24ef6979156b9eaab63
+      date: 2026-12-14
+      untestable: A decision is a judgment; no test can decide whether the sync should open a plan's issue.
   plan-issue-optional:
     requires: []
     branch: pi/plan-issue-optional
