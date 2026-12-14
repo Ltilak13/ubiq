@@ -21,7 +21,7 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    64 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    66 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
@@ -29,6 +29,7 @@ flowchart TD
   }
   m_adoption["adoption"]
   m_advances["advances"]
+  m_authored["authored"]
   m_authored_mermaid["authored_mermaid"]
   m_base["base"]
   m_baseline["baseline"]
@@ -37,6 +38,7 @@ flowchart TD
   m_candidates["candidates"]
   m_catalog["catalog"]
   m_check["check"]
+  m_checked_lists["checked_lists"]
   m_checked_tables["checked_tables"]
   m_cli["cli"]
   m_codes["codes"]
@@ -91,6 +93,7 @@ flowchart TD
   m_view_edits["view_edits"]
   m_writes["writes"]
   m_xref["xref"]
+  m_adoption --> m_checked_lists
   m_adoption --> m_checked_tables
   m_adoption --> m_mermaid
   m_adoption --> m_query
@@ -98,12 +101,14 @@ flowchart TD
   m_adoption --> m_scenarios
   m_adoption --> m_sync
   m_advances --> m_proof
+  m_authored --> m_graph
   m_authored_mermaid --> m_graph
   m_base --> m_kinds
   m_baseline --> m_base
   m_blocks --> m_markdown
   m_build --> m_authored_mermaid
   m_build --> m_catalog
+  m_build --> m_checked_lists
   m_build --> m_checked_tables
   m_build --> m_coverage
   m_build --> m_cycles
@@ -125,7 +130,8 @@ flowchart TD
   m_catalog --> m_check
   m_catalog --> m_config
   m_check --> m_scan
-  m_checked_tables --> m_graph
+  m_checked_lists --> m_authored
+  m_checked_tables --> m_authored
   m_cli --> m_new
   m_cli --> m_overlap
   m_cli --> m_query

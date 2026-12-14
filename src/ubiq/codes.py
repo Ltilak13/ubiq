@@ -116,6 +116,8 @@ CODES: tuple[Code, ...] = (
          'a `<!-- ubiq:check -->` table with a row that the records do not support, or that cannot be read'),
     Code('W024', 'proposed-goal',
          'a `proposed` goal that a step of an `active` plan advances'),
+    Code('W025', 'checked-list',
+         'a `<!-- ubiq:check as=ordered -->` list with an item that the records do not support, or that cannot be read'),
 
 )
 

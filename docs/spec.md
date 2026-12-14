@@ -247,6 +247,7 @@ give the detail of each code.
 | `W022` | proposed-decision | warning | a `proposed` decision that a document other than a decision, plan, or goal record links as the rule |
 | `W023` | checked-table | warning | a `<!-- ubiq:check -->` table with a row that the records do not support, or that cannot be read |
 | `W024` | proposed-goal | warning | a `proposed` goal that a step of an `active` plan advances |
+| `W025` | checked-list | warning | a `<!-- ubiq:check as=ordered -->` list with an item that the records do not support, or that cannot be read |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -341,6 +342,9 @@ give the detail of each code.
   read. See [Checked tables](#checked-tables).
 - `W024` proposed goal — a `proposed` goal that a step of an `active` plan advances: the goal says
   no work on it is scheduled, and the plan schedules some. Set the goal to `active`.
+- `W025` checked list — an item of a `<!-- ubiq:check as=ordered -->` list names no single record,
+  comes before a record that it requires, or the list omits a record that `complete=true` asks for,
+  or the list cannot be read. See [Checked lists](#checked-lists).
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
@@ -699,6 +703,11 @@ Unmarked Mermaid diagrams keep their existing behavior.
 
 ### Checked tables
 
+`<!-- ubiq:check -->` is the one marker for an author-written structure that ubiq checks
+against the records. An `as` attribute names the structure, and a marker without it holds a
+table. [Checked lists](#checked-lists) takes `as=ordered`. Each structure has its own
+attributes and its own diagnostic code, and none is ever rewritten.
+
 Put a hand-written table between `<!-- ubiq:check -->` markers, each on its own line, to
 check every row against the records:
 
@@ -762,7 +771,54 @@ This table is checked in this document:
 | --- | --- | --- |
 | [graph-blocks](../src/ubiq/features/graph-blocks.md) | W009, W015, W016, W021 | [composition-edges](../src/ubiq/features/composition-edges.md) |
 | [checked-tables](../src/ubiq/features/checked-tables.md) | W023 | [composition-edges](../src/ubiq/features/composition-edges.md) |
+| [checked-lists](../src/ubiq/features/checked-lists.md) | W025 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
 <!-- /ubiq:check -->
+
+### Checked lists
+
+Put a numbered list between `<!-- ubiq:check as=ordered -->` markers to check the order that it
+claims for records:
+
+~~~markdown
+<!-- ubiq:check as=ordered edge=requires of=login complete=true -->
+1. [sessions](features/sessions.md): the store comes first.
+2. [login](features/login.md)
+<!-- /ubiq:check -->
+~~~
+
+| Attribute | Value | A list holds |
+| --- | --- | --- |
+| `edge` | An edge kind or the field that declares it | The order: an item must not come before a record that a path of these edges leads to from it |
+| `of` | A record name, or with `within` an entry name | The set that the list is complete for: this record and every record that `edge` paths reach from it |
+| `complete` | `true` | See below |
+| `within` | A frontmatter field of the file that holds the list | Entries of that mapping, such as a plan's `steps`, in place of records |
+
+`edge` is required. Each item names one record, by its first link, or else its first code or bold
+text, or else its whole first line, and ubiq resolves it as a table cell is resolved. The rest of
+the item is prose. An item may continue on indented or lazy lines, and a nested list belongs to
+its item. A record named twice is reported at its second item.
+
+An item must come after every record that a path of `edge` edges leads to from it, so the path may
+pass through records that the list omits. Records that no path joins may stand in any order.
+With `complete=true`, `of` is required, and the list must name `of` and every record that `edge`
+paths reach from it. Records outside that set may appear.
+
+With `within=steps`, the items name keys of the `steps` mapping in the frontmatter of the same
+file, and each key's own list under `edge` says what it requires. Then `of` is optional, and a
+`complete` list without it names every key. A key's requirement on another plan's step, such as
+`other-plan/step`, names no entry of this mapping and is not an ordering.
+
+W025 points to the item that the records do not support. It points to the opening marker when the
+list cannot be read: an unknown or repeated attribute, a missing `edge`, `complete` without `of` or
+`within`, an attribute that another structure takes, a `within` that the file's frontmatter does
+not hold as a mapping, a missing closing marker, or anything other than one ordered list between the
+markers. It also points there for a record that `complete=true` finds missing. Ubiq never rewrites
+the list. Markers inside fenced code blocks are examples, and unmarked lists keep their existing
+behavior.
+
+This repository's [fewer-commands plan](plans/fewer-commands.md#steps) marks its list of steps this
+way, with `within=steps`, so that a step listed before one it requires, or left out, fails
+`ubiq check`.
 
 ### Related views
 

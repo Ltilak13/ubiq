@@ -231,11 +231,21 @@ cites the tests that prove it in the pull request that starts it.
 Tables and diagrams are two of the Markdown structures that can hold data. Step
 `structure-types-decision` proposes [decision 0027](../decisions/0027-markdown-structure-types.md),
 which lists every structure and fixes the rule that an authored one is checked by. The five
-steps below each add one structure under that rule, and each waits on the decision. None has
-started; each cites the tests that prove it in the pull request that starts it.
+steps below each add one structure under that rule, and each waits on the decision. Every
+authored structure uses the one `<!-- ubiq:check -->` marker, and its `as=` attribute names the
+structure, with `as=table` the default for a marker without it. `check-ordered-lists` is built;
+the others have not started, and each cites the tests that prove it in the pull request that
+starts it.
 
-- `check-ordered-lists`: a marked ordered list is a sequence of records. The check reports an
-  item that names no record, and an item that comes before one it `requires`.
+- `check-ordered-lists`: a marked ordered list is a sequence of records. Each item names one
+  record, and `ubiq check` reports W025 at an item that names no single record, at an item that
+  comes before a record that a path of the `edge=` kind leads to from it, and at a record that a
+  `complete=true` list omits from the set that `of=` states
+  ([checked lists](../spec.md#checked-lists)). Plan steps are keys of one record, not records, so
+  `within=steps` makes the items name the steps of the plan that holds the list and reads each
+  step's `requires`. The [fewer-commands plan](fewer-commands.md#steps) marks its list of steps
+  this way. The [checked-lists](../../src/ubiq/features/checked-lists.md) feature record owns the
+  structure, and [authored.py](../../src/ubiq/authored.py) holds what it shares with checked tables.
 - `check-task-lists`: a marked task list states whether each record is done. The check reports
   a box that disagrees with the record's `status`.
 - `check-outlines`: a marked section is a tree whose headings name records. The check reports a

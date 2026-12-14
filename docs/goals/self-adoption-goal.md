@@ -101,6 +101,9 @@ criteria:
   AC32:
     scenario: true
     adopts: checked-tables
+  AC33:
+    scenario: true
+    adopts: checked-lists
 ---
 
 # Goal: proven self-adoption
