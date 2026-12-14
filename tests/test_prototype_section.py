@@ -97,3 +97,11 @@ def test_a_decision_with_nothing_stacked_on_it_says_so(tmp_path):
     stacks = [{"number": 1, "pull_requests": [pull(663)]}]
     section = prototype_section.render(663, prototype_section.layers_above(stacks, 663), {}, [])
     assert "No pull request is stacked on this decision yet." in section
+
+
+def test_the_gate_is_counted_with_the_passes_and_nothing_is_expected_to_fail():
+    """decision-gate passes on a prototype layer, so the section has no label for an expected failure."""
+    assert prototype_section.ci_result(RUNS["check_runs"]).startswith("2 passed; ")
+    assert "expected" not in prototype_section.ci_result(RUNS["check_runs"])
+    failed = [{"id": 1, "name": "decision-gate", "status": "completed", "conclusion": "failure"}]
+    assert prototype_section.ci_result(failed) == "0 passed; 1 failed: `decision-gate`"

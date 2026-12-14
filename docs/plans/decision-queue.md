@@ -84,6 +84,7 @@ steps:
       - tests/test_prototype_section.py::test_writing_replaces_only_the_section_and_reads_the_api_four_times
       - tests/test_prototype_section.py::test_a_dry_run_reads_and_writes_nothing_but_the_stack_and_the_checks
       - tests/test_prototype_section.py::test_a_decision_with_nothing_stacked_on_it_says_so
+      - tests/test_prototype_section.py::test_the_gate_is_counted_with_the_passes_and_nothing_is_expected_to_fail
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   prototype-rule:
@@ -93,6 +94,7 @@ steps:
     pr: 685
     checks:
       - tests/test_decision_records.py::test_the_rule_makes_the_stack_a_prototype_that_agents_keep_green_and_build_top_down
+      - tests/test_decision_gate.py::test_the_workflow_does_not_describe_the_gate_as_failing_or_required
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   owner-signs-reviews:
