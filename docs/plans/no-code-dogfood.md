@@ -78,15 +78,15 @@ steps:
       - tests/test_dogfood_diagrams.py::test_a_criterion_needs_a_feature_that_cites_a_check
       - tests/test_dogfood_diagrams.py::test_a_plan_map_draws_the_implementing_pull_requests
     review:
-      by: Claude Code agent, in a browser signed in to GitHub
+      by: Ltilak13
       note: >-
         On GitHub's Mermaid viewer, a click target with an absolute URL opens it: the
         restate-criteria node of the plan map opened issue 186. A relative click target
         does not: the feature-planning node of the AC6 map resolved against
         viewscreen.githubusercontent.com and returned 404. The Markdown link list under
         each map is the navigation that works on GitHub.
-      at: 65a0344cf9756ff2670058e6375ab9089b748bc2
-      date: 2026-12-06
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
       untestable: GitHub renders Mermaid in its hosted viewer, which no repository test can run.
     pr: [220, 246, 264]
   map-link-targets:

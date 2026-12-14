@@ -22,8 +22,14 @@ This repository keeps one linear stack of pull requests: `main <- first <- secon
   rebase merge rewrites a layer, and the layers above it then conflict.
 - The sync's `stack` check accepts a required record's pull request anywhere below in the
   stack ([stack check](../github-sync.md#stack-check)).
+- A decision that the work waits on is the bottom layer, and the `decision-gate` check holds
+  every layer above it red until the owner merges it
+  ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
 
 ### Merge a stack
+
+The owner merges. An agent never merges a pull request ([AGENTS.md](../../AGENTS.md)); these
+steps are the owner's.
 
 1. Read the stack, bottom to top: `gh api 'repos/{owner}/{repo}/stacks?pull_request=<n>'`.
 2. Require passed checks on the top pull request's head:
