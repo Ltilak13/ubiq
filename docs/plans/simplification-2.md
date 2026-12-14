@@ -400,11 +400,17 @@ steps:
       - tests/test_sync.py::test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own
   compare-reads-used:
     requires: []
+    branch: perf/fewer-compare-reads
+    base: quota/fewer-reads
+    pr: 752
     checks:
       - tests/test_landed_steps.py::test_a_sync_reads_whether_a_stacked_pull_request_reached_the_trunk_only_when_that_decides_something
       - tests/test_pr_evidence.py::test_no_plan_changes_with_the_reachability_that_reachable_used_leaves_out
   concurrent-reads:
     requires: []
+    branch: perf/concurrent-reads
+    base: perf/fewer-compare-reads
+    pr: 753
     checks:
       - tests/test_concurrent_reads.py::test_reads_through_the_pool_give_the_same_result_and_requests_for_every_allowed_size
       - tests/test_concurrent_reads.py::test_a_sync_prints_the_same_with_the_pool_as_without_it
