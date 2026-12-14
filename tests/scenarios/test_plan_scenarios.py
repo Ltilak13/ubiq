@@ -172,7 +172,7 @@ def preview(repo, monkeypatch, results=None):
 
 @when(parsers.parse('I list the features in "{directory}" in adoption order'))
 def _(repo, directory):
-    run(repo, lambda: main(["plan", "--features", str(repo["root"] / directory), "--json"]))
+    run(repo, lambda: main(["adoption", "--plan", "--features", str(repo["root"] / directory), "--json"]))
 
 
 @when(parsers.parse('I run "{command}"'))

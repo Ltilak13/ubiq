@@ -297,7 +297,7 @@ def test_discover_groups_command_files_in_the_command_namespace(tmp_path, capsys
     assert (schema['ns'], schema['name_source'], schema['requires_review']) == ('command', 'stem', False)
 
 
-def test_init_names_commands_by_file_stem_with_one_rule_per_folder(tmp_path, capsys):
+def test_init_names_commands_by_their_file_stem_with_one_rule_per_folder(tmp_path, capsys):
     write(tmp_path, 'README.md', 'Run /deploy or /command:review.\n')
     write(tmp_path, 'commands/deploy.md', '---\ndescription: Deploy\n---\nShip it.')
     write(tmp_path, 'commands/review.md', 'Review it.')
@@ -315,12 +315,12 @@ def test_init_names_commands_by_file_stem_with_one_rule_per_folder(tmp_path, cap
     assert main(['check', '--root', str(tmp_path), '--json']) == 0
     assert json.loads(capsys.readouterr().out)['errors'] == 0
     assert {'command:deploy', 'command:review', 'command:fix'} <= set(_term_names(tmp_path, capsys))
-    assert main(['refs', 'deploy', '--root', str(tmp_path), '--json']) == 0
+    assert main(['terms', '--refs', 'deploy', '--root', str(tmp_path), '--json']) == 0
     refs = json.loads(capsys.readouterr().out)['references']
     assert [(r['file'], r['raw']) for r in refs] == [('README.md', '/deploy')]
 
 
-def test_a_commands_own_ns_overrides_the_command_namespace(tmp_path, capsys):
+def test_a_command_folders_own_ns_overrides_the_command_namespace(tmp_path, capsys):
     # Frontmatter `ns` beats the rule's `ns`, as for every other record. With a skill
     # present, init's `/` delimiters mean `skill` or `command`, so `/deploy` misses it.
     _skill(tmp_path, 'skills/review', 'review')
@@ -335,7 +335,7 @@ def test_a_commands_own_ns_overrides_the_command_namespace(tmp_path, capsys):
     diagnostics = json.loads(capsys.readouterr().out)['diagnostics']
     assert any(d['code'] == 'W001' and 'ops:deploy' in d['message'] for d in diagnostics)
     assert [d for d in diagnostics if d['code'].startswith('E')] == []
-    assert main(['refs', 'deploy', '--root', str(tmp_path), '--json']) == 0
+    assert main(['terms', '--refs', 'deploy', '--root', str(tmp_path), '--json']) == 0
     assert json.loads(capsys.readouterr().out)['references'] == []
 
 

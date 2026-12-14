@@ -81,7 +81,7 @@ def test_registering_parts_needs_only_config_and_a_moved_part_breaks_its_links(t
         "skills/ship/SKILL.md": skill("ship", "Then [checkout](../_shared/checkout.md) again."),
         "skills/_shared/checkout.md": part("checkout", "Check out the branch."),
     })
-    status, out = run(tmp_path, capsys, "refs", "part:checkout")
+    status, out = run(tmp_path, capsys, "terms", "--refs", "part:checkout")
     assert status == 0
     assert [d["namespace"] for d in out["definitions"]] == ["part"]
     assert sorted(r["file"] for r in out["references"]) == ["skills/push/SKILL.md", "skills/ship/SKILL.md"]

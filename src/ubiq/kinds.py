@@ -1,6 +1,6 @@
 """Reference kinds: where each kind matches, how it resolves, and what it reports.
 
-One policy table drives scanning, checks, `ubiq refs`, and the CLI. The
+One policy table drives scanning, checks, `ubiq terms --refs`, and the CLI. The
 `references:` setting composes overrides onto it, and every guarantee below is
 checked against the loaded configuration, so no configuration can switch one off.
 """

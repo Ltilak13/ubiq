@@ -28,12 +28,12 @@ def test_repository_docs_hold_current_reference_blocks():
     assert [d for d in check(ROOT).diagnostics if d.code == "W021"] == []
 
 
-def test_a_stale_block_is_reported_and_write_repairs_it(tmp_path, capsys):
+def test_a_stale_reference_block_is_reported_and_maps_write_repairs_it(tmp_path, capsys):
     (tmp_path / "ubiq.yaml").write_text("docs: ['*.md']\n")
     doc = tmp_path / "doc.md"
     doc.write_text("# Doc\n\n<!-- ubiq:reference view=commands -->\nold\n<!-- /ubiq:reference -->\n")
     assert [d.code for d in check(tmp_path).diagnostics] == ["W021"]
-    assert main(["reference", "--root", str(tmp_path), "--write"]) == 0
+    assert main(["maps", "--root", str(tmp_path), "--write"]) == 0
     assert "| `ubiq check` |" in doc.read_text()
     assert [d for d in check(tmp_path).diagnostics if d.code == "W021"] == []
 

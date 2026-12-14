@@ -13,7 +13,7 @@ A document keeps a generated table between markers:
     | login | features/login.md:4 |
     <!-- /ubiq:related -->
 
-`ubiq check` compares the table with `ubiq related` for the same selection and reports W013
+`ubiq check` compares the table with `ubiq graph TARGET --edge EDGE` for the same selection and reports W013
 where they differ. `blocks.py` reads the markers.
 """
 
@@ -65,8 +65,8 @@ def table(found: list[Edge], root: Path, forward: bool = False) -> list[str]:
 
 
 def command(attrs: dict[str, str]) -> str:
-    """The `ubiq related` invocation that prints a marker's expected table."""
-    parts = ["ubiq related", shlex.quote(attrs["target"]), "--edge", shlex.quote(attrs["edge"])]
+    """The `ubiq graph TARGET --edge EDGE` invocation that prints a marker's expected table."""
+    parts = ["ubiq graph", shlex.quote(attrs["target"]), "--edge", shlex.quote(attrs["edge"])]
     return " ".join(parts + (["--forward"] if "forward" in attrs else []))
 
 

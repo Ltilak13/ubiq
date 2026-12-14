@@ -2,7 +2,7 @@
 
 `moved_from: {plan, step, reason, description}` is declared once, on the step that moved. The
 schema annotates `plan` with `x-ubiq-ref`, so a missing plan is E006 at the field's line
-(schemas.py), and `ubiq related plan:<old> --edge moved_from` lists the steps that left it.
+(schemas.py), and `ubiq graph plan:<old> --edge moved_from` lists the steps that left it.
 `move_diagnostics` checks the move from the old plan's end (E009): the old plan no longer has
 the step, `renamed` stays in its own plan while the other reasons leave it, a plan that was
 `merged` into another is `done` or `abandoned`, and no two steps claim the same old step.

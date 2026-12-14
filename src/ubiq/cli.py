@@ -1,7 +1,7 @@
 """ubiq CLI.
 
 `ubiq --help` lists the subcommands, and `ubiq COMMAND --help` their options. The
-command reference in docs/guide.md is generated from `parser()` (`ubiq reference`).
+command reference in docs/guide.md is generated from `parser()` (`ubiq maps`).
 """
 
 from __future__ import annotations
@@ -9,14 +9,26 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
 
-from . import __version__, coverage, mermaid, new, query, record_maps, related, review
+from . import (
+    __version__,
+    coverage,
+    decisions,
+    mermaid,
+    new,
+    plan_index,
+    query,
+    record_maps,
+    reference_blocks,
+    related,
+    review,
+)
 from .base import Diagnostic, display_path
 from .build import (
     Build,
@@ -27,8 +39,9 @@ from .build import (
 from .candidates import find_candidates
 from .check import render_grouped
 from .config import Config, InvalidConfig, load_config
-from .decisions import cmd_decisions
-from .dependencies import Snapshots
+from .dependencies import (
+    Snapshots,
+)
 from .discovery import discover, init_assets, markdown_files, starter_sources
 from .files import ScanTrace, fail, installed
 from .globs import GlobError
@@ -39,10 +52,8 @@ from .interactions import derive, feature_facts
 from .kinds import KINDS
 from .overlap import find_overlap
 from .plan import cmd_plan
-from .plan_index import cmd_plans
 from .ready import cmd_next
 from .records import ConflictingGlossary, InvalidRecord, normalize
-from .reference_blocks import cmd_reference
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schema_diagram import render as render_schema
 from .schema_diagram import render_tables
@@ -168,11 +179,11 @@ def _candidate_summary(built: Build) -> str:
     found = _live_candidates(built, 2)
     if not found:
         return ("no candidate terms: none of your docs has a hyphenated name in backticks, such as "
-                "`line-item`, in two or more files; run `ubiq candidates --min-files 1` to see "
+                "`line-item`, in two or more files; run `ubiq terms --candidates --min-files 1` to see "
                 "names that one file marks")
     names = ", ".join(c["name"] for c in found[:10])
     more = f" and {len(found) - 10} more" if len(found) > 10 else ""
-    return f"{len(found)} candidate term{'s' if len(found) != 1 else ''}: {names}{more} (see `ubiq candidates`)"
+    return f"{len(found)} candidate term{'s' if len(found) != 1 else ''}: {names}{more} (see `ubiq terms --candidates`)"
 
 
 def _starter_text(sources: dict) -> str:
@@ -244,22 +255,84 @@ def cmd_check(args) -> int:
                    group=not args.no_group)
 
 
+def _generated(built: Build, write: bool) -> tuple[list[tuple[Path, Callable[[str], str | None]]], int, bool]:
+    """The generated blocks besides the record maps: the decision and plan lists, the support table,
+    and the reference blocks. Returns (file, rewrite of its text) for each, the exit status of what
+    cannot be generated, and whether anything applies to this repository."""
+    cfg, index = built.config, built.index
+    live = [p for p in built.docs if p not in built.historical and p.is_relative_to(cfg.root.resolve())]
+    found: list[tuple[Path, Callable[[str], str | None]]] = [
+        *decisions.generated(index), *plan_index.generated(index), *reference_blocks.generated(live, index)]
+    status, applies = 0, bool(found)
+    if cfg.support is not None:
+        applies = True
+        entries, problems = load_entries(cfg.support, index)
+        for d in problems:
+            print(d.render(), file=sys.stderr)
+        if problems:
+            status = 1
+        elif cfg.support.table is None:
+            if not write:  # no file to write, so the preview is the table
+                print(render_table(entries))
+        else:
+            table = cfg.root / cfg.support.table
+            found.append((table, lambda text: rewrite_table(text, table, entries)))
+    return found, status, applies
+
+
 def cmd_maps(args) -> int:
     root = _root(args)
     built = build(root)
     # Only configuration errors stop it: a view that cannot be selected reports its own problem.
     if errors := [d for d in built.diagnostics if d.code == "E008"]:
         return _report(errors, root, False)
-    if not built.config.maps:
-        print("no `maps:` presets in ubiq.yaml; see docs/spec.md#record-maps", file=sys.stderr)
-        return 2
     if args.release:
+        if not built.config.maps:
+            print("no `maps:` presets in ubiq.yaml; see docs/spec.md#record-maps", file=sys.stderr)
+            return 2
         try:
             print("\n".join(record_maps.releases(built, args.release)))
         except ValueError as exc:  # no tag has that name
             print(f"error: {exc}", file=sys.stderr)
             return 1
         return 0
+    texts: dict[Path, tuple[str, str]] = {}  # file -> (its text, the text with every block generated)
+    failed = _record_maps(built, root, texts) if built.config.maps else 0
+    others, status, applies = _generated(built, args.write)
+    if not built.config.maps and not applies:
+        print("no `maps:` presets in ubiq.yaml and nothing else to generate: no decision or plan list, "
+              "`support:` section, or reference block; see docs/spec.md#record-maps", file=sys.stderr)
+        return 2
+    failed = max(failed, status)
+    for path, rewrite in others:
+        try:
+            inside(path, root)
+            old, current = texts[path] if path in texts else (path.read_text(encoding="utf-8"),) * 2
+            new = rewrite(current)
+        except OutsideRoot as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        except (OSError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            failed = max(failed, 1)
+            continue
+        if new is None:
+            print(f"error: {display_path(path, root)} needs exactly one generated block", file=sys.stderr)
+            failed = max(failed, 1)
+            continue
+        texts[path] = (old, new)
+    sys.stdout.flush()
+    changes = [Change(path, old, new) for path, (old, new) in sorted(texts.items())]
+    try:
+        return max(finish(changes, root, args.write), failed)
+    except OutsideRoot as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+def _record_maps(built: Build, root: Path, texts: dict[Path, tuple[str, str]]) -> int:
+    """List each record map that the `maps:` presets select and put its file's rewrite in `texts`;
+    1 when a map cannot be generated."""
     found, stray = record_maps.candidates(built)
     failed = bool(stray)
     for path, block, problem in stray:
@@ -284,50 +357,13 @@ def cmd_maps(args) -> int:
     for (preset, owner), keys in empty.items():
         named = f" for {', '.join(keys)}" if any(keys) else ""
         print(f"{preset} {owner}: nothing selected{named}; not generated")
-    changes = [Change(path, path.read_text(encoding="utf-8"), text)
-               for path, text in record_maps.rewrite(found).items()]
-    try:
-        return finish(changes, root, args.write) | int(failed)
-    except OutsideRoot as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
+    for path, text in record_maps.rewrite(found).items():
+        texts[path] = (path.read_text(encoding="utf-8"), text)
+    return int(failed)
 
 
-def cmd_support(args) -> int:
-    root = _root(args)
-    try:
-        cfg = load_config(root)
-    except InvalidConfig as exc:
-        return fail(f"E008 invalid configuration: {exc}")
-    if cfg.support is None:
-        print("no `support:` section in ubiq.yaml; see docs/spec.md#support-matrix",
-              file=sys.stderr)
-        return 2
-    entries, problems = load_entries(cfg.support, Index(cfg))
-    if problems:
-        for d in problems:
-            print(d.render(), file=sys.stderr)
-        return 1
-    if cfg.support.table is None:
-        if args.write:
-            print("support.table is not set; nothing to write", file=sys.stderr)
-            return 2
-        print(render_table(entries))
-        return 0
-    path = root / cfg.support.table
-    try:
-        inside(path, root)
-        text = path.read_text(encoding="utf-8")
-        return finish([Change(path, text, rewrite_table(text, path, entries))], root, args.write)
-    except OutsideRoot as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-    except (OSError, ValueError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
-
-
-def cmd_related(args) -> int:
+def _related(args) -> int:
+    """`ubiq graph TARGET --edge EDGE`: the records one edge away, as a flat list."""
     root = _root(args)
     built, failed = _assembled(root, args.json)
     if failed is not None:
@@ -374,7 +410,23 @@ def cmd_state_diagram(args) -> int:
     return 1
 
 
+# The options of the edge graph that `--edge` does not take: (attribute, flag, its default).
+EDGE_GRAPH_OPTIONS = (("callers", "--callers", False), ("kind", "--kind", None),
+                      ("depth", "--depth", None), ("format", "--format", "text"))
+
+
 def cmd_graph(args) -> int:
+    if args.edge is not None:
+        given = [flag for name, flag, default in EDGE_GRAPH_OPTIONS if getattr(args, name) != default]
+        problem = (f"{given[0]} cannot be combined with --edge" if given
+                   else "--edge needs a TARGET" if args.target is None else None)
+        if problem is None:
+            return _related(args)
+    else:
+        problem = "--forward needs --edge" if args.forward else None
+    if problem:
+        print(f"error: {problem}", file=sys.stderr)
+        return 2
     root = _root(args)
     built, failed = _assembled(root, args.json)
     if failed is not None:
@@ -667,7 +719,18 @@ def cmd_coverage(args) -> int:
     return code
 
 
+PLAN_OPTIONS = (("next", "--next"), ("used", "--used"), ("features", "--features"))
+REPORT_OPTIONS = (("since", "--since"), ("results", "--results"), ("write", "--write"))
+
+
 def cmd_adoption(args) -> int:
+    given = [flag for name, flag in (REPORT_OPTIONS if args.plan else PLAN_OPTIONS) if getattr(args, name)]
+    if given:
+        need = "cannot be combined with --plan" if args.plan else "needs --plan"
+        print(f"error: {given[0]} {need}", file=sys.stderr)
+        return 2
+    if args.plan:
+        return cmd_plan(args)
     # adoption imports scenarios, which loads gherkin (about 80 ms) that other commands need not pay for
     from .adoption import changes, measure, render, replace_block, scope_word
     root = _root(args)
@@ -823,7 +886,28 @@ def cmd_explain(args) -> int:
     return int(any(d.is_error for d in diags))
 
 
+# The options that belong to one mode of `ubiq terms`: (attribute, flag, the modes that take it).
+TERMS_OPTIONS = (("json", "--json", ("refs", "candidates")), ("kind", "--kind", ("refs",)),
+                 ("min_files", "--min-files", ("candidates",)), ("format", "--format", ("list",)),
+                 ("ns", "--ns", ("list",)))
+
+
 def cmd_terms(args) -> int:
+    if args.refs is not None and args.candidates:
+        print("error: --refs cannot be combined with --candidates", file=sys.stderr)
+        return 2
+    mode = "refs" if args.refs is not None else "candidates" if args.candidates else "list"
+    for name, flag, modes in TERMS_OPTIONS:
+        if mode not in modes and getattr(args, name) not in (None, False):
+            needs = " or ".join(f"--{m}" for m in modes if m != "list") or "the glossary list"
+            print(f"error: {flag} needs {needs}", file=sys.stderr)
+            return 2
+    if mode == "refs":
+        return cmd_refs(argparse.Namespace(**{**vars(args), "term": args.refs}))
+    if mode == "candidates":
+        args.min_files = 2 if args.min_files is None else args.min_files
+        return cmd_candidates(args)
+    args.format = args.format or "list"
     root = _root(args)
     built, failed = _assembled(root, False)
     if failed is not None:
@@ -937,22 +1021,6 @@ def _positive(value: str) -> int:
     return number
 
 
-def cmd_doctor(args) -> int:
-    running = Path(__file__).resolve().parent
-    start = _root(args)
-    checkout = next((d for d in (start, *start.parents) if (d / "src" / "ubiq" / "__init__.py").is_file()), None)
-    if checkout is None:
-        print(f"ubiq doctor: no ubiq checkout at or above {start}; ubiq imports from {running}")
-        return 0
-    expected = (checkout / "src" / "ubiq").resolve()
-    if running != expected:
-        print(f"ubiq doctor: ubiq imports from {running}, expected {expected}. "
-              "Another install shadows this checkout; run scripts/dev-env.sh.", file=sys.stderr)
-        return 1
-    print(f"ubiq doctor: ok, ubiq imports from {running}")
-    return 0
-
-
 def _fraction(value: str) -> float:
     number = float(value)
     if not 0 < number <= 1:
@@ -965,14 +1033,33 @@ JSON_HELP = "print JSON instead of text"
 
 # `ubiq --help` lists the commands under these headings; a test requires each command in one group.
 COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
-    "Check a repository": ("init", "discover", "check", "terms", "refs", "explain", "candidates", "new",
-                           "coverage", "overlap"),
-    "Explore records": ("query", "graph", "related", "impact", "compare", "maps", "state-diagram",
-                        "schema-diagram"),
-    "Adopt ubiq": ("plan", "adoption"),
+    "Check a repository": ("init", "discover", "check", "terms", "explain", "new", "coverage", "overlap"),
+    "Explore records": ("query", "graph", "impact", "compare", "maps", "diagram"),
+    "Adopt ubiq": ("adoption",),
     "Track work on GitHub": ("sync", "next"),
-    "Maintain ubiq's own repository": ("decisions", "plans", "support", "reference", "doctor"),
 }
+
+
+# Decision 0024: a removed name stays for one minor release, then goes. `--help` does not list it,
+# and it runs nothing: it prints the command that replaced it and exits 2, whatever its options.
+REMOVED: dict[str, str] = {
+    "refs": "terms --refs TERM",
+    "candidates": "terms --candidates",
+    "related": "graph TARGET --edge EDGE",
+    "plan": "adoption --plan",
+    "decisions": "maps",
+    "plans": "maps",
+    "support": "maps",
+    "reference": "maps",
+    "state-diagram": "diagram state TARGET",
+    "schema-diagram": "diagram schema",
+}
+
+
+def _removed(name: str) -> int:
+    print(f"error: `ubiq {name}` was removed; run `ubiq {REMOVED[name]}` with the same options",
+          file=sys.stderr)
+    return 2
 
 
 class _GroupedHelp(argparse.HelpFormatter):
@@ -1019,37 +1106,36 @@ def parser() -> argparse.ArgumentParser:
                         "step whose issue is closed")
     c.set_defaults(fn=cmd_check)
 
-    t = sub.add_parser("terms", help="list the glossary", parents=[root_option])
-    t.add_argument("--format", choices=["list", "context"], default="list")
-    t.add_argument("--ns", default=None, help="restrict to one namespace")
+    t = sub.add_parser("terms", help="list the glossary, every use of a term (--refs), or names marked as "
+                                     "vocabulary with no record (--candidates)", parents=[root_option, json_option])
+    t.add_argument("--format", choices=["list", "context"], default=None, help="the glossary list's format (default: list)")
+    t.add_argument("--ns", default=None, help="restrict the glossary list to one namespace")
+    t.add_argument("--refs", metavar="TERM", help="find every use of TERM")
+    t.add_argument("--kind", action="append", choices=KINDS,
+                   help="with --refs, include this reference kind (repeat to select several)")
+    t.add_argument("--candidates", action="store_true",
+                   help="list names marked as vocabulary across docs with no record")
+    t.add_argument("--min-files", type=_positive, default=None,
+                   help="with --candidates, report names used in at least this many docs (default 2)")
     t.set_defaults(fn=cmd_terms)
-
-    r = sub.add_parser("refs", help="find every use of a term", parents=[root_option, json_option])
-    r.add_argument("term")
-    r.add_argument("--kind", action="append", choices=KINDS,
-                   help="include this reference kind (repeat to select several)")
-    r.set_defaults(fn=cmd_refs)
 
     e = sub.add_parser("explain", help="explain discovered files and their inclusion rules", parents=[root_option, json_option])
     e.set_defaults(fn=cmd_explain)
 
-    k = sub.add_parser("candidates",
-                       help="list names marked as vocabulary across docs with no record", parents=[root_option, json_option])
-    k.add_argument("--min-files", type=_positive, default=2,
-                   help="report names used in at least this many docs (default 2)")
-    k.set_defaults(fn=cmd_candidates)
-
-    st = sub.add_parser("state-diagram", help="print a Mermaid state diagram of one record's states and transitions", parents=[root_option])
+    dg = sub.add_parser("diagram", help="print a Mermaid diagram: one record's states, or the bound schemas")
+    diagrams = dg.add_subparsers(dest="view", required=True, metavar="view")
+    st = diagrams.add_parser("state", help="print a Mermaid state diagram of one record's states and transitions",
+                             parents=[root_option])
     st.add_argument("target", help="the record whose frontmatter declares states and transitions")
     st.set_defaults(fn=cmd_state_diagram)
-
-    sd = sub.add_parser("schema-diagram", help="print a Mermaid class diagram of the bound schemas", parents=[root_option])
+    sd = diagrams.add_parser("schema", help="print a Mermaid class diagram of the bound schemas", parents=[root_option])
     sd.add_argument("--format", choices=["mermaid", "table"], default="mermaid",
                     help="table prints one Markdown table of fields per bound schema")
     sd.set_defaults(fn=cmd_schema_diagram)
 
     g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference, "
-                                     "or derived feature interactions with --kind interacts", parents=[root_option, json_option])
+                                     "derived feature interactions with --kind interacts, "
+                                     "or with --edge the records one edge away", parents=[root_option, json_option])
     g.add_argument("target", nargs="?", help="start from this record (default: all edges)")
     g.add_argument("--callers", action="store_true", help="follow incoming edges")
     g.add_argument("--kind", action="append", metavar="KIND",
@@ -1059,24 +1145,21 @@ def parser() -> argparse.ArgumentParser:
                    help="stop after this many hops from the target (default: no limit)")
     g.add_argument("--format", choices=["text", "mermaid"], default="text",
                    help="mermaid prints a flowchart for `<!-- ubiq:graph -->` blocks")
+    g.add_argument("--edge", metavar="EDGE",
+                   help="list the records that declare this x-ubiq-ref edge to TARGET, one per line")
+    g.add_argument("--forward", action="store_true",
+                   help="with --edge, list what TARGET declares, not what declares it")
     g.set_defaults(fn=cmd_graph)
 
-    rl = sub.add_parser("related", help="list the records that declare an edge to a record "
-                                         "(or with --forward, the records it declares)", parents=[root_option, json_option])
-    rl.add_argument("target", help="the record to look up")
-    rl.add_argument("--edge", required=True, metavar="EDGE", help="an x-ubiq-ref edge name")
-    rl.add_argument("--forward", action="store_true", help="list what the record declares, not what declares it")
-    rl.set_defaults(fn=cmd_related)
-
-    pl = sub.add_parser("plan", help="list ubiq's features in adoption order, or the next ones to adopt", parents=[root_option, json_option])
-    pl.add_argument("--next", action="store_true",
-                    help="only features not yet used whose requirements are met")
-    pl.add_argument("--used", action="append", metavar="FEATURE",
-                    help="count this feature as used (repeat); ubiq.yaml is read as well")
-    pl.add_argument("--features", metavar="DIR", help="feature records (default: ubiq's own)")
-    pl.set_defaults(fn=cmd_plan)
-
-    ad = sub.add_parser("adoption", help="derive a feature adoption scorecard", parents=[root_option, json_option])
+    ad = sub.add_parser("adoption", help="derive a feature adoption scorecard, or with --plan list ubiq's "
+                                         "features in adoption order", parents=[root_option, json_option])
+    ad.add_argument("--plan", action="store_true",
+                    help="list ubiq's features in adoption order, or with --next the next ones to adopt")
+    ad.add_argument("--next", action="store_true",
+                    help="with --plan, only features not yet used whose requirements are met")
+    ad.add_argument("--used", action="append", metavar="FEATURE",
+                    help="with --plan, count this feature as used (repeat); ubiq.yaml is read as well")
+    ad.add_argument("--features", metavar="DIR", help="with --plan, feature records (default: ubiq's own)")
     ad.add_argument("--since", metavar="REV")
     ad.add_argument("--results", metavar="FILE")
     ad.add_argument("--write", action="store_true",
@@ -1122,15 +1205,7 @@ def parser() -> argparse.ArgumentParser:
                          "that declares tests or scenarios is undecided")
     nx.set_defaults(fn=cmd_next)
 
-    dc = sub.add_parser("decisions", help="preview or write the generated list of decision records", parents=[root_option])
-    dc.add_argument("--write", action="store_true",
-                    help="rewrite the block in the decisions README (default: print the diff it would make)")
-    dc.set_defaults(fn=cmd_decisions)
 
-    pi = sub.add_parser("plans", help="preview or write the generated list of plan records", parents=[root_option])
-    pi.add_argument("--write", action="store_true",
-                    help="rewrite the block in the plans README (default: print the diff it would make)")
-    pi.set_defaults(fn=cmd_plans)
 
     im = sub.add_parser("impact", help="records a change touches and the callers it affects", parents=[root_option, json_option])
     im.add_argument("--since", required=True, metavar="REV",
@@ -1152,17 +1227,15 @@ def parser() -> argparse.ArgumentParser:
     out.add_argument("--markdown", action="store_true", help="a PR-ready summary")
     cp.set_defaults(fn=cmd_compare)
 
-    mp = sub.add_parser("maps", help="preview or write the record maps that the maps: presets select", parents=[root_option])
+    mp = sub.add_parser("maps", help="preview or write the generated blocks: the record maps that the maps: presets "
+                                     "select, the decision and plan lists, the support table, and the "
+                                     "reference blocks", parents=[root_option])
     mp.add_argument("--write", action="store_true",
-                    help="rewrite the stale managed map blocks (default: print the diff it would make)")
+                    help="rewrite the stale generated blocks (default: print the diff it would make)")
     mp.add_argument("--release", metavar="TAG",
                     help="list each plan step with a pr and whether TAG contains its merge")
     mp.set_defaults(fn=cmd_maps)
 
-    sp = sub.add_parser("support", help="preview or refresh the support table generated from support records", parents=[root_option])
-    sp.add_argument("--write", action="store_true",
-                    help="rewrite the marked table in support.table (default: print the diff it would make)")
-    sp.set_defaults(fn=cmd_support)
 
     cv = sub.add_parser("coverage", help="how much selected repository content has typed metadata", parents=[root_option])
     cv.add_argument("--since", metavar="REV", default=None,
@@ -1200,18 +1273,14 @@ def parser() -> argparse.ArgumentParser:
     n.add_argument("path", help="where the record goes, relative to --root")
     n.set_defaults(fn=cmd_new)
 
-    rf = sub.add_parser("reference", help="preview or write the generated command and feature lists in the docs", parents=[root_option])
-    rf.add_argument("--write", action="store_true",
-                    help="rewrite the stale `ubiq:reference` blocks (default: print the diff it would make)")
-    rf.set_defaults(fn=cmd_reference)
 
-    dr = sub.add_parser("doctor", help="fail when the running ubiq is not imported from this checkout's src/")
-    dr.add_argument("--root", default=".", help="a directory inside the checkout to check")
-    dr.set_defaults(fn=cmd_doctor)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in REMOVED:
+        return _removed(argv[0])
     p = parser()
     args = p.parse_args(argv)
     if args.cmd == "query" and (args.direction is not None or args.relation is not None) and args.id is None:

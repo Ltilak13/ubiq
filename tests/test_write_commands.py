@@ -17,15 +17,13 @@ from ubiq.cli import main, parser
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Each writing command, and the file in the fixture repository that its `--write` refreshes.
+# Each writing command, and the file in the fixture repository that its `--write` refreshes last.
+# `ubiq maps` refreshes every generated block, in path order: the decision and plan lists, the
+# support table, the record map and the reference block.
 COMMANDS = {
-    "maps": "plans/fork.md",
-    "support": "guide.md",
+    "maps": "ref.md",
     "adoption": "adoption.md",
-    "decisions": "d/README.md",
-    "plans": "plans/README.md",
     "sync": "plans/fork.md",
-    "reference": "ref.md",
 }
 # Commands that create files and refuse to overwrite one, the rule's noted exception.
 CREATORS = {"init", "new"}
@@ -113,7 +111,7 @@ def test_a_second_write_changes_nothing(tmp_path, command):
 
 
 @pytest.mark.parametrize("command", sorted(COMMANDS))
-def test_no_command_writes_through_a_symlink_out_of_the_repository(tmp_path, command):
+def test_no_command_writes_a_block_through_a_symlink_out_of_the_repository(tmp_path, command):
     root = repository(tmp_path / "repo")
     destination = root / COMMANDS[command]
     outside = tmp_path / "outside.md"
@@ -122,12 +120,14 @@ def test_no_command_writes_through_a_symlink_out_of_the_repository(tmp_path, com
     destination.symlink_to(outside)
     for argv in ((), ("--write",)):
         status, out, err = run(command, "--root", str(root), *argv)
-        assert "+++ b/" not in out
-        if command in ("maps", "sync", "reference"):
+        # `ubiq maps` still refreshes the other generated blocks, which stay inside.
+        assert f"+++ b/{COMMANDS[command]}" not in out
+        if command in ("maps", "sync"):
             # A record map's destination is its owner's file, and maps are generated only
             # for owners inside the repository, so the block outside is not looked at; a reference
-            # block is read only in a document inside the repository.
-            assert status == 0, out + err
+            # block is read only in a document inside the repository. A dry run of `ubiq maps`
+            # exits 1 for the other stale blocks inside.
+            assert status == (1 if command == "maps" and not argv else 0), out + err
         else:
             # A configured destination outside the repository is an error.
             assert status == 2, out + err

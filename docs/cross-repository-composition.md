@@ -78,7 +78,7 @@ cycles fail with E011.
 
 ```sh
 ubiq check
-ubiq refs shared/skill:publish-pr --json
+ubiq terms --refs shared/skill:publish-pr --json
 ubiq graph shared/base/skill:publish-pr --callers --json
 ubiq impact --since main --json
 ubiq compare --since main --json
