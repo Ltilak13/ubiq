@@ -396,7 +396,7 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
     proposed = plan_record['status'] == 'proposed'
     steps = plan_record['steps']
     tracked = {name: spec for name, spec in steps.items() if spec.get('issue') or not spec.get('pr')}
-    marker_of = {name: _record_marker('plan', plan_record['name'], name) for name in steps}
+    marker_of = {name: landed.step_marker(plan_record['name'], name) for name in steps}
     feature = proof.feature_file(plan_record['path'])
 
     def issue_of(required: str) -> int | None:
@@ -444,7 +444,7 @@ def _adopted_marker(spec: Mapping[str, Any]) -> str:
     moved = spec.get('moved_from')
     if not spec.get('issue') or not isinstance(moved, Mapping):
         return ''
-    return _record_marker('plan', moved['plan'], moved['step'])
+    return landed.step_marker(moved['plan'], moved['step'])
 
 
 def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX,
@@ -511,7 +511,7 @@ def _step_marker(required: str, tracked: Mapping[str, Any], marker_of: Mapping[s
     if required in tracked:
         return marker_of[required]
     other, _, step = required.partition('/')
-    return _record_marker('plan', other, step)
+    return landed.step_marker(other, step)
 
 
 def backed_issue_numbers(cfg: Config, *, index: Index | None = None) -> set[int]:
@@ -700,7 +700,7 @@ class _Plans(_Kind):
         return items
 
     def markers(self, records: list[dict[str, Any]]) -> set[str]:
-        return {_record_marker('plan', p['name'], step) for p in records for step in p['steps']}
+        return {landed.step_marker(p['name'], step) for p in records for step in p['steps']}
 
 
 class _Features(_Kind):
@@ -1142,12 +1142,8 @@ def _contested_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapp
     for item, tracked in items:
         if item.kind != 'plan-step':
             continue
-        own = _record_marker('plan', item.ident['plan'], item.ident['step'])
         working = [n for n, pull in sorted(pulls.items())
-                   if set(tracked) & {i for k in ('closes', 'keyword_closes', 'closing_intent', 'refs', 'mentions')
-                                      for i in pull.get(k, ())}
-                   or own in pull.get('markers', ())
-                   or (item.ident['plan'], item.ident['step']) in pull.get('steps', ())]
+                   if landed.covers(pull, item.ident['plan'], item.ident['step'], issues=tracked)]
         if len(working) > 1 and not set(working) <= set(item.prs):
             names = ', '.join(f'#{n}' for n in working)
             notes.append({'action': 'contested-step', **item.ident, 'prs': working,
@@ -1173,8 +1169,7 @@ def _restarted_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapp
                 item.state == 'closed' or any(issues.get(n, {}).get('state') == 'closed' for n in tracked)):
             continue
         plan_name, step = item.ident['plan'], item.ident['step']
-        merged = sorted(p['number'] for p in closed if landed.landed(p) and p['number'] not in item.prs
-                        and landed.covers(p, plan_name, step, item.branch, tracked))
+        merged = [n for n in landed.landed_pulls(closed, plan_name, step, item.branch, tracked) if n not in item.prs]
         working = sorted(n for n, pull in pulls.items()
                          if n in item.prs or landed.covers(pull, plan_name, step, item.branch, tracked))
         if merged and working:
@@ -1341,7 +1336,7 @@ def _fact_unmarked_step(item: Desired, tracked: Sequence[int], view: _View) -> l
     return [{'action': 'warn', **item.ident, 'issue': i['number'],
              'reason': f"the step names a pr and no issue, so open issue #{i['number']} that carries its "
                        f"marker would never close; add issue: {i['number']} to the step"}
-            for i in view.by_marker.get(_record_marker('plan', item.ident['plan'], item.ident['step']), [])
+            for i in view.by_marker.get(landed.step_marker(item.ident['plan'], item.ident['step']), [])
             if i.get('state') == 'open']
 
 
@@ -1616,7 +1611,7 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
     actions += _restarted_steps(items, view.pulls, view.closed_pulls, view.issues)
     current_markers = set(snapshot.known_markers) | {item.marker for item, _ in items if item.marker}
     # A step tracked by its pull request alone still owns its marker; `_fact_unmarked_step` names the issue.
-    current_markers |= {_record_marker('plan', item.ident['plan'], item.ident['step'])
+    current_markers |= {landed.step_marker(item.ident['plan'], item.ident['step'])
                         for item, _ in items if item.kind == 'plan-step' and not item.marker}
     adopted = {(item.adopts, n) for item, _ in items if item.adopts for n in item.listed}
     orphans = [{'action': 'orphan', 'issue': issue['number'], 'marker': marker,
@@ -1942,7 +1937,7 @@ def _record_prs(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], 
     issue the sync opened carries also gets that `issue`, since a step with a `pr` and no `issue`
     tracks no issue. Prints what it wrote as JSON.
     """
-    proved = {(p['name'], step): bool(proof.step_proof(p, step, results, sha)) for p in plans for step in p['steps']}
+    proved = proof.proved_steps(plans, results, sha)
     closed_issues = {i['number'] for i in snapshot if i.get('state') == 'closed'}
     marked = _marked(snapshot)
     recorded, unmatched = [], []
@@ -1950,10 +1945,9 @@ def _record_prs(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], 
         spec = plan_record['steps'][step]
         # The issue the sync opened for a step with no `issue`: keep tracking it once the step has a pr.
         opened = None if spec.get('issue') else next(
-            iter(_tracking_marked(marked.get(_record_marker('plan', plan_record['name'], step), []))), None)
+            iter(_tracking_marked(marked.get(landed.step_marker(plan_record['name'], step), []))), None)
         issues = [spec['issue']] if spec.get('issue') else [opened] if opened else []
-        prs = sorted(p['number'] for p in closed_pulls if landed.landed(p)
-                     and landed.covers(p, plan_record['name'], step, spec.get('branch', ''), issues))
+        prs = landed.landed_pulls(closed_pulls, plan_record['name'], step, spec.get('branch', ''), issues)
         if not prs:
             found: set[int] = set()
             for commit, lines in _proof_commits(root, plan_record['path'], step).items():
@@ -1991,7 +1985,7 @@ def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github:
         # scenarios loads gherkin (about 80 ms), which most commands do not need
         from .scenarios import load_results
         results = load_results(Path(results_path), root, plan_tags=records.named_tags())
-    proved = {(p['name'], step): bool(proof.step_proof(p, step, results)) for p in plans for step in p['steps']}
+    proved = proof.proved_steps(plans, results)
     closed: set[int] = set()
     if read_github:
         repo = cfg.sync.repo or os.environ.get('GITHUB_REPOSITORY', '')

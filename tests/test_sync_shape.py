@@ -30,3 +30,22 @@ def test_the_sync_has_no_one_line_wrappers_for_attention_stacks_printing_or_feat
 
 def test_a_desired_item_derives_its_close_reason_from_deferred():
     assert "close_reason" not in {f.name for f in dataclasses.fields(Desired)}
+
+
+def _source(module: str) -> str:
+    return (SRC / f"{module}.py").read_text(encoding="utf-8")
+
+
+def test_only_landed_spells_the_step_marker_and_the_issue_fields_of_a_pull_request():
+    for module in ("sync", "ready", "proof", "github"):
+        text = _source(module)
+        assert "ubiq-plan: {" not in text and "_record_marker('plan'" not in text, module
+        assert "'keyword_closes', 'closing_intent'" not in text, module
+
+
+def test_only_landed_filters_the_closed_pull_requests_that_landed_a_step():
+    assert all("landed.landed(" not in _source(module) for module in ("sync", "ready"))
+
+
+def test_only_proof_maps_each_step_to_whether_it_is_proved():
+    assert all("(p['name'], step): bool(" not in _source(module) for module in ("sync", "ready"))

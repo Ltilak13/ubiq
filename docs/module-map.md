@@ -164,6 +164,7 @@ flowchart TD
   m_plan_index --> m_index
   m_plan_index --> m_writes
   m_proof --> m_index
+  m_proof --> m_landed
   m_pytest_plugin --> m_adoption
   m_query --> m_coverage
   m_query --> m_dependencies
@@ -194,7 +195,6 @@ flowchart TD
   m_sync --> m_advances
   m_sync --> m_decisions
   m_sync --> m_github
-  m_sync --> m_landed
   m_sync --> m_plan
   m_sync --> m_revision
   m_view_edits --> m_build

@@ -41,6 +41,15 @@ def landed(pull: Mapping[str, Any]) -> bool:
     return bool(pull.get('merged') and (pull.get('trunk') or pull.get('reachable')))
 
 
+def landed_pulls(closed: Iterable[Mapping[str, Any]], plan: str, step: str, branch: str = '',
+                 issues: Iterable[int] = (), listed: Iterable[int] = ()) -> list[int]:
+    """The numbers of the `closed` pull requests that `landed` and either the step lists in `listed`
+    or `covers` the step, in order."""
+    issues, listed = list(issues), set(listed)
+    return sorted(p['number'] for p in closed
+                  if landed(p) and (p['number'] in listed or covers(p, plan, step, branch, issues)))
+
+
 def _frontmatter_end(lines: Sequence[str]) -> int | None:
     if not lines or lines[0].strip() != '---':
         return None
