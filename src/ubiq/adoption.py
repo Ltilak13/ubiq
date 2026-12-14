@@ -17,7 +17,6 @@ from .checked_lists import LIST
 from .checked_outlines import OUTLINE
 from .checked_tables import TABLE
 from .checked_task_lists import TASKS
-from .config import AdoptionSpec
 from .mermaid import GRAPH
 from .plan import load_features
 from .proof import all_cited
@@ -77,8 +76,7 @@ def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
     return digest.hexdigest()
 
 
-def criterion_inventory(root: Path, goal: Path, shipped: set[str],
-                        index: Index) -> tuple[dict, list[str]]:
+def criterion_inventory(goal: Path, shipped: set[str], index: Index) -> tuple[dict, list[str]]:
     """Validate the one-to-one relation between shipped features and criteria, reading through `index`."""
     criteria = read_frontmatter(goal, index)[0].get("criteria")
     if not isinstance(criteria, dict) or any(not isinstance(c, dict) for c in criteria.values()):
@@ -118,10 +116,11 @@ def criterion_proofs(root: Path, goal: Path, criteria: dict, results: Path, raw:
     return proofs
 
 
-def _criteria(root: Path, config: AdoptionSpec | None, shipped: set[str], index: Index) -> tuple[dict, list[str]]:
-    if not config or not config.goal:
+def _criteria(shipped: set[str], index: Index) -> tuple[dict, list[str]]:
+    spec = index.config.adoption
+    if not spec or not spec.goal:
         return {}, []
-    criteria, errors = criterion_inventory(root, root / config.goal, shipped, index)
+    criteria, errors = criterion_inventory(index.config.root / spec.goal, shipped, index)
     return {c["adopts"]: (label, c) for label, c in criteria.items()
             if isinstance(c.get("adopts"), str)}, errors
 
@@ -143,7 +142,7 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
                      (d.path / "src/ubiq/features").is_dir()), None)
     feature_dir = own_features if own_features.is_dir() else upstream.path / "src/ubiq/features" if upstream else None
     features = [f for f in (load_features(feature_dir, index=built.index) if feature_dir else load_features(index=built.index)) if f.status == "shipped"]
-    criteria, errors = _criteria(root, cfg.adoption, {f.name for f in features}, built.index)
+    criteria, errors = _criteria({f.name for f in features}, built.index)
     marker_path = (root / cfg.adoption.readme).resolve() if cfg.adoption and cfg.adoption.readme else None
     marker_range = _block_range(marker_path, index) if marker_path and marker_path.is_file() else None
     refs = [r for r in built.refs if not (r.file == marker_path and marker_range

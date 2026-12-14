@@ -1,9 +1,14 @@
 """An index carries its configuration, and one assessment of its schemas keeps every scan error."""
+import ast
 import errno
+import inspect
 import json
 import os
 from pathlib import Path
 
+import pytest
+
+from ubiq import schemas
 from ubiq.cli import main
 
 
@@ -32,3 +37,42 @@ def test_check_reports_an_unscannable_schema_pattern_beside_the_other_diagnostic
     assert [(d["code"], d["file"]) for d in result["diagnostics"]] == [("E002", "doc.md"), ("E005", "data")]
     assert result["diagnostics"][1]["message"].startswith(
         "cannot scan schema pattern data/**/*.md: [Errno 13] Permission denied")
+
+
+SRC = Path(__file__).resolve().parents[1] / "src/ubiq"
+
+# Functions that take an index beside a configuration or root on purpose.
+BOTH_ON_PURPOSE = {
+    # Entry points: they load the configuration and create the index when the caller has none.
+    ("build.py", "build"), ("build.py", "check"),
+    # `config` is the new ubiq.yaml mapping that init fills in, not the index's configuration.
+    ("discovery.py", "init_assets"),
+    # `cfg` holds this repository's edge settings; `layout` gives each target its own repository's.
+    ("graph.py", "_blocked_invokes"),
+}
+
+
+def _parameters(function: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    arguments = function.args
+    return {a.arg for a in [*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs]}
+
+
+@pytest.mark.repo
+def test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it():
+    both = set()
+    for path in sorted(SRC.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    and "index" in _parameters(node) and _parameters(node) & {"cfg", "config", "root"}):
+                both.add((path.name, node.name))
+    assert both == BOTH_ON_PURPOSE
+
+
+def test_bound_schema_takes_no_root_it_never_read():
+    assert list(inspect.signature(schemas.bound_schema).parameters) == ["location", "index"]
+
+
+@pytest.mark.repo
+def test_coverage_query_and_sync_create_no_index_of_their_own():
+    for module in ("coverage.py", "query.py", "sync.py"):
+        assert "index or Index(" not in (SRC / module).read_text(), module

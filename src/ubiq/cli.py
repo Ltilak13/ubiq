@@ -126,12 +126,12 @@ def cmd_init(args) -> int:
     try:
         root.mkdir(parents=True, exist_ok=True)
         index = Index(load_config(root))
-        report = discover(root, index)
+        report = discover(index)
         config = yaml.safe_load(INIT_CONFIG)
         config['docs'], historical = starter_sources(root)
         if historical:
             config['historical'] = historical
-        writes = init_assets(root, report, config, index)
+        writes = init_assets(report, config, index)
         if args.preset == 'spec-kit':
             config['spec_kit'] = True
             config['docs'].append('specs/**/*.md')
@@ -167,7 +167,7 @@ def cmd_init(args) -> int:
         print("review .ubiq/discovery.json: directory groups are candidate contexts, not confirmed domain boundaries")
     built = build(root)
     print(_scan_text(sum(path.suffix in {".md", ".mdc"} for path in built.docs),
-                     len(markdown_files(root, built.config.ignore, built.index))))
+                     len(markdown_files(built.index))))
     print(_candidate_summary(built))
     print("next: `ubiq check` — then add one record per term your docs rely on")
     return 0
@@ -204,7 +204,7 @@ def cmd_discover(args) -> int:
         print(f"repository directory does not exist: {root}", file=sys.stderr)
         return 1
     try:
-        report = discover(root, Index(load_config(root)))
+        report = discover(Index(load_config(root)))
     except (OSError, InvalidRecord) as exc:
         print(f"cannot discover repository: {exc}", file=sys.stderr)
         return 1

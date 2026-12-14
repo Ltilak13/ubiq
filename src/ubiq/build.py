@@ -408,13 +408,13 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(scenarios_of(proposed_goal_diagnostics, goals, records_of("plan")))
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         extra.extend(judged_diagnostics(goals))
-        extra.extend(proof_diagnostics(cfg.root, "goal", goals, index))
+        extra.extend(proof_diagnostics("goal", goals, index))
         from .scenarios import record_diagnostics
         for kind in ("feature", "plan"):
             records = records_of(kind)
             extra.extend(scenarios_of(record_diagnostics, kind, records, index))
             extra.extend(unproved_diagnostics(kind, records))
-            extra.extend(proof_diagnostics(cfg.root, kind, records, index))
+            extra.extend(proof_diagnostics(kind, records, index))
             if kind == "plan":
                 extra.extend(unrouted_step_diagnostics(records))
         extra.extend(missing)
@@ -601,5 +601,5 @@ def check(root: Path, cfg: Config | None = None,
     existing = {(d.code, d.message, d.file, d.line) for d in diags}
     diags.extend(d for d in cycles if (d.code, d.message, d.file, d.line) not in existing)
     scanned = sum(path.suffix in {".md", ".mdc"} for path in result.docs)
-    markdown = len(markdown_files(result.config.root, result.config.ignore, result.index))
+    markdown = len(markdown_files(result.index))
     return Checked(diags, len(result.glossary.terms), len(result.refs), scanned, markdown)
