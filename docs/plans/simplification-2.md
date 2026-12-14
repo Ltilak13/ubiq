@@ -634,9 +634,15 @@ steps:
   release-wait-shared:
     priority: P3
     requires: []
+    checks:
+      - tests/test_views_shape.py::test_the_release_script_waits_for_checks_with_the_push_script_loop
+      - tests/test_views_shape.py::test_a_failed_check_names_the_failure_text_the_caller_gives
   adoption-measure-once:
     priority: P3
     requires: []
+    checks:
+      - tests/test_views_shape.py::test_adoption_with_results_measures_the_repository_once
+      - tests/test_views_shape.py::test_the_adoption_block_written_with_results_equals_the_one_written_without
   step-pull-coverage:
     priority: P3
     requires: []
@@ -661,27 +667,50 @@ steps:
   unreachable-branches:
     priority: P3
     requires: []
+    checks:
+      - tests/test_core_shape.py::test_unreferenced_takes_no_modules_it_never_reads
+      - tests/test_core_shape.py::test_a_delimiter_states_every_field_and_its_qualified_pattern_is_never_none
+      - tests/test_core_shape.py::test_restated_values_reads_the_document_without_a_fallback_parse
+      - tests/test_core_shape.py::test_the_tolerant_feature_reader_returns_only_its_scenarios
+      - tests/test_core_shape.py::test_support_check_builds_diagnostics_without_a_renamed_constructor
+      - tests/test_core_shape.py::test_a_state_diagram_renders_from_facts_without_reading_the_record
   config-validation-helpers:
     priority: P3
     requires: []
+    checks:
+      - tests/test_core_shape.py::test_config_tests_a_mapping_in_one_helper
+      - tests/test_core_shape.py::test_a_malformed_map_preset_is_invalid_config_with_a_typo_hint
+      - tests/test_core_shape.py::test_each_sync_default_is_stated_once_where_config_reads_it
   delimiter-parsed-once:
     priority: P3
     requires: []
+    checks:
+      - tests/test_core_shape.py::test_a_delimiter_compiles_from_the_values_config_validated_not_the_raw_mapping
   scan-errors-always-kept:
     priority: P3
     requires: []
   lenient-vocabulary:
     priority: P3
     requires: []
+    checks:
+      - tests/test_core_shape.py::test_a_lenient_repository_graph_reads_a_linked_field_as_the_scan_does
+      - tests/test_core_shape.py::test_no_reader_takes_a_lenient_flag_beside_the_index_that_holds_it
   arrow-table:
     priority: P3
     requires: []
+    checks:
+      - tests/test_views_shape.py::test_the_arrow_of_each_edge_kind_is_written_in_one_table
+      - tests/test_views_shape.py::test_map_sync_reads_no_record_again_and_keeps_no_one_entry_tables
   candidate-state:
     priority: P3
     requires: []
+    checks:
+      - tests/test_views_shape.py::test_the_state_of_a_map_candidate_is_decided_once_on_the_candidate
   query-filters:
     priority: P3
     requires: []
+    checks:
+      - tests/test_views_shape.py::test_query_filters_travel_as_one_value_and_the_repository_query_lives_in_query
   index-carries-config:
     priority: P3
     requires: []
