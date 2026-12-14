@@ -68,7 +68,8 @@ def percent(typed: int, eligible: int) -> float | None:
 class _Scope:
     """Selected files minus ignores, then exclusions, keyed by resolved relative path."""
 
-    def __init__(self, cfg: Config, spec: CoverageSpec, git: bool, index: Index):
+    def __init__(self, spec: CoverageSpec, git: bool, index: Index):
+        cfg = index.config
         root = cfg.root
         candidates: dict[str, set[str]] = {}  # resolved file -> include patterns
         names: dict[str, set[str]] = {}  # resolved file -> every path that selected it
@@ -195,8 +196,9 @@ def _integrity(checks: list[tuple[str, list[Finding] | None]]) -> tuple[str, str
                                  "records": list(r)} for data, c, k, m, r in findings]
 
 
-def _suggestions(root: Path, spec: CoverageSpec, scope: _Scope, git: bool, index: Index) -> list[str]:
+def _suggestions(spec: CoverageSpec, scope: _Scope, git: bool, index: Index) -> list[str]:
     """Discovered assets outside the selected scope and its exclusions. Advisory only."""
+    root = index.config.root
     try:
         report = discover(root, index)
     except (InvalidRecord, OSError):
@@ -209,16 +211,14 @@ def _suggestions(root: Path, spec: CoverageSpec, scope: _Scope, git: bool, index
     return sorted(found)
 
 
-def measure(cfg: Config, glossary: Glossary, *, git: bool = True,
-            suggest: bool = True, index: Index | None = None) -> dict:
-    """The coverage report for one side, read through `index` (a new one when omitted).
-    `git` filters files git ignores."""
+def measure(index: Index, glossary: Glossary, *, git: bool = True, suggest: bool = True) -> dict:
+    """The coverage report for one side, read through `index`. `git` filters files git ignores."""
+    cfg = index.config
     spec = cfg.coverage
     if spec is None:
         raise MeasurementError("coverage is not configured")
     root = cfg.root
-    index = index or Index(cfg)
-    scope = _Scope(cfg, spec, git, index)
+    scope = _Scope(spec, git, index)
     bindings = assess_schemas(index, glossary)
     via, checks, gaps = _typing(cfg, bindings, set(scope.eligible))
 
@@ -273,7 +273,7 @@ def measure(cfg: Config, glossary: Glossary, *, git: bool = True,
         "ratio": {"typed": typed, "eligible": eligible},
         "typed_percent": percent(typed, eligible),
         "files": files,
-        "suggestions": _suggestions(root, spec, scope, git, index) if suggest else [],
+        "suggestions": _suggestions(spec, scope, git, index) if suggest else [],
         "diagnostics": sorted(diagnostics, key=lambda f: (f["file"], f["line"], f["code"], f["message"])),
     }
 

@@ -632,7 +632,7 @@ def _coverage_baseline(root: Path, rev: str) -> tuple[dict, dict | None]:
             return {**summary, "status": "unconfigured"}, None
         try:
             built = build(base_root, cfg=replace(cfg, edges=replace(cfg.edges, external=())))
-            report = coverage.measure(built.config, built.glossary, git=False, suggest=False, index=built.index)
+            report = coverage.measure(built.index, built.glossary, git=False, suggest=False)
         except (*LOAD_FAILURES, coverage.MeasurementError) as exc:
             raise RevisionError(f"baseline cannot be measured: {exc}") from exc
         _as_head(report["diagnostics"], base_root, baseline, root, renamed)
@@ -653,7 +653,7 @@ def cmd_coverage(args) -> int:
             report = coverage.unavailable("coverage is not configured", coverage.GUIDANCE)
         else:
             built = build(root, cfg=replace(cfg, edges=replace(cfg.edges, external=())))
-            report = coverage.measure(built.config, built.glossary, index=built.index)
+            report = coverage.measure(built.index, built.glossary)
             if args.since:
                 summary, base = _coverage_baseline(root, args.since)
                 coverage.attach_baseline(report, summary, base)
@@ -744,7 +744,7 @@ def cmd_query(args) -> int:
         else:
             index = Index(cfg)
             glossary, _ = read_glossary(index)
-            report = query.select(cfg, glossary, filters, index=index)
+            report = query.select(index, glossary, filters)
     except (*LOAD_FAILURES, OSError, UnicodeError) as exc:
         report = query.unavailable(root, str(exc))
         if args.repository is not None or args.all_repositories:

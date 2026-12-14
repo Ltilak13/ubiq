@@ -340,7 +340,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             entry_errors: list[str] = []
             cover = expand(spec.cover, cfg.ignore, trace, "cover", index=index)
             if spec.term == "path":
-                extra.extend(catalog_path_gaps(spec, cfg.root, set(cover), catalog, entry_errors, index))
+                extra.extend(catalog_path_gaps(spec, set(cover), catalog, entry_errors, index))
             else:
                 catalog_entries = catalog_refs(spec, catalog, index, entry_errors)
                 refs.extend(catalog_entries)
@@ -512,7 +512,7 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
 
 def _related_views(built: Build) -> list[Diagnostic]:
     """W013: marked relationship tables in this repository's live docs that differ from its records."""
-    return related.check(_live_docs(built), built.config.root, built.related, edge_inverses(built.index),
+    return related.check(_live_docs(built), built.related, edge_inverses(built.index),
                          built.index)
 
 
@@ -540,7 +540,7 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(record_maps.check(result))
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges(), result.index))
     if result.config.spec_kit:
-        diags.extend(spec_kit.check(result.config.root, result.glossary.by_file, result.index))
+        diags.extend(spec_kit.check(result.glossary.by_file, result.index))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}
     diags.extend(d for d in cycles if (d.code, d.message, d.file, d.line) not in existing)
     scanned = sum(path.suffix in {".md", ".mdc"} for path in result.docs)

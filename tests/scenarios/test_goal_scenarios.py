@@ -276,7 +276,7 @@ def adoption_restated(adoption_build):
 @then("the goal query returns valid fresh results")
 def adoption_query(adoption_build):
     from ubiq.query import Filters, select
-    report = select(adoption_build.config, adoption_build.glossary, Filters(kind="goal"))
+    report = select(Index(adoption_build.config), adoption_build.glossary, Filters(kind="goal"))
     assert report["complete"] and report["results"]
     assert all(r["conformance"] == "valid" and r["evidence_status"] == "fresh" for r in report["results"])
 
@@ -318,7 +318,7 @@ def adoption_symbols(adoption_build):
 @then("typed coverage measures real selected files")
 def adoption_coverage(adoption_build):
     from ubiq.coverage import measure
-    report = measure(adoption_build.config, adoption_build.glossary)
+    report = measure(Index(adoption_build.config), adoption_build.glossary)
     assert report["complete"] and report["typed_percent"] == 100 and report["files"]
 
 
