@@ -511,6 +511,7 @@ steps:
     requires: []
     checks:
       - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
+    pr: 703
   status-follows-proof:
     issue: 576
     priority: P1
