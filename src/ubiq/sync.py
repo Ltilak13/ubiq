@@ -1664,30 +1664,41 @@ def _derived_status(action: Action) -> bool:
     return action['action'] == 'label' and bool(changed) and all(x in (IN_REVIEW, IN_PROGRESS) for x in changed)
 
 
-# Notes ask a person for a judgment that no record states yet. They are printed, never drift,
-# and never fail a run.
-NOTES = ('needs-attention', 'plan-complete', 'contested-step', 'proposed-plan-proved')
+# How the sync treats each action that `--apply` does not perform (those are `GitHub.handlers`):
+# `quiet` is never drift; a note asks a person for a judgment that no record states yet, so it is
+# printed with its message, never drift, and never fails a run; `report` is drift that only a person
+# can fix, by changing a record or a pull request. An `unbacked` issue is `report` when the settings
+# make it drift. A `pending` warn is not: it waits on an issue that the same run creates.
+_ACTIONS: dict[str, str | Callable[[Action], str]] = {
+    'noop': 'quiet', 'stale': 'quiet', 'unbacked': 'quiet',
+    'needs-attention': describe,
+    'plan-complete': lambda a: f"plan complete: {a['plan']}: {a['reason']}",
+    'contested-step': lambda a: f"contested step: {a['plan']}/{a['step']}: {a['reason']}",
+    'proposed-plan-proved': lambda a: f"proposed plan: {a['plan']}: {a['reason']}",
+    **dict.fromkeys(('warn', 'stack', 'orphan', 'step-landed', 'closed-unproved', 'pr-landed', 'stranded',
+                     'base-landed', 'step-pr', 'restarted-step'), 'report')}
+
+
+def _class(action: Action) -> str:
+    """`quiet`, `note`, `report` (`_ACTIONS`), or `change`: drift that `--apply` fixes."""
+    kind = _ACTIONS.get(action['action'], 'change')
+    if action['action'] == 'unbacked' and action.get('drift'):
+        return 'report'
+    if kind == 'report' and action.get('pending'):
+        return 'change'
+    return kind if isinstance(kind, str) else 'note'
 
 
 def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Action]:
-    """The actions that differ from GitHub: everything but `noop`, `stale`, the notes (`NOTES`), and an `unbacked` issue the
-    settings do not make drift. With `ignore_derived`,
-    also not the derived status labels (`_derived_status`) nor a "met at" comment owed to an
-    issue that GitHub closed by keyword: both wait only for the next sync of `main`."""
-    return [a for a in actions if a['action'] not in ('noop', 'stale', *NOTES) and not (a['action'] == 'unbacked' and not a.get('drift'))
+    """The actions that differ from GitHub: everything but the `quiet` actions and the notes (`_ACTIONS`).
+    With `ignore_derived`, also not the derived status labels (`_derived_status`) nor a "met at" comment
+    owed to an issue that GitHub closed by keyword: both wait only for the next sync of `main`."""
+    return [a for a in actions if _class(a) in ('report', 'change')
             and not (ignore_derived and (_derived_status(a) or a['action'] == 'comment'))]
 
 
-# What `--apply` cannot fix: a person has to change a record or a pull request. An
-# `unbacked` action is also one when the settings make it drift. A `pending` warn is
-# not: it waits on an issue that the same run creates.
-REPORT_ONLY = ('warn', 'stack', 'orphan', 'step-landed', 'closed-unproved', 'pr-landed',
-               'stranded', 'base-landed', 'step-pr', 'restarted-step')
-
-
 def _report_only(action: Action) -> bool:
-    return ((action['action'] in REPORT_ONLY and not action.get('pending'))
-            or bool(action['action'] == 'unbacked' and action.get('drift')))
+    return _class(action) == 'report'
 
 
 def _compare_drift(base: Sequence[Action], head: Sequence[Action]) -> list[Action]:
@@ -1798,12 +1809,6 @@ def cmd_sync(args, transport: Transport = urllib_transport, pause: float = 1.0) 
         return fail(str(exc), code=2)
 
 
-def _report_unbacked(actions: Sequence[Action]) -> None:
-    unbacked = [a['issue'] for a in actions if a['action'] == 'unbacked']
-    if unbacked:
-        print(f"unbacked: no record names open issue(s) {', '.join(f'#{n}' for n in unbacked)}", file=sys.stderr)
-
-
 def proposed_plans_proved(plans: Sequence[Mapping[str, Any]], sha: str,
                           results: Mapping[tuple[str, str], str] | None) -> list[Action]:
     """A `proposed-plan-proved` note for each `proposed` plan with more than half of its steps proved.
@@ -1823,21 +1828,22 @@ def proposed_plans_proved(plans: Sequence[Mapping[str, Any]], sha: str,
 
 
 def report_attention(actions: Sequence[Action]) -> None:
+    """Print the message of each note (`_ACTIONS`)."""
     for action in actions:
-        if action['action'] == 'needs-attention':
-            print(describe(action), file=sys.stderr)
-        elif action['action'] == 'plan-complete':
-            print(f"plan complete: {action['plan']}: {action['reason']}", file=sys.stderr)
-        elif action['action'] == 'contested-step':
-            print(f"contested step: {action['plan']}/{action['step']}: {action['reason']}", file=sys.stderr)
-        elif action['action'] == 'proposed-plan-proved':
-            print(f"proposed plan: {action['plan']}: {action['reason']}", file=sys.stderr)
+        message = _ACTIONS.get(action['action'])
+        if callable(message):
+            print(message(action), file=sys.stderr)
 
 
-def _report_stale(actions: Sequence[Action]) -> None:
+def _report(actions: Sequence[Action]) -> None:
+    """Print the `unbacked` and `stale` issues, one line each, then the notes."""
+    unbacked = [a['issue'] for a in actions if a['action'] == 'unbacked']
+    if unbacked:
+        print(f"unbacked: no record names open issue(s) {', '.join(f'#{n}' for n in unbacked)}", file=sys.stderr)
     stale = [a for a in actions if a['action'] == 'stale']
     if stale:
         print('stale: ' + ', '.join(f"#{a['issue']} ({a['idle_days']}d)" for a in stale), file=sys.stderr)
+    report_attention(actions)
 
 
 # A cited test (`tests/x.py::test_y`), `scenario: true`, or `status: done` line in a step: the work that proves it.
@@ -2133,17 +2139,13 @@ def _check(actions: list[Action], baseline: list[Action] | None, options: SyncOp
     if found:
         print(f'drift: {len(found)} difference(s) between the records and {repo}: {_summary(found)}',
               file=sys.stderr)
-    _report_unbacked(actions)
-    _report_stale(actions)
-    report_attention(actions)
+    _report(actions)
     return 1 if found else 0
 
 
 def _apply(actions: list[Action], github: GitHub) -> int:
     """`--apply`: perform the actions, and exit 1 when a finding needs a person."""
-    _report_unbacked(actions)
-    _report_stale(actions)
-    report_attention(actions)
+    _report(actions)
     warnings = [a for a in actions if _report_only(a)]
     done: list[Action] = []
     try:

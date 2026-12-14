@@ -81,3 +81,13 @@ def test_the_snapshot_carries_the_tracked_records_once_and_plan_derives_their_st
     from ubiq.sync import Snapshot
     assert not {"Stack", "record_stacks"} & _names("sync")
     assert "stacks" not in {f.name for f in dataclasses.fields(Snapshot)}
+
+
+def test_one_table_classifies_each_action_for_drift_and_the_reports():
+    assert not {"NOTES", "REPORT_ONLY", "_report_unbacked", "_report_stale"} & _names("sync")
+    from ubiq.sync import drift
+    notes = [{"action": name, "plan": "p", "step": "s", "reason": "r"}
+             for name in ("plan-complete", "contested-step", "proposed-plan-proved")]
+    assert drift(notes) == [] and "'noop'" not in ast.get_source_segment(
+        _source("sync"), next(n for n in ast.parse(_source("sync")).body
+                              if isinstance(n, ast.FunctionDef) and n.name == "drift"))
