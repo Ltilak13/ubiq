@@ -46,24 +46,32 @@ def stack(tmp_path):
 
 
 def verdict(repo, head, base, trunk="main", folded=()):
+    """The errors: what fails the check."""
     at = lambda rev: decision_gate.records_at(repo, rev)
     return decision_gate.problems(at(head), at(base), at(trunk), folded)
 
 
-def test_a_pull_request_stacked_above_an_unmerged_decision_fails(tmp_path):
+def notices(repo, head, base, trunk="main", pulls=None):
+    """The prototype notices: what the check says and still passes."""
+    at = lambda rev: decision_gate.records_at(repo, rev)
+    return decision_gate.prototypes(at(base), at(trunk), pulls)
+
+
+def test_a_pull_request_stacked_above_an_unmerged_decision_is_noticed_and_does_not_fail(tmp_path):
     repo = stack(tmp_path)
-    found = verdict(repo, "work", "decision")
+    found = notices(repo, "work", "decision")
     assert len(found) == 1 and NEW in found[0] and "stacked above" in found[0]
+    assert verdict(repo, "work", "decision") == []
 
 
 def test_the_decision_pull_request_passes_while_proposed_and_the_layer_passes_once_it_merges(tmp_path):
     repo = stack(tmp_path)
-    assert verdict(repo, "decision", "main") == []
+    assert verdict(repo, "decision", "main") == [] and notices(repo, "decision", "main") == []
     git(repo, "checkout", "-q", "main")
     git(repo, "merge", "-q", "--no-ff", "-m", "merge the decision", "decision")
     # The record on main is still `proposed` until the job records the acceptance; the merge is what counts.
-    assert verdict(repo, "work", "decision") == []
-    assert verdict(repo, "work", "main") == []
+    assert notices(repo, "work", "decision") == []
+    assert notices(repo, "work", "main") == []
 
 
 def test_a_decision_on_the_old_route_holds_nothing(tmp_path):
@@ -74,7 +82,7 @@ def test_a_decision_on_the_old_route_holds_nothing(tmp_path):
     commit(repo, {NEW: record("new", accept_on_merge=False)}, "propose without the field")
     git(repo, "checkout", "-q", "-b", "work")
     commit(repo, {"src/code.py": "x = 1\n"}, "work")
-    assert verdict(repo, "work", "decision") == []
+    assert notices(repo, "work", "decision") == []
 
 
 def test_opting_in_a_decision_already_on_main_holds_the_layers_above_it(tmp_path):
@@ -85,11 +93,11 @@ def test_opting_in_a_decision_already_on_main_holds_the_layers_above_it(tmp_path
     commit(repo, {OLD: record("old", accept_on_merge=True)}, "opt in")
     git(repo, "checkout", "-q", "-b", "work")
     commit(repo, {"src/code.py": "x = 1\n"}, "work")
-    assert verdict(repo, "accept-old", "main") == []
-    assert len(verdict(repo, "work", "accept-old")) == 1
+    assert notices(repo, "accept-old", "main") == []
+    assert len(notices(repo, "work", "accept-old")) == 1
 
 
-def test_a_decision_pull_request_fails_when_work_was_merged_into_its_branch(tmp_path):
+def test_a_decision_pull_request_still_fails_when_work_was_merged_into_its_branch(tmp_path):
     repo = stack(tmp_path)
     work_head = git(repo, "rev-parse", "work")
     git(repo, "checkout", "-q", "decision")
@@ -136,7 +144,7 @@ steps:
 """
 
 
-def test_a_layer_is_a_prototype_of_the_decision_and_names_the_decision_and_its_pull_request(tmp_path):
+def test_a_layer_is_a_prototype_of_the_decision_and_the_notice_names_the_decision_and_its_pull_request(tmp_path):
     repo = stack(tmp_path)
     git(repo, "checkout", "-q", "decision")
     commit(repo, {"docs/plans/p.md": PLAN}, "track the decision and its layer")
@@ -144,12 +152,12 @@ def test_a_layer_is_a_prototype_of_the_decision_and_names_the_decision_and_its_p
     git(repo, "rebase", "-q", "decision")
     assert decision_gate.decision_pull(repo, "decision", NEW, ref=lambda branch: branch) == 663
     at = lambda rev: decision_gate.records_at(repo, rev)
-    found = decision_gate.problems(at("work"), at("decision"), at("main"), pulls={NEW: 663})
+    found = decision_gate.prototypes(at("decision"), at("main"), pulls={NEW: 663})
     assert len(found) == 1
-    assert found[0].startswith("Prototype of decision new, not accepted: ")
+    assert found[0].startswith("Prototype of decision new, not accepted (PR #663): ")
     assert "pull request #663" in found[0] and "No layer is accepted on its own" in found[0]
-    # Without the plan record that names the pull request, the failure still names the decision.
-    assert decision_gate.problems(at("work"), at("decision"), at("main"))[0].startswith("Prototype of decision new")
+    # Without the plan record that names the pull request, the notice still names the decision.
+    assert decision_gate.prototypes(at("decision"), at("main"))[0].startswith("Prototype of decision new, not accepted:")
 
 
 def test_the_gate_runs_again_when_a_layers_base_changes_and_never_reports_a_skip():
@@ -164,3 +172,58 @@ def test_the_gate_runs_again_when_a_layers_base_changes_and_never_reports_a_skip
     checkout = job["steps"][0]
     # After a retarget the merge ref may not exist yet; the gate reads the head commit and the branches.
     assert checkout["with"]["ref"] == "${{ github.event.pull_request.head.sha }}"
+
+
+def run_gate(repo, monkeypatch, capsys, tmp_path, head="work", base="decision", **env):
+    """Run main() the way the workflow does, on a checkout whose branches are also `origin/` refs."""
+    for branch in ("main", "decision", "work"):
+        git(repo, "update-ref", f"refs/remotes/origin/{branch}", branch)
+    summary = tmp_path.parent / f"{tmp_path.name}-summary.md"
+    monkeypatch.chdir(repo)
+    for key, value in {"TRUNK": "main", "BASE_REF": base, "HEAD_REF": head, "HEAD_SHA": git(repo, "rev-parse", head),
+                       "GH_REPO": "o/r", "GITHUB_STEP_SUMMARY": str(summary), **env}.items():
+        monkeypatch.setenv(key, value)
+    code = decision_gate.main()
+    return code, capsys.readouterr().out, summary.read_text() if summary.exists() else ""
+
+
+def test_the_prototype_outcome_exits_zero_and_says_so_in_a_notice_the_log_and_the_summary(tmp_path, monkeypatch, capsys):
+    repo = stack(tmp_path)
+    git(repo, "checkout", "-q", "decision")
+    commit(repo, {"docs/plans/p.md": PLAN}, "track the decision and its layer")
+    git(repo, "checkout", "-q", "work")
+    git(repo, "rebase", "-q", "decision")
+    code, out, summary = run_gate(repo, monkeypatch, capsys, tmp_path)
+    assert code == 0
+    said = "Prototype of decision new, not accepted (PR #663)"
+    assert f"::notice title=Prototype of decision new, not accepted::{said}: " in out
+    assert f"\n{said}: " in out, "the log carries the plain line too"
+    assert said in summary
+    assert "::error" not in out
+
+
+def test_a_real_error_still_fails_the_gate(tmp_path, monkeypatch, capsys):
+    repo = stack(tmp_path)
+    # A base branch that does not exist: the gate cannot read its records.
+    code, out, _ = run_gate(repo, monkeypatch, capsys, tmp_path, BASE_REF="no-such-branch")
+    assert code == 1 and "::error title=Decision gate::the gate could not read the records" in out
+    # A malformed environment is an error too, not a pass.
+    monkeypatch.delenv("TRUNK")
+    assert decision_gate.main() == 1
+
+
+def test_work_merged_into_a_decision_branch_still_exits_nonzero(tmp_path, monkeypatch, capsys):
+    repo = stack(tmp_path)
+    work_head = git(repo, "rev-parse", "work")
+    git(repo, "checkout", "-q", "decision")
+    git(repo, "merge", "-q", "--no-ff", "-m", "fold the layer", "work")
+    merged = [{"number": 7, "merged_at": "2026-12-13T00:00:00Z", "head": {"sha": work_head}}]
+    monkeypatch.setattr(decision_gate, "merged_into", lambda slug, branch: merged)
+    code, out, summary = run_gate(repo, monkeypatch, capsys, tmp_path, head="decision", base="main")
+    assert code == 1 and "::error title=Decision gate::pull request #7 merged" in out and "#7" in summary
+
+
+def test_the_workflow_does_not_describe_the_gate_as_failing_or_required():
+    text = (ROOT / ".github/workflows/decision-gate.yml").read_text()
+    assert "stays a failing check" not in text
+    assert "passes" in text and "not a required check" in text

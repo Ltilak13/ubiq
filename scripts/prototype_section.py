@@ -29,7 +29,6 @@ import yaml
 PLANS = "docs/plans"
 START = "<!-- ubiq-prototype:start -->"
 END = "<!-- ubiq-prototype:end -->"
-GATE = "decision-gate"
 FAILED = {"failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale"}
 
 
@@ -63,7 +62,7 @@ def layers_above(stacks: list[dict], number: int) -> list[dict]:
     raise SystemExit(f"pull request #{number} is in no stack")
 
 
-def ci_result(runs: list[dict], number: int) -> str:
+def ci_result(runs: list[dict]) -> str:
     """One line for the latest run of each check: pending, failed, or passed."""
     latest: dict[str, dict] = {}
     for run in sorted(runs, key=lambda run: run.get("id", 0)):
@@ -74,8 +73,7 @@ def ci_result(runs: list[dict], number: int) -> str:
     passed = len(latest) - len(pending) - len(failed)
     parts = [f"{passed} passed"]
     if failed:
-        named = [f"`{name}`" + (f" (expected until #{number} merges)" if name == GATE else "") for name in failed]
-        parts.append(f"{len(failed)} failed: {', '.join(named)}")
+        parts.append(f"{len(failed)} failed: {', '.join(f'`{name}`' for name in failed)}")
     if pending:
         parts.append(f"{len(pending)} pending: {', '.join(f'`{name}`' for name in pending)}")
     if not latest:
@@ -96,7 +94,7 @@ def render(number: int, layers: list[dict], steps: dict[int, list[str]], runs: l
         named = ", ".join(f"`{step}`" for step in steps.get(pull["number"], [])) or "none"
         lines.append(f"| {index} | #{pull['number']} | {named} |")
     top = layers[-1]
-    lines += ["", f"CI on the top, #{top['number']} at `{top['head']['sha'][:7]}`: {ci_result(runs, number)}.", "", END]
+    lines += ["", f"CI on the top, #{top['number']} at `{top['head']['sha'][:7]}`: {ci_result(runs)}.", "", END]
     return "\n".join(lines)
 
 

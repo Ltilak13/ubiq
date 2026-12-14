@@ -1,23 +1,26 @@
 #!/usr/bin/env python3
-"""Hold a pull request that is stacked above a decision the owner has not yet accepted by merging.
+"""Mark a pull request that is stacked above a decision the owner has not yet accepted by merging.
 
 A decision record with `status: proposed` and `accept_on_merge: true` is accepted when the owner
 merges the pull request that proposes it (docs/decisions/0025-decision-first-stack.md). That pull
 request is the proposal, and the stack above it is a prototype of the decision: no layer is accepted
-on its own. Until the owner merges the decision, the work stacked on it must not land. This gate
-fails:
+on its own. The gate tells the reader which layers those are. It is not a required check, because the
+owner merges a whole stack in one action while the top's gate would still be failing. It reports:
 
-- a pull request whose base branch carries such a decision that the trunk does not carry yet: it is
-  a prototype of that decision, not accepted. The failure names the decision and its pull request,
-  which the plan step that tracks the decision records;
-- a decision's own pull request when another pull request merged into its branch, and that pull
-  request's head is still in its history: the merged work would land as part of the decision.
+- a notice, with a passing check, for a pull request whose base branch carries such a decision that
+  the trunk does not carry yet: it is a prototype of that decision, not accepted. The notice names
+  the decision and its pull request, which the plan step that tracks the decision records, as a
+  `::notice` annotation, a log line, and a job summary line;
+- an error, with a failing check, for a decision's own pull request when another pull request merged
+  into its branch and that pull request's head is still in its history: the merged work would land as
+  part of the decision.
 
-A decision's own pull request passes while it is proposed. The gate reads git, so a layer stays held
-while its base carries the proposal, even when the decision's pull request was closed.
+Any other failure also fails the check: records the gate cannot read, a malformed decision, an API
+failure. A decision's own pull request passes while it is proposed. The gate reads git, so a layer is
+marked while its base carries the proposal, even when the decision's pull request was closed.
 
-The gate stays a failing check: a neutral or skipped check would pass a ruleset. It writes the same
-lines to the job summary.
+Nothing mechanical stops a prototype layer from being retargeted to the trunk and merged alone. That
+is accepted while the owner is the only one who merges.
 
 Usage: decision_gate.py
 Reads BASE_REF, HEAD_REF, HEAD_SHA and TRUNK, and GH_TOKEN and GH_REPO for the merged pull requests.
@@ -72,26 +75,31 @@ def pending(records: dict[str, dict], trunk: dict[str, dict]) -> set[str]:
 
 
 def title(path: str, record: dict) -> str:
-    """The failure's title: the layer is a prototype of the decision, not accepted."""
+    """The notice's title: the layer is a prototype of the decision, not accepted."""
     return f"Prototype of decision {record.get('name') or path}, not accepted"
 
 
-def problems(head: dict[str, dict], base: dict[str, dict], trunk: dict[str, dict],
-             folded: Iterable[int] = (), pulls: dict[str, int] | None = None) -> list[str]:
-    """Why the pull request must not merge; empty when it may. `pulls` maps a decision to its pull request."""
-    below = pending(base, trunk)
+def prototypes(base: dict[str, dict], trunk: dict[str, dict], pulls: dict[str, int] | None = None) -> list[str]:
+    """One notice for each unaccepted decision below the pull request. `pulls` maps a decision to its pull request."""
     found = []
-    for path in sorted(below):
+    for path in sorted(pending(base, trunk)):
         number = (pulls or {}).get(path)
         where = f"pull request #{number}" if number else "its pull request"
-        found.append(f"{title(path, base[path])}: this pull request is stacked above {where}, which proposes {path}. "
-                     f"No layer is accepted on its own: the owner accepts the decision, and this prototype with it, "
-                     f"only by merging {where}. This check runs again when this pull request's base changes.")
-    own = pending(head, trunk) - below
-    found += [f"pull request #{number} merged into this decision's branch, so its work would land as part "
-              f"of {', '.join(sorted(own))}. Remove its commits from the branch."
-              for number in folded if own]
+        named = f" (PR #{number})" if number else ""
+        found.append(f"{title(path, base[path])}{named}: this pull request is stacked above {where}, which proposes "
+                     f"{path}. No layer is accepted on its own: the owner accepts the decision, and this prototype "
+                     f"with it, only by merging {where}. This check passes and is not required. It runs again when "
+                     f"this pull request's base changes.")
     return found
+
+
+def problems(head: dict[str, dict], base: dict[str, dict], trunk: dict[str, dict],
+             folded: Iterable[int] = ()) -> list[str]:
+    """Why the pull request must not merge; empty when it may."""
+    own = pending(head, trunk) - pending(base, trunk)
+    return [f"pull request #{number} merged into this decision's branch, so its work would land as part "
+            f"of {', '.join(sorted(own))}. Remove its commits from the branch."
+            for number in folded if own]
 
 
 def opt_in_commit(repo: Path, rev: str, path: str) -> str:
@@ -142,8 +150,8 @@ def is_ancestor(repo: Path, sha: str, head: str) -> bool:
     return subprocess.run(command, capture_output=True, check=False).returncode == 0
 
 
-def main() -> int:
-    repo = Path.cwd()
+def run(repo: Path) -> tuple[list[str], list[str]]:
+    """The prototype notices and the errors for the pull request in the environment."""
     trunk_ref, base_ref = f"origin/{os.environ['TRUNK']}", f"origin/{os.environ['BASE_REF']}"
     head_sha = os.environ["HEAD_SHA"]
     trunk, base, head = (records_at(repo, rev) for rev in (trunk_ref, base_ref, head_sha))
@@ -153,17 +161,29 @@ def main() -> int:
         folded = folded_pulls(merged, lambda sha: is_ancestor(repo, sha, head_sha))
     pulls = {path: number for path in pending(base, trunk)
              if (number := decision_pull(repo, base_ref, path)) is not None}
-    found = problems(head, base, trunk, folded, pulls)
-    for line in found:
+    return prototypes(base, trunk, pulls), problems(head, base, trunk, folded)
+
+
+def main() -> int:
+    try:
+        notices, errors = run(Path.cwd())
+    except (KeyError, subprocess.CalledProcessError, ValueError, yaml.YAMLError, OSError) as error:
+        detail = (error.stderr or "").strip() if isinstance(error, subprocess.CalledProcessError) else ""
+        notices, errors = [], [f"the gate could not read the records: {type(error).__name__}: {error} {detail}".strip()]
+    for line in notices:
         heading, _, _ = line.partition(": ")
-        print(f"::error title={heading if heading.startswith('Prototype') else 'Decision gate'}::{line}")
+        print(f"::notice title={heading.split(' (PR')[0]}::{line}")
+        print(line)
+    for line in errors:
+        print(f"::error title=Decision gate::{line}")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a") as out:
-            out.write("".join(f"- {line}\n" for line in found) or "No unaccepted decision below this pull request.\n")
-    if not found:
+            out.write("".join(f"- {line}\n" for line in [*notices, *errors])
+                      or "No unaccepted decision below this pull request.\n")
+    if not (notices or errors):
         print("No unaccepted decision below this pull request.")
-    return 1 if found else 0
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":
