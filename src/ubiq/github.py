@@ -207,12 +207,12 @@ class GitHub:
         # The list lags behind issues created minutes ago. Read each sub-issue it omits directly,
         # so that its body (markers) and id are known.
         for n in dict.fromkeys(n for i in list(by_number.values()) for n in i.get('sub_issues', ())):
-            if n not in by_number and (fetched := self._issue(n)) is not None:
+            if n not in by_number and (fetched := self.issue(n)) is not None:
                 by_number[n] = fetched
                 issues.append(fetched)
         return issues
 
-    def _issue(self, number: int) -> dict | None:
+    def issue(self, number: int) -> dict | None:
         """One issue, or None when it is not in this repository (a sub-issue may live elsewhere)."""
         try:
             issue = self._call('GET', f'{self.base}/{number}')
@@ -221,6 +221,20 @@ class GitHub:
                 return None
             raise
         return self._with_links(issue)
+
+    def pull_files(self, number: int) -> Iterator[Any]:
+        """The files a pull request changes, each with its `filename`, `status`, and `patch`, read lazily."""
+        return self._paged(f'/pulls/{number}/files')
+
+    def commit_pulls(self, sha: str) -> list[Pull]:
+        """The pull requests GitHub associates with a commit; none when it does not know the commit."""
+        try:
+            batch = self._call('GET', f'{self.api}/commits/{sha}/pulls')
+        except urllib.error.HTTPError as exc:
+            if exc.code in (404, 422):
+                return []
+            raise
+        return [p for p in batch if isinstance(p, dict)] if isinstance(batch, list) else []
 
     def _sub_issues(self, parent: int) -> list[int]:
         return [i['number'] for i in self._paged(f'/issues/{parent}/sub_issues')]
@@ -285,7 +299,7 @@ class GitHub:
     def _edited_plan_steps(self, pull: Mapping[str, Any], plan_paths: Mapping[str, str]) -> tuple[tuple[str, str], ...]:
         """The `(plan, step)` pairs whose frontmatter the pull request's diff changes."""
         found: list[tuple[str, str]] = []
-        for changed in self._paged(f"/pulls/{pull['number']}/files"):
+        for changed in self.pull_files(pull['number']):
             name = plan_paths.get(changed.get('filename', ''))
             if name is None or not changed.get('patch') or changed.get('status') == 'removed':
                 continue

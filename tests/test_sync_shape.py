@@ -91,3 +91,12 @@ def test_one_table_classifies_each_action_for_drift_and_the_reports():
     assert drift(notes) == [] and "'noop'" not in ast.get_source_segment(
         _source("sync"), next(n for n in ast.parse(_source("sync")).body
                               if isinstance(n, ast.FunctionDef) and n.name == "drift"))
+
+
+def test_the_record_prs_mode_lives_in_landed_and_reads_github_through_public_methods():
+    assert not {"_record_prs", "_proof_commits", "_adds_lines", "_commit_pulls", "_stacked_source"} & _names("sync")
+    assert "record_prs" in _names("landed")
+    for module in ("sync", "landed"):
+        assert "github._" not in _source(module), module
+    plan_run = next(n for n in ast.parse(_source("sync")).body if isinstance(n, ast.FunctionDef) and n.name == "_plan_run")
+    assert ast.unparse(plan_run.returns) == "list[Action]"

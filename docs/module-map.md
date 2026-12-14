@@ -155,6 +155,7 @@ flowchart TD
   m_interactions --> m_graph
   m_interactions --> m_symbols
   m_landed --> m_base
+  m_landed --> m_revision
   m_markdown --> m_base
   m_mermaid --> m_graph
   m_moves --> m_schemas
@@ -197,7 +198,6 @@ flowchart TD
   m_sync --> m_decisions
   m_sync --> m_github
   m_sync --> m_plan
-  m_sync --> m_revision
   m_view_edits --> m_build
   m_view_edits --> m_field_edits
   m_writes --> m_base

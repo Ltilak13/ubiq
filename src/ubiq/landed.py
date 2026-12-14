@@ -9,12 +9,18 @@ so no person has to.
 
 from __future__ import annotations
 
+import json
 import re
+import sys
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from . import revision
 from .base import Diagnostic
+
+if TYPE_CHECKING:
+    from .github import GitHub
 
 # The pull request fields that name the issues it works on (see `GitHub.pulls` and `closed_pulls`).
 ISSUE_FIELDS = ('closes', 'keyword_closes', 'closing_intent', 'refs', 'mentions')
@@ -132,6 +138,117 @@ def set_step_pr(text: str, step: str, prs: Sequence[int], issue: int | None = No
     added = [f'{indent}issue: {issue}'] if issue is not None else []
     lines[stop:stop] = [*added, f'{indent}pr: {value}']
     return '\n'.join(lines)
+
+
+# A cited test (`tests/x.py::test_y`), `scenario: true`, or `status: done` line in a step: the work that proves it.
+PROOF_LINE_RE = re.compile(r'^\s+(?:-\s+\S+::\S+|scenario:\s*true|status:\s*done)\s*(?:#.*)?$')
+
+
+def _proof_commits(root: Path, path: str, step: str) -> dict[str, set[str]]:
+    """The commits that last changed each line of a step that states its proof, from `git blame`,
+    each with the lines it wrote there (stripped)."""
+    try:
+        text = (root / path).read_text(encoding='utf-8')
+    except OSError:
+        return {}
+    span = step_span(text.split('\n'), step)
+    if span is None:
+        return {}
+    done = revision.run_git(root, 'blame', '--line-porcelain', '-L', f'{span[0] + 1},{span[1]}', '--', path)
+    commits: dict[str, set[str]] = {}
+    sha = ''
+    for row in done.stdout.decode('utf-8', errors='replace').splitlines():
+        if re.match(r'^[0-9a-f]{40} ', row):
+            sha = row.split(' ', 1)[0]
+        elif row.startswith('\t') and PROOF_LINE_RE.match(row[1:]) and sha.strip('0'):
+            commits.setdefault(sha, set()).add(row[1:].strip())
+    return commits
+
+
+def _adds_lines(github: GitHub, number: int, path: str, lines: set[str]) -> bool:
+    """Whether a pull request's own diff (against its base) adds one of `lines` to `path`."""
+    return any(
+        changed.get('filename') == path and any(
+            row.startswith('+') and row[1:].strip() in lines
+            for row in (changed.get('patch') or '').splitlines())
+        for changed in github.pull_files(number))
+
+
+def _commit_pulls(github: GitHub, sha: str, path: str, lines: set[str]) -> list[int]:
+    """The merged pull request that brought a commit's `lines` to `path`.
+
+    A squash merge names one pull request. Once a stack merges upward, every layer below the commit's
+    own holds it too, so among several only those whose own diff adds the lines count, and of those
+    the first to merge.
+    """
+    merged = [p for p in github.commit_pulls(sha) if p.get('merged_at')]
+    if len(merged) > 1:
+        merged = [p for p in merged if _adds_lines(github, p['number'], path, lines)]
+    return [min(merged, key=lambda p: (p['merged_at'], p['number']))['number']] if merged else []
+
+
+def _stacked_source(github: GitHub, closed: Sequence[Mapping[str, Any]], number: int, path: str, lines: set[str]) -> list[int]:
+    """The layers of a stack merged into pull request `number` whose own diff adds `lines` to `path`.
+
+    A stack that merges upward lands through its bottom pull request, which GitHub may name alone
+    for the commit. The layer that wrote the lines did the work, so it is the one to record.
+    """
+    heads = {p['number']: p['head'] for p in closed}
+    found: list[int] = []
+    bases, seen = [heads.get(number)], {number}
+    while bases:
+        base = bases.pop()
+        for pull in closed:
+            if pull.get('merged') and pull['base'] == base and pull['number'] not in seen:
+                seen.add(pull['number'])
+                bases.append(pull['head'])
+                if _adds_lines(github, pull['number'], path, lines):
+                    found.append(pull['number'])
+    return sorted(found)
+
+
+def record_prs(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], proved: Mapping[tuple[str, str], bool],
+               closed_issues: Iterable[int], marked: Mapping[str, Sequence[int]],
+               closed_pulls: Sequence[Mapping[str, Any]]) -> int:
+    """`ubiq sync github --record-prs`: write `pr:` into each step `unrecorded` finds, from the steps
+    `proved` and the `closed_issues`.
+
+    A step's pull requests are the merged ones that reached the trunk and `covers` it, read
+    from the recent closed pull requests. When none does, they are the pull requests that brought
+    the commits which last changed the step's cited tests, `scenario: true`, or `status: done` line on
+    this checkout, or the layer of a stack merged into one of them that wrote those lines.
+    A step with neither is printed as unmatched and left alone. A step with no `issue` whose marker an
+    issue the sync opened carries (`marked`: marker -> the issues that track it) also gets that
+    `issue`, since a step with a `pr` and no `issue` tracks no issue. Prints what it wrote as JSON.
+    """
+    recorded, unmatched = [], []
+    for plan_record, step, why in unrecorded(plans, proved, closed_issues):
+        spec = plan_record['steps'][step]
+        # The issue the sync opened for a step with no `issue`: keep tracking it once the step has a pr.
+        opened = None if spec.get('issue') else next(iter(marked.get(step_marker(plan_record['name'], step), [])), None)
+        issues = [spec['issue']] if spec.get('issue') else [opened] if opened else []
+        prs = landed_pulls(closed_pulls, plan_record['name'], step, spec.get('branch', ''), issues)
+        if not prs:
+            found: set[int] = set()
+            for commit, lines in _proof_commits(root, plan_record['path'], step).items():
+                for n in _commit_pulls(github, commit, plan_record['path'], lines):
+                    found.update(_stacked_source(github, closed_pulls, n, plan_record['path'], lines) or [n])
+            prs = sorted(found)
+        entry = {'plan': plan_record['name'], 'step': step, 'path': plan_record['path'], 'why': why}
+        if not prs:
+            unmatched.append({**entry, 'reason': 'no merged pull request covers the step'})
+            continue
+        path = root / plan_record['path']
+        try:
+            path.write_text(set_step_pr(path.read_text(encoding='utf-8'), step, prs, opened), encoding='utf-8')
+        except (OSError, ValueError) as exc:
+            unmatched.append({**entry, 'reason': str(exc)})
+            continue
+        recorded.append({**entry, 'pr': prs, **({'issue': opened} if opened else {})})
+    print(json.dumps({'recorded': recorded, 'unmatched': unmatched}, indent=2))
+    for entry in unmatched:
+        print(f"unmatched: {entry['plan']}/{entry['step']} ({entry['why']}): {entry['reason']}", file=sys.stderr)
+    return 0
 
 
 def unrecorded(plans: Iterable[Mapping[str, Any]], proved: Mapping[tuple[str, str], bool],

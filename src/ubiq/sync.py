@@ -31,7 +31,6 @@ import os
 import re
 import sys
 import textwrap
-import urllib.error
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from datetime import datetime, timezone
@@ -1846,126 +1845,6 @@ def _report(actions: Sequence[Action]) -> None:
     report_attention(actions)
 
 
-# A cited test (`tests/x.py::test_y`), `scenario: true`, or `status: done` line in a step: the work that proves it.
-PROOF_LINE_RE = re.compile(r'^\s+(?:-\s+\S+::\S+|scenario:\s*true|status:\s*done)\s*(?:#.*)?$')
-
-
-def _proof_commits(root: Path, path: str, step: str) -> dict[str, set[str]]:
-    """The commits that last changed each line of a step that states its proof, from `git blame`,
-    each with the lines it wrote there (stripped)."""
-    try:
-        text = (root / path).read_text(encoding='utf-8')
-    except OSError:
-        return {}
-    span = landed.step_span(text.split('\n'), step)
-    if span is None:
-        return {}
-    done = revision.run_git(root, 'blame', '--line-porcelain', '-L', f'{span[0] + 1},{span[1]}', '--', path)
-    commits: dict[str, set[str]] = {}
-    sha = ''
-    for row in done.stdout.decode('utf-8', errors='replace').splitlines():
-        if re.match(r'^[0-9a-f]{40} ', row):
-            sha = row.split(' ', 1)[0]
-        elif row.startswith('\t') and PROOF_LINE_RE.match(row[1:]) and sha.strip('0'):
-            commits.setdefault(sha, set()).add(row[1:].strip())
-    return commits
-
-
-def _adds_lines(github: GitHub, number: int, path: str, lines: set[str]) -> bool:
-    """Whether a pull request's own diff (against its base) adds one of `lines` to `path`."""
-    return any(
-        changed.get('filename') == path and any(
-            row.startswith('+') and row[1:].strip() in lines
-            for row in (changed.get('patch') or '').splitlines())
-        for changed in github._paged(f'/pulls/{number}/files'))
-
-
-def _commit_pulls(github: GitHub, sha: str, path: str, lines: set[str]) -> list[int]:
-    """The merged pull request that brought a commit's `lines` to `path`.
-
-    A squash merge names one pull request. Once a stack merges upward, every layer below the commit's
-    own holds it too, so among several only those whose own diff adds the lines count, and of those
-    the first to merge.
-    """
-    try:
-        batch = github._call('GET', f'{github.api}/commits/{sha}/pulls')
-    except urllib.error.HTTPError as exc:
-        if exc.code in (404, 422):
-            return []
-        raise
-    merged = [p for p in batch if isinstance(p, dict) and p.get('merged_at')] if isinstance(batch, list) else []
-    if len(merged) > 1:
-        merged = [p for p in merged if _adds_lines(github, p['number'], path, lines)]
-    return [min(merged, key=lambda p: (p['merged_at'], p['number']))['number']] if merged else []
-
-
-def _stacked_source(github: GitHub, closed: Sequence[Pull], number: int, path: str, lines: set[str]) -> list[int]:
-    """The layers of a stack merged into pull request `number` whose own diff adds `lines` to `path`.
-
-    A stack that merges upward lands through its bottom pull request, which GitHub may name alone
-    for the commit. The layer that wrote the lines did the work, so it is the one to record.
-    """
-    heads = {p['number']: p['head'] for p in closed}
-    found: list[int] = []
-    bases, seen = [heads.get(number)], {number}
-    while bases:
-        base = bases.pop()
-        for pull in closed:
-            if pull.get('merged') and pull['base'] == base and pull['number'] not in seen:
-                seen.add(pull['number'])
-                bases.append(pull['head'])
-                if _adds_lines(github, pull['number'], path, lines):
-                    found.append(pull['number'])
-    return sorted(found)
-
-
-def _record_prs(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], sha: str,
-                results: Mapping[tuple[str, str], str] | None, snapshot: Sequence[Issue],
-                closed_pulls: Sequence[Pull]) -> int:
-    """`ubiq sync github --record-prs`: write `pr:` into each step `landed.unrecorded` finds.
-
-    A step's pull requests are the merged ones that reached the trunk and `landed.covers` it, read
-    from the recent closed pull requests. When none does, they are the pull requests that brought
-    the commits which last changed the step's cited tests, `scenario: true`, or `status: done` line on
-    this checkout, or the layer of a stack merged into one of them that wrote those lines.
-    A step with neither is printed as unmatched and left alone. A step with no `issue` whose marker an
-    issue the sync opened carries also gets that `issue`, since a step with a `pr` and no `issue`
-    tracks no issue. Prints what it wrote as JSON.
-    """
-    proved = proof.proved_steps(plans, results, sha)
-    closed_issues = {i['number'] for i in snapshot if i.get('state') == 'closed'}
-    marked = _marked(snapshot)
-    recorded, unmatched = [], []
-    for plan_record, step, why in landed.unrecorded(plans, proved, closed_issues):
-        spec = plan_record['steps'][step]
-        # The issue the sync opened for a step with no `issue`: keep tracking it once the step has a pr.
-        opened = None if spec.get('issue') else next(
-            iter(_tracking_marked(marked.get(landed.step_marker(plan_record['name'], step), []))), None)
-        issues = [spec['issue']] if spec.get('issue') else [opened] if opened else []
-        prs = landed.landed_pulls(closed_pulls, plan_record['name'], step, spec.get('branch', ''), issues)
-        if not prs:
-            found: set[int] = set()
-            for commit, lines in _proof_commits(root, plan_record['path'], step).items():
-                for n in _commit_pulls(github, commit, plan_record['path'], lines):
-                    found.update(_stacked_source(github, closed_pulls, n, plan_record['path'], lines) or [n])
-            prs = sorted(found)
-        entry = {'plan': plan_record['name'], 'step': step, 'path': plan_record['path'], 'why': why}
-        if not prs:
-            unmatched.append({**entry, 'reason': 'no merged pull request covers the step'})
-            continue
-        path = root / plan_record['path']
-        try:
-            path.write_text(landed.set_step_pr(path.read_text(encoding='utf-8'), step, prs, opened), encoding='utf-8')
-        except (OSError, ValueError) as exc:
-            unmatched.append({**entry, 'reason': str(exc)})
-            continue
-        recorded.append({**entry, 'pr': prs, **({'issue': opened} if opened else {})})
-    _dump({'recorded': recorded, 'unmatched': unmatched})
-    for entry in unmatched:
-        print(f"unmatched: {entry['plan']}/{entry['step']} ({entry['why']}): {entry['reason']}", file=sys.stderr)
-    return 0
-
-
 def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github: bool,
                               transport: Transport = urllib_transport) -> list[Any]:
     """W019 for `ubiq check --results FILE` and `--github`: each step of an active or done plan that
@@ -1991,7 +1870,7 @@ def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github:
                       for spec in p['steps'].values()
                       if isinstance(spec, Mapping) and spec.get('issue') and not spec.get('pr')}
         for number in sorted(candidates):
-            issue = github._issue(number)
+            issue = github.issue(number)
             if issue and issue.get('state') == 'closed':
                 closed.add(number)
     return landed.diagnostics(root, landed.unrecorded(plans, proved, closed))
@@ -2058,7 +1937,26 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
         settings = PlanOptions(label_prefix=cfg.sync.label_prefix, unbacked_drift=cfg.sync.unbacked == 'drift',
                                unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
                                stale_after_days=cfg.sync.stale_after_days)
-        planned = _plan_run(cfg, settings, options, root, source, github)
+        index = Index(cfg)
+        records = _Records(cfg, index)
+        results = None
+        if options.results:
+            # scenarios loads gherkin (about 80 ms), which most commands do not need
+            from .scenarios import load_results
+            try:
+                results = load_results(Path(options.results), root, declaration_root=source,
+                                       plan_tags=records.named_tags())
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                print(f'error: --results: {exc}', file=sys.stderr)
+                return 2
+        sha = _head(root, options)
+        if options.record_prs:
+            plans, issues = records.of(_Plans()), github.snapshot()
+            return landed.record_prs(root, github, plans, proof.proved_steps(plans, results, sha),
+                                     {i['number'] for i in issues if i.get('state') == 'closed'},
+                                     {m: _tracking_marked(found) for m, found in _marked(issues).items()},
+                                     github.closed_pulls())
+        planned = _plan_run(cfg, settings, options, index, records, results, sha, github)
     except OSError as exc:  # URLError and HTTPError are OSErrors.
         print(f'error: cannot read the records or the issues of {repo}: {exc}', file=sys.stderr)
         return 2
@@ -2066,8 +1964,6 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
         print(f'error: a record field has the wrong type ({type(exc).__name__}: {exc}); '
               'run ubiq check for the schema error', file=sys.stderr)
         return 2
-    if isinstance(planned, int):
-        return planned
     if options.check:
         return _check(planned, baseline, options, repo)
     if not options.apply:  # the default: print every action, change nothing
@@ -2077,23 +1973,10 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
     return _apply(planned, github)
 
 
-def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Path, source: Path,
-              github: GitHub) -> list[Action] | int:
-    """Read the records and GitHub, and plan; `--record-prs` and a bad `--results` end with an exit code."""
-    index = Index(cfg)
+def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, index: Index, records: _Records,
+              results: Mapping[tuple[str, str], str] | None, sha: str, github: GitHub) -> list[Action]:
+    """Read GitHub, and plan the records against it."""
     tracked = tracked_records(cfg, index=index)
-    records = _Records(cfg, index)
-    results = None
-    if options.results:
-        # scenarios loads gherkin (about 80 ms), which most commands do not need
-        from .scenarios import load_results
-        try:
-            results = load_results(Path(options.results), root, declaration_root=source,
-                                   plan_tags=records.named_tags())
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            print(f'error: --results: {exc}', file=sys.stderr)
-            return 2
-    sha = _head(root, options)
     desired = records.desired(sha, tracked, results)
     issues = github.snapshot(d.parent_issue for d in desired if d.parent_issue)
     comment_issues = [n for d in desired if d.comment for n in d.listed]
@@ -2104,12 +1987,9 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
     open_numbers = {pull['number'] for pull in pulls}
     merged = github.merged_pulls(n for item in desired if item.trunk and item.state == 'open'
                                  for n in item.prs if n not in open_numbers)
-    closed_pulls = github.closed_pulls()
-    if options.record_prs:
-        return _record_prs(root, github, records.of(_Plans()), sha, results, issues, closed_pulls)
     snapshot = Snapshot(issues, pulls, tracked,
                         backed_issue_numbers(cfg, index=index), github.branches(), records.markers(),
-                        merged_pulls=merged, closed_pulls=closed_pulls)
+                        merged_pulls=merged, closed_pulls=github.closed_pulls())
     actions = plan(desired, snapshot, settings)
     actions += needs_attention(records.of(_Plans()), records.of(_Goals()), results, sha)
     return actions + proposed_plans_proved(records.of(_Plans()), sha, results)
