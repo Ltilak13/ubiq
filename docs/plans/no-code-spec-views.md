@@ -33,6 +33,86 @@ steps:
     issue: 144
     priority: P3
     requires: []
+    branch: claude/pensive-davinci-6qfx60-diagnostic-table
+    base: claude/pensive-davinci-6qfx60-schema-field-tables
+    checks:
+      - tests/test_diagnostic_table.py::test_every_emitted_code_is_registered_and_every_registered_code_is_emitted
+      - tests/test_diagnostic_table.py::test_every_code_a_feature_lists_is_registered_and_every_code_has_an_owner
+      - tests/test_diagnostic_table.py::test_the_spec_table_is_the_registry
+      - tests/test_diagnostic_table.py::test_check_help_lists_every_code
+    pr: 710
+  check-authored-tables:
+    requires: []
+    branch: claude/pensive-davinci-6qfx60-check-authored-tables
+    base: claude/pensive-davinci-6qfx60-fact-homes-table
+    checks:
+      - tests/test_checked_tables.py::test_rows_resolve_records_field_values_and_edges
+      - tests/test_checked_tables.py::test_a_wrong_value_a_missing_edge_and_an_unknown_record_point_at_their_rows
+      - tests/test_checked_tables.py::test_complete_reports_a_recorded_edge_that_the_row_omits
+      - tests/test_checked_tables.py::test_an_unreadable_table_is_reported_and_a_fenced_marker_is_an_example
+    pr: 694
+  agents-routes-table:
+    requires: [check-authored-tables]
+    branch: claude/pensive-davinci-6qfx60-agents-routes-table
+    base: claude/pensive-davinci-6qfx60-diagnostic-table
+    checks:
+      - tests/test_checked_tables.py::test_a_fixed_source_rows_resolve_and_ignore_links_to_non_records
+      - tests/test_checked_tables.py::test_a_fixed_source_row_with_an_edge_the_record_lacks_is_reported_at_the_row
+      - tests/test_checked_tables.py::test_a_fixed_source_complete_reports_a_missing_target_at_the_marker
+      - tests/test_checked_tables.py::test_a_source_with_a_record_or_without_one_is_an_unreadable_table
+      - tests/test_agents_routes_table.py::test_the_agents_table_is_marked_and_current
+      - tests/test_agents_routes_table.py::test_a_route_the_table_lacks_and_a_row_the_frontmatter_lacks_are_reported
+    pr: 711
+  sync-action-table:
+    requires: []
+    branch: claude/pensive-davinci-6qfx60-sync-action-table
+    base: claude/pensive-davinci-6qfx60-structure-types-decision
+    checks:
+      - tests/test_sync_action_table.py::test_every_emitted_action_has_a_class
+      - tests/test_sync_action_table.py::test_table_rows_are_the_actions_of_the_code
+      - tests/test_sync_action_table.py::test_table_classes_are_the_classes_of_the_code
+      - tests/test_sync_action_table.py::test_the_drift_check_reads_the_classes
+    pr: 698
+  schema-field-tables:
+    requires: []
+    branch: claude/pensive-davinci-6qfx60-schema-field-tables
+    base: claude/pensive-davinci-6qfx60-sync-action-table
+    checks:
+      - tests/test_schema_table_blocks.py::test_the_block_holds_the_field_table_of_the_one_schema_it_names
+      - tests/test_schema_table_blocks.py::test_a_stale_block_is_reported_at_its_marker_and_maps_write_repairs_it
+      - tests/test_schema_table_blocks.py::test_a_marker_in_a_fenced_block_is_an_example
+      - tests/test_schema_table_blocks.py::test_the_decisions_readme_holds_the_current_decision_field_table
+      - tests/test_schema_table_blocks.py::test_every_decision_field_says_what_it_means
+    pr: 700
+  goals-index:
+    requires: []
+    branch: claude/pensive-davinci-6qfx60-goals-index
+    base: claude/pensive-davinci-6qfx60-agents-routes-table
+    checks:
+      - tests/test_goal_index.py::test_the_list_renders_each_goal_from_its_record
+      - tests/test_goal_index.py::test_a_goal_without_a_heading_is_titled_by_its_name
+      - tests/test_goal_index.py::test_a_stale_list_is_reported_and_maps_write_repairs_it
+      - tests/test_goal_index.py::test_a_summary_edit_makes_the_list_stale
+      - tests/test_goal_index.py::test_without_goal_records_nothing_is_generated_or_reported
+      - tests/test_goal_index.py::test_a_readme_without_markers_opts_out
+      - tests/test_goal_index.py::test_this_repositorys_goals_readme_is_current
+      - tests/test_goal_index.py::test_every_goal_has_a_summary_and_the_goal_schema_requires_it
+    pr: 712
+  structure-types-decision:
+    requires: []
+    branch: claude/pensive-davinci-6qfx60-structure-types-decision
+    base: claude/pensive-davinci-6qfx60-check-authored-tables
+    pr: 696
+  check-ordered-lists:
+    requires: [structure-types-decision]
+  check-task-lists:
+    requires: [structure-types-decision]
+  check-outlines:
+    requires: [structure-types-decision]
+  check-footnotes:
+    requires: [structure-types-decision]
+  check-callouts:
+    requires: [structure-types-decision]
   runtime-support-matrix:
     issue: 153
     requires: []
@@ -85,3 +165,210 @@ fails a block that lacks either (#224).
 A map preset can set `required: true`, so `ubiq check` reports W016 when a view it
 selects has no map. This repository requires both of its presets, as the
 [map coverage decision](../decisions/0020-record-map-coverage.md) asks.
+
+## Checked tables
+
+Generated tables, such as the decision and plan lists, fail `ubiq check` when they are
+stale. Hand-written tables are not checked, and several restate facts that have a home
+elsewhere. These steps give each such table a check or replace it with a generated view.
+`check-authored-tables`, `sync-action-table`, `schema-field-tables`, `diagnostic-table`, `agents-routes-table` and `goals-index` are built. None of the others has started; each
+cites the tests that prove it in the pull request that starts it.
+
+- `diagnostic-table`: the diagnostic codes were a hand-aligned docstring in `check.py`, a hand-written
+  list in [spec.md](../spec.md#diagnostics), and a test that parsed the docstring with a regex.
+  `CODES` in [codes.py](../../src/ubiq/codes.py) now holds each code, its name, and its meaning once;
+  the severity is the default that the code's letter gives. `ubiq check --help` prints the list from
+  it, and a `<!-- ubiq:reference view=diagnostics -->` block in the spec is the table, rewritten by
+  `ubiq maps --write` and reported stale as W021. The spec keeps its entries below the table, since
+  they give detail that the table's one line does not. A test fails when the code emits a code that
+  `CODES` omits, when an entry is never emitted, or when a feature record lists a code that is not
+  there or no feature lists it. The small Code | Meaning tables in the skills are not pinned.
+- `check-authored-tables`: a hand-written Markdown table opts in to checking between
+  `<!-- ubiq:check -->` markers, the table form of the `%% ubiq:check` line that
+  [authored diagrams](../spec.md#checking-authored-diagrams) use. `ubiq check` reads each row as
+  a claim about one record, its field values or the records its edges lead to, and reports
+  W023 at a row that the records do not support ([checked tables](../spec.md#checked-tables)).
+  The [checked-tables](../../src/ubiq/features/checked-tables.md) feature record owns the marker.
+  A row names its record in a column. A table whose rows are all edges of one record names it
+  once instead, with `source=self` or `source=NAME` (step `agents-routes-table`).
+- `agents-routes-table`: the "When you | Read first" table in [AGENTS.md](../../AGENTS.md)
+  routes each kind of change to the reference that owns it, but the file's `uses:` named only
+  some of those references. The table is now marked `source=self`, with `Read first` as
+  `routes` edges and `complete=true`, so `ubiq check` reports W023 for a linked record that
+  AGENTS.md does not route to and for a routed record that no row links. Four of the twelve
+  rows link a record (adding work, the goal evidence policy, maintain-ubiq and the cloud
+  stacks reference); the others link rule files, sections and documents that are not records, which
+  the check ignores and the link check still covers. AGENTS.md routes to those four in a new
+  `routes:` field, and keeps the fact homes policy, which prose links but no row does, in
+  `uses:`. W005 only asks that a linked record have some edge, so the table adds the edge's
+  kind and the completeness of the list.
+- `sync-action-table`: the Action table in [github-sync.md](../github-sync.md#how-it-plans) had
+  each action's class (drift, a note, or only reported) in its cell prose, and the paragraph below
+  it said so again. The table now has a `Counts as` column, and `ACTIONS` in
+  [sync.py](../../src/ubiq/sync.py) holds the class that the drift check reads. A test fails when
+  the table and `ACTIONS` disagree, or when the code builds an action that `ACTIONS` omits.
+- `schema-field-tables`: the Field | Meaning table in
+  [the decisions README](../decisions/README.md) restated
+  [decision.yaml](../../.ubiq/schemas/decision.yaml). A `<!-- ubiq:schema-table schema=LOCATION -->`
+  block now holds one schema's table, the form that `ubiq diagram schema --format table` prints, as plan
+  [simplification](simplification.md) suggests for its `schema-table` step. `ubiq maps --write` rewrites
+  it and `ubiq check` reports W021 when it is stale ([spec](../spec.md#schema-class-diagrams)). The
+  README's table is that block, and each field's meaning is its `description` in the schema. Other
+  schemas' tables are not converted.
+- `goals-index`: the Goal | Owns table in [the goals README](../goals/README.md) was written by
+  hand, while the decision and plan lists are generated. Each goal now has a required `summary`
+  in its frontmatter, the phrase the table held, and `.ubiq/schemas/goal.yaml` requires it. A
+  `<!-- ubiq-goals:start -->` block in the README is the list, a Goal | Status | Owns table
+  that `ubiq maps --write` rewrites and `ubiq check` reports as E009 when it is stale, as for the
+  plan list ([spec](../spec.md#decision-records)). A link's text is the goal's first heading
+  without its `Goal:` prefix, so two titles changed: "Proven self-adoption" and "Work tracking
+  from frontmatter". The rows are in path order, where the hand-written table had no order that
+  any prose relied on. Without goal records, or in a README without the markers, nothing is
+  generated.
+
+## Structure types
+
+Tables and diagrams are two of the Markdown structures that can hold data. Step
+`structure-types-decision` proposes [decision 0027](../decisions/0027-markdown-structure-types.md),
+which lists every structure and fixes the rule that an authored one is checked by. The five
+steps below each add one structure under that rule, and each waits on the decision. None has
+started; each cites the tests that prove it in the pull request that starts it.
+
+- `check-ordered-lists`: a marked ordered list is a sequence of records. The check reports an
+  item that names no record, and an item that comes before one it `requires`.
+- `check-task-lists`: a marked task list states whether each record is done. The check reports
+  a box that disagrees with the record's `status`.
+- `check-outlines`: a marked section is a tree whose headings name records. The check reports a
+  heading that names no record, and a record of the selection that has no heading.
+- `check-footnotes`: a marked footnote cites the evidence for the sentence that refers to it.
+  The check reports a footnote whose link is not a test or record that the record it sits in
+  cites as proof.
+- `check-callouts`: a marked callout states a constraint or a warning about one record. The
+  check reports a callout whose record or field value the records do not support.
+
+## Step map
+
+<details>
+<summary>Dependency diagram</summary>
+
+Arrows point from prerequisites to the steps they unlock. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites base=0e39f4c27e29 -->
+```mermaid
+flowchart LR
+  accTitle: Which no-code-spec-views steps wait on which?
+  accDescr {
+    no-code-spec-views has 19 steps.
+    No prerequisites: check-authored-diagrams, check-authored-tables, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables, structure-types-decision and sync-action-table.
+    agents-routes-table waits on check-authored-tables.
+    check-callouts waits on structure-types-decision.
+    check-footnotes waits on structure-types-decision.
+    check-ordered-lists waits on structure-types-decision.
+    check-outlines waits on structure-types-decision.
+    check-task-lists waits on structure-types-decision.
+    Nothing waits on agents-routes-table, check-authored-diagrams, check-callouts, check-footnotes, check-ordered-lists, check-outlines, check-task-lists, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables and sync-action-table.
+    Implemented by pull requests: agents-routes-table (#711), check-authored-diagrams (#384), check-authored-tables (#694), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), goals-index (#712), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
+  }
+  step_1["agents-routes-table"]
+  step_2["check-authored-diagrams (#35;128)"]
+  step_3["check-authored-tables"]
+  step_4["check-callouts"]
+  step_5["check-footnotes"]
+  step_6["check-ordered-lists"]
+  step_7["check-outlines"]
+  step_8["check-task-lists"]
+  step_9["diagnostic-table (#35;144)"]
+  step_10["diagram-accessibility (#35;224)"]
+  step_11["generate-record-diagrams (#35;129)"]
+  step_12["generate-schema-diagrams (#35;130)"]
+  step_13["goals-index"]
+  step_14["release-quick-start (#35;216)"]
+  step_15["required-maps"]
+  step_16["runtime-support-matrix (#35;153)"]
+  step_17["schema-field-tables"]
+  step_18["structure-types-decision"]
+  step_19["sync-action-table"]
+  pr_711["Pull request #35;711"]
+  pr_384["Pull request #35;384"]
+  pr_694["Pull request #35;694"]
+  pr_710["Pull request #35;710"]
+  pr_254["Pull request #35;254"]
+  pr_445["Pull request #35;445"]
+  pr_385["Pull request #35;385"]
+  pr_712["Pull request #35;712"]
+  pr_232["Pull request #35;232"]
+  pr_478["Pull request #35;478"]
+  pr_164["Pull request #35;164"]
+  pr_700["Pull request #35;700"]
+  pr_696["Pull request #35;696"]
+  pr_698["Pull request #35;698"]
+  step_3 --> step_1
+  step_18 --> step_4
+  step_18 --> step_5
+  step_18 --> step_6
+  step_18 --> step_7
+  step_18 --> step_8
+  step_1 -->|implemented by| pr_711
+  step_2 -->|implemented by| pr_384
+  step_3 -->|implemented by| pr_694
+  step_9 -->|implemented by| pr_710
+  step_10 -->|implemented by| pr_254
+  step_11 -->|implemented by| pr_445
+  step_12 -->|implemented by| pr_385
+  step_13 -->|implemented by| pr_712
+  step_14 -->|implemented by| pr_232
+  step_15 -->|implemented by| pr_478
+  step_16 -->|implemented by| pr_164
+  step_17 -->|implemented by| pr_700
+  step_18 -->|implemented by| pr_696
+  step_19 -->|implemented by| pr_698
+  click step_2 "https://github.com/Ltilak13/ubiq/issues/128"
+  click step_9 "https://github.com/Ltilak13/ubiq/issues/144"
+  click step_10 "https://github.com/Ltilak13/ubiq/issues/224"
+  click step_11 "https://github.com/Ltilak13/ubiq/issues/129"
+  click step_12 "https://github.com/Ltilak13/ubiq/issues/130"
+  click step_14 "https://github.com/Ltilak13/ubiq/issues/216"
+  click step_16 "https://github.com/Ltilak13/ubiq/issues/153"
+  click pr_711 "https://github.com/Ltilak13/ubiq/pull/711"
+  click pr_384 "https://github.com/Ltilak13/ubiq/pull/384"
+  click pr_694 "https://github.com/Ltilak13/ubiq/pull/694"
+  click pr_710 "https://github.com/Ltilak13/ubiq/pull/710"
+  click pr_254 "https://github.com/Ltilak13/ubiq/pull/254"
+  click pr_445 "https://github.com/Ltilak13/ubiq/pull/445"
+  click pr_385 "https://github.com/Ltilak13/ubiq/pull/385"
+  click pr_712 "https://github.com/Ltilak13/ubiq/pull/712"
+  click pr_232 "https://github.com/Ltilak13/ubiq/pull/232"
+  click pr_478 "https://github.com/Ltilak13/ubiq/pull/478"
+  click pr_164 "https://github.com/Ltilak13/ubiq/pull/164"
+  click pr_700 "https://github.com/Ltilak13/ubiq/pull/700"
+  click pr_696 "https://github.com/Ltilak13/ubiq/pull/696"
+  click pr_698 "https://github.com/Ltilak13/ubiq/pull/698"
+```
+
+**Open the records**
+
+- [check-authored-diagrams (#128)](https://github.com/Ltilak13/ubiq/issues/128)
+- [diagnostic-table (#144)](https://github.com/Ltilak13/ubiq/issues/144)
+- [diagram-accessibility (#224)](https://github.com/Ltilak13/ubiq/issues/224)
+- [generate-record-diagrams (#129)](https://github.com/Ltilak13/ubiq/issues/129)
+- [generate-schema-diagrams (#130)](https://github.com/Ltilak13/ubiq/issues/130)
+- [release-quick-start (#216)](https://github.com/Ltilak13/ubiq/issues/216)
+- [runtime-support-matrix (#153)](https://github.com/Ltilak13/ubiq/issues/153)
+- [Pull request #711](https://github.com/Ltilak13/ubiq/pull/711)
+- [Pull request #384](https://github.com/Ltilak13/ubiq/pull/384)
+- [Pull request #694](https://github.com/Ltilak13/ubiq/pull/694)
+- [Pull request #710](https://github.com/Ltilak13/ubiq/pull/710)
+- [Pull request #254](https://github.com/Ltilak13/ubiq/pull/254)
+- [Pull request #445](https://github.com/Ltilak13/ubiq/pull/445)
+- [Pull request #385](https://github.com/Ltilak13/ubiq/pull/385)
+- [Pull request #712](https://github.com/Ltilak13/ubiq/pull/712)
+- [Pull request #232](https://github.com/Ltilak13/ubiq/pull/232)
+- [Pull request #478](https://github.com/Ltilak13/ubiq/pull/478)
+- [Pull request #164](https://github.com/Ltilak13/ubiq/pull/164)
+- [Pull request #700](https://github.com/Ltilak13/ubiq/pull/700)
+- [Pull request #696](https://github.com/Ltilak13/ubiq/pull/696)
+- [Pull request #698](https://github.com/Ltilak13/ubiq/pull/698)
+<!-- /ubiq:map -->
+
+</details>

@@ -185,6 +185,8 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/cited-tests.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: src/ubiq/features/checked-tables.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/criterion-scenarios.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0001-rule-language.md
@@ -236,6 +238,8 @@ x-ubiq:
       - source: docs/decisions/0024-command-surface.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0025-decision-first-stack.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: docs/decisions/0027-markdown-structure-types.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/plans/decision-queue.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.

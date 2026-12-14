@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from . import (
     authored_mermaid,
+    checked_tables,
     coverage,
     mermaid,
     readmes,
@@ -42,6 +43,7 @@ from .discovery import markdown_files
 from .files import ScanTrace, close_docs, expand, installed
 from .globs import GlobError
 from .glossary import glossary_sources, read_glossary
+from .goal_index import goal_index_diagnostics
 from .graph import (
     Edge,
     Layout,
@@ -68,6 +70,7 @@ from .proof import (
 )
 from .records import ConflictingGlossary, Glossary, Term, normalize
 from .scan import Ref, scan_docs
+from .schema_diagram import check_tables
 from .schema_diagram import render as render_schema
 from .schemas import (
     RecordFile,
@@ -352,6 +355,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             extra.append(Diagnostic("E005", str(e), spec.file))
 
     extra.extend(plan_index_diagnostics(index))
+    extra.extend(goal_index_diagnostics(index))
     if cfg.schemas:
         refs.extend(xref_refs(index))
         extra.extend(within_diagnostics(index))
@@ -538,8 +542,11 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(_graph_blocks(result))
     diags.extend(_related_views(result))
     diags.extend(reference_blocks.check(_live_docs(result), result.index))
+    diags.extend(check_tables(_live_docs(result), result.index))
     diags.extend(record_maps.check(result))
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges(), result.index))
+    diags.extend(checked_tables.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
+                                      result.index, result.config.lenient))
     if result.config.spec_kit:
         diags.extend(spec_kit.check(result.config.root, result.glossary.by_file, result.index))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}

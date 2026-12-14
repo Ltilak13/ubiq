@@ -14,6 +14,7 @@ pytest.importorskip("pytest_bdd")  # the minimum-dependency and wheel jobs insta
 
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from ubiq.checked_tables import TABLE
 from ubiq.cli import main
 from ubiq.index import Index
 
@@ -261,6 +262,13 @@ def adoption_graph(adoption_build, repo_check):
     path = adoption_build.config.root / "docs/guide.md"
     assert path in adoption_build.docs and "<!-- ubiq:graph" in path.read_text()
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W009"]
+
+
+@then("a checked table is checked in a scanned document")
+def adoption_table(adoption_build, repo_check):
+    path = adoption_build.config.root / "docs/spec.md"
+    assert path in adoption_build.docs and [b for b in TABLE.parse(path.read_text()) if not b.problem]
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W023"]
 
 
 @then("the summary field is checked for restatement")

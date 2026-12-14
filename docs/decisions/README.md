@@ -43,6 +43,7 @@ earlier record's `status` becomes `superseded`.
 | [trials-outside-ci](0023-trials-outside-ci.md) | #76 | proposed | 2026-12-12 | yes |
 | [command-surface](0024-command-surface.md) | #460 | accepted | 2026-12-14 | yes |
 | [decision-first-stack](0025-decision-first-stack.md) | #118 | accepted | 2026-12-14 | yes |
+| [markdown-structure-types](0027-markdown-structure-types.md) | #64 | proposed | 2026-12-14 | no |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and
@@ -137,17 +138,27 @@ accepted it and where, close the tracking step the same way, and run
 
 ## Fields
 
-| Field | Meaning |
-| --- | --- |
-| `name` | Stable identifier, matching the file name without its number |
-| `question` | The issue the decision answers |
-| `status` | `proposed`, `accepted`, `superseded`, or `rejected`. An accepted decision is settled direction: later work follows it or explicitly supersedes it. Accepting schedules no work. Work starts only when a goal criterion or plan step picks it up |
-| `decided` | Date accepted |
-| `by` | Who decided |
-| `options` | The options considered |
-| `outcome` | What was decided, as short statements |
-| `built` | Optional, default `true`. Set `false` on a decision whose outcome no goal criterion, plan step, or code builds yet. The list shows it in the `Built` column; `-` means the status is `superseded` or `rejected` |
-| `accept_on_merge` | Optional, default `false`. Set `true` on a proposed decision whose pull request is accepted by its merge ([decision-first stack](0025-decision-first-stack.md)) |
-| `supersedes` | The decision this one replaces, if any |
-| `rejects` | The `rejected` decision this one turns down in favor of its own option, if any ([checks](../spec.md#decision-records)) |
-| `closes` | Optional, default `true`. Set `false` when `question` is a tracking issue that must stay open: the sync still posts the comment but does not close the issue |
+<!-- ubiq:schema-table schema=.ubiq/schemas/decision.yaml -->
+| Field | Type | Required | Expected values | Description | Links to |
+| --- | --- | --- | --- | --- | --- |
+| `accept_on_merge` | boolean | no | | Optional, default `false`. Set `true` on a proposed decision whose pull request is accepted by its merge. A job on the default branch records the acceptance. | |
+| `built` | boolean | no | | Optional, default `true`. Set `false` on a decision whose outcome no goal criterion, plan step, or code builds yet. The decision list shows it in the `Built` column, where `-` means the status is `superseded` or `rejected`. | |
+| `by` | string | yes | pattern `\S` | Who decided. | |
+| `closes` | boolean | no | | Optional, and `true` when absent. Set `false` when `question` is a tracking issue that must stay open. The sync still posts the comment but does not close the issue. | |
+| `decided` | string | yes | pattern `^\d{4}-\d{2}-\d{2}$` | Date accepted. | |
+| `name` | string | yes | pattern `^[a-z0-9]+(-[a-z0-9]+)*$` | Stable identifier, matching the file name without its number. | |
+| `options` | array of string | yes | items: pattern `\S` | The options considered. | |
+| `outcome` | array of string | yes | items: pattern `\S` | What was decided, as short statements. | |
+| `question` | integer | yes | | The issue the decision answers. | |
+| `rejects` | string | no | pattern `^[a-z0-9]+(-[a-z0-9]+)*$` | The `rejected` decision this one turns down in favor of its own option, if any. | `rejects` to decision |
+| `status` | | yes | one of `proposed`, `accepted`, `superseded`, `rejected` | An accepted decision is settled direction, so later work follows it or explicitly supersedes it. Accepting schedules no work. Work starts only when a goal criterion or plan step picks it up. | |
+| `supersedes` | string | no | pattern `^[a-z0-9]+(-[a-z0-9]+)*$` | The decision this one replaces, if any. | `supersedes` to decision |
+<!-- /ubiq:schema-table -->
+
+The table above is generated from [decision.yaml](../../.ubiq/schemas/decision.yaml) by
+`ubiq maps --write`, and `ubiq check` reports it when it is stale. To change what a field means,
+edit its `description` in the schema. A description is plain text, so these two links live here:
+
+- `accept_on_merge` is accepted by the merge of its pull request as the
+  [decision-first stack](0025-decision-first-stack.md) says.
+- `rejects` is checked as [the spec describes](../spec.md#decision-records).

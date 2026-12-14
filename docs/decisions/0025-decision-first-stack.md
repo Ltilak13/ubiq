@@ -5,7 +5,7 @@ status: accepted
 closes: false
 accept_on_merge: true
 decided: 2026-12-14
-by: "Ltilak13 accepted it by merging pull request 662"
+by: "Ltilak13 accepted it by merging pull request 663 on 2026-12-14"
 options: [propose and accept in separate pull requests, accept every proposed decision when its pull request merges, accept a decision that opts in when its pull request merges, accept by an approving review, accept with ubiq decide in a follow-up pull request]
 outcome:
   - A decision that work waits on is proposed in its own pull request, with `status proposed` and `accept_on_merge true`. That pull request is the proposal. An agent stacks the plan steps that build it on that pull request, one pull request per step, and goes on without the owner. The stack above the decision is a prototype of the decision.
@@ -43,12 +43,15 @@ marks every layer above the decision as a prototype until the decision merges. I
 block anything: the stack's own order, with the layer's base on the branch below, keeps a
 layer from reaching `main` ahead of the decision.
 
-The owner answered the open points of the first draft on 2026-12-14, and this record was
-amended in the same stack to match: the meaning of the stack, the one-action merge, green
-stacks as the agents' duty, the prototype section, how a proposal changes, one stack per
-decision, who signs a review, and `ubiq decide`.
+The owner answered the open points of the first draft: the meaning of the
+stack, the one-action merge, green stacks as the agents' duty, the prototype section, how a
+proposal changes, one stack per decision, who signs a review, and `ubiq decide`. The owner
+merged pull request 663 before the amendment that records those answers, so `main` accepted
+the first draft. Pull request 689 amends the accepted record in place, and the owner's merge
+of it accepts the amendment. The record stays `accepted`, and `decided` and `by` still name
+the acceptance of the first draft.
 
-The owner decided on 2026-12-14, in a Claude Code session, that `decision-gate` is not a
+The owner decided, in a Claude Code session, that `decision-gate` is not a
 required check and no longer fails on a prototype layer: it passes and says "Prototype of
 decision NAME, not accepted (PR #N)" in its log, as a notice annotation, and in the job
 summary. This record was amended to match, and so were the gate, its workflow, and the
@@ -147,8 +150,8 @@ enforced, because anyone can mark a draft ready.
   the plan starts with that decision. Activating the decision queue plan here also opens
   issues for its earlier steps, such as `queue-design`, when this decision merges. They
   are the plan's remaining work, and the plan uses #118 until it has its own issue.
-- **The gate and the one-action merge.** The owner answered on 2026-12-14, in a Claude
-  Code session: `decision-gate` is not a required check, and it no longer fails on a
+- **The gate and the one-action merge.** The owner answered in a Claude Code
+  session: `decision-gate` is not a required check, and it no longer fails on a
   prototype layer. It passes, and says "Prototype of decision NAME, not accepted (PR #N)"
   in its log, as a `::notice` annotation, and in the job summary. The reasons: GitHub
   merged the 8-layer stack of plan `fewer-commands` in one action as one merge commit of

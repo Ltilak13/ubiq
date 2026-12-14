@@ -123,3 +123,7 @@ Feature: Proven self-adoption
   @AC31
   Scenario: cited-tests
     Then this repository's records cite tests that exist, and the scenario run includes every one
+
+  @AC32
+  Scenario: checked-tables
+    Then a checked table is checked in a scanned document

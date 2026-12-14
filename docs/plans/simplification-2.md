@@ -8,6 +8,9 @@ steps:
   record-index:
     issue: 437
     requires: []
+    pr: [461, 508, 509, 511, 512]
+    checks:
+      - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
     moved_from:
       plan: simplification
       step: record-index
@@ -375,7 +378,13 @@ steps:
     checks:
       - tests/test_sync.py::test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names
   required-checks-review:
+    issue: 562
     requires: []
+    branch: ci/require-three-checks
+    base: main
+    pr: 714
+    checks:
+      - tests/test_adoption_workflow.py::test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
   toolchain-deadlines:
     issue: 563
     requires: []
@@ -498,7 +507,10 @@ steps:
       - tests/test_reachable_indexes.py::test_a_stale_plan_list_fails_the_check_and_maps_write_fixes_it
       - tests/test_reachable_indexes.py::test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links
   record-index-proof:
+    issue: 575
     requires: []
+    checks:
+      - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
   status-follows-proof:
     issue: 576
     priority: P1
@@ -621,7 +633,7 @@ steps:
     base: s2/status-follows-proof
     pr: 596
     checks:
-      - tests/test_status_proof_warnings.py::test_a_proposed_goal_that_an_active_plan_advances_is_w021
+      - tests/test_status_proof_warnings.py::test_a_proposed_goal_that_an_active_plan_advances_is_w024
       - tests/test_status_proof_warnings.py::test_a_proposed_decision_that_a_document_cites_is_w022
       - tests/test_status_proof_warnings.py::test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved
   ci-health-flag:

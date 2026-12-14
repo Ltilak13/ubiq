@@ -1,7 +1,8 @@
 ---
 name: agents
 description: How to work in the ubiq repository. Routes each kind of change to the reference that owns it and lists the checks to run before finishing.
-uses: [part:adding work, policy:fact homes policy, policy:goal evidence policy, skill:maintain-ubiq]
+uses: [policy:fact homes policy]
+routes: [part:adding work, part:cloud stacks, policy:goal evidence policy, skill:maintain-ubiq]
 ---
 
 # Working in ubiq
@@ -16,6 +17,7 @@ before you change what it covers, and link to it instead of restating it
 
 ## Find your reference
 
+<!-- ubiq:check source=self edges="Read first=routes" complete=true -->
 | When you | Read first |
 | --- | --- |
 | Need the reason behind a design, or explain ubiq to someone | [What ubiq makes checkable](docs/checkable-prose.md) |
@@ -30,6 +32,7 @@ before you change what it covers, and link to it instead of restating it
 | Touch GitHub issues, labels, or the sync | [GitHub sync](docs/github-sync.md) |
 | Open, stack, or merge pull requests | [Stacks](docs/agents/stacks.md) |
 | Add, remove, or change an import between modules in `src/ubiq` | [Module map](docs/module-map.md) |
+<!-- /ubiq:check -->
 
 ## Rules that live here
 

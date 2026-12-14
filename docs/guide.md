@@ -340,7 +340,7 @@ Every subcommand, generated from the command parser by `ubiq maps --write`:
 | `ubiq next` | report the plan steps that can start; never fails |
 | `ubiq impact` | records a change touches and the callers it affects |
 | `ubiq compare` | new, resolved, and unchanged findings since a baseline |
-| `ubiq maps` | preview or write the generated blocks: the record maps that the maps: presets select, the decision and plan lists, the support table, and the reference blocks |
+| `ubiq maps` | preview or write the generated blocks: the record maps that the maps: presets select, the decision, plan and goal lists, the support table, and the reference blocks |
 | `ubiq coverage` | how much selected repository content has typed metadata |
 | `ubiq query` | select complete records from declared metadata collections |
 | `ubiq overlap` | list near-duplicate prose shared across records |
@@ -416,6 +416,13 @@ Actions checks that must pass on a commit that is up to date with `main`, and no
 deletion or force-push. Nothing bypasses it, administrators and the release included,
 so a commit reaches `main` only after it passed every check. In practice that is a
 tested pull request. Keep its check names aligned with the workflows.
+
+Besides the test, build and `pr-title` checks, it requires `markdownlint`,
+`cited-test-edits` and `cited-checks-fail-on-base`. `sync-check` stays advisory, and
+`decision-gate` is not required: a failure shows on the pull request and blocks nothing. Lower layers of a
+[stack](agents/stacks.md) skip these jobs, and a skipped check satisfies a required check,
+so only the top pull request has to pass them. A required check that never reports would
+block the merge, so a required job in `ci.yml` has no path filter.
 
 The Release workflow satisfies the required checks the same way. It pushes its
 `chore(release): prepare vX.Y.Z` commit to a temporary `release/vX.Y.Z` branch,

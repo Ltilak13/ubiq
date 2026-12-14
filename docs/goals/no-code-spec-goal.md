@@ -1,6 +1,7 @@
 ---
 name: no-code-spec-goal
 status: proposed
+summary: Records that are the spec, docs, and tests, checked with no agent
 criteria:
   AC1:
     assessment: partial
@@ -144,15 +145,9 @@ Let a repository use each Markdown record as its spec, its docs, and its tests
 at once. Every check runs in CI with no agent. The rule underneath: each fact has
 one home.
 
-| Fact | Home | Checked by |
-| --- | --- | --- |
-| Values and contracts | Frontmatter | `ubiq check` (JSON Schema bindings), CUE for cross-field rules |
-| Behavior | Gherkin scenarios in the record (`.feature.md`) | Cucumber, with generic steps |
-| Rationale | Prose | Vale for writing rules, plus Ubiq's own checks |
-| Diagrams | Generated from records, or checked against them | Ubiq (#59) |
-
-The [fact homes policy](../policies/fact-homes.md) states where each fact
-lives, when it gets its own file, and how derived files and diagrams stay current.
+The [fact homes policy](../policies/fact-homes.md) lists each kind of fact,
+its home, and the check that reads it there. It also states when a fact gets its
+own file and how derived files and diagrams stay current.
 
 ### Editing software through Markdown
 
