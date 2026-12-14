@@ -482,6 +482,10 @@ a matter of judgment keeps a `review`, and the review says why in `untestable`. 
 check` reports W014 for a record proved by a review alone without that reason. The
 [track-work skill](../skills/track-work/SKILL.md) walks through it.
 
+An agent proposes a `review`, and the owner signs it by merging the pull request that
+adds it. The review's `by` names the owner, and an agent never puts its own name there.
+Reviews on `main` that an agent signed before this rule are history and stay as they are.
+
 ## Plan behavior
 
 A `plan` record (see [plan records](spec.md#plan-records)) syncs each of its steps as one
