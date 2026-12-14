@@ -971,8 +971,9 @@ def _holds_open(item: Desired, number: int) -> bool:
 
     The plan's own issue is judged by its completion, and a failed scenario opens a new issue.
     A criterion's work items (its listed issues) may close before it is met; only its own counts.
+    A decision closes its question or leaves it alone: a `proposed` one mirrors nothing, and `closes: false` keeps its hands off.
     """
-    if item.state != 'open' or item.regression or item.kind == 'plan':
+    if item.state != 'open' or item.regression or item.kind in ('plan', 'decision'):
         return False
     return not ('criterion' in item.ident and number in item.listed)
 
