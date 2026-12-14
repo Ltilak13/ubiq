@@ -107,9 +107,8 @@ class Desired:
     parent_issue: int = 0
     parent: str = ''
     creates: bool = True
-    # How `_fact_state` closes the issues: `completed`, or `not_planned` for a deferred
-    # criterion (`deferred`, which also makes a not-planned issue expected, not drift).
-    close_reason: str = 'completed'
+    # A deferred criterion: `_fact_state` closes its issues as `not_planned`, and a
+    # not-planned issue is expected, not drift.
     deferred: bool = False
     # A scenario-bound criterion whose scenario failed on this revision: when every
     # tracked issue is closed, open a new one instead of reopening (the sync never reopens).
@@ -201,10 +200,6 @@ def _checks_body(goal: Mapping[str, Any], ac: str, criterion: Mapping[str, Any],
             f"<!-- {marker} -->\n")
 
 
-def _feature_path(record: Mapping[str, Any]) -> str:
-    return proof.feature_file(record['path'])
-
-
 def goal_issue_desired(goals: Sequence[Mapping[str, Any]], sha: str = '',
                        results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
     """A goal's own `issue` closes when every one of its criteria holds.
@@ -283,7 +278,7 @@ def goal_desired(goal: Mapping[str, Any], sha: str = '',
         bound = proof.executable(criterion)
         if not bound and criterion.get('assessment') == 'met' and not isinstance(criterion.get('review'), Mapping):
             raise KeyError('review')  # the schema requires one; _kind_desired names the record
-        judgment = proof.judge(criterion, ac, _feature_path(goal), results, sha,
+        judgment = proof.judge(criterion, ac, proof.feature_file(goal['path']), results, sha,
                                claimed=criterion.get('assessment') == 'met')
         met = proof.criterion_met(goal, ac, results) is True
         failed = judgment.outcome == 'failed'
@@ -300,13 +295,12 @@ def goal_desired(goal: Mapping[str, Any], sha: str = '',
         items.append(Desired(
             kind='goal', ident={'goal': goal['name'], 'criterion': ac}, marker=marker,
             title=textwrap.shorten(f"{goal['name']} {ac}: {title}", 200),
-            body=(_scenario_body(goal, ac, _feature_path(goal), marker, failed) if criterion.get('scenario') is True
+            body=(_scenario_body(goal, ac, proof.feature_file(goal['path']), marker, failed) if criterion.get('scenario') is True
                   else _checks_body(goal, ac, criterion, marker, failed) if bound
                   else _goal_body(goal, ac, criterion, marker)),
             state='closed' if met or deferred else 'open', regression=failed,
             # A deferred issue the owner already closed keeps its own words: no comment is added.
             confirm_closed=not deferred, deferred=deferred,
-            close_reason='not_planned' if deferred else 'completed',
             listed=tuple(dict.fromkeys([*criterion.get('issues', []), *([criterion['issue']]
                                                                        if 'issue' in criterion else [])])),
             close_comment=comment, priority=resolve_priority(criterion, goal),
@@ -403,7 +397,7 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
     steps = plan_record['steps']
     tracked = {name: spec for name, spec in steps.items() if spec.get('issue') or not spec.get('pr')}
     marker_of = {name: _record_marker('plan', plan_record['name'], name) for name in steps}
-    feature = _feature_path(plan_record)
+    feature = proof.feature_file(plan_record['path'])
 
     def issue_of(required: str) -> int | None:
         return steps[required].get('issue') if required in steps else (step_issues or {}).get(required)
@@ -575,7 +569,7 @@ def feature_desired(feature: Mapping[str, Any], sha: str = '',
         status_shipped = feature_status(feature) == 'shipped'
     except PlanError as exc:
         raise SyncError(f"{feature['path']}: {exc}") from exc
-    where = _feature_path(feature)
+    where = proof.feature_file(feature['path'])
     bound = proof.executable(feature)
     judgment = proof.judge(feature, name, where, results, sha, claimed=status_shipped)
     shipped = judgment.proved if bound else status_shipped
@@ -936,7 +930,7 @@ def _fact_state(item: Desired, tracked: Sequence[int], view: _View) -> list[Acti
     """
     if item.state != 'closed':
         return []
-    extra = {} if item.close_reason == 'completed' else {'reason': item.close_reason}
+    extra = {'reason': 'not_planned'} if item.deferred else {}
     return [{'action': 'close', **item.ident, 'issue': n, 'comment': item.close_comment, **extra}
             for n in tracked if view.issues.get(n, {}).get('state') == 'open']
 
@@ -1194,10 +1188,6 @@ def _restarted_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapp
     return found
 
 
-def _stack_of(item: Desired) -> Stack:
-    return Stack(item.ident, item.prs, item.required_prs)
-
-
 def _bases_below(base: str, pulls: Mapping[int, Pull]) -> set[str]:
     """`base` and every branch under it in a stack: follow each open pull request whose
     head is the branch down to its own base, until a branch no open pull request heads."""
@@ -1315,7 +1305,7 @@ def _fact_status(item: Desired, tracked: Sequence[int], view: _View) -> list[Act
 
 def _fact_stack(item: Desired, tracked: Sequence[int], view: _View) -> list[Action]:
     """The record's open pull requests are stacked on those of the records it requires (`_stack_findings`)."""
-    return _stack_findings(_stack_of(item), view.pulls)
+    return _stack_findings(Stack(item.ident, item.prs, item.required_prs), view.pulls)
 
 
 def _fact_listed(item: Desired, tracked: Sequence[int], view: _View) -> list[Action]:
@@ -1478,7 +1468,9 @@ FACTS: tuple[Callable[[Desired, Sequence[int], _View], list[Action]], ...] = (
 
 # What a record says about an issue's priority or links. When several records track one issue
 # they must agree: the first one acts, and a disagreement is a `warn` that skips the fact.
+# The status labels are a constant claim: only the first record acts, so an issue gets one action.
 CLAIMS: dict[Any, tuple[str, Callable[[Desired], Any]]] = {
+    _fact_status: ('status', lambda item: True),
     _fact_priority: ('priority', lambda item: item.label_prefix + item.priority
                     if _mirrors_priority(item) and item.state == 'open' else None),
     _fact_requires: ('requires', lambda item: tuple(sorted(item.requires))
@@ -1576,10 +1568,6 @@ def _view(snapshot: Snapshot, by_marker: Mapping[str, list[Issue]],
                  snapshot.closed_pulls, snapshot.merged_pulls, in_review, started)
 
 
-# Facts that only the first record tracking an issue acts on: an issue gets one status label action.
-FIRST_ONLY = (_fact_status,)
-
-
 def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = PlanOptions()) -> list[Action]:
     """Return actions for desired items and orphaned trusted markers.
 
@@ -1606,7 +1594,6 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
         unresolved += warns
         items.append((item, tracked))
     actions, skip = _disagreements(items)
-    skip.update({fact: set() for fact in FIRST_ONLY})
     actions += unresolved
     tracked_issues: set[int] = set()
     tracker: dict[int, Mapping[str, str]] = {}
@@ -1619,8 +1606,6 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
         for fact, (_, claim) in CLAIMS.items():
             if claim(item) is not None:
                 skip[fact].update(tracked)  # the first record's say is the only one acted on
-        for fact in FIRST_ONLY:
-            skip[fact].update(tracked)
         actions += found
         if not found and (item.marker or item.kind != 'plan-step'):
             reason = ('deferred' if item.deferred else 'met') + '; no open issue' if item.state == 'closed' else 'tracked'
@@ -1833,12 +1818,6 @@ def _report_unbacked(actions: Sequence[Action]) -> None:
     unbacked = [a['issue'] for a in actions if a['action'] == 'unbacked']
     if unbacked:
         print(f"unbacked: no record names open issue(s) {', '.join(f'#{n}' for n in unbacked)}", file=sys.stderr)
-
-
-def _attention(plans: Sequence[Mapping[str, Any]], goals: Sequence[Mapping[str, Any]], sha: str,
-               results: Mapping[tuple[str, str], str] | None) -> list[Action]:
-    """`needs-attention` for each proved step whose advanced criterion is neither met nor deferred."""
-    return needs_attention(plans, goals, results, sha)
 
 
 def proposed_plans_proved(plans: Sequence[Mapping[str, Any]], sha: str,
@@ -2091,9 +2070,6 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
                                unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
                                stale_after_days=cfg.sync.stale_after_days)
         planned = _plan_run(cfg, settings, options, root, source, github)
-    except SyncError as exc:
-        print(f'error: {exc}', file=sys.stderr)
-        return 2
     except OSError as exc:  # URLError and HTTPError are OSErrors.
         print(f'error: cannot read the records or the issues of {repo}: {exc}', file=sys.stderr)
         return 2
@@ -2105,8 +2081,10 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
         return planned
     if options.check:
         return _check(planned, baseline, options, repo)
-    if not options.apply:
-        return _print_plan(planned)
+    if not options.apply:  # the default: print every action, change nothing
+        _dump(planned)
+        report_attention(planned)
+        return 0
     return _apply(planned, github)
 
 
@@ -2144,7 +2122,7 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
                         backed_issue_numbers(cfg, index=index), github.branches(), records.markers(),
                         merged_pulls=merged, closed_pulls=closed_pulls)
     actions = plan(desired, snapshot, settings)
-    actions += _attention(records.of(_Plans()), records.of(_Goals()), sha, results)
+    actions += needs_attention(records.of(_Plans()), records.of(_Goals()), results, sha)
     return actions + proposed_plans_proved(records.of(_Plans()), sha, results)
 
 
@@ -2176,13 +2154,6 @@ def _check(actions: list[Action], baseline: list[Action] | None, options: SyncOp
     _report_stale(actions)
     report_attention(actions)
     return 1 if found else 0
-
-
-def _print_plan(actions: list[Action]) -> int:
-    """The default mode: print every action, change nothing."""
-    _dump(actions)
-    report_attention(actions)
-    return 0
 
 
 def _apply(actions: list[Action], github: GitHub) -> int:
