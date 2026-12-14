@@ -8,10 +8,10 @@ steps:
     requires: []
     status: done
     review:
-      by: Codex
+      by: Ltilak13
       note: Decision 0014 answers the identifier vocabulary question.
-      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
-      date: 2026-12-04
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
       untestable: This is a design choice; no executable test can decide the vocabulary rule.
     pr: 388
   code-generation-prototype:
@@ -19,10 +19,10 @@ steps:
     requires: []
     status: done
     review:
-      by: Codex
+      by: Ltilak13
       note: The code-generation prototype research answers the prototype question and records its limits.
-      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
-      date: 2026-12-04
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
       untestable: This is exploratory research; no executable test can decide whether the prototype is sufficient.
     pr: 388
   test-migration-order:
@@ -30,10 +30,10 @@ steps:
     requires: [identifier-vocabulary]
     status: done
     review:
-      by: Codex
+      by: Ltilak13
       note: Decision 0016 answers the order and boundary for migrating tests to Gherkin.
-      at: 16546588333ab06170b5d65de4448f99818662e1
-      date: 2026-12-04
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
       untestable: This is a migration policy; no executable test can decide the ordering.
     pr: 387
   skill-procedures:
@@ -41,10 +41,10 @@ steps:
     requires: []
     status: done
     review:
-      by: Codex
+      by: Ltilak13
       note: Decision 0015 answers where skill procedure records and their contracts live.
-      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
-      date: 2026-12-04
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
       untestable: This is a design choice; no executable test can decide the record placement.
     pr: 388
   record-owned-phrases:
@@ -52,7 +52,7 @@ steps:
     requires: []
     status: done
     review:
-      by: Lucas decided
+      by: Ltilak13
       note: Decision 0007 answers the question. A record owns the step phrase of each function.
       at: e27aea28a805002b037ba6966e4d9c3181af61cc
       date: 2026-12-03
@@ -63,10 +63,10 @@ steps:
     requires: []
     status: done
     review:
-      by: Codex
+      by: Ltilak13
       note: Decision 0008 answers the module source-of-truth question.
-      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
-      date: 2026-12-04
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
       untestable: This is a design choice; no executable test can decide the source policy.
     issue: 355
     pr: 388
@@ -74,10 +74,10 @@ steps:
     requires: []
     status: done
     review:
-      by: Codex
+      by: Ltilak13
       note: Decision 0009 answers how functions choose their implementation form.
-      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
-      date: 2026-12-04
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
       untestable: This is a design choice; no executable test can decide the migration form.
     issue: 356
     pr: 388
@@ -85,10 +85,10 @@ steps:
     requires: []
     status: done
     review:
-      by: Codex
+      by: Ltilak13
       note: Decision 0011 answers the compiled representation and versioning question.
-      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
-      date: 2026-12-04
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
       untestable: This is a design choice; no executable test can decide the representation.
     issue: 357
     pr: 388
@@ -96,10 +96,10 @@ steps:
     requires: []
     status: done
     review:
-      by: Codex
+      by: Ltilak13
       note: Decision 0010 answers the total-procedure and loop-form question.
-      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
-      date: 2026-12-04
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
       untestable: This is a design choice; no executable test can decide the termination policy.
     issue: 358
     pr: 388
@@ -107,10 +107,10 @@ steps:
     requires: []
     status: done
     review:
-      by: Codex
+      by: Ltilak13
       note: Decision 0012 answers the grammar module and pattern question.
-      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
-      date: 2026-12-04
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
       untestable: This is a design choice; no executable test can decide the grammar boundary.
     issue: 359
     pr: 388
@@ -118,10 +118,10 @@ steps:
     requires: []
     status: done
     review:
-      by: Codex
+      by: Ltilak13
       note: The Attempto research answers which constructs both checkers can support and records its source limits.
-      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
-      date: 2026-12-04
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
       untestable: This is a research conclusion; no local executable test can reproduce the external comparison.
     issue: 360
     pr: 388
@@ -129,10 +129,10 @@ steps:
     requires: []
     status: done
     review:
-      by: Codex
+      by: Ltilak13
       note: Decision 0013 answers whether pronouns may be introduced into records.
-      at: 19cc428aa31c30a631e64fb85bba3df2bbd181d9
-      date: 2026-12-04
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
       untestable: This is a language design choice; no executable test can decide the interpretation rule.
     issue: 361
     pr: 388
