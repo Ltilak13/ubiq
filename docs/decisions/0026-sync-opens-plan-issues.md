@@ -12,6 +12,7 @@ outcome:
   - '`ubiq sync github --record-prs` writes the number of the opened issue into the plan as `issue`, as it does for a step.'
   - The plan marker has one word after `ubiq-plan:`, and a step marker has two, so neither is read as the other.
 closes: false
+built: true
 ---
 
 # The sync opens a plan's issue
