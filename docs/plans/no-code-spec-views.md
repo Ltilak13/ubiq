@@ -33,6 +33,14 @@ steps:
     issue: 144
     priority: P3
     requires: []
+    branch: claude/pensive-davinci-6qfx60-diagnostic-table
+    base: claude/pensive-davinci-6qfx60-schema-field-tables
+    checks:
+      - tests/test_diagnostic_table.py::test_every_emitted_code_is_registered_and_every_registered_code_is_emitted
+      - tests/test_diagnostic_table.py::test_every_code_a_feature_lists_is_registered_and_every_code_has_an_owner
+      - tests/test_diagnostic_table.py::test_the_spec_table_is_the_registry
+      - tests/test_diagnostic_table.py::test_check_help_lists_every_code
+    pr: 710
   check-authored-tables:
     requires: []
     branch: claude/pensive-davinci-6qfx60-check-authored-tables
@@ -211,7 +219,7 @@ started; each cites the tests that prove it in the pull request that starts it.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=59f1c2178a50 -->
+<!-- ubiq:map preset=plan-prerequisites base=5baf5b6fd24b -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-spec-views steps wait on which?
@@ -225,7 +233,7 @@ flowchart LR
     check-outlines waits on structure-types-decision.
     check-task-lists waits on structure-types-decision.
     Nothing waits on agents-routes-table, check-authored-diagrams, check-callouts, check-footnotes, check-ordered-lists, check-outlines, check-task-lists, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables and sync-action-table.
-    Implemented by pull requests: check-authored-diagrams (#384), check-authored-tables (#694), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
+    Implemented by pull requests: check-authored-diagrams (#384), check-authored-tables (#694), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
   }
   step_1["agents-routes-table"]
   step_2["check-authored-diagrams (#35;128)"]
@@ -248,6 +256,7 @@ flowchart LR
   step_19["sync-action-table"]
   pr_384["Pull request #35;384"]
   pr_694["Pull request #35;694"]
+  pr_710["Pull request #35;710"]
   pr_254["Pull request #35;254"]
   pr_445["Pull request #35;445"]
   pr_385["Pull request #35;385"]
@@ -265,6 +274,7 @@ flowchart LR
   step_18 --> step_8
   step_2 -->|implemented by| pr_384
   step_3 -->|implemented by| pr_694
+  step_9 -->|implemented by| pr_710
   step_10 -->|implemented by| pr_254
   step_11 -->|implemented by| pr_445
   step_12 -->|implemented by| pr_385
@@ -283,6 +293,7 @@ flowchart LR
   click step_16 "https://github.com/Ltilak13/ubiq/issues/153"
   click pr_384 "https://github.com/Ltilak13/ubiq/pull/384"
   click pr_694 "https://github.com/Ltilak13/ubiq/pull/694"
+  click pr_710 "https://github.com/Ltilak13/ubiq/pull/710"
   click pr_254 "https://github.com/Ltilak13/ubiq/pull/254"
   click pr_445 "https://github.com/Ltilak13/ubiq/pull/445"
   click pr_385 "https://github.com/Ltilak13/ubiq/pull/385"
@@ -305,6 +316,7 @@ flowchart LR
 - [runtime-support-matrix (#153)](https://github.com/Ltilak13/ubiq/issues/153)
 - [Pull request #384](https://github.com/Ltilak13/ubiq/pull/384)
 - [Pull request #694](https://github.com/Ltilak13/ubiq/pull/694)
+- [Pull request #710](https://github.com/Ltilak13/ubiq/pull/710)
 - [Pull request #254](https://github.com/Ltilak13/ubiq/pull/254)
 - [Pull request #445](https://github.com/Ltilak13/ubiq/pull/445)
 - [Pull request #385](https://github.com/Ltilak13/ubiq/pull/385)
