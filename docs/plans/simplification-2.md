@@ -496,6 +496,7 @@ steps:
     pr: 597
     checks:
       - tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
+      - tests/test_decision_records.py::test_a_decision_without_built_is_not_listed_as_built
   criteria-without-route:
     priority: P1
     requires: []
