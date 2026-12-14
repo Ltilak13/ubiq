@@ -8,8 +8,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 GATE = "needs.stack.outputs.top == 'true'"
-# A pull request title belongs to that pull request alone, so every layer checks its own.
-PER_PULL_REQUEST = {("pr-title.yml", "pr-title")}
+# A pull request title belongs to that pull request alone, so every layer checks its own. The decision
+# gate holds each layer above an unaccepted decision, so it must run on the layers the top gate skips.
+PER_PULL_REQUEST = {("pr-title.yml", "pr-title"), ("decision-gate.yml", "decision-gate")}
 
 
 def _pull_request_jobs():
