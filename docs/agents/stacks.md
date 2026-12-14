@@ -24,8 +24,9 @@ Each decision has its own linear stack of pull requests: `main <- decision <- fi
 - The sync's `stack` check accepts a required record's pull request anywhere below in the
   stack ([stack check](../github-sync.md#stack-check)).
 - A decision that the work waits on is the bottom layer, and the layers above it are its
-  prototype. The `decision-gate` check holds every layer above it red until the owner
-  merges it ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
+  prototype. The `decision-gate` check marks every layer above it as a prototype, not accepted,
+  and passes; it is not a required check. The owner accepts by merging the decision
+  ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
 
 ### Build a stack
 

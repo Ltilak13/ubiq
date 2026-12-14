@@ -14,11 +14,11 @@ steps:
     base: dq/decision-first-stack
     pr: 666
     checks:
-      - tests/test_decision_gate.py::test_a_pull_request_stacked_above_an_unmerged_decision_fails
+      - tests/test_decision_gate.py::test_a_pull_request_stacked_above_an_unmerged_decision_is_noticed_and_does_not_fail
       - tests/test_decision_gate.py::test_the_decision_pull_request_passes_while_proposed_and_the_layer_passes_once_it_merges
       - tests/test_decision_gate.py::test_a_decision_on_the_old_route_holds_nothing
       - tests/test_decision_gate.py::test_opting_in_a_decision_already_on_main_holds_the_layers_above_it
-      - tests/test_decision_gate.py::test_a_decision_pull_request_fails_when_work_was_merged_into_its_branch
+      - tests/test_decision_gate.py::test_a_decision_pull_request_still_fails_when_work_was_merged_into_its_branch
       - tests/test_decision_gate.py::test_the_gate_runs_on_every_pull_request_and_reruns_when_its_base_changes
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
@@ -61,7 +61,7 @@ steps:
     base: dq/prototype-proposal
     pr: 688
     checks:
-      - tests/test_decision_gate.py::test_a_layer_is_a_prototype_of_the_decision_and_names_the_decision_and_its_pull_request
+      - tests/test_decision_gate.py::test_a_layer_is_a_prototype_of_the_decision_and_the_notice_names_the_decision_and_its_pull_request
       - tests/test_decision_gate.py::test_the_gate_runs_again_when_a_layers_base_changes_and_never_reports_a_skip
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
@@ -194,9 +194,11 @@ the sync, and the answers become records through a command that an agent runs.
   request, and the owner's merge accepts it. The steps below build it, stacked on its pull
   request. It is done when the owner merges it, with the `review` that `accept-on-merge`
   writes.
-- `decision-gate` adds a check that fails a pull request stacked above a decision pull
-  request that has not merged, and fails a decision pull request that another pull request
-  merged into.
+- `decision-gate` adds a check for a pull request stacked above a decision pull request
+  that has not merged, and fails a decision pull request that another pull request merged
+  into. The check first failed every such layer. The owner decided on 2026-12-14 that it
+  passes and says that the layer is a prototype instead, and is not required
+  ([decision 0025](../decisions/0025-decision-first-stack.md#open-points)).
 - `accept-on-merge` adds the job that records the acceptance on `main` after a decision
   pull request merges, as the `record-prs` job records a step's pull request.
 - `decision-first-docs` gives the rule one home in
@@ -208,7 +210,8 @@ the sync, and the answers become records through a command that an agent runs.
   action. The steps after it build those answers.
 - `prototype-gate` makes the gate say that each layer above an unmerged decision is a
   prototype of that decision, not accepted, naming the decision and its pull request, and
-  makes it run again on the new base when a layer is retargeted.
+  makes it run again on the new base when a layer is retargeted. It said so in a failure
+  until the owner's decision of 2026-12-14, and says so in a notice now.
 - `stack-merge-accept` makes the acceptance job name the decision's own pull request when
   the owner merges a whole stack in one action, which GitHub ties to the bottom of the
   stack.

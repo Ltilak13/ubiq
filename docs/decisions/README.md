@@ -74,11 +74,12 @@ written lands in one pull request, already `accepted`.
    ([build a stack](../agents/stacks.md#build-a-stack)). Each step `requires` the step
    that tracks the decision, so the sync's [stack check](../github-sync.md#stack-check)
    fails a layer that leaves the stack. Go on without the owner. The `decision-gate`
-   check ([decision_gate.py](../../scripts/decision_gate.py)) fails every layer above the
-   decision with "prototype of decision NAME, not accepted", naming the decision's pull
-   request, until the decision merges. It also fails the decision's pull request when
-   another pull request merged into its branch. The decision's own pull request stays
-   green. Say in each layer's body that its red gate is expected.
+   check ([decision_gate.py](../../scripts/decision_gate.py)) marks every layer above the
+   decision until the decision merges. It passes, and says "Prototype of decision NAME,
+   not accepted (PR #N)", naming the decision's pull request, in its log, as a notice
+   annotation, and in the job summary. It still fails the decision's pull request when
+   another pull request merged into its branch, and it fails when it cannot read the
+   records. The decision's own pull request stays green.
 3. Show the prototype. After the top's CI finishes, write the prototype section into the
    decision's pull request body from a checkout of the top:
    `GH_REPO=OWNER/REPO python scripts/prototype_section.py N --write`
@@ -87,24 +88,22 @@ written lands in one pull request, already `accepted`.
    one write. Run it again after you change the stack. No workflow runs it, because a job
    on every push of every layer would spend the API quota that the sync needs.
 4. Keep the stack green. Green stacks are a duty of the agents, not a lock on the owner:
-   ask the owner for a merge only when the top of the stack is green except for
-   `decision-gate`. Nothing blocks the owner from merging a decision whose prototype is
-   red.
+   ask the owner for a merge only when the top of the stack is green.
+   Nothing blocks the owner from merging a decision whose prototype is red.
 5. The owner merges. Merging the decision's pull request is the acceptance. An agent
    never merges a pull request ([AGENTS.md](../../AGENTS.md)), so a merge is the
    owner's act. The owner merges a whole stack in one action. GitHub then merges the top
    of the stack into `main` in one merge commit and marks every layer merged, as it did
-   for the stack of plan `fewer-commands`; no layer is retargeted first, so the layers'
-   `decision-gate` stays red up to the merge. `decision-gate` is not a required check, so
-   it does not block that merge. Do not add it to the ruleset while it cannot tell the
-   owner's stack merge from a layer merged alone
-   ([open points](0025-decision-first-stack.md#open-points)). When the owner merges one
-   pull request at a time instead, GitHub retargets the next layer, which sends `edited`
-   with the changed base, and the gate runs again on the new base. The first real merge
-   of a decision-first stack is the test of this: if it stalls on `decision-gate`,
-   re-run that layer's gate job
-   (`gh api -X POST repos/OWNER/REPO/actions/runs/RUN/rerun-failed-jobs`), then record in
-   this section what GitHub did.
+   for the stack of plan `fewer-commands`; no layer is retargeted first. `decision-gate`
+   is not a required check, and it no longer fails on a prototype layer, so nothing refuses
+   that merge. Do not add it to the ruleset: the owner's stack merge would still go through,
+   but a required gate that fails would refuse it, and the gate cannot tell the owner's
+   stack merge from a layer merged alone ([decision 0025](0025-decision-first-stack.md#open-points)).
+   The accepted cost is that nothing mechanical stops a prototype layer from being
+   retargeted to `main` and merged alone. That is acceptable while the owner is the only
+   one who merges; revisit it if others merge. When the owner merges one pull request at
+   a time instead, GitHub retargets the next layer, which sends `edited` with the changed
+   base, and the gate runs again on the new base.
 6. The job records it. The `accept-decisions` job of the sync workflow
    ([accept_merged_decisions.py](../../scripts/accept_merged_decisions.py)) sets
    `status: accepted`, `decided` to the merge date, and `by` to "OWNER accepted it by
