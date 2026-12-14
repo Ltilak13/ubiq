@@ -658,6 +658,12 @@ steps:
       - tests/test_plan_issue.py::test_the_marker_of_a_plan_that_mirrors_no_issue_is_no_orphan
   plan-issue-write-back:
     requires: []
+    branch: pi/plan-issue-write-back
+    base: pi/plan-issue-opened
+    pr: 679
+    checks:
+      - tests/test_landed_steps.py::test_set_plan_issue_adds_the_field_after_the_status
+      - tests/test_landed_steps.py::test_record_prs_writes_the_issue_the_sync_opened_for_an_active_plan
   fewer-commands-own-issue:
     requires: []
 ---
