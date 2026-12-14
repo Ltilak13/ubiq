@@ -219,20 +219,19 @@ class Ref:
         return self.policy.resolve(glossary, self)
 
 
-def field_fragment(file: Path, fragment: str, index: Index, glossary: Glossary | None = None,
-                   lenient: bool = False) -> bool:
+def field_fragment(file: Path, fragment: str, index: Index, glossary: Glossary | None = None) -> bool:
     """Whether a link fragment into `file` names a frontmatter field: the file has
     frontmatter and the fragment names none of its headings or HTML anchors.
     A heading wins over a same-named field; a fragment naming neither is a
     misspelled field. The file is read through `index`."""
     try:
-        fields = shared_fields(file, index, glossary, lenient)
+        fields = shared_fields(file, index, glossary)
     except InvalidRecord:
         return False
     return bool(fields) and fragment.lower() not in anchors(file, index)
 
 
-def value_of(glossary: Glossary, ref: Ref, lenient: bool = False) -> str:
+def value_of(glossary: Glossary, ref: Ref) -> str:
     """The text of the frontmatter field a `value` ref names, for checks and renderers.
 
     A list of strings reads as its items joined by ", ". Raises LookupError with
@@ -244,7 +243,7 @@ def value_of(glossary: Glossary, ref: Ref, lenient: bool = False) -> str:
     owner = next((g for g in glossary.external.values() if path in g.by_file), glossary)
     where = Path(os.path.relpath(path, ref.file.resolve().parent)).as_posix()
     try:
-        fields = shared_fields(path, owner.index, owner, lenient)
+        fields = shared_fields(path, owner.index, owner)
     except InvalidRecord as exc:
         raise LookupError(f"{where}: {exc}") from None
     if ref.field not in fields:
@@ -349,8 +348,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
     fm = FRONTMATTER_RE.match(text)
     if fm and cfg.ref_fields:
         errors: list[str] = []
-        parsed = glossary.index.entry(path)
-        loaded = parsed.lenient_vocabulary if cfg.lenient else parsed.vocabulary
+        loaded = glossary.index.vocabulary(path)
         meta = loaded if isinstance(loaded, Exception) else loaded[0]
         refs += _field_refs(fm.group(1), meta, path, cfg.ref_fields, policies["field"], errors)
         if invalid is not None:
@@ -392,7 +390,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
             # frontmatter, a fragment naming neither is a misspelled field.
             file = path if not url.path else doc_link_path(path, spec, cfg.root)
             if (file is not None and file.is_file()
-                    and field_fragment(file, fragment, glossary.index, glossary, cfg.lenient)):
+                    and field_fragment(file, fragment, glossary.index, glossary)):
                 found = MD_LINK_RE.match(document.delimiters, start)
                 label = label_text(found["label"]) if found else ""
                 refs.append(Ref(value, text[start:end], "", None, path, line_of(start),

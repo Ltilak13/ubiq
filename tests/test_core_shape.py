@@ -68,3 +68,30 @@ def test_a_malformed_map_preset_is_invalid_config_with_a_typo_hint():
 def test_each_sync_default_is_stated_once_where_config_reads_it():
     from ubiq.config import SyncSpec
     assert all(field.default is dataclasses.MISSING for field in dataclasses.fields(SyncSpec))
+
+
+def test_a_lenient_repository_graph_reads_a_linked_field_as_the_scan_does(tmp_path, capsys):
+    """`frontmatter: lenient` reads `title: a: b` for every rule, so W004 finds the field `pct`."""
+    import json
+
+    from test_ubiq import make_repo
+
+    from ubiq.cli import main
+    config = ('glossary:\n  - {glob: "skills/*/SKILL.md", term_field: name, ns: skill}\n'
+              'docs: ["skills/**/*.md"]\nedges:\n  install: ["skills/*/SKILL.md"]\nfrontmatter: lenient\n')
+    make_repo(tmp_path, {}, {
+        "skills/a/SKILL.md": "---\nname: a\n---\n\nRead [the rate](../b/notes.md#pct).\n",
+        "skills/b/SKILL.md": "---\nname: b\n---\n\nB.\n",
+        "skills/b/notes.md": "---\ntitle: a: b\npct: 3\n---\n\nNotes.\n",
+    }, config=config)
+    main(["check", "--root", str(tmp_path), "--json"])
+    diagnostics = json.loads(capsys.readouterr().out)["diagnostics"]
+    assert [d["message"] for d in diagnostics if d["code"] == "W004"] == []
+
+
+def test_no_reader_takes_a_lenient_flag_beside_the_index_that_holds_it():
+    import ubiq.records
+    readers = [ubiq.records.parse_frontmatter, ubiq.records.parse_record, ubiq.records.shared_fields,
+               ubiq.records.assemble_glossary, ubiq.scan.field_fragment, ubiq.scan.value_of,
+               ubiq.check.restated_values, ubiq.check.run_checks]
+    assert [r.__name__ for r in readers if "lenient" in inspect.signature(r).parameters] == []

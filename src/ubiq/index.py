@@ -222,6 +222,12 @@ class Index:
             self._schemas[location] = schemas.Schema(self, location)
         return self._schemas[location]
 
+    def vocabulary(self, path: Path) -> tuple[FrozenDict, str] | LoadError:
+        """The vocabulary of `path` as the configuration's `frontmatter` setting reads it:
+        `Entry.lenient_vocabulary` when it is `lenient`, else `Entry.vocabulary`."""
+        entry = self.entry(path)
+        return entry.lenient_vocabulary if self.config.lenient else entry.vocabulary
+
     def entry(self, path: Path) -> Entry:
         """The one `Entry` for `path`, keyed by its resolved path."""
         resolved = Path(path).resolve()
