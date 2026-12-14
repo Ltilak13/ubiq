@@ -162,11 +162,11 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
         scopes["composition-edges"] = {"measured": len(sources), "total": len(skill_records),
                                        "unit": "skills with edges"}
     if cfg.coverage:
-        report = coverage.measure(cfg, glossary, index=built.index)
+        report = coverage.measure(index, glossary)
         if report["complete"]:
             scopes["typed-coverage"] = {"measured": report["counts"]["typed"],
                                         "total": report["counts"]["eligible"], "unit": "typed files"}
-    query = select(cfg, glossary, index=built.index)
+    query = select(index, glossary)
     corpus_count = len(query["results"]) if query["complete"] else 0
     local_terms = {id(term) for term in glossary.terms}
     external_refs = sum(any(id(term) not in local_terms for term in ref.resolve(glossary)) for ref in refs)

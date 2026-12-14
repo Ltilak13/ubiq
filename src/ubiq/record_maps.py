@@ -154,10 +154,10 @@ def relative_url(target: Path, doc: Path) -> str:
     return quote(Path(os.path.relpath(target, doc.parent)).as_posix(), safe="/")
 
 
-def anchor_line(root: Path, path: str, anchor: str, index: Index) -> int:
-    """The 1-based line of the first line in `path` that contains `anchor`, read through `index`.
-    Raises `LoadError` when `path` cannot be read."""
-    text = index.entry(root / path).text
+def anchor_line(path: str, anchor: str, index: Index) -> int:
+    """The 1-based line of the first line in `path`, relative to the root of `index.config`, that
+    contains `anchor`, read through `index`. Raises `LoadError` when `path` cannot be read."""
+    text = index.entry(index.config.root / path).text
     if isinstance(text, LoadError):
         raise LoadError(str(text))
     for number, line in enumerate(text.splitlines(), 1):
@@ -226,10 +226,10 @@ def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str 
 
 
 def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: str,
-                root: Path, goal_ns: str = "goal", issues: str | None = None,
-                *, index: Index) -> View:
+                goal_ns: str = "goal", issues: str | None = None, *, index: Index) -> View:
     """Select each feature once and each distinct check anchor once; check files are read
-    through `index`."""
+    through `index`, inside the root of `index.config`."""
+    root = index.config.root
     selected = (goal.get("criteria") or {}).get(criterion)
     if not isinstance(selected, dict):
         raise KeyError(f"{goal['name']}: criterion {criterion} not found")
@@ -267,7 +267,7 @@ def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: s
             raise ValueError(f"{check['path']}: check target leaves repository") from None
         check_id = f"check:{quote(local_path, safe='/')}#{check['anchor']}"
         if check_id not in checks:
-            line = anchor_line(root, check["path"], check["anchor"], index)
+            line = anchor_line(check["path"], check["anchor"], index)
             node = Node(check_id, "check", check["path"], check["path"] + "#" + check["anchor"],
                         f"check_{len(checks) + 1}", relative_url(root / check["path"], doc) + f"#L{line}",
                         check["anchor"])
@@ -463,7 +463,7 @@ def _select(built, candidate: Candidate) -> None:
         else:
             assert candidate.key is not None
             view = select_goal(data, candidate.key, built.glossary, doc, preset.features,
-                               built.config.root, preset.owner, _repo_url(built, "issues"), index=built.index)
+                               preset.owner, _repo_url(built, "issues"), index=built.index)
     except (ValueError, KeyError, TypeError, OSError) as exc:
         candidate.problem = f"cannot select {candidate.name}: {exc}"
         return

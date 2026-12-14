@@ -201,7 +201,7 @@ def catalog_cover_gaps(refs: list[Ref], file: Path, glossary: Glossary,
     return diags
 
 
-def catalog_path_gaps(spec: CatalogSpec, root: Path, cover_files: set[Path], policy: Policy,
+def catalog_path_gaps(spec: CatalogSpec, cover_files: set[Path], policy: Policy,
                       errors: list[str], index: Index, matched: Sequence[Path] = ()) -> list[Diagnostic]:
     """`term: path`: each entry names a repository file (E006 at the entry's line when it
     does not exist), and each file matching `cover` must be listed (E007).
@@ -214,7 +214,7 @@ def catalog_path_gaps(spec: CatalogSpec, root: Path, cover_files: set[Path], pol
         text = index.entry(spec.file).text
         assert isinstance(text, str)  # `_items` has read it
         lines = text.splitlines()
-    root = root.resolve()
+    root = index.config.root.resolve()
     listed: set[Path] = {p.resolve() for p in matched}
     diags: list[Diagnostic] = []
     at = 0
