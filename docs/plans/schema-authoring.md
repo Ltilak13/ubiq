@@ -8,7 +8,7 @@ steps:
     requires: []
     status: done
     review:
-      by: Lucas
+      by: Ltilak13
       note: Decision 0018 is accepted as proposed in pull request 486.
       at: 525b6c6fcc10248002d7a93f5645bf6b54dfb012
       date: 2026-12-11
@@ -26,7 +26,7 @@ steps:
     requires: [schema-contract]
     status: done
     review:
-      by: Lucas
+      by: Ltilak13
       note: Decision 0019 is accepted as proposed, keeping LinkML out of ubiq's own schemas.
       at: b5d8e1a36ece05a8764216c63145639c92527baf
       date: 2026-12-12
