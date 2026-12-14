@@ -171,7 +171,7 @@ jobs:
           UBIQ_RUN_RECIPE: "1"
         run: |
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
-      - name: Record the pull requests of landed steps
+      - name: Record the pull requests of landed steps and the issues of plans
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -191,11 +191,11 @@ jobs:
         run: |
           mapfile -t files < <(git diff --name-only)
           if [ "${#files[@]}" -eq 0 ]; then
-            echo "Every landed step names its pull request."
+            echo "Every landed step names its pull request, and every active plan its issue."
             exit 0
           fi
           python scripts/push_after_checks.py --branch ubiq/record-prs \
-            --message "docs(plans): record the pull requests of landed steps" "${files[@]}"
+            --message "docs(plans): record landed pull requests and opened plan issues" "${files[@]}"
 
   # Reports edits made on GitHub (a closed or deleted issue, a stray number).
   # Read-only: it never applies. A difference fails the run.

@@ -537,8 +537,10 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   `scenario: true`, or `status: done` line (`git blame`, then
   `GET repos/{o}/{r}/commits/{sha}/pulls`). When a stack landed through its bottom pull request,
   it names the layer merged into it whose own diff wrote those lines. A step with no `issue` whose
-  marker is on an issue the sync opened also gets that `issue`, so it keeps tracking it. It adds `pr` as the step's last field and prints what
-  it wrote, and what it could not match, as JSON. It edits only the plan files in the checkout.
+  marker is on an issue the sync opened also gets that `issue`, so it keeps tracking it. It adds
+  `pr` as the step's last field. An active plan with no `issue` gets `issue: <n>` after its
+  `status`, where `<n>` is the issue that carries the plan's marker. It prints what it wrote,
+  and what it could not match, as JSON. It edits only the plan files in the checkout.
   In this repository the `record-prs` job of the sync workflow runs it on `main` and commits the
   change once the required checks pass on it. `ubiq check --results FILE --github` reports each
   step it would fill as [W019](spec.md#diagnostics).

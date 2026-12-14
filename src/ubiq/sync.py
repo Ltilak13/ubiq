@@ -2017,12 +2017,28 @@ def _record_prs(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], 
     this checkout, or the layer of a stack merged into one of them that wrote those lines.
     A step with neither is printed as unmatched and left alone. A step with no `issue` whose marker an
     issue the sync opened carries also gets that `issue`, since a step with a `pr` and no `issue`
-    tracks no issue. Prints what it wrote as JSON.
+    tracks no issue. An active plan with no `issue` gets the issue the sync opened for it, which
+    carries its marker. Prints what it wrote as JSON.
     """
     proved = {(p['name'], step): bool(proof.step_proof(p, step, results, sha)) for p in plans for step in p['steps']}
     closed_issues = {i['number'] for i in snapshot if i.get('state') == 'closed'}
     marked = _marked(snapshot)
     recorded, unmatched = [], []
+    for plan_record in plans:
+        # The issue the sync opened for an active plan that names none (`plan_issue_desired`).
+        opened = None if plan_record.get('issue') or plan_record['status'] != 'active' else next(
+            iter(_tracking_marked(marked.get(_record_marker('plan', plan_record['name']), []))), None)
+        if opened is None:
+            continue
+        entry = {'plan': plan_record['name'], 'path': plan_record['path'], 'issue': opened,
+                 'why': "the sync opened the plan's issue"}
+        path = root / plan_record['path']
+        try:
+            path.write_text(landed.set_plan_issue(path.read_text(encoding='utf-8'), opened), encoding='utf-8')
+        except (OSError, ValueError) as exc:
+            unmatched.append({**entry, 'reason': str(exc)})
+            continue
+        recorded.append(entry)
     for plan_record, step, why in landed.unrecorded(plans, proved, closed_issues):
         spec = plan_record['steps'][step]
         # The issue the sync opened for a step with no `issue`: keep tracking it once the step has a pr.
@@ -2050,7 +2066,8 @@ def _record_prs(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], 
         recorded.append({**entry, 'pr': prs, **({'issue': opened} if opened else {})})
     _dump({'recorded': recorded, 'unmatched': unmatched})
     for entry in unmatched:
-        print(f"unmatched: {entry['plan']}/{entry['step']} ({entry['why']}): {entry['reason']}", file=sys.stderr)
+        name = '/'.join(entry[k] for k in ('plan', 'step') if k in entry)
+        print(f"unmatched: {name} ({entry['why']}): {entry['reason']}", file=sys.stderr)
     return 0
 
 

@@ -7,7 +7,7 @@ import pytest
 from test_plan_records import plan_text, sync_repo
 from test_sync import Fake
 
-from ubiq.landed import covers, set_step_pr, step_line
+from ubiq.landed import covers, set_plan_issue, set_step_pr, step_line
 from ubiq.ready import cmd_next
 from ubiq.sync import (
     Desired,
@@ -181,3 +181,28 @@ def test_record_prs_also_writes_the_issue_the_sync_opened_for_the_step(tmp_path,
     assert cmd_sync(args, fake, 0) == 0
     assert json.loads(capsys.readouterr().out)["recorded"][0]["issue"] == 90
     assert "    issue: 90\n    pr: 31\n---" in (root / "plans/p.md").read_text()
+
+
+def test_set_plan_issue_adds_the_field_after_the_status():
+    text = plan_text("p", 1, "  a:\n    issue: 14\n    requires: []\n").replace("issue: 1\n", "")
+    assert set_plan_issue(text, 90).startswith("---\nname: p\nstatus: active\nissue: 90\ntrunk: main\n")
+    with pytest.raises(ValueError):
+        set_plan_issue(set_plan_issue(text, 90), 91)  # already has an issue
+
+
+def test_record_prs_writes_the_issue_the_sync_opened_for_an_active_plan(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("GITHUB_SHA", raising=False)
+    steps = "  a:\n    issue: 14\n    requires: []\n"
+    root = sync_repo(tmp_path, ("p", plan_text("p", 1, steps).replace("issue: 1\n", "")),
+                     ("q", plan_text("q", 1, steps).replace("issue: 1\n", "").replace("active", "proposed"))).root
+    bot = {"login": "github-actions[bot]"}
+    fake = Fake({("GET", "?state=all&per_page=100&page=1"): [
+        {"number": 90, "state": "open", "body": "Plan p.\n\n<!-- ubiq-plan: p -->", "user": bot},
+        {"number": 91, "state": "open", "body": "Plan q.\n\n<!-- ubiq-plan: q -->", "user": bot},
+        {"number": 14, "state": "open", "body": ""}]})
+    args = SimpleNamespace(root=str(root), repo=None, apply=False, check=False, record_prs=True, results=None)
+    assert cmd_sync(args, fake, 0) == 0
+    assert json.loads(capsys.readouterr().out)["recorded"] == [
+        {"plan": "p", "path": "plans/p.md", "issue": 90, "why": "the sync opened the plan's issue"}]
+    assert (root / "plans/p.md").read_text().startswith("---\nname: p\nstatus: active\nissue: 90\n")
+    assert "\nissue:" not in (root / "plans/q.md").read_text().split("steps:")[0]  # a proposed plan gets none
