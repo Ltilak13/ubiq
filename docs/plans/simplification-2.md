@@ -369,6 +369,9 @@ steps:
       - tests/test_sync.py::test_sync_check_shares_its_reads_and_caches_only_what_the_base_commit_decides
   check-skips-proof-comments:
     requires: []
+    branch: perf/sync-github-reads
+    base: perf/schema-validation
+    pr: 749
     checks:
       - tests/test_sync.py::test_a_check_that_ignores_derived_facts_does_not_read_the_comments_of_closed_issues
   sync-check-named-pr:
