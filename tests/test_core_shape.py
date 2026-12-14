@@ -47,3 +47,24 @@ def test_a_delimiter_compiles_from_the_values_config_validated_not_the_raw_mappi
         "pattern", "except_names", "only_known", "ns"]
     delimiter = ubiq.scan.compile_delimiter("/", ["Plugin"], True, ("skill",))
     assert (delimiter.except_names, delimiter.only_known, delimiter.ns) == (frozenset({"plugin"}), True, ("skill",))
+
+
+def test_config_tests_a_mapping_in_one_helper():
+    import ubiq.config
+    source = inspect.getsource(ubiq.config)
+    assert source.count('expected a mapping"') == 0
+    assert [line.strip() for line in source.splitlines() if "not isinstance(" in line and ", dict)" in line] == [
+        "if not isinstance(value, dict):", "if not isinstance(user, dict):"]
+
+
+def test_a_malformed_map_preset_is_invalid_config_with_a_typo_hint():
+    import pytest
+
+    from ubiq.config import InvalidConfig, presets
+    with pytest.raises(InvalidConfig, match=r"^maps\.steps: unknown setting requird; did you mean required\?$"):
+        presets({"steps": {"select": "plan-steps", "owner": "plan", "requird": True}})
+
+
+def test_each_sync_default_is_stated_once_where_config_reads_it():
+    from ubiq.config import SyncSpec
+    assert all(field.default is dataclasses.MISSING for field in dataclasses.fields(SyncSpec))

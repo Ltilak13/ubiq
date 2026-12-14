@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from difflib import get_close_matches
 from glob import escape
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -190,12 +191,12 @@ class SyncRecord:
 @dataclass(frozen=True)
 class SyncSpec:
     records: tuple[SyncRecord, ...]
-    repo: str | None = None
-    label_prefix: str = "priority: "
-    create: str = "always"
-    unbacked: str = "report"  # `drift` makes an open issue that no record names fail `--check`
-    unbacked_ignore_labels: tuple[str, ...] = ()  # issues with one of these labels are exempt
-    stale_after_days: int | None = None  # list tracked issues idle this long; never a failure
+    repo: str | None
+    label_prefix: str
+    create: str
+    unbacked: str  # `drift` makes an open issue that no record names fail `--check`
+    unbacked_ignore_labels: tuple[str, ...]  # issues with one of these labels are exempt
+    stale_after_days: int | None  # list tracked issues idle this long; never a failure
 
 
 SYNC_CREATE = ("always", "prioritized")
@@ -221,9 +222,9 @@ class SupportSpec:
 
 @dataclass(frozen=True)
 class AdoptionSpec:
-    readme: str | None = None
-    goal: str | None = None
-    finished: tuple[str, ...] = ()
+    readme: str | None
+    goal: str | None
+    finished: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -249,15 +250,15 @@ class Config:
     candidate_shapes: Shape
     candidate_except: tuple[str, ...]
     edges: EdgeConfig
-    adoption: AdoptionSpec | None = None
-    coverage: CoverageSpec | None = None
-    readme_field: str = "readme"
-    sync: SyncSpec | None = None
-    symbol_coverage: tuple[Glob, ...] = ()
-    support: SupportSpec | None = None
-    agent_imports: bool = False
-    spec_kit: bool = False
-    maps: tuple[Preset, ...] = ()
+    adoption: AdoptionSpec | None
+    coverage: CoverageSpec | None
+    readme_field: str
+    sync: SyncSpec | None
+    symbol_coverage: tuple[Glob, ...]
+    support: SupportSpec | None
+    agent_imports: bool
+    spec_kit: bool
+    maps: tuple[Preset, ...]
 
     @property
     def part_rules(self) -> tuple[GlossaryRule, ...]:
@@ -296,21 +297,11 @@ class EdgeConfig:
     severity: Mapping[str, Severity]
 
 
-def _section(raw: dict, key: str, allowed) -> dict:
-    value = raw.get(key) or {}
-    if not isinstance(value, dict):
-        raise InvalidConfig(f"edges.{key}: expected a mapping")
-    _known(value, f"edges.{key}", allowed)
-    return value
-
-
 def _edges(raw, ref_fields: tuple[str, ...], root: Path) -> EdgeConfig:
-    if not isinstance(raw, dict):
-        raise InvalidConfig("edges: expected a mapping")
-    _known(raw, "edges", (*EDGE_KINDS, "install", "external", "drift"))
-    sections = {kind: _section(raw, kind, (*settings, "severity"))
+    _mapping(raw, "edges", (*EDGE_KINDS, "install", "external", "drift"))
+    sections = {kind: _mapping(raw.get(kind) or {}, f"edges.{kind}", (*settings, "severity"))
                 for kind, settings in _EDGE_SETTINGS.items()}
-    drift = _section(raw, "drift", ("ns",))
+    drift = _mapping(raw.get("drift") or {}, "edges.drift", ("ns",))
     severity = {kind: _severity(section["severity"], f"edges.{kind}.severity")
                 for kind, section in sections.items() if section.get("severity") is not None}
     invoke, include = sections["invoke"], sections["include"]
@@ -319,11 +310,8 @@ def _edges(raw, ref_fields: tuple[str, ...], root: Path) -> EdgeConfig:
     declarations = raw.get("external", [])
     if isinstance(declarations, str):
         declarations = [declarations]
-    if not isinstance(declarations, list):
-        raise InvalidConfig("edges.external: expected a list")
     names: set[str] = set()
-    for i, value in enumerate(declarations):
-        label = f"edges.external[{i}]"
+    for label, value in _entries(declarations, "edges.external"):
         dependency_name: str | None = None
         revision = None
         required = False
@@ -335,9 +323,7 @@ def _edges(raw, ref_fields: tuple[str, ...], root: Path) -> EdgeConfig:
             if dependency_name in names:
                 raise InvalidConfig(f"{label}.name: duplicate dependency name {dependency_name!r}")
             names.add(dependency_name)
-            if not isinstance(value.get("required"), bool):
-                raise InvalidConfig(f"{label}.required: expected an explicit boolean")
-            required = value["required"]
+            required = _flag(value.get("required"), f"{label}.required", "an explicit boolean")
             revision = value.get("revision")
             if "revision" in value and (not isinstance(revision, str)
                                        or not re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", revision)):
@@ -388,9 +374,7 @@ def _relative(pattern: str, field: str) -> str:
 def _sync(raw, root: Path) -> SyncSpec | None:
     if raw is None:
         return None
-    if not isinstance(raw, dict):
-        raise InvalidConfig("sync: expected a mapping")
-    _known(raw, "sync", ("repo", "label_prefix", "records", "create", "unbacked",
+    _mapping(raw, "sync", ("repo", "label_prefix", "records", "create", "unbacked",
                            "unbacked_ignore_labels", "stale_after_days"))
     repo = raw.get("repo")
     if repo is not None and (not isinstance(repo, str) or not REPO_RE.match(repo)):
@@ -404,22 +388,12 @@ def _sync(raw, root: Path) -> SyncSpec | None:
     if not isinstance(entries, list) or not entries:
         raise InvalidConfig("sync.records: list the record files to mirror")
     records: list[SyncRecord] = []
-    for i, entry in enumerate(entries):
-        field = f"sync.records[{i}]"
-        if not isinstance(entry, dict):
-            raise InvalidConfig(f"{field}: expected a mapping with glob and kind")
-        _known(entry, field, ("glob", "kind"))
+    for field, entry in _entries(entries, "sync.records"):
+        _mapping(entry, field, ("glob", "kind"), "a mapping with glob and kind")
         pattern = _relative(_string(entry.get("glob"), f"{field}.glob"), f"{field}.glob")
-        kind = entry.get("kind")
-        if kind not in SYNC_KINDS:
-            raise InvalidConfig(f"{field}.kind: expected one of {', '.join(SYNC_KINDS)}")
-        records.append(SyncRecord(Glob.parse(pattern, root), kind))
-    create = raw.get("create", "always")
-    if create not in SYNC_CREATE:
-        raise InvalidConfig(f"sync.create: expected one of {', '.join(SYNC_CREATE)}")
-    unbacked = raw.get("unbacked", "report")
-    if unbacked not in SYNC_UNBACKED:
-        raise InvalidConfig(f"sync.unbacked: expected one of {', '.join(SYNC_UNBACKED)}")
+        records.append(SyncRecord(Glob.parse(pattern, root), _choice(entry.get("kind"), f"{field}.kind", SYNC_KINDS)))
+    create = _choice(raw.get("create", "always"), "sync.create", SYNC_CREATE)
+    unbacked = _choice(raw.get("unbacked", "report"), "sync.unbacked", SYNC_UNBACKED)
     ignore = _strings(raw.get("unbacked_ignore_labels", []), "sync.unbacked_ignore_labels")
     days = raw.get("stale_after_days")
     if days is not None and (type(days) is not int or days < 1):
@@ -430,23 +404,15 @@ def _sync(raw, root: Path) -> SyncSpec | None:
 def _coverage(raw, root: Path) -> CoverageSpec | None:
     if raw is None:
         return None
-    if not isinstance(raw, dict):
-        raise InvalidConfig("coverage: expected a mapping")
-    _known(raw, "coverage", ("files", "exclude", "min_typed_percent", "no_regression"))
+    _mapping(raw, "coverage", ("files", "exclude", "min_typed_percent", "no_regression"))
     if "files" not in raw:
         raise InvalidConfig("coverage.files: list the repository files to measure")
     files = _strings(raw["files"], "coverage.files")
     if not files:
         raise InvalidConfig("coverage.files: expected at least one pattern")
-    exclude = raw.get("exclude") or []
-    if not isinstance(exclude, list):
-        raise InvalidConfig("coverage.exclude: expected a list")
     exclusions: list[Exclusion] = []
-    for i, item in enumerate(exclude):
-        field = f"coverage.exclude[{i}]"
-        if not isinstance(item, dict):
-            raise InvalidConfig(f"{field}: expected a mapping with glob and reason")
-        _known(item, field, ("glob", "reason"))
+    for field, item in _entries(raw.get("exclude") or [], "coverage.exclude"):
+        _mapping(item, field, ("glob", "reason"), "a mapping with glob and reason")
         pattern = _relative(_string(item.get("glob"), f"{field}.glob"), f"{field}.glob")
         if item.get("reason") is None:
             raise InvalidConfig(f"{field}.reason: explain why {pattern} is excluded")
@@ -459,9 +425,7 @@ def _coverage(raw, root: Path) -> CoverageSpec | None:
     if floor is not None and (isinstance(floor, bool) or not isinstance(floor, (int, float))
                               or not math.isfinite(floor) or not 0 <= floor <= 100):
         raise InvalidConfig("coverage.min_typed_percent: expected a number from 0 through 100")
-    no_regression = raw.get("no_regression", False)
-    if not isinstance(no_regression, bool):
-        raise InvalidConfig("coverage.no_regression: expected true or false")
+    no_regression = _flag(raw.get("no_regression", False), "coverage.no_regression")
     return CoverageSpec(tuple(Glob.parse(_relative(f, "coverage.files"), root) for f in files),
                         tuple(exclusions), floor, no_regression)
 
@@ -469,9 +433,7 @@ def _coverage(raw, root: Path) -> CoverageSpec | None:
 def _support(raw, root: Path) -> SupportSpec | None:
     if raw is None:
         return None
-    if not isinstance(raw, dict):
-        raise InvalidConfig("support: expected a mapping")
-    _known(raw, "support", ("records", "pyproject", "workflow", "job", "matrix", "table",
+    _mapping(raw, "support", ("records", "pyproject", "workflow", "job", "matrix", "table",
                             "features"))
     if "records" not in raw:
         raise InvalidConfig("support.records: give the glob of support records")
@@ -502,6 +464,34 @@ def _strings(value, field: str, scalar: bool = False) -> list[str]:
 def _string(value, field: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise InvalidConfig(f"{field}: expected a nonempty string")
+    return value
+
+
+def _mapping(value, field: str, allowed=None, expected: str = "a mapping") -> dict:
+    """`value` as a mapping, each of whose keys is in `allowed` when it is given."""
+    if not isinstance(value, dict):
+        raise InvalidConfig(f"{field}: expected {expected}")
+    if allowed is not None:
+        _known(value, field, allowed)
+    return value
+
+
+def _entries(value, field: str) -> list[tuple[str, Any]]:
+    """Each entry of the list `value`, with its field name `field[i]`."""
+    if not isinstance(value, list):
+        raise InvalidConfig(f"{field}: expected a list")
+    return [(f"{field}[{i}]", entry) for i, entry in enumerate(value)]
+
+
+def _choice(value, field: str, choices: tuple[str, ...], expected: str = "") -> str:
+    if value not in choices:
+        raise InvalidConfig(f"{field}: expected {expected or 'one of ' + ', '.join(choices)}")
+    return value
+
+
+def _flag(value, field: str, expected: str = "true or false") -> bool:
+    if not isinstance(value, bool):
+        raise InvalidConfig(f"{field}: expected {expected}")
     return value
 
 
@@ -556,53 +546,41 @@ def _regexes(values: list[str], field: str) -> tuple[re.Pattern, ...]:
 
 
 def _fences(raw) -> dict[str, FenceRule]:
-    if not isinstance(raw, dict):
-        raise InvalidConfig("fences: expected a mapping of language to settings")
     rules: dict[str, FenceRule] = {}
-    for language, settings in raw.items():
+    for language, settings in _mapping(raw, "fences", None, "a mapping of language to settings").items():
         field = f"fences.{language}"
         if not isinstance(language, str) or not re.fullmatch(r"[^\s]+", language):
             raise InvalidConfig(f"{field}: expected a single language token")
-        if not isinstance(settings, dict):
-            raise InvalidConfig(f"{field}: expected a mapping")
-        _known(settings, field, ("value_refs", "terms"))
+        _mapping(settings, field, ("value_refs", "terms"))
         path = f"{field}.value_refs"
         patterns = _regexes(_strings(settings.get("value_refs", []), path), path)
         for i, pattern in enumerate(patterns):
             if pattern.groups != 1:
                 raise InvalidConfig(f"{path}[{i}]: expected exactly one capturing group")
-        terms = settings.get("terms", False)
-        if not isinstance(terms, bool):
-            raise InvalidConfig(f"{field}.terms: expected a boolean")
-        rules[language] = FenceRule(patterns, terms)
+        rules[language] = FenceRule(patterns, _flag(settings.get("terms", False), f"{field}.terms", "a boolean"))
     return rules
 
 
 def _policies(raw, unlinked) -> Policies:
     """Compose `references:` overrides onto the default policy table."""
-    if not isinstance(raw, dict):
-        raise InvalidConfig("references: expected a mapping of kind to settings")
+    _mapping(raw, "references", None, "a mapping of kind to settings")
     if isinstance(unlinked, bool):
         unlinked = "warn" if unlinked else "off"
-    if unlinked not in ("warn", "off"):
-        raise InvalidConfig("unlinked_mentions: expected warn or off")
+    unlinked = _choice(unlinked, "unlinked_mentions", ("warn", "off"), "warn or off")
     policies = dict(POLICIES)
     policies["mention"] = policies["mention"].override(severity=Severity(unlinked))
     for name, settings in raw.items():
         field = f"references.{name}"
         if name not in policies:
             raise InvalidConfig(f"{field}: unknown kind; expected one of {', '.join(policies)}")
-        if not isinstance(settings, dict):
-            raise InvalidConfig(f"{field}: expected a mapping")
-        _known(settings, field, ("severity", "scans"))
+        _mapping(settings, field, ("severity", "scans"))
         severity = (_severity(settings["severity"], f"{field}.severity")
                     if settings.get("severity") is not None else None)
-        scans = None
-        if settings.get("scans") is not None:
-            regions = _strings(settings["scans"], f"{field}.scans", scalar=True)
+        regions = settings.get("scans")
+        if regions is not None:
+            regions = _strings(regions, f"{field}.scans", scalar=True)
         try:
-            if settings.get("scans") is not None:
-                scans = Context.parse(regions)
+            scans = None if regions is None else Context.parse(regions)
             policies[name] = policies[name].override(severity=severity, scans=scans)
         except ValueError as exc:
             raise InvalidConfig(f"{field}.scans: {exc}") from None
@@ -638,8 +616,8 @@ class Preset:
     owner: str                      # the owning records' namespace
     question: str
     edges: tuple[str, ...]
-    features: str = "feature"       # criterion-support: the supporting records' namespace
-    required: bool = False          # a selected view without a managed block is W016
+    features: str                   # criterion-support: the supporting records' namespace
+    required: bool                  # a selected view without a managed block is W016
 
     @property
     def selector(self) -> Selector:
@@ -647,47 +625,33 @@ class Preset:
 
 
 def presets(raw: object) -> list[Preset]:
-    """The presets of `ubiq.yaml`'s `maps:` section. Raises ValueError or TypeError for a malformed one."""
+    """The presets of `ubiq.yaml`'s `maps:` section. Raises InvalidConfig for a malformed one."""
     if raw is None:
         return []
-    if not isinstance(raw, Mapping):
-        raise TypeError("maps: expected a mapping of preset names to presets")
     found = []
-    for name, spec in raw.items():
+    for name, spec in _mapping(raw, "maps", None, "a mapping of preset names to presets").items():
         where = f"maps.{name}"
-        if not isinstance(spec, Mapping):
-            raise TypeError(f"{where}: expected a mapping")
-        unknown = sorted(set(spec) - {"select", "owner", "question", "edges", "features", "required"})
-        if unknown:
-            raise ValueError(f"{where}: unknown setting {unknown[0]}")
-        select = spec.get("select")
-        if select not in SELECTORS:
-            raise ValueError(f"{where}.select: expected one of {', '.join(SELECTORS)}")
-        selector = SELECTORS[select]
+        _mapping(spec, where, ("select", "owner", "question", "edges", "features", "required"))
+        selector = SELECTORS[select := _choice(spec.get("select"), f"{where}.select", tuple(SELECTORS))]
         edges = spec.get("edges", list(selector.edges))
         if not isinstance(edges, list) or not edges or not set(edges) <= set(selector.edges):
-            raise ValueError(f"{where}.edges: expected a list of {', '.join(selector.edges)}")
+            raise InvalidConfig(f"{where}.edges: expected a list of {', '.join(selector.edges)}")
         for key in ("owner", "question", "features"):
             if key in spec and not (isinstance(spec[key], str) and spec[key].strip()):
-                raise ValueError(f"{where}.{key}: expected text")
-        if not isinstance(spec.get("required", False), bool):
-            raise TypeError(f"{where}.required: expected true or false")
+                raise InvalidConfig(f"{where}.{key}: expected text")
+        required = _flag(spec.get("required", False), f"{where}.required")
         if "owner" not in spec:
-            raise ValueError(f"{where}.owner: give the namespace of the owning records")
-        found.append(Preset(str(name), select, normalize(spec["owner"]),
-                            spec.get("question", selector.question), tuple(edges),
-                            normalize(spec.get("features", "feature")), spec.get("required", False)))
+            raise InvalidConfig(f"{where}.owner: give the namespace of the owning records")
+        found.append(Preset(str(name), select, normalize(spec["owner"]), spec.get("question", selector.question),
+                            tuple(edges), normalize(spec.get("features", "feature")), required))
     return found
 
 def _glossary(entries: list, default_field: list[str], root: Path) -> list[GlossaryRule]:
     rules: list[GlossaryRule] = []
-    for i, entry in enumerate(entries):
-        field = f"glossary[{i}]"
+    for field, entry in _entries(entries, "glossary"):
         if isinstance(entry, str):
             entry = {"glob": entry}
-        if not isinstance(entry, dict):
-            raise InvalidConfig(f"{field}: expected a glob string or mapping")
-        _known(entry, field, ("glob", "term_field", "term_from", "ns"))
+        _mapping(entry, field, ("glob", "term_field", "term_from", "ns"), "a glob string or mapping")
         pattern = _string(entry.get("glob"), f"{field}.glob")
         term_from = entry.get("term_from")
         if term_from is not None and term_from != "stem":
@@ -729,11 +693,8 @@ def _spec_kit(ignore: list[str], root: Path) -> list[GlossaryRule]:
 
 def _catalogs(entries: list, root: Path) -> tuple[CatalogSpec, ...]:
     catalogs: list[CatalogSpec] = []
-    for i, spec in enumerate(entries):
-        field = f"catalogs[{i}]"
-        if not isinstance(spec, dict):
-            raise InvalidConfig(f"{field}: expected a mapping")
-        _known(spec, field, ("file", "items", "term", "cover"))
+    for field, spec in _entries(entries, "catalogs"):
+        _mapping(spec, field, ("file", "items", "term", "cover"))
         file = _string(spec.get("file"), f"{field}.file")
         items = _string(spec.get("items") or "skills", f"{field}.items")
         try:
@@ -742,9 +703,8 @@ def _catalogs(entries: list, root: Path) -> tuple[CatalogSpec, ...]:
             raise InvalidConfig(
                 f"{field}.items: '{items}' is not a supported path for {file}; use dotted "
                 "keys with [*], such as plugins[*].name or $.capabilities.skills[*].id") from None
-        term = spec.get("term") or "basename"
-        if term not in ("basename", "name", "literal", "path"):
-            raise InvalidConfig(f"{field}.term: expected basename, name, literal, or path")
+        term = _choice(spec.get("term") or "basename", f"{field}.term", ("basename", "name", "literal", "path"),
+                       "basename, name, literal, or path")
         cover = _strings(spec.get("cover", []), f"{field}.cover", scalar=True)
         catalogs.append(CatalogSpec(root / file, file, items, term, _globs(cover, root)))
     return tuple(catalogs)
@@ -752,11 +712,8 @@ def _catalogs(entries: list, root: Path) -> tuple[CatalogSpec, ...]:
 
 def _schemas(entries: list, root: Path) -> tuple[SchemaSpec, ...]:
     schemas: list[SchemaSpec] = []
-    for i, spec in enumerate(entries):
-        field = f"schemas[{i}]"
-        if not isinstance(spec, dict):
-            raise InvalidConfig(f"{field}: expected a mapping")
-        _known(spec, field, ("schema", "files", "format"))
+    for field, spec in _entries(entries, "schemas"):
+        _mapping(spec, field, ("schema", "files", "format"))
         schema = _string(spec.get("schema"), f"{field}.schema")
         filename = schema.split("#", 1)[0]
         if not filename or ":" in filename:
@@ -764,17 +721,15 @@ def _schemas(entries: list, root: Path) -> tuple[SchemaSpec, ...]:
         patterns = _strings(spec.get("files"), f"{field}.files")
         if not patterns:
             raise InvalidConfig(f"{field}.files: expected at least one pattern")
-        mode = spec.get("format", "document")
-        if mode not in ("document", "frontmatter"):
-            raise InvalidConfig(f"{field}.format: expected document or frontmatter")
+        mode = _choice(spec.get("format", "document"), f"{field}.format", ("document", "frontmatter"),
+                       "document or frontmatter")
         schemas.append(SchemaSpec(schema, _globs(patterns, root), mode))
     return tuple(schemas)
 
 
 def _delimiters(entries: list) -> tuple[Delimiter, ...]:
     delimiters = []
-    for i, spec in enumerate(entries):
-        field = f"delimiters[{i}]"
+    for field, spec in _entries(entries, "delimiters"):
         except_names: list[str] = []
         ns: list[str] = []
         only_known = False
@@ -786,9 +741,7 @@ def _delimiters(entries: list) -> tuple[Delimiter, ...]:
             if "ns" in spec and not (ns := _strings(spec["ns"], f"{field}.ns", scalar=True)):
                 raise InvalidConfig(f"{field}.ns: expected a string or a list of nonempty strings")
             except_names = _strings(spec.get("except", []), f"{field}.except")
-            only_known = spec.get("only_known", False)
-            if not isinstance(only_known, bool):
-                raise InvalidConfig(f"{field}.only_known: expected a boolean")
+            only_known = _flag(spec.get("only_known", False), f"{field}.only_known", "a boolean")
         else:
             raise InvalidConfig(f"{field}: expected a string or mapping")
         if pattern.count("{term}") > 1:
@@ -798,9 +751,7 @@ def _delimiters(entries: list) -> tuple[Delimiter, ...]:
 
 
 def _symbol_coverage(symbols, root: Path) -> tuple[Glob, ...]:
-    if not isinstance(symbols, dict):
-        raise InvalidConfig("symbols: expected a mapping")
-    _known(symbols, "symbols", ("coverage",))
+    _mapping(symbols, "symbols", ("coverage",))
     return _globs([_relative(pattern, "symbols.coverage")
                    for pattern in _strings(symbols.get("coverage", []), "symbols.coverage")], root)
 
@@ -808,9 +759,7 @@ def _symbol_coverage(symbols, root: Path) -> tuple[Glob, ...]:
 def _adoption(adoption) -> AdoptionSpec | None:
     if adoption is None:
         return None
-    if not isinstance(adoption, dict):
-        raise InvalidConfig("adoption: expected a mapping")
-    _known(adoption, "adoption", ("readme", "goal", "finished"))
+    _mapping(adoption, "adoption", ("readme", "goal", "finished"))
     paths = {}
     for field in ("readme", "goal"):
         if field in adoption:
@@ -844,14 +793,8 @@ def load_config(root: Path) -> Config:
         _known(user, "", DEFAULT_CONFIG)
         cfg.update({k: v for k, v in user.items() if v is not None})
 
-    if not isinstance(cfg["agent_imports"], bool):
-        raise InvalidConfig("agent_imports: expected true or false")
-    if not isinstance(cfg["spec_kit"], bool):
-        raise InvalidConfig("spec_kit: expected true or false")
-    try:
-        maps = tuple(presets(cfg["maps"]))
-    except (ValueError, TypeError) as exc:
-        raise InvalidConfig(str(exc)) from None
+    agent_imports, spec_kit = _flag(cfg["agent_imports"], "agent_imports"), _flag(cfg["spec_kit"], "spec_kit")
+    maps = tuple(presets(cfg["maps"]))
 
     for key in ("docs", "ignore", "id_patterns", "ref_fields", "external_id_patterns",
                 "unlinked_except", "restated_values", "candidate_except"):
@@ -864,14 +807,10 @@ def load_config(root: Path) -> Config:
         raise InvalidConfig(f"candidate_shapes: {exc}") from None
     if not cfg["term_field"]:
         raise InvalidConfig("term_field: expected at least one field")
-    if cfg["frontmatter"] not in ("strict", "lenient"):
-        raise InvalidConfig("frontmatter: expected strict or lenient")
-    for key in ("glossary", "catalogs", "delimiters", "schemas"):
-        if not isinstance(cfg[key], list):
-            raise InvalidConfig(f"{key}: expected a list")
+    lenient = _choice(cfg["frontmatter"], "frontmatter", ("strict", "lenient"), "strict or lenient") == "lenient"
 
     rules = _glossary(cfg["glossary"], cfg["term_field"], root)
-    if cfg["spec_kit"]:
+    if spec_kit:
         rules += _spec_kit(cfg["ignore"], root)
     delimiters = _delimiters(cfg["delimiters"])
 
@@ -883,7 +822,7 @@ def load_config(root: Path) -> Config:
         ignore=_globs(cfg["ignore"], root),
         overlays=_globs(cfg["overlays"], root),
         term_field=tuple(cfg["term_field"]),
-        lenient=cfg["frontmatter"] == "lenient",
+        lenient=lenient,
         ref_fields=tuple(cfg["ref_fields"]),
         id_patterns=_regexes(cfg["id_patterns"], "id_patterns"),
         external_id_patterns=_regexes(cfg["external_id_patterns"], "external_id_patterns"),
@@ -903,8 +842,8 @@ def load_config(root: Path) -> Config:
         sync=_sync(cfg["sync"], root),
         symbol_coverage=_symbol_coverage(cfg["symbols"], root),
         support=_support(cfg["support"], root),
-        agent_imports=cfg["agent_imports"],
-        spec_kit=cfg["spec_kit"],
+        agent_imports=agent_imports,
+        spec_kit=spec_kit,
         maps=maps,
     )
     broken = broken_guarantees(config)
