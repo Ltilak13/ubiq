@@ -7,6 +7,13 @@ steps:
     branch: dq/decision-first-stack
     base: claude/agents-never-merge
     pr: 663
+    status: done
+    review:
+      by: Ltilak13
+      note: Decision 0025 lets the owner accept a decision by merging its pull request, and the owner merged pull request 663 on 2026-12-14.
+      at: 6c967915509bdaa522ee9f99eb8f58141c001038
+      date: 2026-12-14
+      untestable: A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it.
   decision-gate:
     requires: [decision-first-stack]
     branch: dq/decision-gate
