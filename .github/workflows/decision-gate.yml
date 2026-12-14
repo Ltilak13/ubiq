@@ -1,10 +1,15 @@
 name: decision-gate
 # Holds a pull request stacked above a decision that the owner has not accepted by merging
-# (docs/decisions/0025-decision-first-stack.md). Every layer checks itself, so this workflow
-# does not wait for the stack-top gate: that gate skips the layers this one must hold.
+# (docs/decisions/0025-decision-first-stack.md): each such layer is a prototype of the decision,
+# not accepted. Every layer checks itself, so this workflow does not wait for the stack-top gate:
+# that gate skips the layers this one must hold. It stays a failing check, never a skipped or
+# neutral one, because those pass a ruleset.
 on:
   pull_request:
-    # `edited` covers a changed base, such as the retarget after the decision merges.
+    # A changed base sends `edited` with `changes.base`, such as the retarget to main when the
+    # owner merges the pull request below on its own: the gate runs again on the new base. GitHub's
+    # one-action stack merge retargets nothing (docs/decisions/README.md#propose-and-accept-a-decision).
+    # A body or title edit runs it too; skipping those runs would report a passing check.
     types: [opened, edited, synchronize, reopened]
   # A commit pushed by push_after_checks.py has no pull request; the skipped job passes.
   workflow_dispatch:
@@ -21,7 +26,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The gate reads the records on the base branch and on the trunk.
+          # The head, not the merge ref: right after a retarget GitHub may not have made the merge
+          # ref yet. The gate reads the records on the head, the base branch, and the trunk, and the
+          # branches of the plan steps, so it fetches every branch.
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
