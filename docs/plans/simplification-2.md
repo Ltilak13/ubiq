@@ -707,6 +707,8 @@ steps:
   scan-errors-always-kept:
     priority: P3
     requires: []
+    checks:
+      - tests/test_index_shape.py::test_check_reports_an_unscannable_schema_pattern_beside_the_other_diagnostics
   lenient-vocabulary:
     priority: P3
     requires: []
@@ -732,6 +734,10 @@ steps:
   index-carries-config:
     priority: P3
     requires: []
+    checks:
+      - tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
+      - tests/test_index_shape.py::test_bound_schema_takes_no_root_it_never_read
+      - tests/test_index_shape.py::test_coverage_query_and_sync_create_no_index_of_their_own
   generated-block-table:
     priority: P3
     requires: [fewer-commands/generators-into-maps]
