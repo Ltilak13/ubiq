@@ -101,3 +101,16 @@ def test_the_state_of_a_map_candidate_is_decided_once_on_the_candidate():
     maps = inspect.getsource(cli.cmd_maps)
     assert "stale(" not in maps and "prospective" not in maps and ".missing" not in maps
     assert ".empty" not in inspect.getsource(view_edits)
+
+
+def test_query_filters_travel_as_one_value_and_the_repository_query_lives_in_query():
+    """`select`, `select_repositories` and `_follow` take one `Filters`, and `cli` reaches no private name of `query`."""
+    from ubiq import cli, query
+
+    for function in (query.select, query.select_repositories, query._follow, query._resolve):
+        parameters = inspect.signature(function).parameters
+        assert "filters" in parameters
+        assert {"kind", "domain", "ident", "document", "direction", "relation"} & set(parameters) == set()
+    assert not hasattr(cli, "_query_repositories")
+    assert "query._" not in (ROOT / "src/ubiq/cli.py").read_text()
+    assert query.Filters(relation="depends_on").direction == "outgoing"

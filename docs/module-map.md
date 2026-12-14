@@ -90,7 +90,6 @@ flowchart TD
   m_xref["xref"]
   m_adoption --> m_mermaid
   m_adoption --> m_query
-  m_adoption --> m_readmes
   m_adoption --> m_scenarios
   m_adoption --> m_sync
   m_advances --> m_proof
@@ -167,6 +166,7 @@ flowchart TD
   m_proof --> m_index
   m_pytest_plugin --> m_adoption
   m_query --> m_coverage
+  m_query --> m_dependencies
   m_readmes --> m_config
   m_ready --> m_sync
   m_record_maps --> m_baseline
