@@ -527,7 +527,9 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   that lacks the proof comment, including one already closed. An exact copy of
   the proof counts, including a comment posted with a personal token.
 - Each unproved step with a listed PR merged into the plan's `trunk` reports
-  `step-landed` drift for that PR. The sync leaves the issue's state alone.
+  `step-landed` drift for that PR. The sync leaves the issue's state alone. It learns whether a
+  listed pull request merged, and into which base, from the closed pull requests it reads anyway;
+  only a listed number outside those 300 costs a read of its own.
   A proposed or abandoned plan skips step mirroring.
 - Each step's issue becomes a sub-issue of the plan's issue. The step's `requires` are
   mirrored like a criterion's (see [Requires](#requires)): a required step becomes a

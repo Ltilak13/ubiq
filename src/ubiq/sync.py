@@ -2189,9 +2189,10 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
     # which posts the contested-step note, needs the frontmatter-edit signal.
     pulls = github.pulls({p['path']: p['name'] for p in records.of(_Plans())} if options.apply else None)
     open_numbers = {pull['number'] for pull in pulls}
-    merged = github.merged_pulls(n for item in desired if item.trunk and item.state == 'open'
-                                 for n in item.prs if n not in open_numbers)
     closed_pulls = github.closed_pulls()
+    # The closed list says which of these merged and into what, so only the older ones cost a read.
+    merged = github.merged_pulls((n for item in desired if item.trunk and item.state == 'open'
+                                  for n in item.prs if n not in open_numbers), closed_pulls)
     if options.record_prs:
         return _record_prs(root, github, records.of(_Plans()), sha, results, issues, closed_pulls)
     snapshot = Snapshot(issues, pulls, record_stacks(tracked), tracked.values(),
