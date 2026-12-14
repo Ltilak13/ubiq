@@ -349,6 +349,8 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
 - `W021` reference block — a `<!-- ubiq:reference view=NAME -->` block lists the subcommands
   (`view=commands`) or the feature records (`view=features`) and differs from the parser or the
   records, names another view, or has no closing marker. `ubiq maps --write` rewrites it.
+  A `<!-- ubiq:schema-table schema=LOCATION -->` block (see Schema class diagrams) is reported
+  the same way when its lines differ from the field table of that schema.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
@@ -512,6 +514,16 @@ the diagram, and no partial output prints.
 To check a published copy, put the generated Mermaid fence between
 `<!-- ubiq:graph view=schema -->` and `<!-- /ubiq:graph -->` on separate lines.
 `ubiq check` reports W009 when the copy differs from the schema diagram.
+
+To publish the field table of one schema, put `<!-- ubiq:schema-table schema=LOCATION -->` and
+`<!-- /ubiq:schema-table -->` on separate lines, where `LOCATION` is a `schema:` location from
+`ubiq.yaml`, written as it is there. The lines between them are that schema's table as
+`ubiq diagram schema --format table` prints it, without the heading and the `Schema:` line.
+A schema with no top-level fields gives the line `No top-level fields.` `ubiq check` reports
+W021 at the opening marker when the lines differ, when `LOCATION` is bound to no files, when the
+schema cannot be read, or when the closing marker is missing, and `ubiq maps --write`
+rewrites the lines. A marker inside a fenced code block is an example. The table shows
+only plain text, so write a link that a field's meaning needs in the prose beside the block.
 
 ### Record state diagrams
 
