@@ -83,7 +83,7 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(
-    gap: "Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. Every open issue now has a record (the plan steps for #221, #224, and #234–#242 were added with this change), and the hand-added blocked-by links on #59, #65, and #67 are `requires` entries. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it."
+    gap: "Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it."
     issues: [127]
   AC6:
     assessment: partial
@@ -103,7 +103,7 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
-    gap: "Pull request #348 (step `sync-check-pr-drift` of the init-apply plan) covers the case that opened this issue: on 2026-12-01 the sync check on #267 failed on the issues for criteria that #270 had just added. `sync-check` now compares the merge commit with its base and fails only on a difference that the pull request adds and `--apply` cannot fix, so a `create` that the apply run on main has not reached no longer fails a pull request, and the check passes once that run creates the issue. On 2026-12-11 step `sync-check-pending` of the frontmatter-tracking plan addressed the two parts that remained. The check now labels a difference that `--apply` fixes as `pending on the base` while the apply run on main has not reached it, as `pending on merge` when the pull request adds it, and as `no longer pending` when the apply run finishes between the check's two reads; `already on the base` and `fixed by this change` now name only differences that `--apply` cannot fix. And a plan step's `requires` that names a step with no issue yet is a pending `warn` that does not fail the check when a sync run will create that issue; it still fails when no run will. That step is not on main yet, and its cited tests have not passed in a run on main. No reviewer has checked this evidence against the criterion."
+    gap: "`sync-check` fails a pull request only on a difference that the pull request adds and `--apply` cannot fix, and it labels a difference that the apply run on `main` has not reached as pending. A plan step's `requires` that names a step with no issue yet is a pending `warn` while a sync run will create that issue. No reviewer has checked this evidence against the criterion."
   AC7:
     checks:
       - tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
