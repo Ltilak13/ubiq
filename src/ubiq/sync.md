@@ -338,6 +338,39 @@ symbols:
       properties: {}
     result: {}
     errors: false
+  ACTIONS:
+    id: symbol:ubiq.sync.ACTIONS
+    feature: github-sync
+    term: ACTIONS
+    scenarios: [tests/test_sync_action_table.py::test_table_classes_are_the_classes_of_the_code]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {}
+    errors: false
+  DRIFT:
+    id: symbol:ubiq.sync.DRIFT
+    feature: github-sync
+    term: DRIFT
+    scenarios: [tests/test_sync_action_table.py::test_table_classes_are_the_classes_of_the_code]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {}
+    errors: false
+  REPORT:
+    id: symbol:ubiq.sync.REPORT
+    feature: github-sync
+    term: REPORT
+    scenarios: [tests/test_sync_action_table.py::test_table_classes_are_the_classes_of_the_code]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {}
+    errors: false
   set_blocked_by:
     id: symbol:ubiq.sync.set_blocked_by
     feature: tracking-fields
