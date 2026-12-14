@@ -1,11 +1,11 @@
 ---
 name: command-surface
 question: 460
-status: proposed
+status: accepted
 closes: false
-decided: 2026-12-13
-by: proposed in a Claude Code session on 2026-12-13, for step command-surface-decision of plan fewer-commands
-built: false
+decided: 2026-12-14
+by: Ltilak13 accepted it by merging pull request 652 and the stack on it on 2026-12-14, and answered the four review points in a Claude Code session the same day
+built: true
 options: [keep the 27 commands, merge ten commands into the 17 that stay, merge ten commands and also fold discover and explain and impact and compare, move the repository generators to scripts]
 outcome:
   - "`ubiq` has 17 top-level commands: `init`, `discover`, `check`, `terms`, `explain`, `new`, `coverage`, `overlap`, `query`, `graph`, `impact`, `compare`, `maps`, `diagram`, `adoption`, `sync`, and `next`."
@@ -16,6 +16,7 @@ outcome:
   - "`impact` and `compare` stay as two commands. CI in adopting repositories calls each one by name, and each answers one question."
   - "`ubiq maps` generates the lists that `decisions`, `plans`, `support` and `reference` generate today. They stay in the command and do not move to `scripts/`, because an adopting repository can have decision, plan and support records too. A repository with none of those records gets the output it gets today."
   - A test states the maximum number of top-level commands, set to 17. A new command changes that number in the same pull request.
+  - "`ubiq decide` does not become a command. Plan decision-queue shows its queue through `ubiq next --owner`, so the maximum stays 17."
 ---
 
 # Fix ubiq's command names at 17
@@ -80,16 +81,17 @@ that still calls the old name then fails with a message that says what to write,
 does not pass silently for a release and break at the next. Exit 2 is the code ubiq
 already uses for a run that could not do its work.
 
-## Open for review
+## Answers to the review points
 
-- Whether the hidden subcommand should run the replacement and warn, in place of failing.
-  That is kinder to a pinned hook for one release, and it lets the old name live on in
-  scripts that nobody reads the output of.
-- Whether `terms --refs TERM` reads well enough, or `refs` is used often enough to stay.
-  The plan's table counts 13 mentions of `ubiq refs` outside `tests/`.
-- Whether `diagram` should be a new name at all, or the two diagrams should be
-  `graph --state TARGET` and `graph --schema`. That would leave 16 names.
-- Whether `ubiq decide` counts. Plan [decision-queue](../plans/decision-queue.md) adds it
-  as a top-level command, which would be an 18th name and would fail the test this
-  decision asks for. Either the maximum becomes 18 when that plan starts, or the queue
-  becomes a mode of `next`, which already takes the owner view in that plan.
+The proposal left four points open, and the owner answered them when accepting it.
+
+- A removed name fails. The hidden subcommand prints the replacement and exits 2, and
+  does not run it. A pinned hook then fails with the fix in its output.
+- `refs` is `terms --refs TERM`. It does not stay as a command.
+- `diagram` is a command, with `diagram state TARGET` and `diagram schema`. The two
+  diagrams do not move under `graph`.
+- `ubiq decide` does not count, because it does not become a command. Plan
+  [decision-queue](../plans/decision-queue.md) shows its queue through `ubiq next --owner`.
+
+The README and the guide name the new commands, and the release they pin, v0.16.1, has
+the old ones. The owner accepted that gap until the next release.
