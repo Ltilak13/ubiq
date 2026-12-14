@@ -353,7 +353,13 @@ steps:
       - tests/test_sync_queue.py::test_only_a_pull_request_run_gives_way_to_a_newer_run_that_will_apply
       - tests/test_sync_queue.py::test_the_apply_job_skips_a_superseded_run_and_caches_scenarios_by_commit_of_main
   required-checks-review:
+    issue: 562
     requires: []
+    branch: ci/require-three-checks
+    base: main
+    pr: 714
+    checks:
+      - tests/test_adoption_workflow.py::test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
   macos-test-timeout:
     requires: []
   toolchain-deadlines:
