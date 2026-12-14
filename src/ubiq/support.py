@@ -95,14 +95,3 @@ def declared(runtime: Mapping[str, Any] | None, extra: str | None = None,
              feature: str | None = None, module: str | None = None) -> str | None:
     """`unmet` for a feature record's `runtime` mapping and `extra` fields."""
     return unmet((runtime or {}).get("python"), extra, module, feature)
-
-
-def skip_reason(*args: Any, **kwargs: Any) -> str | None:
-    """The pytest skip reason for a `runtime` marker, or None to run the test.
-
-    `@pytest.mark.runtime(python=">=3.11", extra="jsonpath", module="jsonpath_ng")`
-    accepts the same keywords as `unmet`.
-    """
-    if args:
-        raise TypeError("the runtime marker takes keyword arguments only")
-    return unmet(**kwargs)

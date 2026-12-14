@@ -14,7 +14,6 @@ A glossary record is a markdown file with YAML frontmatter defining exactly one 
 
 from __future__ import annotations
 
-import copy
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -212,10 +211,12 @@ def overlay_onto(term: Term, meta: dict) -> Term:
 
 def shared_fields(path: Path, index: Index, glossary: Glossary | None = None,
                   lenient: bool = False) -> dict:
-    """`frontmatter_fields` without the copy, which callers must not change.
+    """The frontmatter of the file at `path`, as written, which callers must not change.
 
-    Read through `index`, the index of the repository that holds `path`. Its values are the
-    index's read-only ones."""
+    Non-null overlay sidecar fields win over the record's own; `aliases` union, as in
+    `overlay_onto`. Raises InvalidRecord when the frontmatter cannot be read. Read through
+    `index`, the index of the repository that holds `path`. Its values are the index's
+    read-only ones; change a `copy.deepcopy` of them."""
     sidecar = (glossary.overlay_sources.get(path.resolve())
                if glossary and glossary.overlay_sources else None)
     meta, _ = parse_frontmatter(path, lenient, index=index)
@@ -228,17 +229,6 @@ def shared_fields(path: Path, index: Index, glossary: Glossary | None = None,
             merged[key] = (list(dict.fromkeys([*_aliases(meta), *_aliases(extra)]))
                            if key == "aliases" else value)
     return merged
-
-
-def frontmatter_fields(path: Path, index: Index, glossary: Glossary | None = None,
-                       lenient: bool = False) -> dict:
-    """The frontmatter of the file at `path`, as written.
-
-    Non-null overlay sidecar fields win over the record's own; `aliases` union,
-    as in `overlay_onto`. Raises InvalidRecord when the frontmatter cannot be read.
-    Each call returns a deep copy, which the caller may change.
-    """
-    return copy.deepcopy(shared_fields(path, index, glossary, lenient))
 
 
 @dataclass

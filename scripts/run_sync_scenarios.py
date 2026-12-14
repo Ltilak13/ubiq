@@ -11,13 +11,13 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from ubiq.config import load_config
+from ubiq.proof import all_cited
+from ubiq.sync import tracked_kinds_and_records
+
 
 def cited_checks(root: Path) -> list[str]:
     """Every test that the synced records cite, so the run includes it."""
-    from ubiq.config import load_config
-    from ubiq.proof import all_cited
-    from ubiq.sync import tracked_kinds_and_records
-
     cfg = load_config(root)
     if cfg.sync is None:
         return []

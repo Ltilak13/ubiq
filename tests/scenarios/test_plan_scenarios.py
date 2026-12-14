@@ -140,22 +140,12 @@ def _(repo, number, blocker):
     repo["github"].blocked_by.setdefault(number, []).append(blocker)
 
 
-@given(parsers.parse('GitHub has the branch "{name}"'))
-def _(repo, name):
-    repo["github"].branches.append(name)
-
-
 @given(parsers.parse('pull request {number:d} from "{head}" into "{base}" is open'))
 def _(repo, number, head, base):
     repo["github"].open_pulls.append({
         "number": number, "body": "",
         "head": {"ref": head, "repo": {"full_name": REPO}},
         "base": {"ref": base, "repo": {"full_name": REPO, "default_branch": "main"}}})
-
-
-@given(parsers.parse('pull request {number:d} merged into "{base}"'))
-def _(repo, number, base):
-    repo["github"].merged[number] = base
 
 
 # -- running ubiq ------------------------------------------------------------------
@@ -207,11 +197,6 @@ def _(repo, datatable):
 @then(parsers.parse('the preview plans no "{kind}" action'))
 def _(repo, kind):
     assert [a for a in repo["actions"] if a["action"] == kind] == []
-
-
-@then(parsers.parse('the preview plans only "{kind}" actions'))
-def _(repo, kind):
-    assert repo["actions"] and {a["action"] for a in repo["actions"]} == {kind}, repo["actions"]
 
 
 @then(parsers.parse('the preview plans no "{kind}" action for issue {number:d}'))
@@ -277,11 +262,6 @@ def _(repo, step, docstring):
     [create] = [a for a in repo["actions"] if a["action"] == "create" and a.get("step") == step]
     for line in docstring.splitlines():
         assert line in create["body"], create["body"]
-
-
-@then(parsers.parse("it reports on stderr:"))
-def _(repo, docstring):
-    assert docstring in repo["err"], repo["err"]
 
 
 @then("it prints these lines in order:")
