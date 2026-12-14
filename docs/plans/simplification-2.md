@@ -395,6 +395,7 @@ steps:
     requires: []
     branch: quota/fewer-reads
     base: quota/etag-reads
+    pr: 723
     checks:
       - tests/test_sync.py::test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own
   required-checks-review:
