@@ -48,6 +48,11 @@ steps:
       - {goal: work-tracking-goal, criterion: AC11}
   prototype-proposal:
     requires: [decision-first-stack]
+    branch: dq/prototype-proposal
+    base: dq/decision-first-docs
+    pr: 689
+    checks:
+      - tests/test_decision_records.py::test_the_decision_first_stack_record_holds_the_owners_answers
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   queue-design:
@@ -254,7 +259,7 @@ of #118. `queue-design` asks whether the sync should open a plan's issue the way
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=1a2c46574862 -->
+<!-- ubiq:map preset=plan-prerequisites base=9231acbf2e8c -->
 ```mermaid
 flowchart LR
   accTitle: Which decision-queue steps wait on which?
@@ -273,7 +278,7 @@ flowchart LR
     track-work-filing waits on decide-command and owner-next.
     unfiled-question-warning waits on filed-decision-fields.
     Nothing waits on backfill-questions, decision-first-docs, prototype-proposal and track-work-filing.
-    Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663) and decision-gate (#666).
+    Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663), decision-gate (#666) and prototype-proposal (#689).
   }
   step_1["accept-on-merge"]
   step_2["backfill-questions"]
@@ -292,6 +297,7 @@ flowchart LR
   pr_671["Pull request #35;671"]
   pr_663["Pull request #35;663"]
   pr_666["Pull request #35;666"]
+  pr_689["Pull request #35;689"]
   step_5 --> step_1
   step_10 --> step_2
   step_13 --> step_2
@@ -310,10 +316,12 @@ flowchart LR
   step_4 -->|implemented by| pr_671
   step_5 -->|implemented by| pr_663
   step_6 -->|implemented by| pr_666
+  step_9 -->|implemented by| pr_689
   click pr_670 "https://github.com/Ltilak13/ubiq/pull/670"
   click pr_671 "https://github.com/Ltilak13/ubiq/pull/671"
   click pr_663 "https://github.com/Ltilak13/ubiq/pull/663"
   click pr_666 "https://github.com/Ltilak13/ubiq/pull/666"
+  click pr_689 "https://github.com/Ltilak13/ubiq/pull/689"
 ```
 
 **Open the records**
@@ -322,6 +330,7 @@ flowchart LR
 - [Pull request #671](https://github.com/Ltilak13/ubiq/pull/671)
 - [Pull request #663](https://github.com/Ltilak13/ubiq/pull/663)
 - [Pull request #666](https://github.com/Ltilak13/ubiq/pull/666)
+- [Pull request #689](https://github.com/Ltilak13/ubiq/pull/689)
 <!-- /ubiq:map -->
 
 </details>
