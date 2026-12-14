@@ -633,6 +633,9 @@ steps:
       - tests/test_release_version.py::test_release_dry_run_covers_what_the_release_pins_and_runs
   plan-issue-decision:
     requires: []
+    branch: pi/plan-issue-decision
+    base: main
+    pr: 682
   plan-issue-optional:
     requires: []
   plan-issue-opened:
