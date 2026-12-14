@@ -313,7 +313,12 @@ replaces it once a pull request opens.
   counts both.
 - Pull request CI (`sync-check`) runs `--check` on the base revision, then on the pull
   request with `--baseline` set to the base's output. It fails only on a difference that
-  the pull request adds and `--apply` cannot fix, such as `step-landed` or `stack`. It
+  the pull request adds and `--apply` cannot fix, such as `step-landed` or `stack`, or on
+  such a difference that names the pull request in its `pr` or `prs`, even when the base
+  has it too: a `restarted-step` or `stack` finding shows on the base while the pull request
+  it names is open, and that pull request causes it or has to fix it. The check reads the
+  pull request's number from `GITHUB_REF`, and charges the layers below it in its stack to it
+  as well, because only the top of a stack runs the check. It
   lists the other differences on stderr without failing: `pending on merge` for what
   `--apply` fixes and only the pull request adds; `pending on the base` for what `--apply`
   fixes and the base already has, such as an issue the apply run on `main` has not created

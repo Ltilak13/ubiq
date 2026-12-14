@@ -857,6 +857,35 @@ def test_sync_check_shares_its_reads_and_caches_only_what_the_base_commit_decide
     assert len(set(shared.values())) == 1 and None not in shared.values()
 
 
+OPEN_PULLS = ('GET', 'https://api.github.com/repos/o/r/pulls?state=open&per_page=100&page=1')
+
+
+@pytest.mark.parametrize('ref, fails', [
+    ('refs/pull/9/merge', True),  # the pull request the finding names
+    ('refs/pull/10/merge', True),  # the top of the stack that holds it
+    ('refs/pull/11/merge', False),  # another pull request on main
+    ('refs/heads/main', False),  # no pull request
+])
+def test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names(tmp_path, monkeypatch, capsys,
+                                                                                ref, fails):
+    """A finding that names an open pull request fails that pull request's check (at the top of its
+    stack) even when the base already shows it: the base shows it because the pull request is open."""
+    restarted = {'action': 'restarted-step', 'plan': 'p', 'step': 's', 'prs': [9], 'landed': [3], 'listed': []}
+    stacked = {'action': 'stack', 'plan': 'p', 'step': 't', 'pr': 9, 'base': 'main', 'expected': ['x']}
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    monkeypatch.setenv('GITHUB_REF', ref)
+    monkeypatch.setattr('ubiq.sync.plan', lambda *args, **kwargs: [restarted, stacked])
+    baseline = tmp_path / 'base.json'
+    baseline.write_text(json.dumps([restarted, stacked]))
+    pulls = [{'number': n, 'head': {'ref': head, 'repo': {'full_name': 'o/r'}},
+              'base': {'ref': base, 'repo': {'default_branch': 'main'}}, 'body': ''}
+             for n, head, base in ((9, 'lower', 'main'), (10, 'top', 'lower'), (11, 'other', 'main'))]
+    root = write_repo(tmp_path)
+    assert cmd_sync(flags(root, check=True, baseline=str(baseline)), Fake({READ: [], OPEN_PULLS: pulls}), 0) == fails
+    found = json.loads(capsys.readouterr().out)
+    assert found == ([restarted, stacked] if fails else [])
+
+
 def test_ignore_derived_drops_only_the_derived_status_labels():
     from ubiq.sync import drift
     review = {'action': 'label', 'issue': 1, 'add': ['status: in review'], 'remove': ['status: in progress']}
