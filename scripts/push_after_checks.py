@@ -46,7 +46,9 @@ def latest(runs: list[dict], context: str, app: int | None) -> dict | None:
     return max(matches, key=lambda run: run["id"], default=None)
 
 
-def wait_for_checks(commit: str, required: list[tuple[str, int | None]], minutes: int, poll: int) -> None:
+def wait_for_checks(commit: str, required: list[tuple[str, int | None]], minutes: int, poll: int,
+                    failure: str = "Required checks failed") -> None:
+    """Wait until each required check passes on `commit`; exit with `failure` when one fails."""
     deadline = time.monotonic() + 60 * minutes
     while True:
         listing = subprocess.run(["gh", "api", f"repos/{os.environ['GH_REPO']}/commits/{commit}/check-runs?per_page=100"],
@@ -57,7 +59,7 @@ def wait_for_checks(commit: str, required: list[tuple[str, int | None]], minutes
         failed = [f"{name} ({run['conclusion']})" for name, run in state.items()
                   if run and run["status"] == "completed" and run["conclusion"] not in PASSING]
         if failed:
-            raise SystemExit("Required checks failed: " + ", ".join(failed))
+            raise SystemExit(f"{failure}: " + ", ".join(failed))
         pending = [name for name, run in state.items() if not run or run["status"] != "completed"]
         if not pending:
             print(f"All {len(state)} required checks passed on {commit[:12]}.", flush=True)
