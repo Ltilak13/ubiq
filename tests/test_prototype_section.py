@@ -35,7 +35,7 @@ STACKS = [{"number": 665, "pull_requests": [pull(662), pull(663), pull(666), pul
 RUNS = {"total_count": 4, "check_runs": [
     {"id": 1, "name": "quality", "status": "completed", "conclusion": "failure"},
     {"id": 2, "name": "quality", "status": "completed", "conclusion": "success"},
-    {"id": 3, "name": "decision-gate", "status": "completed", "conclusion": "failure"},
+    {"id": 3, "name": "decision-gate", "status": "completed", "conclusion": "success"},
     {"id": 4, "name": "coverage", "status": "in_progress", "conclusion": None}]}
 
 
@@ -68,7 +68,7 @@ def test_the_section_lists_each_open_layer_above_the_decision_with_its_step_and_
     assert "#662" not in section and "#670" not in section, "layers below and closed layers are not the prototype"
     assert "No layer is accepted on its own" in section
     ci = section.split("CI on the top, ", 1)[1]
-    assert ci.startswith("#671 at `abcdef1`: 1 passed; 1 failed: `decision-gate` (expected until #663 merges); "
+    assert ci.startswith("#671 at `abcdef1`: 2 passed; "
                          "1 pending: `coverage`.")
 
 
@@ -81,7 +81,7 @@ def test_writing_replaces_only_the_section_and_reads_the_api_four_times(tmp_path
     again = Api(api.written.replace("Why this decision.", "Why, amended."))
     prototype_section.run(root, again, "o/r", 663, write=True)
     assert again.written is None, "an unchanged section is not written again"
-    stale = Api(api.written.replace("1 passed", "9 passed"))
+    stale = Api(api.written.replace("2 passed", "9 passed"))
     prototype_section.run(root, stale, "o/r", 663, write=True)
     assert stale.written == api.written
 

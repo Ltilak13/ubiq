@@ -415,7 +415,7 @@ def test_the_rule_makes_the_stack_a_prototype_that_agents_keep_green_and_build_t
     home = (ROOT / "docs/decisions/README.md").read_text()
     section = home.split("## Propose and accept a decision", 1)[1].split("\n## ", 1)[0]
     for fact in ("prototype of the decision", "only act of", "prototype_section.py", "Green stacks are a duty",
-                 "Nothing blocks the owner", "one action", "`edited`", "first real merge",
+                 "Nothing blocks the owner", "one action", "`edited`", "no longer fails",
                  "comments on its pull request", "rejects the\ndecision"):
         assert fact in section, f"the rule's home does not say {fact!r}"
     stacks = (ROOT / "docs/agents/stacks.md").read_text()
