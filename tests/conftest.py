@@ -17,7 +17,7 @@ import pytest
 
 from ubiq.build import build
 from ubiq.cli import main
-from ubiq.support import skip_reason
+from ubiq.support import unmet
 
 _config = None
 
@@ -79,8 +79,12 @@ def pytest_configure(config):
 
 
 def pytest_runtest_setup(item):
+    """Skip a test whose `@pytest.mark.runtime(python=..., extra=..., module=...)` is unmet;
+    the marker takes the keywords of `ubiq.support.unmet`."""
     for marker in item.iter_markers("runtime"):
-        reason = skip_reason(*marker.args, **marker.kwargs)
+        if marker.args:
+            raise TypeError("the runtime marker takes keyword arguments only")
+        reason = unmet(**marker.kwargs)
         if reason:
             pytest.skip(reason)
 

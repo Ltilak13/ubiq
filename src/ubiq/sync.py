@@ -602,9 +602,7 @@ def feature_desired(feature: Mapping[str, Any], sha: str = '',
         confirm_closed=bool(judgment.text) and shipped)]
 
 
-def desired_from_config(cfg: Config, sha: str = '',
-                        records: Mapping[str, Tracked] | None = None,
-                        results: Mapping[tuple[str, str], str] | None = None, *,
+def desired_from_config(cfg: Config, results: Mapping[tuple[str, str], str] | None = None, *,
                         index: Index | None = None) -> list[Desired]:
     """Desired state for every record file that `sync.records` selects, read through `index`
     (a new one when omitted).
@@ -613,8 +611,7 @@ def desired_from_config(cfg: Config, sha: str = '',
     criteria and the goals that contain them have no scenario proof.
     """
     index = index or Index(cfg)
-    return _Records(cfg, index).desired(sha, tracked_records(cfg, index=index) if records is None else records,
-                                        results)
+    return _Records(cfg, index).desired('', tracked_records(cfg, index=index), results)
 
 
 # -- record kinds: one adapter per kind, and the records one sync run reads -------------
