@@ -21,6 +21,7 @@ from . import (
     codes,
     coverage,
     decisions,
+    goal_index,
     mermaid,
     new,
     plan_index,
@@ -261,13 +262,13 @@ def cmd_check(args) -> int:
 
 
 def _generated(built: Build, write: bool) -> tuple[list[tuple[Path, Callable[[str], str | None]]], int, bool]:
-    """The generated blocks besides the record maps: the decision and plan lists, the support table,
+    """The generated blocks besides the record maps: the decision, plan and goal lists, the support table,
     the reference blocks, and the schema tables. Returns (file, rewrite of its text) for each, the exit
     status of what cannot be generated, and whether anything applies to this repository."""
     cfg, index = built.config, built.index
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(cfg.root.resolve())]
     found: list[tuple[Path, Callable[[str], str | None]]] = [
-        *decisions.generated(index), *plan_index.generated(index), *reference_blocks.generated(live, index),
+        *decisions.generated(index), *plan_index.generated(index), *goal_index.generated(index), *reference_blocks.generated(live, index),
         *generated_tables(live, index)]
     status, applies = 0, bool(found)
     if cfg.support is not None:
@@ -1308,7 +1309,7 @@ def parser() -> argparse.ArgumentParser:
     cp.set_defaults(fn=cmd_compare)
 
     mp = sub.add_parser("maps", help="preview or write the generated blocks: the record maps that the maps: presets "
-                                     "select, the decision and plan lists, the support table, and the "
+                                     "select, the decision, plan and goal lists, the support table, and the "
                                      "reference blocks", parents=[root_option])
     mp.add_argument("--write", action="store_true",
                     help="rewrite the stale generated blocks (default: print the diff it would make)")

@@ -1,6 +1,7 @@
 ---
 name: executable-prose-goal
 status: done
+summary: Agent context and spec-driven development artifacts as one checked graph
 criteria:
   AC1:
     priority: P2
