@@ -86,6 +86,18 @@ steps:
     pr: 700
   goals-index:
     requires: []
+    branch: claude/pensive-davinci-6qfx60-goals-index
+    base: claude/pensive-davinci-6qfx60-agents-routes-table
+    checks:
+      - tests/test_goal_index.py::test_the_list_renders_each_goal_from_its_record
+      - tests/test_goal_index.py::test_a_goal_without_a_heading_is_titled_by_its_name
+      - tests/test_goal_index.py::test_a_stale_list_is_reported_and_maps_write_repairs_it
+      - tests/test_goal_index.py::test_a_summary_edit_makes_the_list_stale
+      - tests/test_goal_index.py::test_without_goal_records_nothing_is_generated_or_reported
+      - tests/test_goal_index.py::test_a_readme_without_markers_opts_out
+      - tests/test_goal_index.py::test_this_repositorys_goals_readme_is_current
+      - tests/test_goal_index.py::test_every_goal_has_a_summary_and_the_goal_schema_requires_it
+    pr: 712
   structure-types-decision:
     requires: []
     branch: claude/pensive-davinci-6qfx60-structure-types-decision
@@ -242,7 +254,7 @@ started; each cites the tests that prove it in the pull request that starts it.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=bf720f8c343d -->
+<!-- ubiq:map preset=plan-prerequisites base=0e39f4c27e29 -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-spec-views steps wait on which?
@@ -256,7 +268,7 @@ flowchart LR
     check-outlines waits on structure-types-decision.
     check-task-lists waits on structure-types-decision.
     Nothing waits on agents-routes-table, check-authored-diagrams, check-callouts, check-footnotes, check-ordered-lists, check-outlines, check-task-lists, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables and sync-action-table.
-    Implemented by pull requests: agents-routes-table (#711), check-authored-diagrams (#384), check-authored-tables (#694), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
+    Implemented by pull requests: agents-routes-table (#711), check-authored-diagrams (#384), check-authored-tables (#694), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), goals-index (#712), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
   }
   step_1["agents-routes-table"]
   step_2["check-authored-diagrams (#35;128)"]
@@ -284,6 +296,7 @@ flowchart LR
   pr_254["Pull request #35;254"]
   pr_445["Pull request #35;445"]
   pr_385["Pull request #35;385"]
+  pr_712["Pull request #35;712"]
   pr_232["Pull request #35;232"]
   pr_478["Pull request #35;478"]
   pr_164["Pull request #35;164"]
@@ -303,6 +316,7 @@ flowchart LR
   step_10 -->|implemented by| pr_254
   step_11 -->|implemented by| pr_445
   step_12 -->|implemented by| pr_385
+  step_13 -->|implemented by| pr_712
   step_14 -->|implemented by| pr_232
   step_15 -->|implemented by| pr_478
   step_16 -->|implemented by| pr_164
@@ -323,6 +337,7 @@ flowchart LR
   click pr_254 "https://github.com/Ltilak13/ubiq/pull/254"
   click pr_445 "https://github.com/Ltilak13/ubiq/pull/445"
   click pr_385 "https://github.com/Ltilak13/ubiq/pull/385"
+  click pr_712 "https://github.com/Ltilak13/ubiq/pull/712"
   click pr_232 "https://github.com/Ltilak13/ubiq/pull/232"
   click pr_478 "https://github.com/Ltilak13/ubiq/pull/478"
   click pr_164 "https://github.com/Ltilak13/ubiq/pull/164"
@@ -347,6 +362,7 @@ flowchart LR
 - [Pull request #254](https://github.com/Ltilak13/ubiq/pull/254)
 - [Pull request #445](https://github.com/Ltilak13/ubiq/pull/445)
 - [Pull request #385](https://github.com/Ltilak13/ubiq/pull/385)
+- [Pull request #712](https://github.com/Ltilak13/ubiq/pull/712)
 - [Pull request #232](https://github.com/Ltilak13/ubiq/pull/232)
 - [Pull request #478](https://github.com/Ltilak13/ubiq/pull/478)
 - [Pull request #164](https://github.com/Ltilak13/ubiq/pull/164)
