@@ -269,7 +269,7 @@ def test_every_issue_number_a_record_names_is_backed(tmp_path):
     (tmp_path / 'r/a.md').write_text(
         '---\nname: a\nstatus: proposed\nissue: 10\ntrunk: main\nsteps:\n  s:\n    issue: 11\n    requires: []\n'
         '  t:\n    requires: []\n    pr: 12\ncriteria:\n  AC1:\n    issues: [13, 14]\nquestion: 15\n---\n')
-    assert backed_issue_numbers(load_config(tmp_path)) == {10, 11, 13, 14, 15}
+    assert backed_issue_numbers(Index(load_config(tmp_path))) == {10, 11, 13, 14, 15}
 
 
 def test_wrapped_criterion_is_read_whole(tmp_path):
@@ -284,12 +284,12 @@ def test_unreadable_goal_is_a_sync_error(tmp_path):
     (tmp_path / 'ubiq.yaml').write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "*-goal.md", kind: goal}\n')
     (tmp_path / 'broken-goal.md').write_text('no frontmatter\n')
     with pytest.raises(SyncError, match='broken-goal.md: not a readable goal'):
-        desired_from_config(load_config(tmp_path))
+        desired_from_config(Index(load_config(tmp_path)))
 
 
 @pytest.mark.repo
 def test_this_repository_creates_only_for_untracked_criteria():
-    actions = plan(desired_from_config(load_config(ROOT)), Snapshot([]))
+    actions = plan(desired_from_config(Index(load_config(ROOT))), Snapshot([]))
     created = {(a['goal'], a['criterion']) for a in actions if a['action'] == 'create' and 'goal' in a}
     loaded = [load_goal(file) for file in record_files(Index(load_config(ROOT)), 'goal')]
     untracked = {(g['name'], ac) for g in loaded for ac, c in g['criteria'].items()
@@ -1475,4 +1475,4 @@ def test_malformed_nested_field_is_a_sync_error_naming_the_record(tmp_path, crit
     body = '  AC1:\n' + criterion if not criterion.startswith('  -') else '  AC1: ' + criterion.strip()[2:] + '\n'
     (root / 'goals/demo-goal.md').write_text(head + body + '---\n\n1. AC1: First.\n')
     with pytest.raises(SyncError, match='demo-goal.md: malformed goal record'):
-        desired_from_config(load_config(root))
+        desired_from_config(Index(load_config(root)))

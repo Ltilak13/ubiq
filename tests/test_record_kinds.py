@@ -68,8 +68,8 @@ def test_every_record_reader_shares_the_schema_walk_parse(tmp_path, capsys, monk
     check(root, cfg, index=index)
     paths = {kind: path for kind, (path, _) in FILES.items()}
     # Each reader reads through the index that the check's schema walk filled.
-    assert reads(lambda: desired_from_config(cfg, index=index)) >= set(paths.values())
-    assert reads(lambda: tracked_kinds_and_records(cfg, index=index)) >= {paths["goal"], paths["plan"], paths["feature"]}
+    assert reads(lambda: desired_from_config(index)) >= set(paths.values())
+    assert reads(lambda: tracked_kinds_and_records(index)) >= {paths["goal"], paths["plan"], paths["feature"]}
     assert reads(lambda: load_decisions(index)) == {paths["decision"]}
     assert reads(lambda: load_features(root / "src/ubiq/features", index=index)) == {paths["feature"]}
     assert reads(lambda: criterion_inventory(root, root / paths["goal"], {"alpha"}, index)) == {paths["goal"]}
@@ -89,7 +89,7 @@ def test_every_record_kind_reports_an_unreadable_record_the_same_way(tmp_path, c
     (root / path).write_text(f"---\n{frontmatter}---\n")
     # The sync names the file, its kind, and why, and stops.
     with pytest.raises(SyncError, match=re.escape(f"{path}: not a readable {kind} ") + reason):
-        desired_from_config(load_config(root))
+        desired_from_config(Index(load_config(root)))
     # The check reports a file it cannot parse from its schema binding (E009), and does not stop.
     assert main(["check", "--root", str(root), "--json"]) in (0, 1)
     found = json.loads(capsys.readouterr().out)["diagnostics"]

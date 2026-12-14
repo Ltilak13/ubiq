@@ -8,6 +8,7 @@ from test_sync import Fake, goal, issue, unmet
 
 from ubiq.config import load_config
 from ubiq.github import GitHub
+from ubiq.index import Index
 from ubiq.sync import (
     BLOCKED_BEGIN,
     BLOCKED_END,
@@ -216,7 +217,7 @@ def write_records(root):
 
 def test_records_resolve_names_through_their_issue_and_pr_entries(tmp_path):
     write_records(tmp_path)
-    [item] = desired_from_config(load_config(tmp_path))
+    [item] = desired_from_config(Index(load_config(tmp_path)))
     assert item.requires == (11,) and item.requires_prs == (30,)
 
 
@@ -247,5 +248,5 @@ def test_revision_root_keeps_schema_bound_blockers(tmp_path):
                     "commit", "-qm", "Add records"], cwd=tmp_path, check=True)
     (tmp_path / "f/alpha.md").unlink()
     with revision_root(tmp_path, "HEAD") as source:
-        [item] = desired_from_config(load_config(source))
+        [item] = desired_from_config(Index(load_config(source)))
         assert item.requires == (11,)

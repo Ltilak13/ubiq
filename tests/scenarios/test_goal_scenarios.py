@@ -228,25 +228,25 @@ def adoption_plan(adoption_build, capsys):
 def adoption_sync(adoption_build):
     from ubiq.sync import desired_from_config
     assert adoption_build.config.sync and adoption_build.config.sync.repo
-    assert desired_from_config(adoption_build.config)
+    assert desired_from_config(Index(adoption_build.config))
 
 
 @then("decision records are registered and mirrored offline")
 def adoption_decisions(adoption_build):
     from ubiq.sync import desired_from_config
-    assert any(d.kind == "decision" for d in desired_from_config(adoption_build.config))
+    assert any(d.kind == "decision" for d in desired_from_config(Index(adoption_build.config)))
 
 
 @then("plan records are registered and mirrored offline")
 def adoption_plans(adoption_build):
     from ubiq.sync import desired_from_config
-    assert any(d.kind in {"plan", "plan-step"} for d in desired_from_config(adoption_build.config))
+    assert any(d.kind in {"plan", "plan-step"} for d in desired_from_config(Index(adoption_build.config)))
 
 
 @then("the mirror reads real tracking fields")
 def adoption_tracking(adoption_build):
     from ubiq.sync import desired_from_config
-    assert any(d.listed for d in desired_from_config(adoption_build.config))
+    assert any(d.listed for d in desired_from_config(Index(adoption_build.config)))
 
 
 @then("goal criteria have tagged executable scenarios")
@@ -402,7 +402,7 @@ def adoption_scorecard(adoption_build):
 @then("the sync checks this repository's plan step branches for unlisted pull requests")
 def adoption_step_pr(adoption_build):
     from ubiq.sync import Snapshot, desired_from_config, plan
-    steps = [d for d in desired_from_config(adoption_build.config) if d.kind == 'plan-step' and d.branch and d.prs]
+    steps = [d for d in desired_from_config(Index(adoption_build.config)) if d.kind == 'plan-step' and d.branch and d.prs]
     assert steps
     step = steps[0]
     listed = [{'number': n, 'head': step.branch, 'base': 'main', 'closes': ()} for n in step.prs]
@@ -578,8 +578,8 @@ def adoption_met_at(adoption_build):
     from ubiq.sync import Snapshot, desired_from_config, plan, tracked_kinds_and_records
 
     config = adoption_build.config
-    results = {(CHECKS, node): 'passed' for node in all_cited(tracked_kinds_and_records(config))}
-    met = [d for d in desired_from_config(config, results=results)
+    results = {(CHECKS, node): 'passed' for node in all_cited(tracked_kinds_and_records(Index(config)))}
+    met = [d for d in desired_from_config(Index(config), results=results)
            if d.kind == 'goal' and d.state == 'closed' and d.listed and 'met` at' in d.close_comment]
     assert met
     item = met[0]
@@ -602,7 +602,7 @@ def adoption_cited_tests(adoption_build):
     from ubiq.proof import all_cited, defined, is_test
     from ubiq.sync import tracked_kinds_and_records
     root = adoption_build.config.root
-    cited = all_cited(tracked_kinds_and_records(adoption_build.config))
+    cited = all_cited(tracked_kinds_and_records(Index(adoption_build.config)))
     assert cited and [node for node in cited if defined(root, node, adoption_build.index)] == []
     spec = importlib.util.spec_from_file_location("run_sync_scenarios", root / "scripts/run_sync_scenarios.py")
     runner = importlib.util.module_from_spec(spec)
