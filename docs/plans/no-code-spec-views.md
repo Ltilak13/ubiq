@@ -279,7 +279,9 @@ authored structure uses the one `<!-- ubiq:check -->` marker, and its `as=` attr
 structure, with `as=table` the default for a marker without it. A box below is checked when its
 step has a pull request, and `ubiq check` reports a box that says otherwise
 ([checked task lists](../spec.md#checked-task-lists)). Each step that builds a check cites the
-tests that prove it in the pull request that starts it.
+tests that prove it in the pull request that starts it. Three steps built a check, for ordered
+lists, task lists and outlines, and the steps for footnotes and callouts ended with the structure
+left unread.
 
 <!-- ubiq:check as=tasks within=steps field=pr -->
 - [x] `check-ordered-lists`
@@ -334,8 +336,19 @@ tests that prove it in the pull request that starts it.
   proved on. [Decision 0027](../decisions/0027-markdown-structure-types.md) allows this ending
   without a new decision, and its inventory keeps footnotes as not read. A person who wants the
   hygiene check can add the marker to this scheme later, with `as=footnotes`.
-- `check-callouts`: a marked callout states a constraint or a warning about one record. The
-  check reports a callout whose record or field value the records do not support.
+- `check-callouts`: the structure stays unread, and this step ships no check. A callout is a
+  blockquote with a type (`> [!WARNING]`), and the records it names are links, which ubiq already
+  reads like any other: a callout that links a missing file is E002, and one that links a missing
+  anchor is E013. The plan first proposed reporting a callout whose record or field value the
+  records do not support, but what a callout asserts about a record is prose, and the one
+  mapping from a type to a state that the records could decide, such as a warning that must name
+  a record that is superseded or rejected, would be a convention that nothing in this repository
+  or in decision 0027 sets, and no file here uses a callout. The state of a record that a document
+  must not cite is already a check for the one case that has a standing rule: W022 reports a
+  `proposed` decision that a document cites as the rule, whatever the markup. What no check
+  reads is the type itself, which GitHub renders as a plain quotation when it is misspelled; that
+  is Markdown linter hygiene, as for footnotes. [Decision 0027](../decisions/0027-markdown-structure-types.md)
+  allows this ending without a new decision, and its inventory keeps callouts as not read.
 
 ## Step map
 
