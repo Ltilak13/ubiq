@@ -93,6 +93,10 @@ steps:
       - tests/test_prototype_section.py::test_a_decision_with_nothing_stacked_on_it_says_so
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
+  prototype-rule:
+    requires: [decision-first-stack]
+    advances:
+      - {goal: work-tracking-goal, criterion: AC11}
   queue-design:
     requires: []
     advances:
@@ -194,6 +198,9 @@ the sync, and the answers become records through a command that an agent runs.
 - `prototype-section` adds a script that writes, between markers in the decision's pull
   request body, its prototype: each layer stacked on it, the plan step of each, and the CI
   result of the top.
+- `prototype-rule` writes the rule: the stack is a prototype, the agents keep it green, the
+  owner merges a stack in one action, how a proposal changes or is rejected, one stack per
+  decision, and how an agent builds a stack from the top down to save the API quota.
 - `queue-design` is itself the first question in the queue. It records, in a proposed
   decision, the choices below that the owner should make before any code. Each choice
   lists the options and the plan's recommended pick:
@@ -306,12 +313,12 @@ of #118. `queue-design` asks whether the sync should open a plan's issue the way
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=f1ecdd369515 -->
+<!-- ubiq:map preset=plan-prerequisites base=b082134ab56e -->
 ```mermaid
 flowchart LR
   accTitle: Which decision-queue steps wait on which?
   accDescr {
-    decision-queue has 16 steps.
+    decision-queue has 17 steps.
     No prerequisites: decision-first-stack and queue-design.
     accept-on-merge waits on decision-first-stack.
     backfill-questions waits on question-issues and unfiled-question-warning.
@@ -322,12 +329,13 @@ flowchart LR
     owner-next waits on decide-command.
     prototype-gate waits on decision-first-stack.
     prototype-proposal waits on decision-first-stack.
+    prototype-rule waits on decision-first-stack.
     prototype-section waits on decision-first-stack.
     question-issues waits on filed-decision-fields.
     stack-merge-accept waits on decision-first-stack.
     track-work-filing waits on decide-command and owner-next.
     unfiled-question-warning waits on filed-decision-fields.
-    Nothing waits on backfill-questions, decision-first-docs, prototype-gate, prototype-proposal, prototype-section, stack-merge-accept and track-work-filing.
+    Nothing waits on backfill-questions, decision-first-docs, prototype-gate, prototype-proposal, prototype-rule, prototype-section, stack-merge-accept and track-work-filing.
     Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663), decision-gate (#666), prototype-gate (#688), prototype-proposal (#689), prototype-section (#686) and stack-merge-accept (#687).
   }
   step_1["accept-on-merge"]
@@ -340,12 +348,13 @@ flowchart LR
   step_8["owner-next"]
   step_9["prototype-gate"]
   step_10["prototype-proposal"]
-  step_11["prototype-section"]
-  step_12["question-issues"]
-  step_13["queue-design"]
-  step_14["stack-merge-accept"]
-  step_15["track-work-filing"]
-  step_16["unfiled-question-warning"]
+  step_11["prototype-rule"]
+  step_12["prototype-section"]
+  step_13["question-issues"]
+  step_14["queue-design"]
+  step_15["stack-merge-accept"]
+  step_16["track-work-filing"]
+  step_17["unfiled-question-warning"]
   pr_670["Pull request #35;670"]
   pr_671["Pull request #35;671"]
   pr_663["Pull request #35;663"]
@@ -355,30 +364,31 @@ flowchart LR
   pr_686["Pull request #35;686"]
   pr_687["Pull request #35;687"]
   step_5 --> step_1
-  step_12 --> step_2
-  step_16 --> step_2
+  step_13 --> step_2
+  step_17 --> step_2
   step_7 --> step_3
   step_1 --> step_4
   step_6 --> step_4
   step_5 --> step_6
-  step_13 --> step_7
+  step_14 --> step_7
   step_3 --> step_8
   step_5 --> step_9
   step_5 --> step_10
   step_5 --> step_11
-  step_7 --> step_12
-  step_5 --> step_14
-  step_3 --> step_15
-  step_8 --> step_15
-  step_7 --> step_16
+  step_5 --> step_12
+  step_7 --> step_13
+  step_5 --> step_15
+  step_3 --> step_16
+  step_8 --> step_16
+  step_7 --> step_17
   step_1 -->|implemented by| pr_670
   step_4 -->|implemented by| pr_671
   step_5 -->|implemented by| pr_663
   step_6 -->|implemented by| pr_666
   step_9 -->|implemented by| pr_688
   step_10 -->|implemented by| pr_689
-  step_11 -->|implemented by| pr_686
-  step_14 -->|implemented by| pr_687
+  step_12 -->|implemented by| pr_686
+  step_15 -->|implemented by| pr_687
   click pr_670 "https://github.com/Ltilak13/ubiq/pull/670"
   click pr_671 "https://github.com/Ltilak13/ubiq/pull/671"
   click pr_663 "https://github.com/Ltilak13/ubiq/pull/663"
