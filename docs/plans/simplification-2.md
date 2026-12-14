@@ -447,10 +447,10 @@ steps:
     pr: 602
     status: done
     review:
-      by: Claude Code
+      by: Ltilak13
       note: The README has no "Acceptance continuity" section, no "last three goals" sentence and no rule of one active plan per goal. Its index lists self-adoption-goal, its assessment section names `checks:`, and "Criterion issues" is a pointer to github-sync.md. The architecture, organization and assessment sections stay, because other records link to them.
-      at: c93757f7d00465980a571e125f2b7105cffd15b8
-      date: 2026-12-13
+      at: 5b4891cf777a891fbab7d950ce6d7f0cae6c6843
+      date: 2026-12-14
       untestable: The step trims prose; no executable test can decide that a README says enough.
   fact-homes-refresh:
     issue: 570
