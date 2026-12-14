@@ -242,7 +242,6 @@ jobs:
         run: |
           python scripts/accept_merged_decisions.py > "$RUNNER_TEMP/accepted.json"
           # The decision list shows each status and date, and a step's review is a map edge.
-          ubiq decisions --write > /dev/null
           ubiq maps --write > /dev/null
           { echo "${FENCE}json"; cat "$RUNNER_TEMP/accepted.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Push the acceptance to main
