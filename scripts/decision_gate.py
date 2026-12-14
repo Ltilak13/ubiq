@@ -38,10 +38,10 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import yaml
+from decision_pull import proposal_pull
 
 DECISIONS = "docs/decisions"
 PLANS = "docs/plans"
-FIELD = "accept_on_merge: true"
 RECORD = re.compile(r"^[0-9]+-.*\.md$")
 
 
@@ -102,36 +102,6 @@ def problems(head: dict[str, dict], base: dict[str, dict], trunk: dict[str, dict
             for number in folded if own]
 
 
-def opt_in_commit(repo: Path, rev: str, path: str) -> str:
-    """The first commit in `rev`'s history that added `accept_on_merge: true` to the record."""
-    out = git(repo, "log", "--reverse", "--format=%H", "-G", f"^{FIELD}$", rev, "--", path).split()
-    return out[0] if out else ""
-
-
-def plan_steps(repo: Path, rev: str) -> list[dict]:
-    """Every plan step at a revision."""
-    names = git(repo, "ls-tree", "--name-only", f"{rev}:{PLANS}").split()
-    return [step for name in names if name.endswith(".md")
-            for step in (frontmatter(git(repo, "show", f"{rev}:{PLANS}/{name}")).get("steps") or {}).values()
-            if isinstance(step, dict)]
-
-
-def decision_pull(repo: Path, rev: str, path: str, ref: Callable[[str], str] = lambda b: f"origin/{b}") -> int | None:
-    """The pull request that proposes a decision: the `pr` of the plan step whose branch holds the commit that
-    opted the decision in, and whose base does not."""
-    sha = opt_in_commit(repo, rev, path)
-    if not sha:
-        return None
-    for step in plan_steps(repo, rev):
-        branch, base, pr = step.get("branch"), step.get("base"), step.get("pr")
-        number = pr[0] if isinstance(pr, list) and pr else pr
-        if not (branch and isinstance(number, int)):
-            continue
-        if is_ancestor(repo, sha, ref(branch)) and not (base and is_ancestor(repo, sha, ref(base))):
-            return number
-    return None
-
-
 def folded_pulls(merged: Iterable[dict], contains: Callable[[str], bool]) -> list[int]:
     """The merged pull requests whose head is still in the decision branch's history."""
     return sorted(pull["number"] for pull in merged if pull.get("merged_at") and contains(pull["head"]["sha"]))
@@ -150,6 +120,12 @@ def is_ancestor(repo: Path, sha: str, head: str) -> bool:
     return subprocess.run(command, capture_output=True, check=False).returncode == 0
 
 
+def plans_at(repo: Path, rev: str) -> dict[str, dict]:
+    """Each plan's frontmatter at a revision, by name."""
+    paths = git(repo, "ls-tree", "--name-only", rev, f"{PLANS}/").split()
+    return {Path(path).stem: frontmatter(git(repo, "show", f"{rev}:{path}")) for path in paths if path.endswith(".md")}
+
+
 def run(repo: Path) -> tuple[list[str], list[str]]:
     """The prototype notices and the errors for the pull request in the environment."""
     trunk_ref, base_ref = f"origin/{os.environ['TRUNK']}", f"origin/{os.environ['BASE_REF']}"
@@ -159,8 +135,9 @@ def run(repo: Path) -> tuple[list[str], list[str]]:
     if pending(head, trunk) - pending(base, trunk):
         merged = merged_into(os.environ["GH_REPO"], os.environ["HEAD_REF"])
         folded = folded_pulls(merged, lambda sha: is_ancestor(repo, sha, head_sha))
+    plans = plans_at(repo, base_ref)
     pulls = {path: number for path in pending(base, trunk)
-             if (number := decision_pull(repo, base_ref, path)) is not None}
+             if (number := proposal_pull(base[path], plans)) is not None}
     return prototypes(base, trunk, pulls), problems(head, base, trunk, folded)
 
 

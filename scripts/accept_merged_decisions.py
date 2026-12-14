@@ -14,8 +14,9 @@ branch, and who merged it. If the repository owner merged it, it writes:
 
 When the owner merges a whole stack in one action, GitHub merges the top into the default branch once
 and marks every layer merged, so the pull request that brought the commit can be the bottom of the
-stack, below the decision. The decision's pull request is then the lowest layer of that stack whose
-head holds the commit that opted the decision in.
+stack, below the decision. The decision's pull request is the `pr` of the plan step that tracks the
+decision (scripts/decision_pull.py), the lookup that the decision gate shares. A decision that names
+no such step falls back to the lowest layer of that stack whose head holds the commit that opted it in.
 
 A merge by anyone else accepts nothing: the record stays proposed and the output says why. It edits
 only files in the checkout and prints what it did as JSON; the workflow commits the change.
@@ -35,6 +36,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import yaml
+from decision_pull import proposal_pull
 
 DECISIONS = "docs/decisions"
 PLANS = "docs/plans"
@@ -145,6 +147,11 @@ def close_steps(text: str, number: int, review: dict) -> tuple[str, list[str]]:
     return "\n".join(lines), steps
 
 
+def plans(root: Path) -> dict[str, dict]:
+    """Each plan's frontmatter on this branch, by name."""
+    return {plan.stem: frontmatter(plan.read_text())[0] for plan in sorted((root / PLANS).glob("*.md"))}
+
+
 def run(root: Path, api: Callable[[str], object], repo: str, trunk: str, owner: str) -> dict:
     report: dict[str, list] = {"accepted": [], "skipped": []}
     for path in pending(root):
@@ -154,12 +161,20 @@ def run(root: Path, api: Callable[[str], object], repo: str, trunk: str, owner: 
         if pull is None:
             report["skipped"].append({"decision": name, "reason": f"no pull request merged into {trunk} brought it"})
             continue
-        try:
-            stacks: list[dict] = api(f"repos/{repo}/stacks?pull_request={pull['number']}")  # type: ignore[assignment]
-        except (LookupError, subprocess.CalledProcessError):
-            stacks = []
-        pull = {**pull, "number": proposing_pull(stacks, pull["number"], holds_commit(root, sha))}
+        tracked = proposal_pull(frontmatter(path.read_text())[0], plans(root))
+        if tracked is not None:
+            pull = {**pull, "number": tracked}
+        else:
+            try:
+                stacks: list[dict] = api(f"repos/{repo}/stacks?pull_request={pull['number']}")  # type: ignore[assignment]
+            except (LookupError, subprocess.CalledProcessError):
+                stacks = []
+            pull = {**pull, "number": proposing_pull(stacks, pull["number"], holds_commit(root, sha))}
         full: dict = api(f"repos/{repo}/pulls/{pull['number']}")  # type: ignore[assignment]
+        if not full.get("merged_at"):
+            report["skipped"].append({"decision": name, "pr": pull["number"],
+                                      "reason": f"pull request {pull['number']} is not merged"})
+            continue
         login = (full.get("merged_by") or {}).get("login", "")
         if login.lower() != owner.lower():
             report["skipped"].append({"decision": name, "pr": pull["number"], "merged_by": login,
