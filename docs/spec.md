@@ -715,7 +715,8 @@ what the row claims:
 
 | Attribute | Value | A cell holds |
 | --- | --- | --- |
-| `record` (required) | A column header | The row's record: one Markdown link to its file, or one name |
+| `record` | A column header | The row's record: one Markdown link to its file, or one name |
+| `source` | `self` or a record name | The one record that every row is about (see below); use it instead of `record` |
 | `fields` | `Column=field` pairs, separated by commas | The record's value of that frontmatter field |
 | `edges` | `Column=kind` pairs, separated by commas | The records that an edge of that kind leads to from the row's record |
 | `complete` | `true` | See below |
@@ -733,11 +734,26 @@ whose value is a mapping cannot be checked.
 With `complete=true`, an edge cell must also name every record that an edge of its kind leads
 to from the row's record. A column that no attribute maps is free text.
 
+A table whose rows are all edges of one record, such as a routing table in the record's own
+file, names that record once with `source` in place of `record`. `source=self` is the record
+that the table's file defines, and `source=NAME` resolves a name as above. Each row then holds
+no record cell: an `edges` cell claims edges from the source. `fields` is not allowed, since
+every row would repeat the same record. A cell that holds links is read by its links alone, and
+the prose between them is free text; a cell without links is read as names. A link to a file
+that defines no record, such as a rule file or a section of an unrecorded page, claims nothing,
+because the link check already covers it. Such a row can say nothing, so `complete=true` asks
+the table as a whole, not each row, to name every record that an edge of that kind leads to from
+the source. This repository's [AGENTS.md](../AGENTS.md) marks its routing table this way, with
+`source=self` and `edges="Read first=routes"`.
+
 W023 points to the row that the records do not support. It points to the opening marker
-when the table cannot be read: an unknown or repeated attribute, a missing `record`, a
-column that the table lacks or that is mapped twice, a missing closing marker, or anything
-other than one table between the markers. Ubiq never rewrites the table. Markers inside
-fenced code blocks are examples, and unmarked tables keep their existing behavior.
+when the table cannot be read: an unknown or repeated attribute, both `record` and `source` or
+neither, a `source` with `fields`, a `source` that names no record or that `self` cannot find
+(its file defines none or several), a column that the table lacks or that is mapped twice, a
+missing closing marker, or anything other than one table between the markers. It also points
+there for an edge that a `source` table omits under `complete=true`. Ubiq never rewrites the
+table. Markers inside fenced code blocks are examples, and unmarked tables keep their existing
+behavior.
 
 This table is checked in this document:
 

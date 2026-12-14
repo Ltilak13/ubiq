@@ -85,3 +85,59 @@ def test_the_same_column_cannot_be_mapped_twice(tmp_path, capsys):
     marker = '<!-- ubiq:check record=Record fields="Record=name" -->'
     [found] = check_table(tmp_path, capsys, table(["| alpha |"], marker, ["| Record |", "| --- |"]))
     assert found["line"] == 5 and "'Record' is mapped twice" in found["message"]
+
+
+# A table whose marker names its source record once: every row is an edge of that record.
+SOURCE = '<!-- ubiq:check source=work edges="Needs=requires" complete=true -->'
+SOURCE_HEAD = ["| When you | Needs |", "| --- | --- |"]
+
+
+def check_source(root, capsys, rows, marker=SOURCE):
+    return check_table(root, capsys, table(rows, marker, SOURCE_HEAD))
+
+
+def test_a_fixed_source_rows_resolve_and_ignore_links_to_non_records(tmp_path, capsys):
+    rows = ["| Plan | [alpha](alpha.md) |",
+            "| Read | [the config](../ubiq.yaml), [the schema](../schema.json) |",
+            "| Both | first, beta |",
+            "| Prose | [alpha](alpha.md) and [beta](beta.md) or [the spec](../ubiq.yaml) |"]
+    assert check_source(tmp_path, capsys, rows) == []
+    # `source=self` is the record of the file that holds the table.
+    own = ['<!-- ubiq:check source=self edges="Needs=requires" -->', *SOURCE_HEAD, "| One | alpha |",
+           "<!-- /ubiq:check -->"]
+    (tmp_path / "g/work.md").write_text(GOOD.replace("Work.", "\n".join(own)))
+    _, report = run(tmp_path, capsys, "check")
+    assert errors(report, "W023") == []
+
+
+def test_a_fixed_source_row_with_an_edge_the_record_lacks_is_reported_at_the_row(tmp_path, capsys):
+    repo(tmp_path, GOOD, features=("alpha", "beta", "gamma"))
+    rows = ["| Plan | alpha, beta |", "| Other | [gamma](gamma.md), alpha |"]
+    [found] = check_source(tmp_path, capsys, rows)
+    assert found["line"] == 9
+    assert "no requires edge from goal:work to feature:gamma" in found["message"]
+
+
+def test_a_fixed_source_complete_reports_a_missing_target_at_the_marker(tmp_path, capsys):
+    [found] = check_source(tmp_path, capsys, ["| Plan | alpha |", "| Read | |"])
+    assert found["line"] == 5
+    assert "missing requires edge from goal:work to feature:beta" in found["message"]
+    # Without `complete`, the table may show some of the edges.
+    assert check_source(tmp_path, capsys, ["| Plan | alpha |"], SOURCE.replace(" complete=true", "")) == []
+
+
+def test_a_source_with_a_record_or_without_one_is_an_unreadable_table(tmp_path, capsys):
+    both = SOURCE.replace("source=work", "record=When source=work")
+    unknown = SOURCE.replace("source=work", "source=nobody")
+    neither = SOURCE.replace("source=work ", "")
+    fields = SOURCE.replace("edges=", 'fields="Needs=status" edges=')
+    rows = ["| Plan | alpha, beta |"]
+    for marker, words in [(both, "both"), (unknown, "nobody"), (neither, "record= or source="),
+                          (fields, "fields")]:
+        [found] = check_source(tmp_path, capsys, rows, marker)
+        assert found["line"] == 5 and found["message"].startswith("checked table: ") and words in found["message"]
+    # `self` needs a file that defines a record: a document with no frontmatter has none.
+    (tmp_path / "f/demo.md").write_text(table(rows, SOURCE.replace("source=work", "source=self"), SOURCE_HEAD))
+    _, report = run(tmp_path, capsys, "check")
+    [found] = errors(report, "W023")
+    assert found["file"] == "f/demo.md" and found["line"] == 1 and "no record" in found["message"]
