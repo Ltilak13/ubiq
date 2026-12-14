@@ -700,6 +700,10 @@ steps:
     pr: 678
     checks:
       - tests/test_plan_issue.py::test_plan_fewer_commands_opens_its_own_issue_instead_of_borrowing_460
+  decision-queue-own-issue:
+    requires: []
+    checks:
+      - tests/test_plan_issue.py::test_plan_decision_queue_opens_its_own_issue_instead_of_borrowing_118
 ---
 
 # Simplify ubiq's internals, part 2
@@ -831,10 +835,11 @@ A step above is proved by the tests it cites, and those tests cover that one fin
 
 ## Plan issue steps
 
-A plan must name its `issue`, and the sync never opens one, so new plans borrow the issue of another record: `fewer-commands` names #460, this plan's issue, and `decision-queue` names #118, the issue of the work tracking goal. [Decision 0026](../decisions/0026-sync-opens-plan-issues.md) proposes that the sync opens the issue of an active plan that names none. No other active plan owns the sync's record behavior, so the steps are here. They land as one stack: the proposal at the bottom, a layer for each step, and the acceptance on top. As in the [record index steps](#record-index-steps), their `requires` stay empty and the order is stated here: `plan-issue-optional`, then `plan-issue-opened`, then `plan-issue-write-back`, then `fewer-commands-own-issue`, and `plan-issue-decision` is done when the stack's top layer merges. Each step but the decision cites a test that fails on `main`.
+A plan must name its `issue`, and the sync never opens one, so new plans borrow the issue of another record: `fewer-commands` names #460, this plan's issue, and `decision-queue` names #118, the issue of the work tracking goal. [Decision 0026](../decisions/0026-sync-opens-plan-issues.md) proposes that the sync opens the issue of an active plan that names none. No other active plan owns the sync's record behavior, so the steps are here. They land as one stack: the proposal at the bottom, a layer for each step, and the acceptance on top. As in the [record index steps](#record-index-steps), their `requires` stay empty and the order is stated here: `plan-issue-optional`, then `plan-issue-opened`, then `plan-issue-write-back`, then `fewer-commands-own-issue`, then `decision-queue-own-issue`, and `plan-issue-decision` is done when the stack's top layer merges. Each step but the decision cites a test that fails on `main`.
 
 - `plan-issue-decision`: Accept or reject [decision 0026](../decisions/0026-sync-opens-plan-issues.md). A decision is a judgment, so the step is done with a `review` when the owner accepts it.
 - `plan-issue-optional`: `issue` becomes optional on a plan, in [plan.yaml](../../.ubiq/schemas/plan.yaml) and in `load_plan` in [sync.py](../../src/ubiq/sync.py). A plan without it passes `ubiq check`, and the sync reads it. The plan field table in [spec.md](../spec.md#plan-records) says when the sync opens the issue.
 - `plan-issue-opened`: `plan_issue_desired` gives an active plan with no `issue` the marker `ubiq-plan: <plan>`, a title, and a body, and opens its issue. A step of that plan finds its parent issue by the marker; until the issue exists, the step's sub-issue link waits with a pending warning. The plan marker stays apart from the two-word step marker. [Plan behavior](../github-sync.md#plan-behavior) describes it.
 - `plan-issue-write-back`: `ubiq sync github --record-prs` writes the number of the issue that carries a plan's marker into that plan as `issue`, so the `record-prs` job of the [sync workflow](../../.github/workflows/github-sync.yml) commits it as it commits a step's `pr`.
 - `fewer-commands-own-issue`: Plan [fewer-commands](fewer-commands.md) is active and names #460, this plan's issue, so its step issues are sub-issues of #460. It drops `issue`, so the sync opens its own issue and moves the step issues under it.
+- `decision-queue-own-issue`: Plan [decision-queue](decision-queue.md) is active and names #118, the issue of the work tracking goal, so its step issues are sub-issues of #118. It drops `issue`, so the sync opens its own issue and moves the step issues under it. It lands after `plan-issue-decision` in the stack, because `main` gained the plan after the stack was built.

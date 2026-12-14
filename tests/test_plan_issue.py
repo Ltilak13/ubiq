@@ -98,3 +98,13 @@ def test_plan_fewer_commands_opens_its_own_issue_instead_of_borrowing_460():
     steps = [d for d in desired if d.kind == "plan-step"]
     assert steps and all(d.parent_issue == 0 for d in steps)
     assert all(d.parent_marker == own.marker for d in steps if d.marker)
+
+
+@pytest.mark.repo
+def test_plan_decision_queue_opens_its_own_issue_instead_of_borrowing_118():
+    desired = [d for d in desired_from_config(load_config(ROOT)) if d.ident.get("plan") == "decision-queue"]
+    [own] = [d for d in desired if d.kind == "plan"]
+    assert own.listed == () and own.creates and own.marker == "ubiq-plan: decision-queue"
+    steps = [d for d in desired if d.kind == "plan-step"]
+    assert steps and all(d.parent_issue == 0 for d in steps)
+    assert all(d.parent_marker == own.marker for d in steps if d.marker)
