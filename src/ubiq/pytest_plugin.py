@@ -97,17 +97,16 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo) -> Any:
         elif report.when == "call":
             checks.setdefault(item.nodeid, "passed")
         return
-    if scenario is not None:
-        # "failed" is reserved for a scenario that ran and failed; a broken
-        # harness (missing step, teardown error) is recorded as "error" so it
-        # withholds a pass without being planned as a regression.
-        if report.when == "call":
-            result = "error" if item.stash.get(_STEP_ERROR, False) else report.outcome
-            item.config.stash[_RESULTS].append({**scenario, "test": item.nodeid, "outcome": result})
-        elif report.when == "teardown" and report.outcome != "passed":
-            for row in item.config.stash[_RESULTS]:
-                if row["test"] == item.nodeid and row["outcome"] == "passed":
-                    row["outcome"] = "error"
+    # "failed" is reserved for a scenario that ran and failed; a broken
+    # harness (missing step, teardown error) is recorded as "error" so it
+    # withholds a pass without being planned as a regression.
+    if report.when == "call":
+        result = "error" if item.stash.get(_STEP_ERROR, False) else report.outcome
+        item.config.stash[_RESULTS].append({**scenario, "test": item.nodeid, "outcome": result})
+    elif report.when == "teardown" and report.outcome != "passed":
+        for row in item.config.stash[_RESULTS]:
+            if row["test"] == item.nodeid and row["outcome"] == "passed":
+                row["outcome"] = "error"
 
 
 def pytest_collection_finish(session: pytest.Session) -> None:
