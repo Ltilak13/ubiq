@@ -378,7 +378,13 @@ steps:
     checks:
       - tests/test_sync.py::test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names
   required-checks-review:
+    issue: 562
     requires: []
+    branch: ci/require-three-checks
+    base: main
+    pr: 714
+    checks:
+      - tests/test_adoption_workflow.py::test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
   toolchain-deadlines:
     issue: 563
     requires: []
