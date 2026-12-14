@@ -336,6 +336,18 @@ def test_closes_false_posts_the_comment_but_leaves_the_question_open():
     assert default.state == "closed"
 
 
+def test_a_decision_that_does_not_close_has_no_say_over_the_state_of_its_question():
+    # A proposed decision mirrors nothing and `closes: false` leaves the issue alone, so neither holds
+    # the question open against a record that closes it, and neither reports a closed question as drift.
+    for silent in (rec("draft", 5, "proposed"), rec("kept", 5, closes=False)):
+        [item] = decision_desired([silent])
+        closed = plan([item], Snapshot([with_comments(5, [comment(1, item.comment)], "closed")]))
+        assert drift(closed) == []
+        both = decision_desired([rec(), silent])
+        found = plan(both, Snapshot([with_comments(5, [comment(2, c.comment) for c in both if c.comment])]))
+        assert [a["action"] for a in drift(found)] == ["close"]
+
+
 def test_closes_must_be_a_boolean(tmp_path, capsys):
     repo(tmp_path, {"0001-alpha.md": text("alpha", extra="closes: no way\n")})
     status, found = check(tmp_path, capsys)
