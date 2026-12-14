@@ -120,6 +120,8 @@ CODES: tuple[Code, ...] = (
          'a `<!-- ubiq:check as=ordered -->` list with an item that the records do not support, or that cannot be read'),
     Code('W026', 'checked-task-list',
          'a `<!-- ubiq:check as=tasks -->` list with a box that disagrees with its record, or that cannot be read'),
+    Code('W027', 'checked-outline',
+         'a document that lacks or misorders a section that a `<!-- ubiq:check as=outline -->` marker requires, or a marker that cannot be read'),
 
 )
 

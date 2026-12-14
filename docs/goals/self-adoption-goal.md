@@ -107,10 +107,19 @@ criteria:
   AC34:
     scenario: true
     adopts: checked-task-lists
+  AC35:
+    scenario: true
+    adopts: checked-outlines
 ---
 
 # Goal: proven self-adoption
 
-Every shipped feature is exercised by this repository or has an explicit, checked scope exemption. Each criterion identifies one feature; its tagged scenario proves the observed use. The release additionally executes the no-code recipe on its selected source.
+## Objective
+
+Every shipped feature is exercised by this repository or has an explicit, checked scope exemption.
+
+## Acceptance evidence
+
+Each criterion identifies one feature; its tagged scenario proves the observed use. The release additionally executes the no-code recipe on its selected source.
 
 The [adoption report](../../.ubiq/knowledge/feature-adoption.md) explains how each release checks new shipped features and the scope exemption.

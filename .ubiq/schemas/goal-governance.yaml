@@ -187,6 +187,8 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/checked-lists.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: src/ubiq/features/checked-outlines.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/checked-task-lists.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/checked-tables.md

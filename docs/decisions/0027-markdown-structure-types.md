@@ -51,7 +51,7 @@ plan's other steps.
 | Comment marker | A directive for a view | Read where a feature defines one |
 | Ordered list | A sequence | Authored and checked ([spec](../spec.md#checked-lists)) |
 | Task list | The state of each item | Authored and checked ([spec](../spec.md#checked-task-lists)) |
-| Outline of headings | A tree of sections | Link targets and section boundaries only |
+| Outline of headings | A tree of sections | Link targets and section boundaries, and the sections a marker requires ([spec](../spec.md#checked-outlines)) |
 | Footnote | A citation to evidence | Not read |
 | Callout (`> [!NOTE]`) | A typed remark | Not read |
 | Image, emphasis, plain prose | Not data | Out of scope |

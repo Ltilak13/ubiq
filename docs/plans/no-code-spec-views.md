@@ -289,8 +289,19 @@ in the pull request that starts it.
   `field=pr`: a step is built when it has a pull request. The
   [checked-task-lists](../../src/ubiq/features/checked-task-lists.md) feature record owns the
   structure.
-- `check-outlines`: a marked section is a tree whose headings name records. The check reports a
-  heading that names no record, and a record of the selection that has no heading.
+- `check-outlines`: a marker states which sections the documents it selects have, in order.
+  `ubiq check` reports W027 at a document that lacks a section, and at the heading of a section
+  that comes after one it should precede ([checked outlines](../spec.md#checked-outlines)). The
+  plan first proposed headings that name records, but no document here has headings that name
+  records, and 12 of the 13 goals share two sections that nothing checked. The marker sits in the
+  [goals README](../goals/README.md#assessment-and-evidence), which states the rule, and selects the
+  goals with `files=`. A schema declaration of the sections would give the same check without a
+  marker, but decision 0027 has an authored structure opt in with one, and a schema key would be a
+  second mechanism for the same rule. The self-adoption goal gained the two headings that the rule
+  asks for. [Decision 0015](../decisions/0015-skill-procedures.md) lists a skill's steps by their
+  headings; `sections=` reads those headings, but no overlay lists steps yet, so no skill is
+  marked. The [checked-outlines](../../src/ubiq/features/checked-outlines.md) feature record owns
+  the structure.
 - `check-footnotes`: a marked footnote cites the evidence for the sentence that refers to it.
   The check reports a footnote whose link is not a test or record that the record it sits in
   cites as proof.
