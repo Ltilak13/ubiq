@@ -118,7 +118,7 @@ class Desired:
     # lists, so that marker there is no orphan, and `_fact_body` rewrites it to `marker`.
     adopts: str = ''
     # `pr`: the record's implementing pull requests, and for each record it `requires`
-    # that has a `pr`, that record's name and pull requests (see `Stack`).
+    # that has a `pr`, that record's name and pull requests (`_stack_findings`).
     prs: tuple[int, ...] = ()
     required_prs: tuple[tuple[str, tuple[int, ...]], ...] = ()
 
@@ -133,14 +133,6 @@ class Desired:
     trunk: str = ''
     # A plan whose every step is proved while the plan is not `done` (`_fact_plan_complete`).
     complete: bool = False
-
-
-@dataclass(frozen=True)
-class Stack:
-    """A record's pull requests and the pull requests of the records it requires."""
-    ident: Mapping[str, str]
-    prs: tuple[int, ...]
-    required: tuple[tuple[str, tuple[int, ...]], ...]
 
 
 @dataclass(frozen=True)
@@ -536,13 +528,6 @@ def backed_issue_numbers(cfg: Config, *, index: Index | None = None) -> set[int]
     return found
 
 
-def record_stacks(records: Mapping[str, Tracked]) -> list[Stack]:
-    """A `Stack` for each record that lists a `pr`; a record's name is its ident."""
-    pulls = {name: t.prs for name, t in records.items()}
-    return [Stack({'record': name}, t.prs, _required_prs({'requires': t.requires}, pulls))
-            for name, t in records.items() if t.prs]
-
-
 def _load_feature(file: RecordFile) -> dict[str, Any]:
     """A feature record's frontmatter plus its repository path."""
     file.require('name', str)
@@ -828,15 +813,15 @@ class Snapshot:
     the repository's branch names: an open issue is in progress while a plan step's
     `branch`, or a branch named `issue-<n>`, is among them.
 
-    From the records: `stacks` are further records whose pull requests are checked,
-    `records` supplies explicit issue/PR pairings, `backed` the numbers that records name
+    From the records: `records` maps each tracked record's normalized name to its issue,
+    pull requests, and `requires` (`tracked_records`), for the explicit issue/PR pairings
+    and the stack check of every record that lists a `pr`; `backed` the numbers that records name
     (`backed_issue_numbers`, None to skip the `unbacked` check), and `known_markers` the
     markers of current records that are not desired items.
     """
     issues: Sequence[Issue]
     pulls: Sequence[Pull] = ()
-    stacks: Iterable[Stack] = ()
-    records: Iterable[Tracked] = ()
+    records: Mapping[str, Tracked] = field(default_factory=dict)
     backed: Iterable[int] | None = None
     branches: Iterable[str] = ()
     known_markers: Iterable[str] = ()
@@ -1196,7 +1181,8 @@ def _bases_below(base: str, pulls: Mapping[int, Pull]) -> set[str]:
     return seen
 
 
-def _stack_findings(stack: Stack, pulls: Mapping[int, Pull]) -> list[Action]:
+def _stack_findings(ident: Mapping[str, str], own: Sequence[int], required: Sequence[tuple[str, tuple[int, ...]]],
+                    pulls: Mapping[int, Pull]) -> list[Action]:
     """A `stack` action when an open pull request of the record is not stacked on the
     head branch of an open pull request of a record it requires.
 
@@ -1206,16 +1192,15 @@ def _stack_findings(stack: Stack, pulls: Mapping[int, Pull]) -> list[Action]:
     pull request targets the trunk). With several required records, the stack may hold
     any of their heads. Report only: the sync never retargets a pull request.
     """
-    wanted = {r: pulls[r]['head'] for _, prs in stack.required for r in prs
-              if r in pulls and r not in stack.prs}
+    wanted = {r: pulls[r]['head'] for _, prs in required for r in prs if r in pulls and r not in own}
     if not wanted:
         return []
     heads = set(wanted.values())
-    names = [name for name, prs in stack.required if any(r in wanted for r in prs)]
-    return [{'action': 'stack', **stack.ident, 'pr': n, 'base': pulls[n]['base'],
+    names = [name for name, prs in required if any(r in wanted for r in prs)]
+    return [{'action': 'stack', **ident, 'pr': n, 'base': pulls[n]['base'],
              'expected': sorted(heads), 'requires': names,
              'reason': "pull request is not stacked on the head branch of a required record's pull request"}
-            for n in stack.prs if n in pulls and not heads & _bases_below(pulls[n]['base'], pulls)]
+            for n in own if n in pulls and not heads & _bases_below(pulls[n]['base'], pulls)]
 
 
 def _step_landed_at(item: Desired, closed: Sequence[Pull]) -> str:
@@ -1300,7 +1285,7 @@ def _fact_status(item: Desired, tracked: Sequence[int], view: _View) -> list[Act
 
 def _fact_stack(item: Desired, tracked: Sequence[int], view: _View) -> list[Action]:
     """The record's open pull requests are stacked on those of the records it requires (`_stack_findings`)."""
-    return _stack_findings(Stack(item.ident, item.prs, item.required_prs), view.pulls)
+    return _stack_findings(item.ident, item.prs, item.required_prs, view.pulls)
 
 
 def _fact_listed(item: Desired, tracked: Sequence[int], view: _View) -> list[Action]:
@@ -1551,7 +1536,7 @@ def _view(snapshot: Snapshot, label_prefix: str, by_marker: Mapping[str, list[Is
     open_pulls = {p['number']: p for p in snapshot.pulls}
     in_review = {n for pull in open_pulls.values()
                  for source in ('closes', 'closing_intent', 'refs') for n in pull.get(source, ())}
-    in_review.update(record.issue for record in snapshot.records
+    in_review.update(record.issue for record in snapshot.records.values()
                      if record.issue is not None and any(pr in open_pulls for pr in record.prs))
     branches = set(snapshot.branches)
     started = {n for b in branches for n in branch_numbers(b)}
@@ -1626,8 +1611,11 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
     untracked = [n for n in view.issues if n not in tracked_issues and n not in orphan_numbers]
     if untracked:
         actions += _status_labels({}, untracked, view, keep_manual=True)
-    for stack in snapshot.stacks:
-        actions += _stack_findings(stack, view.pulls)
+    prs_of = {name: t.prs for name, t in snapshot.records.items()}
+    for name, t in snapshot.records.items():  # records that mirror no issue are checked too
+        if t.prs:
+            actions += _stack_findings({'record': name}, t.prs, _required_prs({'requires': t.requires}, prs_of),
+                                       view.pulls)
     if snapshot.backed is not None:
         actions += _unbacked(view, tracked_issues, snapshot, options)
     if options.stale_after_days:
@@ -1640,7 +1628,7 @@ def _unbacked(view: _View, tracked_issues: set[int], snapshot: Snapshot, options
     """An `unbacked` action for each open issue that no record tracks, lists, marks, or names."""
     marked_issues = {issue['number'] for issues in view.by_marker.values() for issue in issues}
     known = (tracked_issues | marked_issues | set(snapshot.backed or ())
-             | {r.issue for r in snapshot.records if r.issue is not None})
+             | {r.issue for r in snapshot.records.values() if r.issue is not None})
     exempt = {x.casefold() for x in options.unbacked_ignore_labels}
     drifts = options.unbacked_drift
     return [{'action': 'unbacked', 'issue': n, 'title': issue.get('title', ''), 'drift': drifts,
@@ -2113,7 +2101,7 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
     closed_pulls = github.closed_pulls()
     if options.record_prs:
         return _record_prs(root, github, records.of(_Plans()), sha, results, issues, closed_pulls)
-    snapshot = Snapshot(issues, pulls, record_stacks(tracked), tracked.values(),
+    snapshot = Snapshot(issues, pulls, tracked,
                         backed_issue_numbers(cfg, index=index), github.branches(), records.markers(),
                         merged_pulls=merged, closed_pulls=closed_pulls)
     actions = plan(desired, snapshot, settings)

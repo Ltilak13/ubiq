@@ -49,21 +49,6 @@ symbols:
       required: ["kind", "ident", "marker", "title", "body", "state"]
     result: {}
     errors: false
-  Stack:
-    id: symbol:ubiq.sync.Stack
-    feature: tracking-fields
-    term: Stack
-    scenarios: [tests/test_pr_stacks.py::test_record_stacks_cover_records_that_mirror_no_issue]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        ident: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[str, str]"}
-        prs: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "tuple[int, ...]"}
-        required: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "tuple[tuple[str, tuple[int, ...]], ...]"}
-      required: ["ident", "prs", "required"]
-    result: {}
-    errors: false
   Tracked:
     id: symbol:ubiq.sync.Tracked
     feature: tracking-fields
@@ -252,19 +237,6 @@ symbols:
       required: ["cfg"]
     result: {"type": "array", "x-python-type": "set[int]"}
     errors: false
-  record_stacks:
-    id: symbol:ubiq.sync.record_stacks
-    feature: tracking-fields
-    term: record stacks
-    scenarios: [tests/test_pr_stacks.py::test_tracked_records_read_pr_and_requires]
-    params:
-      type: object
-      additionalProperties: false
-      properties:
-        records: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[str, Tracked]"}
-      required: ["records"]
-    result: {"type": "array", "x-python-type": "list[Stack]"}
-    errors: false
   feature_desired:
     id: symbol:ubiq.sync.feature_desired
     feature: github-sync
@@ -356,8 +328,7 @@ symbols:
       properties:
         issues: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Issue]"}
         pulls: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Pull]", "x-python-default": "()"}
-        stacks: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Stack]", "x-python-default": "()"}
-        records: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Tracked]", "x-python-default": "()"}
+        records: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Mapping[str, Tracked]", "x-python-default": "dict"}
         backed: {"x-python-kind": "positional-or-keyword", "x-python-type": "Iterable[int] | None", "x-python-default": "None"}
         branches: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
         known_markers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[str]", "x-python-default": "()"}
@@ -585,10 +556,6 @@ Read configured records into a temporary tree for a Git revision.
 
 Preview, check, or apply the proposed issue mirror.
 
-## `Stack`
-
-A record's pull requests and the pull requests of the records it requires.
-
 ## `Tracked`
 
 What a schema-bound frontmatter record says about its tracking.
@@ -604,10 +571,6 @@ Each schema-bound frontmatter record with its issue, pull requests, and requires
 ## `backed_issue_numbers`
 
 Collect every issue number that a synced record names.
-
-## `record_stacks`
-
-A stack for each record that lists a pull request.
 
 ## `feature_desired`
 

@@ -75,3 +75,9 @@ def test_one_parser_reads_the_step_spans_of_a_plan():
 
 def test_open_and_closed_pull_requests_build_their_shared_fields_once():
     assert _source("github").count("'mentions': _body_numbers(") == 1
+
+
+def test_the_snapshot_carries_the_tracked_records_once_and_plan_derives_their_stacks():
+    from ubiq.sync import Snapshot
+    assert not {"Stack", "record_stacks"} & _names("sync")
+    assert "stacks" not in {f.name for f in dataclasses.fields(Snapshot)}
