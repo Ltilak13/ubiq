@@ -39,3 +39,36 @@ def test_a_failed_check_names_the_failure_text_the_caller_gives(monkeypatch):
         push_after_checks.wait_for_checks("abc", [("quality", 7)], 0, 0, "Required checks failed on the release commit")
     with pytest.raises(SystemExit, match="^Required checks failed: quality \\(failure\\)$"):
         push_after_checks.wait_for_checks("abc", [("quality", 7)], 0, 0)
+
+
+def _adoption_repo(tmp_path: Path) -> Path:
+    (tmp_path / "ubiq.yaml").write_text('glossary: ["glossary/*.md"]\ndocs: ["*.md"]\nadoption: {readme: README.md}\n')
+    (tmp_path / "glossary").mkdir()
+    (tmp_path / "glossary/word.md").write_text("---\nterm: word\n---\n")
+    (tmp_path / "README.md").write_text("See [[word]].\n\n<!-- ubiq:adoption:start -->\n<!-- ubiq:adoption:end -->\n")
+    (tmp_path / "results.json").write_text("{}")
+    return tmp_path
+
+
+def test_adoption_with_results_measures_the_repository_once(tmp_path, monkeypatch):
+    from ubiq import adoption
+    from ubiq.cli import main
+
+    root = _adoption_repo(tmp_path)
+    calls = []
+    measure = adoption.measure
+    monkeypatch.setattr(adoption, "measure", lambda *args, **kwargs: calls.append(1) or measure(*args, **kwargs))
+    assert main(["adoption", "--root", str(root), "--results", str(root / "results.json"), "--write"]) == 0
+    assert len(calls) == 1
+
+
+def test_the_adoption_block_written_with_results_equals_the_one_written_without(tmp_path):
+    from ubiq.cli import main
+
+    root = _adoption_repo(tmp_path)
+    assert main(["adoption", "--root", str(root), "--write"]) == 0
+    plain = (root / "README.md").read_text()
+    (root / "README.md").write_text("See [[word]].\n\n<!-- ubiq:adoption:start -->\n<!-- ubiq:adoption:end -->\n")
+    assert main(["adoption", "--root", str(root), "--results", str(root / "results.json"), "--write"]) == 0
+    assert (root / "README.md").read_text() == plain
+    assert "| Feature | Status |" in plain
