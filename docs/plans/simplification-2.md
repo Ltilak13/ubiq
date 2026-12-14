@@ -690,6 +690,9 @@ steps:
       - tests/test_plan_issue.py::test_plan_fewer_commands_opens_its_own_issue_instead_of_borrowing_460
   decision-queue-own-issue:
     requires: []
+    branch: pi/decision-queue-own-issue
+    base: pi/accept-plan-issue-decision
+    pr: 754
     checks:
       - tests/test_plan_issue.py::test_plan_decision_queue_opens_its_own_issue_instead_of_borrowing_118
 ---
