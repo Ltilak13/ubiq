@@ -281,6 +281,9 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
 - `W015` authored diagram — an opted-in Mermaid diagram contains an unresolved node,
   an unsupported statement, or an arrow that disagrees with the records.
   See [Checking authored diagrams](#checking-authored-diagrams).
+- `W023` checked table — a row of a `<!-- ubiq:check -->` table names no single record, or holds
+  a field value or a relationship that the records do not support, or the table cannot be
+  read. See [Checked tables](#checked-tables).
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
@@ -622,6 +625,57 @@ records visible in the diagram. Edges to records outside the diagram stay out of
 scope. W015 points to the offending statement, or to the marker for missing
 arrows. Unsupported statements in a checked diagram also receive W015.
 Unmarked Mermaid diagrams keep their existing behavior.
+
+### Checked tables
+
+Put a hand-written table between `<!-- ubiq:check -->` markers, each on its own line, to
+check every row against the records:
+
+~~~markdown
+<!-- ubiq:check record=Feature fields="Status=status" edges="Requires=requires" -->
+| Feature | Status | Requires | Notes |
+| --- | --- | --- | --- |
+| [login](features/login.md) | shipped | [sessions](features/sessions.md), audit | Any text. |
+<!-- /ubiq:check -->
+~~~
+
+Each row is a claim about one record. The attributes map columns, by their header text, to
+what the row claims:
+
+| Attribute | Value | A cell holds |
+| --- | --- | --- |
+| `record` (required) | A column header | The row's record: one Markdown link to its file, or one name |
+| `fields` | `Column=field` pairs, separated by commas | The record's value of that frontmatter field |
+| `edges` | `Column=kind` pairs, separated by commas | The records that an edge of that kind leads to from the row's record |
+| `complete` | `true` | See below |
+
+Ubiq resolves a name as `ubiq graph` does: by name, qualified name or alias. A link names the
+record that its file defines. An edge cell holds any number of links and names, separated by
+commas, and an empty edge cell claims nothing. A `kind` is an edge kind or the frontmatter
+field that declares the edge, as for `ubiq graph --kind`.
+
+A field cell equals the field's value as YAML writes it. Code and emphasis marks around the
+text are ignored, and a link counts as its label. A cell for a list holds the items in any
+order, separated by commas. An empty cell claims that the field is absent or empty. A field
+whose value is a mapping cannot be checked.
+
+With `complete=true`, an edge cell must also name every record that an edge of its kind leads
+to from the row's record. A column that no attribute maps is free text.
+
+W023 points to the row that the records do not support. It points to the opening marker
+when the table cannot be read: an unknown or repeated attribute, a missing `record`, a
+column that the table lacks or that is mapped twice, a missing closing marker, or anything
+other than one table between the markers. Ubiq never rewrites the table. Markers inside
+fenced code blocks are examples, and unmarked tables keep their existing behavior.
+
+This table is checked in this document:
+
+<!-- ubiq:check record=Feature fields="Diagnostics=codes" edges="Requires=requires" complete=true -->
+| Feature | Diagnostics | Requires |
+| --- | --- | --- |
+| [graph-blocks](../src/ubiq/features/graph-blocks.md) | W009, W015, W016, W021 | [composition-edges](../src/ubiq/features/composition-edges.md) |
+| [checked-tables](../src/ubiq/features/checked-tables.md) | W023 | [composition-edges](../src/ubiq/features/composition-edges.md) |
+<!-- /ubiq:check -->
 
 ### Related views
 
