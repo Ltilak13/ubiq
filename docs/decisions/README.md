@@ -32,15 +32,15 @@ earlier record's `status` becomes `superseded`.
 | [grammar-modules](0012-grammar-modules.md) | #137 | accepted | 2026-12-05 | no |
 | [pronoun-references](0013-pronoun-references.md) | #137 | accepted | 2026-12-05 | no |
 | [identifier-vocabulary](0014-identifier-vocabulary.md) | #141 | accepted | 2026-12-05 | no |
-| [skill-procedures](0015-skill-procedures.md) | #151 | accepted | 2026-12-05 | yes |
+| [skill-procedures](0015-skill-procedures.md) | #151 | accepted | 2026-12-05 | no |
 | [gherkin-migration-order](0016-gherkin-migration-order.md) | #143 | accepted | 2026-12-05 | yes |
 | [one-record-index-per-run](0017-one-record-index-per-run.md) | #437 | accepted | 2026-12-07 | yes |
 | [schema-contract](0018-schema-contract.md) | #89 | accepted | 2026-12-11 | yes |
 | [linkml-source](0019-linkml-source.md) | #89 | accepted | 2026-12-12 | yes |
 | [record-map-coverage](0020-record-map-coverage.md) | #218 | accepted | 2026-12-08 | yes |
 | [view-baseline](0021-view-baseline.md) | #134 | accepted | 2026-12-14 | yes |
-| [github-adoption](0022-github-adoption.md) | #134 | proposed | 2026-12-12 | yes |
-| [trials-outside-ci](0023-trials-outside-ci.md) | #76 | proposed | 2026-12-12 | yes |
+| [github-adoption](0022-github-adoption.md) | #134 | proposed | 2026-12-12 | no |
+| [trials-outside-ci](0023-trials-outside-ci.md) | #76 | proposed | 2026-12-12 | no |
 | [command-surface](0024-command-surface.md) | #460 | accepted | 2026-12-14 | yes |
 <!-- ubiq-decisions:end -->
 
@@ -85,7 +85,7 @@ decision that takes another option names it in `rejects`.
 | `by` | Who decided |
 | `options` | The options considered |
 | `outcome` | What was decided, as short statements |
-| `built` | Optional, default `true`. Set `false` on a decision whose outcome no goal criterion, plan step, or code builds yet. The list shows it in the `Built` column; `-` means the status is `superseded` or `rejected` |
+| `built` | Optional, default `false`, so a decision without it is not listed as built. Set `true` once a goal criterion, plan step, or code builds its outcome. The list shows it in the `Built` column; `-` means the status is `superseded` or `rejected` |
 | `supersedes` | The decision this one replaces, if any |
 | `rejects` | The `rejected` decision this one turns down in favor of its own option, if any ([checks](../spec.md#decision-records)) |
 | `closes` | Optional, default `true`. Set `false` when `question` is a tracking issue that must stay open: the sync still posts the comment but does not close the issue |

@@ -4,6 +4,7 @@ question: 138
 status: accepted
 decided: 2026-11-27
 by: research (AFK), recorded by the coordinator
+built: true
 options: [JSON Schema plus selectors, JSONPath, jq, CUE, Semgrep, regular expressions]
 outcome:
   - Interpreted checks use JSON Schema 2020-12 plus a small selector form (unique-by, resolves-to, absent-in) over an engine-built facts document.
