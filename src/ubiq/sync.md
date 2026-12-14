@@ -316,6 +316,22 @@ symbols:
       required: ["desired", "snapshot"]
     result: {"type": "array", "x-python-type": "list[int]"}
     errors: false
+  reachable_used:
+    id: symbol:ubiq.sync.reachable_used
+    feature: github-sync
+    term: reachable used
+    scenarios: [tests/test_pr_evidence.py::test_no_plan_changes_with_the_reachability_that_reachable_used_leaves_out]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        desired: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Desired]"}
+        issues: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Issue]"}
+        pulls: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Pull]"}
+        closed: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Pull]"}
+      required: ["desired", "issues", "pulls", "closed"]
+    result: {"type": "array", "x-python-type": "set[int]"}
+    errors: false
   BLOCKED_BEGIN:
     id: symbol:ubiq.sync.BLOCKED_BEGIN
     feature: tracking-fields
@@ -625,6 +641,10 @@ One desired issue for a feature record: open while planned, closed once shipped.
 ## `confirmable`
 
 Closed issues whose bot comments must be read to confirm a "met at" comment.
+
+## `reachable_used`
+
+The closed pull requests whose reachability from the trunk can change the plan, so that only those cost a compare read.
 
 ## `BLOCKED_BEGIN`
 

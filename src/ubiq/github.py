@@ -19,7 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -431,13 +431,16 @@ class GitHub:
             found += [(name, step) for step in sorted(edited_steps(text, changed['patch']))]
         return tuple(found)
 
-    def closed_pulls(self, pages: int = CLOSED_PULL_PAGES) -> list[Pull]:
+    def closed_pulls(self, pages: int = CLOSED_PULL_PAGES,
+                     used: Callable[[Sequence[Pull]], Collection[int]] | None = None) -> list[Pull]:
         """The most recently updated closed pull requests (`pages` of 100), for the landing checks.
 
         Each has `head`, `sha`, `base`, `merged`, `merged_at`, `created_at`, `trunk` (based on the
         default branch), its closing references, and what it says it works on (`refs`, `mentions`, `markers`). A merged stacked one also has `reachable`:
         whether its head is on the trunk, read only when it names issues or its base landed, to
-        keep the compare calls few.
+        keep the compare calls few. `used` keeps them fewer: given the list, it returns the numbers
+        whose `reachable` the caller reads, and no other pull request gets one. Each costs one
+        compare call, whose reply changes with every commit on the trunk.
         """
         found: list[Pull] = []
         for pull in self._paged('/pulls', 'state=closed&sort=updated&direction=desc', pages):
@@ -455,8 +458,10 @@ class GitHub:
                           'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
                           'markers': tuple(MARKER_RE.findall(pull.get('body') or ''))})
         landed = {p['head'] for p in found if p['merged'] and p['trunk']}
+        wanted = None if used is None else set(used(found))
         for index, pull in enumerate(found):
-            if pull['merged'] and not pull['trunk'] and (pull['closes'] or pull['base'] in landed):
+            if pull['merged'] and not pull['trunk'] and (pull['closes'] or pull['base'] in landed) and (
+                    wanted is None or pull['number'] in wanted):
                 try:
                     status = self._call('GET', f"{self.api}/compare/"
                                                f"{pull['default']}...{pull['sha']}").get('status')

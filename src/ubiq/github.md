@@ -231,12 +231,13 @@ symbols:
     id: symbol:ubiq.github.GitHub.closed_pulls
     feature: github-sync
     term: GitHub closed pulls
-    scenarios: [tests/test_pr_evidence.py::test_closed_pulls_reads_reachability_from_the_compare_status]
+    scenarios: [tests/test_pr_evidence.py::test_closed_pulls_reads_reachability_from_the_compare_status, tests/test_landed_steps.py::test_a_sync_reads_whether_a_stacked_pull_request_reached_the_trunk_only_when_that_decides_something]
     params:
       type: object
       additionalProperties: false
       properties:
         pages: {"x-python-kind": "positional-or-keyword", "type": "integer", "x-python-type": "int", "x-python-default": "CLOSED_PULL_PAGES"}
+        used: {"x-python-kind": "positional-or-keyword", "x-python-type": "Callable[[Sequence[Pull]], Collection[int]] | None", "x-python-default": "None"}
       required: []
     result: {"type": "array", "x-python-type": "list[Pull]"}
     errors: {"type": "string", "enum": ["OSError"]}
@@ -442,7 +443,7 @@ The open pull requests, with their bases, heads, closing intent, body references
 
 ## `GitHub.closed_pulls`
 
-The recently closed pull requests, each merged stacked one marked reachable from the trunk or not.
+The recently closed pull requests, each merged stacked one marked reachable from the trunk or not. Given `used`, only the ones it names are marked, and only those cost a compare read.
 
 ## `GitHub.merged_pulls`
 
