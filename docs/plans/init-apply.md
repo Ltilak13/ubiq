@@ -364,7 +364,12 @@ Lucas decided these on 2026-12-02:
   that the head adds and `--apply` cannot fix, because the rest is pending on merge.
   It reports drift that the head removes as fixed by the pull request, and drift in
   both as already on `main`, without failing. So drift on `main` does not turn every
-  open pull request red, and a fix can pass its own check.
+  open pull request red, and a fix can pass its own check. It covers the case that opened
+  work-tracking AC6: on 2026-12-01 the sync check on #267 failed on the issues for
+  criteria that #270 had just added. The check compares the merge commit with its base, so
+  a `create` that the apply run on `main` has not reached no longer fails a pull request,
+  and the check passes once that run creates the issue. Step `sync-check-pending` of
+  the [frontmatter-tracking plan](frontmatter-tracking.md) addressed the two parts that remained.
 - `plan-missing-field-diagnostic`: a plan without a required field, such as `status`,
   gets a diagnostic from `ubiq check` instead of a `SyncError` traceback.
 
