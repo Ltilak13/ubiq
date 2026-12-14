@@ -276,7 +276,7 @@ def assemble_layout(index: Index, load: Callable[[Config, str], Glossary] | None
         # An unnamed dependency with an invalid glossary is still read; query marks it unavailable.
         other, glossary = loaded.config, loaded.glossary
         try:
-            files = installed(other, glossary.index)
+            files = installed(glossary.index)
         except GlobError as exc:
             if dependency.name is not None:
                 raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
@@ -287,7 +287,7 @@ def assemble_layout(index: Index, load: Callable[[Config, str], Glossary] | None
         # Records take the directory name, or the full path when two repositories share it.
         external.append(Repository(name, repo, files, glossary, dependency.name is not None,
                                    other.edges))
-    return Layout.build(installed(cfg, index), external, unread)
+    return Layout.build(installed(index), external, unread)
 
 
 def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None, *,
@@ -303,7 +303,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     index = index or Index(cfg)
     glossary, overlay_files = read_glossary(index, _namespace)
     if trace is not None:
-        glossary_sources(cfg, trace, index=index)
+        glossary_sources(index, trace)
     result = Build(glossary, [], cfg, [], [], set(), Layout([]), index, namespace=_namespace)
     loaded[root] = result
 
@@ -336,8 +336,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     for p in [*overlay_files, *hist_files]:
         if p not in doc_files:
             doc_files.append(p)
-    doc_files = close_docs(root, doc_files, cfg.ignore, trace, agent_imports=cfg.agent_imports,
-                           index=index)
+    doc_files = close_docs(doc_files, trace, index=index)
     if trace is not None:
         for path in doc_files:
             trace.files[display_path(path, root)]["scanned"] = True

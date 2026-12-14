@@ -70,10 +70,10 @@ def pinned_inputs(index: Index, glossary: Glossary, bindings: list[Binding] | No
     cfg = index.config
     readme_files = [membership.readme for membership in readmes.declarations(cfg, glossary)[0]]
     seeds = [*expand((*cfg.docs, *cfg.historical, *cfg.overlays), cfg.ignore, index=index), *readme_files]
-    docs = close_docs(cfg.root, seeds, cfg.ignore, agent_imports=cfg.agent_imports, index=index)
+    docs = close_docs(seeds, index=index)
     if bindings is None:
         bindings = assess_schemas(index, glossary)
-    return [*docs, *readme_files, *installed(cfg, index), *(t.file for t in glossary.terms),
+    return [*docs, *readme_files, *installed(index), *(t.file for t in glossary.terms),
             *glossary.overlay_sources, *glossary.overlay_sources.values(),
             *declared_inputs(cfg.root, bindings)]
 

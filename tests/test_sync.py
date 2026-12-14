@@ -277,7 +277,7 @@ def test_wrapped_criterion_is_read_whole(tmp_path):
     path.write_text('---\nname: demo-goal\nstatus: proposed\ncriteria:\n  AC1:\n'
                     '    assessment: unassessed\n    support: []\n    gap: g\n---\n\n'
                     '1. AC1: First line\n   continues here.\n2. AC2: Next.\n')
-    assert load_goal(RecordFile.read('goal', path, tmp_path, Index(load_config(tmp_path))))['text']['AC1'] == '1. AC1: First line continues here.'
+    assert load_goal(RecordFile.read('goal', path, Index(load_config(tmp_path))))['text']['AC1'] == '1. AC1: First line continues here.'
 
 
 def test_unreadable_goal_is_a_sync_error(tmp_path):

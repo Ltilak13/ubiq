@@ -87,8 +87,8 @@ def test_a_section_record_does_not_take_its_files_ownership(tmp_path):
     overlay = tmp_path / ".ubiq/overlays/usage.md"
     overlay.parent.mkdir(parents=True)
     overlay.write_text("---\nsource: skills/grill/SKILL.md#usage\nterm: grill usage\n---\n")
-    glossary = assemble_glossary(tmp_path, [(skill, ("name",), "skill", "skills", None)],
-                                 [overlay], ("term",), index=Index(load_config(tmp_path)))
+    glossary = assemble_glossary([(skill, ("name",), "skill", "skills", None)], [overlay],
+                                 Index(load_config(tmp_path)))
     owner = owners(glossary, tmp_path)
     assert [t.term for t in glossary.terms] == ["grill", "grill usage"]
     assert owner(skill).term == "grill" and owner(skill.parent / "notes.md").term == "grill"

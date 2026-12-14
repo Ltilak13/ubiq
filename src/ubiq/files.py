@@ -18,7 +18,6 @@ from .globs import Glob, first_match
 from .scan import file_link_targets
 
 if TYPE_CHECKING:
-    from .config import Config
     from .index import Index
 
 
@@ -96,22 +95,20 @@ def expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
     return sorted(out)
 
 
-def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
-               trace: ScanTrace | None = None, *, agent_imports: bool = False,
-               index: Index) -> list[Path]:
-    """Follow existing in-repo links while recording all encountered reasons; each
-    document is read through `index`."""
+def close_docs(seeds: list[Path], trace: ScanTrace | None = None, *, index: Index) -> list[Path]:
+    """Follow existing in-repo links that no `ignore` glob of `index.config` matches, while
+    recording all encountered reasons; each document is read through `index`."""
     seen = {path.resolve() for path in seeds}
     queue = sorted(seen)
     while queue:
         path = queue.pop()
         try:
-            linked = file_link_targets(path, root, agent_imports=agent_imports, index=index)
+            linked = file_link_targets(path, index)
         except LoadError:
             continue
         for target in linked:
             key = target.resolve()
-            ignored = _ignored(target, ignore)
+            ignored = _ignored(target, index.config.ignore)
             if trace is not None:
                 trace.record(target, "link", source=path, ignored_by=ignored)
             if ignored is not None or key in seen:
@@ -121,6 +118,8 @@ def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
     return sorted(seen, key=str)
 
 
-def installed(cfg: Config, index: Index) -> list[Path]:
-    """The files `edges.install` places once the repository is installed, walked through `index`."""
+def installed(index: Index) -> list[Path]:
+    """The files `edges.install` of `index.config` places once the repository is installed,
+    walked through `index`."""
+    cfg = index.config
     return expand(cfg.edges.install, cfg.ignore, None, "install", index=index)

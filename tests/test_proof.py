@@ -200,7 +200,7 @@ def test_a_citation_that_names_no_test_is_e020_at_its_line(suite):
     record = suite / "p.md"
     record.write_text("---\nsteps:\n  a:\n    checks: [tests/test_demo.py::test_demo, tests/test_demo.py::test_gone]\n---\n")
     index = Index(load_config(suite))
-    [found] = diagnostics(suite, "plan", [RecordFile.read("plan", record, suite, index)], index)
+    [found] = diagnostics(suite, "plan", [RecordFile.read("plan", record, index)], index)
     assert (found.code, found.line) == ("E020", 4)
     assert found.message == ("step a cites tests/test_demo.py::test_gone, which names no test function "
                              "test_gone in tests/test_demo.py; update `checks:` in p.md:4")
