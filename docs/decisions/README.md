@@ -43,6 +43,7 @@ earlier record's `status` becomes `superseded`.
 | [trials-outside-ci](0023-trials-outside-ci.md) | #76 | accepted | 2026-12-15 | no |
 | [command-surface](0024-command-surface.md) | #460 | accepted | 2026-12-14 | yes |
 | [decision-first-stack](0025-decision-first-stack.md) | #118 | accepted | 2026-12-14 | yes |
+| [markdown-structure-types](0027-markdown-structure-types.md) | #64 | proposed | 2026-12-14 | no |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and
