@@ -303,14 +303,14 @@ def adoption_support(adoption_build):
     from ubiq.support_check import check_support, load_entries
     cfg = adoption_build.config
     assert cfg.support
-    entries, errors = load_entries(cfg, cfg.support, Index(cfg))
-    assert entries and not errors and not check_support(cfg, index=Index(cfg))
+    entries, errors = load_entries(cfg.support, Index(cfg))
+    assert entries and not errors and not check_support(Index(cfg))
 
 
 @then("the configured symbol coverage resolves actual contracts")
 def adoption_symbols(adoption_build):
     from ubiq.symbols import load_symbols
-    registry = load_symbols(adoption_build.config, adoption_build.index)
+    registry = load_symbols(adoption_build.index)
     assert registry.records and not registry.diagnostics
     assert any(r.module.name == "readmes.py" for r in registry.records)
 

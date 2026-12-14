@@ -303,7 +303,7 @@ def cmd_support(args) -> int:
         print("no `support:` section in ubiq.yaml; see docs/spec.md#support-matrix",
               file=sys.stderr)
         return 2
-    entries, problems = load_entries(cfg, cfg.support, Index(cfg))
+    entries, problems = load_entries(cfg.support, Index(cfg))
     if problems:
         for d in problems:
             print(d.render(), file=sys.stderr)
@@ -486,7 +486,7 @@ def _feature_impact(args, root: Path) -> int:
             lines = review.changed_lines(baseline)
             with _unbuildable("baseline", "built"):
                 base_config = _baseline_config(base_root, root)
-                base_symbols = load_symbols(base_config, Index(base_config))
+                base_symbols = load_symbols(Index(base_config))
             with _unbuildable("head", "built"):
                 head = build(root)
             facts = feature_facts(head.glossary, head.index)

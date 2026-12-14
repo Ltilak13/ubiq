@@ -115,7 +115,7 @@ class Build:
 
         Callers must not change it."""
         if self._symbols is None:
-            self._symbols = load_symbols(self.config, self.index, self.docs)
+            self._symbols = load_symbols(self.index, self.docs)
         return self._symbols
 
     def composition(self) -> list[Build]:
@@ -433,7 +433,7 @@ def _symbol_rule(item: Build) -> list[Diagnostic]:
 def _support_rule(item: Build) -> list[Diagnostic]:
     if not item.config.support:
         return []
-    return check_support(item.config, index=item.index)
+    return check_support(item.index)
 
 
 def _adoption_rule(item: Build) -> list[Diagnostic]:
