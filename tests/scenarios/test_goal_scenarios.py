@@ -315,8 +315,8 @@ def adoption_restated(adoption_build):
 
 @then("the goal query returns valid fresh results")
 def adoption_query(adoption_build):
-    from ubiq.query import select
-    report = select(adoption_build.config, adoption_build.glossary, kind="goal")
+    from ubiq.query import Filters, select
+    report = select(adoption_build.config, adoption_build.glossary, Filters(kind="goal"))
     assert report["complete"] and report["results"]
     assert all(r["conformance"] == "valid" and r["evidence_status"] == "fresh" for r in report["results"])
 

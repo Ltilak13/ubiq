@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .base import Diagnostic, display_path
 from .config import Config
 from .coverage import _assessed, _integrity
+from .dependencies import LOAD_ERRORS, Loads, UnavailableDependency, load_dependency
+from .glossary import read_glossary
 from .index import Index
 from .records import Glossary
 from .revision import RevisionError, git
@@ -23,6 +26,26 @@ from .schemas import (
 )
 
 VERSION = 1
+
+
+@dataclass
+class Filters:
+    """What a query selects: records by kind, domain, ID and document, and the relationships
+    of the one record it names. A relation without a direction follows outgoing ones."""
+    kind: str | None = None
+    domain: str | None = None
+    ident: str | None = None
+    document: str | None = None
+    direction: str | None = None
+    relation: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.direction is None and self.relation is not None:
+            self.direction = 'outgoing'
+
+    def matches(self, item: dict) -> bool:
+        return ((self.kind is None or item['record'].get('kind') == self.kind)
+                and (self.domain is None or item['record'].get('domain') == self.domain))
 
 
 def _repository(root: Path) -> dict:
@@ -79,15 +102,10 @@ def _annotate(item: dict, bindings: list[tuple[Binding, Target]], owner: str, fi
                                      if s in evidence), 'fresh'))
 
 
-def _matches(item: dict, kind: str | None, domain: str | None) -> bool:
-    return ((kind is None or item['record'].get('kind') == kind)
-            and (domain is None or item['record'].get('domain') == domain))
-
-
-def _resolve(records: list[dict], complete: bool, ident: str | None, document: str | None,
-             kind: str | None, domain: str | None) -> tuple[list[dict], dict]:
+def _resolve(records: list[dict], complete: bool, filters: Filters) -> tuple[list[dict], dict]:
+    ident, document = filters.ident, filters.document
     available = [item for item in records if document is None or item['metadata']['file'] == document]
-    selection: dict = {'kind': kind, 'domain': domain, 'id': ident, 'document': document,
+    selection: dict = {'kind': filters.kind, 'domain': filters.domain, 'id': ident, 'document': document,
                       'status': 'matched'}
     if ident is not None:
         available = [item for item in available if item['identity']['id'] == ident]
@@ -120,12 +138,12 @@ def _endpoint(declared_id, candidates: list[dict], owners: set[int],
     return endpoint
 
 
-def _follow(seed: dict, direction: str, relation: str | None, kind: str | None,
-            domain: str | None, records: dict[tuple[str, str], dict],
+def _follow(seed: dict, filters: Filters, records: dict[tuple[str, str], dict],
             edges: dict[tuple[str, str], dict], record_bindings: dict[tuple[str, str], set[int]],
             edge_bindings: dict[tuple[str, str], set[int]],
             assessments: dict[str, list[tuple[Binding, Target]]]) -> tuple[list[dict], list[dict], list[dict]]:
-    source, neighbor_end = ('to', 'from') if direction == 'incoming' else ('from', 'to')
+    relation = filters.relation
+    source, neighbor_end = ('to', 'from') if filters.direction == 'incoming' else ('from', 'to')
     file = seed['metadata']['file']
     indexed: dict[str, list[dict]] = {}
     for (document, _), item in sorted(records.items()):
@@ -169,23 +187,43 @@ def _follow(seed: dict, direction: str, relation: str | None, kind: str | None,
         if edge['resolution'] != 'resolved':
             diagnostics.append({'code': 'Q002', 'file': file, 'pointer': key[1],
                                 'message': f"relationship {key[1]} has {edge['resolution']} endpoints or types"})
-        elif neighbor is not None and not _matches(neighbor, kind, domain):
+        elif neighbor is not None and not filters.matches(neighbor):
             continue
         relationships.append(edge)
-        if neighbor is not None and _matches(neighbor, kind, domain):
+        if neighbor is not None and filters.matches(neighbor):
             neighbors[(file, neighbor['metadata']['pointer'])] = neighbor
     return [item for _, item in sorted(neighbors.items())], relationships, diagnostics
 
 
-def select(cfg: Config, glossary: Glossary, *, kind: str | None = None,
-           domain: str | None = None, ident: str | None = None,
-           document: str | None = None, direction: str | None = None,
-           relation: str | None = None, bindings: list[Binding] | None = None,
-           index: Index | None = None) -> dict:
+def _answer(records: list[dict], complete: bool, filters: Filters, diagnostics: list[dict],
+            traverse: Callable[[dict], tuple], scope: dict, incomplete: str = 'partial') -> dict:
+    """Resolve `filters` over `records`, and follow the relationships of the one seed with `traverse`,
+    which returns the seed, the records and relationships it reaches, its diagnostics, and whether it is complete."""
+    available, selection = _resolve(records, complete, filters)
+    results = [item for item in available if filters.matches(item)]
+    relationships: list[dict] = []
+    if filters.direction is not None:
+        selection.update(direction=filters.direction, relation=filters.relation)
+        results = []
+        if len(available) == 1:
+            selection['seed'], results, relationships, found, followed = traverse(available[0])
+            diagnostics.extend(found)
+            complete = complete and followed
+    status = incomplete if not complete else (
+        selection['status'] if selection['status'] in ('not_found', 'ambiguous') else 'ok')
+    report = {'version': VERSION, 'status': status, 'complete': complete, 'scope': scope,
+              'selection': selection, 'results': results, 'diagnostics': diagnostics}
+    if filters.direction is not None:
+        report['relationships'] = relationships
+    return report
+
+
+def select(cfg: Config, glossary: Glossary, filters: Filters | None = None, *,
+           bindings: list[Binding] | None = None, index: Index | None = None) -> dict:
     """Select local declarations. Integrity diagnostics do not assert semantic truth."""
-    if direction is None and relation is not None:
-        direction = 'outgoing'
-    if direction not in (None, 'incoming', 'outgoing') or direction is not None and ident is None:
+    filters = filters or Filters()
+    direction = filters.direction
+    if direction not in (None, 'incoming', 'outgoing') or direction is not None and filters.ident is None:
         raise ValueError('relationship queries require an ID and an incoming or outgoing direction')
     if bindings is None:
         bindings = assess_schemas(index or Index(cfg), glossary)
@@ -254,32 +292,18 @@ def select(cfg: Config, glossary: Glossary, *, kind: str | None = None,
     for (file, _), item in sorted(records.items()):
         _annotate(item, assessments[file], item['identity']['id'], file)
 
-    available, selection = _resolve([item for _, item in sorted(records.items())],
-                                    complete, ident, document, kind, domain)
-    results = [item for item in available if _matches(item, kind, domain)]
-    relationships: list[dict] = []
-    if direction is not None:
-        selection.update(direction=direction, relation=relation)
-        results = []
-        if len(available) == 1:
-            seed = available[0]
-            selection['seed'] = {'identity': seed['identity'], 'metadata': seed['metadata']}
-            results, relationships, failures = _follow(
-                seed, direction, relation, kind, domain, records, edges,
-                record_bindings, edge_bindings, assessments)
-            diagnostics.extend(failures)
-            complete = complete and not failures
-    status = 'partial' if not complete else (
-        selection['status'] if selection['status'] in ('not_found', 'ambiguous') else 'ok')
+    def traverse(seed):
+        results, relationships, failures = _follow(seed, filters, records, edges, record_bindings,
+                                                   edge_bindings, assessments)
+        return ({'identity': seed['identity'], 'metadata': seed['metadata']}, results, relationships,
+                failures, not failures)
+
+    report = _answer([item for _, item in sorted(records.items())], complete, filters, diagnostics, traverse,
+                     {'repository': str(cfg.root), 'documents': sorted(documents),
+                      'collections': len(collections)})
     # Identical overlapping bindings can produce identical findings apart from the
     # binding index. Retain both so each schema assessment stays attributable.
-    diagnostics.sort(key=lambda d: json.dumps(d, sort_keys=True))
-    report = {'version': VERSION, 'status': status, 'complete': complete,
-            'scope': {'repository': str(cfg.root), 'documents': sorted(documents),
-                      'collections': len(collections)},
-            'selection': selection, 'results': results, 'diagnostics': diagnostics}
-    if direction is not None:
-        report['relationships'] = relationships
+    report['diagnostics'].sort(key=lambda d: json.dumps(d, sort_keys=True))
     return report
 
 
@@ -295,14 +319,74 @@ class Corpus:
         return self.index.config
 
 
-def select_repositories(root: Path, corpora: dict[Path, Corpus], entries: list[dict],
-                        failures: list[dict], *, requested_repository: str | None = None,
-                        kind: str | None = None, domain: str | None = None,
-                        ident: str | None = None, document: str | None = None,
-                        direction: str | None = None, relation: str | None = None) -> dict:
-    """Resolve identities over accepted checkouts before filtering or traversal."""
-    if direction is None and relation is not None:
-        direction = 'outgoing'
+def _corpora(cfg: Config, requested: str | None) -> tuple[dict[Path, Corpus], list[dict], list[dict]]:
+    """Each checkout a query reads by its root, an entry for every checkout, and a Q001 failure for each unread one."""
+    accepted: dict[Path, Corpus] = {}
+    entries: list[dict] = []
+    failures: list[dict] = []
+    loads: Loads = {}  # each checkout loads once, however many dependencies name it
+
+    def unavailable(entry: dict, message: str) -> None:
+        entry.update(status='unavailable', reason=message)
+        failures.append({'code': 'Q001', 'repository': entry['root'], 'file': 'ubiq.yaml',
+                         'name': entry['name'], 'message': message})
+
+    declarations = list(cfg.edges.external)
+    if requested is not None:
+        declarations = [dep for dep in declarations if dep.name == requested]
+        if not declarations:
+            failures.append({'code': 'Q001', 'repository': str(cfg.root), 'file': 'ubiq.yaml',
+                             'message': f'unknown configured repository: {requested}'})
+    else:
+        entry = {'name': None, 'root': str(cfg.root), 'local': True, 'required': True,
+                 'revision': None, 'observed_revision': _repository(cfg.root)['revision'],
+                 'status': 'available'}
+        entries.append(entry)
+        index = Index(cfg)
+        try:
+            glossary, _ = read_glossary(index)
+            bindings = assess_schemas(index, glossary)
+        except LOAD_ERRORS as exc:
+            loads[cfg.root, None] = exc
+            unavailable(entry, str(exc))
+        else:
+            loads[cfg.root, None] = (index, glossary, bindings)
+            accepted[cfg.root] = Corpus(index, glossary, bindings)
+    for dependency in declarations:
+        entry = {'name': dependency.name, 'root': str(dependency.path), 'local': False,
+                 'required': dependency.required, 'revision': dependency.revision,
+                 'observed_revision': None, 'status': 'available'}
+        entries.append(entry)
+        loaded = load_dependency(dependency, configs={cfg.root: cfg}, assess=True,
+                                 loads=loads)
+        root = dependency.path.resolve()
+        entry['root'] = str(root)
+        if isinstance(loaded, UnavailableDependency):
+            # Only a genuinely absent optional named checkout can be skipped.
+            # Existing files, broken symlinks, and unreadable paths remain failures.
+            if (loaded.absent and dependency.name is not None and not dependency.required
+                    and requested is None):
+                entry.update(status='skipped_optional', reason='optional checkout is absent')
+                continue
+            if not loaded.missing:
+                entry['observed_revision'] = _repository(root)['revision']
+            unavailable(entry, loaded.reason)
+            continue
+        entry['observed_revision'] = _repository(root)['revision']
+        if loaded.glossary.invalid:
+            # A legacy unnamed dependency loads with an invalid glossary; query does not use it.
+            unavailable(entry, f'dependency {dependency.name!r}: {loaded.glossary.invalid}')
+            continue
+        assert loaded.bindings is not None
+        accepted[root] = Corpus(loaded.index, loaded.glossary, loaded.bindings)
+    entries.sort(key=lambda e: (not e['local'], e['name'] or '', e['root']))
+    return accepted, entries, failures
+
+
+def select_repositories(cfg: Config, filters: Filters, requested_repository: str | None = None) -> dict:
+    """Resolve identities over accepted checkouts before filtering or traversal: the configured
+    repository named `requested_repository`, or this one and every configured repository."""
+    corpora, entries, failures = _corpora(cfg, requested_repository)
     reports = {str(path): select(c.config, c.glossary, bindings=c.bindings, index=c.index)
                for path, c in sorted(corpora.items())}
     diagnostics = list(failures)
@@ -316,39 +400,27 @@ def select_repositories(root: Path, corpora: dict[Path, Corpus], entries: list[d
         if not report['complete']:
             entry['status'] = 'partial'
     complete = all(e['status'] in ('available', 'skipped_optional') for e in entries) and not failures
-    available, selection = _resolve([item for report in reports.values() for item in report['results']],
-                                    complete, ident, document, kind, domain)
-    results = [item for item in available if _matches(item, kind, domain)]
-    relationships: list[dict] = []
-    if direction is not None:
-        selection.update(direction=direction, relation=relation)
-        results = []
-        if len(available) == 1:
-            seed = available[0]
-            path = seed['identity']['repository']
-            corpus = corpora[Path(path)]
-            traversed = select(corpus.config, corpus.glossary, kind=kind, domain=domain,
-                               ident=ident, document=seed['metadata']['file'], direction=direction,
-                               relation=relation, bindings=corpus.bindings, index=corpus.index)
-            selection['seed'] = traversed['selection']['seed']
-            results, relationships = traversed['results'], traversed['relationships']
-            diagnostics.extend({**d, 'repository': path} for d in traversed['diagnostics'])
-            complete = complete and traversed['complete']
-    status = ('unavailable' if not reports else 'partial') if not complete else (
-        selection['status'] if selection['status'] in ('not_found', 'ambiguous') else 'ok')
-    diagnostics = [value for _, value in sorted({json.dumps(d, sort_keys=True): d
-                                                for d in diagnostics}.items())]
-    report = {'version': VERSION, 'status': status, 'complete': complete,
-              'scope': {'repository': str(root),
-                        'mode': 'repository' if requested_repository is not None else 'all_repositories',
-                        'requested_repository': requested_repository,
-                        'repositories': entries,
-                        'documents': sorted(str(Path(path) / file) for path, r in reports.items()
-                                            for file in r['scope']['documents']),
-                        'collections': sum(r['scope']['collections'] for r in reports.values())},
-              'selection': selection, 'results': results, 'diagnostics': diagnostics}
-    if direction is not None:
-        report['relationships'] = relationships
+
+    def traverse(seed):
+        path = seed['identity']['repository']
+        corpus = corpora[Path(path)]
+        traversed = select(corpus.config, corpus.glossary, replace(filters, document=seed['metadata']['file']),
+                           bindings=corpus.bindings, index=corpus.index)
+        return (traversed['selection']['seed'], traversed['results'], traversed['relationships'],
+                [{**d, 'repository': path} for d in traversed['diagnostics']], traversed['complete'])
+
+    report = _answer([item for report in reports.values() for item in report['results']], complete, filters,
+                     diagnostics, traverse,
+                     {'repository': str(cfg.root),
+                      'mode': 'repository' if requested_repository is not None else 'all_repositories',
+                      'requested_repository': requested_repository,
+                      'repositories': entries,
+                      'documents': sorted(str(Path(path) / file) for path, r in reports.items()
+                                          for file in r['scope']['documents']),
+                      'collections': sum(r['scope']['collections'] for r in reports.values())},
+                     'unavailable' if not reports else 'partial')
+    report['diagnostics'] = [value for _, value in sorted({json.dumps(d, sort_keys=True): d
+                                                          for d in report['diagnostics']}.items())]
     return report
 
 

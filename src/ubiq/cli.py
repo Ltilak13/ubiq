@@ -44,11 +44,7 @@ from .check import render_grouped
 from .collisions import cmd_collisions
 from .config import Config, InvalidConfig, load_config
 from .dependencies import (
-    LOAD_ERRORS,
-    Loads,
     Snapshots,
-    UnavailableDependency,
-    load_dependency,
 )
 from .discovery import discover, init_assets, markdown_files, starter_sources
 from .files import ScanTrace, fail, installed
@@ -65,7 +61,7 @@ from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schema_diagram import generated_tables, render_tables
 from .schema_diagram import render as render_schema
-from .schemas import assess_schemas, edge_inverses
+from .schemas import edge_inverses
 from .state_diagram import Problem, facts
 from .state_diagram import render as render_states
 from .support_check import load_entries, render_table, rewrite_table
@@ -851,84 +847,17 @@ def cmd_adoption(args) -> int:
         return 2
 
 
-def _query_repositories(cfg: Config, args) -> dict:
-    accepted: dict[Path, query.Corpus] = {}
-    entries: list[dict] = []
-    failures: list[dict] = []
-    loads: Loads = {}  # each checkout loads once, however many dependencies name it
-
-    def unavailable(entry: dict, message: str) -> None:
-        entry.update(status='unavailable', reason=message)
-        failures.append({'code': 'Q001', 'repository': entry['root'], 'file': 'ubiq.yaml',
-                         'name': entry['name'], 'message': message})
-
-    declarations = list(cfg.edges.external)
-    if args.repository is not None:
-        declarations = [dep for dep in declarations if dep.name == args.repository]
-        if not declarations:
-            failures.append({'code': 'Q001', 'repository': str(cfg.root), 'file': 'ubiq.yaml',
-                             'message': f'unknown configured repository: {args.repository}'})
-    else:
-        entry = {'name': None, 'root': str(cfg.root), 'local': True, 'required': True,
-                 'revision': None, 'observed_revision': query._repository(cfg.root)['revision'],
-                 'status': 'available'}
-        entries.append(entry)
-        index = Index(cfg)
-        try:
-            glossary, _ = read_glossary(index)
-            bindings = assess_schemas(index, glossary)
-        except LOAD_ERRORS as exc:
-            loads[cfg.root, None] = exc
-            unavailable(entry, str(exc))
-        else:
-            loads[cfg.root, None] = (index, glossary, bindings)
-            accepted[cfg.root] = query.Corpus(index, glossary, bindings)
-    for dependency in declarations:
-        entry = {'name': dependency.name, 'root': str(dependency.path), 'local': False,
-                 'required': dependency.required, 'revision': dependency.revision,
-                 'observed_revision': None, 'status': 'available'}
-        entries.append(entry)
-        loaded = load_dependency(dependency, configs={cfg.root: cfg}, assess=True,
-                                 loads=loads)
-        root = dependency.path.resolve()
-        entry['root'] = str(root)
-        if isinstance(loaded, UnavailableDependency):
-            # Only a genuinely absent optional named checkout can be skipped.
-            # Existing files, broken symlinks, and unreadable paths remain failures.
-            if (loaded.absent and dependency.name is not None and not dependency.required
-                    and args.repository is None):
-                entry.update(status='skipped_optional', reason='optional checkout is absent')
-                continue
-            if not loaded.missing:
-                entry['observed_revision'] = query._repository(root)['revision']
-            unavailable(entry, loaded.reason)
-            continue
-        entry['observed_revision'] = query._repository(root)['revision']
-        if loaded.glossary.invalid:
-            # A legacy unnamed dependency loads with an invalid glossary; query does not use it.
-            unavailable(entry, f'dependency {dependency.name!r}: {loaded.glossary.invalid}')
-            continue
-        assert loaded.bindings is not None
-        accepted[root] = query.Corpus(loaded.index, loaded.glossary, loaded.bindings)
-    entries.sort(key=lambda e: (not e['local'], e['name'] or '', e['root']))
-    return query.select_repositories(cfg.root, accepted, entries, failures,
-                                     requested_repository=args.repository, kind=args.kind,
-                                     domain=args.domain, ident=args.id, document=args.document,
-                                     direction=args.direction, relation=args.relation)
-
-
 def cmd_query(args) -> int:
     root = _root(args)
     try:
         cfg = load_config(root)
+        filters = query.Filters(args.kind, args.domain, args.id, args.document, args.direction, args.relation)
         if args.repository is not None or args.all_repositories:
-            report = _query_repositories(cfg, args)
+            report = query.select_repositories(cfg, filters, args.repository)
         else:
             index = Index(cfg)
             glossary, _ = read_glossary(index)
-            report = query.select(cfg, glossary, kind=args.kind, domain=args.domain,
-                                  ident=args.id, document=args.document,
-                                  direction=args.direction, relation=args.relation, index=index)
+            report = query.select(cfg, glossary, filters, index=index)
     except (*LOAD_FAILURES, OSError, UnicodeError) as exc:
         report = query.unavailable(root, str(exc))
         if args.repository is not None or args.all_repositories:
