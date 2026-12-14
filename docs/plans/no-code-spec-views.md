@@ -33,6 +33,16 @@ steps:
     issue: 144
     priority: P3
     requires: []
+  check-authored-tables:
+    requires: []
+  agents-routes-table:
+    requires: [check-authored-tables]
+  sync-action-table:
+    requires: []
+  schema-field-tables:
+    requires: []
+  goals-index:
+    requires: []
   runtime-support-matrix:
     issue: 153
     requires: []
@@ -85,3 +95,39 @@ fails a block that lacks either (#224).
 A map preset can set `required: true`, so `ubiq check` reports W016 when a view it
 selects has no map. This repository requires both of its presets, as the
 [map coverage decision](../decisions/0020-record-map-coverage.md) asks.
+
+## Checked tables
+
+Generated tables, such as the decision and plan lists, fail `ubiq check` when they are
+stale. Hand-written tables are not checked, and several restate facts that have a home
+elsewhere. These steps give each such table a check or replace it with a generated view.
+None of them has started; each cites the tests that prove it in the pull request that
+starts it.
+
+- `diagnostic-table`: the diagnostic codes in [spec.md](../spec.md#diagnostics) and the
+  summary in `ubiq check --help` are two copies of one list. Generate one from the other,
+  or check that they agree.
+- `check-authored-tables`: a hand-written Markdown table can opt in to checking with a
+  marker, working name `<!-- ubiq:check -->`, the table form of the `%% ubiq:check` line that
+  [authored diagrams](../spec.md#checking-authored-diagrams) use. `ubiq check` then reads each
+  row as a claim about the records, a record's field values or an edge between two records,
+  and reports a row that the records do not support. The step adds a feature record for the
+  marker.
+- `agents-routes-table`: the "When you | Read first" table in [AGENTS.md](../../AGENTS.md)
+  routes each kind of change to the reference that owns it, but the file's `uses:` names only
+  some of those references. Mark the table so each row is checked as a `routes` edge from
+  AGENTS.md to the record it links. It waits on `check-authored-tables`.
+- `sync-action-table`: the Action | Meaning table in
+  [github-sync.md](../github-sync.md#how-it-plans) says in each cell's prose whether an action
+  is drift, a note, or only reported, and the paragraph below the table says it again. Add a
+  column for that class, drop the paragraph's copy, and check the table's actions and classes
+  against [sync.py](../../src/ubiq/sync.py).
+- `schema-field-tables`: the Field | Meaning table in
+  [the decisions README](../decisions/README.md) restates
+  [decision.yaml](../../.ubiq/schemas/decision.yaml). Replace it with a generated view behind a
+  `<!-- ubiq:schema-table -->` marker, written by the schema diagram command's `--format table`, as plan
+  [simplification](simplification.md) suggests for its `schema-table` step.
+- `goals-index`: the Goal | Owns table in [the goals README](../goals/README.md) is written by
+  hand, while the decision and plan lists are generated. Add a `summary` field to the goal
+  schema, following the [schema change workflow](../schema-workflow.md), and generate the list
+  from the goals.
