@@ -132,6 +132,16 @@ steps:
     pr: 720
   check-outlines:
     requires: [structure-types-decision]
+    branch: claude/pensive-davinci-6qfx60-check-outlines
+    base: claude/pensive-davinci-6qfx60-check-task-lists
+    checks:
+      - tests/test_checked_outlines.py::test_a_document_with_the_sections_in_order_passes_and_other_sections_may_stand_between
+      - tests/test_checked_outlines.py::test_a_missing_section_is_reported_at_the_document_and_a_misordered_one_at_its_heading
+      - tests/test_checked_outlines.py::test_level_selects_the_headings_and_fenced_or_other_headings_are_not_sections
+      - tests/test_checked_outlines.py::test_an_unreadable_outline_marker_is_reported_at_the_marker_and_a_fenced_one_is_an_example
+      - tests/test_checked_outlines.py::test_the_goals_readme_requires_the_sections_of_every_goal_and_they_are_current
+      - tests/test_checked_outlines.py::test_a_goal_that_lacks_or_misorders_a_section_is_reported_at_the_goal
+    pr: 725
   check-footnotes:
     requires: [structure-types-decision]
   check-callouts:
@@ -264,7 +274,7 @@ in the pull request that starts it.
 <!-- ubiq:check as=tasks within=steps field=pr -->
 - [x] `check-ordered-lists`
 - [x] `check-task-lists`
-- [ ] `check-outlines`
+- [x] `check-outlines`
 - [ ] `check-footnotes`
 - [ ] `check-callouts`
 <!-- /ubiq:check -->
@@ -316,7 +326,7 @@ in the pull request that starts it.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=ae4c00353bb5 -->
+<!-- ubiq:map preset=plan-prerequisites base=16cf5da021f6 -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-spec-views steps wait on which?
@@ -330,7 +340,7 @@ flowchart LR
     check-outlines waits on structure-types-decision.
     check-task-lists waits on structure-types-decision.
     Nothing waits on agents-routes-table, check-authored-diagrams, check-callouts, check-footnotes, check-ordered-lists, check-outlines, check-task-lists, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables and sync-action-table.
-    Implemented by pull requests: agents-routes-table (#711), check-authored-diagrams (#384), check-authored-tables (#694), check-ordered-lists (#719), check-task-lists (#720), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), goals-index (#712), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
+    Implemented by pull requests: agents-routes-table (#711), check-authored-diagrams (#384), check-authored-tables (#694), check-ordered-lists (#719), check-outlines (#725), check-task-lists (#720), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), goals-index (#712), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
   }
   step_1["agents-routes-table"]
   step_2["check-authored-diagrams (#35;128)"]
@@ -355,6 +365,7 @@ flowchart LR
   pr_384["Pull request #35;384"]
   pr_694["Pull request #35;694"]
   pr_719["Pull request #35;719"]
+  pr_725["Pull request #35;725"]
   pr_720["Pull request #35;720"]
   pr_710["Pull request #35;710"]
   pr_254["Pull request #35;254"]
@@ -377,6 +388,7 @@ flowchart LR
   step_2 -->|implemented by| pr_384
   step_3 -->|implemented by| pr_694
   step_6 -->|implemented by| pr_719
+  step_7 -->|implemented by| pr_725
   step_8 -->|implemented by| pr_720
   step_9 -->|implemented by| pr_710
   step_10 -->|implemented by| pr_254
@@ -400,6 +412,7 @@ flowchart LR
   click pr_384 "https://github.com/Ltilak13/ubiq/pull/384"
   click pr_694 "https://github.com/Ltilak13/ubiq/pull/694"
   click pr_719 "https://github.com/Ltilak13/ubiq/pull/719"
+  click pr_725 "https://github.com/Ltilak13/ubiq/pull/725"
   click pr_720 "https://github.com/Ltilak13/ubiq/pull/720"
   click pr_710 "https://github.com/Ltilak13/ubiq/pull/710"
   click pr_254 "https://github.com/Ltilak13/ubiq/pull/254"
@@ -427,6 +440,7 @@ flowchart LR
 - [Pull request #384](https://github.com/Ltilak13/ubiq/pull/384)
 - [Pull request #694](https://github.com/Ltilak13/ubiq/pull/694)
 - [Pull request #719](https://github.com/Ltilak13/ubiq/pull/719)
+- [Pull request #725](https://github.com/Ltilak13/ubiq/pull/725)
 - [Pull request #720](https://github.com/Ltilak13/ubiq/pull/720)
 - [Pull request #710](https://github.com/Ltilak13/ubiq/pull/710)
 - [Pull request #254](https://github.com/Ltilak13/ubiq/pull/254)
