@@ -12,6 +12,11 @@ branch, and who merged it. If the repository owner merged it, it writes:
 - on each plan step whose `pr` names that pull request and that cites no tests or scenarios:
   `status: done` and a `review` that says the same.
 
+When the owner merges a whole stack in one action, GitHub merges the top into the default branch once
+and marks every layer merged, so the pull request that brought the commit can be the bottom of the
+stack, below the decision. The decision's pull request is then the lowest layer of that stack whose
+head holds the commit that opted the decision in.
+
 A merge by anyone else accepts nothing: the record stays proposed and the output says why. It edits
 only files in the checkout and prints what it did as JSON; the workflow commits the change.
 
@@ -69,6 +74,25 @@ def merging_pull(pulls: list[dict], trunk: str) -> dict | None:
     """The pull request that brought a commit to the trunk: the earliest one merged into it."""
     merged = [p for p in pulls if p.get("merged_at") and p["base"]["ref"] == trunk]
     return min(merged, key=lambda p: p["merged_at"]) if merged else None
+
+
+def proposing_pull(stacks: list[dict], number: int, holds: Callable[[str], bool]) -> int:
+    """In the stack that holds pull request `number`, the lowest merged layer whose head holds the opt-in
+    commit: the decision's own pull request. `number` itself when no stack holds it."""
+    for stack in stacks:
+        pulls = stack.get("pull_requests") or []
+        if number in [pull["number"] for pull in pulls]:
+            for pull in pulls:
+                if pull.get("merged_at") and holds(pull["head"]["sha"]):
+                    return pull["number"]
+    return number
+
+
+def holds_commit(root: Path, sha: str) -> Callable[[str], bool]:
+    def holds(head: str) -> bool:
+        command = ["git", "-C", str(root), "merge-base", "--is-ancestor", sha, head]
+        return subprocess.run(command, capture_output=True, check=False).returncode == 0
+    return holds
 
 
 def _set_field(lines: list[str], end: int, key: str, value: str) -> None:
@@ -130,6 +154,11 @@ def run(root: Path, api: Callable[[str], object], repo: str, trunk: str, owner: 
         if pull is None:
             report["skipped"].append({"decision": name, "reason": f"no pull request merged into {trunk} brought it"})
             continue
+        try:
+            stacks: list[dict] = api(f"repos/{repo}/stacks?pull_request={pull['number']}")  # type: ignore[assignment]
+        except (LookupError, subprocess.CalledProcessError):
+            stacks = []
+        pull = {**pull, "number": proposing_pull(stacks, pull["number"], holds_commit(root, sha))}
         full: dict = api(f"repos/{repo}/pulls/{pull['number']}")  # type: ignore[assignment]
         login = (full.get("merged_by") or {}).get("login", "")
         if login.lower() != owner.lower():
