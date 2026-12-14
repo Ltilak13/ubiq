@@ -3,7 +3,7 @@ name: sync-opens-plan-issues
 question: 460
 status: accepted
 decided: 2026-12-14
-by: Ltilak13 accepted it by merging pull request PRNUM
+by: Ltilak13 accepted it by merging pull request 677
 options: [the sync opens the issue of an active plan that names none, a person opens each plan's issue, a new plan borrows the issue of another record, a plan has no issue and its steps no parent]
 outcome:
   - "A plan's `issue` is optional. An active plan that names none gets an issue that the sync opens, with the marker `ubiq-plan: <plan>`, as it opens a step's or a criterion's."
