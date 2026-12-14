@@ -10,6 +10,7 @@ reads a record or decides what GitHub should hold; that is `sync`.
 from __future__ import annotations
 
 import base64
+import copy
 import json
 import re
 import time
@@ -18,6 +19,7 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from .markdown import HTML_COMMENT_RE, blank_code
@@ -177,6 +179,36 @@ def _rate_limit_reason(exc: urllib.error.HTTPError) -> str | None:
     if headers.get('retry-after'):
         return f"GitHub API secondary rate limit; retry after {headers['retry-after']} s"
     return None
+
+
+class SharedReads:
+    """A `Transport` that answers each GET it has answered before from a JSON file, and adds the others.
+
+    Two checks in one job, such as the base's and the head's in `sync-check`, then read GitHub once
+    and compare against the same state. Writes and failed reads always go to GitHub. `save` writes
+    the file; a missing or unreadable file starts empty.
+    """
+
+    def __init__(self, path: Path, transport: Transport = urllib_transport) -> None:
+        self.path, self.transport = path, transport
+        try:
+            saved = json.loads(path.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            saved = None
+        self.replies: dict[str, Any] = saved if isinstance(saved, dict) else {}
+        self.added = False
+
+    def __call__(self, method: str, url: str, token: str, payload: dict | None = None) -> Any:
+        if method != 'GET':
+            return self.transport(method, url, token, payload)
+        if url not in self.replies:
+            self.replies[url] = self.transport(method, url, token, payload)
+            self.added = True
+        return copy.deepcopy(self.replies[url])
+
+    def save(self) -> None:
+        if self.added:
+            self.path.write_text(json.dumps(self.replies), encoding='utf-8')
 
 
 class GitHub:

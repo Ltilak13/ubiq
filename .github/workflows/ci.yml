@@ -207,8 +207,9 @@ jobs:
 
   # Compare GitHub's issues with the base revision and with the pull request. Only
   # a difference that the pull request adds and a sync cannot fix fails. The job summary
-  # lists what merging will change. The base's scenario results and drift are cached by base
-  # commit, so a rerun or a second pull request on one base does not read GitHub again.
+  # lists what merging will change. The base's scenario results depend only on the base commit,
+  # so they are cached by it. The base's drift also depends on GitHub, so it is not cached:
+  # the base and head checks share one read of GitHub instead (UBIQ_GITHUB_READS).
   sync-check:
     needs: stack
     if: needs.stack.outputs.top == 'true' && github.event_name == 'pull_request'
@@ -240,8 +241,7 @@ jobs:
           path: |
             ${{ runner.temp }}/results.json
             ${{ runner.temp }}/results.xml
-            ${{ runner.temp }}/base-drift.json
-          key: sync-check-base-${{ steps.base.outputs.sha }}
+          key: sync-check-base-results-${{ steps.base.outputs.sha }}
       - name: Prepare the base worktree
         run: scripts/sync_check.sh prepare
       - name: Run base goal scenarios
@@ -249,12 +249,14 @@ jobs:
       - name: Read the drift of the base revision
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          UBIQ_GITHUB_READS: ${{ runner.temp }}/github-reads.json
         run: scripts/sync_check.sh base-drift
       - name: Run pull request goal scenarios
         run: scripts/sync_check.sh head-scenarios
       - name: Fail on drift that the pull request adds
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          UBIQ_GITHUB_READS: ${{ runner.temp }}/github-reads.json
         run: scripts/sync_check.sh compare
 
   # A cited test is its record's proof: editing it needs a change to that record too.

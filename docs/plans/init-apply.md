@@ -214,10 +214,10 @@ steps:
       - tests/test_sync.py::test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
     review:
-      by: Claude
+      by: Ltilak13
       note: 'The cited test now expects the check to label a difference the base has not applied as pending on the base, where it said already on the base (Refs #489). It still proves this step.'
-      at: cea320728e093fea2911a5e6729d832a829aaf46
-      date: 2026-12-11
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
   plan-missing-field-diagnostic:
     issue: 324
     branch: plan-missing-field-diagnostic
@@ -364,7 +364,12 @@ Lucas decided these on 2026-12-02:
   that the head adds and `--apply` cannot fix, because the rest is pending on merge.
   It reports drift that the head removes as fixed by the pull request, and drift in
   both as already on `main`, without failing. So drift on `main` does not turn every
-  open pull request red, and a fix can pass its own check.
+  open pull request red, and a fix can pass its own check. It covers the case that opened
+  work-tracking AC6: on 2026-12-01 the sync check on #267 failed on the issues for
+  criteria that #270 had just added. The check compares the merge commit with its base, so
+  a `create` that the apply run on `main` has not reached no longer fails a pull request,
+  and the check passes once that run creates the issue. Step `sync-check-pending` of
+  the [frontmatter-tracking plan](frontmatter-tracking.md) addressed the two parts that remained.
 - `plan-missing-field-diagnostic`: a plan without a required field, such as `issue`,
   gets a diagnostic from `ubiq check` instead of a `SyncError` traceback.
 
