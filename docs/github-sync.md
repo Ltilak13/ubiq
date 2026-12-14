@@ -353,7 +353,9 @@ only be an issue"), so it becomes text.
   and removed by `--apply`.
 - The snapshot reads an issue's links (GET `.../blocked_by`) only when its
   `issue_dependencies_summary.total_blocked_by` is above zero (`blocked_by` counts open
-  blockers only, so it would hide a link to a closed issue).
+  blockers only, so it would hide a link to a closed issue). It does not read the links of
+  a closed issue, in any mode: `_fact_requires` compares the links of open issues only, and
+  the sync never reopens an issue.
 - `_fact_body` plans a `body` action that writes one line, `Blocked by: #12, #15
   (pull requests, generated from requires)`, between `<!-- ubiq-blocked-by:begin -->` and
   `<!-- ubiq-blocked-by:end -->`. The section is appended when missing, replaced in
