@@ -8,6 +8,7 @@ steps:
   record-index:
     issue: 437
     requires: []
+    pr: [461, 508, 509, 511, 512]
     checks:
       - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
     moved_from:
