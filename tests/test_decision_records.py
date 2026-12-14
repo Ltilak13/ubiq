@@ -419,3 +419,13 @@ def test_the_rule_makes_the_stack_a_prototype_that_agents_keep_green_and_build_t
                  "the stack order is the merge order", "### Build a stack", "one atomic push",
                  "from the top down"):
         assert fact in policy, f"the stack policy does not say {fact!r}"
+
+
+def test_the_decision_queue_shows_the_queue_through_next_owner_and_adds_no_decide_command():
+    plan = (ROOT / "docs/plans/decision-queue.md").read_text()
+    body = plan.split("\n---\n", 1)[1]
+    assert "ubiq decide NAME --pick" not in body and "runs `ubiq decide`" not in body
+    assert "`ubiq decide` is not added" in body and "`ubiq next --owner`" in body
+    steps = body.split("## How to read the steps", 1)[1]
+    decide = steps.split("- `decide-command`", 1)[1].split("\n- `", 1)[0]
+    assert "only acceptance" not in decide and "is the acceptance" in decide

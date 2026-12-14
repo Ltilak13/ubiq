@@ -104,6 +104,10 @@ steps:
       - tests/test_review_signatures.py::test_the_rule_lives_where_reviews_are_defined_and_the_decision_rule_links_to_it
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
+  queue-without-decide:
+    requires: [decision-first-stack]
+    advances:
+      - {goal: work-tracking-goal, criterion: AC11}
   queue-design:
     requires: []
     advances:
@@ -162,17 +166,18 @@ the sync, and the answers become records through a command that an agent runs.
 2. The owner asks an agent what to do next. The agent runs `ubiq next --owner`, which
    lists the decisions waiting on the owner, the pull requests waiting on the owner's
    review, and the judgments only the owner can make, most blocking first.
-3. For each decision, the agent runs `ubiq decide`, shows the owner the question, the
-   options, the recommendation, and its evidence, one decision at a time, and asks the
-   owner to pick.
-4. The owner answers. When the decision was proposed in its own pull request with
-   `accept_on_merge: true`, the answer is a merge, and the stacked work follows it
-   ([decision-first stack](../decisions/0025-decision-first-stack.md)). A job on `main`
-   records the acceptance and closes the step that tracked it. When the owner answers
-   in a chat instead, such as with a pick between options, the agent records the pick
-   with `ubiq decide NAME --pick OPTION --write`, in a pull request that the owner
-   merges. Either way the decision becomes `accepted`, the step that tracked it is done,
-   and `ubiq next` lists the steps that waited on it as ready.
+3. For each decision, the agent shows the owner, from that view, the question, the
+   options, the recommendation, its evidence, and the decision's pull request with its
+   prototype, one decision at a time.
+4. The owner answers. The answer to a decision proposed in its own pull request with
+   `accept_on_merge: true` is a merge of that pull request, and that merge is the only
+   acceptance ([decision-first stack](../decisions/0025-decision-first-stack.md)). A job on
+   `main` records the acceptance and closes the step that tracked it. To change the
+   proposal, the owner comments on its pull request or asks an agent, and the agent amends
+   the record. When the owner picks another option in a chat, the agent amends the record
+   to that option, and the owner's merge accepts it. The decision becomes `accepted`, the
+   step that tracked it is done, and `ubiq next` lists the steps that waited on it as
+   ready.
 5. `ubiq check` warns about a partial criterion or a stalled step that no filed question
    explains, so an agent that stops without filing one is caught.
 
@@ -210,6 +215,9 @@ the sync, and the answers become records through a command that an agent runs.
   decision, and how an agent builds a stack from the top down to save the API quota.
 - `owner-signs-reviews` says, where reviews are defined, that an agent proposes a `review`
   and the owner signs it by merging, and that an agent never puts its own name in `by`.
+- `queue-without-decide` rewrites the loop, `decide-command`, `owner-next`, and
+  `track-work-filing`: the owner's merge is the acceptance, `ubiq decide` is not added,
+  and the queue shows through `ubiq next --owner`.
 - `queue-design` is itself the first question in the queue. It records, in a proposed
   decision, the choices below that the owner should make before any code. Each choice
   lists the options and the plan's recommended pick:
@@ -251,23 +259,19 @@ the sync, and the answers become records through a command that an agent runs.
   recommendation, and the evidence. `question` becomes optional while a decision is
   proposed and stays required once it is accepted. The answer comment and the close
   already follow [decision behavior](../github-sync.md#decision-behavior).
-- `decide-command` adds `ubiq decide`. With no name it prints the queue: each proposed
-  decision with its question, options, recommendation, evidence, and the steps and
-  criteria it blocks, most blocking first; `--json` gives agents the same list, and
-  `--next` prints only the first. A decision with `accept_on_merge: true` needs no pick:
-  its merge accepts it, and the `accept-on-merge` job writes the same edit as
-  `--pick --write` does, through this command once it exists. `ubiq decide NAME --pick OPTION` follows the dry-run
-  rule that `write-command-rule` of the [view sync plan](view-sync.md) documents: it
-  prints the diff of the acceptance and changes nothing until `--write`. The diff sets
-  the decision's `status`, `decided`, and `by` (who picked, and where), marks each step
-  that names the decision done with a `review` whose `untestable` says that a decision is
-  a judgment, and points the dry run at the `ubiq next` steps it makes ready. A pick other
-  than `recommends` needs `--outcome` lines, which the agent writes from the owner's
-  answer, because the recorded outcome described the recommended option.
+- `decide-command` builds the decision queue, not a command: `ubiq decide` is not added,
+  because another decision fixes ubiq at 17 commands, and the owner's merge of a
+  decision's pull request is the acceptance, so `decide --pick --write` is no longer the
+  acceptance route. The queue is each proposed decision with its question, options,
+  recommendation, evidence, its pull request, and the steps and criteria it blocks, most
+  blocking first. `owner-next` shows it. A pick that the owner gives outside a merge
+  becomes an amendment of the record in the decision's pull request, and the owner's
+  merge accepts it ([decision-first stack](../decisions/0025-decision-first-stack.md)).
 - `owner-next` adds `ubiq next --owner`, a view of the same report for the owner. The
   default view stays the agent's: the plan steps that can start. The owner view has three
   sections, each most blocking first:
-  - Decisions waiting on you: the first entries of the `ubiq decide` queue.
+  - Decisions waiting on you: the first entries of the decision queue, each with the
+    pull request whose merge accepts it.
   - Pull requests waiting on your review: open pull requests that are not drafts, whose
     checks pass, and that the owner has not approved. A stack shows its bottom pull
     request, the one based on the trunk, with the pull requests stacked on it beneath it,
@@ -291,8 +295,8 @@ the sync, and the answers become records through a command that an agent runs.
   of a new skill: "File a question", between doing the work and opening the pull request,
   which says to file the decision, link the waiting step, and continue with other ready
   work; and "Walk the owner through the queue", which says to read `ubiq next --owner`,
-  ask one decision at a time with the recommendation first, and record each answer with
-  `ubiq decide`. [Adding work](../agents/add-work.md) links to both. Whether the walk
+  ask one decision at a time with the recommendation first, and turn each answer into
+  an amendment of the decision's pull request, which the owner merges. [Adding work](../agents/add-work.md) links to both. Whether the walk
   belongs in a separate skill, because the owner starts it and not the work, is a question
   this step files if its review raises it.
 - `backfill-questions` files the questions that are open today so that the warning is
@@ -322,12 +326,12 @@ of #118. `queue-design` asks whether the sync should open a plan's issue the way
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=6b8a388da543 -->
+<!-- ubiq:map preset=plan-prerequisites base=ef879c740d58 -->
 ```mermaid
 flowchart LR
   accTitle: Which decision-queue steps wait on which?
   accDescr {
-    decision-queue has 18 steps.
+    decision-queue has 19 steps.
     No prerequisites: decision-first-stack and queue-design.
     accept-on-merge waits on decision-first-stack.
     backfill-questions waits on question-issues and unfiled-question-warning.
@@ -342,10 +346,11 @@ flowchart LR
     prototype-rule waits on decision-first-stack.
     prototype-section waits on decision-first-stack.
     question-issues waits on filed-decision-fields.
+    queue-without-decide waits on decision-first-stack.
     stack-merge-accept waits on decision-first-stack.
     track-work-filing waits on decide-command and owner-next.
     unfiled-question-warning waits on filed-decision-fields.
-    Nothing waits on backfill-questions, decision-first-docs, owner-signs-reviews, prototype-gate, prototype-proposal, prototype-rule, prototype-section, stack-merge-accept and track-work-filing.
+    Nothing waits on backfill-questions, decision-first-docs, owner-signs-reviews, prototype-gate, prototype-proposal, prototype-rule, prototype-section, queue-without-decide, stack-merge-accept and track-work-filing.
     Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663), decision-gate (#666), owner-signs-reviews (#684), prototype-gate (#688), prototype-proposal (#689), prototype-rule (#685), prototype-section (#686) and stack-merge-accept (#687).
   }
   step_1["accept-on-merge"]
@@ -363,9 +368,10 @@ flowchart LR
   step_13["prototype-section"]
   step_14["question-issues"]
   step_15["queue-design"]
-  step_16["stack-merge-accept"]
-  step_17["track-work-filing"]
-  step_18["unfiled-question-warning"]
+  step_16["queue-without-decide"]
+  step_17["stack-merge-accept"]
+  step_18["track-work-filing"]
+  step_19["unfiled-question-warning"]
   pr_670["Pull request #35;670"]
   pr_671["Pull request #35;671"]
   pr_663["Pull request #35;663"]
@@ -378,7 +384,7 @@ flowchart LR
   pr_687["Pull request #35;687"]
   step_5 --> step_1
   step_14 --> step_2
-  step_18 --> step_2
+  step_19 --> step_2
   step_7 --> step_3
   step_1 --> step_4
   step_6 --> step_4
@@ -392,9 +398,10 @@ flowchart LR
   step_5 --> step_13
   step_7 --> step_14
   step_5 --> step_16
-  step_3 --> step_17
-  step_8 --> step_17
-  step_7 --> step_18
+  step_5 --> step_17
+  step_3 --> step_18
+  step_8 --> step_18
+  step_7 --> step_19
   step_1 -->|implemented by| pr_670
   step_4 -->|implemented by| pr_671
   step_5 -->|implemented by| pr_663
@@ -404,7 +411,7 @@ flowchart LR
   step_11 -->|implemented by| pr_689
   step_12 -->|implemented by| pr_685
   step_13 -->|implemented by| pr_686
-  step_16 -->|implemented by| pr_687
+  step_17 -->|implemented by| pr_687
   click pr_670 "https://github.com/Ltilak13/ubiq/pull/670"
   click pr_671 "https://github.com/Ltilak13/ubiq/pull/671"
   click pr_663 "https://github.com/Ltilak13/ubiq/pull/663"
