@@ -56,7 +56,7 @@ steps:
   prototype-proposal:
     requires: [decision-first-stack]
     branch: dq/prototype-proposal
-    base: dq/decision-first-docs
+    base: main
     pr: 689
     checks:
       - tests/test_decision_records.py::test_the_decision_first_stack_record_holds_the_owners_answers
@@ -150,8 +150,8 @@ the sync, and the answers become records through a command that an agent runs.
 - `decision-first-docs` gives the rule one home in
   [propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision),
   and makes the agent guides and the track-work skill link to it.
-- `prototype-proposal` amends the decision record with the owner's answers to its open
-  points: the stack above the decision is a prototype of it, the owner's merge of the
+- `prototype-proposal` amends the accepted decision record in place with the owner's answers
+  to its open points, because pull request 663 merged the first draft before them: the stack above the decision is a prototype of it, the owner's merge of the
   decision's pull request is the only acceptance, and the owner merges a whole stack in one
   action. The steps after it build those answers.
 - `queue-design` is itself the first question in the queue. It records, in a proposed

@@ -42,10 +42,13 @@ act of acceptance, and the owner merges the whole stack in one action. The work 
 overtake the decision, because a check holds every layer above the decision red until the
 decision merges.
 
-The owner answered the open points of the first draft on 2026-12-14, and this record was
-amended in the same stack to match: the meaning of the stack, the one-action merge, green
-stacks as the agents' duty, the prototype section, how a proposal changes, one stack per
-decision, who signs a review, and `ubiq decide`.
+The owner answered the open points of the first draft: the meaning of the
+stack, the one-action merge, green stacks as the agents' duty, the prototype section, how a
+proposal changes, one stack per decision, who signs a review, and `ubiq decide`. The owner
+merged pull request 663 before the amendment that records those answers, so `main` accepted
+the first draft. Pull request 689 amends the accepted record in place, and the owner's merge
+of it accepts the amendment. The record stays `accepted`, and `decided` and `by` still name
+the acceptance of the first draft.
 
 Plan `fewer-commands` already works this way in pull request 652 and its stack, but under
 the old rule: its decision record says that merging does not accept it.
