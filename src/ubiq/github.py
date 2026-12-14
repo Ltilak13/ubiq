@@ -216,6 +216,11 @@ class GitHub:
     def snapshot(self, parents: Iterable[int] = ()) -> list[Issue]:
         """Every issue (not pull request) in the repository, open or closed."""
         issues: list[Issue] = [self._with_links(i) for i in self._paged('/issues', 'state=all') if 'pull_request' not in i]
+        return self.with_sub_issues(issues, parents)
+
+    def with_sub_issues(self, snapshot: Sequence[Issue], parents: Iterable[int]) -> list[Issue]:
+        """`snapshot` with `sub_issues` read for each issue in `parents`, and the sub-issues it omits."""
+        issues = list(snapshot)
         by_number: dict[int, Any] = {i['number']: i for i in issues}
         for parent in dict.fromkeys(parents):
             if parent in by_number:

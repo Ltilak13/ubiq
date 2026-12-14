@@ -487,6 +487,13 @@ check` reports W014 for a record proved by a review alone without that reason. T
 A `plan` record (see [plan records](spec.md#plan-records)) syncs each of its steps as one
 item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
 
+- The plan's own `issue` is optional. An active plan that names none gets an issue that the
+  sync opens, with the marker `<!-- ubiq-plan: <plan> -->` and the plan's heading in its
+  title. A proposed, done, or
+  abandoned plan that names none gets none, and a plan that names its `issue` keeps it. The
+  plan marker has one word after `ubiq-plan:` and a step marker two, so neither is read as
+  the other, and a plan's marker is no orphan while the plan exists.
+
 - A step that lists an `issue` tracks that issue. An active plan opens a new issue for
   a step with no `issue`, no `pr`, and no issue with its marker. A step that names a `pr` and no `issue` is
   tracked by that pull request and gets no issue. If an open issue already carries its marker, the
@@ -504,7 +511,10 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
 - Each unproved step with a listed PR merged into the plan's `trunk` reports
   `step-landed` drift for that PR. The sync leaves the issue's state alone.
   A proposed or abandoned plan skips step mirroring.
-- Each step's issue becomes a sub-issue of the plan's issue. The step's `requires` are
+- Each step's issue becomes a sub-issue of the plan's issue. When the plan names no `issue`,
+  the parent is the issue that carries the plan's marker, and the snapshot reads its sub-issues.
+  Until that issue exists, the step's sub-issue links wait with a `warn`; when the same run
+  opens it, the `warn` carries `pending: true`, and the next run links the steps. The step's `requires` are
   mirrored like a criterion's (see [Requires](#requires)): a required step becomes a
   blocked-by link on the step's open issue. A required step is found by its `issue`, in this
   plan or another (`<plan>/<step>`), or, when it has none, by the marker of the issue the sync
