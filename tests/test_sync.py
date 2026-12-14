@@ -1008,13 +1008,28 @@ def test_apply_runs_queue_in_one_group():
     assert jobs['apply']['concurrency'] == {'group': 'goal-issues', 'queue': 'max'}
 
 
-def _pr_event(action, merged=False, base='main', stack_base=None):
+def _pr_event(action, merged=False, base='main', stack_base=None, changes=None):
     stack = {'base': {'ref': stack_base}} if stack_base else None
     return {'event_name': 'pull_request', 'repository': 'o/r',
             'ref': f'refs/heads/{base}' if merged else 'refs/pull/1/merge',
-            'event': {'action': action, 'repository': {'default_branch': 'main'},
+            'event': {'action': action, 'repository': {'default_branch': 'main'}, 'changes': changes,
                       'pull_request': {'merged': merged, 'base': {'ref': base}, 'stack': stack,
                                        'head': {'repo': {'full_name': 'o/r'}}}}}
+
+
+def _runs(condition, github):
+    """Whether a job `if:` holds for the `github` context, translated to Python."""
+    def read(match):
+        value = github
+        for key in match[1].split('.'):
+            value = value.get(key) if isinstance(value, dict) else None
+        return repr(value)
+
+    # The expression uses only operators that map onto Python's.
+    expression = condition.replace('&&', ' and ').replace('||', ' or ').replace('!(', ' not (')
+    expression = expression.replace('needs.stack.outputs.top', repr(github.get('top', 'true')))
+    expression = re.sub(r'github\.([a-z_.]+)', read, ' '.join(expression.split()))
+    return bool(eval(expression))
 
 
 @pytest.mark.repo
@@ -1028,7 +1043,7 @@ def _pr_event(action, merged=False, base='main', stack_base=None):
     (_pr_event('closed', merged=True, base='trunk'), True),
     (_pr_event('closed', merged=True, base='lower', stack_base='trunk'), True),
     ({**_pr_event('opened'), 'top': 'false'}, False),
-    ({**_pr_event('edited'), 'top': 'false'}, False),
+    ({**_pr_event('edited', changes={'base': {'ref': {'from': 'lower'}}}), 'top': 'false'}, False),
     ({**_pr_event('closed'), 'top': 'false'}, True),
 ])
 def test_merge_into_main_applies_only_from_the_push(github, runs):
@@ -1038,18 +1053,26 @@ def test_merge_into_main_applies_only_from_the_push(github, runs):
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
     assert jobs['apply']['needs'] == 'stack'
     assert jobs['stack']['uses'] == './.github/workflows/stack-top.yml'
+    assert _runs(jobs['apply']['if'], github) is runs
 
-    def read(match):
-        value = github
-        for key in match[1].split('.'):
-            value = value.get(key) if isinstance(value, dict) else None
-        return repr(value)
 
-    # The expression uses only operators that map onto Python's.
-    expression = jobs['apply']['if'].replace('&&', ' and ').replace('||', ' or ').replace('!(', ' not (')
-    expression = expression.replace('needs.stack.outputs.top', repr(github.get('top', 'true')))
-    expression = re.sub(r'github\.([a-z_.]+)', read, ' '.join(expression.split()))
-    assert bool(eval(expression)) is runs, expression
+@pytest.mark.repo
+@pytest.mark.parametrize('changes, runs', [
+    ({'title': {'from': 'old title'}}, False),
+    ({'body': {'from': 'old body'}}, False),
+    ({'base': {'ref': {'from': 'lower'}, 'sha': {'from': 'abc'}}}, True),
+])
+def test_an_edited_pull_request_syncs_only_when_its_base_changes(changes, runs):
+    """A title or body edit changes no record, so it spends no API quota on a sync of `main`.
+    A new base changes what the pull request closes and its stack, so it still syncs."""
+    jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
+    edited = _pr_event('edited', changes=changes)
+    # The stack gate skips too, and `apply` and `record-prs` wait on it.
+    assert _runs(jobs['stack']['if'], edited) is runs
+    assert _runs(jobs['apply']['if'], edited) is runs
+    for event in (_pr_event('opened'), _pr_event('synchronize'), _pr_event('closed'),
+                  {'event_name': 'push', 'ref': 'refs/heads/main', 'event': {}}):
+        assert _runs(jobs['stack']['if'], event)
 
 
 @pytest.mark.repo

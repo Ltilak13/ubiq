@@ -299,6 +299,8 @@ replaces it once a pull request opens.
 - The `github-sync` workflow runs on pull request events (opened, reopened, edited,
   synchronized, closed, ready for review, converted to draft) for pull requests from this
   repository, with the default branch checked out, so the label follows pull requests.
+  An edit runs it only when it changes the base: a new title or body changes no record, and
+  a label that a body's closing keyword sets waits for the next sync.
   A pull request merged into the default branch is the exception: the push to `main` updates its label.
   In a stack, only the top pull request runs it, because every run syncs `main` alike. A
   closed pull request runs it at any layer, since no push to `main` follows to fix its label.
