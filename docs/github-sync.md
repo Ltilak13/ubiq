@@ -299,6 +299,8 @@ replaces it once a pull request opens.
 - The `github-sync` workflow runs on pull request events (opened, reopened, edited,
   synchronized, closed, ready for review, converted to draft) for pull requests from this
   repository, with the default branch checked out, so the label follows pull requests.
+  An edit runs it only when it changes the base: a new title or body changes no record, and
+  a label that a body's closing keyword sets waits for the next sync.
   A pull request merged into the default branch is the exception: the push to `main` updates its label.
   In a stack, only the top pull request runs it, because every run syncs `main` alike. A
   closed pull request runs it at any layer, since no push to `main` follows to fix its label.
@@ -311,7 +313,12 @@ replaces it once a pull request opens.
   counts both.
 - Pull request CI (`sync-check`) runs `--check` on the base revision, then on the pull
   request with `--baseline` set to the base's output. It fails only on a difference that
-  the pull request adds and `--apply` cannot fix, such as `step-landed` or `stack`. It
+  the pull request adds and `--apply` cannot fix, such as `step-landed` or `stack`, or on
+  such a difference that names the pull request in its `pr` or `prs`, even when the base
+  has it too: a `restarted-step` or `stack` finding shows on the base while the pull request
+  it names is open, and that pull request causes it or has to fix it. The check reads the
+  pull request's number from `GITHUB_REF`, and charges the layers below it in its stack to it
+  as well, because only the top of a stack runs the check. It
   lists the other differences on stderr without failing: `pending on merge` for what
   `--apply` fixes and only the pull request adds; `pending on the base` for what `--apply`
   fixes and the base already has, such as an issue the apply run on `main` has not created
@@ -322,6 +329,11 @@ replaces it once a pull request opens.
   request removed it or an apply run finished between the two reads. When the pull request check fails, the job reads the base again and compares
   once more, because another pull request can merge and change GitHub between the two
   reads. It does not read again after a rate-limit error, which another read would only repeat. The scheduled drift job still fails on every difference.
+- In `sync-check`, both checks set `UBIQ_GITHUB_READS` to one file. A `--check` run with it set
+  answers each GitHub read the file holds from the file and adds the others, so the head's check
+  reads nothing that the base's check read and both compare against one state of GitHub. Only
+  `--check` uses the file. The job caches the base's scenario results by base commit, but not
+  the base's drift, which depends on GitHub too.
 
 ## Requires
 

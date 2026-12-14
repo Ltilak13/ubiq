@@ -352,6 +352,28 @@ steps:
     checks:
       - tests/test_sync_queue.py::test_only_a_pull_request_run_gives_way_to_a_newer_run_that_will_apply
       - tests/test_sync_queue.py::test_the_apply_job_skips_a_superseded_run_and_caches_scenarios_by_commit_of_main
+  edited-skips-sync:
+    requires: []
+    branch: quota/edited-trigger
+    base: main
+    pr: 706
+    checks:
+      - tests/test_sync.py::test_an_edited_pull_request_syncs_only_when_its_base_changes
+  sync-check-shared-reads:
+    requires: []
+    branch: quota/shared-reads
+    base: quota/edited-trigger
+    pr: 707
+    checks:
+      - tests/test_sync.py::test_the_base_and_head_checks_of_one_job_read_github_once
+      - tests/test_sync.py::test_sync_check_shares_its_reads_and_caches_only_what_the_base_commit_decides
+  sync-check-named-pr:
+    requires: []
+    branch: quota/charge-named-pr
+    base: quota/shared-reads
+    pr: 708
+    checks:
+      - tests/test_sync.py::test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names
   required-checks-review:
     requires: []
   toolchain-deadlines:
@@ -425,10 +447,10 @@ steps:
     pr: 602
     status: done
     review:
-      by: Claude Code
+      by: Ltilak13
       note: The README has no "Acceptance continuity" section, no "last three goals" sentence and no rule of one active plan per goal. Its index lists self-adoption-goal, its assessment section names `checks:`, and "Criterion issues" is a pointer to github-sync.md. The architecture, organization and assessment sections stay, because other records link to them.
-      at: c93757f7d00465980a571e125f2b7105cffd15b8
-      date: 2026-12-13
+      at: 5b4891cf777a891fbab7d950ce6d7f0cae6c6843
+      date: 2026-12-14
       untestable: The step trims prose; no executable test can decide that a README says enough.
   fact-homes-refresh:
     issue: 570
@@ -757,6 +779,9 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 - `cancel-superseded-runs`: `ci.yml`, [no-code-checks.yml](../../.github/workflows/no-code-checks.yml) and [inventory-example.yml](../../.github/workflows/inventory-example.yml) in `.github/workflows/` have no `concurrency:` key, so a push to a pull request does not cancel the run of the previous push. Of the last 100 pull request `ci` runs on 2026-12-12 (31 branches in 18.6 hours), 35 were superseded while still running, and they ran for 201 more minutes of wall time, each with about 17 jobs. Each wasted run also spends GitHub API quota (see `sync-check-quota`). Add a concurrency group per workflow and pull request, with `cancel-in-progress` for `pull_request` events only.
 - `sync-check-quota`: `sync-check` is the main source of failed CI, and most of it is the API rate limit. Of the last 100 `ci.yml` runs on 2026-12-12, 30 failed or were cancelled; `sync-check` failed in 26 and hit its 10-minute timeout in 2, and in 24 it was the only bad job. 22 of 38 saved failure logs say `HTTP Error 403: GitHub API rate limit: 0 of 5000 requests left`. Each push makes four to six full read passes over GitHub (57 to 92 s each) and runs `run_sync_scenarios.py` three times in `ci.yml` (112 to 181 s each) and once more in the `github-sync` apply job. `sync-preview` takes 195 to 293 s and one read pass, and it can never fail (`continue-on-error` and `|| true`), while `sync-check` prints the same pending list. The retry at the end of `sync-check` reads the base again after any failure, so a rate-limit failure adds two passes. Fold the preview into `sync-check`, cache the base results and the base drift by base commit, do not retry after a rate-limit error, and raise the timeout (a normal run takes 385 to 486 s).
 - `sync-apply-queue`: The `apply` job of [github-sync.yml](../../.github/workflows/github-sync.yml) runs on every pull request event and every push to `main`, in one concurrency group with `queue: max`, and each run runs the goal scenarios again (626 tests, about 100 s). On 2026-12-12 the last 100 completed runs took a median of 4.9 minutes and a 90th percentile of 36.9 minutes from start to finish, the longest took 55.7 minutes, and 16 runs were waiting at one time. A burst of pull request events needs one sync of the records on `main`, not one per event. Reuse the scenario results for an unchanged `main` commit, and collapse the waiting runs that pull request events queued for the same `main` commit.
+- `edited-skips-sync`: [github-sync.yml](../../.github/workflows/github-sync.yml) runs on the `edited` event of a pull request, so a change of its title or body runs the stack gate and, at the top of a stack, a full `apply` of `main`, 100 to 300 reads of the hourly quota that `sync-check` shares. Of the 500 pull request runs of that workflow from 2026-12-12 03:06 to 2026-12-14 03:06 UTC, about 30 were `edited` events, and 10 of the 16 that could be matched to their run synced `main`. `ci.yml` does not run on `edited`, and `pr-title.yml` must, because it checks the title. A title or body changes no record; a new base is also an `edited` event and can change what the pull request closes, so it still syncs. The `in review` labels that a body's closing keywords set are derived and wait for the next sync. Skip the stack gate and `apply` on `edited` unless the base changed.
+- `sync-check-shared-reads`: `sync-check` reads GitHub in full twice per run, once for the base's drift and once for the head's, and twice more when the head check fails. One `--check` of this repository on 2026-12-14 made 326 GET requests and took 88 s. The base drift is cached by base commit, but in 6 of 6 sampled successful runs the base scenarios ran again (157 to 252 s), so the cache did not hit: `actions/cache` restores only what the pull request's own ref or its base branch saved, and no run on `main` saves that key. A cached drift would also go stale, because it depends on GitHub as well as the commit. Let the two checks of one job share their reads through a file (`UBIQ_GITHUB_READS`), so the head's check and the re-read read nothing again and both compare against one state of GitHub, and cache only the base's scenario results.
+- `sync-check-named-pr`: `sync-check` fails only on a finding that the head has and the base lacks. A finding that names an open pull request in `pr` or `prs`, such as `restarted-step`, `stack` or `step-pr`, already shows on the base while that pull request is open, so the pull request that causes it or has to fix it passes, and only the scheduled drift job and the push runs on `main` report it. Fail a pull request's check on such a finding when it names that pull request or a layer below it in its stack, even when the base has it too.
 - `required-checks-review`: [main-required-checks.json](../../.github/rulesets/main-required-checks.json) requires 14 checks and omits `markdownlint`, `sync-check`, `cited-test-edits` and `cited-checks-fail-on-base`, so a failure of one of them does not block a merge; `test_markdownlint_config.py` asserts that a lint finding fails its job. The required `test (macos-15-intel, 3.14)` cell was cancelled at its 10-minute timeout in 2 of the last 100 runs; its pytest step takes 204 to 404 s in a normal run. Decide for each of the four jobs whether it is required or advisory (`sync-check` after `sync-check-quota`), and raise the macOS timeout or run that cell without the tests of this repository.
 - `toolchain-deadlines`: CI logs show two deadlines. setuptools warns that `project.license` as a table is deprecated and that builds stop being supported after 2027-02-18; [pyproject.toml](../../pyproject.toml) has `license = { text = "MIT" }` and `setuptools>=68`. Every job warns that Node.js 20 actions are forced onto Node.js 24 (`actions/checkout@v4`, `actions/setup-node@v4`, `actions/setup-python@v5`). Actions are pinned by major tag in 42 places, while downloaded binaries are pinned by checksum, and no updater is configured. Write `license = "MIT"` with the setuptools version that reads it, move to the current action versions, and pin them by commit with an updater.
 - `local-checks-match-ci`: The commands in `AGENTS.md` differ from CI. The "Before you finish" list omits `python scripts/module_map.py --check`, `ubiq maps`, and actionlint, which `ci.yml` runs. No `[tool.pytest.ini_options]` exists, so CI passes `tests/` and `-W error::pytest.PytestUnknownMarkWarning` by hand and the `AGENTS.md` command has neither. `pyproject.toml` pins `pre-commit==4.6.0` and [check_no_code_recipe.sh](../../scripts/check_no_code_recipe.sh) pins `4.7.0`; that script also runs `pip install "$root"` into the ambient interpreter, which replaces the editable install, and `ci.yml` reinstalls afterwards. [.pre-commit-config.yaml](../../.pre-commit-config.yaml) has no ruff, mypy, vulture or module-map hook. Put the pytest options in `pyproject.toml`, make the `AGENTS.md` list match the `quality` job, and make the recipe script install into its own environment.

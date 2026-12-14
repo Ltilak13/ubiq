@@ -38,10 +38,11 @@ earlier record's `status` becomes `superseded`.
 | [schema-contract](0018-schema-contract.md) | #89 | accepted | 2026-12-11 | yes |
 | [linkml-source](0019-linkml-source.md) | #89 | accepted | 2026-12-12 | yes |
 | [record-map-coverage](0020-record-map-coverage.md) | #218 | accepted | 2026-12-08 | yes |
-| [view-baseline](0021-view-baseline.md) | #134 | proposed | 2026-12-12 | yes |
+| [view-baseline](0021-view-baseline.md) | #134 | accepted | 2026-12-14 | yes |
 | [github-adoption](0022-github-adoption.md) | #134 | proposed | 2026-12-12 | yes |
 | [trials-outside-ci](0023-trials-outside-ci.md) | #76 | proposed | 2026-12-12 | yes |
 | [command-surface](0024-command-surface.md) | #460 | accepted | 2026-12-14 | yes |
+| [decision-first-stack](0025-decision-first-stack.md) | #118 | accepted | 2026-12-14 | yes |
 | [sync-opens-plan-issues](0026-sync-opens-plan-issues.md) | #460 | accepted | 2026-12-14 | yes |
 <!-- ubiq-decisions:end -->
 
@@ -52,28 +53,56 @@ work.
 
 ## Propose and accept a decision
 
-A decision that needs review before it holds lands in two pull requests. A
-decision made before it is written lands in one, already `accepted`.
+A decision that needs the owner's judgment lands as a decision-first stack: the
+decision in its own pull request, and the work that builds it stacked on that pull
+request. The owner accepts the decision by merging its pull request
+([decision 0025](0025-decision-first-stack.md)). A decision made before it is written
+lands in one pull request, already `accepted`.
 
-1. Propose. Add the record with `status: proposed`, run `ubiq new PATH` for the
-   stub, and run `ubiq maps --write`. `decided` holds the date of the
-   proposal, because the schema requires a date, and `by` says who proposed it.
-   A proposed decision mirrors nothing, so it can name its `question` issue
-   before anyone agrees. Merging the proposal does not accept it.
-2. Accept. In its own pull request, set `status: accepted`, set `decided` to the
-   date of acceptance, and set `by` to who accepted it and where, such as
-   "Lucas accepted it after reviewing pull request 486". Run
-   `ubiq maps --write` again, because the list shows the status and date.
-3. Close the step. When a plan step tracks the decision, the same pull request
-   sets the step's `status: done` and its `review`: who accepted it, a note,
-   `at` (the commit that holds the reviewed record), the date, and
-   `untestable`, because no test can decide a judgment
-   ([plan behavior](../github-sync.md#plan-behavior)).
-4. Merge. The sync on `main` then mirrors the decision as its
-   [decision behavior](../github-sync.md#decision-behavior) says.
+1. Propose. Add the record with `status: proposed` and `accept_on_merge: true`, run
+   `ubiq new PATH` for the stub, and run `ubiq maps --write`. `decided` holds the
+   date of the proposal, because the schema requires a date, and `by` says who proposed
+   it. A proposed decision mirrors nothing, so it can name its `question` issue before
+   anyone agrees. Open the pull request with the record alone, plus the plan steps it
+   starts: when the plan starts with this decision, the same pull request sets the plan
+   `active`. The sync acts on `main` only, so the step issues open when the decision
+   merges. Add the step that tracks the decision and commit its `branch`, `base`, and
+   `pr` ([integration pull request](../agents/add-work.md#integration-pull-request)).
+2. Stack the work. Open each plan step that builds the decision as a pull request on
+   top of the decision's pull request ([stack policy](../agents/stacks.md#stack-policy)).
+   Each step `requires` the step that tracks the decision, so the sync's
+   [stack check](../github-sync.md#stack-check) fails a layer that leaves the stack.
+   Go on without the owner. The `decision-gate` check
+   ([decision_gate.py](../../scripts/decision_gate.py)) fails every layer above the
+   decision until the decision merges, and fails the decision's pull request when
+   another pull request merged into its branch. The decision's own pull request stays
+   green. Say in each layer's body that its red gate is expected.
+3. The owner merges. Merging the decision's pull request is the acceptance. An agent
+   never merges a pull request ([AGENTS.md](../../AGENTS.md)), so a merge is the
+   owner's act.
+4. The job records it. The `accept-decisions` job of the sync workflow
+   ([accept_merged_decisions.py](../../scripts/accept_merged_decisions.py)) sets
+   `status: accepted`, `decided` to the merge date, and `by` to "OWNER accepted it by
+   merging pull request N", and gives the step that tracks the decision
+   `status: done` and a `review` ([plan behavior](../github-sync.md#plan-behavior)). It
+   accepts only a merge by the repository owner. The sync then mirrors the decision as
+   its [decision behavior](../github-sync.md#decision-behavior) says, and the layers
+   above turn green on their next run.
 
-To turn a proposal down, set `status: rejected` in the same way. A later
-decision that takes another option names it in `rejects`.
+To change a proposal, push to the decision's branch and rebase the layers onto it. To
+turn it down, the owner closes its pull request without merging. Close the layers above
+it, or rebase the ones that do not need it onto `main`. A later decision that takes
+another option names a `rejected` record in `rejects`.
+
+### Decisions without `accept_on_merge`
+
+A record already on `main` with `status: proposed`, such as 0021 and 0022, is not
+accepted by any merge until a pull request adds `accept_on_merge: true` to it. That pull
+request changes nothing else, and the owner's merge of it accepts the decision. An
+answer that the owner gives outside a merge, such as a pick in a chat, is recorded in
+its own pull request: set `status: accepted`, `decided` to the date, and `by` to who
+accepted it and where, close the tracking step the same way, and run
+`ubiq maps --write`.
 
 ## Fields
 
@@ -87,6 +116,7 @@ decision that takes another option names it in `rejects`.
 | `options` | The options considered |
 | `outcome` | What was decided, as short statements |
 | `built` | Optional, default `true`. Set `false` on a decision whose outcome no goal criterion, plan step, or code builds yet. The list shows it in the `Built` column; `-` means the status is `superseded` or `rejected` |
+| `accept_on_merge` | Optional, default `false`. Set `true` on a proposed decision whose pull request is accepted by its merge ([decision-first stack](0025-decision-first-stack.md)) |
 | `supersedes` | The decision this one replaces, if any |
 | `rejects` | The `rejected` decision this one turns down in favor of its own option, if any ([checks](../spec.md#decision-records)) |
 | `closes` | Optional, default `true`. Set `false` when `question` is a tracking issue that must stay open: the sync still posts the comment but does not close the issue |

@@ -809,6 +809,83 @@ def test_baseline_matches_pr_landed_after_a_record_names_its_issue(tmp_path, mon
     assert json.loads(capsys.readouterr().out) == []
 
 
+def test_the_base_and_head_checks_of_one_job_read_github_once(tmp_path, monkeypatch, capsys):
+    """`sync-check` checks the base, then the head, against GitHub. With UBIQ_GITHUB_READS they
+    share the first check's reads, so the second spends no API quota and sees the same issues."""
+    (tmp_path / 'repo').mkdir()
+    root = write_repo(tmp_path / 'repo')
+    reads = tmp_path / 'github-reads.json'
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    monkeypatch.setenv('UBIQ_GITHUB_READS', str(reads))
+    base = Fake({READ: []})
+    assert cmd_sync(flags(root, check=True), base, 0) == 1
+    first = json.loads(capsys.readouterr().out)
+    assert first and base.calls and {c[0] for c in base.calls} == {'GET'}
+    assert reads.exists()
+    # GitHub changed since: the head check still compares against what the base check read.
+    head = Fake({READ: [issue(5, marker='AC1')]})
+    baseline = tmp_path / 'base.json'
+    baseline.write_text(json.dumps(first))
+    assert cmd_sync(flags(root, check=True, baseline=str(baseline)), head, 0) == 0
+    assert json.loads(capsys.readouterr().out) == []
+    assert cmd_sync(flags(root, check=True), head, 0) == 1
+    assert json.loads(capsys.readouterr().out) == first
+    assert head.calls == []
+    # An apply acts on GitHub as it is now, so it neither reads nor writes the shared file.
+    live = Fake({READ: [issue(5, marker='AC1')]})
+    assert cmd_sync(flags(root), live, 0) == 0
+    assert live.calls
+    capsys.readouterr()
+    # Without the variable every check reads GitHub.
+    monkeypatch.delenv('UBIQ_GITHUB_READS')
+    again = Fake({READ: []})
+    assert cmd_sync(flags(root, check=True), again, 0) == 1
+    assert again.calls
+
+
+@pytest.mark.repo
+def test_sync_check_shares_its_reads_and_caches_only_what_the_base_commit_decides():
+    """The base drift depends on GitHub as well as the base commit, so no cache keeps it; the two
+    checks share one read of GitHub instead."""
+    steps = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['sync-check']['steps']
+    [cache] = [step for step in steps if str(step.get('uses', '')).startswith('actions/cache@')]
+    assert 'base-drift.json' not in cache['with']['path']
+    assert 'steps.base.outputs.sha' in cache['with']['key']
+    shared = {step['run']: step.get('env', {}).get('UBIQ_GITHUB_READS') for step in steps
+              if 'GITHUB_TOKEN' in step.get('env', {})}
+    assert set(shared) == {'scripts/sync_check.sh base-drift', 'scripts/sync_check.sh compare'}
+    assert len(set(shared.values())) == 1 and None not in shared.values()
+
+
+OPEN_PULLS = ('GET', 'https://api.github.com/repos/o/r/pulls?state=open&per_page=100&page=1')
+
+
+@pytest.mark.parametrize('ref, fails', [
+    ('refs/pull/9/merge', True),  # the pull request the finding names
+    ('refs/pull/10/merge', True),  # the top of the stack that holds it
+    ('refs/pull/11/merge', False),  # another pull request on main
+    ('refs/heads/main', False),  # no pull request
+])
+def test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names(tmp_path, monkeypatch, capsys,
+                                                                                ref, fails):
+    """A finding that names an open pull request fails that pull request's check (at the top of its
+    stack) even when the base already shows it: the base shows it because the pull request is open."""
+    restarted = {'action': 'restarted-step', 'plan': 'p', 'step': 's', 'prs': [9], 'landed': [3], 'listed': []}
+    stacked = {'action': 'stack', 'plan': 'p', 'step': 't', 'pr': 9, 'base': 'main', 'expected': ['x']}
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    monkeypatch.setenv('GITHUB_REF', ref)
+    monkeypatch.setattr('ubiq.sync.plan', lambda *args, **kwargs: [restarted, stacked])
+    baseline = tmp_path / 'base.json'
+    baseline.write_text(json.dumps([restarted, stacked]))
+    pulls = [{'number': n, 'head': {'ref': head, 'repo': {'full_name': 'o/r'}},
+              'base': {'ref': base, 'repo': {'default_branch': 'main'}}, 'body': ''}
+             for n, head, base in ((9, 'lower', 'main'), (10, 'top', 'lower'), (11, 'other', 'main'))]
+    root = write_repo(tmp_path)
+    assert cmd_sync(flags(root, check=True, baseline=str(baseline)), Fake({READ: [], OPEN_PULLS: pulls}), 0) == fails
+    found = json.loads(capsys.readouterr().out)
+    assert found == ([restarted, stacked] if fails else [])
+
+
 def test_ignore_derived_drops_only_the_derived_status_labels():
     from ubiq.sync import drift
     review = {'action': 'label', 'issue': 1, 'add': ['status: in review'], 'remove': ['status: in progress']}
@@ -1008,13 +1085,28 @@ def test_apply_runs_queue_in_one_group():
     assert jobs['apply']['concurrency'] == {'group': 'goal-issues', 'queue': 'max'}
 
 
-def _pr_event(action, merged=False, base='main', stack_base=None):
+def _pr_event(action, merged=False, base='main', stack_base=None, changes=None):
     stack = {'base': {'ref': stack_base}} if stack_base else None
     return {'event_name': 'pull_request', 'repository': 'o/r',
             'ref': f'refs/heads/{base}' if merged else 'refs/pull/1/merge',
-            'event': {'action': action, 'repository': {'default_branch': 'main'},
+            'event': {'action': action, 'repository': {'default_branch': 'main'}, 'changes': changes,
                       'pull_request': {'merged': merged, 'base': {'ref': base}, 'stack': stack,
                                        'head': {'repo': {'full_name': 'o/r'}}}}}
+
+
+def _runs(condition, github):
+    """Whether a job `if:` holds for the `github` context, translated to Python."""
+    def read(match):
+        value = github
+        for key in match[1].split('.'):
+            value = value.get(key) if isinstance(value, dict) else None
+        return repr(value)
+
+    # The expression uses only operators that map onto Python's.
+    expression = condition.replace('&&', ' and ').replace('||', ' or ').replace('!(', ' not (')
+    expression = expression.replace('needs.stack.outputs.top', repr(github.get('top', 'true')))
+    expression = re.sub(r'github\.([a-z_.]+)', read, ' '.join(expression.split()))
+    return bool(eval(expression))
 
 
 @pytest.mark.repo
@@ -1028,7 +1120,7 @@ def _pr_event(action, merged=False, base='main', stack_base=None):
     (_pr_event('closed', merged=True, base='trunk'), True),
     (_pr_event('closed', merged=True, base='lower', stack_base='trunk'), True),
     ({**_pr_event('opened'), 'top': 'false'}, False),
-    ({**_pr_event('edited'), 'top': 'false'}, False),
+    ({**_pr_event('edited', changes={'base': {'ref': {'from': 'lower'}}}), 'top': 'false'}, False),
     ({**_pr_event('closed'), 'top': 'false'}, True),
 ])
 def test_merge_into_main_applies_only_from_the_push(github, runs):
@@ -1038,18 +1130,26 @@ def test_merge_into_main_applies_only_from_the_push(github, runs):
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
     assert jobs['apply']['needs'] == 'stack'
     assert jobs['stack']['uses'] == './.github/workflows/stack-top.yml'
+    assert _runs(jobs['apply']['if'], github) is runs
 
-    def read(match):
-        value = github
-        for key in match[1].split('.'):
-            value = value.get(key) if isinstance(value, dict) else None
-        return repr(value)
 
-    # The expression uses only operators that map onto Python's.
-    expression = jobs['apply']['if'].replace('&&', ' and ').replace('||', ' or ').replace('!(', ' not (')
-    expression = expression.replace('needs.stack.outputs.top', repr(github.get('top', 'true')))
-    expression = re.sub(r'github\.([a-z_.]+)', read, ' '.join(expression.split()))
-    assert bool(eval(expression)) is runs, expression
+@pytest.mark.repo
+@pytest.mark.parametrize('changes, runs', [
+    ({'title': {'from': 'old title'}}, False),
+    ({'body': {'from': 'old body'}}, False),
+    ({'base': {'ref': {'from': 'lower'}, 'sha': {'from': 'abc'}}}, True),
+])
+def test_an_edited_pull_request_syncs_only_when_its_base_changes(changes, runs):
+    """A title or body edit changes no record, so it spends no API quota on a sync of `main`.
+    A new base changes what the pull request closes and its stack, so it still syncs."""
+    jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
+    edited = _pr_event('edited', changes=changes)
+    # The stack gate skips too, and `apply` and `record-prs` wait on it.
+    assert _runs(jobs['stack']['if'], edited) is runs
+    assert _runs(jobs['apply']['if'], edited) is runs
+    for event in (_pr_event('opened'), _pr_event('synchronize'), _pr_event('closed'),
+                  {'event_name': 'push', 'ref': 'refs/heads/main', 'event': {}}):
+        assert _runs(jobs['stack']['if'], event)
 
 
 @pytest.mark.repo

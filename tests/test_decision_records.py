@@ -370,3 +370,24 @@ def test_index_shows_whether_an_accepted_decision_is_built():
                         "supersedes": "", "file": DECISIONS / "0004-d.md"}], DECISIONS)
     assert [r.rsplit("|", 2)[-2].strip() for r in rows[4:]] == ["no", "yes", "no", "-"]
     assert "| Built |" in rows[2]
+
+
+# -- the decision-first stack rule -----------------------------------------------------
+
+RULE = "decisions/README.md#propose-and-accept-a-decision"
+
+
+def test_the_decision_first_stack_rule_has_one_home_that_the_guides_link_to():
+    home = (ROOT / "docs/decisions/README.md").read_text()
+    section = home.split("## Propose and accept a decision", 1)[1].split("\n## ", 1)[0]
+    for fact in ("accept_on_merge: true", "decision-gate", "accept-decisions", "never merges a pull request",
+                 "0025-decision-first-stack.md"):
+        assert fact in section, f"the rule's home does not say {fact!r}"
+    for guide in ("AGENTS.md", "docs/agents/add-work.md", "docs/agents/stacks.md"):
+        assert RULE in (ROOT / guide).read_text(), f"{guide} does not link to the rule"
+    skill = (ROOT / "skills/track-work/SKILL.md").read_text()
+    assert "propose the decision in its own\npull request and stack the work on it" in skill
+    stale = ("Merging the proposal does not accept it", "accept it in separate pull requests")
+    for path in (*map(ROOT.joinpath, ("AGENTS.md", "docs/agents/add-work.md", "docs/agents/stacks.md")),
+                 ROOT / "docs/decisions/README.md", ROOT / "skills/track-work/SKILL.md"):
+        assert not any(old in path.read_text() for old in stale), f"{path} still states the two-pull-request rule"
