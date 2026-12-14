@@ -65,6 +65,10 @@ steps:
       - tests/test_decision_gate.py::test_the_gate_runs_again_when_a_layers_base_changes_and_never_reports_a_skip
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
+  stack-merge-accept:
+    requires: [decision-first-stack]
+    advances:
+      - {goal: work-tracking-goal, criterion: AC11}
   queue-design:
     requires: []
     advances:
@@ -160,6 +164,9 @@ the sync, and the answers become records through a command that an agent runs.
 - `prototype-gate` makes the gate say that each layer above an unmerged decision is a
   prototype of that decision, not accepted, naming the decision and its pull request, and
   makes it run again on the new base when a layer is retargeted.
+- `stack-merge-accept` makes the acceptance job name the decision's own pull request when
+  the owner merges a whole stack in one action, which GitHub ties to the bottom of the
+  stack.
 - `queue-design` is itself the first question in the queue. It records, in a proposed
   decision, the choices below that the owner should make before any code. Each choice
   lists the options and the plan's recommended pick:
@@ -272,12 +279,12 @@ of #118. `queue-design` asks whether the sync should open a plan's issue the way
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=1032b7543485 -->
+<!-- ubiq:map preset=plan-prerequisites base=8ee2d005324a -->
 ```mermaid
 flowchart LR
   accTitle: Which decision-queue steps wait on which?
   accDescr {
-    decision-queue has 14 steps.
+    decision-queue has 15 steps.
     No prerequisites: decision-first-stack and queue-design.
     accept-on-merge waits on decision-first-stack.
     backfill-questions waits on question-issues and unfiled-question-warning.
@@ -289,9 +296,10 @@ flowchart LR
     prototype-gate waits on decision-first-stack.
     prototype-proposal waits on decision-first-stack.
     question-issues waits on filed-decision-fields.
+    stack-merge-accept waits on decision-first-stack.
     track-work-filing waits on decide-command and owner-next.
     unfiled-question-warning waits on filed-decision-fields.
-    Nothing waits on backfill-questions, decision-first-docs, prototype-gate, prototype-proposal and track-work-filing.
+    Nothing waits on backfill-questions, decision-first-docs, prototype-gate, prototype-proposal, stack-merge-accept and track-work-filing.
     Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663), decision-gate (#666), prototype-gate (#688) and prototype-proposal (#689).
   }
   step_1["accept-on-merge"]
@@ -306,8 +314,9 @@ flowchart LR
   step_10["prototype-proposal"]
   step_11["question-issues"]
   step_12["queue-design"]
-  step_13["track-work-filing"]
-  step_14["unfiled-question-warning"]
+  step_13["stack-merge-accept"]
+  step_14["track-work-filing"]
+  step_15["unfiled-question-warning"]
   pr_670["Pull request #35;670"]
   pr_671["Pull request #35;671"]
   pr_663["Pull request #35;663"]
@@ -316,7 +325,7 @@ flowchart LR
   pr_689["Pull request #35;689"]
   step_5 --> step_1
   step_11 --> step_2
-  step_14 --> step_2
+  step_15 --> step_2
   step_7 --> step_3
   step_1 --> step_4
   step_6 --> step_4
@@ -326,9 +335,10 @@ flowchart LR
   step_5 --> step_9
   step_5 --> step_10
   step_7 --> step_11
-  step_3 --> step_13
-  step_8 --> step_13
-  step_7 --> step_14
+  step_5 --> step_13
+  step_3 --> step_14
+  step_8 --> step_14
+  step_7 --> step_15
   step_1 -->|implemented by| pr_670
   step_4 -->|implemented by| pr_671
   step_5 -->|implemented by| pr_663
