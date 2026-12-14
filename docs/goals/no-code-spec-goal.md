@@ -53,7 +53,7 @@ criteria:
       check:
         path: tests/test_field_values.py
         anchor: def test_stale_null_and_non_text_fields_fail(
-    gap: Restated-value warnings (PR #60) and checked field links that fail when stale (PR #61) are merged. A field link cannot yet declare its own field (#63 is open), which the criterion requires.
+    gap: "Restated-value warnings (PR #60) and checked field links that fail when stale (PR #61) are merged. A field link cannot yet declare its own field (#63 is open), which the criterion requires."
     issues: [63, 65]
   AC4:
     support:
@@ -108,7 +108,7 @@ criteria:
   AC7:
     assessment: unassessed
     support: []
-    gap: The checks sample and inventory application run scenarios from separate .feature files. The worked example in #69 still needs to execute a scenario from its Markdown record in CI.
+    gap: "The checks sample and inventory application run scenarios from separate .feature files. The worked example in #69 still needs to execute a scenario from its Markdown record in CI."
     issues: [69]
   AC8:
     assessment: unassessed
