@@ -8,6 +8,9 @@ steps:
   record-index:
     issue: 437
     requires: []
+    pr: [461, 508, 509, 511, 512]
+    checks:
+      - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
     moved_from:
       plan: simplification
       step: record-index
@@ -498,7 +501,10 @@ steps:
       - tests/test_reachable_indexes.py::test_a_stale_plan_list_fails_the_check_and_maps_write_fixes_it
       - tests/test_reachable_indexes.py::test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links
   record-index-proof:
+    issue: 575
     requires: []
+    checks:
+      - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
   status-follows-proof:
     issue: 576
     priority: P1
