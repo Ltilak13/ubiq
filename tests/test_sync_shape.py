@@ -49,3 +49,20 @@ def test_only_landed_filters_the_closed_pull_requests_that_landed_a_step():
 
 def test_only_proof_maps_each_step_to_whether_it_is_proved():
     assert all("(p['name'], step): bool(" not in _source(module) for module in ("sync", "ready"))
+
+
+def test_the_label_prefix_is_a_setting_of_the_run_not_of_each_desired_item():
+    import inspect
+
+    from ubiq.sync import (
+        PlanOptions,
+        decision_desired,
+        feature_desired,
+        goal_desired,
+        plan_desired,
+        plan_issue_desired,
+    )
+    assert "label_prefix" not in {f.name for f in dataclasses.fields(Desired)}
+    for function in (goal_desired, plan_desired, plan_issue_desired, decision_desired, feature_desired):
+        assert "label_prefix" not in inspect.signature(function).parameters, function.__name__
+    assert PlanOptions().label_prefix == "priority: "

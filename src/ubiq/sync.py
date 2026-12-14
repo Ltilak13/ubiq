@@ -81,7 +81,7 @@ class Desired:
     `ident` is copied into every action about the item. `marker` is the text
     inside the generated body marker that finds the issue again. `state` is
     `closed` when the record is done, else `open`. `priority` (`P1`, `P2`, `P3`, or
-    empty when the record sets none) is mirrored as the label `label_prefix + priority`.
+    empty when the record sets none) is mirrored as the label `sync.label_prefix + priority`.
     A nonzero `parent_issue` identifies the issue that owns this item’s sub-issues.
     `creates` is false when an open item with no issue should stay without one.
     """
@@ -94,7 +94,6 @@ class Desired:
     listed: tuple[int, ...] = ()
     close_comment: str = ''
     priority: str = ''
-    label_prefix: str = DEFAULT_LABEL_PREFIX
     # `requires`, split: issue numbers of the tracked records it names (None when the
     # record sets no `requires`, which leaves links and the generated line unmanaged)
     # and the pull requests it lists as `pr: <n>`.
@@ -246,7 +245,6 @@ def load_goal(file: RecordFile) -> dict[str, Any]:
 
 
 def goal_desired(goal: Mapping[str, Any], sha: str = '',
-                 label_prefix: str = DEFAULT_LABEL_PREFIX,
                  numbers: Mapping[str, int] | None = None,
                  pulls: Mapping[str, tuple[int, ...]] | None = None,
                  goal_issues: Mapping[str, int] | None = None,
@@ -305,7 +303,7 @@ def goal_desired(goal: Mapping[str, Any], sha: str = '',
                                                                        if 'issue' in criterion else [])])),
             close_comment=comment, priority=resolve_priority(criterion, goal),
             creates=failed or not prioritized_only or bool(resolve_priority(criterion, goal)),
-            label_prefix=label_prefix, parent=parent, parent_issue=goal_issues.get(normalize(parent), 0),
+            parent=parent, parent_issue=goal_issues.get(normalize(parent), 0),
             prs=xref.pr_numbers(criterion.get('pr', [])),
             required_prs=_required_prs(criterion, pulls or {}),
             **_requires(criterion, numbers or {})))
@@ -372,7 +370,7 @@ def _step_body(plan_record: Mapping[str, Any], step: str, spec: Mapping[str, Any
             f"that changes them.\n\n<!-- {marker} -->\n")
 
 
-def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX,
+def plan_desired(plan_record: Mapping[str, Any],
                  step_issues: Mapping[str, int] | None = None, *,
                  sha: str = '', results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
     """One `Desired` per plan step, a sub-issue of the plan's issue that waits on its `requires`.
@@ -427,7 +425,7 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
             state=state, listed=(spec['issue'],) if spec.get('issue') else (),
             close_comment=comment, confirm_closed=bool(comment),
             creates=not proposed and (plan_record['status'] != 'done' or failed), regression=failed,
-            label_prefix=label_prefix, priority=resolve_priority(spec, plan_record),
+            priority=resolve_priority(spec, plan_record),
             requires_markers=tuple(_step_marker(r, tracked, marker_of)
                                    for r in spec.get('requires', [])
                                    # a proposed plan's step without an issue never gets one
@@ -447,7 +445,7 @@ def _adopted_marker(spec: Mapping[str, Any]) -> str:
     return landed.step_marker(moved['plan'], moved['step'])
 
 
-def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX,
+def plan_issue_desired(plan_record: Mapping[str, Any],
                        sha: str = '', results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
     """The plan's own `issue`: its priority label is mirrored, and a `done` plan closes it.
 
@@ -465,7 +463,7 @@ def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAU
                     title='', body='', state='closed' if done else 'open', listed=(plan_record['issue'],),
                     close_comment=(f"Plan `{name}` is done. Its steps:\n\n{lines}\n\n"
                                    f"<!-- ubiq-plan-closed: {name} -->") if done else '',
-                    label_prefix=label_prefix, priority=plan_record.get('priority', ''), creates=False,
+                    priority=plan_record.get('priority', ''), creates=False,
                     complete=not done and bool(proofs) and all(proofs.values()))]
 
 
@@ -485,8 +483,7 @@ def _decision_comment(decision: Mapping[str, Any], replacement: Mapping[str, Any
             f"<!-- /ubiq-decision: {name} -->")
 
 
-def decision_desired(decisions: Sequence[Mapping[str, Any]],
-                     label_prefix: str = DEFAULT_LABEL_PREFIX) -> list[Desired]:
+def decision_desired(decisions: Sequence[Mapping[str, Any]]) -> list[Desired]:
     """One `Desired` per decision, tracking the issue its `question` names.
 
     An `accepted`, `superseded`, or `rejected` decision is `closed` (so its question issue closes, never
@@ -501,7 +498,7 @@ def decision_desired(decisions: Sequence[Mapping[str, Any]],
         comment = _decision_comment(d, replaced_by.get(d['name'])) if done else ''
         items.append(Desired(
             kind='decision', ident={'decision': d['name']}, marker='', title=d['name'], body='',
-            state='closed' if done and d.get('closes', True) else 'open', listed=(d['question'],), label_prefix=label_prefix,
+            state='closed' if done and d.get('closes', True) else 'open', listed=(d['question'],),
             comment=comment, comment_marker=f"<!-- ubiq-decision: {d['name']} -->" if done else ''))
     return items
 
@@ -554,7 +551,6 @@ def _load_feature(file: RecordFile) -> dict[str, Any]:
 
 
 def feature_desired(feature: Mapping[str, Any], sha: str = '',
-                    label_prefix: str = DEFAULT_LABEL_PREFIX,
                     results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
     """One `Desired` for a feature record: open while `planned`, closed once `shipped`.
 
@@ -592,7 +588,7 @@ def feature_desired(feature: Mapping[str, Any], sha: str = '',
         state='closed' if shipped else 'open',
         listed=(feature['issue'],) if 'issue' in feature else (),
         close_comment=comment if shipped else '', priority=feature.get('priority', ''),
-        label_prefix=label_prefix, regression=judgment.outcome == 'failed',
+        regression=judgment.outcome == 'failed',
         confirm_closed=bool(judgment.text) and shipped)]
 
 
@@ -614,7 +610,6 @@ def desired_from_config(cfg: Config, results: Mapping[tuple[str, str], str] | No
 class _Context:
     """What a sync run gives every kind to build its desired items."""
     sha: str
-    label_prefix: str
     numbers: Mapping[str, int]  # normalized record name -> `issue`, to resolve `requires`
     pulls: Mapping[str, tuple[int, ...]]  # normalized record name -> `pr`, for stacks
     prioritized_only: bool
@@ -654,7 +649,7 @@ class _Decisions(_Kind):
         return decision_record(file)
 
     def desired(self, records: list[dict[str, Any]], context: _Context) -> list[Desired]:
-        return decision_desired(records, context.label_prefix)
+        return decision_desired(records)
 
 
 class _Goals(_Kind):
@@ -667,7 +662,7 @@ class _Goals(_Kind):
         goal_issues = {g['name']: g['issue'] for g in records}
         items: list[Desired] = []
         for goal in records:
-            items += goal_desired(goal, context.sha, context.label_prefix, context.numbers, context.pulls,
+            items += goal_desired(goal, context.sha, context.numbers, context.pulls,
                                   goal_issues, prioritized_only=context.prioritized_only, results=context.results)
         return items + goal_issue_desired(records, context.sha, context.results)
 
@@ -694,8 +689,8 @@ class _Plans(_Kind):
                        if spec.get('issue')}
         items: list[Desired] = []
         for plan_record in records:
-            items += plan_issue_desired(plan_record, context.label_prefix, context.sha, context.results)
-            items += plan_desired(plan_record, context.label_prefix, step_issues,
+            items += plan_issue_desired(plan_record, context.sha, context.results)
+            items += plan_desired(plan_record, step_issues,
                                   sha=context.sha, results=context.results)
         return items
 
@@ -712,7 +707,7 @@ class _Features(_Kind):
 
     def desired(self, records: list[dict[str, Any]], context: _Context) -> list[Desired]:
         return [item for feature in records
-                for item in feature_desired(feature, context.sha, context.label_prefix, context.results)]
+                for item in feature_desired(feature, context.sha, context.results)]
 
     def markers(self, records: list[dict[str, Any]]) -> set[str]:
         return {_record_marker('feature', f['name']) for f in records}
@@ -752,7 +747,7 @@ class _Records:
                 results: Mapping[tuple[str, str], str] | None) -> list[Desired]:
         sync = self.cfg.sync
         assert sync is not None
-        context = _Context(sha, sync.label_prefix,
+        context = _Context(sha,
                            {name: t.issue for name, t in tracked.items() if t.issue is not None},
                            {name: t.prs for name, t in tracked.items()},
                            sync.create == 'prioritized', results)
@@ -851,9 +846,10 @@ class Snapshot:
 
 @dataclass(frozen=True)
 class PlanOptions:
-    """The `sync:` settings `plan` reads: whether an `unbacked` issue is drift, the labels
-    that exempt one, and the days after which a tracked open issue is `stale` (`now` is
-    the clock that measures them)."""
+    """The `sync:` settings `plan` reads: the prefix of the priority labels, whether an
+    `unbacked` issue is drift, the labels that exempt one, and the days after which a
+    tracked open issue is `stale` (`now` is the clock that measures them)."""
+    label_prefix: str = DEFAULT_LABEL_PREFIX
     unbacked_drift: bool = False
     unbacked_ignore_labels: Iterable[str] = ()
     stale_after_days: int | None = None
@@ -872,6 +868,7 @@ class _View:
     merged_pulls: Mapping[int, str]
     in_review: set[int]
     started: set[int]
+    label_prefix: str
 
 
 def _marked(snapshot: Iterable[Issue]) -> dict[str, list[Issue]]:
@@ -915,7 +912,8 @@ def _fact_exists(item: Desired, tracked: Sequence[int], view: _View) -> list[Act
         return []
     if tracked and not (item.regression and all(view.issues.get(n, {}).get('state') == 'closed' for n in tracked)):
         return []
-    labels = [item.label_prefix + item.priority] if _mirrors_priority(item) else []
+    label = _priority_label(item, view.label_prefix)
+    labels = [label] if label else []
     body = set_blocked_by(item.body, item.requires_prs)
     title = textwrap.shorten(f"Regression: {item.title}", 200) if tracked else item.title
     return [{'action': 'create', **item.ident, 'title': title, 'body': body,
@@ -1015,9 +1013,10 @@ def confirmable(desired: Iterable[Desired], snapshot: Sequence[Issue]) -> list[i
     return list(dict.fromkeys(found))
 
 
-def _mirrors_priority(item: Desired) -> bool:
+def _priority_label(item: Desired, prefix: str) -> str:
+    """The label that mirrors the item's `priority`, or '' when it sets none."""
     # An empty prefix would own every label, so it owns none.
-    return bool(item.priority and item.label_prefix.strip())
+    return prefix + item.priority if item.priority and prefix.strip() else ''
 
 
 def _label_names(issue: Issue) -> list[str]:
@@ -1026,16 +1025,17 @@ def _label_names(issue: Issue) -> list[str]:
 
 
 def _fact_priority(item: Desired, tracked: Sequence[int], view: _View) -> list[Action]:
-    """An open issue carries exactly one label with the prefix: `label_prefix + priority`.
+    """An open issue carries exactly one label with the prefix: `sync.label_prefix + priority`.
 
     Only labels that start with the prefix are added or removed; every other label is
     left alone, and so is the issue when the record sets no `priority`. A label that
     someone changed on GitHub is a `label` action, which is drift. Names compare
     without regard to case, as GitHub does.
     """
-    if not _mirrors_priority(item) or item.state != 'open':
+    want = _priority_label(item, view.label_prefix)
+    if not want or item.state != 'open':
         return []
-    prefix, want = item.label_prefix.casefold(), (item.label_prefix + item.priority)
+    prefix = view.label_prefix.casefold()
     actions: list[Action] = []
     for n in tracked:
         issue = view.issues.get(n)
@@ -1464,11 +1464,12 @@ FACTS: tuple[Callable[[Desired, Sequence[int], _View], list[Action]], ...] = (
 # What a record says about an issue's priority or links. When several records track one issue
 # they must agree: the first one acts, and a disagreement is a `warn` that skips the fact.
 # The status labels are a constant claim: only the first record acts, so an issue gets one action.
-CLAIMS: dict[Any, tuple[str, Callable[[Desired], Any]]] = {
-    _fact_status: ('status', lambda item: True),
-    _fact_priority: ('priority', lambda item: item.label_prefix + item.priority
-                    if _mirrors_priority(item) and item.state == 'open' else None),
-    _fact_requires: ('requires', lambda item: tuple(sorted(item.requires))
+# A claim reads the item and `sync.label_prefix`.
+CLAIMS: dict[Any, tuple[str, Callable[[Desired, str], Any]]] = {
+    _fact_status: ('status', lambda item, prefix: True),
+    _fact_priority: ('priority', lambda item, prefix: _priority_label(item, prefix) or None
+                    if item.state == 'open' else None),
+    _fact_requires: ('requires', lambda item, prefix: tuple(sorted(item.requires))
                     if item.requires is not None and item.state == 'open' else None)}
 
 
@@ -1476,14 +1477,14 @@ CLAIMS: dict[Any, tuple[str, Callable[[Desired], Any]]] = {
 STATE_FACTS = (_fact_state, _fact_closed_unproved)
 
 
-def _disagreements(items: Sequence[tuple[Desired, Sequence[int]]]) -> tuple[list[Action], dict[Any, set[int]]]:
+def _disagreements(items: Sequence[tuple[Desired, Sequence[int]]], prefix: str) -> tuple[list[Action], dict[Any, set[int]]]:
     """A `warn` for each issue whose records claim different values, and those issues per fact."""
     warns: list[Action] = []
     skip: dict[Any, set[int]] = {fact: set() for fact in (*CLAIMS, *STATE_FACTS)}
     for fact, (name, claim) in CLAIMS.items():
         claimed: dict[int, dict[Any, list[str]]] = {}
         for item, tracked in items:
-            if (value := claim(item)) is not None:
+            if (value := claim(item, prefix)) is not None:
                 for n in tracked:
                     claimed.setdefault(n, {}).setdefault(value, []).append('/'.join(item.ident.values()))
         for n, values in claimed.items():
@@ -1544,7 +1545,7 @@ def _orphan_hint(marker: str, number: int, items: Sequence[tuple[Desired, list[i
     return {'reason': reason}
 
 
-def _view(snapshot: Snapshot, by_marker: Mapping[str, list[Issue]],
+def _view(snapshot: Snapshot, label_prefix: str, by_marker: Mapping[str, list[Issue]],
           tracked_by: Sequence[tuple[Desired, Sequence[int]]]) -> _View:
     """Index the snapshot once, and find the issues an open pull request or a branch works on."""
     open_pulls = {p['number']: p for p in snapshot.pulls}
@@ -1560,7 +1561,7 @@ def _view(snapshot: Snapshot, by_marker: Mapping[str, list[Issue]],
         if item.branch in branches:
             started.update(tracked)
     return _View({i['number']: i for i in snapshot.issues}, by_marker, open_pulls,
-                 snapshot.closed_pulls, snapshot.merged_pulls, in_review, started)
+                 snapshot.closed_pulls, snapshot.merged_pulls, in_review, started, label_prefix)
 
 
 def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = PlanOptions()) -> list[Action]:
@@ -1580,7 +1581,7 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
     by_marker = _marked(snapshot.issues)
     tracked_by = [(item, list(dict.fromkeys([*item.listed, *_tracking_marked(by_marker.get(item.marker, []))])))
                   for item in desired]
-    view = _view(snapshot, by_marker, tracked_by)
+    view = _view(snapshot, options.label_prefix, by_marker, tracked_by)
     coming = {item.marker for item, tracked in tracked_by if _fact_exists(item, tracked, view)}
     items: list[tuple[Desired, list[int]]] = []
     unresolved: list[Action] = []
@@ -1588,7 +1589,7 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
         item, warns = _resolve_requires(item, by_marker, coming)
         unresolved += warns
         items.append((item, tracked))
-    actions, skip = _disagreements(items)
+    actions, skip = _disagreements(items, view.label_prefix)
     actions += unresolved
     tracked_issues: set[int] = set()
     tracker: dict[int, Mapping[str, str]] = {}
@@ -1599,7 +1600,7 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
         found = [a for fact in FACTS
                  for a in fact(item, [n for n in tracked if n not in skip[fact]] if fact in skip else tracked, view)]
         for fact, (_, claim) in CLAIMS.items():
-            if claim(item) is not None:
+            if claim(item, view.label_prefix) is not None:
                 skip[fact].update(tracked)  # the first record's say is the only one acted on
         actions += found
         if not found and (item.marker or item.kind != 'plan-step'):
@@ -2060,7 +2061,7 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
             return 2
     github = GitHub(repo, options.token, transport, pause)
     try:
-        settings = PlanOptions(unbacked_drift=cfg.sync.unbacked == 'drift',
+        settings = PlanOptions(label_prefix=cfg.sync.label_prefix, unbacked_drift=cfg.sync.unbacked == 'drift',
                                unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
                                stale_after_days=cfg.sync.stale_after_days)
         planned = _plan_run(cfg, settings, options, root, source, github)
