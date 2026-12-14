@@ -408,4 +408,4 @@ def test_the_decision_first_stack_record_holds_the_owners_answers():
                    "Closing the decision's pull request rejects it", "Each decision has its own stack",
                    "never puts its own name in a review's `by`", "`ubiq next --owner`"):
         assert answer in outcome, f"decision 0025 does not record {answer!r}"
-    assert record["status"] == "proposed" and record["accept_on_merge"] is True
+    assert record["status"] == "accepted" and record["accept_on_merge"] is True  # amended in place after 663 accepted it
