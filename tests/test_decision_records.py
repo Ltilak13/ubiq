@@ -429,3 +429,17 @@ def test_the_decision_queue_shows_the_queue_through_next_owner_and_adds_no_decid
     steps = body.split("## How to read the steps", 1)[1]
     decide = steps.split("- `decide-command`", 1)[1].split("\n- `", 1)[0]
     assert "only acceptance" not in decide and "is the acceptance" in decide
+
+
+def test_the_schema_default_for_closes_is_what_the_sync_does_without_it(tmp_path):
+    schema = yaml.safe_load((ROOT / ".ubiq/schemas/decision.yaml").read_text(encoding="utf-8"))["properties"]["closes"]
+    repo(tmp_path, {"0001-alpha.md": text("alpha")})
+    [loaded] = load_decisions(Index(load_config(tmp_path)))
+    assert "closes" not in (tmp_path / "d/0001-alpha.md").read_text(encoding="utf-8")
+    [item] = decision_desired([loaded])
+    assert schema["default"] is (item.state == "closed")
+    assert "`true` when absent" in schema["description"]
+    assert f"`{str(schema['default']).lower()}` when absent" in schema["description"]
+    readme = (DECISIONS / "README.md").read_text(encoding="utf-8")
+    assert [row for row in readme.splitlines() if row.startswith("| `closes` |")] == [
+        f"| `closes` | boolean | no | | {schema['description']} | |"]
