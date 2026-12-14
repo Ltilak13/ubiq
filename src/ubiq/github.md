@@ -96,6 +96,31 @@ symbols:
       required: ["method", "url", "token"]
     result: {"x-python-type": "Any"}
     errors: {"type": "string", "enum": ["OSError"]}
+  SharedReads:
+    id: symbol:ubiq.github.SharedReads
+    feature: github-sync
+    term: SharedReads
+    scenarios: [tests/test_sync.py::test_the_base_and_head_checks_of_one_job_read_github_once]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        path: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "Path"}
+        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "urllib_transport"}
+      required: ["path"]
+    result: {}
+    errors: false
+  SharedReads.save:
+    id: symbol:ubiq.github.SharedReads.save
+    feature: github-sync
+    term: SharedReads save
+    scenarios: [tests/test_sync.py::test_the_base_and_head_checks_of_one_job_read_github_once]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {"type": "null", "x-python-type": "None"}
+    errors: {"type": "string", "enum": ["OSError"]}
   GitHub:
     id: symbol:ubiq.github.GitHub
     feature: github-sync
@@ -320,6 +345,14 @@ The default transport, which names the quota left and its reset time when GitHub
 ## `has_proof_comment`
 
 Whether an issue already has a closing comment that states the same proof, so it is posted once.
+
+## `SharedReads`
+
+A transport that keeps GET replies in a file, so the base and head checks of `sync-check` read GitHub once.
+
+## `SharedReads.save`
+
+Writes the replies to the file when the run read anything new.
 
 ## `GitHub`
 
