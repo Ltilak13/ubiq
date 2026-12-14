@@ -13,7 +13,7 @@
 | [change-review](../src/ubiq/features/change-review.md#name) | observed | 1 CI compare steps | Observed in repository |
 | [checked-lists](../src/ubiq/features/checked-lists.md#name) | observed | 1 files with checked lists | Observed in repository |
 | [checked-tables](../src/ubiq/features/checked-tables.md#name) | observed | 2 files with checked tables | Observed in repository |
-| [cited-tests](../src/ubiq/features/cited-tests.md#name) | observed | 632 cited tests | Observed in repository |
+| [cited-tests](../src/ubiq/features/cited-tests.md#name) | observed | 634 cited tests | Observed in repository |
 | [composition-edges](../src/ubiq/features/composition-edges.md#name) | partial | 4/6 skills with edges | Observed in repository |
 | [criterion-scenarios](../src/ubiq/features/criterion-scenarios.md#name) | observed | 2 scenario files | Observed in repository |
 | [cross-repository-composition](../src/ubiq/features/cross-repository-composition.md#name) | not applicable | 0 external references and dependencies | Ubiq owns its corpus and has no external reusable records; revisit when the first is needed. |
