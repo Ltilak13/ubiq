@@ -243,10 +243,10 @@ give the detail of each code.
 | `W018` | constant-field | warning | a frontmatter schema field with one value in every record that sets it, when two or more records set it |
 | `W019` | unrecorded-pr | warning | a plan step that landed (its proof passed, or its issue is closed) and names no `pr`; only `ubiq check --results FILE` or `--github` |
 | `W020` | unreferenced-symbol | warning | a public symbol of a covered module that no other module, test, or record references, is no entry point, and whose record gives no `unreferenced` reason |
-| `W021` | proposed-goal | warning | a `proposed` goal that a step of an `active` plan advances |
 | `W021` | reference-block | warning | a `<!-- ubiq:reference -->` list of subcommands or feature records that differs from the parser or the records, or a `<!-- ubiq:schema-table -->` field table that differs from its schema |
 | `W022` | proposed-decision | warning | a `proposed` decision that a document other than a decision, plan, or goal record links as the rule |
 | `W023` | checked-table | warning | a `<!-- ubiq:check -->` table with a row that the records do not support, or that cannot be read |
+| `W024` | proposed-goal | warning | a `proposed` goal that a step of an `active` plan advances |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -339,6 +339,8 @@ give the detail of each code.
 - `W023` checked table — a row of a `<!-- ubiq:check -->` table names no single record, or holds
   a field value or a relationship that the records do not support, or the table cannot be
   read. See [Checked tables](#checked-tables).
+- `W024` proposed goal — a `proposed` goal that a step of an `active` plan advances: the goal says
+  no work on it is scheduled, and the plan schedules some. Set the goal to `active`.
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
@@ -406,8 +408,6 @@ give the detail of each code.
   records, names another view, or has no closing marker. `ubiq maps --write` rewrites it.
   A `<!-- ubiq:schema-table schema=LOCATION -->` block (see Schema class diagrams) is reported
   the same way when its lines differ from the field table of that schema.
-  The same code reports a `proposed` goal that a step of an `active` plan advances: the goal says
-  no work on it is scheduled, and the plan schedules some.
 - `W022` proposed decision — a `proposed` decision that a document other than a decision, plan, or
   goal record links as the rule. The link treats the decision as settled, so accept it or remove the link.
 - `W003` blocked invoke — an invoke edge targets a record whose

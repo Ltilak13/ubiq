@@ -25,8 +25,6 @@ class Code(NamedTuple):
         return "error" if self.code.startswith("E") else "warning"
 
 
-# W021 is two unrelated diagnostics today: a proposed goal that a plan advances (scenarios.py),
-# and a generated reference or schema-table block that is stale.
 CODES: tuple[Code, ...] = (
     Code('E001', 'duplicate-definition',
          'same name claimed by >1 record in one namespace'),
@@ -110,14 +108,14 @@ CODES: tuple[Code, ...] = (
          'a plan step that landed (its proof passed, or its issue is closed) and names no `pr`; only `ubiq check --results FILE` or `--github`'),
     Code('W020', 'unreferenced-symbol',
          'a public symbol of a covered module that no other module, test, or record references, is no entry point, and whose record gives no `unreferenced` reason'),
-    Code('W021', 'proposed-goal',
-         'a `proposed` goal that a step of an `active` plan advances'),
     Code('W021', 'reference-block',
          'a `<!-- ubiq:reference -->` list of subcommands or feature records that differs from the parser or the records, or a `<!-- ubiq:schema-table -->` field table that differs from its schema'),
     Code('W022', 'proposed-decision',
          'a `proposed` decision that a document other than a decision, plan, or goal record links as the rule'),
     Code('W023', 'checked-table',
          'a `<!-- ubiq:check -->` table with a row that the records do not support, or that cannot be read'),
+    Code('W024', 'proposed-goal',
+         'a `proposed` goal that a step of an `active` plan advances'),
 
 )
 
