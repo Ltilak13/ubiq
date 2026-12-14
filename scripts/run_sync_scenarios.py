@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.proof import all_cited
 from ubiq.sync import tracked_kinds_and_records
 
@@ -21,7 +22,7 @@ def cited_checks(root: Path) -> list[str]:
     cfg = load_config(root)
     if cfg.sync is None:
         return []
-    return all_cited(tracked_kinds_and_records(cfg))
+    return all_cited(tracked_kinds_and_records(Index(cfg)))
 
 
 def main() -> int:

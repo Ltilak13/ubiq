@@ -290,6 +290,6 @@ def test_check_and_sync_parse_each_bound_file_once(tmp_path, capsys, monkeypatch
     cfg = load_config(tmp_path)
     index = Index(cfg)
     check(tmp_path, cfg, index=index)
-    assert set(sync.tracked_records(cfg, index=index)) == {"a", "b"}
-    assert [d.parent for d in sync.desired_from_config(cfg, index=index)] == ["a"]  # b is part of a
+    assert set(sync.tracked_records(index)) == {"a", "b"}
+    assert [d.parent for d in sync.desired_from_config(index)] == ["a"]  # b is part of a
     assert [sum(n for text, n in parsed.items() if item in text) for item in (ITEM_A, ITEM_B)] == [1, 1]

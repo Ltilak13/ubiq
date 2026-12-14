@@ -196,8 +196,8 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     sync_records = []
     cited = []
     if cfg.sync:
-        sync_records = desired_from_config(cfg, index=built.index)
-        cited = all_cited(tracked_kinds_and_records(cfg, index=built.index))
+        sync_records = desired_from_config(built.index)
+        cited = all_cited(tracked_kinds_and_records(built.index))
     observations = {
         "criterion-scenarios": scenario_files, "cited-tests": len(cited),
         "github-sync": len(sync_records),

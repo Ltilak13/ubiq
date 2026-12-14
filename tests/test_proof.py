@@ -217,7 +217,7 @@ def test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_tes
     root = Path(__file__).resolve().parents[1]
     index = Index(load_config(root))
     problems = []
-    for kind, record in tracked_kinds_and_records(index.config, index=index):
+    for kind, record in tracked_kinds_and_records(index):
         for label, spec in records(kind, record):
             where = f"{record.get('path', record.get('name'))} {label}"
             problems += [f"{where}: {node} {reason}" for node in spec.get("checks", [])

@@ -103,7 +103,7 @@ def test_goal_schema_takes_priority_from_the_tracking_fields():
 
 @pytest.mark.repo
 def test_repository_frontmatter_tracking_steps_inherit_p1_unless_they_set_their_own():
-    items = {d.ident["step"]: d.priority for d in desired_from_config(load_config(ROOT)) if d.kind == "plan-step"}
+    items = {d.ident["step"]: d.priority for d in desired_from_config(Index(load_config(ROOT))) if d.kind == "plan-step"}
     assert items["feature-records"] == "P1"
     assert (items["backfill"], items["schema-edge-diagrams"], items["plan-issue-closing"]) == ("P1", "P2", "P3")
 
