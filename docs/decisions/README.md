@@ -54,9 +54,11 @@ work.
 
 A decision that needs the owner's judgment lands as a decision-first stack: the
 decision in its own pull request, and the work that builds it stacked on that pull
-request. The owner accepts the decision by merging its pull request
-([decision 0025](0025-decision-first-stack.md)). A decision made before it is written
-lands in one pull request, already `accepted`.
+request. The decision's pull request is the proposal, and the stack above it is a
+prototype of the decision: it shows what the decision means, and no layer in it is
+accepted on its own. The owner's merge of the decision's pull request is the only act of
+acceptance ([decision 0025](0025-decision-first-stack.md)). A decision made before it is
+written lands in one pull request, already `accepted`.
 
 1. Propose. Add the record with `status: proposed` and `accept_on_merge: true`, run
    `ubiq new PATH` for the stub, and run `ubiq maps --write`. `decided` holds the
@@ -67,19 +69,43 @@ lands in one pull request, already `accepted`.
    `active`. The sync acts on `main` only, so the step issues open when the decision
    merges. Add the step that tracks the decision and commit its `branch`, `base`, and
    `pr` ([integration pull request](../agents/add-work.md#integration-pull-request)).
-2. Stack the work. Open each plan step that builds the decision as a pull request on
-   top of the decision's pull request ([stack policy](../agents/stacks.md#stack-policy)).
-   Each step `requires` the step that tracks the decision, so the sync's
-   [stack check](../github-sync.md#stack-check) fails a layer that leaves the stack.
-   Go on without the owner. The `decision-gate` check
-   ([decision_gate.py](../../scripts/decision_gate.py)) fails every layer above the
-   decision until the decision merges, and fails the decision's pull request when
+2. Build the prototype. Open each plan step that builds the decision as a pull request
+   on top of the decision's pull request, in the decision's own stack
+   ([build a stack](../agents/stacks.md#build-a-stack)). Each step `requires` the step
+   that tracks the decision, so the sync's [stack check](../github-sync.md#stack-check)
+   fails a layer that leaves the stack. Go on without the owner. The `decision-gate`
+   check ([decision_gate.py](../../scripts/decision_gate.py)) fails every layer above the
+   decision with "prototype of decision NAME, not accepted", naming the decision's pull
+   request, until the decision merges. It also fails the decision's pull request when
    another pull request merged into its branch. The decision's own pull request stays
    green. Say in each layer's body that its red gate is expected.
-3. The owner merges. Merging the decision's pull request is the acceptance. An agent
+3. Show the prototype. After the top's CI finishes, write the prototype section into the
+   decision's pull request body from a checkout of the top:
+   `GH_REPO=OWNER/REPO python scripts/prototype_section.py N --write`
+   ([prototype_section.py](../../scripts/prototype_section.py)). It lists each layer's
+   pull request, its plan step, and the CI result of the top, for three API reads and
+   one write. Run it again after you change the stack. No workflow runs it, because a job
+   on every push of every layer would spend the API quota that the sync needs.
+4. Keep the stack green. Green stacks are a duty of the agents, not a lock on the owner:
+   ask the owner for a merge only when the top of the stack is green except for
+   `decision-gate`. Nothing blocks the owner from merging a decision whose prototype is
+   red.
+5. The owner merges. Merging the decision's pull request is the acceptance. An agent
    never merges a pull request ([AGENTS.md](../../AGENTS.md)), so a merge is the
-   owner's act.
-4. The job records it. The `accept-decisions` job of the sync workflow
+   owner's act. The owner merges a whole stack in one action. GitHub then merges the top
+   of the stack into `main` in one merge commit and marks every layer merged, as it did
+   for the stack of plan `fewer-commands`; no layer is retargeted first, so the layers'
+   `decision-gate` stays red up to the merge. `decision-gate` is not a required check, so
+   it does not block that merge. Do not add it to the ruleset while it cannot tell the
+   owner's stack merge from a layer merged alone
+   ([open points](0025-decision-first-stack.md#open-points)). When the owner merges one
+   pull request at a time instead, GitHub retargets the next layer, which sends `edited`
+   with the changed base, and the gate runs again on the new base. The first real merge
+   of a decision-first stack is the test of this: if it stalls on `decision-gate`,
+   re-run that layer's gate job
+   (`gh api -X POST repos/OWNER/REPO/actions/runs/RUN/rerun-failed-jobs`), then record in
+   this section what GitHub did.
+6. The job records it. The `accept-decisions` job of the sync workflow
    ([accept_merged_decisions.py](../../scripts/accept_merged_decisions.py)) sets
    `status: accepted`, `decided` to the merge date, and `by` to "OWNER accepted it by
    merging pull request N", and gives the step that tracks the decision
@@ -88,10 +114,11 @@ lands in one pull request, already `accepted`.
    its [decision behavior](../github-sync.md#decision-behavior) says, and the layers
    above turn green on their next run.
 
-To change a proposal, push to the decision's branch and rebase the layers onto it. To
-turn it down, the owner closes its pull request without merging. Close the layers above
-it, or rebase the ones that do not need it onto `main`. A later decision that takes
-another option names a `rejected` record in `rejects`.
+To change a proposal, the owner comments on its pull request or asks an agent. The
+agent amends the record, in the decision's pull request or in a layer above it, and
+reworks the layers. Closing the decision's pull request without merging rejects the
+decision. Close the layers above it, or rebase the ones that do not need it onto `main`.
+A later decision that takes another option names a `rejected` record in `rejects`.
 
 ### Decisions without `accept_on_merge`
 
