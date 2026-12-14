@@ -78,6 +78,18 @@
           {
             "context": "pr-title",
             "integration_id": 15368
+          },
+          {
+            "context": "markdownlint",
+            "integration_id": 15368
+          },
+          {
+            "context": "cited-test-edits",
+            "integration_id": 15368
+          },
+          {
+            "context": "cited-checks-fail-on-base",
+            "integration_id": 15368
           }
         ]
       }
