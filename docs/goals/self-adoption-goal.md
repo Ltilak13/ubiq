@@ -97,6 +97,9 @@ criteria:
   AC31:
     scenario: true
     adopts: cited-tests
+  AC32:
+    scenario: true
+    adopts: checked-tables
 ---
 
 # Goal: proven self-adoption

@@ -101,18 +101,20 @@ selects has no map. This repository requires both of its presets, as the
 Generated tables, such as the decision and plan lists, fail `ubiq check` when they are
 stale. Hand-written tables are not checked, and several restate facts that have a home
 elsewhere. These steps give each such table a check or replace it with a generated view.
-None of them has started; each cites the tests that prove it in the pull request that
-starts it.
+`check-authored-tables` is built. None of the others has started; each cites the tests that
+prove it in the pull request that starts it.
 
 - `diagnostic-table`: the diagnostic codes in [spec.md](../spec.md#diagnostics) and the
   summary in `ubiq check --help` are two copies of one list. Generate one from the other,
   or check that they agree.
-- `check-authored-tables`: a hand-written Markdown table can opt in to checking with a
-  marker, working name `<!-- ubiq:check -->`, the table form of the `%% ubiq:check` line that
-  [authored diagrams](../spec.md#checking-authored-diagrams) use. `ubiq check` then reads each
-  row as a claim about the records, a record's field values or an edge between two records,
-  and reports a row that the records do not support. The step adds a feature record for the
-  marker.
+- `check-authored-tables`: a hand-written Markdown table opts in to checking between
+  `<!-- ubiq:check -->` markers, the table form of the `%% ubiq:check` line that
+  [authored diagrams](../spec.md#checking-authored-diagrams) use. `ubiq check` reads each row as
+  a claim about one record, its field values or the records its edges lead to, and reports
+  W023 at a row that the records do not support ([checked tables](../spec.md#checked-tables)).
+  The [checked-tables](../../src/ubiq/features/checked-tables.md) feature record owns the marker.
+  A row names its record in a column, so a table whose rows are all edges of one record, such
+  as the one `agents-routes-table` marks, still needs a way to name that record once.
 - `agents-routes-table`: the "When you | Read first" table in [AGENTS.md](../../AGENTS.md)
   routes each kind of change to the reference that owns it, but the file's `uses:` names only
   some of those references. Mark the table so each row is checked as a `routes` edge from
