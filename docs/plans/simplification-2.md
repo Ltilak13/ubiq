@@ -376,6 +376,9 @@ steps:
       - tests/test_sync.py::test_a_check_that_ignores_derived_facts_does_not_read_the_comments_of_closed_issues
   snapshot-skips-closed-links:
     requires: []
+    branch: perf/skip-closed-blocked-by
+    base: perf/sync-github-reads
+    pr: 750
     checks:
       - tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
   sync-check-named-pr:
