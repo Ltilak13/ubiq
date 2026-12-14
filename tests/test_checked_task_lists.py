@@ -110,6 +110,6 @@ def test_a_box_that_the_step_contradicts_is_reported(tmp_path):
     plan.write_text(text.replace("- [x] `check-ordered-lists`", "- [ ] `check-ordered-lists`"))
     [found] = w026(tmp_path / "r")
     assert "not checked, but pr of check-ordered-lists is '719'" in found["message"]
-    plan.write_text(text.replace("- [ ] `check-footnotes`", "- [x] `check-footnotes`"))
+    plan.write_text(text.replace("    pr: 719\n", ""))
     [found] = w026(tmp_path / "r")
-    assert "checked, but pr of check-footnotes is not set" in found["message"]
+    assert "checked, but pr of check-ordered-lists is not set" in found["message"]
