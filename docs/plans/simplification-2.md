@@ -378,12 +378,14 @@ steps:
     requires: []
     branch: quota/apply-errors
     base: main
+    pr: 721
     checks:
       - tests/test_sync.py::test_pull_request_apply_reports_main_findings_without_failing
   github-etags:
     requires: []
     branch: quota/etag-reads
     base: quota/apply-errors
+    pr: 722
     checks:
       - tests/test_sync.py::test_a_read_sends_the_stored_etag_and_a_304_answers_from_the_stored_body
       - tests/test_sync.py::test_a_stored_body_is_never_served_without_a_304_for_it
