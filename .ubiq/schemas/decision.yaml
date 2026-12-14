@@ -42,6 +42,11 @@ properties:
   built:
     type: boolean
     default: false
+  accept_on_merge:
+    description: Merging the pull request that proposes the decision accepts it; a job on the
+      default branch records the acceptance.
+    type: boolean
+    default: false
   supersedes:
     $ref: primitives.yaml#/$defs/slug
     x-ubiq-ref:
