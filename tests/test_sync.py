@@ -921,6 +921,36 @@ def test_check_ignore_derived_passes_when_only_in_review_labels_lag(tmp_path, mo
     assert cmd_sync(flags(root, check=True, ignore_derived=True), transport, pause=0) == 0
 
 
+def test_a_check_that_ignores_derived_facts_does_not_read_the_comments_of_closed_issues(tmp_path, monkeypatch,
+                                                                                       capsys):
+    """`drift` drops a proof comment that a closed issue lacks from `--check --ignore-derived`, so that
+    check does not read the comments it would compare: one read for each closed issue of a proved record."""
+    root = write_repo(tmp_path)
+    (root / 'goals/demo-goal.md').write_text(
+        '---\nname: demo-goal\nstatus: proposed\ncriteria:\n  AC1:\n    assessment: met\n'
+        '    support: []\n    gap: g\n    issues: [5]\n    review: {by: Lucas, note: checked}\n'
+        '---\n\n1. AC1: First.\n')
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    comments = ('GET', '/5/comments?per_page=100&page=1')
+
+    def reads(**given):
+        fake = Fake({READ: [issue(5, state='closed')], comments: []})
+        status = cmd_sync(flags(root, **given), fake, 0)
+        return status, json.loads(capsys.readouterr().out), [call[:2] for call in fake.calls]
+
+    # A check that counts the comment reads the issue's comments and reports the one it lacks.
+    status, found, calls = reads(check=True)
+    assert status == 1 and [(a['action'], a['issue']) for a in found] == [('comment', 5)]
+    assert comments in calls
+    # The check that ignores it reports the same without that read, and makes every other read.
+    status, found, ignoring = reads(check=True, ignore_derived=True)
+    assert status == 0 and found == []
+    assert ignoring == [call for call in calls if call != comments]
+    # A dry run prints the comment whatever the flag, so it still reads.
+    status, found, calls = reads(ignore_derived=True)
+    assert [(a['action'], a['issue']) for a in found] == [('comment', 5)] and comments in calls
+
+
 
 # -- issue references and "met at" ---------------------------------------------------
 
