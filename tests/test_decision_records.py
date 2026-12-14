@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import yaml
 from test_sync import Fake, issue
 from test_unrouted_steps import untracked_diagnostics
 
@@ -391,3 +392,14 @@ def test_the_decision_first_stack_rule_has_one_home_that_the_guides_link_to():
     for path in (*map(ROOT.joinpath, ("AGENTS.md", "docs/agents/add-work.md", "docs/agents/stacks.md")),
                  ROOT / "docs/decisions/README.md", ROOT / "skills/track-work/SKILL.md"):
         assert not any(old in path.read_text() for old in stale), f"{path} still states the two-pull-request rule"
+
+
+def test_the_decision_first_stack_record_holds_the_owners_answers():
+    record = yaml.safe_load((ROOT / "docs/decisions/0025-decision-first-stack.md").read_text().split("---")[1])
+    outcome = " ".join(record["outcome"])
+    for answer in ("prototype of the decision", "the only act of acceptance", "in one action",
+                   "Green stacks are a duty of the agents", "generated section that lists its prototype",
+                   "Closing the decision's pull request rejects it", "Each decision has its own stack",
+                   "never puts its own name in a review's `by`", "`ubiq next --owner`"):
+        assert answer in outcome, f"decision 0025 does not record {answer!r}"
+    assert record["status"] == "proposed" and record["accept_on_merge"] is True
