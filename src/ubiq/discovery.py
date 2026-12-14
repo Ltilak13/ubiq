@@ -12,7 +12,6 @@ from .globs import Glob, first_match
 from .records import (
     InvalidRecord,
     normalize,
-    parse_frontmatter,
     parse_record,
 )
 
@@ -87,10 +86,10 @@ def discover(root: Path, index: Index) -> dict:
                 family = None
             metadata: dict = {}
             if path.suffix in {'.md', '.mdc'}:
-                try:
-                    metadata, _ = parse_frontmatter(path, index=index)
-                except InvalidRecord as exc:
-                    raise InvalidRecord(f'{source}: {exc}') from exc
+                loaded = index.entry(path).vocabulary  # strict YAML, whatever the configuration says
+                if isinstance(loaded, Exception):
+                    raise InvalidRecord(f'{source}: {loaded}')
+                metadata = loaded[0]
             if family or metadata:
                 schema_inputs.append((source, family, metadata))
             if family:

@@ -152,7 +152,7 @@ def _include_cycles(edges: list[Edge]) -> list[Diagnostic]:
 
 def _meta(term: Term, index: Index) -> dict:
     try:
-        return parse_frontmatter(term.file, lenient=True, index=index)[0]
+        return parse_frontmatter(term.file, index=index)[0]
     except (OSError, InvalidRecord):
         return {}  # an unreadable record is already E005
 

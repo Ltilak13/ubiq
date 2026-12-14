@@ -223,8 +223,7 @@ def unlinked_mentions(glossary: Glossary, refs: list[Ref],
 BOOLEANS = {"true", "false", "yes", "no", "on", "off", "y", "n"}
 
 
-def restated_values(glossary: Glossary, fields: Sequence[str],
-                    lenient: bool = False) -> list[Diagnostic]:
+def restated_values(glossary: Glossary, fields: Sequence[str]) -> list[Diagnostic]:
     """W008: a record's prose repeats the value of one of its own `fields`.
 
     The value belongs in frontmatter only; prose that copies it drifts when the
@@ -236,7 +235,7 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
     diags: list[Diagnostic] = []
     for t in glossary.terms:
         try:
-            meta, _ = parse_frontmatter(t.file, lenient, index=glossary.index)
+            meta, _ = parse_frontmatter(t.file, index=glossary.index)
         except InvalidRecord:
             continue  # already E005
         own = {normalize(s) for s in t.spellings}
@@ -266,8 +265,7 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
 def run_checks(glossary: Glossary, refs: list[Ref],
                external_id_patterns: Sequence[re.Pattern] = (), *,
                skip_unlinked: set[Path] | None = None,
-               unlinked_except: Sequence[str] | None = None,
-               lenient: bool = False) -> list[Diagnostic]:
+               unlinked_except: Sequence[str] | None = None) -> list[Diagnostic]:
     diags: list[Diagnostic] = []
 
     # E005 — records that exist but cannot be parsed
@@ -302,10 +300,10 @@ def run_checks(glossary: Glossary, refs: list[Ref],
                 if r.historical:
                     continue
                 if r.fenced:
-                    if r.field not in shared_fields(r.file, glossary.index, glossary, lenient):
+                    if r.field not in shared_fields(r.file, glossary.index, glossary):
                         raise LookupError(f"no frontmatter field '{r.field}' in this file")
                 else:
-                    value = " ".join(value_of(glossary, r, lenient).split())
+                    value = " ".join(value_of(glossary, r).split())
                     if r.target != value:
                         raise LookupError(f"label '{r.target}' ≠ {r.field} '{value}' — "
                                           "update the label")
