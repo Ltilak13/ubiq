@@ -349,6 +349,12 @@ def question(view: View, template: str | None = None) -> str:
     return template.format(owner=view.owner, key=criterion)
 
 
+# The label of each edge kind's arrow, and whether the arrow points from the edge's target to
+# its source (as `requires` and `part_of` do). `view_edits` reads the arrows back with it.
+ARROWS = {"requires": ("", True), "part_of": ("criterion", True), "implemented_by": ("implemented by", False),
+          "tracked_by": ("tracked by", False), "supported_by": ("supported by", False), "cites": ("cites", False)}
+
+
 def diagram(view: View, template: str | None = None) -> list[str]:
     nodes = {node.identity: node for node in view.nodes}
     answer, direction = (plan_answer(view), "LR") if view.kind == "plan" else (goal_answer(view), "TD")
@@ -357,15 +363,9 @@ def diagram(view: View, template: str | None = None) -> list[str]:
     lines.extend(f'  {node.alias}["{label(node.label)}"]' for node in view.nodes)
     seen = set()
     for edge in view.edges:
-        source, target = nodes[edge.source], nodes[edge.target]
-        if edge.kind == "requires":
-            line = f"  {target.alias} --> {source.alias}"
-        elif edge.kind == "part_of":
-            line = f"  {target.alias} -->|criterion| {source.alias}"
-        else:
-            relation = {"supported_by": "supported by", "tracked_by": "tracked by", "cites": "cites",
-                        "implemented_by": "implemented by"}[edge.kind]
-            line = f"  {source.alias} -->|{relation}| {target.alias}"
+        relation, backwards = ARROWS[edge.kind]
+        start, end = (nodes[edge.target], nodes[edge.source]) if backwards else (nodes[edge.source], nodes[edge.target])
+        line = f"  {start.alias} -->{f'|{relation}|' if relation else ''} {end.alias}"
         if line not in seen:
             lines.append(line)
             seen.add(line)
@@ -389,6 +389,7 @@ class Candidate:
     preset: Preset
     owner: Term
     key: str | None
+    data: dict                       # the owner's frontmatter
     view: View | None = None
     problem: str = ""                # why the view is empty or cannot be selected
     empty: bool = False
@@ -431,8 +432,8 @@ def _local(built, term: Term) -> bool:
     return term.repository is None and term.file.resolve().is_relative_to(built.config.root.resolve())
 
 
-def _select(built, candidate: Candidate, data: dict) -> None:
-    preset, root, doc = candidate.preset, built.config.root, candidate.owner.file
+def _select(built, candidate: Candidate) -> None:
+    preset, root, doc, data = candidate.preset, built.config.root, candidate.owner.file, candidate.data
     try:
         if preset.select == "plan-steps":
             view = select_plan(data, built.glossary, doc, preset.owner, _repo_url(built, "issues"),
@@ -495,10 +496,10 @@ def candidates(built) -> tuple[list[Candidate], list[tuple[Path, Block, str]]]:
                 continue
             if preset.select == "plan-steps":
                 if isinstance(data.get("steps"), dict):
-                    found[(preset.name, term.qualified, None)] = Candidate(preset, term, None)
+                    found[(preset.name, term.qualified, None)] = Candidate(preset, term, None, data)
             elif isinstance(data.get("criteria"), dict):
                 for key in data["criteria"]:
-                    found[(preset.name, term.qualified, str(key))] = Candidate(preset, term, str(key))
+                    found[(preset.name, term.qualified, str(key))] = Candidate(preset, term, str(key), data)
     by_name = {preset.name: preset for preset in configured}
     stray: list[tuple[Path, Block, str]] = []
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(built.config.root)]
@@ -529,11 +530,8 @@ def candidates(built) -> tuple[list[Candidate], list[tuple[Path, Block, str]]]:
         candidate.blocks.append(block)
     # Stable: a goal's criteria keep their declared order.
     ordered = sorted(found.values(), key=lambda c: (c.preset.name, c.owner.qualified))
-    data_cache: dict[Path, dict | None] = {}
     for candidate in ordered:
-        data = data_cache.setdefault(candidate.owner.file, _record(candidate.owner, built.index))
-        if data is not None:
-            _select(built, candidate, data)
+        _select(built, candidate)
     return ordered, stray
 
 

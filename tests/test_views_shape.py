@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import inspect
 import json
 import sys
 from pathlib import Path
@@ -72,3 +73,20 @@ def test_the_adoption_block_written_with_results_equals_the_one_written_without(
     assert main(["adoption", "--root", str(root), "--results", str(root / "results.json"), "--write"]) == 0
     assert (root / "README.md").read_text() == plain
     assert "| Feature | Status |" in plain
+
+
+def test_the_arrow_of_each_edge_kind_is_written_in_one_table():
+    """The map reader inverts the writer's table, and neither module spells an arrow label again."""
+    from ubiq import record_maps, view_edits
+
+    assert view_edits.RELATIONS == {label: (kind, backwards)
+                                    for kind, (label, backwards) in record_maps.ARROWS.items()}
+    source = (ROOT / "src/ubiq/view_edits.py").read_text()
+    assert '"supported by"' not in source and '"implemented by"' not in source
+    assert "edge.kind ==" not in inspect.getsource(record_maps.diagram)
+
+
+def test_map_sync_reads_no_record_again_and_keeps_no_one_entry_tables():
+    assert {"CARRIED", "_requires", "_record_data"} & _defined(ROOT / "src/ubiq/view_edits.py") == set()
+    assert "CARRIED" not in (ROOT / "src/ubiq/view_edits.py").read_text()
+    assert "load_data" not in (ROOT / "src/ubiq/view_edits.py").read_text()

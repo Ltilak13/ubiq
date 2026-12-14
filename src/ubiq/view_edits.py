@@ -30,21 +30,17 @@ import yaml
 
 from . import record_maps
 from .authored_mermaid import Diagram
-from .base import FRONTMATTER_RE, LoadError
+from .base import FRONTMATTER_RE
 from .baseline import Problem, Verdict, digest, verdict
 from .blocks import Block
 from .build import build
 from .field_edits import Edits, plan_field_links
 from .markdown import fence_lines
-from .schemas import load_data
 from .writes import Change, OutsideRoot, finish, inside, relative
 
-# How each labeled arrow of a map reads back: the label, the edge kind, and whether the
-# arrow points from the edge's target to its source (as `requires` and `part_of` do).
-RELATIONS = {"": ("requires", True), "criterion": ("part_of", True), "implemented by": ("implemented_by", False),
-             "tracked by": ("tracked_by", False), "supported by": ("supported_by", False), "cites": ("cites", False)}
-# The record field that holds each edge kind a reader may add or remove.
-CARRIED = {"requires": "requires"}
+# How each labeled arrow of a map reads back: the edge kind, and whether the arrow points
+# from the edge's target to its source.
+RELATIONS = {label: (kind, backwards) for kind, (label, backwards) in record_maps.ARROWS.items()}
 SKIPPED = re.compile(r"(flowchart\s|accTitle:|accDescr:|click\s|classDef\s|class\s|%%|style\s)")
 ENTITY = re.compile(r"#(\d+);")
 ISSUE = re.compile(r" \(#\d+\)$")
@@ -142,16 +138,17 @@ def set_requires(text: str, step: str, values: list[str]) -> str | None:
     return new if written == values else None
 
 
-def _adopt(candidate, block: Block, written: set[Fact], generated: set[Fact], data: dict,
+def _adopt(candidate, block: Block, written: set[Fact], generated: set[Fact],
            edits: dict[Path, Edits]) -> list[Problem]:
     """Add the edits of the owner's frontmatter that make it generate the arrows `written` shows."""
-    path, problems = candidate.owner.file, []
+    path, problems, data = candidate.owner.file, [], candidate.data
     steps = data.get("steps") or {}
     wanted: dict[str, list[str]] = {}
     for kind, source, target in sorted(written ^ generated):
         added = (kind, source, target) in written
         verb = "added" if added else "removed"
-        if kind not in CARRIED or candidate.preset.select != "plan-steps":
+        # `requires` is the one edge kind a record field holds and a reader may add or remove.
+        if kind != "requires" or candidate.preset.select != "plan-steps":
             problems.append(Problem(path, block.line, (
                 f"the map for {candidate.name} {verb} a {kind} arrow from {source} to {target}, "
                 f"and no field of the record holds it; change the record or restore the arrow")))
@@ -175,20 +172,8 @@ def _adopt(candidate, block: Block, written: set[Fact], generated: set[Fact], da
         return problems
     for step, values in wanted.items():
         edits.setdefault(path, Edits()).fields.append(
-            (f"set steps.{step}.requires to [{', '.join(values)}]", partial(_requires, step=step, values=values)))
+            (f"set steps.{step}.requires to [{', '.join(values)}]", partial(set_requires, step=step, values=values)))
     return problems
-
-
-def _requires(text: str, *, step: str, values: list[str]) -> str | None:
-    return set_requires(text, step, values)
-
-
-def _record_data(candidate) -> dict:
-    try:
-        data = load_data(candidate.owner.file, frontmatter=True)
-    except LoadError:
-        return {}
-    return data if isinstance(data, dict) else {}
 
 
 def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
@@ -217,7 +202,7 @@ def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
                     f"{relative(candidate.owner.file, root)} both changed since base={block.attrs['base']} "
                     "and disagree; make one match the other, then run again")))
             elif found_verdict is Verdict.ADOPT:
-                problems.extend(_adopt(candidate, block, written, generated, _record_data(candidate), edits))
+                problems.extend(_adopt(candidate, block, written, generated, edits))
     problems.extend(plan_field_links(built, edits))
     if problems:
         return [], problems
