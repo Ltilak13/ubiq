@@ -120,6 +120,10 @@ reworks the layers. Closing the decision's pull request without merging rejects 
 decision. Close the layers above it, or rebase the ones that do not need it onto `main`.
 A later decision that takes another option names a `rejected` record in `rejects`.
 
+A `review` that closes a step of the prototype follows the same rule as the decision: an
+agent proposes it, and the owner signs it by merging
+([cited tests](../github-sync.md#cited-tests)).
+
 ### Decisions without `accept_on_merge`
 
 A record already on `main` with `status: proposed`, such as 0021 and 0022, is not
