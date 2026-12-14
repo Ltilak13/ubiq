@@ -142,3 +142,21 @@ def test_the_acceptance_job_runs_only_commands_that_ubiq_has():
     runs = "\n".join(step.get("run", "") for step in workflow["jobs"]["accept-decisions"]["steps"])
     used = {line.split()[1] for line in runs.splitlines() if line.strip().startswith("ubiq ")}
     assert used and used <= commands, f"the job runs {sorted(used - commands)}, which ubiq does not have"
+
+
+def test_a_decision_inside_a_stack_merged_in_one_action_is_accepted_by_its_own_pull_request(tmp_path):
+    """GitHub's one-action stack merge marks every layer merged and ties the decision's commit to the
+    bottom pull request (here 6, below the decision); the acceptance names the decision's pull request, 7."""
+    root, sha = repo_with(tmp_path)
+    below = git(root, "rev-parse", "HEAD~0^{tree}")  # any object that is not a commit holding the opt-in
+    answers = {
+        f"repos/o/r/commits/{sha}/pulls": [{"number": 6, "merged_at": "2026-12-13T10:00:00Z", "base": {"ref": "main"}}],
+        "repos/o/r/stacks?pull_request=6": [{"number": 1, "pull_requests": [
+            {"number": 6, "merged_at": "2026-12-13T10:00:00Z", "head": {"sha": below}},
+            {"number": 7, "merged_at": "2026-12-13T10:00:01Z", "head": {"sha": sha}},
+            {"number": 8, "merged_at": "2026-12-13T10:00:02Z", "head": {"sha": sha}}]}],
+        "repos/o/r/pulls/7": {"number": 7, "merged_at": "2026-12-13T10:00:01Z", "merge_commit_sha": MERGE_SHA,
+                              "merged_by": {"login": "Owner"}}}
+    report = accept.run(root, answers.__getitem__, "o/r", "main", "Owner")
+    assert [(a["pr"], a["steps"]) for a in report["accepted"]] == [(7, ["queue/decide"])]
+    assert front(root / DECISION)["by"] == "Owner accepted it by merging pull request 7"
