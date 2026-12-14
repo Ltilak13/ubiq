@@ -225,8 +225,8 @@ steps:
     base: main
     requires: []
     checks:
-      - tests/test_plan_records.py::test_plan_without_issue_is_a_schema_diagnostic_not_a_crash
-      - tests/test_plan_records.py::test_sync_names_the_file_and_missing_field_of_a_plan_without_issue
+      - tests/test_plan_records.py::test_plan_without_status_is_a_schema_diagnostic_not_a_crash
+      - tests/test_plan_records.py::test_sync_names_the_file_and_missing_field_of_a_plan_without_status
 ---
 
 # Plan: init and apply
@@ -365,7 +365,7 @@ Lucas decided these on 2026-12-02:
   It reports drift that the head removes as fixed by the pull request, and drift in
   both as already on `main`, without failing. So drift on `main` does not turn every
   open pull request red, and a fix can pass its own check.
-- `plan-missing-field-diagnostic`: a plan without a required field, such as `issue`,
+- `plan-missing-field-diagnostic`: a plan without a required field, such as `status`,
   gets a diagnostic from `ubiq check` instead of a `SyncError` traceback.
 
 ## Step map
