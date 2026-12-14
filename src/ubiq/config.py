@@ -785,24 +785,25 @@ def _delimiters(entries: list) -> tuple[Delimiter, ...]:
     delimiters = []
     for i, spec in enumerate(entries):
         field = f"delimiters[{i}]"
+        except_names: list[str] = []
+        ns: list[str] = []
+        only_known = False
         if isinstance(spec, str):
             pattern = _string(spec, field)
         elif isinstance(spec, dict):
             _known(spec, field, ("pattern", "prefix", "except", "only_known", "ns"))
             pattern = _string(spec.get("pattern") or spec.get("prefix"), field)
-            if "ns" in spec and not _strings(spec["ns"], f"{field}.ns", scalar=True):
+            if "ns" in spec and not (ns := _strings(spec["ns"], f"{field}.ns", scalar=True)):
                 raise InvalidConfig(f"{field}.ns: expected a string or a list of nonempty strings")
-            _strings(spec.get("except", []), f"{field}.except")
-            if not isinstance(spec.get("only_known", False), bool):
+            except_names = _strings(spec.get("except", []), f"{field}.except")
+            only_known = spec.get("only_known", False)
+            if not isinstance(only_known, bool):
                 raise InvalidConfig(f"{field}.only_known: expected a boolean")
         else:
             raise InvalidConfig(f"{field}: expected a string or mapping")
         if pattern.count("{term}") > 1:
             raise InvalidConfig(f"{field}: use at most one {{term}} placeholder")
-        try:
-            delimiters.append(compile_delimiter(spec))
-        except (ValueError, re.error) as exc:
-            raise InvalidConfig(f"{field}: {exc}") from exc
+        delimiters.append(compile_delimiter(pattern, except_names, only_known, tuple(ns)))
     return tuple(delimiters)
 
 

@@ -40,3 +40,10 @@ def test_a_state_diagram_renders_from_facts_without_reading_the_record():
     lines = ubiq.state_diagram.render(["a", "b"], [("a", "b", "go"), ("a", "b", "go")], "x")
     assert lines[-1] == "  S1 --> S2 : go"
     assert lines[2] == "  accDescr: 2 states and 1 transition."
+
+
+def test_a_delimiter_compiles_from_the_values_config_validated_not_the_raw_mapping():
+    assert list(inspect.signature(ubiq.scan.compile_delimiter).parameters) == [
+        "pattern", "except_names", "only_known", "ns"]
+    delimiter = ubiq.scan.compile_delimiter("/", ["Plugin"], True, ("skill",))
+    assert (delimiter.except_names, delimiter.only_known, delimiter.ns) == (frozenset({"plugin"}), True, ("skill",))
