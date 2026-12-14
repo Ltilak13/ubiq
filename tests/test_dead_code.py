@@ -1,4 +1,4 @@
-"""Dead and stale code fails a test: whitelist entries, step definitions, and the code table."""
+"""Dead and stale code fails a test: whitelist entries, step definitions, and the code registry."""
 from __future__ import annotations
 
 import ast
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-import ubiq.check
+import ubiq.codes
 
 ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.repo
@@ -62,8 +62,8 @@ def test_every_scenario_step_definition_matches_a_feature_step():
 
 
 def test_the_check_docstring_names_every_diagnostic_code_the_code_emits():
-    """The code table at the top of check.py is a reader's index of the codes; one it omits is stale."""
-    listed = set(re.findall(r"^\s+([EW]\d{3})\b", ubiq.check.__doc__ or "", re.MULTILINE))
-    emitted = {code for path in (ROOT / "src/ubiq").glob("*.py")
+    """`ubiq.codes` is a reader's index of the codes; one it omits is stale."""
+    listed = {entry.code for entry in ubiq.codes.CODES}
+    emitted = {code for path in (ROOT / "src/ubiq").glob("*.py") if path.name != "codes.py"
                for code in re.findall(r"""["']([EW]\d{3})["']""", path.read_text(encoding="utf-8"))}
     assert emitted - listed == set()
