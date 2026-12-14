@@ -1,6 +1,7 @@
 ---
 name: work-tracking-goal
 status: active
+summary: Issues, priority, order, and pull requests as frontmatter facts that GitHub mirrors
 criteria:
   AC1:
     assessment: partial

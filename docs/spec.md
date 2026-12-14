@@ -1070,7 +1070,7 @@ The commands that follow the rule:
 
 | Command | It writes | Without a destination |
 | --- | --- | --- |
-| `ubiq maps` | the managed `<!-- ubiq:map -->` blocks, the block in `support.table`, the generated lists in the decisions and plans READMEs, and the `<!-- ubiq:reference -->` blocks | lists each view, and prints the support table |
+| `ubiq maps` | the managed `<!-- ubiq:map -->` blocks, the block in `support.table`, the generated lists in the decisions, plans and goals READMEs, and the `<!-- ubiq:reference -->` blocks | lists each view, and prints the support table |
 | `ubiq sync` | frontmatter that adopts an edited view, and the views it regenerates | |
 | `ubiq adoption` | the block in `adoption.readme` | prints the scorecard |
 | `ubiq sync github` | GitHub issues, with `--apply` | |
@@ -1241,7 +1241,8 @@ and feature schemas point each property at it with `$ref: tracking.yaml#/propert
 | `part_of` | the name of the record this one belongs to |
 | `pr` | numbers of the pull requests that implement the record |
 
-A goal also takes an optional top-level `priority`, and a plan step an optional
+A goal also takes a required `summary`, one phrase for what it owns, which the goals README lists
+([decision records](#decision-records) describe the list), and an optional top-level `priority`, and a plan step an optional
 `priority`. An item without its own value inherits its container's (the goal's or the
 plan's); an explicit item value wins.
 
@@ -1456,6 +1457,12 @@ GitHub opens it. A plans README may hold a list too, a table of the plan records
 `ubiq check` reports E009 when that list differs from the records, and a README without the
 markers opts out; `ubiq maps --write` rewrites it and `ubiq maps` prints the diff it would
 make ([writing commands](#writing-commands)).
+
+A goals README may hold the same kind of list, a table of the goal records between
+`<!-- ubiq-goals:start -->` and `<!-- ubiq-goals:end -->`. Each row links the goal by the title
+of its first heading, without the `Goal:` prefix, and gives its `status` and its `summary`, in path
+order. `ubiq check` reports E009 when the list differs from the records, and a README without the
+markers opts out; `ubiq maps --write` rewrites it.
 
 `ubiq sync github` mirrors decisions with `sync.records` entries of kind `decision`; see
 [decision behavior](github-sync.md#decision-behavior).

@@ -159,7 +159,7 @@ selects has no map. This repository requires both of its presets, as the
 Generated tables, such as the decision and plan lists, fail `ubiq check` when they are
 stale. Hand-written tables are not checked, and several restate facts that have a home
 elsewhere. These steps give each such table a check or replace it with a generated view.
-`check-authored-tables`, `sync-action-table`, `schema-field-tables`, `diagnostic-table` and `agents-routes-table` are built. None of the others has started; each
+`check-authored-tables`, `sync-action-table`, `schema-field-tables`, `diagnostic-table`, `agents-routes-table` and `goals-index` are built. None of the others has started; each
 cites the tests that prove it in the pull request that starts it.
 
 - `diagnostic-table`: the diagnostic codes were a hand-aligned docstring in `check.py`, a hand-written
@@ -203,10 +203,16 @@ cites the tests that prove it in the pull request that starts it.
   it and `ubiq check` reports W021 when it is stale ([spec](../spec.md#schema-class-diagrams)). The
   README's table is that block, and each field's meaning is its `description` in the schema. Other
   schemas' tables are not converted.
-- `goals-index`: the Goal | Owns table in [the goals README](../goals/README.md) is written by
-  hand, while the decision and plan lists are generated. Add a `summary` field to the goal
-  schema, following the [schema change workflow](../schema-workflow.md), and generate the list
-  from the goals.
+- `goals-index`: the Goal | Owns table in [the goals README](../goals/README.md) was written by
+  hand, while the decision and plan lists are generated. Each goal now has a required `summary`
+  in its frontmatter, the phrase the table held, and `.ubiq/schemas/goal.yaml` requires it. A
+  `<!-- ubiq-goals:start -->` block in the README is the list, a Goal | Status | Owns table
+  that `ubiq maps --write` rewrites and `ubiq check` reports as E009 when it is stale, as for the
+  plan list ([spec](../spec.md#decision-records)). A link's text is the goal's first heading
+  without its `Goal:` prefix, so two titles changed: "Proven self-adoption" and "Work tracking
+  from frontmatter". The rows are in path order, where the hand-written table had no order that
+  any prose relied on. Without goal records, or in a README without the markers, nothing is
+  generated.
 
 ## Structure types
 
