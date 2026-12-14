@@ -66,3 +66,12 @@ def test_the_label_prefix_is_a_setting_of_the_run_not_of_each_desired_item():
     for function in (goal_desired, plan_desired, plan_issue_desired, decision_desired, feature_desired):
         assert "label_prefix" not in inspect.signature(function).parameters, function.__name__
     assert PlanOptions().label_prefix == "priority: "
+
+
+def test_one_parser_reads_the_step_spans_of_a_plan():
+    assert "startswith('steps:')" not in _source("github")
+    assert _source("landed").count("startswith('steps:')") == 1
+
+
+def test_open_and_closed_pull_requests_build_their_shared_fields_once():
+    assert _source("github").count("'mentions': _body_numbers(") == 1

@@ -20,6 +20,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from datetime import datetime, timezone
 from typing import Any
 
+from .landed import step_spans
 from .markdown import HTML_COMMENT_RE, blank_code
 
 # Anyone can write a marker into an issue; only the workflow's own issues count.
@@ -115,24 +116,7 @@ def edited_steps(text: str, patch: str) -> set[str]:
             line += 1
         elif not row.startswith('\\'):  # `\ No newline at end of file` is not a line
             line += 1
-    lines = text.splitlines()
-    owner: dict[int, str] = {}
-    if not lines or lines[0].strip() != '---':
-        return set()
-    in_steps, indent, step = False, '', ''
-    for number, row in enumerate(lines[1:], start=2):
-        if row.strip() == '---':
-            break
-        if row and not row[0].isspace():
-            in_steps, indent, step = row.startswith('steps:'), '', ''
-            continue
-        if in_steps and row.strip() and not row.lstrip().startswith('#'):
-            indent = indent or row[:len(row) - len(row.lstrip())]
-            key = re.match(rf'{indent}([^\s#][^:]*):', row)
-            step = key.group(1).strip('\'"') if key else step
-        if step:
-            owner[number] = step
-    return {owner[n] for n in touched if n in owner}
+    return {step for step, start, stop in step_spans(text.splitlines()) if touched & set(range(start + 1, stop + 1))}
 
 
 # -- REST adapter ----------------------------------------------------------------
@@ -270,7 +254,7 @@ class GitHub:
             messages = [((c.get('commit') or {}).get('message') or '')
                             for c in self._paged(f"/pulls/{pull['number']}/commits") if isinstance(c, dict)]
             entry: dict[str, Any] = {
-                'number': pull['number'], 'head': head, 'base': base, 'created_at': pull.get('created_at', ''),
+                **self._pull_fields(pull),
                 'closes': references if base == default else (),
                 # Issues that GitHub closes by keyword when this merges (body, or commits
                 # that reach the default branch), for the keyword warning.
@@ -281,9 +265,6 @@ class GitHub:
                 'refs': tuple(dict.fromkeys([
                     *(branch_numbers(head) if head_repo.casefold() == self.repo.casefold() else ()),
                     *(n for m in messages for n in referenced_numbers(m, self.repo))])),
-                # What the body says it works on, for `_contested_steps`: `Refs #n`, and record markers.
-                'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
-                'markers': tuple(MARKER_RE.findall(pull.get('body') or '')),
                 'steps': self._edited_plan_steps(pull, plan_paths) if plan_paths else ()}
             found.append(entry)
             if base != default and references:
@@ -292,6 +273,14 @@ class GitHub:
             if entry['base'] in same_repo_heads:
                 entry['closing_intent'] = references
         return found
+
+    def _pull_fields(self, pull: Mapping[str, Any]) -> dict[str, Any]:
+        """The fields every read pull request has: its number, head, base, creation time, and what
+        its body says it works on (`Refs #n`, and record markers) for `landed.covers`."""
+        return {'number': pull['number'], 'head': pull['head']['ref'], 'base': pull['base']['ref'],
+                'created_at': pull.get('created_at', ''),
+                'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
+                'markers': tuple(MARKER_RE.findall(pull.get('body') or ''))}
 
     def _edited_plan_steps(self, pull: Mapping[str, Any], plan_paths: Mapping[str, str]) -> tuple[tuple[str, str], ...]:
         """The `(plan, step)` pairs whose frontmatter the pull request's diff changes."""
@@ -318,17 +307,13 @@ class GitHub:
         for pull in self._paged('/pulls', 'state=closed&sort=updated&direction=desc', pages):
             base = pull['base']['ref']
             default = (pull['base'].get('repo') or {}).get('default_branch', base)
-            found.append({'number': pull['number'], 'head': pull['head']['ref'], 'sha': pull['head'].get('sha', ''),
-                          'base': base, 'default': default, 'trunk': base == default,
+            found.append({**self._pull_fields(pull), 'sha': pull['head'].get('sha', ''),
+                          'default': default, 'trunk': base == default,
                           'merged': bool(pull.get('merged_at')), 'merged_at': pull.get('merged_at') or '',
-                          'created_at': pull.get('created_at', ''),
                           'closes': closing_numbers(pull.get('body'), self.repo),
                           'relands': relanded_numbers(pull.get('body'), self.repo),
-                          # What it worked on, for `landed.covers`: an `issue-<n>` head, `Refs #n`
-                          # in the body, and record markers.
-                          'refs': branch_numbers(pull['head']['ref']),
-                          'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
-                          'markers': tuple(MARKER_RE.findall(pull.get('body') or ''))})
+                          # What it worked on, for `landed.covers`: an `issue-<n>` head too.
+                          'refs': branch_numbers(pull['head']['ref'])})
         landed = {p['head'] for p in found if p['merged'] and p['trunk']}
         for index, pull in enumerate(found):
             if pull['merged'] and not pull['trunk'] and (pull['closes'] or pull['base'] in landed):

@@ -56,22 +56,26 @@ def _frontmatter_end(lines: Sequence[str]) -> int | None:
     return next((i for i in range(1, len(lines)) if lines[i].strip() == '---'), None)
 
 
-def step_span(lines: Sequence[str], step: str) -> tuple[int, int] | None:
-    """The index of a step's key line under `steps:` and the end of its block (blank lines trimmed).
-
-    None when the frontmatter has no block-style step of that name.
-    """
+def step_spans(lines: Sequence[str]) -> list[tuple[str, int, int]]:
+    """`(step, start, stop)` for each block-style step under `steps:` in the frontmatter, in order:
+    the index of its key line and of the line after its block (the next sibling or top-level key,
+    or the end of the frontmatter). Blank and comment lines before that belong to the step."""
     end = _frontmatter_end(lines)
     if end is None:
-        return None
-    in_steps, indent, start = False, '', None
-    stop = end
+        return []
+    found: list[tuple[str, int, int]] = []
+    in_steps, indent, open_step = False, '', None
+
+    def close(i: int) -> None:
+        nonlocal open_step
+        if open_step is not None:
+            found.append((open_step[0], open_step[1], i))
+            open_step = None
+
     for i in range(1, end):
         row = lines[i]
         if row and not row[0].isspace():
-            if start is not None:
-                stop = i
-                break
+            close(i)
             in_steps, indent = row.startswith('steps:'), ''
             continue
         if not in_steps or not row.strip() or row.lstrip().startswith('#'):
@@ -80,12 +84,20 @@ def step_span(lines: Sequence[str], step: str) -> tuple[int, int] | None:
         indent = indent or lead
         if lead != indent:
             continue
-        if start is not None:
-            stop = i
-            break
+        close(i)
         key = re.match(rf'{indent}([^\s#][^:]*):', row)
-        if key and key.group(1).strip('\'"') == step:
-            start = i
+        if key:
+            open_step = (key.group(1).strip('\'"'), i)
+    close(end)
+    return found
+
+
+def step_span(lines: Sequence[str], step: str) -> tuple[int, int] | None:
+    """The index of a step's key line under `steps:` and the end of its block (blank lines trimmed).
+
+    None when the frontmatter has no block-style step of that name.
+    """
+    start, stop = next(((start, stop) for name, start, stop in step_spans(lines) if name == step), (None, 0))
     if start is None:
         return None
     while stop - 1 > start and not lines[stop - 1].strip():

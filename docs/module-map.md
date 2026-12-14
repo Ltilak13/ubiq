@@ -144,6 +144,7 @@ flowchart TD
   m_field_edits --> m_revision
   m_files --> m_globs
   m_files --> m_scan
+  m_github --> m_landed
   m_github --> m_markdown
   m_glossary --> m_files
   m_glossary --> m_index
