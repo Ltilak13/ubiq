@@ -8,7 +8,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from .base import Diagnostic, LoadError
+from .base import LoadError
 from .records import Glossary
 
 _TEXT = {'type': 'string', 'minLength': 1, 'pattern': r'\S'}
@@ -117,11 +117,6 @@ class Finding:
     kind: str
     message: str
     records: tuple[str, ...] = ()
-
-
-def check_integrity(data, spec, root: Path, glossary: Glossary, file: Path) -> list[Diagnostic]:
-    """Check a structurally valid instance against the configured graph contract."""
-    return [Diagnostic('E010', f.message, file) for f in assess_integrity(data, spec, root, glossary)]
 
 
 def assess_integrity(data, spec, root: Path, glossary: Glossary) -> list[Finding]:

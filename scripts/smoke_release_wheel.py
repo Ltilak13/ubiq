@@ -53,10 +53,10 @@ def check_feature_records(wheel: Path, records: Path) -> None:
 def check_adoption(cli: Path, repo: Path, used: list[str], expected: list[str]) -> None:
     subprocess.run([cli, "check"], cwd=repo, check=True)
     result = subprocess.run(
-        [cli, "plan", "--next", "--json"], cwd=repo, text=True, stdout=subprocess.PIPE, check=False,
+        [cli, "adoption", "--plan", "--next", "--json"], cwd=repo, text=True, stdout=subprocess.PIPE, check=False,
     )
     if result.returncode:
-        raise SystemExit(f"ubiq plan --next failed ({result.returncode}): {result.stdout.strip()}")
+        raise SystemExit(f"ubiq adoption --plan --next failed ({result.returncode}): {result.stdout.strip()}")
     plan = json.loads(result.stdout)
     names = sorted(feature["name"] for feature in plan["features"])
     if plan["used"] != used or names != expected:

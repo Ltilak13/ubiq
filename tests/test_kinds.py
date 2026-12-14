@@ -124,7 +124,7 @@ def test_kind_severity_downgrades_or_silences_failures(tmp_path, capsys):
     assert main(["check", "--root", str(tmp_path)]) == 0
     assert "E004 (warning) unresolved id 'UB-9'" in capsys.readouterr().out
     # Silenced refs are still indexed for search.
-    assert main(["refs", "session", "--root", str(tmp_path), "--kind", "delimiter"]) == 0
+    assert main(["terms", "--refs", "session", "--root", str(tmp_path), "--kind", "delimiter"]) == 0
 
 
 def test_unlinked_mentions_is_mention_severity(tmp_path, capsys):
@@ -163,7 +163,7 @@ def test_references_config_names_the_bad_setting(tmp_path, capsys):
 
 def test_refs_kind_selects_a_policy_and_json_names_it(tmp_path, capsys):
     make_repo(tmp_path, {"s.md": REC}, {"doc.md": "[[session]] and /session\n"}, BASE)
-    args = ["refs", "session", "--root", str(tmp_path), "--json"]
+    args = ["terms", "--refs", "session", "--root", str(tmp_path), "--json"]
     for kinds, expected in ((["explicit"], ["delimiter", "wiki"]), (["wiki"], ["wiki"]),
                             (["delimiter"], ["delimiter"])):
         assert main([*args, *(f"--kind={k}" for k in kinds)]) == 0
@@ -178,7 +178,7 @@ def test_mentions_match_names_that_start_or_end_in_punctuation(tmp_path, capsys)
     make_repo(tmp_path, recs, {"doc.md": "We write C++ on .NET, not ASP.NET or C++x.\n"},
               'glossary: ["glossary/*.md"]\ndocs: ["doc.md"]\n')
     for term, count in (("c++", 1), (".net", 1)):
-        assert main(["refs", term, "--root", str(tmp_path), "--json"]) == 0
+        assert main(["terms", "--refs", term, "--root", str(tmp_path), "--json"]) == 0
         assert json.loads(capsys.readouterr().out)["count"] == count, term
 
 

@@ -1,8 +1,9 @@
 import copy
 
+from ubiq.base import Diagnostic
 from ubiq.config import load_config
 from ubiq.index import Index
-from ubiq.integrity import check_integrity, evidence_digest, validate_spec
+from ubiq.integrity import assess_integrity, evidence_digest, validate_spec
 from ubiq.records import Glossary, Term
 
 
@@ -256,3 +257,8 @@ def test_ubiq_check_never_refreshes_the_digest(tmp_path):
     model = (tmp_path / 'model.json').read_bytes()
     assert main(['check', '--root', str(tmp_path)]) == 1
     assert (tmp_path / 'model.json').read_bytes() == model
+
+
+def check_integrity(data, spec, root, glossary, file):
+    """E010 for each integrity failure of `data`, as `ubiq check` reports them."""
+    return [Diagnostic('E010', f.message, file) for f in assess_integrity(data, spec, root, glossary)]

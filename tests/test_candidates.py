@@ -1,4 +1,4 @@
-"""ubiq candidates: backticked identifiers used across docs with no record."""
+"""ubiq terms --candidates: backticked identifiers used across docs with no record."""
 
 import json
 
@@ -12,7 +12,7 @@ RECORD = "---\nterm: grill-me\naliases: [grill-session]\n---\n\nInterview.\n"
 
 
 def candidates(tmp_path, capsys, *extra):
-    status = main(["candidates", "--root", str(tmp_path), "--json", *extra])
+    status = main(["terms", "--candidates", "--root", str(tmp_path), "--json", *extra])
     return status, json.loads(capsys.readouterr().out)
 
 
@@ -42,7 +42,7 @@ def test_min_files_and_text_output(tmp_path, capsys):
     make_repo(tmp_path, {}, {"a.md": "Run `to-prd` and `to-prd`.\n"}, config=CFG)
     status, out = candidates(tmp_path, capsys, "--min-files", "1")
     assert status == 0 and [c["name"] for c in out["candidates"]] == ["to-prd"]
-    assert main(["candidates", "--root", str(tmp_path), "--min-files", "1"]) == 0
+    assert main(["terms", "--candidates", "--root", str(tmp_path), "--min-files", "1"]) == 0
     assert capsys.readouterr().out == "to-prd — 1 file, 2 uses: a.md:1\n1 candidate\n"
 
 

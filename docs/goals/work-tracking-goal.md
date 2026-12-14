@@ -268,7 +268,7 @@ flowchart TD
   click feature_1 "../../src/ubiq/features/github-sync.md"
   click check_1 "../../tests/test_sync.py#L185"
   click feature_2 "../../src/ubiq/features/plan-records.md"
-  click check_2 "../../tests/test_plan_records.py#L325"
+  click check_2 "../../tests/test_plan_records.py#L326"
 ```
 
 **Open the records**
@@ -282,7 +282,7 @@ flowchart TD
 - [github-sync](../../src/ubiq/features/github-sync.md)
 - [tests/test_sync.py#def test_planning_is_idempotent_after_its_own_actions(](../../tests/test_sync.py#L185)
 - [plan-records](../../src/ubiq/features/plan-records.md)
-- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L325)
+- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L326)
 <!-- /ubiq:map -->
 
 </details>
@@ -315,7 +315,7 @@ flowchart TD
   click issue_171 "https://github.com/Ltilak13/ubiq/issues/171"
   click feature_1 "../../src/ubiq/features/github-sync.md"
   click check_1 "../../tests/test_sync.py#L374"
-  click check_2 "../../tests/test_sync.py#L561"
+  click check_2 "../../tests/test_sync.py#L552"
 ```
 
 **Open the records**
@@ -323,7 +323,7 @@ flowchart TD
 - [Tracking issue #171](https://github.com/Ltilak13/ubiq/issues/171)
 - [github-sync](../../src/ubiq/features/github-sync.md)
 - [tests/test_sync.py#def test_check_exits_nonzero_on_drift_and_zero_when_in_sync(](../../tests/test_sync.py#L374)
-- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L561)
+- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L552)
 <!-- /ubiq:map -->
 
 </details>
@@ -420,15 +420,15 @@ flowchart TD
   feature_1 -->|cites| check_1
   feature_1 -->|cites| check_2
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L767"
-  click check_2 "../../tests/test_sync.py#L561"
+  click check_1 "../../tests/test_sync.py#L758"
+  click check_2 "../../tests/test_sync.py#L552"
 ```
 
 **Open the records**
 
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L767)
-- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L561)
+- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L758)
+- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L552)
 <!-- /ubiq:map -->
 
 </details>

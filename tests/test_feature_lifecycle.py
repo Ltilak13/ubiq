@@ -1,4 +1,4 @@
-"""Feature lifecycle: `status: planned | shipped`, feature issues, and `ubiq plan`."""
+"""Feature lifecycle: `status: planned | shipped`, feature issues, and `ubiq adoption --plan`."""
 import json
 import shutil
 from pathlib import Path
@@ -168,7 +168,7 @@ def test_schema_rejects_an_unknown_status(tmp_path, capsys):
     assert status == 1
 
 
-# -- ubiq plan -------------------------------------------------------------------
+# -- ubiq adoption --plan ---------------------------------------------------------
 
 def write(directory, name, status="shipped", requires=()):
     directory.mkdir(parents=True, exist_ok=True)
@@ -178,7 +178,7 @@ def write(directory, name, status="shipped", requires=()):
 
 
 def run_plan(capsys, *argv):
-    status = main(["plan", *argv])
+    status = main(["adoption", "--plan", *argv])
     captured = capsys.readouterr()
     return status, captured.out + captured.err
 

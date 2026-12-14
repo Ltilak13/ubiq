@@ -13,7 +13,7 @@ steps:
       - tests/test_write_commands.py::test_a_dry_run_prints_the_diff_that_write_applies_and_exits_1
       - tests/test_write_commands.py::test_a_dry_run_exits_0_and_prints_no_diff_when_nothing_would_change
       - tests/test_write_commands.py::test_a_second_write_changes_nothing
-      - tests/test_write_commands.py::test_no_command_writes_through_a_symlink_out_of_the_repository
+      - tests/test_write_commands.py::test_no_command_writes_a_block_through_a_symlink_out_of_the_repository
       - tests/test_write_commands.py::test_the_spec_names_every_command_that_writes_and_its_exceptions
   view-baseline:
     requires: []

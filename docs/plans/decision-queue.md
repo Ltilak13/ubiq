@@ -34,6 +34,7 @@ steps:
       - tests/test_accept_merged_decisions.py::test_a_decision_whose_pull_request_did_not_merge_into_the_trunk_stays_proposed
       - tests/test_accept_merged_decisions.py::test_a_decision_without_accept_on_merge_is_left_alone
       - tests/test_accept_merged_decisions.py::test_the_sync_workflow_records_acceptances_on_main_after_the_checks_pass
+      - tests/test_accept_merged_decisions.py::test_the_acceptance_job_runs_only_commands_that_ubiq_has
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   decision-first-docs:

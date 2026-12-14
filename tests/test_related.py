@@ -40,7 +40,7 @@ def run(root, capsys, *argv):
 
 
 def related(root, capsys, target, edge, *flags):
-    status, out = run(root, capsys, "related", target, "--edge", edge, *flags)
+    status, out = run(root, capsys, "graph", target, "--edge", edge, *flags)
     return status, [(r["record"], r["file"], r["line"]) for r in out["related"]], out
 
 
@@ -99,7 +99,7 @@ def test_a_real_prerequisite_cycle_is_still_reported(tmp_path, capsys):
     assert status == 1 and [d["message"] for d in found] == ["requires cycle: a -> b -> a"]
 
 
-def test_a_stale_view_names_the_view_and_declaration_and_passes_after_regeneration(tmp_path, capsys):
+def test_a_stale_related_view_names_the_view_and_declaration_and_passes_after_regeneration(tmp_path, capsys):
     notes = VIEW.format(target="v0.14.0", edge="introduced_in",
                         body="| Record | Declared in |\n| --- | --- |\n| feature:login | f/login.md:3 |")
     repo(tmp_path, {"login": ["introduced_in: v0.14.0"]}, notes=notes)
@@ -110,8 +110,8 @@ def test_a_stale_view_names_the_view_and_declaration_and_passes_after_regenerati
     assert status == 0 and warning["file"].endswith("notes.md") and warning["line"] == 3
     assert "'introduces' for release:v0.14.0" in warning["message"]
     assert "feature:login at f/login.md:3" in warning["message"]
-    assert "ubiq related v0.14.0 --edge introduced_in" in warning["message"]
-    main(["related", "v0.14.0", "--edge", "introduced_in", "--root", str(tmp_path)])
+    assert "ubiq graph v0.14.0 --edge introduced_in" in warning["message"]
+    main(["graph", "v0.14.0", "--edge", "introduced_in", "--root", str(tmp_path)])
     printed = capsys.readouterr().out.splitlines()[1:]
     (tmp_path / "notes.md").write_text(VIEW.format(target="v0.14.0", edge="introduced_in",
                                                    body="\n".join(printed)))

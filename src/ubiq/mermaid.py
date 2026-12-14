@@ -145,9 +145,9 @@ def _fenced(block: Block) -> tuple[list[str], int, str]:
 def command(attrs: dict[str, str]) -> str:
     """The `ubiq graph` invocation that prints a marker's expected block."""
     if attrs.get("view") == "schema":
-        return "ubiq schema-diagram"
+        return "ubiq diagram schema"
     if attrs.get("view") == "states":
-        return f"ubiq state-diagram {shlex.quote(attrs['target'])}"
+        return f"ubiq diagram state {shlex.quote(attrs['target'])}"
     parts = ["ubiq graph"]
     if "target" in attrs:
         parts.append(shlex.quote(attrs["target"]))

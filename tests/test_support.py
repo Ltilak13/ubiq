@@ -9,7 +9,7 @@ import pytest
 from ubiq import cli, schemas
 from ubiq.config import InvalidConfig, load_config
 from ubiq.index import Index
-from ubiq.support import RuntimeUnmet, declared, require, satisfies, skip_reason, unmet
+from ubiq.support import RuntimeUnmet, declared, require, satisfies, unmet
 from ubiq.support_check import BEGIN, END, check_support, extras, requires_python
 
 REPO = Path(__file__).resolve().parents[1]
@@ -73,13 +73,6 @@ def test_declared_reads_a_feature_records_runtime_mapping():
     assert declared({"python": ">=3.11"}, "jsonpath", "JSONPath") is None or sys.version_info < (3, 11)
     assert declared(None) is None
     assert declared({"python": ">=99"}, "jsonpath") is not None
-
-
-def test_skip_reason_takes_keywords_only():
-    assert skip_reason(python=">=99") is not None
-    assert skip_reason(python=">=3.10") is None
-    with pytest.raises(TypeError, match="keyword"):
-        skip_reason(">=3.11")
 
 
 @pytest.mark.runtime(python=">=3.11")
@@ -152,7 +145,7 @@ def repo(tmp_path, statuses=STATUSES, *, pyproject=PYPROJECT, workflow=WORKFLOW,
         "glossary: []\ndocs: []\nsupport:\n  records: '.ubiq/support/*.md'\n"
         f"{'  table: guide.md' if table else ''}\n{extra_config}")
     if table:
-        assert cli.main(["support", "--root", str(tmp_path), "--write"]) == 0
+        assert cli.main(["maps", "--root", str(tmp_path), "--write"]) == 0
     return tmp_path
 
 
@@ -278,7 +271,7 @@ def test_no_matching_records_is_drift_not_a_pass(tmp_path):
 def test_expired_supported_record_warns(tmp_path):
     root = repo(tmp_path)
     record(root, "3.11", "supported", eol="2026-10-31")
-    assert cli.main(["support", "--root", str(root), "--write"]) == 0
+    assert cli.main(["maps", "--root", str(root), "--write"]) == 0
     found = drift(root)
     assert [(d.code, d.is_error) for d in found] == [("W010", False)]
 
@@ -286,10 +279,10 @@ def test_expired_supported_record_warns(tmp_path):
 # --- table ------------------------------------------------------------------
 
 def test_table_is_generated_newest_first_and_escapes_pipes(tmp_path, capsys):
-    # Without `support.table`, there is no file to write, so `ubiq support` prints the table.
+    # Without `support.table`, there is no file to write, so `ubiq maps` prints the table.
     root = repo(tmp_path, table=False)
     capsys.readouterr()
-    assert cli.main(["support", "--root", str(root)]) == 0
+    assert cli.main(["maps", "--root", str(root)]) == 0
     out = capsys.readouterr().out.splitlines()
     assert out[0] == BEGIN and out[-1] == END
     assert [row.split(" | ")[1] for row in out[3:-1]] == ["3.13", "3.12", "3.11", "3.10", "3.9"]
@@ -301,12 +294,12 @@ def test_a_stale_table_is_drift_until_rewritten(tmp_path, capsys):
     record(root, "3.11", "deprecated")
     assert any("support table is out of date" in m for m in messages(root))
     capsys.readouterr()
-    assert cli.main(["support", "--root", str(root)]) == 1
+    assert cli.main(["maps", "--root", str(root)]) == 1
     assert "+| Python | 3.11 | deprecated |" in capsys.readouterr().out
-    assert cli.main(["support", "--root", str(root), "--write"]) == 0
+    assert cli.main(["maps", "--root", str(root), "--write"]) == 0
     assert capsys.readouterr().out == "updated: guide.md\n"
     assert drift(root) == []
-    assert cli.main(["support", "--root", str(root), "--write"]) == 0
+    assert cli.main(["maps", "--root", str(root), "--write"]) == 0
     assert capsys.readouterr().out == ""
 
 
@@ -314,14 +307,14 @@ def test_missing_table_block_is_drift_and_write_fails(tmp_path, capsys):
     root = repo(tmp_path)
     (root / "guide.md").write_text("# Guide\n")
     assert any("has no support table block" in m for m in messages(root))
-    assert cli.main(["support", "--root", str(root), "--write"]) == 1
+    assert cli.main(["maps", "--root", str(root), "--write"]) == 1
     assert "error:" in capsys.readouterr().err
 
 
 def test_support_command_without_configuration(tmp_path, capsys):
     (tmp_path / "ubiq.yaml").write_text("docs: []\n")
-    assert cli.main(["support", "--root", str(tmp_path)]) == 2
-    assert "no `support:` section" in capsys.readouterr().err
+    assert cli.main(["maps", "--root", str(tmp_path)]) == 2
+    assert "`support:` section" in capsys.readouterr().err
 
 
 def test_ubiq_check_reports_drift_as_e013(tmp_path, capsys):

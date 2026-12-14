@@ -93,7 +93,7 @@ same glossary resolution as the rest of the repository.
 Run `ubiq check` locally and in CI. A passing check means the configured
 references and constraints pass. Domain modeling still requires reviewing
 meaning, responsibilities, and relationships. Running `discover`, `check`, and
-`candidates` alone does not complete that review.
+`terms --candidates` alone does not complete that review.
 
 If you need typed records or domain constraints, use the
 [schema change workflow](schema-workflow.md): stage the schema and record
@@ -146,7 +146,7 @@ Start a [session](.ubiq/glossary/session.md).
 That link is a checked vocabulary reference. If the file disappears or no longer
 defines a record, `ubiq check` fails with `E002` and the source location.
 Link the first useful mention in a section and leave repeated mentions plain.
-Those plain mentions still appear in `ubiq refs session`.
+Those plain mentions still appear in `ubiq terms --refs session`.
 
 To find sections that skip the link, turn on the unlinked-mention warning:
 
@@ -293,42 +293,37 @@ ubiq check                             # exit 1 on errors, 0 otherwise
 ubiq check --json                      # diagnostics for CI and agents
 ubiq terms                             # list the glossary
 ubiq terms --format context --ns repo   # emit a CONTEXT.md Language section
-ubiq refs session                      # find links and ordinary mentions
-ubiq refs game:session                 # restrict the query to a namespace
-ubiq refs session --json               # structured definitions and references
-ubiq refs session --kind explicit --kind markdown
+ubiq terms --refs session              # find links and ordinary mentions
+ubiq terms --refs game:session         # restrict the query to a namespace
+ubiq terms --refs session --json       # structured definitions and references
+ubiq terms --refs session --kind explicit --kind markdown
 ubiq discover --json                   # propose groups and schemas from source files
 ubiq explain                          # show why files were discovered
 ubiq explain --json                    # the same discovery evidence as JSON
-ubiq candidates                        # marked names in 2+ docs with no record
-ubiq candidates --json --min-files 3
+ubiq terms --candidates                # marked names in 2+ docs with no record
+ubiq terms --candidates --json --min-files 3
 ubiq graph skill:ship                  # invoke, include, and route edges from a record
 ubiq graph part:checkout --callers     # who reuses a shared part
 ubiq overlap --unit line               # prose that several records repeat
-ubiq plan --next                       # ubiq features to adopt next (docs/features.md)
+ubiq adoption --plan --next           # ubiq features to adopt next (docs/features.md)
 ubiq next                              # plan steps that can start (docs/github-sync.md)
 ubiq impact --since main              # changed records and the callers they affect
 ubiq compare --since main --markdown  # new and resolved findings for a PR comment
 ubiq coverage                          # how many selected files have typed metadata
 ubiq coverage --since main --markdown  # coverage change and policies for a PR comment
-ubiq doctor                            # fail if ubiq imports from outside this checkout's src/
 ubiq init --preset spec-kit            # scaffold configuration (--preset agent-config for agent files)
 ubiq new .ubiq/glossary/term.md        # write a stub record from the schema bound to the path
-ubiq related skill:ship --edge uses    # records whose uses field names it
+ubiq graph skill:ship --edge uses      # records whose uses field names it
 ubiq query --kind plan --json          # select complete records from declared collections
-ubiq state-diagram plan:my-plan        # Mermaid state diagram of a record's states
-ubiq schema-diagram --format table     # the bound schemas as Mermaid or field tables
+ubiq diagram state plan:my-plan        # Mermaid state diagram of a record's states
+ubiq diagram schema --format table     # the bound schemas as Mermaid or field tables
 ubiq sync                              # carry edited views back to frontmatter
 ubiq sync github                       # mirror records to issues (docs/github-sync.md)
-ubiq maps                              # preview the record maps; --write rewrites them
+ubiq maps                              # preview every generated block and list (--write rewrites them)
 ubiq adoption                          # feature adoption scorecard (--write updates its README)
-ubiq decisions                         # preview the generated decision list (--write)
-ubiq plans                             # preview the generated plan list (--write)
-ubiq reference                         # preview the generated command and feature lists (--write)
-ubiq support                           # preview the support table (--write)
 ```
 
-Every subcommand, generated from the command parser by `ubiq reference --write`:
+Every subcommand, generated from the command parser by `ubiq maps --write`:
 
 <!-- ubiq:reference view=commands -->
 | Command | What it does |
@@ -336,35 +331,25 @@ Every subcommand, generated from the command parser by `ubiq reference --write`:
 | `ubiq init` | infer asset schemas and scaffold grouped glossary metadata |
 | `ubiq discover` | group assets and propose contexts from repository structure |
 | `ubiq check` | lint the vocabulary |
-| `ubiq terms` | list the glossary |
-| `ubiq refs` | find every use of a term |
+| `ubiq terms` | list the glossary, every use of a term (--refs), or names marked as vocabulary with no record (--candidates) |
 | `ubiq explain` | explain discovered files and their inclusion rules |
-| `ubiq candidates` | list names marked as vocabulary across docs with no record |
-| `ubiq state-diagram` | print a Mermaid state diagram of one record's states and transitions |
-| `ubiq schema-diagram` | print a Mermaid class diagram of the bound schemas |
-| `ubiq graph` | show composition edges: invoke, include, route, and reference, or derived feature interactions with --kind interacts |
-| `ubiq related` | list the records that declare an edge to a record (or with --forward, the records it declares) |
-| `ubiq plan` | list ubiq's features in adoption order, or the next ones to adopt |
-| `ubiq adoption` | derive a feature adoption scorecard |
+| `ubiq diagram` | print a Mermaid diagram: one record's states, or the bound schemas |
+| `ubiq graph` | show composition edges: invoke, include, route, and reference, derived feature interactions with --kind interacts, or with --edge the records one edge away |
+| `ubiq adoption` | derive a feature adoption scorecard, or with --plan list ubiq's features in adoption order |
 | `ubiq sync` | carry edited views back to frontmatter, or mirror records to a tracker |
 | `ubiq next` | report the plan steps that can start; never fails |
-| `ubiq decisions` | preview or write the generated list of decision records |
-| `ubiq plans` | preview or write the generated list of plan records |
 | `ubiq impact` | records a change touches and the callers it affects |
 | `ubiq compare` | new, resolved, and unchanged findings since a baseline |
-| `ubiq maps` | preview or write the record maps that the maps: presets select |
-| `ubiq support` | preview or refresh the support table generated from support records |
+| `ubiq maps` | preview or write the generated blocks: the record maps that the maps: presets select, the decision and plan lists, the support table, and the reference blocks |
 | `ubiq coverage` | how much selected repository content has typed metadata |
 | `ubiq query` | select complete records from declared metadata collections |
 | `ubiq overlap` | list near-duplicate prose shared across records |
 | `ubiq new` | write a stub record from the schema bound to a path |
-| `ubiq reference` | preview or write the generated command and feature lists in the docs |
-| `ubiq doctor` | fail when the running ubiq is not imported from this checkout's src/ |
 <!-- /ubiq:reference -->
 
 `--kind` is repeatable: results include any selected kind (`explicit`, `id`,
 `field`, `mention`, `catalog`, `markdown`, `value`, or `link`) or policy (`wiki` or `delimiter`,
-the two halves of `explicit`). Without filters, `refs` includes all kinds. Its JSON output contains `query`, `definitions`, `references`, and
+the two halves of `explicit`). Without filters, `--refs` includes all kinds. Its JSON output contains `query`, `definitions`, `references`, and
 `count`; an unknown query returns an empty result with `error` and exits 1.
 Paths inside the repository are relative to its root; external paths are absolute.
 
@@ -378,7 +363,7 @@ The JSON output distinguishes files selected for discovery from documents actual
 scanned. Use `check` to validate references; `explain` reports discovery and
 assembly errors. Invalid configuration reports `E008` instead of a traceback.
 
-`candidates` lists possible missing terms: inline-code spans that are a whole
+`terms --candidates` lists possible missing terms: inline-code spans that are a whole
 hyphenated lowercase identifier (`ready-for-agent`), match no term or alias, and
 appear in at least `--min-files` live docs (default 2). If your docs bold their
 terms (`**tracer bullet**`), set `candidate_shapes: [code, bold]` to report bold
@@ -467,7 +452,7 @@ test matrix in the CI workflow, and the table below as views of those
 records and reports drift as `E017`: the lowest supported version must equal
 `requires-python`, every supported or deprecated version must be in the matrix,
 and no unsupported one may be. `W010` flags a `supported` record whose end of life
-has passed. Refresh the table with `ubiq support --write`.
+has passed. Refresh the table with `ubiq maps --write`.
 
 <!-- ubiq:support-table -->
 | Runtime | Version | Status | End of life | Reason |

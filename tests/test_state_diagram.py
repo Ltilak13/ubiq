@@ -31,7 +31,7 @@ def setup(root, record=RECORD):
 
 
 def output(root, capsys, code=0):
-    assert main(["state-diagram", "order", "--root", str(root)]) == code
+    assert main(["diagram", "state", "order", "--root", str(root)]) == code
     captured = capsys.readouterr()
     return captured.out + captured.err
 
@@ -70,7 +70,7 @@ def test_undeclared_state_is_reported_at_its_transition(tmp_path, capsys):
     assert "undeclared state 'shipped'" in transition["message"]
 
 
-def test_marked_state_diagram_drift(tmp_path, capsys):
+def test_marked_state_diagram_drift_names_diagram_state(tmp_path, capsys):
     setup(tmp_path)
 
     def publish():
@@ -83,7 +83,7 @@ def test_marked_state_diagram_drift(tmp_path, capsys):
     setup(tmp_path, RECORD.replace("to: done", "to: draft"))
     [drift] = w009(tmp_path, capsys)
     assert (drift["file"], drift["line"]) == ("README.md", 2)
-    assert "ubiq state-diagram order" in drift["message"]
+    assert "ubiq diagram state order" in drift["message"]
     publish()
     assert w009(tmp_path, capsys) == []
 

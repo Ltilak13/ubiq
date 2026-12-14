@@ -38,10 +38,10 @@ def check(root, capsys):
     return status, [(d["code"], d["message"]) for d in diagnostics if d["code"].startswith("E")]
 
 
-def test_a_step_moved_from_another_plan_passes_and_related_lists_it_from_the_old_plan(tmp_path, capsys):
+def test_a_step_moved_from_another_plan_passes_and_graph_edge_lists_it_from_the_old_plan(tmp_path, capsys):
     root = write_repo(tmp_path, "  index:\n    issue: 5\n    requires: []\n" + moved())
     assert check(root, capsys) == (0, [])
-    assert main(["related", "plan:old-plan", "--edge", "moved_from", "--root", str(root), "--json"]) == 0
+    assert main(["graph", "plan:old-plan", "--edge", "moved_from", "--root", str(root), "--json"]) == 0
     related = json.loads(capsys.readouterr().out)
     assert [r["record"] for r in related["related"]] == ["plan:new plan"]
 
