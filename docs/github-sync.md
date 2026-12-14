@@ -332,8 +332,10 @@ replaces it once a pull request opens.
 - In `sync-check`, both checks set `UBIQ_GITHUB_READS` to one file. A `--check` run with it set
   answers each GitHub read the file holds from the file and adds the others, so the head's check
   reads nothing that the base's check read and both compare against one state of GitHub. Only
-  `--check` uses the file. The job caches the base's scenario results by base commit, but not
-  the base's drift, which depends on GitHub too.
+  `--check` uses the file. The job caches the base's scenario results by base commit, under the
+  key that the apply run on `main` saves, so a pull request whose base is a commit of `main`
+  restores them instead of running the base's scenarios. It does not cache the base's drift,
+  which depends on GitHub too.
 
 ## Requires
 
@@ -656,9 +658,10 @@ a base that collects no scenario tests fails the check rather than inventing evi
 The steps are subcommands of [sync_check.sh](../scripts/sync_check.sh), which the tests run.
 
 The `compare` step also prints the pending list as "Pending on merge" in the job summary,
-using the scenarios run at the merge commit. CI caches the base's scenario results and its
-drift by base commit, so a rerun, or another pull request on the same base, reads GitHub
-and runs the scenarios once less.
+using the scenarios run at the merge commit. CI caches the base's scenario results by base
+commit, so a rerun, or a pull request whose base the apply run on `main` has synced, runs
+the scenarios once less. [run_sync_scenarios.py](../scripts/run_sync_scenarios.py) writes each
+feature path relative to the checkout, so a job that checks the commit out elsewhere reads them.
 
 The pull request checks use the current state of GitHub when the revision
 supports pull request sync. Opening, editing, retargeting, or closing a pull

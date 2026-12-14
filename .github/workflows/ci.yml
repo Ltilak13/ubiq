@@ -210,8 +210,9 @@ jobs:
   # Compare GitHub's issues with the base revision and with the pull request. Only
   # a difference that the pull request adds and a sync cannot fix fails. The job summary
   # lists what merging will change. The base's scenario results depend only on the base commit,
-  # so they are cached by it. The base's drift also depends on GitHub, so it is not cached:
-  # the base and head checks share one read of GitHub instead (UBIQ_GITHUB_READS).
+  # so they are cached by it, and the github-sync run on `main` has usually saved them already.
+  # The base's drift also depends on GitHub, so it is not cached: the base and head checks
+  # share one read of GitHub instead (UBIQ_GITHUB_READS).
   sync-check:
     needs: stack
     if: needs.stack.outputs.top == 'true' && github.event_name == 'pull_request'
@@ -240,10 +241,10 @@ jobs:
           RUNNER_TEMP: ${{ runner.temp }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ${{ runner.temp }}/results.json
-            ${{ runner.temp }}/results.xml
-          key: sync-check-base-results-${{ steps.base.outputs.sha }}
+          # The key and path of the `apply` job in github-sync.yml: a pull request can restore
+          # what a run on `main` saved, but not what another pull request saved.
+          path: ${{ runner.temp }}/results.json
+          key: sync-scenarios-${{ steps.base.outputs.sha }}
       - name: Prepare the base worktree
         run: scripts/sync_check.sh prepare
       - name: Run base goal scenarios
