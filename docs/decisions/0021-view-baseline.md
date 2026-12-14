@@ -1,10 +1,10 @@
 ---
 name: view-baseline
 question: 134
-status: proposed
+status: accepted
 closes: false
-decided: 2026-12-12
-by: proposed in a Claude Code session on 2026-12-12, for step view-baseline of plan view-sync
+decided: 2026-12-14
+by: Ltilak13 decided it in a Claude Code session on 2026-12-14 and accepted it by merging the pull request that sets this status
 built: true
 options: [compare the view with today's frontmatter only, the file at a git revision, one lock file of digests for the repository, a digest of the view's facts in its own marker]
 outcome:

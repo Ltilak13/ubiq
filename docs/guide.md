@@ -417,6 +417,13 @@ deletion or force-push. Nothing bypasses it, administrators and the release incl
 so a commit reaches `main` only after it passed every check. In practice that is a
 tested pull request. Keep its check names aligned with the workflows.
 
+Besides the test, build and `pr-title` checks, it requires `markdownlint`,
+`cited-test-edits` and `cited-checks-fail-on-base`. `sync-check` stays advisory, and
+`decision-gate` is not required: a failure shows on the pull request and blocks nothing. Lower layers of a
+[stack](agents/stacks.md) skip these jobs, and a skipped check satisfies a required check,
+so only the top pull request has to pass them. A required check that never reports would
+block the merge, so a required job in `ci.yml` has no path filter.
+
 The Release workflow satisfies the required checks the same way. It pushes its
 `chore(release): prepare vX.Y.Z` commit to a temporary `release/vX.Y.Z` branch,
 dispatches the workflows behind the required checks on it (pushes made with the
