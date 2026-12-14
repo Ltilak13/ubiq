@@ -58,34 +58,38 @@ state (a `Snapshot` of the repository's issues, pull requests, and branches).
 finding about a record comes from one function in `FACTS`, and `options` holds
 the `sync:` settings that decide `unbacked` and `stale`:
 
-| Action | Meaning |
-| --- | --- |
-| `create` | A record that is not done has no issue; open one (with its priority label). |
-| `label` | An open issue's priority label differs from the record; add and remove labels. |
-| `link` | Add a missing blocked-by or sub-issue link. |
-| `unlink` | Remove an unexpected blocked-by or sub-issue link. |
-| `body` | The generated "Blocked by" section differs; rewrite it between its markers. |
-| `decision-comment` | A decision's question issue has no generated comment; post one. |
-| `decision-comment-update` | The generated comment differs from the record; PATCH it. |
-| `stack` | A pull request is not stacked on the branch of its required record's pull request: that branch is neither its base nor below its base in the stack. Report only. |
-| `plan-complete` | Every step of a plan is proved and its status is not `done`. A note, like `needs-attention`: printed, never drift, and never fails a run. |
-| `contested-step` | Two or more open pull requests work on one plan step: each references one of its issues (`Refs`, a closing keyword, an `issue-<n>` branch), carries its marker in the body, or edits the step in the plan's frontmatter. Only an `--apply` run reads each pull request's files to find frontmatter edits, which costs calls per open pull request; check, preview, and dry runs use the references and markers alone. Names the plan, the step, and every pull request. Quiet when the step's `pr` lists them all. A note: printed, never drift, and never fails a run. |
-| `restarted-step` | An open pull request works on a plan step that landed (it is proved, or its issue is closed): the step lists it in `pr`, it works on the step as in `contested-step`, or its head is the step's `branch`. A merged pull request that reached the trunk covers the step, and the step's `pr` does not list it. A step still in progress, whose work lands across several pull requests, is not reported. A missing `pr` made landed work look free. Check the merged work, then list it in the step's `pr`, or close the open one. Drift, so a pull request that adds itself to such a step fails its sync check. |
-| `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
-| `step-pr` | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. A landed step's branch is spent: a pull request created after it landed is not reported. Drift. |
-| `pr-landed` | A merged stacked pull request said it closes an issue that is still open, and its commits reached the trunk. Names the issue, the pull request, and its record. Drift. |
-| `stranded` | A pull request merged into a branch that had already landed, so its head is not on the trunk. Names the pull request, base, and commit. Drift. |
-| `base-landed` | An open pull request is based on a branch that already landed; change its base to the trunk. In a pull request's check only its own base counts. Drift. |
-| `closed-unproved` | A tracked issue is closed while its record is not done (`met`, `shipped`, a proved step, `done`, `deferred`, `accepted`). Prove the record or reopen the issue. Drift. |
-| `close` | A record that is done still has an open issue; close it with a comment. |
-| `warn` | A record lists a number that is not an issue (a pull request, a typo), or records that track one issue disagree on its priority, links, or state. On a state disagreement (one record is done, another still needs the issue open) the sync neither closes the issue nor reports `closed-unproved`; prove the open record or stop it tracking the issue. |
-| `orphan` | An open bot-authored issue has a marker whose record no longer exists. Report only. |
-| `unbacked` | An open issue has no record or trusted marker. Informational, or drift with `sync.unbacked: drift` (the message names the record kinds that could track it). |
-| `stale` | A tracked open issue with no open pull request or branch and no update for `sync.stale_after_days`. Listed on stderr, never drift. The last update of the issue stands in for the last record change. |
-| `needs-attention` | A proved plan step lists `advances` for a criterion that is neither met nor deferred. Listed on stderr, never drift. |
-| `noop` | The issue already matches. |
+| Action | Counts as | Meaning |
+| --- | --- | --- |
+| `create` | drift | A record that is not done has no issue; open one (with its priority label). |
+| `label` | drift | An open issue's priority label differs from the record; add and remove labels. |
+| `link` | drift | Add a missing blocked-by or sub-issue link. |
+| `unlink` | drift | Remove an unexpected blocked-by or sub-issue link. |
+| `body` | drift | The generated "Blocked by" section differs; rewrite it between its markers. |
+| `decision-comment` | drift | A decision's question issue has no generated comment; post one. |
+| `decision-comment-update` | drift | The generated comment differs from the record; PATCH it. |
+| `stack` | report only | A pull request is not stacked on the branch of its required record's pull request: that branch is neither its base nor below its base in the stack. |
+| `plan-complete` | note | Every step of a plan is proved and its status is not `done`. |
+| `contested-step` | note | Two or more open pull requests work on one plan step: each references one of its issues (`Refs`, a closing keyword, an `issue-<n>` branch), carries its marker in the body, or edits the step in the plan's frontmatter. Only an `--apply` run reads each pull request's files to find frontmatter edits, which costs calls per open pull request; check, preview, and dry runs use the references and markers alone. Names the plan, the step, and every pull request. Quiet when the step's `pr` lists them all. |
+| `restarted-step` | report only | An open pull request works on a plan step that landed (it is proved, or its issue is closed): the step lists it in `pr`, it works on the step as in `contested-step`, or its head is the step's `branch`. A merged pull request that reached the trunk covers the step, and the step's `pr` does not list it. A step still in progress, whose work lands across several pull requests, is not reported. A missing `pr` made landed work look free. Check the merged work, then list it in the step's `pr`, or close the open one. A pull request that adds itself to such a step fails its sync check. |
+| `step-landed` | report only | A listed pull request merged into the plan trunk and the step lacks proof. |
+| `step-pr` | report only | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. A landed step's branch is spent: a pull request created after it landed is not reported. |
+| `pr-landed` | report only | A merged stacked pull request said it closes an issue that is still open, and its commits reached the trunk. Names the issue, the pull request, and its record. |
+| `stranded` | report only | A pull request merged into a branch that had already landed, so its head is not on the trunk. Names the pull request, base, and commit. |
+| `base-landed` | report only | An open pull request is based on a branch that already landed; change its base to the trunk. In a pull request's check only its own base counts. |
+| `closed-unproved` | report only | A tracked issue is closed while its record is not done (`met`, `shipped`, a proved step, `done`, `deferred`, `accepted`). Prove the record or reopen the issue. |
+| `close` | drift | A record that is done still has an open issue; close it with a comment. |
+| `comment` | drift | A record that is done has an issue that closed without the sync's "met at" comment (GitHub closed it by keyword); post the comment. |
+| `warn` | report only | A record lists a number that is not an issue (a pull request, a typo), or records that track one issue disagree on its priority, links, or state. On a state disagreement (one record is done, another still needs the issue open) the sync neither closes the issue nor reports `closed-unproved`; prove the open record or stop it tracking the issue. |
+| `orphan` | report only | An open bot-authored issue has a marker whose record no longer exists. |
+| `unbacked` | depends on sync.unbacked | An open issue has no record or trusted marker. With `sync.unbacked: drift` the message names the record kinds that could track it. |
+| `stale` | listed | A tracked open issue with no open pull request or branch and no update for `sync.stale_after_days`. Listed on stderr. The last update of the issue stands in for the last record change. |
+| `needs-attention` | note | A proved plan step lists `advances` for a criterion that is neither met nor deferred. Listed on stderr. |
+| `proposed-plan-proved` | note | A `proposed` plan has more than half of its steps proved; set its status to `active`. |
+| `noop` | in sync | The issue already matches. |
 
-Everything except `noop`, `stale`, the notes (`needs-attention`, `plan-complete`, `contested-step`), and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
+`--check` exits 1 on any action that counts as drift. `report only` is drift that `--apply` cannot fix: a
+person changes a record or a pull request. A note or a `listed` action is printed on stderr and never fails a
+run. `depends on sync.unbacked` is drift, and report only, when `sync.unbacked` is `drift`, and only informational otherwise.
 `--apply` performs actionable changes, but reports `orphan` and other warnings for manual resolution.
 Every entry in its `warnings` output fails the run, and a failed run ends with one stderr line that
 counts them by action and names the first few, such as

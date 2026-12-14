@@ -124,8 +124,8 @@ selects has no map. This repository requires both of its presets, as the
 Generated tables, such as the decision and plan lists, fail `ubiq check` when they are
 stale. Hand-written tables are not checked, and several restate facts that have a home
 elsewhere. These steps give each such table a check or replace it with a generated view.
-`check-authored-tables` is built. None of the others has started; each cites the tests that
-prove it in the pull request that starts it.
+`check-authored-tables` and `sync-action-table` are built. None of the others has started; each
+cites the tests that prove it in the pull request that starts it.
 
 - `diagnostic-table`: the diagnostic codes in [spec.md](../spec.md#diagnostics) and the
   summary in `ubiq check --help` are two copies of one list. Generate one from the other,
@@ -142,11 +142,11 @@ prove it in the pull request that starts it.
   routes each kind of change to the reference that owns it, but the file's `uses:` names only
   some of those references. Mark the table so each row is checked as a `routes` edge from
   AGENTS.md to the record it links. It waits on `check-authored-tables`.
-- `sync-action-table`: the Action | Meaning table in
-  [github-sync.md](../github-sync.md#how-it-plans) says in each cell's prose whether an action
-  is drift, a note, or only reported, and the paragraph below the table says it again. Add a
-  column for that class, drop the paragraph's copy, and check the table's actions and classes
-  against [sync.py](../../src/ubiq/sync.py).
+- `sync-action-table`: the Action table in [github-sync.md](../github-sync.md#how-it-plans) had
+  each action's class (drift, a note, or only reported) in its cell prose, and the paragraph below
+  it said so again. The table now has a `Counts as` column, and `ACTIONS` in
+  [sync.py](../../src/ubiq/sync.py) holds the class that the drift check reads. A test fails when
+  the table and `ACTIONS` disagree, or when the code builds an action that `ACTIONS` omits.
 - `schema-field-tables`: the Field | Meaning table in
   [the decisions README](../decisions/README.md) restates
   [decision.yaml](../../.ubiq/schemas/decision.yaml). Replace it with a generated view behind a

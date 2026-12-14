@@ -19,7 +19,7 @@
 | [decision-records](../src/ubiq/features/decision-records.md#name) | observed | 26 decision records | Observed in repository |
 | [feature-planning](../src/ubiq/features/feature-planning.md#name) | unknown | not present | No use observed in files; criterion AC7 proves it with a scenario |
 | [field-links](../src/ubiq/features/field-links.md#name) | partial | 4/6 skill README memberships | Observed in repository |
-| [field-refs](../src/ubiq/features/field-refs.md#name) | observed | 253 field references | Observed in repository |
+| [field-refs](../src/ubiq/features/field-refs.md#name) | observed | 256 field references | Observed in repository |
 | [frontmatter-schemas](../src/ubiq/features/frontmatter-schemas.md#name) | observed | 19 schemas | Observed in repository |
 | [github-sync](../src/ubiq/features/github-sync.md#name) | observed | 438 synced records | Observed in repository |
 | [glossary](../src/ubiq/features/glossary.md#name) | observed | 119 terms | Observed in repository |
