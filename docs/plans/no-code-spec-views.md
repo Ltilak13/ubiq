@@ -245,9 +245,18 @@ Tables and diagrams are two of the Markdown structures that can hold data. Step
 which lists every structure and fixes the rule that an authored one is checked by. The five
 steps below each add one structure under that rule, and each waits on the decision. Every
 authored structure uses the one `<!-- ubiq:check -->` marker, and its `as=` attribute names the
-structure, with `as=table` the default for a marker without it. `check-ordered-lists` is built;
-the others have not started, and each cites the tests that prove it in the pull request that
-starts it.
+structure, with `as=table` the default for a marker without it. A step is built when it has a
+pull request, and `ubiq check` reports a box below that says otherwise
+([checked task lists](../spec.md#checked-task-lists)). Each step cites the tests that prove it
+in the pull request that starts it.
+
+<!-- ubiq:check as=tasks within=steps field=pr -->
+- [x] `check-ordered-lists`
+- [ ] `check-task-lists`
+- [ ] `check-outlines`
+- [ ] `check-footnotes`
+- [ ] `check-callouts`
+<!-- /ubiq:check -->
 
 - `check-ordered-lists`: a marked ordered list is a sequence of records. Each item names one
   record, and `ubiq check` reports W025 at an item that names no single record, at an item that
@@ -258,8 +267,17 @@ starts it.
   step's `requires`. The [fewer-commands plan](fewer-commands.md#steps) marks its list of steps
   this way. The [checked-lists](../../src/ubiq/features/checked-lists.md) feature record owns the
   structure, and [authored.py](../../src/ubiq/authored.py) holds what it shares with checked tables.
-- `check-task-lists`: a marked task list states whether each record is done. The check reports
-  a box that disagrees with the record's `status`.
+- `check-task-lists`: a marked task list states whether each record is done. Each item names one
+  record, or with `within=steps` one step of the plan that holds the list, and its box claims that
+  a field of it is set, or holds one of the `done=` values. `ubiq check` reports W026 at a checked
+  box on a record that is not done and at an empty box on one that is, and at an item that names
+  no single record or has no box ([checked task lists](../spec.md#checked-task-lists)). The
+  plan first proposed comparing a box with `status`, but a plan step's state is mostly its proof, which a
+  run of the tests decides and the frontmatter does not hold, so the check reads one field and
+  asks nothing of results. This plan marks the list of its five structure steps with
+  `field=pr`: a step is built when it has a pull request. The
+  [checked-task-lists](../../src/ubiq/features/checked-task-lists.md) feature record owns the
+  structure.
 - `check-outlines`: a marked section is a tree whose headings name records. The check reports a
   heading that names no record, and a record of the selection that has no heading.
 - `check-footnotes`: a marked footnote cites the evidence for the sentence that refers to it.

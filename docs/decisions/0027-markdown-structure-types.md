@@ -50,7 +50,7 @@ plan's other steps.
 | Gherkin scenario | A behaviour | Proof of the record it is tagged with ([sync](../github-sync.md#criterion-scenarios)) |
 | Comment marker | A directive for a view | Read where a feature defines one |
 | Ordered list | A sequence | Authored and checked ([spec](../spec.md#checked-lists)) |
-| Task list | The state of each item | Not read |
+| Task list | The state of each item | Authored and checked ([spec](../spec.md#checked-task-lists)) |
 | Outline of headings | A tree of sections | Link targets and section boundaries only |
 | Footnote | A citation to evidence | Not read |
 | Callout (`> [!NOTE]`) | A typed remark | Not read |

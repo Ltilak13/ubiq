@@ -118,6 +118,8 @@ CODES: tuple[Code, ...] = (
          'a `proposed` goal that a step of an `active` plan advances'),
     Code('W025', 'checked-list',
          'a `<!-- ubiq:check as=ordered -->` list with an item that the records do not support, or that cannot be read'),
+    Code('W026', 'checked-task-list',
+         'a `<!-- ubiq:check as=tasks -->` list with a box that disagrees with its record, or that cannot be read'),
 
 )
 
