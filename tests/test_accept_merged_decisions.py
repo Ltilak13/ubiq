@@ -128,7 +128,7 @@ def test_the_sync_workflow_records_acceptances_on_main_after_the_checks_pass():
     assert "github.event_name != 'pull_request'" in job["if"] and "refs/heads/main" in job["if"]
     assert job["permissions"]["contents"] == "write"
     runs = "\n".join(step.get("run", "") for step in job["steps"])
-    assert "scripts/accept_merged_decisions.py" in runs and "ubiq decisions --write" in runs
+    assert "scripts/accept_merged_decisions.py" in runs and "ubiq maps --write" in runs
     assert "scripts/push_after_checks.py" in runs
     checkout = job["steps"][0]["with"]
     assert checkout["fetch-depth"] == 0  # the commit that added accept_on_merge is in the history
