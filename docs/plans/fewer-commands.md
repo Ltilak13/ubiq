@@ -8,6 +8,13 @@ steps:
     requires: []
     branch: claude/bold-cray-0tj2v3
     pr: 652
+    status: done
+    review:
+      by: Ltilak13
+      note: Decision 0024 fixes the 17 command names and the rule for a removed name, and the owner merged it and its stack.
+      at: af9768fdc1c4d258f615d4be8fbe7cf557a38181
+      date: 2026-12-14
+      untestable: A decision is a judgment; no executable test can decide which names ubiq keeps.
   generators-into-maps:
     requires: [command-surface-decision]
     checks:
