@@ -40,6 +40,7 @@ earlier record's `status` becomes `superseded`.
 | [record-map-coverage](0020-record-map-coverage.md) | #218 | accepted | 2026-12-08 | yes |
 | [view-baseline](0021-view-baseline.md) | #134 | proposed | 2026-12-12 | yes |
 | [github-adoption](0022-github-adoption.md) | #134 | proposed | 2026-12-12 | yes |
+| [trials-outside-ci](0023-trials-outside-ci.md) | #76 | proposed | 2026-12-12 | yes |
 | [command-surface](0024-command-surface.md) | #460 | proposed | 2026-12-13 | no |
 <!-- ubiq-decisions:end -->
 

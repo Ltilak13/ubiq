@@ -36,7 +36,7 @@ def main(argv: list[str]) -> int:
         print("Usage: check_commit_authors.py BASE HEAD", file=sys.stderr)
         return 2
     log = subprocess.run(
-        ["git", "log", "--no-merges", f"--format=%H%x1f%an%x1f%ae%x1f%B%x1e", f"{argv[1]}..{argv[2]}"],
+        ["git", "log", "--no-merges", "--format=%H%x1f%an%x1f%ae%x1f%B%x1e", f"{argv[1]}..{argv[2]}"],
         check=True, capture_output=True, text=True,
     ).stdout
     found = violations(log)
