@@ -1,23 +1,72 @@
 ---
 name: fewer-commands
-status: proposed
+status: active
 issue: 460
 priority: P2
 steps:
   command-surface-decision:
     requires: []
+    branch: claude/bold-cray-0tj2v3
+    pr: 652
   generators-into-maps:
     requires: [command-surface-decision]
+    checks:
+      - tests/test_command_surface.py::test_maps_writes_every_generated_list_in_one_run
+      - tests/test_command_surface.py::test_check_names_maps_for_each_stale_generated_list
+      - tests/test_command_surface.py::test_the_four_generators_print_maps_and_exit_2
+    branch: fc/generators-into-maps
+    base: fc/related-into-graph
+    pr: 667
   doctor-to-script:
     requires: [command-surface-decision]
+    checks:
+      - tests/test_doctor.py::test_the_doctor_script_passes_when_ubiq_imports_from_the_checkout
+      - tests/test_doctor.py::test_the_doctor_script_fails_and_names_both_paths_when_another_ubiq_shadows_the_checkout
+      - tests/test_doctor.py::test_the_doctor_script_outside_a_ubiq_checkout_says_so_without_failing
+      - tests/test_doctor.py::test_ubiq_has_no_doctor_command
+      - tests/test_doctor.py::test_dev_env_runs_the_doctor_script
+    branch: fc/doctor-to-script
+    base: claude/bold-cray-0tj2v3
+    pr: 655
   diagram-command:
     requires: [command-surface-decision]
+    checks:
+      - tests/test_command_surface.py::test_diagram_state_prints_the_state_diagram_of_a_record
+      - tests/test_command_surface.py::test_diagram_schema_prints_the_bound_schemas
+      - tests/test_command_surface.py::test_the_two_diagram_names_print_their_replacement_and_exit_2
+    branch: fc/diagram-command
+    base: fc/adoption-plan
+    pr: 658
   related-into-graph:
     requires: [command-surface-decision]
+    checks:
+      - tests/test_command_surface.py::test_graph_edge_lists_the_records_one_edge_away
+      - tests/test_command_surface.py::test_graph_edge_rejects_options_of_the_edge_graph
+      - tests/test_command_surface.py::test_related_prints_its_replacement_and_exits_2
+      - tests/test_command_surface.py::test_a_stale_related_view_names_the_graph_command
+    branch: fc/related-into-graph
+    base: fc/vocabulary-lookup
+    pr: 661
   adoption-plan:
     requires: [command-surface-decision]
+    checks:
+      - tests/test_command_surface.py::test_adoption_plan_prints_what_plan_printed
+      - tests/test_command_surface.py::test_adoption_plan_options_need_plan
+      - tests/test_command_surface.py::test_ubiq_plan_prints_its_replacement_and_exits_2
+      - tests/test_command_surface.py::test_a_removed_name_runs_nothing_whatever_its_options
+    branch: fc/adoption-plan
+    base: fc/doctor-to-script
+    pr: 657
   vocabulary-lookup:
     requires: [command-surface-decision]
+    checks:
+      - tests/test_command_surface.py::test_terms_refs_lists_every_use_of_a_term
+      - tests/test_command_surface.py::test_terms_candidates_lists_unrecorded_names
+      - tests/test_command_surface.py::test_terms_rejects_options_of_another_mode
+      - tests/test_command_surface.py::test_refs_and_candidates_print_their_replacement_and_exit_2
+    branch: fc/vocabulary-lookup
+    base: fc/diagram-command
+    pr: 660
   command-count-guard:
     requires:
       - generators-into-maps
@@ -26,6 +75,12 @@ steps:
       - related-into-graph
       - adoption-plan
       - vocabulary-lookup
+    checks:
+      - tests/test_command_surface.py::test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum
+      - tests/test_command_surface.py::test_each_removed_name_points_at_a_command_that_stays
+    branch: fc/command-count-guard
+    base: fc/generators-into-maps
+    pr: 668
 ---
 
 # Reduce the number of ubiq commands
@@ -36,8 +91,8 @@ that a new user reads and that the docs, the skills and the tests keep current. 
 removes ten of them and leaves 17. No behavior goes away: each removed command becomes a
 mode of a command that stays, or a script of this repository.
 
-The plan is `proposed`, so the sync mirrors nothing. Its `issue` is #460, the issue of
-[simplification-2](simplification-2.md), until the plan has its own issue. A step gets
+The plan is `active`, so the sync opens an issue for each step that has none. Its `issue`
+is #460, the issue of [simplification-2](simplification-2.md), until the plan has its own issue. A step gets
 `checks:` in the pull request that starts its work, which cites the tests that prove it.
 See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
 
@@ -140,7 +195,7 @@ and updates `COMMAND_GROUPS`, the [guide](../guide.md), and the skills that name
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=4b049078ed04 -->
+<!-- ubiq:map preset=plan-prerequisites base=d1d656f313dd -->
 ```mermaid
 flowchart LR
   accTitle: Which fewer-commands steps wait on which?
@@ -155,6 +210,7 @@ flowchart LR
     related-into-graph waits on command-surface-decision.
     vocabulary-lookup waits on command-surface-decision.
     Nothing waits on command-count-guard.
+    Implemented by pull requests: adoption-plan (#657), command-count-guard (#668), command-surface-decision (#652), diagram-command (#658), doctor-to-script (#655), generators-into-maps (#667), related-into-graph (#661) and vocabulary-lookup (#660).
   }
   step_1["adoption-plan"]
   step_2["command-count-guard"]
@@ -164,6 +220,14 @@ flowchart LR
   step_6["generators-into-maps"]
   step_7["related-into-graph"]
   step_8["vocabulary-lookup"]
+  pr_657["Pull request #35;657"]
+  pr_668["Pull request #35;668"]
+  pr_652["Pull request #35;652"]
+  pr_658["Pull request #35;658"]
+  pr_655["Pull request #35;655"]
+  pr_667["Pull request #35;667"]
+  pr_661["Pull request #35;661"]
+  pr_660["Pull request #35;660"]
   step_3 --> step_1
   step_1 --> step_2
   step_4 --> step_2
@@ -176,7 +240,34 @@ flowchart LR
   step_3 --> step_6
   step_3 --> step_7
   step_3 --> step_8
+  step_1 -->|implemented by| pr_657
+  step_2 -->|implemented by| pr_668
+  step_3 -->|implemented by| pr_652
+  step_4 -->|implemented by| pr_658
+  step_5 -->|implemented by| pr_655
+  step_6 -->|implemented by| pr_667
+  step_7 -->|implemented by| pr_661
+  step_8 -->|implemented by| pr_660
+  click pr_657 "https://github.com/Ltilak13/ubiq/pull/657"
+  click pr_668 "https://github.com/Ltilak13/ubiq/pull/668"
+  click pr_652 "https://github.com/Ltilak13/ubiq/pull/652"
+  click pr_658 "https://github.com/Ltilak13/ubiq/pull/658"
+  click pr_655 "https://github.com/Ltilak13/ubiq/pull/655"
+  click pr_667 "https://github.com/Ltilak13/ubiq/pull/667"
+  click pr_661 "https://github.com/Ltilak13/ubiq/pull/661"
+  click pr_660 "https://github.com/Ltilak13/ubiq/pull/660"
 ```
+
+**Open the records**
+
+- [Pull request #657](https://github.com/Ltilak13/ubiq/pull/657)
+- [Pull request #668](https://github.com/Ltilak13/ubiq/pull/668)
+- [Pull request #652](https://github.com/Ltilak13/ubiq/pull/652)
+- [Pull request #658](https://github.com/Ltilak13/ubiq/pull/658)
+- [Pull request #655](https://github.com/Ltilak13/ubiq/pull/655)
+- [Pull request #667](https://github.com/Ltilak13/ubiq/pull/667)
+- [Pull request #661](https://github.com/Ltilak13/ubiq/pull/661)
+- [Pull request #660](https://github.com/Ltilak13/ubiq/pull/660)
 <!-- /ubiq:map -->
 
 </details>

@@ -29,11 +29,11 @@ def test_sync_github_invalid_config_is_exit_2_on_stderr(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("argv", [
-    ["related", "no-such-record", "--edge", "refs"],
+    ["graph", "no-such-record", "--edge", "refs"],
     ["graph", "no-such-record"],
-    ["state-diagram", "no-such-record"],
+    ["diagram", "state", "no-such-record"],
 ])
-def test_text_errors_go_to_stderr(tmp_path, capsys, argv):
+def test_text_errors_go_to_stderr_in_every_command(tmp_path, capsys, argv):
     (tmp_path / "ubiq.yaml").write_text("docs: [docs]\n", encoding="utf-8")
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "a.md").write_text("# A\n", encoding="utf-8")
@@ -43,10 +43,10 @@ def test_text_errors_go_to_stderr(tmp_path, capsys, argv):
     assert out.err.startswith("error: ")
 
 
-def test_plan_error_goes_to_stderr(tmp_path, capsys):
-    assert main(["plan", "--used", "no-such-feature"]) == 1
+def test_adoption_plan_error_goes_to_stderr(tmp_path, capsys):
+    assert main(["adoption", "--plan", "--used", "no-such-feature"]) == 1
     out = capsys.readouterr()
     assert out.out == ""
     assert out.err.startswith("error: ")
-    assert main(["plan", "--used", "no-such-feature", "--json"]) == 1
+    assert main(["adoption", "--plan", "--used", "no-such-feature", "--json"]) == 1
     assert "error" in json.loads(capsys.readouterr().out)

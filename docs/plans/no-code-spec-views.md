@@ -19,7 +19,7 @@ steps:
     checks:
       - tests/test_state_diagram.py::test_sample_record_renders_deterministic_state_diagram
       - tests/test_state_diagram.py::test_undeclared_state_is_reported_at_its_transition
-      - tests/test_state_diagram.py::test_marked_state_diagram_drift
+      - tests/test_state_diagram.py::test_marked_state_diagram_drift_names_diagram_state
       - tests/test_state_diagram.py::test_the_state_machine_schema_catches_a_malformed_transition
     pr: 445
   generate-schema-diagrams:
@@ -27,7 +27,7 @@ steps:
     requires: []
     checks:
       - tests/test_schema_diagram.py::test_bound_types_fields_and_associations
-      - tests/test_schema_diagram.py::test_marked_schema_drift
+      - tests/test_schema_diagram.py::test_marked_schema_drift_names_diagram_schema
     pr: 385
   diagnostic-table:
     issue: 144

@@ -122,7 +122,7 @@ def test_first_init_and_check_scan_every_skill_and_command(layout, tmp_path, cap
 
 
 def _uses(root, query, capsys):
-    assert main(['refs', query, '--root', str(root), '--json']) in (0, 1)
+    assert main(['terms', '--refs', query, '--root', str(root), '--json']) in (0, 1)
     return sorted((r['file'], r['raw']) for r in json.loads(capsys.readouterr().out)['references'])
 
 

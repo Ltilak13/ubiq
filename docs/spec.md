@@ -99,7 +99,7 @@ overrides onto the table, per kind: `severity` (`error`, `warn`, or `off`) and
 `scans` (the list of regions, replacing the default). A `warn` kind reports its
 codes as warnings, which never fail the check, and an ambiguous ref (E003) takes
 its kind's severity too. An `off` kind reports nothing, and its refs stay indexed
-for `ubiq refs`. `unlinked_mentions` is shorthand for the mention severity, off by default.
+for `ubiq terms --refs`. `unlinked_mentions` is shorthand for the mention severity, off by default.
 
 A `link` ref is a relative Markdown link to a file or directory that does not
 exist, when no record or glossary rule claims the destination; such a link
@@ -274,7 +274,7 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   or `to`; the state-machine schema reports the last two as E009 where it is bound
   (see Record state diagrams).
 - `W013` related view — a `<!-- ubiq:related -->` table (see Related views) differs from
-  the `ubiq related` output for its selection, or cannot be read: an unknown or repeated
+  the `ubiq graph --edge` output for its selection, or cannot be read: an unknown or repeated
   attribute, a missing `target` or `edge`, a target that names no single record, or a
   missing closing marker. Reported at the opening marker. The message names the view and
   the declarations (record and file:line) that differ.
@@ -345,7 +345,7 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   finds code that nothing uses at all.
 - `W021` reference block — a `<!-- ubiq:reference view=NAME -->` block lists the subcommands
   (`view=commands`) or the feature records (`view=features`) and differs from the parser or the
-  records, names another view, or has no closing marker. `ubiq reference --write` rewrites it.
+  records, names another view, or has no closing marker. `ubiq maps --write` rewrites it.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
@@ -477,7 +477,7 @@ here that include it, then their callers.
 
 ### Schema class diagrams
 
-Run `ubiq schema-diagram` to see which fields and relationships the bound
+Run `ubiq diagram schema` to see which fields and relationships the bound
 schemas declare. It prints a Mermaid `classDiagram` with one class per distinct
 schema location in `schemas:`, even if no records exist yet. Classes list
 top-level properties, including those supplied by references and applicators.
@@ -492,7 +492,7 @@ schema of that name without an explicit namespace. When a namespace has no uniqu
 labeled endpoint. A `within` reference points to the named collection inside
 its own record. Types, fields, and associations are sorted.
 
-`ubiq schema-diagram --format table` prints the same schemas as Markdown, one
+`ubiq diagram schema --format table` prints the same schemas as Markdown, one
 section per distinct schema location with a table of its top-level fields,
 sorted by name. The columns are field, type, required, expected values,
 description, and links to. Type lists each declared `type`, and an array with
@@ -512,7 +512,7 @@ To check a published copy, put the generated Mermaid fence between
 
 ### Record state diagrams
 
-Run `ubiq state-diagram <record>` to draw the state machine that one record
+Run `ubiq diagram state <record>` to draw the state machine that one record
 declares. Its frontmatter lists `states` (names) and `transitions` (mappings
 with `from`, `to`, and an optional `on` event label):
 
@@ -631,7 +631,7 @@ inverse lookup from the release `v0.14.0` lists the feature. The inverse is a vi
 the resolved edge, not a second edge, so `ubiq graph`, `acyclic` and E014 still see one
 edge, and a real loop (`a` requires `b` requires `a`) is still E014.
 
-`ubiq related <record> --edge <edge>` lists the records whose `<edge>` field names the
+`ubiq graph <record> --edge <edge>` lists the records whose `<edge>` field names the
 record (the inverse), with the file and line of each declaration; `--forward` lists the
 records it names instead; `--json` prints `target`, `relationship` (the schema's
 `inverse` phrase, or the edge name with `--forward`), and `related` (`record`, `file`,
@@ -651,7 +651,7 @@ A document keeps a generated table between markers, each on its own line:
 
 The attributes are `target` and `edge` (required) and `forward=true`. `ubiq check`
 regenerates each table in the live documents and reports W013 when its lines differ.
-Ubiq never rewrites the table: paste the output of the `ubiq related` command the
+Ubiq never rewrites the table: paste the output of the `ubiq graph --edge` command the
 warning names (without its heading line). Markers inside fenced code blocks are examples.
 
 ### Record maps
@@ -839,7 +839,7 @@ a bounded synthetic sample with captured GitHub Markdown API output. That sample
 does not establish full renderer compatibility. Fragments are validated by
 W004 in installed layouts and by E013 in links to files with frontmatter.
 
-Checks, orphan detection, and `ubiq refs` use the same resolution rules. A
+Checks, orphan detection, and `ubiq terms --refs` use the same resolution rules. A
 qualified reference credits only the selected namespace. Markdown vocabulary
 links count once, without also indexing their label or destination as mentions.
 Plain mentions with multiple possible definitions remain searchable in each
@@ -881,7 +881,7 @@ visited files, without rescanning cycles. It does not enumerate unrelated files.
 Reference errors belong to `check`; `explain` fails on configuration or assembly
 errors.
 
-`candidates --json` returns `min_files`, `count`, and `candidates`. A candidate
+`terms --candidates --json` returns `min_files`, `count`, and `candidates`. A candidate
 is a name that the docs mark as vocabulary, that resolves to no term or alias,
 and that is used in at least `min_files` scanned non-historical docs.
 `candidate_shapes` selects the markup; the default is `[code]`:
@@ -929,13 +929,9 @@ The commands that follow the rule:
 
 | Command | It writes | Without a destination |
 | --- | --- | --- |
-| `ubiq maps` | the managed `<!-- ubiq:map -->` blocks | lists each view |
+| `ubiq maps` | the managed `<!-- ubiq:map -->` blocks, the block in `support.table`, the generated lists in the decisions and plans READMEs, and the `<!-- ubiq:reference -->` blocks | lists each view, and prints the support table |
 | `ubiq sync` | frontmatter that adopts an edited view, and the views it regenerates | |
-| `ubiq support` | the block in `support.table` | prints the table |
 | `ubiq adoption` | the block in `adoption.readme` | prints the scorecard |
-| `ubiq decisions` | the generated list in the decisions README | |
-| `ubiq plans` | the generated list in the plans README | |
-| `ubiq reference` | the `<!-- ubiq:reference -->` blocks | |
 | `ubiq sync github` | GitHub issues, with `--apply` | |
 
 `ubiq adoption --json`, `--since`, and `--results` print a report and no diff; with
@@ -1114,7 +1110,7 @@ number in `issues`. A goal also takes `issue` at its top level: the issue of the
 itself, which its criteria's issues become sub-issues of. On a feature they are optional properties of the record, and the
 feature's own `requires` stays required.
 
-A feature also has a `status`, `planned` or `shipped` (the default), which `ubiq plan` and
+A feature also has a `status`, `planned` or `shipped` (the default), which `ubiq adoption --plan` and
 `ubiq sync github` read; see [planned features](features.md#planned-features).
 
 A schema declares a relationship once, by annotating the property that holds the
@@ -1134,7 +1130,7 @@ requires:
 | `single` | optional boolean; at most one value |
 | `symmetric` | optional boolean, on a top-level field; the record each value names must name the source back in the same field |
 | `within` | optional; the name of a top-level property whose keys are the valid values, so the values resolve inside the file, not through the glossary (see [plan records](#plan-records)) |
-| `inverse` | optional; the phrase the target uses for the relationship (`required by`, `introduces`), shown by `ubiq related`; without it the phrase is `inverse of <edge>` |
+| `inverse` | optional; the phrase the target uses for the relationship (`required by`, `introduces`), shown by `ubiq graph --edge`; without it the phrase is `inverse of <edge>` |
 
 `x-ubiq-ref` sits on a property whose value is a string or a list of strings, anywhere
 a schema reaches (nested properties, `patternProperties`, `items`, `allOf`, `$ref`
@@ -1196,7 +1192,7 @@ folded into this one), `rescoped` (the step belongs to this plan's scope), or `r
 same step under a new name, in its own plan), and `description` says why in prose. The step
 must list its `issue`, which it adopts. The schema annotates `plan` with
 `{"ns": "plan", "edge": "moved_from", "inverse": "moved steps to"}`, so an unknown plan is
-E006, and `ubiq related plan:<old> --edge moved_from` lists the steps that left it. The old
+E006, and `ubiq graph plan:<old> --edge moved_from` lists the steps that left it. The old
 plan's end is checked too (E009): the old plan no longer has the step, `renamed` names its
 own plan and the other reasons another plan, a plan that was `merged` into another is `done`
 or `abandoned`, and no two steps move from the same step. The sync rewrites the old step
@@ -1307,8 +1303,8 @@ named by no `accepted` or `superseded` decision, or by more than one. A decision
 rejects another keeps rejecting it after a later decision supersedes it. It also reports
 E009 when the generated list
 between `<!-- ubiq-decisions:start -->` and `<!-- ubiq-decisions:end -->` in
-`docs/decisions/README.md` differs from the records; `ubiq decisions --write` rewrites it,
-and `ubiq decisions` prints the diff it would make ([writing commands](#writing-commands)). `question` is a number, so offline `ubiq check` verifies
+`docs/decisions/README.md` differs from the records; `ubiq maps --write` rewrites it,
+and `ubiq maps` prints the diff it would make ([writing commands](#writing-commands)). `question` is a number, so offline `ubiq check` verifies
 that it is present and valid; that the issue exists is checked by `ubiq sync github`
 (a `warn` action, which is drift).
 
@@ -1316,7 +1312,7 @@ The generated list links each decision to its file with a relative Markdown link
 GitHub opens it. A plans README may hold a list too, a table of the plan records between
 `<!-- ubiq-plans:start -->` and `<!-- ubiq-plans:end -->`, each plan a relative link.
 `ubiq check` reports E009 when that list differs from the records, and a README without the
-markers opts out; `ubiq plans --write` rewrites it and `ubiq plans` prints the diff it would
+markers opts out; `ubiq maps --write` rewrites it and `ubiq maps` prints the diff it would
 make ([writing commands](#writing-commands)).
 
 `ubiq sync github` mirrors decisions with `sync.records` entries of kind `decision`; see
@@ -1472,8 +1468,8 @@ A record has `name` (`<runtime>-<version>`), `runtime` (`python`), `version`
 - a feature record's `runtime.python` is not a specifier of `>=`, `>`, `<=`, `<`,
   `==`, `!=` clauses, or its `extra` is not in `[project.optional-dependencies]`.
 
-`W010` reports a `supported` record whose `eol` has passed. `ubiq support` prints the
-diff that `ubiq support --write` would make to the block, or the table when `support.table`
+`W010` reports a `supported` record whose `eol` has passed. `ubiq maps` prints the
+diff that `ubiq maps --write` would make to the block, or the table when `support.table`
 is not set ([writing commands](#writing-commands)). `ubiq.support.require`
 raises `RuntimeUnmet` (an `ImportError`) with an actionable message when a feature's
 declared `python` or `extra` is not met, and `unmet` returns the message instead.

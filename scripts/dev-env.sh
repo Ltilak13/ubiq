@@ -12,5 +12,5 @@ cd "$root"
 .venv/bin/python -m pip install -q --upgrade pip
 .venv/bin/python -m pip install -q -e '.[dev]'
 
-.venv/bin/ubiq doctor --root "$root"
+.venv/bin/python scripts/doctor.py --root "$root"
 echo "dev-env: ready. Use .venv/bin/python, .venv/bin/ubiq, and .venv/bin/pre-commit."

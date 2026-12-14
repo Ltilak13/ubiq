@@ -31,14 +31,14 @@ def test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links(
     assert sorted(p.name for p in records if p.resolve() not in seen) == []
 
 
-def test_the_decision_list_links_each_record_by_a_relative_path(tmp_path, capsys):
+def test_the_generated_decision_list_links_each_record_by_a_relative_path(tmp_path, capsys):
     repo(tmp_path, {"0001-alpha.md": text("alpha")})
-    assert main(["decisions", "--root", str(tmp_path), "--write"]) == 0
+    assert main(["maps", "--root", str(tmp_path), "--write"]) == 0
     listed = (tmp_path / "d/README.md").read_text()
     assert "[alpha](0001-alpha.md)" in listed and "[[decision:" not in listed
 
 
-def test_a_stale_plan_list_fails_the_check_and_write_fixes_it(tmp_path, capsys):
+def test_a_stale_plan_list_fails_the_check_and_maps_write_fixes_it(tmp_path, capsys):
     (tmp_path / "ubiq.yaml").write_text("docs: ['**/*.md']\nsync:\n  repo: o/r\n  records:\n"
                                         "    - {glob: 'plans/[a-z]*.md', kind: plan}\n")
     (tmp_path / "plans").mkdir()
@@ -46,6 +46,6 @@ def test_a_stale_plan_list_fails_the_check_and_write_fixes_it(tmp_path, capsys):
     (tmp_path / "plans/README.md").write_text("# Plans\n\n<!-- ubiq-plans:start -->\nold\n<!-- ubiq-plans:end -->\n")
     assert main(["check", "--root", str(tmp_path)]) == 1
     assert "the generated plan list is out of date" in capsys.readouterr().out
-    assert main(["plans", "--root", str(tmp_path), "--write"]) == 0
+    assert main(["maps", "--root", str(tmp_path), "--write"]) == 0
     assert "| [alpha](alpha.md) | active | #4 |" in (tmp_path / "plans/README.md").read_text()
     assert "the generated plan list" not in (main(["check", "--root", str(tmp_path)]), capsys.readouterr().out)[1]

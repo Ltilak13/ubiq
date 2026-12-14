@@ -43,7 +43,7 @@ steps:
       - tests/test_blocks.py::test_replace_rewrites_only_the_lines_between_the_markers
       - tests/test_mermaid.py::test_matching_block_is_clean_and_stale_block_warns_with_line
       - tests/test_mermaid.py::test_invalid_markers_warn_and_fenced_examples_are_skipped
-      - tests/test_related.py::test_a_stale_view_names_the_view_and_declaration_and_passes_after_regeneration
+      - tests/test_related.py::test_a_stale_related_view_names_the_view_and_declaration_and_passes_after_regeneration
       - tests/test_related.py::test_an_unreadable_view_is_reported
     issue: 378
     pr: 401
@@ -157,7 +157,7 @@ steps:
     pr: 447
     checks:
       - tests/test_schema_diagram.py::test_table_lists_each_field_with_its_constraints_and_links
-      - tests/test_schema_diagram.py::test_invalid_schema_never_prints_a_partial_table
+      - tests/test_schema_diagram.py::test_an_invalid_schema_never_prints_a_partial_table
 ---
 
 # Simplify ubiq's internals

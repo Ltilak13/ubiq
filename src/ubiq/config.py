@@ -82,11 +82,11 @@ DEFAULT_CONFIG: dict = {
     # W008: frontmatter fields whose values a record's own prose must not repeat
     # (`pct: 10` with "10%" in the body). Off (empty) by default.
     "restated_values": [],
-    # Markup that `ubiq candidates` reads as possible vocabulary: `code` spans
+    # Markup that `ubiq terms --candidates` reads as possible vocabulary: `code` spans
     # that are hyphenated identifiers, and `bold` names for repos that bold
     # their terms. Bold is off by default because most bold is emphasis.
     "candidate_shapes": ["code"],
-    # Names the owner rejected as vocabulary; `ubiq candidates` stops proposing
+    # Names the owner rejected as vocabulary; `ubiq terms --candidates` stops proposing
     # them. Matched like term names (case, spaces, and hyphens ignored).
     "candidate_except": [],
     # Composition edges between records (`ubiq graph`, E011, E012, W003-W005).
@@ -123,7 +123,7 @@ DEFAULT_CONFIG: dict = {
     # create: which open goal criteria get a new issue: `always` (default), or
     # `prioritized`, only those whose criterion or goal sets a `priority`.
     "sync": None,
-    # Support matrix as records (E017, W010, `ubiq support`). `records` globs one
+    # Support matrix as records (E017, W010, `ubiq maps`). `records` globs one
     # record per runtime version; `pyproject` and `workflow` (with its test `job`
     # and matrix key `matrix`) are the views checked against them; `table` is the
     # document holding the generated support table; `features` optionally globs

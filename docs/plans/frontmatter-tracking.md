@@ -264,9 +264,9 @@ steps:
     priority: P2
     requires: []
     checks:
-      - tests/test_doctor.py::test_doctor_passes_when_ubiq_imports_from_the_checkout
-      - tests/test_doctor.py::test_doctor_fails_and_names_both_paths_when_another_ubiq_shadows_the_checkout
-      - tests/test_doctor.py::test_doctor_outside_a_ubiq_checkout_says_so_without_failing
+      - tests/test_doctor.py::test_the_doctor_script_passes_when_ubiq_imports_from_the_checkout
+      - tests/test_doctor.py::test_the_doctor_script_fails_and_names_both_paths_when_another_ubiq_shadows_the_checkout
+      - tests/test_doctor.py::test_the_doctor_script_outside_a_ubiq_checkout_says_so_without_failing
     branch: frontmatter-tracking-finish
     base: main
     pr: 502
@@ -396,6 +396,8 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   shadows the editable one. `scripts/dev-env.sh` (#442) calls
   `ubiq doctor` after it sets up a worktree's virtual environment, so the import check lives
   once. Outside a ubiq checkout it reports that there is nothing to compare and passes.
+  Step `doctor-to-script` of plan [fewer-commands](fewer-commands.md) later moved the
+  check to [doctor.py](../../scripts/doctor.py), and its tests now cite the script.
 - `sync-check-pending` closes the two gaps that work-tracking AC6 names. The pull
   request sync check labels a difference that the apply run on `main` has not reached
   as pending, not as `already on the base` or `fixed by this change`. And a `warn` that

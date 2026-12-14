@@ -138,7 +138,7 @@ A new term not yet used is fine; leave it. A term whose concept is gone: propose
 
 ## 5. New vocabulary
 
-Run `ubiq candidates --json` for names used in two or more docs with no record. It reports backticked identifiers. It also reports bold names when `candidate_shapes` in `ubiq.yaml` includes `bold`. For each one, decide:
+Run `ubiq terms --candidates --json` for names used in two or more docs with no record. It reports backticked identifiers. It also reports bold names when `candidate_shapes` in `ubiq.yaml` includes `bold`. For each one, decide:
 
 - **A retired name of a term** (`to-prd` after a rename to `to-spec`) — add it as an alias.
 - **A retired name that appears only as invocation syntax** (`superpowers:old`) — mark it historical. Do not add it as an alias.
@@ -147,7 +147,7 @@ Run `ubiq candidates --json` for names used in two or more docs with no record. 
 
 If most bold candidates are emphasis, propose to remove `bold` from `candidate_shapes`.
 
-Then scan the files changed since the last pass (`git diff --name-only <base>`) for what `candidates` can't see:
+Then scan the files changed since the last pass (`git diff --name-only <base>`) for what `ubiq terms --candidates` can't see:
 
 - New asset groups, including skills, rules, scripts, hooks, and domain records
 - New naming fields or metadata formats reported by `ubiq discover --json`
@@ -180,7 +180,7 @@ Run `ubiq check` again. When a previous pass revision is available, run `ubiq ad
 
 ## 8. Recommend next features
 
-Run `ubiq plan --next` and `ubiq adoption` and list the features they name as next, in their order.
+Run `ubiq adoption --plan --next` and `ubiq adoption` and list the features they name as next, in their order.
 List each path that `ubiq discover --json` found and no record covers, with the group it belongs to. Route each one through section 5 before proposing a record.
 The recommendation is advice. Do not start a feature without the owner's request.
 

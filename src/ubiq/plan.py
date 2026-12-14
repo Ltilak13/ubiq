@@ -1,4 +1,4 @@
-"""The adoption order of ubiq's own features (`ubiq plan`).
+"""The adoption order of ubiq's own features (`ubiq adoption --plan`).
 
 Each feature is a record (`src/ubiq/features/*.md`) with `requires` edges to the
 features it builds on. The order is a topological sort that takes the
@@ -8,7 +8,7 @@ meets, detected from its `ubiq.yaml` (each feature's `config` keys) and `--used`
 
 A feature has a `status`: `shipped` (the default) or `planned`. A planned feature
 is work in flight, so it is not in the adoption order and `--next` never offers it;
-`ubiq plan --json` lists its name under `planned`. A planned feature may require
+`ubiq adoption --plan --json` lists its name under `planned`. A planned feature may require
 planned or shipped features, but a shipped feature may not require a planned one.
 """
 from __future__ import annotations

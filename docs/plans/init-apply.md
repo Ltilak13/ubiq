@@ -13,8 +13,8 @@ steps:
       - tests/test_regressions.py::test_qualified_delimiter_resolves_within_its_namespace
       - tests/test_regressions.py::test_qualified_delimiter_does_not_fall_back_to_a_same_named_term
       - tests/test_regressions.py::test_unqualified_delimiter_is_unchanged
-      - tests/test_regressions.py::test_delimiter_skips_link_destinations_and_html_attributes
-      - tests/test_regressions.py::test_delimiter_skips_bare_url_paths_and_queries
+      - tests/test_regressions.py::test_a_delimiter_skips_link_destinations_and_html_attributes
+      - tests/test_regressions.py::test_a_delimiter_skips_bare_url_paths_and_queries
       - tests/test_regressions.py::test_comments_hide_mentions_but_not_delimiters
       - tests/test_regressions.py::test_colon_after_an_unknown_namespace_keeps_the_old_reading
       - tests/test_regressions.py::test_only_known_checks_the_qualified_name
@@ -73,11 +73,11 @@ steps:
     base: init-apply
     checks:
       - tests/test_discovery.py::test_discover_groups_command_files_in_the_command_namespace
-      - tests/test_discovery.py::test_init_names_commands_by_file_stem_with_one_rule_per_folder
+      - tests/test_discovery.py::test_init_names_commands_by_their_file_stem_with_one_rule_per_folder
       - tests/test_discovery.py::test_discover_does_not_file_test_files_as_hooks_or_scripts
       - tests/test_discovery.py::test_discover_counts_extensionless_executables_under_scripts
       - tests/test_discovery.py::test_init_adds_concepts_md_as_a_docs_root
-      - tests/test_discovery.py::test_a_commands_own_ns_overrides_the_command_namespace
+      - tests/test_discovery.py::test_a_command_folders_own_ns_overrides_the_command_namespace
     issue: 326
     pr: 430
   catalog-jsonpath:

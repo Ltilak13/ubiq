@@ -49,7 +49,7 @@ def test_three_repository_chain_uses_source_fields(tmp_path, capsys):
     assert {(e["source"], e["target"]) for e in first["edges"]} == {
         ("skill:local", "b/skill:middle"), ("b/skill:middle", "b/c/skill:leaf")}
     assert first["edges"][0]["file"] == "b/skills/middle/SKILL.md"
-    assert main(["refs", "b/c/skill:leaf", "--root", str(root), "--json"]) == 0
+    assert main(["terms", "--refs", "b/c/skill:leaf", "--root", str(root), "--json"]) == 0
     refs = json.loads(capsys.readouterr().out)
     assert refs["count"] == 1
     assert refs["references"][0]["file"] == "b/skills/middle/SKILL.md"

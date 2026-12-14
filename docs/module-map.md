@@ -132,7 +132,6 @@ flowchart TD
   m_coverage --> m_review
   m_cycles --> m_schemas
   m_decisions --> m_index
-  m_decisions --> m_writes
   m_dependencies --> m_glossary
   m_dependencies --> m_readmes
   m_dependencies --> m_revision
@@ -163,7 +162,6 @@ flowchart TD
   m_plan --> m_files
   m_plan --> m_index
   m_plan_index --> m_index
-  m_plan_index --> m_writes
   m_proof --> m_index
   m_pytest_plugin --> m_adoption
   m_query --> m_coverage
@@ -175,7 +173,6 @@ flowchart TD
   m_record_maps --> m_schemas
   m_records --> m_base
   m_reference_blocks --> m_plan
-  m_reference_blocks --> m_writes
   m_related --> m_graph
   m_review --> m_graph
   m_review --> m_revision
@@ -199,6 +196,7 @@ flowchart TD
   m_sync --> m_revision
   m_view_edits --> m_build
   m_view_edits --> m_field_edits
+  m_view_edits --> m_writes
   m_writes --> m_base
   m_xref --> m_config
   m_build -.-> m_adoption
@@ -207,7 +205,6 @@ flowchart TD
   m_cli -.-> m_feature_impact
   m_ready -.-> m_scenarios
   m_records -.-> m_markdown
-  m_reference_blocks -.-> m_build
   m_reference_blocks -.-> m_cli
   m_schemas -.-> m_index
   m_sync -.-> m_scenarios

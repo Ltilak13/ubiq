@@ -8,7 +8,7 @@ Records under `support.records` (one per runtime version) are the single source.
                        declaration is inconsistent
   W010 support-eol     a record says `supported` after its end-of-life date
 
-`ubiq support` prints the diff that `--write` would make to the marked block; `--write` refreshes it.
+`ubiq maps` prints the diff that `--write` would make to the marked block; `--write` refreshes it.
 """
 
 from __future__ import annotations
@@ -301,10 +301,10 @@ def _check_table(cfg: Config, spec: SupportSpec, entries: list[Entry], index: In
     block = _table(text)
     if block is None:
         return [_diag("E017", f"{spec.table} has no support table block; add {BEGIN} and {END} "
-                      "and run `ubiq support --write`", path)]
+                      "and run `ubiq maps --write`", path)]
     if block.body != table_rows(entries):
         return [_diag("E017", "support table is out of date with the support records; "
-                      "run `ubiq support --write`", path)]
+                      "run `ubiq maps --write`", path)]
     return []
 
 

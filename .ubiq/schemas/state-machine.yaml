@@ -1,5 +1,5 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-title: Record states and transitions (ubiq state-diagram)
+title: Record states and transitions (ubiq diagram state)
 type: object
 required:
   - states
