@@ -8,6 +8,13 @@ steps:
     branch: dq/decision-first-stack
     base: claude/agents-never-merge
     pr: 663
+    status: done
+    review:
+      by: Ltilak13
+      note: Decision 0025 lets the owner accept a decision by merging its pull request, and the owner merged pull request 663 on 2026-12-14.
+      at: 6c967915509bdaa522ee9f99eb8f58141c001038
+      date: 2026-12-14
+      untestable: A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it.
   decision-gate:
     requires: [decision-first-stack]
     branch: dq/decision-gate
@@ -49,7 +56,7 @@ steps:
   prototype-proposal:
     requires: [decision-first-stack]
     branch: dq/prototype-proposal
-    base: dq/decision-first-docs
+    base: main
     pr: 689
     checks:
       - tests/test_decision_records.py::test_the_decision_first_stack_record_holds_the_owners_answers
@@ -202,8 +209,8 @@ the sync, and the answers become records through a command that an agent runs.
 - `decision-first-docs` gives the rule one home in
   [propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision),
   and makes the agent guides and the track-work skill link to it.
-- `prototype-proposal` amends the decision record with the owner's answers to its open
-  points: the stack above the decision is a prototype of it, the owner's merge of the
+- `prototype-proposal` amends the accepted decision record in place with the owner's answers
+  to its open points, because pull request 663 merged the first draft before them: the stack above the decision is a prototype of it, the owner's merge of the
   decision's pull request is the only acceptance, and the owner merges a whole stack in one
   action. The steps after it build those answers.
 - `prototype-gate` makes the gate say that each layer above an unmerged decision is a
