@@ -164,8 +164,7 @@ class Index:
     def __init__(self, config: Config):
         self.config = config
         self._entries: dict[Path, Entry] = {}
-        # `schemas.assess_schemas`, once per index and `retain_scan_errors`.
-        self.assessments: dict[bool, list[schemas.Binding]] = {}
+        self.assessment: list[schemas.Binding] | None = None  # `schemas.assess_schemas`, once
         self._schemas: dict[str, schemas.Schema] = {}
         self._listings: dict[str, tuple[tuple[str, ...], tuple[str, ...], frozenset[str]] | OSError] = {}
         self.checked: set[Path] = set()  # schema files that passed the metaschema
