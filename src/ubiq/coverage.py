@@ -200,7 +200,7 @@ def _suggestions(spec: CoverageSpec, scope: _Scope, git: bool, index: Index) -> 
     """Discovered assets outside the selected scope and its exclusions. Advisory only."""
     root = index.config.root
     try:
-        report = discover(root, index)
+        report = discover(index)
     except (InvalidRecord, OSError):
         return []
     found = {f for group in report["groups"].values() for files in group.values() for f in files}

@@ -72,7 +72,7 @@ def test_every_record_reader_shares_the_schema_walk_parse(tmp_path, capsys, monk
     assert reads(lambda: tracked_kinds_and_records(index)) >= {paths["goal"], paths["plan"], paths["feature"]}
     assert reads(lambda: load_decisions(index)) == {paths["decision"]}
     assert reads(lambda: load_features(root / "src/ubiq/features", index=index)) == {paths["feature"]}
-    assert reads(lambda: criterion_inventory(root, root / paths["goal"], {"alpha"}, index)) == {paths["goal"]}
+    assert reads(lambda: criterion_inventory(root / paths["goal"], {"alpha"}, index)) == {paths["goal"]}
     # So one check plus every reader parses each record once.
     assert [sum(n for text, n in parsed.items() if frontmatter in text)
             for _, frontmatter in FILES.values()] == [1, 1, 1, 1]

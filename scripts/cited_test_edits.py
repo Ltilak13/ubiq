@@ -34,7 +34,7 @@ def findings(root: Path, base: str) -> list[tuple[str, str, str]]:
         return [(path, label, node) for path, label, spec in record_parts(there)
                 if head.get((path, label)) == spec
                 for node in cited(spec)
-                if (before := source(tree, node, there)) is not None and before != source(root, node, here)]
+                if (before := source(node, there)) is not None and before != source(node, here)]
 
 
 def main(argv: list[str] | None = None) -> int:

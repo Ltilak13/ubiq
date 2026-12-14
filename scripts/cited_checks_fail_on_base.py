@@ -51,7 +51,7 @@ def passing_at_base(root: Path, base: str, run: Callable[[Path, str], bool] = ru
         base_index = Index(load_config(base_root))
         for item in _new(root, base_index):
             node = item[2]
-            if defined(base_root, node, base_index):
+            if defined(node, base_index):
                 continue  # absent at the base: a new test
             if node not in verdicts:
                 verdicts[node] = run(base_root, node)

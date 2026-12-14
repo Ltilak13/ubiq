@@ -158,16 +158,17 @@ def criterion_met(goal: Mapping[str, Any], ac: str, results: Mapping[tuple[str, 
     return criterion.get("assessment") == "met"
 
 
-def defined(root: Path, node: str, index: Index) -> str:
-    """Why a node id names no test under `root`, or '' when it does. The test file is read
-    and parsed through `index`."""
-    found = _locate(root, node, index)
+def defined(node: str, index: Index) -> str:
+    """Why a node id names no test under the root of `index.config`, or '' when it does. The
+    test file is read and parsed through `index`."""
+    found = _locate(node, index)
     return found if isinstance(found, str) else ""
 
 
-def _locate(root: Path, node: str, index: Index
-            ) -> tuple[str, ast.FunctionDef | ast.AsyncFunctionDef] | str:
-    """(file text, test function) that a node id names under `root`, or why it names none."""
+def _locate(node: str, index: Index) -> tuple[str, ast.FunctionDef | ast.AsyncFunctionDef] | str:
+    """(file text, test function) that a node id names under the root of `index.config`, or why
+    it names none."""
+    root = index.config.root
     match = CHECK_RE.match(node)
     if not match:
         return "is not a pytest node id (path.py::test or path.py::Class::test)"
@@ -203,10 +204,10 @@ def _definition(tree: ast.Module, names: Sequence[str]) -> ast.FunctionDef | ast
     return function or f"test function {test}"
 
 
-def source(root: Path, node: str, index: Index) -> str | None:
+def source(node: str, index: Index) -> str | None:
     """The source of the test a node id names, decorators included, or None when it names none.
-    The test file is read through `index`, an index of `root`."""
-    found = _locate(root, node, index)
+    The test file is read through `index`, in its repository."""
+    found = _locate(node, index)
     if isinstance(found, str):
         return None
     text, function = found
@@ -237,14 +238,14 @@ def record_parts(index: Index) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
                 yield file.relative, label, spec
 
 
-def diagnostics(root: Path, kind: str, files: Iterable[RecordFile], index: Index) -> list[Diagnostic]:
+def diagnostics(kind: str, files: Iterable[RecordFile], index: Index) -> list[Diagnostic]:
     """E020 for each cited test that names no test function in this repository; tests are read through `index`."""
     found: list[Diagnostic] = []
     for file in files:
         path, lines = file.path, file.text.splitlines()
         for label, spec in records(kind, file.data):
             for node in cited(spec):
-                reason = defined(root, node, index)
+                reason = defined(node, index)
                 if reason:
                     line = next((number for number, text in enumerate(lines, 1) if node in text), 1)
                     found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}", path, line))
