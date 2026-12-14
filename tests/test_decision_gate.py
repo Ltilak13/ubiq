@@ -115,3 +115,52 @@ def test_the_gate_runs_on_every_pull_request_and_reruns_when_its_base_changes():
     assert any("scripts/decision_gate.py" in run for run in steps)
     checkout = job["steps"][0]
     assert checkout["with"]["fetch-depth"] == 0
+
+
+PLAN = """---
+name: p
+status: active
+issue: 1
+steps:
+  new:
+    requires: []
+    branch: decision
+    base: main
+    pr: 663
+  build:
+    requires: [new]
+    branch: work
+    base: decision
+    pr: 664
+---
+"""
+
+
+def test_a_layer_is_a_prototype_of_the_decision_and_names_the_decision_and_its_pull_request(tmp_path):
+    repo = stack(tmp_path)
+    git(repo, "checkout", "-q", "decision")
+    commit(repo, {"docs/plans/p.md": PLAN}, "track the decision and its layer")
+    git(repo, "checkout", "-q", "work")
+    git(repo, "rebase", "-q", "decision")
+    assert decision_gate.decision_pull(repo, "decision", NEW, ref=lambda branch: branch) == 663
+    at = lambda rev: decision_gate.records_at(repo, rev)
+    found = decision_gate.problems(at("work"), at("decision"), at("main"), pulls={NEW: 663})
+    assert len(found) == 1
+    assert found[0].startswith("Prototype of decision new, not accepted: ")
+    assert "pull request #663" in found[0] and "No layer is accepted on its own" in found[0]
+    # Without the plan record that names the pull request, the failure still names the decision.
+    assert decision_gate.problems(at("work"), at("decision"), at("main"))[0].startswith("Prototype of decision new")
+
+
+def test_the_gate_runs_again_when_a_layers_base_changes_and_never_reports_a_skip():
+    """A retarget sends `edited` with `changes.base`, and the gate must run on the new base. A skipped
+    run reads as passing, so no event the workflow listens to may skip the job on a pull request."""
+    workflow = yaml.safe_load((ROOT / ".github/workflows/decision-gate.yml").read_text())
+    triggers = workflow.get("on", workflow.get(True))
+    assert "edited" in triggers["pull_request"]["types"]
+    job = workflow["jobs"]["decision-gate"]
+    assert job.get("if") == "github.event_name == 'pull_request'"
+    assert "continue-on-error" not in job
+    checkout = job["steps"][0]
+    # After a retarget the merge ref may not exist yet; the gate reads the head commit and the branches.
+    assert checkout["with"]["ref"] == "${{ github.event.pull_request.head.sha }}"
