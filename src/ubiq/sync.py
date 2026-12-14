@@ -47,6 +47,7 @@ from .github import (
     BOT,
     MARKER_RE,
     Action,
+    ETagReads,
     GitHub,
     Issue,
     Pull,
@@ -54,6 +55,7 @@ from .github import (
     Transport,
     branch_numbers,
     has_proof_comment,
+    urllib_fetch,
     urllib_transport,
 )
 from .globs import GlobError
@@ -1788,18 +1790,20 @@ class SyncOptions:
     head_sha: str = ''  # GITHUB_SHA: the revision a workflow runs on
     base_ref: str = ''  # GITHUB_BASE_REF: a pull request's base branch
     shared_reads: str = ''  # UBIQ_GITHUB_READS: the file of GitHub reads that `--check` runs share
+    etags: str = ''  # UBIQ_GITHUB_ETAGS: the file of replies and ETags that later runs send back
     pull_number: int = 0  # GITHUB_REF `refs/pull/<n>/merge`: the pull request a workflow checks
 
     @classmethod
     def from_args(cls, args: Any, environ: Mapping[str, str] | None = None) -> SyncOptions:
         env = os.environ if environ is None else environ
         flags = {f.name for f in fields(cls)} - {'token', 'default_repo', 'head_sha', 'base_ref', 'shared_reads',
-                                                 'pull_number'}
+                                                 'etags', 'pull_number'}
         given = {k: v for k, v in vars(args).items() if k in flags and v is not None}
         pull = re.fullmatch(r'refs/pull/(\d+)/merge', env.get('GITHUB_REF', ''))
         return cls(**given, token=env.get('GITHUB_TOKEN', ''), default_repo=env.get('GITHUB_REPOSITORY', ''),
                    head_sha=env.get('GITHUB_SHA', ''), base_ref=env.get('GITHUB_BASE_REF', ''),
-                   shared_reads=env.get('UBIQ_GITHUB_READS', ''), pull_number=int(pull[1]) if pull else 0)
+                   shared_reads=env.get('UBIQ_GITHUB_READS', ''),
+                   etags=env.get('UBIQ_GITHUB_ETAGS', ''), pull_number=int(pull[1]) if pull else 0)
 
 
 def _head(root: Path, options: SyncOptions) -> str:
@@ -2114,13 +2118,28 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
         except (OSError, ValueError) as exc:
             print(f'error: --baseline: {exc}', file=sys.stderr)
             return 2
+    # Conditional reads sit below the shared ones, so a read that a check shares costs nothing twice.
+    etags = ETagReads(Path(options.etags), transport, urllib_fetch) if options.etags else None
+    reads: Transport = etags or transport
     # Only a check shares its reads: an apply or a record of pull requests acts on GitHub as it is now.
-    shared = SharedReads(Path(options.shared_reads), transport) if options.check and options.shared_reads else None
-    github = GitHub(repo, options.token, shared or transport, pause)
+    shared = SharedReads(Path(options.shared_reads), reads) if options.check and options.shared_reads else None
+    github = GitHub(repo, options.token, shared or reads, pause)
+    settings = PlanOptions(unbacked_drift=cfg.sync.unbacked == 'drift',
+                           unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
+                           stale_after_days=cfg.sync.stale_after_days)
+    status = 2
     try:
-        settings = PlanOptions(unbacked_drift=cfg.sync.unbacked == 'drift',
-                               unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
-                               stale_after_days=cfg.sync.stale_after_days)
+        status = _read_and_act(cfg, settings, options, root, source, repo, baseline, github, shared)
+        return status
+    finally:
+        if etags:
+            etags.save(complete=status in (0, 1))
+
+
+def _read_and_act(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Path, source: Path, repo: str,
+                  baseline: list[Action] | None, github: GitHub, shared: SharedReads | None) -> int:
+    """Plan against GitHub's state and report it, or apply it; the exit status of `ubiq sync github`."""
+    try:
         planned = _plan_run(cfg, settings, options, root, source, github)
         if shared:
             shared.save()

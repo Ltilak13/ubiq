@@ -242,6 +242,15 @@ jobs:
             ${{ runner.temp }}/results.json
             ${{ runner.temp }}/results.xml
           key: sync-check-base-results-${{ steps.base.outputs.sha }}
+      # GitHub answers a read with 304, which costs no quota, when it gets the ETag of the reply that
+      # the run kept (`UBIQ_GITHUB_ETAGS`). A cache is restored only from the run's own ref or the default
+      # branch, so a run on `main` saves the store and every pull request run restores it.
+      - name: Restore the GitHub ETags
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/github-etags.gz
+          key: github-etags-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: github-etags-
       - name: Prepare the base worktree
         run: scripts/sync_check.sh prepare
       - name: Run base goal scenarios
@@ -250,6 +259,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           UBIQ_GITHUB_READS: ${{ runner.temp }}/github-reads.json
+          UBIQ_GITHUB_ETAGS: ${{ runner.temp }}/github-etags.gz
         run: scripts/sync_check.sh base-drift
       - name: Run pull request goal scenarios
         run: scripts/sync_check.sh head-scenarios
@@ -257,6 +267,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           UBIQ_GITHUB_READS: ${{ runner.temp }}/github-reads.json
+          UBIQ_GITHUB_ETAGS: ${{ runner.temp }}/github-etags.gz
         run: scripts/sync_check.sh compare
 
   # A cited test is its record's proof: editing it needs a change to that record too.
