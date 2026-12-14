@@ -163,6 +163,9 @@ steps:
     issue: 235
     priority: P2
     requires: []
+    advances:
+      - goal: work-tracking-goal
+        criterion: AC5
     checks:
       - tests/test_open_issue_drift.py::test_a_configured_unbacked_issue_is_drift_naming_the_issue_and_record_kinds
       - tests/test_open_issue_drift.py::test_the_default_only_reports_an_unbacked_issue
@@ -398,11 +401,24 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   once. Outside a ubiq checkout it reports that there is nothing to compare and passes.
   Step `doctor-to-script` of plan [fewer-commands](fewer-commands.md) later moved the
   check to [doctor.py](../../scripts/doctor.py), and its tests now cite the script.
+- `unbacked-drift` (#235) advances work-tracking AC5: each open issue is named by a record,
+  or the dry run lists it as unbacked. Every open issue then had a record. The plan steps
+  for #221 (`map-link-targets` of [no-code-dogfood](no-code-dogfood.md)), #224 (`diagram-accessibility`
+  of [no-code-spec-views](no-code-spec-views.md)), and #234 to #242 (this plan) were added to give
+  each one, and the blocked-by links that someone added by hand on #59, #65, and #67 are
+  `requires` entries. The criterion stays `partial` until `--check` passes on `main` and a
+  reviewer judges it.
 - `sync-check-pending` closes the two gaps that work-tracking AC6 names. The pull
   request sync check labels a difference that the apply run on `main` has not reached
   as pending, not as `already on the base` or `fixed by this change`. And a `warn` that
   `--apply` cannot fix, such as a `requires` that names a step with no issue yet (#374),
-  no longer fails the check.
+  no longer fails the check. In detail, on 2026-12-11 the check labels a difference that
+  `--apply` fixes as `pending on the base` while the apply run on `main` has not reached it,
+  as `pending on merge` when the pull request adds it, and as `no longer pending` when
+  the apply run finishes between the check's two reads. `already on the base` and
+  `fixed by this change` name only differences that `--apply` cannot fix. A plan step's
+  `requires` that names a step with no issue yet is a pending `warn` that does not fail
+  the check when a sync run will create that issue, and it still fails when no run will.
 - `cited-checks-fail-on-base` and `cited-test-edit-guard` advance work-tracking AC7. A
   record closes on the tests it cites, and that proof holds only if the tests failed
   before the work and still state the criterion after it.
@@ -421,7 +437,8 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   don't each fetch markdownlint from the npm registry and hang. The
   [edit hook](../../.codex/hooks/markdownlint.sh) still runs whatever `markdownlint-cli2` is
   on `PATH`, unpinned, and skips linting when none is. This step moves the edit hook onto the
-  command that pre-commit hook pins.
+  command that pre-commit hook pins. As of 2026-12-11 the edit hooks run it through the
+  worktree's `.venv/bin/pre-commit`, so agents and CI lint with one version.
 - `view-sync` (#134) moved to its own plan, [view sync](view-sync.md), on 2026-12-11.
 - `workflow-records-rest` (#133) finishes what `workflow-records` left out: a pinned,
   vendored GitHub workflow schema in place of the hand-written `github-config.json`, the
