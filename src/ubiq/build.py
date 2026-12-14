@@ -69,6 +69,7 @@ from .proof import (
 )
 from .records import ConflictingGlossary, Glossary, Term, normalize
 from .scan import Ref, scan_docs
+from .schema_diagram import check_tables
 from .schema_diagram import render as render_schema
 from .schemas import (
     RecordFile,
@@ -539,6 +540,7 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(_graph_blocks(result))
     diags.extend(_related_views(result))
     diags.extend(reference_blocks.check(_live_docs(result), result.index))
+    diags.extend(check_tables(_live_docs(result), result.index))
     diags.extend(record_maps.check(result))
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges(), result.index))
     diags.extend(checked_tables.check(_live_docs(result), result.resolve, result.glossary, result.edges(),

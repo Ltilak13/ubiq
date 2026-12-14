@@ -132,7 +132,7 @@ selects has no map. This repository requires both of its presets, as the
 Generated tables, such as the decision and plan lists, fail `ubiq check` when they are
 stale. Hand-written tables are not checked, and several restate facts that have a home
 elsewhere. These steps give each such table a check or replace it with a generated view.
-`check-authored-tables` and `sync-action-table` are built. None of the others has started; each
+`check-authored-tables`, `sync-action-table` and `schema-field-tables` are built. None of the others has started; each
 cites the tests that prove it in the pull request that starts it.
 
 - `diagnostic-table`: the diagnostic codes in [spec.md](../spec.md#diagnostics) and the
@@ -156,10 +156,13 @@ cites the tests that prove it in the pull request that starts it.
   [sync.py](../../src/ubiq/sync.py) holds the class that the drift check reads. A test fails when
   the table and `ACTIONS` disagree, or when the code builds an action that `ACTIONS` omits.
 - `schema-field-tables`: the Field | Meaning table in
-  [the decisions README](../decisions/README.md) restates
-  [decision.yaml](../../.ubiq/schemas/decision.yaml). Replace it with a generated view behind a
-  `<!-- ubiq:schema-table -->` marker, written by the schema diagram command's `--format table`, as plan
-  [simplification](simplification.md) suggests for its `schema-table` step.
+  [the decisions README](../decisions/README.md) restated
+  [decision.yaml](../../.ubiq/schemas/decision.yaml). A `<!-- ubiq:schema-table schema=LOCATION -->`
+  block now holds one schema's table, the form that `ubiq diagram schema --format table` prints, as plan
+  [simplification](simplification.md) suggests for its `schema-table` step. `ubiq maps --write` rewrites
+  it and `ubiq check` reports W021 when it is stale ([spec](../spec.md#schema-class-diagrams)). The
+  README's table is that block, and each field's meaning is its `description` in the schema. Other
+  schemas' tables are not converted.
 - `goals-index`: the Goal | Owns table in [the goals README](../goals/README.md) is written by
   hand, while the decision and plan lists are generated. Add a `summary` field to the goal
   schema, following the [schema change workflow](../schema-workflow.md), and generate the list

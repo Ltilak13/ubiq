@@ -59,8 +59,8 @@ from .plan import cmd_plan
 from .ready import cmd_next
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
+from .schema_diagram import generated_tables, render_tables
 from .schema_diagram import render as render_schema
-from .schema_diagram import render_tables
 from .schemas import assess_schemas, edge_inverses
 from .state_diagram import Problem, facts
 from .state_diagram import render as render_states
@@ -261,12 +261,13 @@ def cmd_check(args) -> int:
 
 def _generated(built: Build, write: bool) -> tuple[list[tuple[Path, Callable[[str], str | None]]], int, bool]:
     """The generated blocks besides the record maps: the decision and plan lists, the support table,
-    and the reference blocks. Returns (file, rewrite of its text) for each, the exit status of what
-    cannot be generated, and whether anything applies to this repository."""
+    the reference blocks, and the schema tables. Returns (file, rewrite of its text) for each, the exit
+    status of what cannot be generated, and whether anything applies to this repository."""
     cfg, index = built.config, built.index
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(cfg.root.resolve())]
     found: list[tuple[Path, Callable[[str], str | None]]] = [
-        *decisions.generated(index), *plan_index.generated(index), *reference_blocks.generated(live, index)]
+        *decisions.generated(index), *plan_index.generated(index), *reference_blocks.generated(live, index),
+        *generated_tables(live, index)]
     status, applies = 0, bool(found)
     if cfg.support is not None:
         applies = True
