@@ -1,7 +1,7 @@
 name: github-sync
 # Mirrors records to GitHub issues (`ubiq sync github`). The apply and drift jobs
-# read records and write only to issues; only the record-prs job commits, and it
-# never opens pull requests. Pull requests are checked by the `sync-check` job in
+# read records and write only to issues; only the record-prs and accept-decisions jobs
+# commit, and they never open pull requests. Pull requests are checked by the `sync-check` job in
 # ci.yml, which compares them with the base.
 on:
   push:
@@ -18,7 +18,12 @@ permissions:
   contents: read
 
 jobs:
+  # An edit of a pull request's title or body changes no record, so it runs no job here. A new
+  # base is also an `edited` event, and it can change what the pull request closes or its stack,
+  # so it runs. The `in review` labels that a body's closing keywords set are derived: they wait
+  # for the next sync, which every push to `main` and every pull request push runs.
   stack:
+    if: github.event.action != 'edited' || github.event.changes.base
     uses: ./.github/workflows/stack-top.yml
     permissions:
       pull-requests: read
@@ -35,6 +40,7 @@ jobs:
     needs: stack
     if: >-
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base) &&
       (needs.stack.outputs.top == 'true' || github.event.action == 'closed') &&
       !(github.event.action == 'closed' && github.event.pull_request.merged &&
       (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) == github.event.repository.default_branch)) ||
@@ -196,6 +202,61 @@ jobs:
           fi
           python scripts/push_after_checks.py --branch ubiq/record-prs \
             --message "docs(plans): record landed pull requests and opened plan issues" "${files[@]}"
+
+  # Records the owner's acceptance of each decision whose pull request merged with
+  # `accept_on_merge: true` (docs/decisions/0025-decision-first-stack.md), and closes the plan
+  # step that tracked it. Like record-prs, it commits to main only after the required checks pass.
+  accept-decisions:
+    needs: stack
+    if: needs.stack.outputs.top == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: accept-decisions
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      # Start the required checks on the commit and read their results.
+      actions: write
+      checks: read
+      pull-requests: read
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          # The commit that added `accept_on_merge` names the pull request that merged it.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - name: Record the acceptance of merged decisions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FENCE: "```"
+        run: |
+          python scripts/accept_merged_decisions.py > "$RUNNER_TEMP/accepted.json"
+          # The decision list shows each status and date, and a step's review is a map edge.
+          ubiq maps --write > /dev/null
+          { echo "${FENCE}json"; cat "$RUNNER_TEMP/accepted.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Push the acceptance to main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mapfile -t files < <(git diff --name-only)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No merged decision waits for its acceptance."
+            exit 0
+          fi
+          python scripts/push_after_checks.py --branch ubiq/accept-decisions \
+            --message "docs(decisions): record the owner's acceptance of merged decisions" "${files[@]}"
 
   # Reports edits made on GitHub (a closed or deleted issue, a stray number).
   # Read-only: it never applies. A difference fails the run.

@@ -50,6 +50,7 @@ from .github import (
     GitHub,
     Issue,
     Pull,
+    SharedReads,
     Transport,
     branch_numbers,
     has_proof_comment,
@@ -1777,15 +1778,37 @@ def _report_only(action: Action) -> bool:
             or bool(action['action'] == 'unbacked' and action.get('drift')))
 
 
-def _compare_drift(base: Sequence[Action], head: Sequence[Action]) -> list[Action]:
-    """The drift a pull request has to fix: what only its head has and `--apply` cannot fix.
+def _named_pulls(action: Action) -> set[int]:
+    """The pull requests a finding names in `pr` or `prs`."""
+    named = [action.get('pr'), *(action.get('prs') or ())]
+    return {n for n in named if isinstance(n, int) and not isinstance(n, bool)}
+
+
+def _stack_pulls(number: int, pulls: Sequence[Pull]) -> set[int]:
+    """Pull request `number` and the open pull requests below it in its stack; empty for no number.
+
+    Only the top of a stack runs `sync-check`, and it holds every layer, so it answers for them all.
+    """
+    if not number:
+        return set()
+    by_number = {p['number']: p for p in pulls}
+    if number not in by_number:
+        return {number}
+    below = _bases_below(by_number[number]['base'], by_number)
+    return {number} | {n for n, p in by_number.items() if p['head'] in below}
+
+
+def _compare_drift(base: Sequence[Action], head: Sequence[Action], charged: Collection[int] = ()) -> list[Action]:
+    """The drift a pull request has to fix: what only its head has and `--apply` cannot fix, and
+    what names one of the `charged` pull requests (it and the layers below it), even when the
+    base has it too: the open pull request named in a finding causes it or has to fix it.
     The rest of the head's own drift is pending on merge."""
     def identity(action: Action) -> Action:
         # Adding the record that `pr-landed` asks for names it; the finding is the same.
         return {k: v for k, v in action.items() if k != 'record' or action['action'] != 'pr-landed'}
 
     known = [identity(a) for a in base]
-    return [a for a in head if _report_only(a) and identity(a) not in known]
+    return [a for a in head if _report_only(a) and (identity(a) not in known or _named_pulls(a) & set(charged))]
 
 
 # -- command -----------------------------------------------------------------------
@@ -1819,14 +1842,19 @@ class SyncOptions:
     default_repo: str = ''  # GITHUB_REPOSITORY
     head_sha: str = ''  # GITHUB_SHA: the revision a workflow runs on
     base_ref: str = ''  # GITHUB_BASE_REF: a pull request's base branch
+    shared_reads: str = ''  # UBIQ_GITHUB_READS: the file of GitHub reads that `--check` runs share
+    pull_number: int = 0  # GITHUB_REF `refs/pull/<n>/merge`: the pull request a workflow checks
 
     @classmethod
     def from_args(cls, args: Any, environ: Mapping[str, str] | None = None) -> SyncOptions:
         env = os.environ if environ is None else environ
-        flags = {f.name for f in fields(cls)} - {'token', 'default_repo', 'head_sha', 'base_ref'}
+        flags = {f.name for f in fields(cls)} - {'token', 'default_repo', 'head_sha', 'base_ref', 'shared_reads',
+                                                 'pull_number'}
         given = {k: v for k, v in vars(args).items() if k in flags and v is not None}
+        pull = re.fullmatch(r'refs/pull/(\d+)/merge', env.get('GITHUB_REF', ''))
         return cls(**given, token=env.get('GITHUB_TOKEN', ''), default_repo=env.get('GITHUB_REPOSITORY', ''),
-                   head_sha=env.get('GITHUB_SHA', ''), base_ref=env.get('GITHUB_BASE_REF', ''))
+                   head_sha=env.get('GITHUB_SHA', ''), base_ref=env.get('GITHUB_BASE_REF', ''),
+                   shared_reads=env.get('UBIQ_GITHUB_READS', ''), pull_number=int(pull[1]) if pull else 0)
 
 
 def _head(root: Path, options: SyncOptions) -> str:
@@ -2158,12 +2186,16 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
         except (OSError, ValueError) as exc:
             print(f'error: --baseline: {exc}', file=sys.stderr)
             return 2
-    github = GitHub(repo, options.token, transport, pause)
+    # Only a check shares its reads: an apply or a record of pull requests acts on GitHub as it is now.
+    shared = SharedReads(Path(options.shared_reads), transport) if options.check and options.shared_reads else None
+    github = GitHub(repo, options.token, shared or transport, pause)
     try:
         settings = PlanOptions(unbacked_drift=cfg.sync.unbacked == 'drift',
                                unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
                                stale_after_days=cfg.sync.stale_after_days)
         planned = _plan_run(cfg, settings, options, root, source, github)
+        if shared:
+            shared.save()
     except SyncError as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2
@@ -2176,16 +2208,18 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
         return 2
     if isinstance(planned, int):
         return planned
+    actions, pulls = planned
     if options.check:
-        return _check(planned, baseline, options, repo)
+        return _check(actions, baseline, options, repo, _stack_pulls(options.pull_number, pulls))
     if not options.apply:
-        return _print_plan(planned)
-    return _apply(planned, github)
+        return _print_plan(actions)
+    return _apply(actions, github)
 
 
 def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Path, source: Path,
-              github: GitHub) -> list[Action] | int:
-    """Read the records and GitHub, and plan; `--record-prs` and a bad `--results` end with an exit code."""
+              github: GitHub) -> tuple[list[Action], list[Pull]] | int:
+    """Read the records and GitHub, and plan; `--record-prs` and a bad `--results` end with an exit code.
+    Returns the actions and the open pull requests."""
     index = Index(cfg)
     tracked = tracked_records(cfg, index=index)
     records = _Records(cfg, index)
@@ -2223,11 +2257,13 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
                         merged_pulls=merged, closed_pulls=closed_pulls)
     actions = plan(desired, snapshot, settings)
     actions += _attention(records.of(_Plans()), records.of(_Goals()), sha, results)
-    return actions + proposed_plans_proved(records.of(_Plans()), sha, results)
+    return actions + proposed_plans_proved(records.of(_Plans()), sha, results), pulls
 
 
-def _check(actions: list[Action], baseline: list[Action] | None, options: SyncOptions, repo: str) -> int:
-    """`--check`: print the drift, and exit 1 when there is any."""
+def _check(actions: list[Action], baseline: list[Action] | None, options: SyncOptions, repo: str,
+           charged: Collection[int] = ()) -> int:
+    """`--check`: print the drift, and exit 1 when there is any. With a baseline, only what
+    `_compare_drift` charges to the pull request counts."""
     # A pull request's own check fails for its own base only; the scheduled run reports every one.
     mine = options.base_ref
     actions = [a for a in actions if not (a['action'] == 'base-landed' and mine and a['base'] != mine)]
@@ -2239,13 +2275,14 @@ def _check(actions: list[Action], baseline: list[Action] | None, options: SyncOp
         shared = [a for a in found if a in baseline]
         for label, listed in (('fixed by this change', [a for a in gone if _report_only(a)]),
                               ('no longer pending', [a for a in gone if not _report_only(a)]),
-                              ('already on the base', [a for a in shared if _report_only(a)]),
+                              ('already on the base', [a for a in shared if _report_only(a)
+                                                       and not _named_pulls(a) & set(charged)]),
                               ('pending on the base', [a for a in shared if not _report_only(a)]),
                               ('pending on merge', [a for a in found
                                                     if a not in baseline and not _report_only(a)])):
             if listed:
                 print(f'{label}: {json.dumps(listed)}', file=sys.stderr)
-        found = _compare_drift(baseline, found)
+        found = _compare_drift(baseline, found, charged)
     _dump(found)
     if found:
         print(f'drift: {len(found)} difference(s) between the records and {repo}: {_summary(found)}',
