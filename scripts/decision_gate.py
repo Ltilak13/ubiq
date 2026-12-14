@@ -2,16 +2,22 @@
 """Hold a pull request that is stacked above a decision the owner has not yet accepted by merging.
 
 A decision record with `status: proposed` and `accept_on_merge: true` is accepted when the owner
-merges the pull request that proposes it (docs/decisions/0025-decision-first-stack.md). Until that
-merge, the work stacked on it must not land. This gate fails:
+merges the pull request that proposes it (docs/decisions/0025-decision-first-stack.md). That pull
+request is the proposal, and the stack above it is a prototype of the decision: no layer is accepted
+on its own. Until the owner merges the decision, the work stacked on it must not land. This gate
+fails:
 
 - a pull request whose base branch carries such a decision that the trunk does not carry yet: it is
-  stacked above an unaccepted decision;
+  a prototype of that decision, not accepted. The failure names the decision and its pull request,
+  which the plan step that tracks the decision records;
 - a decision's own pull request when another pull request merged into its branch, and that pull
   request's head is still in its history: the merged work would land as part of the decision.
 
 A decision's own pull request passes while it is proposed. The gate reads git, so a layer stays held
 while its base carries the proposal, even when the decision's pull request was closed.
+
+The gate stays a failing check: a neutral or skipped check would pass a ruleset. It writes the same
+lines to the job summary.
 
 Usage: decision_gate.py
 Reads BASE_REF, HEAD_REF, HEAD_SHA and TRUNK, and GH_TOKEN and GH_REPO for the merged pull requests.
@@ -31,6 +37,8 @@ from pathlib import Path
 import yaml
 
 DECISIONS = "docs/decisions"
+PLANS = "docs/plans"
+FIELD = "accept_on_merge: true"
 RECORD = re.compile(r"^[0-9]+-.*\.md$")
 
 
@@ -63,18 +71,57 @@ def pending(records: dict[str, dict], trunk: dict[str, dict]) -> set[str]:
             if merge_accepts(record) and trunk.get(path, {}).get("accept_on_merge") is not True}
 
 
+def title(path: str, record: dict) -> str:
+    """The failure's title: the layer is a prototype of the decision, not accepted."""
+    return f"Prototype of decision {record.get('name') or path}, not accepted"
+
+
 def problems(head: dict[str, dict], base: dict[str, dict], trunk: dict[str, dict],
-             folded: Iterable[int] = ()) -> list[str]:
-    """Why the pull request must not merge; empty when it may."""
+             folded: Iterable[int] = (), pulls: dict[str, int] | None = None) -> list[str]:
+    """Why the pull request must not merge; empty when it may. `pulls` maps a decision to its pull request."""
     below = pending(base, trunk)
-    found = [f"{path} is proposed and not merged: this pull request is stacked above it. "
-             "The owner accepts the decision by merging its pull request; then run this check again."
-             for path in sorted(below)]
+    found = []
+    for path in sorted(below):
+        number = (pulls or {}).get(path)
+        where = f"pull request #{number}" if number else "its pull request"
+        found.append(f"{title(path, base[path])}: this pull request is stacked above {where}, which proposes {path}. "
+                     f"No layer is accepted on its own: the owner accepts the decision, and this prototype with it, "
+                     f"only by merging {where}. This check runs again when this pull request's base changes.")
     own = pending(head, trunk) - below
     found += [f"pull request #{number} merged into this decision's branch, so its work would land as part "
               f"of {', '.join(sorted(own))}. Remove its commits from the branch."
               for number in folded if own]
     return found
+
+
+def opt_in_commit(repo: Path, rev: str, path: str) -> str:
+    """The first commit in `rev`'s history that added `accept_on_merge: true` to the record."""
+    out = git(repo, "log", "--reverse", "--format=%H", "-G", f"^{FIELD}$", rev, "--", path).split()
+    return out[0] if out else ""
+
+
+def plan_steps(repo: Path, rev: str) -> list[dict]:
+    """Every plan step at a revision."""
+    names = git(repo, "ls-tree", "--name-only", f"{rev}:{PLANS}").split()
+    return [step for name in names if name.endswith(".md")
+            for step in (frontmatter(git(repo, "show", f"{rev}:{PLANS}/{name}")).get("steps") or {}).values()
+            if isinstance(step, dict)]
+
+
+def decision_pull(repo: Path, rev: str, path: str, ref: Callable[[str], str] = lambda b: f"origin/{b}") -> int | None:
+    """The pull request that proposes a decision: the `pr` of the plan step whose branch holds the commit that
+    opted the decision in, and whose base does not."""
+    sha = opt_in_commit(repo, rev, path)
+    if not sha:
+        return None
+    for step in plan_steps(repo, rev):
+        branch, base, pr = step.get("branch"), step.get("base"), step.get("pr")
+        number = pr[0] if isinstance(pr, list) and pr else pr
+        if not (branch and isinstance(number, int)):
+            continue
+        if is_ancestor(repo, sha, ref(branch)) and not (base and is_ancestor(repo, sha, ref(base))):
+            return number
+    return None
 
 
 def folded_pulls(merged: Iterable[dict], contains: Callable[[str], bool]) -> list[int]:
@@ -104,9 +151,16 @@ def main() -> int:
     if pending(head, trunk) - pending(base, trunk):
         merged = merged_into(os.environ["GH_REPO"], os.environ["HEAD_REF"])
         folded = folded_pulls(merged, lambda sha: is_ancestor(repo, sha, head_sha))
-    found = problems(head, base, trunk, folded)
+    pulls = {path: number for path in pending(base, trunk)
+             if (number := decision_pull(repo, base_ref, path)) is not None}
+    found = problems(head, base, trunk, folded, pulls)
     for line in found:
-        print(f"::error title=Decision gate::{line}")
+        heading, _, _ = line.partition(": ")
+        print(f"::error title={heading if heading.startswith('Prototype') else 'Decision gate'}::{line}")
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a") as out:
+            out.write("".join(f"- {line}\n" for line in found) or "No unaccepted decision below this pull request.\n")
     if not found:
         print("No unaccepted decision below this pull request.")
     return 1 if found else 0
