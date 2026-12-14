@@ -13,6 +13,12 @@ that record's frontmatter value, and an `edges` column names records that an edg
 leads to from it. `complete=true` also requires an edge cell to name every such record.
 A column that the marker does not map is free text. `blocks.py` reads the markers, and nothing
 here writes a table.
+
+A table whose rows are all edges of one record names that record once, with `source=self` (the
+record of the file that holds the table) or `source=NAME`, in place of `record=`. Its `edges`
+columns then claim edges from that source. A link to a file that defines no record is ignored,
+since the link check covers it, as is the prose around the links of a cell, and `complete=true` asks the whole table to show every edge of
+that kind from the source.
 """
 
 from __future__ import annotations
@@ -49,6 +55,12 @@ def _mapping(raw: str) -> Iterator[tuple[str, str]]:
 
 
 def _validate(attrs: dict[str, str]) -> str:
+    if "record" in attrs and "source" in attrs:
+        return "give record= or source=, not both"
+    if "record" not in attrs and "source" not in attrs:
+        return "missing attribute record= or source="
+    if "source" in attrs and "fields" in attrs:
+        return "fields needs rows that name their record: use record=, not source="
     mapped = [attrs["record"]] if "record" in attrs else []
     for key in ("fields", "edges"):
         try:
@@ -59,8 +71,8 @@ def _validate(attrs: dict[str, str]) -> str:
     return f"column {twice!r} is mapped twice" if twice else ""
 
 
-TABLE = Marker("check", "W023", "checked table", ("record", "fields", "edges", "complete"),
-               flags=("complete",), required=("record",), validate=_validate)
+TABLE = Marker("check", "W023", "checked table", ("record", "source", "fields", "edges", "complete"),
+               flags=("complete",), validate=_validate)
 
 
 def _cells(line: str) -> list[str]:
@@ -93,8 +105,10 @@ class _Table:
         self.path, self.resolve, self.glossary, self.lenient = path, resolve, glossary, lenient
         self.targets = targets
 
-    def records(self, cell: str) -> list[Term]:
-        """The records a cell names: each link by its file, and each other name between commas."""
+    def records(self, cell: str, skip_unrecorded: bool = False) -> list[Term]:
+        """The records a cell names: each link by its file, and each other name between commas.
+        With `skip_unrecorded`, a link to a file that defines no record names nothing, and the text
+        around the links of a cell is prose: only a cell without links is read as names."""
         found = []
         rest = cell
         for link in MD_LINK_RE.finditer(cell):
@@ -105,10 +119,14 @@ class _Table:
             file = local_path(self.path, spec)
             fragment = unquote(urlsplit(spec.strip("<>")).fragment)
             terms = self.glossary.at(file.resolve(), fragment) if file else []
+            if not terms and skip_unrecorded:
+                continue
             if len(terms) != 1:
                 names = ", ".join(t.qualified for t in terms) or "no record"
                 raise LookupError(f"the link to {spec} must name one record ({names})")
             found.append(terms[0])
+        if skip_unrecorded and MD_LINK_RE.search(cell):
+            return found
         return found + [self.resolve(name) for name in map(_plain, rest.split(",")) if name]
 
     def check(self, block: Block) -> Iterator[tuple[str, int]]:
@@ -120,17 +138,32 @@ class _Table:
             yield "expected one table between the markers", block.line
             return
         header = _cells(rows[0][0])
-        columns = {"record": [(attrs["record"], "")], "fields": list(_mapping(attrs.get("fields", ""))),
+        columns = {"record": [(attrs["record"], "")] if "record" in attrs else [],
+                   "fields": list(_mapping(attrs.get("fields", ""))),
                    "edges": list(_mapping(attrs.get("edges", "")))}
         if (missing := next((h for pairs in columns.values() for h, _ in pairs if h not in header), None)):
             yield f"the table has no column {missing!r}", block.line
             return
+        source = None
+        if "source" in attrs:
+            try:
+                source = self.source(attrs["source"])
+            except LookupError as exc:
+                yield str(exc), block.line
+                return
+        shown: dict[str, set[str]] = defaultdict(set)
         for line, number in rows[2:]:
             cells = _cells(line)
             if len(cells) != len(header):
                 yield f"expected {len(header)} cells in this row, found {len(cells)}", number
                 continue
             row = dict(zip(header, cells))
+            if source is not None:
+                for column, kind in columns["edges"]:
+                    messages, targets = self.edges(source, row[column], kind, True)
+                    shown[kind] |= targets or set()
+                    yield from ((message, number) for message in messages)
+                continue
             try:
                 named = self.records(row[attrs["record"]])
                 if len(named) != 1:
@@ -139,6 +172,30 @@ class _Table:
                 yield str(exc), number
                 continue
             yield from ((message, number) for message in self.row(named[0], row, columns, "complete" in attrs))
+        if source is not None and "complete" in attrs:
+            for kind in dict.fromkeys(kind for _, kind in columns["edges"]):
+                for target in sorted(self.targets.get((source.qualified, kind), set()) - shown[kind]):
+                    yield f"missing {kind} edge from {source.qualified} to {target}", block.line
+
+    def source(self, name: str) -> Term:
+        """The record that a `source` attribute names: `self` is the record of the table's own file."""
+        if name != "self":
+            return self.resolve(name)
+        terms = self.glossary.at(self.path.resolve())
+        if len(terms) != 1:
+            raise LookupError(f"source=self needs a file that defines one record, and {self.path.name} "
+                              + (f"defines {', '.join(t.qualified for t in terms)}" if terms else "has no record"))
+        return terms[0]
+
+    def edges(self, record: Term, cell: str, kind: str, skip_unrecorded: bool = False) -> tuple[list[str], set[str] | None]:
+        """The messages for the edges of `kind` that `cell` claims from `record`, and the targets it
+        names (None when the cell cannot be read)."""
+        recorded = self.targets.get((record.qualified, kind), set())
+        try:
+            shown = {target.qualified for target in self.records(cell, skip_unrecorded)}
+        except LookupError as exc:
+            return [str(exc)], None
+        return [f"no {kind} edge from {record.qualified} to {target}" for target in sorted(shown - recorded)], shown
 
     def row(self, record: Term, row: dict[str, str], columns: dict[str, list[tuple[str, str]]],
             complete: bool) -> Iterator[str]:
@@ -158,15 +215,9 @@ class _Table:
             if sorted(written) != sorted(value):
                 yield f"{name} of {record.qualified} is {', '.join(value)!r}, not {cell!r}"
         for header, kind in columns["edges"]:
-            recorded = self.targets.get((record.qualified, kind), set())
-            try:
-                shown = {target.qualified for target in self.records(row[header])}
-            except LookupError as exc:
-                yield str(exc)
-                continue
-            for target in sorted(shown - recorded):
-                yield f"no {kind} edge from {record.qualified} to {target}"
-            for target in sorted(recorded - shown) if complete else ():
+            messages, shown = self.edges(record, row[header], kind)
+            yield from messages
+            for target in sorted(self.targets.get((record.qualified, kind), set()) - shown) if complete and shown is not None else ():
                 yield f"missing {kind} edge from {record.qualified} to {target}"
 
 

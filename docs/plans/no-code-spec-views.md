@@ -149,7 +149,7 @@ selects has no map. This repository requires both of its presets, as the
 Generated tables, such as the decision and plan lists, fail `ubiq check` when they are
 stale. Hand-written tables are not checked, and several restate facts that have a home
 elsewhere. These steps give each such table a check or replace it with a generated view.
-`check-authored-tables`, `sync-action-table`, `schema-field-tables` and `diagnostic-table` are built. None of the others has started; each
+`check-authored-tables`, `sync-action-table`, `schema-field-tables`, `diagnostic-table` and `agents-routes-table` are built. None of the others has started; each
 cites the tests that prove it in the pull request that starts it.
 
 - `diagnostic-table`: the diagnostic codes were a hand-aligned docstring in `check.py`, a hand-written
@@ -167,12 +167,19 @@ cites the tests that prove it in the pull request that starts it.
   a claim about one record, its field values or the records its edges lead to, and reports
   W023 at a row that the records do not support ([checked tables](../spec.md#checked-tables)).
   The [checked-tables](../../src/ubiq/features/checked-tables.md) feature record owns the marker.
-  A row names its record in a column, so a table whose rows are all edges of one record, such
-  as the one `agents-routes-table` marks, still needs a way to name that record once.
+  A row names its record in a column. A table whose rows are all edges of one record names it
+  once instead, with `source=self` or `source=NAME` (step `agents-routes-table`).
 - `agents-routes-table`: the "When you | Read first" table in [AGENTS.md](../../AGENTS.md)
-  routes each kind of change to the reference that owns it, but the file's `uses:` names only
-  some of those references. Mark the table so each row is checked as a `routes` edge from
-  AGENTS.md to the record it links. It waits on `check-authored-tables`.
+  routes each kind of change to the reference that owns it, but the file's `uses:` named only
+  some of those references. The table is now marked `source=self`, with `Read first` as
+  `routes` edges and `complete=true`, so `ubiq check` reports W023 for a linked record that
+  AGENTS.md does not route to and for a routed record that no row links. Four of the twelve
+  rows link a record (adding work, the goal evidence policy, maintain-ubiq and the cloud
+  stacks reference); the others link rule files, sections and documents that are not records, which
+  the check ignores and the link check still covers. AGENTS.md routes to those four in a new
+  `routes:` field, and keeps the fact homes policy, which prose links but no row does, in
+  `uses:`. W005 only asks that a linked record have some edge, so the table adds the edge's
+  kind and the completeness of the list.
 - `sync-action-table`: the Action table in [github-sync.md](../github-sync.md#how-it-plans) had
   each action's class (drift, a note, or only reported) in its cell prose, and the paragraph below
   it said so again. The table now has a `Counts as` column, and `ACTIONS` in
