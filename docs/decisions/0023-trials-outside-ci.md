@@ -2,6 +2,7 @@
 name: trials-outside-ci
 question: 76
 status: proposed
+accept_on_merge: true
 decided: 2026-12-12
 by: Claude proposed it in a Claude Code session for Lucas to review
 options: [run trials in CI with model credentials, run trials inside ubiq check, run trials outside CI and check their recorded results, treat a trial as a review]
