@@ -631,6 +631,16 @@ steps:
     pr: 617
     checks:
       - tests/test_release_version.py::test_release_dry_run_covers_what_the_release_pins_and_runs
+  plan-issue-decision:
+    requires: []
+  plan-issue-optional:
+    requires: []
+  plan-issue-opened:
+    requires: []
+  plan-issue-write-back:
+    requires: []
+  fewer-commands-own-issue:
+    requires: []
 ---
 
 # Simplify ubiq's internals, part 2
@@ -756,3 +766,13 @@ A step above is proved by the tests it cites, and those tests cover that one fin
 - `status-proof-warnings`: No check reports a record whose `status` contradicts its proof. `status-follows-proof` and `decisions-log-state` list the cases that the audit found by reading: four `proposed` plans with most of their steps proved, a `proposed` goal whose plan is active, and decision 0021, which is `proposed` while `spec.md` cites it as the rule. Report each of the three cases as a warning in the command that can see it: `ubiq check` where the records alone show it, and the notes of `ubiq next --results` and the sync where it needs the proof results. Do this after `status-follows-proof`, so that the new warnings start at zero.
 - `ci-health-flag`: The Continuous integration findings came from reading the Actions history by hand on 2026-12-12: 30 of the last 100 `ci` runs failed or were cancelled, the `apply` job took 36.9 minutes at the 90th percentile, and `main` was 848 commits past the last release (`sync-check-quota`, `sync-apply-queue`, `pinned-docs-match-release`). No test can see these numbers, and no job reads them: the only scheduled trigger is the sync in [github-sync.yml](../../.github/workflows/github-sync.yml). Add a scheduled job that reads the Actions and releases APIs, writes the failure rate, the run times, the number of waiting runs, and the commits and days since the last release to its summary, and fails when one of them passes a threshold that the workflow states. The failed run is the flag; the job writes no issue.
 - `release-dry-run`: Nothing runs the steps of the Release workflow between releases. The break in `release-recipe-tag` came in 57 commits after v0.16.1 and showed only at the next dispatch, when `main` was 860 commits past that tag. [test_release_version.py](../../tests/test_release_version.py) tests the version script and the pin update on fixture repositories, and no test runs the recipe after the pin update. Add a job that runs the version, pin, validation and recipe steps for the next tag without the push, on pull requests that change the workflow, the recipe script, or a pinned file. `workflow-code-to-scripts` moves that logic into scripts, which makes the job one call.
+
+## Plan issue steps
+
+A plan must name its `issue`, and the sync never opens one, so new plans borrow the issue of another record: `fewer-commands` names #460, this plan's issue, and `decision-queue` names #118, the issue of the work tracking goal. [Decision 0026](../decisions/0026-sync-opens-plan-issues.md) proposes that the sync opens the issue of an active plan that names none. No other active plan owns the sync's record behavior, so the steps are here. They land as one stack: the proposal at the bottom, a layer for each step, and the acceptance on top. As in the [record index steps](#record-index-steps), their `requires` stay empty and the order is stated here: `plan-issue-optional`, then `plan-issue-opened`, then `plan-issue-write-back`, then `fewer-commands-own-issue`, and `plan-issue-decision` is done when the stack's top layer merges. Each step but the decision cites a test that fails on `main`.
+
+- `plan-issue-decision`: Accept or reject [decision 0026](../decisions/0026-sync-opens-plan-issues.md). A decision is a judgment, so the step is done with a `review` when the owner accepts it.
+- `plan-issue-optional`: `issue` becomes optional on a plan, in [plan.yaml](../../.ubiq/schemas/plan.yaml) and in `load_plan` in [sync.py](../../src/ubiq/sync.py). A plan without it passes `ubiq check`, and the sync reads it. The plan field table in [spec.md](../spec.md#plan-records) says when the sync opens the issue.
+- `plan-issue-opened`: `plan_issue_desired` gives an active plan with no `issue` the marker `ubiq-plan: <plan>`, a title, and a body, and opens its issue. A step of that plan finds its parent issue by the marker; until the issue exists, the step's sub-issue link waits with a pending warning. The plan marker stays apart from the two-word step marker. [Plan behavior](../github-sync.md#plan-behavior) describes it.
+- `plan-issue-write-back`: `ubiq sync github --record-prs` writes the number of the issue that carries a plan's marker into that plan as `issue`, so the `record-prs` job of the [sync workflow](../../.github/workflows/github-sync.yml) commits it as it commits a step's `pr`.
+- `fewer-commands-own-issue`: Plan [fewer-commands](fewer-commands.md) is active and names #460, this plan's issue, so its step issues are sub-issues of #460. It drops `issue`, so the sync opens its own issue and moves the step issues under it.
