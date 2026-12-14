@@ -378,6 +378,7 @@ steps:
     requires: []
     branch: quota/apply-errors
     base: main
+    pr: 721
     checks:
       - tests/test_sync.py::test_pull_request_apply_reports_main_findings_without_failing
   github-etags:
