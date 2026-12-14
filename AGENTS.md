@@ -59,7 +59,7 @@ from another one; a shared venv tests whichever worktree installed last. Then ru
 calls:
 
 ```sh
-.venv/bin/ruff check src tests && .venv/bin/python -m mypy
+.venv/bin/ruff check src tests scripts .codex/hooks vulture_whitelist.py && .venv/bin/python -m mypy
 .venv/bin/vulture
 .venv/bin/python scripts/module_map.py --check
 .venv/bin/python -m pytest -n auto
