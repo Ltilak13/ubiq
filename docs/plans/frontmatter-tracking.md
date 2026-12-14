@@ -37,10 +37,10 @@ steps:
     checks:
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
     review:
-      by: Claude
+      by: Ltilak13
       note: 'The cited test now expects the check to label a difference the base has not applied as pending on the base, where it said already on the base (Refs #489). It still proves this step.'
-      at: cea320728e093fea2911a5e6729d832a829aaf46
-      date: 2026-12-11
+      at: 4747a76083bd99e0a27e88b68ae8e09ce2be2210
+      date: 2026-12-14
     pr: 283
   priority-inheritance:
     issue: 150

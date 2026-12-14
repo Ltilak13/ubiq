@@ -48,30 +48,69 @@ steps:
       - {goal: work-tracking-goal, criterion: AC11}
   prototype-proposal:
     requires: [decision-first-stack]
+    branch: dq/prototype-proposal
+    base: dq/decision-first-docs
+    pr: 689
+    checks:
+      - tests/test_decision_records.py::test_the_decision_first_stack_record_holds_the_owners_answers
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   prototype-gate:
     requires: [decision-first-stack]
+    branch: dq/prototype-gate
+    base: dq/prototype-proposal
+    pr: 688
+    checks:
+      - tests/test_decision_gate.py::test_a_layer_is_a_prototype_of_the_decision_and_names_the_decision_and_its_pull_request
+      - tests/test_decision_gate.py::test_the_gate_runs_again_when_a_layers_base_changes_and_never_reports_a_skip
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   stack-merge-accept:
     requires: [decision-first-stack]
+    branch: dq/stack-merge-accept
+    base: dq/prototype-gate
+    pr: 687
+    checks:
+      - tests/test_accept_merged_decisions.py::test_a_decision_inside_a_stack_merged_in_one_action_is_accepted_by_its_own_pull_request
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   prototype-section:
     requires: [decision-first-stack]
+    branch: dq/prototype-section
+    base: dq/stack-merge-accept
+    pr: 686
+    checks:
+      - tests/test_prototype_section.py::test_the_section_lists_each_open_layer_above_the_decision_with_its_step_and_the_tops_ci
+      - tests/test_prototype_section.py::test_writing_replaces_only_the_section_and_reads_the_api_four_times
+      - tests/test_prototype_section.py::test_a_dry_run_reads_and_writes_nothing_but_the_stack_and_the_checks
+      - tests/test_prototype_section.py::test_a_decision_with_nothing_stacked_on_it_says_so
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   prototype-rule:
     requires: [decision-first-stack]
+    branch: dq/prototype-rule
+    base: dq/prototype-section
+    pr: 685
+    checks:
+      - tests/test_decision_records.py::test_the_rule_makes_the_stack_a_prototype_that_agents_keep_green_and_build_top_down
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   owner-signs-reviews:
     requires: [decision-first-stack]
+    branch: dq/owner-signs-reviews
+    base: dq/prototype-rule
+    pr: 684
+    checks:
+      - tests/test_review_signatures.py::test_the_rule_lives_where_reviews_are_defined_and_the_decision_rule_links_to_it
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   queue-without-decide:
     requires: [decision-first-stack]
+    branch: dq/queue-without-decide
+    base: dq/owner-signs-reviews
+    pr: 683
+    checks:
+      - tests/test_decision_records.py::test_the_decision_queue_shows_the_queue_through_next_owner_and_adds_no_decide_command
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   queue-design:
@@ -292,7 +331,7 @@ of #118. `queue-design` asks whether the sync should open a plan's issue the way
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=a36b4256ad22 -->
+<!-- ubiq:map preset=plan-prerequisites base=ba0599e84b75 -->
 ```mermaid
 flowchart LR
   accTitle: Which decision-queue steps wait on which?
@@ -317,7 +356,7 @@ flowchart LR
     track-work-filing waits on decide-command and owner-next.
     unfiled-question-warning waits on filed-decision-fields.
     Nothing waits on backfill-questions, decision-first-docs, owner-signs-reviews, prototype-gate, prototype-proposal, prototype-rule, prototype-section, queue-without-decide, stack-merge-accept and track-work-filing.
-    Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663) and decision-gate (#666).
+    Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663), decision-gate (#666), owner-signs-reviews (#684), prototype-gate (#688), prototype-proposal (#689), prototype-rule (#685), prototype-section (#686), queue-without-decide (#683) and stack-merge-accept (#687).
   }
   step_1["accept-on-merge"]
   step_2["backfill-questions"]
@@ -342,6 +381,13 @@ flowchart LR
   pr_671["Pull request #35;671"]
   pr_663["Pull request #35;663"]
   pr_666["Pull request #35;666"]
+  pr_684["Pull request #35;684"]
+  pr_688["Pull request #35;688"]
+  pr_689["Pull request #35;689"]
+  pr_685["Pull request #35;685"]
+  pr_686["Pull request #35;686"]
+  pr_683["Pull request #35;683"]
+  pr_687["Pull request #35;687"]
   step_5 --> step_1
   step_14 --> step_2
   step_19 --> step_2
@@ -366,10 +412,24 @@ flowchart LR
   step_4 -->|implemented by| pr_671
   step_5 -->|implemented by| pr_663
   step_6 -->|implemented by| pr_666
+  step_9 -->|implemented by| pr_684
+  step_10 -->|implemented by| pr_688
+  step_11 -->|implemented by| pr_689
+  step_12 -->|implemented by| pr_685
+  step_13 -->|implemented by| pr_686
+  step_16 -->|implemented by| pr_683
+  step_17 -->|implemented by| pr_687
   click pr_670 "https://github.com/Ltilak13/ubiq/pull/670"
   click pr_671 "https://github.com/Ltilak13/ubiq/pull/671"
   click pr_663 "https://github.com/Ltilak13/ubiq/pull/663"
   click pr_666 "https://github.com/Ltilak13/ubiq/pull/666"
+  click pr_684 "https://github.com/Ltilak13/ubiq/pull/684"
+  click pr_688 "https://github.com/Ltilak13/ubiq/pull/688"
+  click pr_689 "https://github.com/Ltilak13/ubiq/pull/689"
+  click pr_685 "https://github.com/Ltilak13/ubiq/pull/685"
+  click pr_686 "https://github.com/Ltilak13/ubiq/pull/686"
+  click pr_683 "https://github.com/Ltilak13/ubiq/pull/683"
+  click pr_687 "https://github.com/Ltilak13/ubiq/pull/687"
 ```
 
 **Open the records**
@@ -378,6 +438,13 @@ flowchart LR
 - [Pull request #671](https://github.com/Ltilak13/ubiq/pull/671)
 - [Pull request #663](https://github.com/Ltilak13/ubiq/pull/663)
 - [Pull request #666](https://github.com/Ltilak13/ubiq/pull/666)
+- [Pull request #684](https://github.com/Ltilak13/ubiq/pull/684)
+- [Pull request #688](https://github.com/Ltilak13/ubiq/pull/688)
+- [Pull request #689](https://github.com/Ltilak13/ubiq/pull/689)
+- [Pull request #685](https://github.com/Ltilak13/ubiq/pull/685)
+- [Pull request #686](https://github.com/Ltilak13/ubiq/pull/686)
+- [Pull request #683](https://github.com/Ltilak13/ubiq/pull/683)
+- [Pull request #687](https://github.com/Ltilak13/ubiq/pull/687)
 <!-- /ubiq:map -->
 
 </details>
