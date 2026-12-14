@@ -266,10 +266,10 @@ Tables and diagrams are two of the Markdown structures that can hold data. Step
 which lists every structure and fixes the rule that an authored one is checked by. The five
 steps below each add one structure under that rule, and each waits on the decision. Every
 authored structure uses the one `<!-- ubiq:check -->` marker, and its `as=` attribute names the
-structure, with `as=table` the default for a marker without it. A step is built when it has a
-pull request, and `ubiq check` reports a box below that says otherwise
-([checked task lists](../spec.md#checked-task-lists)). Each step cites the tests that prove it
-in the pull request that starts it.
+structure, with `as=table` the default for a marker without it. A box below is checked when its
+step has a pull request, and `ubiq check` reports a box that says otherwise
+([checked task lists](../spec.md#checked-task-lists)). Each step that builds a check cites the
+tests that prove it in the pull request that starts it.
 
 <!-- ubiq:check as=tasks within=steps field=pr -->
 - [x] `check-ordered-lists`
@@ -312,9 +312,18 @@ in the pull request that starts it.
   headings; `sections=` reads those headings, but no overlay lists steps yet, so no skill is
   marked. The [checked-outlines](../../src/ubiq/features/checked-outlines.md) feature record owns
   the structure.
-- `check-footnotes`: a marked footnote cites the evidence for the sentence that refers to it.
-  The check reports a footnote whose link is not a test or record that the record it sits in
-  cites as proof.
+- `check-footnotes`: the structure stays unread, and this step ships no check. A footnote's claim
+  is the sentence that carries it, and the evidence it cites is a link, which ubiq already reads
+  like any other: a footnote definition that links a missing file is E002, and one that links a
+  missing anchor is E013. The plan first proposed reporting a footnote whose link is not a test or
+  record that the host record cites as proof, but a test is cited in `checks:`, which E020 already
+  reads, and a record's proof does not need a second statement in prose. What no check reads is
+  the footnote itself: a reference with no definition, or a definition that no reference uses,
+  which GitHub shows as literal text. That is the hygiene of a Markdown linter and says nothing
+  about a record, and no file here uses a footnote, so a code for it would have no use to be
+  proved on. [Decision 0027](../decisions/0027-markdown-structure-types.md) allows this ending
+  without a new decision, and its inventory keeps footnotes as not read. A person who wants the
+  hygiene check can add the marker to this scheme later, with `as=footnotes`.
 - `check-callouts`: a marked callout states a constraint or a warning about one record. The
   check reports a callout whose record or field value the records do not support.
 
