@@ -113,6 +113,17 @@ steps:
       - tests/test_decision_records.py::test_the_decision_queue_shows_the_queue_through_next_owner_and_adds_no_decide_command
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
+  gate-notice:
+    requires: [decision-first-stack]
+    branch: dq/gate-notice
+    base: dq/queue-without-decide
+    pr: 699
+    checks:
+      - tests/test_decision_gate.py::test_the_prototype_outcome_exits_zero_and_says_so_in_a_notice_the_log_and_the_summary
+      - tests/test_decision_gate.py::test_a_real_error_still_fails_the_gate
+      - tests/test_decision_gate.py::test_work_merged_into_a_decision_branch_still_exits_nonzero
+    advances:
+      - {goal: work-tracking-goal, criterion: AC11}
   queue-design:
     requires: []
     advances:
@@ -226,6 +237,9 @@ the sync, and the answers become records through a command that an agent runs.
 - `queue-without-decide` rewrites the loop, `decide-command`, `owner-next`, and
   `track-work-filing`: the owner's merge is the acceptance, `ubiq decide` is not added,
   and the queue shows through `ubiq next --owner`.
+- `gate-notice` records the owner's decision of 2026-12-14 that `decision-gate` is not a
+  required check: on a layer above an unaccepted decision it passes and says so in a
+  notice, the log, and the job summary. A real error in the gate still fails it.
 - `queue-design` is itself the first question in the queue. It records, in a proposed
   decision, the choices below that the owner should make before any code. Each choice
   lists the options and the plan's recommended pick:
@@ -334,12 +348,12 @@ of #118. `queue-design` asks whether the sync should open a plan's issue the way
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=ba0599e84b75 -->
+<!-- ubiq:map preset=plan-prerequisites base=a8220a2a20c8 -->
 ```mermaid
 flowchart LR
   accTitle: Which decision-queue steps wait on which?
   accDescr {
-    decision-queue has 19 steps.
+    decision-queue has 20 steps.
     No prerequisites: decision-first-stack and queue-design.
     accept-on-merge waits on decision-first-stack.
     backfill-questions waits on question-issues and unfiled-question-warning.
@@ -347,6 +361,7 @@ flowchart LR
     decision-first-docs waits on accept-on-merge and decision-gate.
     decision-gate waits on decision-first-stack.
     filed-decision-fields waits on queue-design.
+    gate-notice waits on decision-first-stack.
     owner-next waits on decide-command.
     owner-signs-reviews waits on decision-first-stack.
     prototype-gate waits on decision-first-stack.
@@ -358,8 +373,8 @@ flowchart LR
     stack-merge-accept waits on decision-first-stack.
     track-work-filing waits on decide-command and owner-next.
     unfiled-question-warning waits on filed-decision-fields.
-    Nothing waits on backfill-questions, decision-first-docs, owner-signs-reviews, prototype-gate, prototype-proposal, prototype-rule, prototype-section, queue-without-decide, stack-merge-accept and track-work-filing.
-    Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663), decision-gate (#666), owner-signs-reviews (#684), prototype-gate (#688), prototype-proposal (#689), prototype-rule (#685), prototype-section (#686), queue-without-decide (#683) and stack-merge-accept (#687).
+    Nothing waits on backfill-questions, decision-first-docs, gate-notice, owner-signs-reviews, prototype-gate, prototype-proposal, prototype-rule, prototype-section, queue-without-decide, stack-merge-accept and track-work-filing.
+    Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663), decision-gate (#666), gate-notice (#699), owner-signs-reviews (#684), prototype-gate (#688), prototype-proposal (#689), prototype-rule (#685), prototype-section (#686), queue-without-decide (#683) and stack-merge-accept (#687).
   }
   step_1["accept-on-merge"]
   step_2["backfill-questions"]
@@ -368,22 +383,24 @@ flowchart LR
   step_5["decision-first-stack"]
   step_6["decision-gate"]
   step_7["filed-decision-fields"]
-  step_8["owner-next"]
-  step_9["owner-signs-reviews"]
-  step_10["prototype-gate"]
-  step_11["prototype-proposal"]
-  step_12["prototype-rule"]
-  step_13["prototype-section"]
-  step_14["question-issues"]
-  step_15["queue-design"]
-  step_16["queue-without-decide"]
-  step_17["stack-merge-accept"]
-  step_18["track-work-filing"]
-  step_19["unfiled-question-warning"]
+  step_8["gate-notice"]
+  step_9["owner-next"]
+  step_10["owner-signs-reviews"]
+  step_11["prototype-gate"]
+  step_12["prototype-proposal"]
+  step_13["prototype-rule"]
+  step_14["prototype-section"]
+  step_15["question-issues"]
+  step_16["queue-design"]
+  step_17["queue-without-decide"]
+  step_18["stack-merge-accept"]
+  step_19["track-work-filing"]
+  step_20["unfiled-question-warning"]
   pr_670["Pull request #35;670"]
   pr_671["Pull request #35;671"]
   pr_663["Pull request #35;663"]
   pr_666["Pull request #35;666"]
+  pr_699["Pull request #35;699"]
   pr_684["Pull request #35;684"]
   pr_688["Pull request #35;688"]
   pr_689["Pull request #35;689"]
@@ -392,40 +409,43 @@ flowchart LR
   pr_683["Pull request #35;683"]
   pr_687["Pull request #35;687"]
   step_5 --> step_1
-  step_14 --> step_2
-  step_19 --> step_2
+  step_15 --> step_2
+  step_20 --> step_2
   step_7 --> step_3
   step_1 --> step_4
   step_6 --> step_4
   step_5 --> step_6
-  step_15 --> step_7
-  step_3 --> step_8
-  step_5 --> step_9
+  step_16 --> step_7
+  step_5 --> step_8
+  step_3 --> step_9
   step_5 --> step_10
   step_5 --> step_11
   step_5 --> step_12
   step_5 --> step_13
-  step_7 --> step_14
-  step_5 --> step_16
+  step_5 --> step_14
+  step_7 --> step_15
   step_5 --> step_17
-  step_3 --> step_18
-  step_8 --> step_18
-  step_7 --> step_19
+  step_5 --> step_18
+  step_3 --> step_19
+  step_9 --> step_19
+  step_7 --> step_20
   step_1 -->|implemented by| pr_670
   step_4 -->|implemented by| pr_671
   step_5 -->|implemented by| pr_663
   step_6 -->|implemented by| pr_666
-  step_9 -->|implemented by| pr_684
-  step_10 -->|implemented by| pr_688
-  step_11 -->|implemented by| pr_689
-  step_12 -->|implemented by| pr_685
-  step_13 -->|implemented by| pr_686
-  step_16 -->|implemented by| pr_683
-  step_17 -->|implemented by| pr_687
+  step_8 -->|implemented by| pr_699
+  step_10 -->|implemented by| pr_684
+  step_11 -->|implemented by| pr_688
+  step_12 -->|implemented by| pr_689
+  step_13 -->|implemented by| pr_685
+  step_14 -->|implemented by| pr_686
+  step_17 -->|implemented by| pr_683
+  step_18 -->|implemented by| pr_687
   click pr_670 "https://github.com/Ltilak13/ubiq/pull/670"
   click pr_671 "https://github.com/Ltilak13/ubiq/pull/671"
   click pr_663 "https://github.com/Ltilak13/ubiq/pull/663"
   click pr_666 "https://github.com/Ltilak13/ubiq/pull/666"
+  click pr_699 "https://github.com/Ltilak13/ubiq/pull/699"
   click pr_684 "https://github.com/Ltilak13/ubiq/pull/684"
   click pr_688 "https://github.com/Ltilak13/ubiq/pull/688"
   click pr_689 "https://github.com/Ltilak13/ubiq/pull/689"
@@ -441,6 +461,7 @@ flowchart LR
 - [Pull request #671](https://github.com/Ltilak13/ubiq/pull/671)
 - [Pull request #663](https://github.com/Ltilak13/ubiq/pull/663)
 - [Pull request #666](https://github.com/Ltilak13/ubiq/pull/666)
+- [Pull request #699](https://github.com/Ltilak13/ubiq/pull/699)
 - [Pull request #684](https://github.com/Ltilak13/ubiq/pull/684)
 - [Pull request #688](https://github.com/Ltilak13/ubiq/pull/688)
 - [Pull request #689](https://github.com/Ltilak13/ubiq/pull/689)
