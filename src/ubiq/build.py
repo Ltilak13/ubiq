@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from . import (
     authored_mermaid,
+    checked_tables,
     coverage,
     mermaid,
     readmes,
@@ -540,6 +541,8 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(reference_blocks.check(_live_docs(result), result.index))
     diags.extend(record_maps.check(result))
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges(), result.index))
+    diags.extend(checked_tables.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
+                                      result.index, result.config.lenient))
     if result.config.spec_kit:
         diags.extend(spec_kit.check(result.config.root, result.glossary.by_file, result.index))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}
