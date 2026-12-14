@@ -74,7 +74,8 @@ HOOKS = ".pre-commit-hooks.yaml"
 
 def _tag_file(root: Path, tag: str, name: str) -> str | None:
     """The text of `name` at `tag`, or None when git cannot resolve either."""
-    done = subprocess.run(["git", "-C", str(root), "show", f"{tag}:{name}"], capture_output=True, text=True)
+    done = subprocess.run(["git", "-C", str(root), "show", f"{tag}:{name}"], capture_output=True, text=True,
+                          check=False)
     return done.stdout if done.returncode == 0 else None
 
 
