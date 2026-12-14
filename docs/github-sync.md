@@ -615,6 +615,9 @@ comment on the issue its `question` names, and closes that issue.
   record sets `closes: false` (default `true`), for a `question` that is a tracking issue with
   other work under it; the comment is still posted. The sync
   never reopens an issue, and a `proposed` decision mirrors nothing.
+- A decision that does not close its question has no say over the issue's state. A
+  `proposed` decision, or one with `closes: false`, never disagrees with a record that
+  closes the issue, and a closed question is not `closed-unproved` drift for it.
 - A `question` that is not an issue (a pull request, a typo) is a `warn`, so
   `--check` fails.
 - The sync reads the comments of the question issues only.
