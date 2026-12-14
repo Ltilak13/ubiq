@@ -38,7 +38,7 @@ earlier record's `status` becomes `superseded`.
 | [schema-contract](0018-schema-contract.md) | #89 | accepted | 2026-12-11 | yes |
 | [linkml-source](0019-linkml-source.md) | #89 | accepted | 2026-12-12 | yes |
 | [record-map-coverage](0020-record-map-coverage.md) | #218 | accepted | 2026-12-08 | yes |
-| [view-baseline](0021-view-baseline.md) | #134 | proposed | 2026-12-12 | yes |
+| [view-baseline](0021-view-baseline.md) | #134 | accepted | 2026-12-14 | yes |
 | [github-adoption](0022-github-adoption.md) | #134 | proposed | 2026-12-12 | yes |
 | [trials-outside-ci](0023-trials-outside-ci.md) | #76 | proposed | 2026-12-12 | yes |
 | [command-surface](0024-command-surface.md) | #460 | accepted | 2026-12-14 | yes |
