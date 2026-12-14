@@ -1,11 +1,11 @@
 ---
 name: decision-first-stack
 question: 118
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-13
-by: proposed in a Claude Code session on 2026-12-13, for step decision-first-stack of plan decision-queue
+decided: 2026-12-14
+by: "Ltilak13 accepted it by merging pull request 662"
 options: [propose and accept in separate pull requests, accept every proposed decision when its pull request merges, accept a decision that opts in when its pull request merges, accept by an approving review, accept with ubiq decide in a follow-up pull request]
 outcome:
   - A decision that work waits on is proposed in its own pull request, with `status proposed` and `accept_on_merge true`. An agent stacks the plan steps that build it on that pull request, one pull request per step, and goes on without the owner.
