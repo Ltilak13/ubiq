@@ -21,11 +21,11 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    61 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    64 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
-    These modules import no other ubiq module: globs, kinds, revision, support.
+    These modules import no other ubiq module: codes, globs, kinds, revision, support.
   }
   m_adoption["adoption"]
   m_advances["advances"]
@@ -37,7 +37,9 @@ flowchart TD
   m_candidates["candidates"]
   m_catalog["catalog"]
   m_check["check"]
+  m_checked_tables["checked_tables"]
   m_cli["cli"]
+  m_codes["codes"]
   m_config["config"]
   m_coverage["coverage"]
   m_cycles["cycles"]
@@ -50,6 +52,7 @@ flowchart TD
   m_github["github"]
   m_globs["globs"]
   m_glossary["glossary"]
+  m_goal_index["goal_index"]
   m_graph["graph"]
   m_index["index"]
   m_integrity["integrity"]
@@ -88,6 +91,7 @@ flowchart TD
   m_view_edits["view_edits"]
   m_writes["writes"]
   m_xref["xref"]
+  m_adoption --> m_checked_tables
   m_adoption --> m_mermaid
   m_adoption --> m_query
   m_adoption --> m_readmes
@@ -100,9 +104,11 @@ flowchart TD
   m_blocks --> m_markdown
   m_build --> m_authored_mermaid
   m_build --> m_catalog
+  m_build --> m_checked_tables
   m_build --> m_coverage
   m_build --> m_cycles
   m_build --> m_dependencies
+  m_build --> m_goal_index
   m_build --> m_interactions
   m_build --> m_moves
   m_build --> m_plan_index
@@ -119,6 +125,7 @@ flowchart TD
   m_catalog --> m_check
   m_catalog --> m_config
   m_check --> m_scan
+  m_checked_tables --> m_graph
   m_cli --> m_new
   m_cli --> m_overlap
   m_cli --> m_query
@@ -147,6 +154,7 @@ flowchart TD
   m_github --> m_markdown
   m_glossary --> m_files
   m_glossary --> m_index
+  m_goal_index --> m_index
   m_graph --> m_check
   m_graph --> m_config
   m_index --> m_schemas
@@ -172,6 +180,7 @@ flowchart TD
   m_record_maps --> m_revision
   m_record_maps --> m_schemas
   m_records --> m_base
+  m_reference_blocks --> m_codes
   m_reference_blocks --> m_plan
   m_related --> m_graph
   m_review --> m_graph

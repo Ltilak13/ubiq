@@ -340,7 +340,7 @@ Every subcommand, generated from the command parser by `ubiq maps --write`:
 | `ubiq next` | report the plan steps that can start; never fails |
 | `ubiq impact` | records a change touches and the callers it affects |
 | `ubiq compare` | new, resolved, and unchanged findings since a baseline |
-| `ubiq maps` | preview or write the generated blocks: the record maps that the maps: presets select, the decision and plan lists, the support table, and the reference blocks |
+| `ubiq maps` | preview or write the generated blocks: the record maps that the maps: presets select, the decision, plan and goal lists, the support table, and the reference blocks |
 | `ubiq coverage` | how much selected repository content has typed metadata |
 | `ubiq query` | select complete records from declared metadata collections |
 | `ubiq overlap` | list near-duplicate prose shared across records |

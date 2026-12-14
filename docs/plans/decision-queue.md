@@ -118,7 +118,7 @@ steps:
   gate-notice:
     requires: [decision-first-stack]
     branch: dq/gate-notice
-    base: dq/queue-without-decide
+    base: claude/pensive-davinci-6qfx60-goals-index
     pr: 699
     checks:
       - tests/test_decision_gate.py::test_the_prototype_outcome_exits_zero_and_says_so_in_a_notice_the_log_and_the_summary

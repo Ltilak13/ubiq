@@ -22,6 +22,9 @@ marked while its base carries the proposal, even when the decision's pull reques
 Nothing mechanical stops a prototype layer from being retargeted to the trunk and merged alone. That
 is accepted while the owner is the only one who merges.
 
+The gate stays a failing check: a neutral or skipped check would pass a ruleset. It writes the same
+lines to the job summary.
+
 Usage: decision_gate.py
 Reads BASE_REF, HEAD_REF, HEAD_SHA and TRUNK, and GH_TOKEN and GH_REPO for the merged pull requests.
 Needs a checkout with the base branch and the trunk fetched (`origin/<branch>`).

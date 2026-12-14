@@ -1,6 +1,7 @@
 ---
 name: checkable-contracts-evidence-goal
 status: proposed
+summary: Validation outcomes, assessment evidence, and limits of judgment
 criteria:
   AC1:
     assessment: deferred
