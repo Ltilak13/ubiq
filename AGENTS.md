@@ -20,6 +20,7 @@ before you change what it covers, and link to it instead of restating it
 | --- | --- |
 | Need the reason behind a design, or explain ubiq to someone | [What ubiq makes checkable](docs/checkable-prose.md) |
 | Add, schedule, or finish work: a criterion, plan step, feature, or decision | [Adding work](docs/agents/add-work.md) |
+| Propose a decision, or stack work on one | [Propose and accept a decision](docs/decisions/README.md#propose-and-accept-a-decision) |
 | Pick a plan step to work on | [Picking free work](docs/plans/README.md#picking-free-work) |
 | Assess a goal criterion or cite evidence for one | [Goal evidence policy](docs/policies/goal-evidence.md) |
 | Edit `docs/spec.md`, `src/ubiq/kinds.py`, or the survey pins | [Spec guarantees rule](.cursor/rules/ubiq-project.mdc) |
@@ -43,6 +44,8 @@ before you change what it covers, and link to it instead of restating it
   in this repository; GitHub and Obsidian don't open it.
 - Don't change the version or the install pins. The release workflow sets them
   ([check_release_docs.py](scripts/check_release_docs.py)).
+- Never merge a pull request. Open it, stack the work that depends on it on top
+  ([stacks](docs/agents/stacks.md)), and leave every merge to the owner.
 - Give each pull request one change and a Conventional Commits title
   ([check_pr_title.py](scripts/check_pr_title.py)).
 - Author commits as the user. Don't add AI co-author trailers: no
