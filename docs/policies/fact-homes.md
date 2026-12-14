@@ -12,15 +12,16 @@ and applies its rule.
 
 ## Where a fact lives
 
-| Fact | Home |
-| --- | --- |
-| Values and contracts | Frontmatter, checked by a schema binding |
-| Behavior | Gherkin scenarios in the record |
-| Rationale | Prose in the record or the document that owns it |
-| Relationships between records | Reference fields such as `uses`, read by `ubiq graph` |
-| Diagrams of those relationships | Generated from the records, never hand-drawn |
+| Fact | Home | Checked by |
+| --- | --- | --- |
+| Values and contracts | Frontmatter | `ubiq check` (JSON Schema bindings), CUE for cross-field rules |
+| Behavior | Gherkin scenarios in the record (`.feature.md`) | Cucumber, with generic steps |
+| Rationale | Prose in the record or the document that owns it | Vale for writing rules, plus Ubiq's own checks |
+| Relationships between records | Reference fields such as `uses`, read by `ubiq graph` | `ubiq check` |
+| Diagrams of those relationships | Generated from the records, never hand-drawn | `ubiq check`, as [Diagrams](#diagrams) says |
 
-Prose may link to a fact. It does not restate it.
+Prose may link to a fact. It does not restate it. The
+[no-code checks recipe](../no-code-checks.md) sets up each tool in pre-commit and CI.
 
 ## Record or section
 
