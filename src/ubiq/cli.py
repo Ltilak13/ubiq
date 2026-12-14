@@ -770,7 +770,7 @@ def cmd_overlap(args) -> int:
                  *(r.glob for r in (built.config.sync.records if built.config.sync else ()))]
     docs = [path for path in built.docs if path not in built.historical
             and not any(glob.matches(path) for glob in templated)]
-    install_files = installed(built.config, built.index)
+    install_files = installed(built.index)
     edges = build_edges(built.glossary, built.refs, built.config.edges, root, install_files)
     parts = {t.file.resolve() for t in built.glossary.terms
              if t.ns in built.config.edges.include_ns}

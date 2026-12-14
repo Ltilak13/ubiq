@@ -63,7 +63,7 @@ def render(index: Index) -> list[str]:
                 namespaces[rule.ns].add(spec.schema)
     for location in locations:
         with _reading(location):
-            selected, resolver, _ = bound_schema(cfg.root, location, index)
+            selected, resolver, _ = bound_schema(location, index)
             for steps, node in xref.positions(selected, resolver=resolver):
                 if not steps:
                     fields[location].update(node.get("properties", {}))
@@ -194,7 +194,7 @@ def render_tables(index: Index) -> list[str]:
     tables: dict[str, list[list[str]]] = {}
     for location in locations:
         with _reading(location):
-            selected, resolver, _ = bound_schema(cfg.root, location, index)
+            selected, resolver, _ = bound_schema(location, index)
             tables[location] = _rows(selected, resolver)
     lines: list[str] = []
     for location in locations:

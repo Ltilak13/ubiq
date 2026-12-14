@@ -160,19 +160,19 @@ def _schema_data(path: Path, check: bool = False, *, index: Index):
 BUNDLED = "ubiq-file:"  # prefix of the $defs keys under which load_schema inlines files
 
 
-def load_schema(root: Path, path: Path, *, check: bool = False, index: Index):
+def load_schema(path: Path, *, check: bool = False, index: Index):
     """A schema with each relative-file `$ref` inlined, so every reference is same-document.
 
     `"$ref": "tracking.yaml#/properties/pr"` names a schema file next to this one. Its
     contents are copied to `$defs["ubiq-file:.ubiq/schemas/tracking.yaml"]` (the key is
     the file's repository path) and the reference is
     rewritten to point there; the copied file's own references are rewritten the same way.
-    Only files inside `root` can be referenced, and a reference with a scheme (`https:`)
+    Only files inside the repository of `index` can be referenced, and a reference with a scheme (`https:`)
     stays as written, which the validator rejects (E008). With `check`, each file is
     checked against the metaschema, so the bundle conforms to it too. Files are read
     through `index`; the bundle is always a new value the caller may change.
     """
-    root = Path(root).resolve()
+    root = index.config.root.resolve()
     schema = _schema_data(path, check, index=index)
     files: dict[str, Any] = {}
 
@@ -231,10 +231,10 @@ def _index_refs(schema):
     return resolver, locations
 
 
-def bound_schema(root: Path, location: str, index: Index):
+def bound_schema(location: str, index: Index):
     """The selected schema, its reference resolver and validator for a configured location.
 
-    Through `index` (whose root is `root`), the result is computed once per index and shared."""
+    Through `index`, the result is computed once per index and shared."""
     return index.schema(location).bound
 
 
@@ -273,7 +273,7 @@ class Schema:
 
         filename = self.location.partition("#")[0]
         root = self.index.config.root
-        return freeze(load_schema(root, root / filename, check=True, index=self.index))
+        return freeze(load_schema(root / filename, check=True, index=self.index))
 
     @cached_property
     def bound(self):
@@ -415,11 +415,11 @@ class RecordFile:
         return xref.line_of(self.frontmatter, keys)
 
     @classmethod
-    def read(cls, kind: str, path: Path, root: Path, index: Index) -> RecordFile:
-        """Read `path` as a `kind` record of the repository at `root`, through `index`; raises `RecordError`."""
+    def read(cls, kind: str, path: Path, index: Index) -> RecordFile:
+        """Read `path` as a `kind` record of the repository of `index`, through it; raises `RecordError`."""
         try:
             data, frontmatter = read_frontmatter(path, index)
-            relative = display_path(path, Path(root).resolve(), resolve=True)
+            relative = display_path(path, index.config.root.resolve(), resolve=True)
             if Path(relative).is_absolute():
                 raise ValueError("outside the repository")
         except ValueError as exc:  # a LoadError, or a path outside the repository
@@ -442,11 +442,13 @@ class RecordFile:
         return value
 
 
-def record_paths(cfg, kind: str, *, skip_unreadable: bool = False, index: Index) -> list[Path]:
-    """The files that `sync.records` selects as `kind`, in path order, walked through `index`.
+def record_paths(index: Index, kind: str, *, skip_unreadable: bool = False) -> list[Path]:
+    """The files that `sync.records` of `index.config` selects as `kind`, in path order, walked
+    through `index`.
 
     A pattern that cannot be scanned raises `RecordError`, or with `skip_unreadable` adds no files.
     """
+    cfg = index.config
     if cfg.sync is None:
         return []
     paths: set[Path] = set()
@@ -468,9 +470,9 @@ def record_files(index: Index, kind: str, *, skip_unreadable: bool = False) -> I
     A file or pattern that cannot be read raises `RecordError`. With `skip_unreadable` it
     is skipped instead, for `ubiq check`, which reports it from its schema binding (E005, E009).
     """
-    for path in record_paths(index.config, kind, skip_unreadable=skip_unreadable, index=index):
+    for path in record_paths(index, kind, skip_unreadable=skip_unreadable):
         try:
-            file = RecordFile.read(kind, path, index.config.root, index)
+            file = RecordFile.read(kind, path, index)
         except RecordError:
             if skip_unreadable:
                 continue

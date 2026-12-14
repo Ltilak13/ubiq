@@ -252,7 +252,7 @@ def adoption_scenarios(adoption_build):
     from ubiq.scenarios import diagnostics
     from ubiq.schemas import RecordFile
     index = adoption_build.index
-    goal = RecordFile.read("goal", path.with_suffix(".md"), adoption_build.config.root, index)
+    goal = RecordFile.read("goal", path.with_suffix(".md"), index)
     assert not diagnostics([goal], index)
 
 

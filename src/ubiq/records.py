@@ -299,12 +299,12 @@ class ConflictingGlossary(ValueError):
     """One source was selected by incompatible glossary rules."""
 
 
-def assemble_glossary(root: Path,
-                      sources: list[tuple[Path, tuple[str, ...], str | None, str, str | None]],
-                      overlay_paths: list[Path], term_fields: tuple[str, ...],
-                      *, ref_fields: tuple[str, ...] = (),
-                      index: Index) -> Glossary:
-    """Build one glossary from discovered sources and sidecar records, read through `index`."""
+def assemble_glossary(sources: list[tuple[Path, tuple[str, ...], str | None, str, str | None]],
+                      overlay_paths: list[Path], index: Index) -> Glossary:
+    """Build one glossary from discovered sources and sidecar records, read through `index`,
+    with the root, `term_field` and `ref_fields` of `index.config`."""
+    cfg = index.config
+    root, term_fields, ref_fields = cfg.root, cfg.term_field, cfg.ref_fields
     glossary = Glossary(index=index)
     overlays: dict[Path, tuple[Path, dict]] = {}
     sections: dict[tuple[Path, str], tuple[Path, dict]] = {}
