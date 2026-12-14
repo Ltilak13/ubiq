@@ -297,8 +297,6 @@ symbols:
       additionalProperties: false
       properties:
         cfg: {"x-python-kind": "positional-or-keyword", "x-python-type": "Config"}
-        sha: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
-        records: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[str, Tracked] | None", "x-python-default": "None"}
         results: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[tuple[str, str], str] | None", "x-python-default": "None"}
         index: {"x-python-kind": "keyword-only", "x-python-type": "Index | None", "x-python-default": "None"}
       required: ["cfg"]

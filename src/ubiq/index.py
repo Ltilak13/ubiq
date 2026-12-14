@@ -30,7 +30,7 @@ if TYPE_CHECKING:
     from .config import Config
 
 
-def _read_only(self, *args, **kwargs):
+def _read_only(self, *_args, **_kwargs):
     raise TypeError("a shared parsed value is read-only; change a copy.deepcopy of it")
 
 

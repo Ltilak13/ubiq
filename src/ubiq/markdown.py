@@ -3,8 +3,9 @@
 A `Document` answers what is prose, where its links go, which line an offset is
 on, which anchors it defines, and which fenced blocks it holds. Every view keeps
 the source's offsets and newlines, so an offset found in one view names the same
-line in all of them. `interpret` and `read` cache by text, so the scanner, link
-closure, anchors, and edge checks share one interpretation of a file per run.
+line in all of them. `read` takes a file's `Document` from the record index, so the
+scanner, link closure, anchors, and edge checks share one interpretation of a file per
+index; `interpret` builds a new one for text that is not a file.
 
 `blank_code` serves text that is not a Markdown file, such as commit messages
 and issue bodies: it hides code and nothing else.

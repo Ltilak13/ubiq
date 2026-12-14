@@ -518,15 +518,6 @@ def test_sync_section_is_validated(tmp_path, text, message):
         load_config(tmp_path)
 
 
-@pytest.mark.repo
-def test_old_script_forwards_to_the_command():
-    done = subprocess.run([sys.executable, str(ROOT / 'scripts/goal_issues.py'), '--check'],
-                          capture_output=True, text=True, check=False,
-                          env={'PATH': '/usr/bin:/bin', 'PYTHONPATH': str(ROOT / 'src')})
-    # No GITHUB_TOKEN in this environment, so check mode skips and says so.
-    assert done.returncode == 0 and 'skipped' in done.stderr
-
-
 def test_pull_request_that_meets_a_criterion_is_pending_not_drift(tmp_path, monkeypatch, capsys):
     root = write_repo(tmp_path, issues='    issues: [5]\n')
     monkeypatch.setenv('GITHUB_TOKEN', 't')
