@@ -18,6 +18,7 @@ import yaml
 
 from . import (
     __version__,
+    codes,
     coverage,
     decisions,
     mermaid,
@@ -1172,7 +1173,9 @@ def parser() -> argparse.ArgumentParser:
     d = sub.add_parser("discover", help="group assets and propose contexts from repository structure", parents=[root_option, json_option])
     d.set_defaults(fn=cmd_discover)
 
-    c = sub.add_parser("check", help="lint the vocabulary", parents=[root_option, json_option])
+    c = sub.add_parser("check", help="lint the vocabulary", parents=[root_option, json_option],
+                       formatter_class=argparse.RawDescriptionHelpFormatter,
+                       epilog="\n".join(["diagnostics:", *codes.help_lines()]))
     c.add_argument("--no-group", action="store_true",
                    help="print each diagnostic on its own line instead of folding repeats")
     c.add_argument("--results", metavar="FILE",

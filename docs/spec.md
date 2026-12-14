@@ -194,6 +194,61 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
 
 ## Diagnostics
 
+Every code is defined once, in [codes.py](../src/ubiq/codes.py), and `ubiq check --help` lists them.
+The severity is the default: a `references:` or `edges:` setting can move a code off it. The table is
+generated (`ubiq maps --write`), and `ubiq check` reports W021 when it is stale. The entries below it
+give the detail of each code.
+
+<!-- ubiq:reference view=diagnostics -->
+| Code | Name | Severity | Meaning |
+| --- | --- | --- | --- |
+| `E001` | duplicate-definition | error | same name claimed by >1 record in one namespace |
+| `E002` | unresolved-reference | error | a `[[term]]` with no defining record |
+| `E003` | ambiguous-reference | error | an unqualified `[[term]]` defined in more than one namespace |
+| `E004` | unresolved-id | error | id-pattern match with no record carrying that id |
+| `E005` | invalid-record | error | a record file exists but its frontmatter cannot be parsed |
+| `E006` | unresolved-field-ref | error | a frontmatter ref_fields value or catalog entry with no defining record (external_id_patterns whitelists ids defined outside records) |
+| `E007` | catalog-cover-gap | error | a record matching a catalog's `cover` globs is not listed |
+| `E008` | invalid-configuration | error | invalid settings or conflicting glossary selection rules |
+| `E009` | schema-conformance | error | selected frontmatter or structured data violates its JSON Schema, or a target is missing |
+| `E010` | graph-integrity | error | declared record coverage, relationships, source evidence, or Python symbol bindings are invalid |
+| `E011` | include-cycle | error | a shared part includes itself through other parts |
+| `E012` | part-input | error | an include names no value, or an undeclared one, for a part input |
+| `E013` | field-value | error | a link to #field whose field is absent, null, not text, or not its label (in any file with frontmatter, a fragment that names no heading or anchor names a field) |
+| `E014` | edge-cycle | error | records loop through an `acyclic` x-ubiq-ref edge |
+| `E015` | readme-membership | error | invalid README target or membership declaration/link mismatch |
+| `E016` | criterion-scenario | error | a `scenario: true` criterion, feature or plan step has no tagged scenario, or a tag names no such record |
+| `E017` | support-drift | error | a view disagrees with the support records |
+| `E018` | adoption-scorecard | error | a configured scorecard is stale or its policy fails |
+| `E019` | plan-unproved-step | error | a `done` plan has a step with no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review` |
+| `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository |
+| `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
+| `W001` | orphan-term | warning | defined but never referenced or mentioned outside its own record |
+| `W002` | unlinked-mention | warning | a section mentions a term but never links it (once per term per section; `unlinked_mentions: warn` enables it) |
+| `W003` | blocked-invoke | warning | an invoke edge the model cannot follow |
+| `W004` | install-layout | warning | a link that resolves in only one of source tree and install |
+| `W005` | drift | warning | a reference without an edge, or an edge the text never names |
+| `W006` | coverage-scope | warning | a coverage pattern or exclusion matches nothing |
+| `W007` | broken-link | warning | a relative link to a missing file that is not a record |
+| `W008` | restated-value | warning | a record's prose repeats a `restated_values` field's value |
+| `W009` | graph-block | warning | a `<!-- ubiq:graph -->` block that differs from `ubiq graph` output, or cannot be read |
+| `W010` | support-end-of-life | warning | a support record is `supported` after its end-of-life date |
+| `W011` | unproved-record | warning | a feature set to `shipped` or a plan step set to `done` with no proof: no `checks:`, no `scenario: true`, and no `review` |
+| `W012` | unrouted-criterion | warning | a goal criterion with an issue and no scenario, assessment, or gap that routes it to proof |
+| `W013` | related-view | warning | a `<!-- ubiq:related -->` table that differs from `ubiq graph --edge` output, or cannot be read |
+| `W014` | judged-record | warning | a criterion, feature or plan step proved by a review alone whose review does not say why no test can prove it |
+| `W015` | authored-diagram | warning | an opted-in Mermaid diagram makes an unsupported assertion or fails to match its records |
+| `W016` | record-map | warning | a `<!-- ubiq:map -->` block that differs from `ubiq maps` output, selects nothing, names no view, or is missing |
+| `W017` | unrouted-step | warning | a plan step with an issue (its own, or one the sync opens) and no `checks:`, `scenario: true`, or `status: done`, so its issue cannot close |
+| `W018` | constant-field | warning | a frontmatter schema field with one value in every record that sets it, when two or more records set it |
+| `W019` | unrecorded-pr | warning | a plan step that landed (its proof passed, or its issue is closed) and names no `pr`; only `ubiq check --results FILE` or `--github` |
+| `W020` | unreferenced-symbol | warning | a public symbol of a covered module that no other module, test, or record references, is no entry point, and whose record gives no `unreferenced` reason |
+| `W021` | proposed-goal | warning | a `proposed` goal that a step of an `active` plan advances |
+| `W021` | reference-block | warning | a `<!-- ubiq:reference -->` list of subcommands or feature records that differs from the parser or the records, or a `<!-- ubiq:schema-table -->` field table that differs from its schema |
+| `W022` | proposed-decision | warning | a `proposed` decision that a document other than a decision, plan, or goal record links as the rule |
+| `W023` | checked-table | warning | a `<!-- ubiq:check -->` table with a row that the records do not support, or that cannot be read |
+<!-- /ubiq:reference -->
+
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
   same [namespace](../glossary/namespace.md), or one id claimed twice. The report is the consolidation work order.
 - `E002` unresolved reference — an explicit [reference](../glossary/reference.md) with no defining [record](../glossary/glossary-record.md).
@@ -351,6 +406,10 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
   records, names another view, or has no closing marker. `ubiq maps --write` rewrites it.
   A `<!-- ubiq:schema-table schema=LOCATION -->` block (see Schema class diagrams) is reported
   the same way when its lines differ from the field table of that schema.
+  The same code reports a `proposed` goal that a step of an `active` plan advances: the goal says
+  no work on it is scheduled, and the plan schedules some.
+- `W022` proposed decision — a `proposed` decision that a document other than a decision, plan, or
+  goal record links as the rule. The link treats the decision as settled, so accept it or remove the link.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves

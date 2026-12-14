@@ -141,12 +141,18 @@ selects has no map. This repository requires both of its presets, as the
 Generated tables, such as the decision and plan lists, fail `ubiq check` when they are
 stale. Hand-written tables are not checked, and several restate facts that have a home
 elsewhere. These steps give each such table a check or replace it with a generated view.
-`check-authored-tables`, `sync-action-table` and `schema-field-tables` are built. None of the others has started; each
+`check-authored-tables`, `sync-action-table`, `schema-field-tables` and `diagnostic-table` are built. None of the others has started; each
 cites the tests that prove it in the pull request that starts it.
 
-- `diagnostic-table`: the diagnostic codes in [spec.md](../spec.md#diagnostics) and the
-  summary in `ubiq check --help` are two copies of one list. Generate one from the other,
-  or check that they agree.
+- `diagnostic-table`: the diagnostic codes were a hand-aligned docstring in `check.py`, a hand-written
+  list in [spec.md](../spec.md#diagnostics), and a test that parsed the docstring with a regex.
+  `CODES` in [codes.py](../../src/ubiq/codes.py) now holds each code, its name, and its meaning once;
+  the severity is the default that the code's letter gives. `ubiq check --help` prints the list from
+  it, and a `<!-- ubiq:reference view=diagnostics -->` block in the spec is the table, rewritten by
+  `ubiq maps --write` and reported stale as W021. The spec keeps its entries below the table, since
+  they give detail that the table's one line does not. A test fails when the code emits a code that
+  `CODES` omits, when an entry is never emitted, or when a feature record lists a code that is not
+  there or no feature lists it. The small Code | Meaning tables in the skills are not pinned.
 - `check-authored-tables`: a hand-written Markdown table opts in to checking between
   `<!-- ubiq:check -->` markers, the table form of the `%% ubiq:check` line that
   [authored diagrams](../spec.md#checking-authored-diagrams) use. `ubiq check` reads each row as
