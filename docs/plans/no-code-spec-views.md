@@ -35,6 +35,14 @@ steps:
     requires: []
   check-authored-tables:
     requires: []
+    branch: claude/pensive-davinci-6qfx60-check-authored-tables
+    base: claude/pensive-davinci-6qfx60-fact-homes-table
+    checks:
+      - tests/test_checked_tables.py::test_rows_resolve_records_field_values_and_edges
+      - tests/test_checked_tables.py::test_a_wrong_value_a_missing_edge_and_an_unknown_record_point_at_their_rows
+      - tests/test_checked_tables.py::test_complete_reports_a_recorded_edge_that_the_row_omits
+      - tests/test_checked_tables.py::test_an_unreadable_table_is_reported_and_a_fenced_marker_is_an_example
+    pr: 694
   agents-routes-table:
     requires: [check-authored-tables]
   sync-action-table:
