@@ -235,6 +235,8 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0024-command-surface.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: docs/decisions/0025-decision-first-stack.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0026-sync-opens-plan-issues.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/plans/decision-queue.md

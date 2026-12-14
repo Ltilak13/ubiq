@@ -13,7 +13,7 @@ add or schedule a step.
 | Plan | Status | Issue |
 | --- | --- | --- |
 | [code-records-decisions](code-records-decisions.md) | done | #137 |
-| [decision-queue](decision-queue.md) | proposed | #118 |
+| [decision-queue](decision-queue.md) | active | #118 |
 | [feature-interactions](feature-interactions.md) | active | #156 |
 | [fewer-commands](fewer-commands.md) | active | #460 |
 | [frontmatter-tracking](frontmatter-tracking.md) | active | #118 |
