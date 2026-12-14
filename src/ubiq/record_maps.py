@@ -417,9 +417,14 @@ class Candidate:
         return f"{self.marker[:-4]} base={self.base()} -->"
 
     @property
-    def missing(self) -> bool:
-        """A required preset selects this view and its owner has no managed block."""
-        return self.preset.required and self.view is not None and not self.blocks
+    def state(self) -> str:
+        """Where the view stands: "unselectable" or "empty" without a view; with one, "missing"
+        (a required preset and no managed block), "prospective" (no block), "stale" or "current"."""
+        if self.view is None:
+            return "empty" if self.empty else "unselectable"
+        if not self.blocks:
+            return "missing" if self.preset.required else "prospective"
+        return "stale" if any(stale(self, block) for block in self.blocks) else "current"
 
 
 def _repo_url(built, section: str) -> str | None:
@@ -596,7 +601,7 @@ def check(built) -> list[Diagnostic]:
             else:
                 continue
             diags.append(Diagnostic(MAP.code, message, candidate.owner.file, block.line))
-        if candidate.missing:
+        if candidate.state == "missing":
             diags.append(Diagnostic(MAP.code, (f"{MAP.label} for {candidate.name} is missing: preset "
                                                f"{candidate.preset.name} is required — add {candidate.marker} "
                                                "beside the record and run `ubiq maps --write`"),

@@ -232,7 +232,7 @@ def _regenerate(root: Path, texts: dict[Path, str]) -> tuple[list[Change], list[
         found, stray = record_maps.candidates(built)
         problems = [Problem(root / relative(path, copy), block.line, problem) for path, block, problem in stray]
         problems += [Problem(root / relative(c.owner.file, copy), c.blocks[0].line, f"{c.problem}; not adopted")
-                     for c in found if c.view is None and c.blocks and not c.empty]
+                     for c in found if c.state == "unselectable" and c.blocks]
         if problems:
             return [], problems
         final = dict(texts)
