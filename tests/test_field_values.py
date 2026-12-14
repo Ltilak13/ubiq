@@ -9,7 +9,7 @@ from ubiq.build import build
 from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.index import Index
-from ubiq.records import frontmatter_fields
+from ubiq.records import shared_fields
 from ubiq.scan import value_of
 
 DISCOUNT = ("---\nterm: discount\naliases: [off]\npct: 10\nowner: ops\nnote:\n"
@@ -152,18 +152,19 @@ def test_overlay_fields_win_unless_null(tmp_path):
               CONFIG + 'overlays: [".ubiq/o.md"]\n')
     built = build(tmp_path)
     record = tmp_path / LINK
-    fields = frontmatter_fields(record, built.index, built.glossary)
+    fields = shared_fields(record, built.index, built.glossary)
     assert (fields["pct"], fields["owner"], fields["aliases"]) == ("15", "ops", ["off", "cut"])
-    assert frontmatter_fields(record, built.index)["pct"] == "10"
+    assert shared_fields(record, built.index)["pct"] == "10"
     [ref] = [r for r in built.refs if r.kind == "value" and r.file.name == "doc.md"]
     assert value_of(built.glossary, ref) == "15"
 
 
-def test_fields_are_copies(tmp_path):
+def test_shared_fields_are_read_only(tmp_path):
     make_repo(tmp_path, {"discount.md": DISCOUNT}, {}, CONFIG)
     index = Index(load_config(tmp_path))
-    frontmatter_fields(tmp_path / LINK, index)["tags"].append("c")
-    assert frontmatter_fields(tmp_path / LINK, index)["tags"] == ["a", "b"]
+    with pytest.raises(TypeError, match="read-only"):
+        shared_fields(tmp_path / LINK, index)["tags"].append("c")
+    assert shared_fields(tmp_path / LINK, index)["tags"] == ["a", "b"]
 
 
 def test_invalid_urls_are_not_value_refs(tmp_path, capsys):

@@ -13,8 +13,9 @@ import re
 import subprocess
 import sys
 import time
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 STABLE = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
 RULESET = Path(".github/rulesets/main-required-checks.json")
@@ -26,8 +27,7 @@ def git(*args: str) -> str:
 
 def set_outputs(**values: str) -> None:
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-        for name, value in values.items():
-            output.write(f"{name}={value}\n")
+        output.writelines(f"{name}={value}\n" for name, value in values.items())
 
 
 def bump_rank(messages: list[str]) -> int:
@@ -78,7 +78,7 @@ def update_version() -> None:
         parts[index + 1:] = [0] * (2 - index)
         version = ".".join(map(str, parts))
     tag = "v" + version
-    exists = subprocess.run(["git", "show-ref", "--verify", "--quiet", "refs/tags/" + tag])
+    exists = subprocess.run(["git", "show-ref", "--verify", "--quiet", "refs/tags/" + tag], check=False)
     if exists.returncode not in (0, 1):
         raise SystemExit("Cannot inspect release tags.")
     if exists.returncode == 0:
@@ -121,7 +121,7 @@ def wait_for_checks(commit: str) -> None:
         ).stdout
         runs = json.loads(listing)["check_runs"]
 
-        def latest(context, app):
+        def latest(context, app, runs=runs):
             matches = [run for run in runs
                        if run["name"] == context and (app is None or run["app"]["id"] == app)]
             return max(matches, key=lambda run: run["id"], default=None)
