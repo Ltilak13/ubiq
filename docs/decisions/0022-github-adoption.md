@@ -2,6 +2,7 @@
 name: github-adoption
 question: 134
 status: proposed
+accept_on_merge: true
 closes: false
 decided: 2026-12-12
 by: proposed in a Claude Code session on 2026-12-12, for step github-adoption of plan view-sync

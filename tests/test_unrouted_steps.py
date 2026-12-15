@@ -100,6 +100,9 @@ CONSTANT_FIELDS = {
     # The owner signs every review of this repository under the GitHub name Ltilak13, so the field
     # has one value in all of them.
     (".ubiq/schemas/plan.yaml", "steps.*.review.by"),
+    # Decisions 0022 and 0023 opt in to acceptance by merge, and no other record sets the field. It
+    # drops out of this set when a record sets it to `false`.
+    (".ubiq/schemas/decision.yaml", "accept_on_merge"),
 }
 # W022: decision 0021 shipped and spec.md cites it, so step decisions-log-state of plan
 # simplification-2 accepts it; it drops out of this set when that pull request lands.
