@@ -682,6 +682,9 @@ check run scenarios from their own checkout. Apply names that checkout commit in
 closure comments, including for pull request events where the event SHA can differ.
 
 A pull request run checks out `main`, not the pull request, so its findings are drift on
-`main`. It still applies and writes the plan to the step summary, but it exits 0 with a
-notice: the push run on `main` fails on drift there, and `sync-check` fails on drift
-the pull request adds. Runs on `main` (push and manual dispatch) fail on findings.
+`main`. It still applies and writes the plan to the step summary, but a finding (exit 1)
+exits 0 with a notice: the push run on `main` fails on drift there, and `sync-check` fails on
+drift the pull request adds. Any other nonzero status is an error, such as a rate-limit 403,
+an apply that stopped part way, or a crash: the sync of `main` did not complete. The run still
+exits 0, because the pull request cannot fix it, but it adds an `::error` annotation that names
+the status. Runs on `main` (push and manual dispatch) fail on findings and on errors.

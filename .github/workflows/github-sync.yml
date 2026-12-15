@@ -114,8 +114,9 @@ jobs:
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
       # Every run syncs every record, so a later run covers a skipped one. A record
       # with no parent issue can still be created twice while GitHub's issue list lags.
-      # Findings in a pull request run come from `main`, so they do not fail the pull
+      # Findings (exit 1) in a pull request run come from `main`, so they do not fail the pull
       # request: the push run on `main` judges them, and `sync-check` judges the pull request.
+      # An error (any other status) does not fail the pull request either, but it is annotated.
       - name: Create and close issues
         if: steps.queue.outputs.superseded != 'true'
         shell: bash
@@ -129,8 +130,16 @@ jobs:
           ubiq sync github --apply --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/plan.json" || status=$?
           { echo "${FENCE}json"; cat "$RUNNER_TEMP/plan.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ] && [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            note="Sync of main exited $status. The push run on main judges drift on main; sync-check judges this pull request's drift."
-            echo "::notice title=Sync findings come from main::$note"
+            if [ "$status" -eq 1 ]; then
+              note="Sync of main exited 1. The push run on main judges drift on main; sync-check judges this pull request's drift."
+              echo "::notice title=Sync findings come from main::$note"
+            else
+              # Status 2 is a read or write error (a rate limit, or an apply that stopped part
+              # way) and any other status is a crash. The sync of main did not complete, so say
+              # so, but a pull request cannot fix it and must not fail for it.
+              note="Sync of main exited $status, so it did not complete: an error, not a finding. Read the step log. The pull request does not fail, and the next run on main syncs again."
+              echo "::error title=Sync of main did not complete::$note"
+            fi
             echo "$note" >> "$GITHUB_STEP_SUMMARY"
             status=0
           fi

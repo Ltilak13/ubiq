@@ -1057,9 +1057,13 @@ def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(tmp_path)
 @pytest.mark.parametrize('event, status, expected', [
     ('push', '1', 1), ('workflow_dispatch', '1', 1), ('pull_request', '1', 0),
     ('push', '0', 0), ('pull_request', '0', 0),
+    ('push', '2', 2), ('pull_request', '2', 0), ('pull_request', '137', 0),
 ])
 def test_pull_request_apply_reports_main_findings_without_failing(tmp_path, event, status, expected):
-    """A pull request run syncs `main`'s records, so drift on `main` must not fail the pull request."""
+    """A pull request run syncs `main`'s records, so drift on `main` must not fail the pull request.
+    Exit 1 is a finding and gets a notice. Any other nonzero status is an error that left the sync
+    incomplete: it does not fail the pull request either, but it gets an `::error` annotation that
+    names the real status and says the sync did not complete."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
     script = next(s['run'] for s in jobs['apply']['steps'] if s.get('name') == 'Create and close issues')
     ubiq = tmp_path / 'ubiq'
@@ -1074,8 +1078,14 @@ def test_pull_request_apply_reports_main_findings_without_failing(tmp_path, even
     assert done.returncode == expected, done.stderr
     assert '"action": "orphan"' in summary.read_text()
     reported = event == 'pull_request' and status != '0'
-    assert ('::notice' in done.stdout) is reported
-    assert ('sync-check judges' in summary.read_text()) is reported
+    finding = reported and status == '1'
+    error = reported and status != '1'
+    assert ('::notice' in done.stdout) is finding
+    assert ('sync-check judges' in summary.read_text()) is finding
+    assert ('::error' in done.stdout) is error
+    if error:
+        assert f'exited {status}' in done.stdout and 'did not complete' in done.stdout
+        assert 'sync-check judges' not in done.stdout
 
 
 @pytest.mark.repo
