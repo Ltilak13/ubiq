@@ -141,6 +141,7 @@ flowchart TD
   m_checked_outlines --> m_authored
   m_checked_tables --> m_authored
   m_checked_task_lists --> m_authored
+  m_checked_task_lists --> m_proof
   m_cli --> m_new
   m_cli --> m_overlap
   m_cli --> m_query

@@ -113,3 +113,52 @@ def test_a_box_that_the_step_contradicts_is_reported(tmp_path):
     plan.write_text(text.replace("    pr: 719\n", ""))
     [found] = w026(tmp_path / "r")
     assert "checked, but pr of check-ordered-lists is not set" in found["message"]
+
+
+PROVED = "<!-- ubiq:check as=tasks within=steps done=proved -->"
+STEPS = ("---\nname: demo\nsteps:\n  built:\n    checks: [tests/test_a.py::test_a]\n"
+         "  broken:\n    checks: [tests/test_a.py::test_b]\n  untested:\n    pr: 3\n---\n\n")
+
+
+def check_proved(root, capsys, text, outcomes=None):
+    """The W026 of `ubiq check`, with `--results` when `outcomes` maps node ids to outcomes."""
+    if not (root / "f").exists():
+        repo(root, GOOD)
+    (root / "f/demo.md").write_text(STEPS + text)
+    argv = ["check"]
+    if outcomes is not None:
+        (root / "results.json").write_text(json.dumps(
+            {"version": 1, "results": [], "checks": [{"test": t, "outcome": o} for t, o in outcomes.items()]}))
+        argv += ["--results", str(root / "results.json")]
+    _, report = run(root, capsys, *argv)
+    return errors(report, "W026")
+
+
+def test_done_proved_checks_a_box_against_the_cited_tests_in_the_results(tmp_path, capsys):
+    outcomes = {"tests/test_a.py::test_a": "passed", "tests/test_a.py::test_b": "failed"}
+    right = tasks(["- [x] `built`", "- [ ] `broken`", "- [ ] `untested`"], PROVED)
+    assert check_proved(tmp_path, capsys, right, outcomes) == []
+    wrong = tasks(["- [ ] `built`", "- [x] `broken`", "- [x] `untested`"], PROVED)
+    found = check_proved(tmp_path, capsys, wrong, outcomes)
+    assert [d["line"] for d in found] == [13, 14, 15]
+    assert "not checked, but every test that built cites passed" in found[0]["message"]
+    assert "checked, but broken has a cited test that did not pass" in found[1]["message"]
+    assert "checked, but untested cites no tests" in found[2]["message"]
+    # A test that the run did not report withholds a pass, so only empty boxes agree.
+    assert [d["line"] for d in check_proved(tmp_path, capsys, right, {})] == [13]
+    assert [d["line"] for d in check_proved(tmp_path, capsys, wrong, {})] == [14, 15]
+
+
+def test_without_results_a_proved_box_is_not_decided_but_its_item_must_resolve(tmp_path, capsys):
+    text = tasks(["- [ ] `built`", "- [x] `broken`", "- [x] `typo`"], PROVED)
+    [found] = check_proved(tmp_path, capsys, text)
+    assert found["line"] == 15 and "no entry 'typo'" in found["message"]
+
+
+def test_done_proved_takes_no_field_and_no_other_value(tmp_path, capsys):
+    bad = [tasks(["- [x] `built`"], PROVED.replace("done=proved", "field=pr done=proved")),
+           tasks(["- [x] `built`"], PROVED.replace("done=proved", 'done="proved,done"'))]
+    found = check_proved(tmp_path, capsys, "\n".join(bad))
+    assert [d["message"] for d in found] == [
+        "checked task list: done=proved reads the cited tests, so it takes no field=",
+        "checked task list: done=proved takes no other value"]

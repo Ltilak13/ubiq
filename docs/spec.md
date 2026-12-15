@@ -869,20 +869,33 @@ record:
 | Attribute | Value | A box claims |
 | --- | --- | --- |
 | `field` | A frontmatter field | That the field of the item's record is done: it holds one of the `done` values, or, without `done`, it is set |
-| `done` | Values separated by commas | The values of `field` that count as done; a field that holds a list is done when any item is one of them |
+| `done` | Values separated by commas, or `proved` | The values of `field` that count as done; a field that holds a list is done when any item is one of them. `proved` alone, without `field`, claims that every test the item's `checks:` cites passed (see below) |
 | `within` | A frontmatter field of the file that holds the list | Entries of that mapping, such as a plan's `steps`, in place of records |
 
-`field` is required. Each item starts at the left margin with `-`, `*`, `+` or a number, then a box
+`field` is required unless `done=proved`. Each item starts at the left margin with `-`, `*`, `+` or a number, then a box
 `[ ]`, `[x]` or `[X]`, and names one record as an item of a [checked list](#checked-lists) does.
 Indented lines belong to their item, nested boxes included. A boolean field is written as YAML
 writes it, `true` or `false`. With `within=steps`, the field is read from the step's own entry, so
 `field=pr` makes a step done when it has a pull request.
 
-Only values in frontmatter can decide a box. The state of a plan step or criterion that its proof
-decides, by tests that pass on `main`, is not in the frontmatter, and a list cannot check it.
+Values in frontmatter decide a box, except under `done=proved`. There a box claims that the item's
+record, or its step with `within=steps`, is proved: it cites tests in `checks:` and every one of them
+passed. Pass state is not in the frontmatter, so only `ubiq check --results FILE` decides these
+boxes, with `FILE` from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`. A test that the run did
+not report, skipped or errored withholds a pass, and a record that cites no tests is never proved,
+even when a review or tagged scenarios prove it elsewhere. Without `--results`, a `done=proved`
+list is checked only for items that name no record or entry.
+
+~~~markdown
+<!-- ubiq:check as=tasks within=steps done=proved -->
+- [x] `check-ordered-lists`
+- [ ] `check-callouts`
+<!-- /ubiq:check -->
+~~~
 
 W026 points to the box that the records do not support, and to the opening marker when the list
-cannot be read: an unknown or repeated attribute, a missing `field`, an attribute that another
+cannot be read: an unknown or repeated attribute, a missing `field`, a `field` or another `done`
+value beside `done=proved`, an attribute that another
 structure takes, a `within` that the file's frontmatter does not hold as a mapping, a missing
 closing marker, or anything other than one list between the markers. An item without a box is
 reported at the item. Ubiq never rewrites the list. Markers inside fenced code blocks are examples,

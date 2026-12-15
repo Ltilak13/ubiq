@@ -14,7 +14,7 @@ rule there.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -533,9 +533,18 @@ class Checked(NamedTuple):
     markdown: int = 0   # Markdown files under the root that `ignore` does not exclude
 
 
+def load_check_results(path: Path, root: Path) -> dict[tuple[str, str], str]:
+    """The outcomes in a results file, for the boxes of a `done=proved` task list."""
+    # scenarios loads gherkin (about 80 ms), which most commands do not need
+    from .scenarios import load_results
+    return load_results(path, root)
+
+
 def check(root: Path, cfg: Config | None = None,
-          configs: dict[Path, Config] | None = None, index: Index | None = None) -> Checked:
-    """Every check diagnostic, with the term and reference counts; `index` is a shared index of `root`."""
+          configs: dict[Path, Config] | None = None, index: Index | None = None,
+          results: Mapping[tuple[str, str], str] | None = None) -> Checked:
+    """Every check diagnostic, with the term and reference counts; `index` is a shared index of `root`.
+    `results`, the outcomes of a test run, decides the boxes of a `done=proved` task list."""
     result = build(root, cfg=cfg, configs=configs, index=index)
     composition = result.composition()
     diags = [diag for item in composition
@@ -554,7 +563,7 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(checked_lists.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
                                      result.index, result.config.lenient))
     diags.extend(checked_task_lists.check(_live_docs(result), result.resolve, result.glossary, result.index,
-                                          result.config.lenient))
+                                          result.config.lenient, results))
     diags.extend(checked_outlines.check(_live_docs(result), result.config.root, result.index))
     diags.extend(table_keys.check(_live_docs(result), result.index))
     if result.config.spec_kit:
