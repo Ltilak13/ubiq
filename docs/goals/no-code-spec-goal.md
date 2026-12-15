@@ -49,7 +49,7 @@ criteria:
     - feature: field-links
       implementation:
         path: src/ubiq/kinds.py
-        anchor: 'Policy("value", "value", by_file, "E013", Context.COMMENT)'
+        anchor: 'Policy("value", "value", ("file",), "E013", Context.COMMENT)'
       check:
         path: tests/test_field_values.py
         anchor: def test_stale_null_and_non_text_fields_fail(
