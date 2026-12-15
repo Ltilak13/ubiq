@@ -1053,6 +1053,33 @@ def test_the_sync_workflows_keep_the_github_etags_in_a_cache_that_main_saves_and
     assert 'UBIQ_GITHUB_ETAGS' not in json.dumps(flows['github-sync']['record-prs'])
 
 
+def test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own():
+    """The closed list says whether a pull request merged and into which base, the same as a read of it."""
+    state = {5: ('trunk', True), 6: ('trunk', False), 7: ('lower', True), 8: ('main', True), 9: ('old', True)}
+    api = 'https://api.github.com/repos/o/r/pulls'
+    answers = {f'{api}/{n}': {'number': n, 'base': {'ref': base}, 'merged': merged}
+               for n, (base, merged) in state.items()}
+
+    def reader(calls):
+        def read(method, url, token, payload=None):
+            calls.append(url.removeprefix(api))
+            if url not in answers:
+                raise urllib.error.HTTPError(url, 404, 'Not Found', None, None)  # type: ignore[arg-type]
+            return answers[url]
+        return read
+
+    closed = [{'number': n, 'base': state[n][0], 'merged': state[n][1]} for n in (5, 6, 7)]
+    numbers = [5, 6, 7, 8, 9, 10, 5]
+    calls: list[str] = []
+    assert GitHub('o/r', 't', reader(calls), 0).merged_pulls(numbers, closed) == {
+        5: 'trunk', 7: 'lower', 8: 'main', 9: 'old'}
+    assert calls == ['/8', '/9', '/10']  # only the numbers outside the list are read
+    plain: list[str] = []
+    assert GitHub('o/r', 't', reader(plain), 0).merged_pulls(numbers) == {
+        5: 'trunk', 7: 'lower', 8: 'main', 9: 'old'}  # the same answer from a read of each number
+    assert plain == ['/5', '/6', '/7', '/8', '/9', '/10']
+
+
 OPEN_PULLS = ('GET', 'https://api.github.com/repos/o/r/pulls?state=open&per_page=100&page=1')
 
 

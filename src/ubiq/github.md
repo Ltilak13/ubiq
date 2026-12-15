@@ -244,12 +244,13 @@ symbols:
     id: symbol:ubiq.github.GitHub.merged_pulls
     feature: plan-records
     term: GitHub merged pulls
-    scenarios: [tests/test_plan_records.py::test_merge_into_trunk_is_drift_without_step_proof]
+    scenarios: [tests/test_plan_records.py::test_merge_into_trunk_is_drift_without_step_proof, tests/test_sync.py::test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own]
     params:
       type: object
       additionalProperties: false
       properties:
         numbers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[int]"}
+        closed: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Pull]", "x-python-default": "()"}
       required: ["numbers"]
     result: {"type": "object", "x-python-type": "dict[int, str]"}
     errors: {"type": "string", "enum": ["OSError"]}
@@ -445,7 +446,7 @@ The recently closed pull requests, each merged stacked one marked reachable from
 
 ## `GitHub.merged_pulls`
 
-The base branch of each listed pull request that merged.
+The base branch of each listed pull request that merged, read from the closed pull requests when they hold it.
 
 ## `GitHub.comments`
 

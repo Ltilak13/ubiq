@@ -467,10 +467,19 @@ class GitHub:
                 found[index] = {**pull, 'reachable': status in ('identical', 'behind')}
         return found
 
-    def merged_pulls(self, numbers: Iterable[int]) -> dict[int, str]:
-        """Return the base branch of each listed pull request that actually merged."""
+    def merged_pulls(self, numbers: Iterable[int], closed: Iterable[Pull] = ()) -> dict[int, str]:
+        """Return the base branch of each listed pull request that actually merged.
+
+        A pull request in `closed` (what `closed_pulls` read) is decided from it, without a read of
+        its own: the list says whether it merged and into which base. Each other number costs one read.
+        """
+        known = {pull['number']: pull for pull in closed}
         found = {}
         for number in dict.fromkeys(numbers):
+            if number in known:
+                if known[number]['merged']:
+                    found[number] = known[number]['base']
+                continue
             try:
                 pull = self._call('GET', f'{self.api}/pulls/{number}')
             except urllib.error.HTTPError as exc:
