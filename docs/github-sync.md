@@ -39,6 +39,17 @@ A request that GitHub refuses for its rate limit fails with an error that names 
 quota left and the time it resets, instead of a bare `403 Forbidden`. A workflow's
 `GITHUB_TOKEN` shares one hourly quota across every run in the repository.
 
+Most reads cost one request per issue or pull request: an issue's comments, blocked-by links and
+sub-issues, an open pull request's commits, and a closed one's `compare`. A sync run makes up
+to 4 of those at once, and `UBIQ_GITHUB_WORKERS` sets that number, from 1 to 8; 1 reads one after
+another. The number is small on purpose: GitHub asks clients to make requests one after another
+and answers a burst with a secondary rate limit, so 4 stops the run waiting on one connection
+at a time and stays far below the 100 concurrent requests GitHub allows. Set it to 1 if a run
+ever reports a secondary rate limit. The requests are the same ones, each made once, and the
+plan, stdout and stderr do not depend on which reply arrives first. Lists are paged, and
+writes made, one at a time, with the pause between writes. A read that GitHub refuses ends the
+run as before: nothing after it is started, and the error is printed once.
+
 ## How it plans
 
 Each sync is a difference between the desired state (the records) and the actual

@@ -41,6 +41,15 @@ def isolated_git(monkeypatch):
         monkeypatch.setenv(name, value)
 
 
+@pytest.fixture(autouse=True)
+def serial_github_reads(monkeypatch):
+    """Read GitHub one request after another, so a test may assert the order of a fake's calls.
+
+    `tests/test_concurrent_reads.py` sets `UBIQ_GITHUB_WORKERS` itself to test the pool.
+    """
+    monkeypatch.setenv("UBIQ_GITHUB_WORKERS", "1")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 

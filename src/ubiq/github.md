@@ -100,7 +100,7 @@ symbols:
     id: symbol:ubiq.github.SharedReads
     feature: github-sync
     term: SharedReads
-    scenarios: [tests/test_sync.py::test_the_base_and_head_checks_of_one_job_read_github_once]
+    scenarios: [tests/test_sync.py::test_the_base_and_head_checks_of_one_job_read_github_once, tests/test_concurrent_reads.py::test_two_threads_that_share_reads_ask_github_once_for_one_url]
     params:
       type: object
       additionalProperties: false
@@ -151,7 +151,7 @@ symbols:
     id: symbol:ubiq.github.ETagReads
     feature: github-sync
     term: ETagReads
-    scenarios: [tests/test_sync.py::test_a_stored_body_is_never_served_without_a_304_for_it, tests/test_sync.py::test_each_page_of_a_paginated_read_has_its_own_etag]
+    scenarios: [tests/test_sync.py::test_a_stored_body_is_never_served_without_a_304_for_it, tests/test_sync.py::test_each_page_of_a_paginated_read_has_its_own_etag, tests/test_concurrent_reads.py::test_conditional_reads_keep_their_replies_and_counts_right_under_threads]
     params:
       type: object
       additionalProperties: false
@@ -174,11 +174,46 @@ symbols:
         complete: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "True"}
     result: {"type": "null", "x-python-type": "None"}
     errors: false
+  READ_WORKERS:
+    id: symbol:ubiq.github.READ_WORKERS
+    feature: github-sync
+    term: READ WORKERS
+    scenarios: [tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {}
+    errors: false
+  MAX_READ_WORKERS:
+    id: symbol:ubiq.github.MAX_READ_WORKERS
+    feature: github-sync
+    term: MAX READ WORKERS
+    scenarios: [tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {}
+    errors: false
+  read_workers:
+    id: symbol:ubiq.github.read_workers
+    feature: github-sync
+    term: read workers
+    scenarios: [tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        value: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
+      required: ["value"]
+    result: {"type": "integer", "x-python-type": "int"}
+    errors: {"type": "string", "enum": ["ValueError"]}
   GitHub:
     id: symbol:ubiq.github.GitHub
     feature: github-sync
     term: GitHub
-    scenarios: [tests/test_sync.py::test_snapshot_pages_and_drops_pull_requests]
+    scenarios: [tests/test_sync.py::test_snapshot_pages_and_drops_pull_requests, tests/test_concurrent_reads.py::test_reads_through_the_pool_give_the_same_result_and_requests_for_every_allowed_size]
     params:
       type: object
       additionalProperties: false
@@ -187,6 +222,7 @@ symbols:
         token: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
         transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "urllib_transport"}
         pause: {"x-python-kind": "positional-or-keyword", "type": "number", "x-python-type": "float", "x-python-default": "1.0"}
+        workers: {"x-python-kind": "positional-or-keyword", "type": "integer", "x-python-type": "int", "x-python-default": "1"}
       required: ["repo"]
     result: {}
     errors: false
@@ -425,9 +461,21 @@ A transport that keeps each GET reply with its ETag in a gzipped file, sends the
 
 Writes the kept replies to the file: only those a complete run read, or all of them after a run that stopped early. It does not rewrite an unchanged file.
 
+## `READ_WORKERS`
+
+How many GitHub reads run at once by default: 4, small because GitHub asks for requests one after another.
+
+## `MAX_READ_WORKERS`
+
+The most reads `UBIQ_GITHUB_WORKERS` may ask for at once: 8.
+
+## `read_workers`
+
+How many GitHub reads run at once, from `UBIQ_GITHUB_WORKERS`: 4 when it is unset, 1 to read one after another, and an error outside 1 to 8.
+
 ## `GitHub`
 
-GitHub issue adapter with an injectable transport.
+GitHub issue adapter with an injectable transport. Given `workers` above 1, the reads that cost one request per issue or pull request run that many at a time; lists and writes never do.
 
 ## `GitHub.snapshot`
 
