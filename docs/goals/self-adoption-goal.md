@@ -110,6 +110,9 @@ criteria:
   AC35:
     scenario: true
     adopts: checked-outlines
+  AC36:
+    scenario: true
+    adopts: table-keys
 ---
 
 # Goal: proven self-adoption

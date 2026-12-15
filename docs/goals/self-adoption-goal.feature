@@ -139,3 +139,7 @@ Feature: Proven self-adoption
   @AC35
   Scenario: checked-outlines
     Then a checked outline is checked in a scanned document
+
+  @AC36
+  Scenario: table-keys
+    Then a keyed table is checked in a scanned document

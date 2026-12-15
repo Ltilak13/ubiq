@@ -250,6 +250,7 @@ give the detail of each code.
 | `W025` | checked-list | warning | a `<!-- ubiq:check as=ordered -->` list with an item that the records do not support, or that cannot be read |
 | `W026` | checked-task-list | warning | a `<!-- ubiq:check as=tasks -->` list with a box that disagrees with its record, or that cannot be read |
 | `W027` | checked-outline | warning | a document that lacks or misorders a section that a `<!-- ubiq:check as=outline -->` marker requires, or a marker that cannot be read |
+| `W028` | duplicate-key | warning | a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -353,6 +354,9 @@ give the detail of each code.
 - `W027` checked outline — a document that a `<!-- ubiq:check as=outline -->` marker selects lacks
   one of its required sections or has two in the wrong order, or the marker cannot be read or
   selects no document. See [Checked outlines](#checked-outlines).
+- `W028` duplicate key — a row of a generated table or a `<!-- ubiq:check -->` table repeats the
+  key of an earlier row, or `key=` names a column that the table lacks. See
+  [Table keys](#table-keys).
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
@@ -739,6 +743,7 @@ what the row claims:
 | `fields` | `Column=field` pairs, separated by commas | The record's value of that frontmatter field |
 | `edges` | `Column=kind` pairs, separated by commas | The records that an edge of that kind leads to from the row's record |
 | `complete` | `true` | See below |
+| `key` | Column headers, separated by commas | The row's key, which no other row repeats; the first column when omitted (see [Table keys](#table-keys)) |
 
 Ubiq resolves a name as `ubiq graph` does: by name, qualified name or alias. A link names the
 record that its file defines. An edge cell holds any number of links and names, separated by
@@ -785,6 +790,23 @@ This table is checked in this document:
 | [checked-task-lists](../src/ubiq/features/checked-task-lists.md) | W026 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
 | [checked-lists](../src/ubiq/features/checked-lists.md) | W025 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
 <!-- /ubiq:check -->
+
+### Table keys
+
+Every table that ubiq generates or checks has a key: the column, or the columns, that name what
+a row is about. No two rows share it, and `ubiq check` reports W028 at a row whose key an earlier
+row already has ([decision 0029](decisions/0029-table-keys.md)).
+
+The key is the first column. A checked table names other key columns with `key=`, such as
+`key="Runtime,Version"` for a table with one row per version of each runtime, and W028 points to
+its marker when it names a column that the table lacks. A generated block's key is fixed by the
+code that writes it: the support matrix's is Runtime and Version, and every other block's is its
+first column. A key cell is compared as written, after its surrounding spaces.
+
+Only the first table between a block's markers is read. A block that holds a list, a table
+outside any marker, and a marker inside fenced code are not checked: grouped rows, edge lists
+and comparisons repeat their first column by design, and only a marker says which columns are
+the key.
 
 ### Checked lists
 

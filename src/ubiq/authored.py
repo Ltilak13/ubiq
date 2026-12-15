@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 
 # The attributes of each structure besides `as`, which every marker may carry.
 ATTRIBUTES: dict[str, tuple[str, ...]] = {
-    "table": ("record", "source", "fields", "edges", "complete"),
+    "table": ("record", "source", "fields", "edges", "complete", "key"),
     "ordered": ("edge", "within", "of", "complete"),
     "tasks": ("field", "done", "within"),
     "outline": ("sections", "files", "level"),

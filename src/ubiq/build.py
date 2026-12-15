@@ -33,6 +33,7 @@ from . import (
     reference_blocks,
     related,
     spec_kit,
+    table_keys,
 )
 from .advances import advances_diagnostics
 from .base import Diagnostic, display_path
@@ -555,6 +556,7 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(checked_task_lists.check(_live_docs(result), result.resolve, result.glossary, result.index,
                                           result.config.lenient))
     diags.extend(checked_outlines.check(_live_docs(result), result.config.root, result.index))
+    diags.extend(table_keys.check(_live_docs(result), result.index))
     if result.config.spec_kit:
         diags.extend(spec_kit.check(result.config.root, result.glossary.by_file, result.index))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}

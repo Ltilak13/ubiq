@@ -21,7 +21,7 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    68 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    69 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
@@ -92,18 +92,19 @@ flowchart TD
   m_support_check["support_check"]
   m_symbols["symbols"]
   m_sync["sync"]
+  m_table_keys["table_keys"]
   m_view_edits["view_edits"]
   m_writes["writes"]
   m_xref["xref"]
   m_adoption --> m_checked_lists
   m_adoption --> m_checked_outlines
-  m_adoption --> m_checked_tables
   m_adoption --> m_checked_task_lists
   m_adoption --> m_mermaid
   m_adoption --> m_query
   m_adoption --> m_readmes
   m_adoption --> m_scenarios
   m_adoption --> m_sync
+  m_adoption --> m_table_keys
   m_advances --> m_proof
   m_authored --> m_graph
   m_authored_mermaid --> m_graph
@@ -114,7 +115,6 @@ flowchart TD
   m_build --> m_catalog
   m_build --> m_checked_lists
   m_build --> m_checked_outlines
-  m_build --> m_checked_tables
   m_build --> m_checked_task_lists
   m_build --> m_coverage
   m_build --> m_cycles
@@ -131,6 +131,7 @@ flowchart TD
   m_build --> m_state_diagram
   m_build --> m_step_refs
   m_build --> m_sync
+  m_build --> m_table_keys
   m_candidates --> m_markdown
   m_candidates --> m_records
   m_catalog --> m_check
@@ -217,6 +218,7 @@ flowchart TD
   m_sync --> m_landed
   m_sync --> m_plan
   m_sync --> m_revision
+  m_table_keys --> m_checked_tables
   m_view_edits --> m_build
   m_view_edits --> m_field_edits
   m_view_edits --> m_writes

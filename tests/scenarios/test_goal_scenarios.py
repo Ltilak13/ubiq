@@ -20,6 +20,7 @@ from ubiq.checked_tables import TABLE
 from ubiq.checked_task_lists import TASKS
 from ubiq.cli import main
 from ubiq.index import Index
+from ubiq.table_keys import table_blocks
 
 GOALS = Path(__file__).resolve().parents[2] / "docs" / "goals"
 scenarios(*sorted(str(p) for p in GOALS.glob("*.feature")))
@@ -293,6 +294,13 @@ def adoption_outline(adoption_build, repo_check):
     path = adoption_build.config.root / "docs/goals/README.md"
     assert path in adoption_build.docs and [b for b in OUTLINE.parse(path.read_text()) if not b.problem]
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W027"]
+
+
+@then("a keyed table is checked in a scanned document")
+def adoption_table_keys(adoption_build, repo_check):
+    path = adoption_build.config.root / "docs/spec.md"
+    assert path in adoption_build.docs and [b for b, _ in table_blocks(path.read_text())]
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W028"]
 
 
 @then("the summary field is checked for restatement")
