@@ -940,10 +940,16 @@ def test_the_store_survives_a_run_holds_no_token_and_keeps_only_what_a_complete_
     assert (tmp_path / 'etags.gz').read_bytes() == before  # an unchanged store is not rewritten
 
 
+def gzipped(data):
+    """`data` gzipped with no timestamp. A parameter's bytes are its test id, and pytest-xdist stops when
+    two workers collect different ids, which the time in a gzip header gives them a second apart."""
+    return gzip.compress(data, mtime=0)
+
+
 @pytest.mark.parametrize('content', [
-    b'', b'not gzip', gzip.compress(b'not json'), gzip.compress(b'[1, 2]'), gzip.compress(b'{"u": 5}'),
-    gzip.compress(b'{"u": {"etag": 5, "body": []}}'), gzip.compress(b'{"u": {"etag": "1"}}'),
-    gzip.compress(b'{"https://x/a": {"etag": "1", "body": ["a"]}}')[:-9]])
+    b'', b'not gzip', gzipped(b'not json'), gzipped(b'[1, 2]'), gzipped(b'{"u": 5}'),
+    gzipped(b'{"u": {"etag": 5, "body": []}}'), gzipped(b'{"u": {"etag": "1"}}'),
+    gzipped(b'{"https://x/a": {"etag": "1", "body": ["a"]}}')[:-9]])
 def test_a_corrupt_store_means_plain_requests(tmp_path, content):
     (tmp_path / 'etags.gz').write_bytes(content)
     reads, fetch = etag_reads(tmp_path, {'https://x/a': ('"1"', ['a'])})
