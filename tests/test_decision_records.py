@@ -363,13 +363,19 @@ def test_index_shows_whether_an_accepted_decision_is_built():
     rows = index_rows([{"name": "a", "question": 1, "status": "accepted", "decided": "2026-01-01",
                         "supersedes": "", "built": False, "file": DECISIONS / "0001-a.md"},
                        {"name": "b", "question": 2, "status": "accepted", "decided": "2026-01-01",
-                        "supersedes": "", "file": DECISIONS / "0002-b.md"},
+                        "supersedes": "", "built": True, "file": DECISIONS / "0002-b.md"},
                        {"name": "c", "question": 3, "status": "proposed", "decided": "2026-01-01",
                         "supersedes": "", "built": False, "file": DECISIONS / "0003-c.md"},
                        {"name": "d", "question": 4, "status": "rejected", "decided": "2026-01-01",
                         "supersedes": "", "file": DECISIONS / "0004-d.md"}], DECISIONS)
     assert [r.rsplit("|", 2)[-2].strip() for r in rows[4:]] == ["no", "yes", "no", "-"]
     assert "| Built |" in rows[2]
+
+
+def test_a_decision_without_built_is_not_listed_as_built(tmp_path):
+    repo(tmp_path, {"0001-alpha.md": text("alpha"), "0002-beta.md": text("beta", extra="built: true\n")})
+    rows = (tmp_path / "d/README.md").read_text().splitlines()
+    assert [r.rsplit("|", 2)[-2].strip() for r in rows if r.startswith("| [")] == ["no", "yes"]
 
 
 # -- the decision-first stack rule -----------------------------------------------------

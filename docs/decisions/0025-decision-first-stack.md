@@ -4,6 +4,7 @@ question: 118
 status: accepted
 closes: false
 accept_on_merge: true
+built: true
 decided: 2026-12-14
 by: "Ltilak13 accepted it by merging pull request 663 on 2026-12-14"
 options: [propose and accept in separate pull requests, accept every proposed decision when its pull request merges, accept a decision that opts in when its pull request merges, accept by an approving review, accept with ubiq decide in a follow-up pull request]

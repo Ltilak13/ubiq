@@ -6,6 +6,7 @@ accept_on_merge: true
 closes: false
 decided: 2026-12-12
 by: proposed in a Claude Code session on 2026-12-12, for step github-adoption of plan view-sync
+built: false
 options: [keep the mirror one-directional, apply GitHub edits to git from CI, print the frontmatter patch that adopts a GitHub edit]
 outcome:
   - GitHub issues stay a view of the records, and a hand edit on GitHub is still drift. A person can now adopt an edit instead of losing it. `ubiq sync --from github` prints the frontmatter patch that would make the records match GitHub, for a priority label, a blocked-by link, and a sub-issue.
