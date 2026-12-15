@@ -83,7 +83,7 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(
-    gap: "Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. Every open issue now has a record (the plan steps for #221, #224, and #234–#242 were added with this change), and the hand-added blocked-by links on #59, #65, and #67 are `requires` entries. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it."
+    gap: "Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it."
     issues: [127]
   AC6:
     assessment: partial
@@ -103,7 +103,7 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
-    gap: "Pull request #348 (step `sync-check-pr-drift` of the init-apply plan) covers the case that opened this issue: on 2026-12-01 the sync check on #267 failed on the issues for criteria that #270 had just added. `sync-check` now compares the merge commit with its base and fails only on a difference that the pull request adds and `--apply` cannot fix, so a `create` that the apply run on main has not reached no longer fails a pull request, and the check passes once that run creates the issue. On 2026-12-11 step `sync-check-pending` of the frontmatter-tracking plan addressed the two parts that remained. The check now labels a difference that `--apply` fixes as `pending on the base` while the apply run on main has not reached it, as `pending on merge` when the pull request adds it, and as `no longer pending` when the apply run finishes between the check's two reads; `already on the base` and `fixed by this change` now name only differences that `--apply` cannot fix. And a plan step's `requires` that names a step with no issue yet is a pending `warn` that does not fail the check when a sync run will create that issue; it still fails when no run will. That step is not on main yet, and its cited tests have not passed in a run on main. No reviewer has checked this evidence against the criterion."
+    gap: "`sync-check` fails a pull request only on a difference that the pull request adds and `--apply` cannot fix, and it labels a difference that the apply run on `main` has not reached as pending. A plan step's `requires` that names a step with no issue yet is a pending `warn` while a sync run will create that issue. No reviewer has checked this evidence against the criterion."
   AC7:
     checks:
       - tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
@@ -180,7 +180,7 @@ The goal is achieved when:
 8. AC8: A plan step can name the goal criteria it advances, and `ubiq check` rejects a goal or criterion that does not exist; when such a step is proved while a criterion it names is neither met nor deferred, the sync reports `needs-attention` with the step, the criterion, and the step's proof, and the report is never drift.
 9. AC9: The sync reports a pull request description that says it closes an issue its merge will not close, that omits an issue its merge closes through a record's `pr`, whose `Contains:` line disagrees with the open pull requests its head branch contains and its base branch does not, or that has a relative link that does not resolve on its head branch. The report never fails a check.
 10. AC10: When every step of a plan is proved and its status is not `done`, the sync names the plan so a person can decide whether it is finished, and the note is never drift: it does not fail the apply run on `main` or any pull request's check.
-11. AC11: An agent files each open decision as a record with its options, the option it recommends, and the evidence for that pick, and the plan step or criterion that waits on it names it. `ubiq decide` presents the open decisions one at a time, most blocking first, and records the owner's pick as an accepted decision, after which `ubiq next` lists the steps that waited on it as ready. The owner writes no issue, comment, or record.
+11. AC11: An agent files each open decision as a record with its options, the option it recommends, and the evidence for that pick, and the plan step or criterion that waits on it names it. `ubiq next --owner` presents the open decisions, most blocking first, and no `ubiq decide` command exists. The owner's merge of the pull request that proposes a decision records the pick as an accepted decision, after which `ubiq next` lists the steps that waited on it as ready. The owner writes no issue, comment, or record.
 12. AC12: `ubiq check` warns about a partial criterion that no open plan step advances, and about a stalled plan step, when neither names a filed decision.
 13. AC13: `ubiq next --owner` lists what waits on the owner, most blocking first: the decisions to make, the pull requests to review, and the judgments only the owner can make, each with the command an agent runs to act on the owner's answer.
 
@@ -266,7 +266,7 @@ flowchart TD
   click issue_124 "https://github.com/Ltilak13/ubiq/issues/124"
   click issue_150 "https://github.com/Ltilak13/ubiq/issues/150"
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L185"
+  click check_1 "../../tests/test_sync.py#L188"
   click feature_2 "../../src/ubiq/features/plan-records.md"
   click check_2 "../../tests/test_plan_records.py#L325"
 ```
@@ -280,7 +280,7 @@ flowchart TD
 - [Tracking issue #124](https://github.com/Ltilak13/ubiq/issues/124)
 - [Tracking issue #150](https://github.com/Ltilak13/ubiq/issues/150)
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_planning_is_idempotent_after_its_own_actions(](../../tests/test_sync.py#L185)
+- [tests/test_sync.py#def test_planning_is_idempotent_after_its_own_actions(](../../tests/test_sync.py#L188)
 - [plan-records](../../src/ubiq/features/plan-records.md)
 - [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L325)
 <!-- /ubiq:map -->
@@ -314,16 +314,16 @@ flowchart TD
   feature_1 -->|cites| check_2
   click issue_171 "https://github.com/Ltilak13/ubiq/issues/171"
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L374"
-  click check_2 "../../tests/test_sync.py#L552"
+  click check_1 "../../tests/test_sync.py#L377"
+  click check_2 "../../tests/test_sync.py#L555"
 ```
 
 **Open the records**
 
 - [Tracking issue #171](https://github.com/Ltilak13/ubiq/issues/171)
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_check_exits_nonzero_on_drift_and_zero_when_in_sync(](../../tests/test_sync.py#L374)
-- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L552)
+- [tests/test_sync.py#def test_check_exits_nonzero_on_drift_and_zero_when_in_sync(](../../tests/test_sync.py#L377)
+- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L555)
 <!-- /ubiq:map -->
 
 </details>
@@ -386,14 +386,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_127 "https://github.com/Ltilak13/ubiq/issues/127"
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L252"
+  click check_1 "../../tests/test_sync.py#L255"
 ```
 
 **Open the records**
 
 - [Tracking issue #127](https://github.com/Ltilak13/ubiq/issues/127)
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(](../../tests/test_sync.py#L252)
+- [tests/test_sync.py#def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(](../../tests/test_sync.py#L255)
 <!-- /ubiq:map -->
 
 </details>
@@ -420,15 +420,15 @@ flowchart TD
   feature_1 -->|cites| check_1
   feature_1 -->|cites| check_2
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L758"
-  click check_2 "../../tests/test_sync.py#L552"
+  click check_1 "../../tests/test_sync.py#L761"
+  click check_2 "../../tests/test_sync.py#L555"
 ```
 
 **Open the records**
 
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L758)
-- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L552)
+- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L761)
+- [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L555)
 <!-- /ubiq:map -->
 
 </details>

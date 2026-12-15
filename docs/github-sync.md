@@ -39,6 +39,17 @@ A request that GitHub refuses for its rate limit fails with an error that names 
 quota left and the time it resets, instead of a bare `403 Forbidden`. A workflow's
 `GITHUB_TOKEN` shares one hourly quota across every run in the repository.
 
+Most reads cost one request per issue or pull request: an issue's comments, blocked-by links and
+sub-issues, an open pull request's commits, and a closed one's `compare`. A sync run makes up
+to 4 of those at once, and `UBIQ_GITHUB_WORKERS` sets that number, from 1 to 8; 1 reads one after
+another. The number is small on purpose: GitHub asks clients to make requests one after another
+and answers a burst with a secondary rate limit, so 4 stops the run waiting on one connection
+at a time and stays far below the 100 concurrent requests GitHub allows. Set it to 1 if a run
+ever reports a secondary rate limit. The requests are the same ones, each made once, and the
+plan, stdout and stderr do not depend on which reply arrives first. Lists are paged, and
+writes made, one at a time, with the pause between writes. A read that GitHub refuses ends the
+run as before: nothing after it is started, and the error is printed once.
+
 ## How it plans
 
 Each sync is a difference between the desired state (the records) and the actual
@@ -252,6 +263,16 @@ stays the source, so prove it or add one.
   name) is not reported. While a listed merge is outside the closed pull requests the sync reads,
   the landing time is unknown and every unlisted pull request is reported.
 
+Whether the head of a merged stacked pull request is on the trunk costs one read each
+(`GET repos/{o}/{r}/compare/{default}...{sha}`). The reply names the trunk's newest commit, so it
+changes with every push to the trunk and a stored ETag rarely answers it. The sync makes the read
+only where the answer decides a finding (`reachable_used` in `src/ubiq/sync.py`): for a pull
+request that says it closes an issue that is still open (`pr-landed`), for one whose base landed
+and that no pull request re-lands (`stranded`), and for one that covers a landed step which an
+open pull request works on and whose `pr` does not list it (`restarted-step`). `--record-prs`
+makes it for the pull requests that cover a step it would fill. `ubiq next` makes it for every
+merged stacked pull request that names an issue or whose base landed.
+
 ### Derived status: in review
 
 An open issue carries `status: in review` when an open pull request implements it.
@@ -336,6 +357,19 @@ replaces it once a pull request opens.
   key that the apply run on `main` saves, so a pull request whose base is a commit of `main`
   restores them instead of running the base's scenarios. It does not cache the base's drift,
   which depends on GitHub too.
+- With `UBIQ_GITHUB_ETAGS` set to a file, every `ubiq sync github` run that reads GitHub keeps each
+  GET reply with its ETag in that gzipped JSON file (URLs, ETags and bodies; no token), and sends the
+  ETag as `If-None-Match` on the next read of the same URL. GitHub answers an unchanged reply with
+  304, which does not count against the rate limit, and the run uses the kept body. A kept body is
+  never used without that 304, writes never use the file, and each page of a list has its own ETag.
+  A missing or corrupt file means plain requests. A run that finishes keeps only what it read, so the
+  file holds one pass of reads. It sits below `UBIQ_GITHUB_READS`, so a read the checks share is not
+  sent twice. The run prints how many reads it made and how many were answered 304 on stderr.
+  The `apply` job and the nightly `drift` job keep the file in an `actions/cache` entry named by its
+  content and saved only on `main` (a pull request run's cache is out of reach of other refs), and
+  the `apply`, `drift` and `sync-check` jobs restore the newest entry (`restore-keys`), which a pull
+  request run finds on the default branch. `sync-check` runs the base's code, so the first run
+  after this lands on a base that lacks it reads plainly.
 
 ## Requires
 
@@ -516,7 +550,9 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   that lacks the proof comment, including one already closed. An exact copy of
   the proof counts, including a comment posted with a personal token.
 - Each unproved step with a listed PR merged into the plan's `trunk` reports
-  `step-landed` drift for that PR. The sync leaves the issue's state alone.
+  `step-landed` drift for that PR. The sync leaves the issue's state alone. It learns whether a
+  listed pull request merged, and into which base, from the closed pull requests it reads anyway;
+  only a listed number outside those 300 costs a read of its own.
   A proposed or abandoned plan skips step mirroring.
 - Each step's issue becomes a sub-issue of the plan's issue. The step's `requires` are
   mirrored like a criterion's (see [Requires](#requires)): a required step becomes a
@@ -685,6 +721,9 @@ check run scenarios from their own checkout. Apply names that checkout commit in
 closure comments, including for pull request events where the event SHA can differ.
 
 A pull request run checks out `main`, not the pull request, so its findings are drift on
-`main`. It still applies and writes the plan to the step summary, but it exits 0 with a
-notice: the push run on `main` fails on drift there, and `sync-check` fails on drift
-the pull request adds. Runs on `main` (push and manual dispatch) fail on findings.
+`main`. It still applies and writes the plan to the step summary, but a finding (exit 1)
+exits 0 with a notice: the push run on `main` fails on drift there, and `sync-check` fails on
+drift the pull request adds. Any other nonzero status is an error, such as a rate-limit 403,
+an apply that stopped part way, or a crash: the sync of `main` did not complete. The run still
+exits 0, because the pull request cannot fix it, but it adds an `::error` annotation that names
+the status. Runs on `main` (push and manual dispatch) fail on findings and on errors.
