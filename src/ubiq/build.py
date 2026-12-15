@@ -111,9 +111,7 @@ class Build:
     _symbols: SymbolRegistry | None = field(default=None, init=False, repr=False, compare=False)
 
     def symbols(self) -> SymbolRegistry:
-        """The symbol registry of this build, with W020 over its documents, analysed once.
-
-        Callers must not change it."""
+        """The symbol registry of this build, with W020 over its documents, analysed once."""
         if self._symbols is None:
             self._symbols = load_symbols(self.config, self.index, self.docs)
         return self._symbols
@@ -129,10 +127,10 @@ class Build:
                 pending.extend(reversed(item.dependencies))
         return list(found.values())
 
-    def edges(self) -> list[Edge]:
+    def edges(self) -> Sequence[Edge]:
         """The composition edges of this build and its dependencies, built once.
 
-        Read it after `build` returns; callers must not change the list.
+        Read it after `build` returns.
         """
         if self._edges is None:
             edges: list[Edge] = []
