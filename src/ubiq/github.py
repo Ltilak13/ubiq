@@ -596,12 +596,14 @@ class GitHub:
             self._call('POST', f'{self.base}/{number}/comments', {'body': comment})
 
     def _with_links(self, issue: dict) -> dict:
-        """`issue` plus `blocked_by`: the issues that block it, read only when it has any.
+        """`issue` plus `blocked_by`: the issues that block it, read only when it has any and is not closed.
 
         The summary's `blocked_by` counts open blockers only; `total_blocked_by` includes closed ones.
+        The sync compares the links of open issues only (`_fact_requires`) and never reopens an issue,
+        so the links of a closed issue decide nothing: one read saved for each.
         """
         summary = issue.get('issue_dependencies_summary') or {}
-        if not (summary.get('total_blocked_by') or summary.get('blocked_by')):
+        if issue.get('state') == 'closed' or not (summary.get('total_blocked_by') or summary.get('blocked_by')):
             return issue
         links = self._paged(f"/issues/{issue['number']}/dependencies/blocked_by")
         return {**issue, 'blocked_by': [{'number': b['number'], 'id': b.get('id')} for b in links]}
