@@ -334,6 +334,19 @@ replaces it once a pull request opens.
   reads nothing that the base's check read and both compare against one state of GitHub. Only
   `--check` uses the file. The job caches the base's scenario results by base commit, but not
   the base's drift, which depends on GitHub too.
+- With `UBIQ_GITHUB_ETAGS` set to a file, every `ubiq sync github` run that reads GitHub keeps each
+  GET reply with its ETag in that gzipped JSON file (URLs, ETags and bodies; no token), and sends the
+  ETag as `If-None-Match` on the next read of the same URL. GitHub answers an unchanged reply with
+  304, which does not count against the rate limit, and the run uses the kept body. A kept body is
+  never used without that 304, writes never use the file, and each page of a list has its own ETag.
+  A missing or corrupt file means plain requests. A run that finishes keeps only what it read, so the
+  file holds one pass of reads. It sits below `UBIQ_GITHUB_READS`, so a read the checks share is not
+  sent twice. The run prints how many reads it made and how many were answered 304 on stderr.
+  The `apply` job and the nightly `drift` job keep the file in an `actions/cache` entry named by its
+  content and saved only on `main` (a pull request run's cache is out of reach of other refs), and
+  the `apply`, `drift` and `sync-check` jobs restore the newest entry (`restore-keys`), which a pull
+  request run finds on the default branch. `sync-check` runs the base's code, so the first run
+  after this lands on a base that lacks it reads plainly.
 
 ## Requires
 

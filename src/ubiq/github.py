@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import base64
 import copy
+import gzip
 import json
 import re
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -142,20 +144,54 @@ def edited_steps(text: str, patch: str) -> set[str]:
 Transport = Callable[[str, str, str, 'dict | None'], Any]
 
 
-def urllib_transport(method: str, url: str, token: str, payload: dict | None = None) -> Any:
+def _headers(token: str) -> dict[str, str]:
     headers = {'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
     if token:
         headers['Authorization'] = f'Bearer {token}'
+    return headers
+
+
+def _named_refusal(exc: urllib.error.HTTPError) -> urllib.error.HTTPError:
+    """`exc`, or for a rate-limit refusal an error whose reason names the quota left and its reset."""
+    reason = _rate_limit_reason(exc)
+    if reason is None:
+        return exc
+    return urllib.error.HTTPError(exc.url, exc.code, reason, exc.headers, None)
+
+
+def urllib_transport(method: str, url: str, token: str, payload: dict | None = None) -> Any:
     data = None if payload is None else json.dumps(payload).encode()
-    request = urllib.request.Request(url, data=data, method=method, headers=headers)
+    request = urllib.request.Request(url, data=data, method=method, headers=_headers(token))
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.loads(response.read() or b'null')
     except urllib.error.HTTPError as exc:
-        reason = _rate_limit_reason(exc)
-        if reason is None:
+        refusal = _named_refusal(exc)
+        if refusal is exc:
             raise
-        raise urllib.error.HTTPError(exc.url, exc.code, reason, exc.headers, None) from exc
+        raise refusal from exc
+
+
+# A conditional read: (url, token, the ETag of a stored reply or None) -> (modified, body, ETag).
+# When `modified` is false, GitHub answered 304 and `body` is None: the stored reply still holds.
+Fetch = Callable[[str, str, 'str | None'], 'tuple[bool, Any, str | None]']
+
+
+def urllib_fetch(url: str, token: str, etag: str | None = None) -> tuple[bool, Any, str | None]:
+    """GET `url`, with `If-None-Match` when `etag` is given. A 304 does not count against the rate limit."""
+    headers = _headers(token)
+    if etag:
+        headers['If-None-Match'] = etag
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as response:
+            return True, json.loads(response.read() or b'null'), response.headers.get('ETag')
+    except urllib.error.HTTPError as exc:
+        if exc.code == 304:
+            return False, None, etag
+        refusal = _named_refusal(exc)
+        if refusal is exc:
+            raise
+        raise refusal from exc
 
 
 def _rate_limit_reason(exc: urllib.error.HTTPError) -> str | None:
@@ -209,6 +245,63 @@ class SharedReads:
     def save(self) -> None:
         if self.added:
             self.path.write_text(json.dumps(self.replies), encoding='utf-8')
+
+
+class ETagReads:
+    """A `Transport` whose GETs are conditional: a reply is kept with its ETag, and the next read of
+    the same URL sends it back in `If-None-Match`. A 304 answers from the kept body and does not count
+    against the rate limit; any other reply replaces it. A kept body is never used without that 304.
+
+    Writes go to `transport` and touch nothing here. `path` holds the replies between runs as gzipped
+    JSON (URLs, ETags and bodies; no token). A missing, unreadable or malformed file, or an entry of the
+    wrong shape, means plain requests. Each page of a paginated list has its own URL, so its own ETag.
+    `save` ends a run: a complete run keeps only what it read, so the file does not grow with old URLs.
+    """
+
+    def __init__(self, path: Path, transport: Transport = urllib_transport, fetch: Fetch = urllib_fetch) -> None:
+        self.path, self.transport, self.fetch = path, transport, fetch
+        try:
+            saved = json.loads(gzip.decompress(path.read_bytes()))
+        except (OSError, ValueError, EOFError):  # a bad gzip stream is an OSError or EOFError
+            saved = None
+        self.kept: dict[str, dict[str, Any]] = {
+            url: entry for url, entry in (saved if isinstance(saved, dict) else {}).items()
+            if isinstance(url, str) and isinstance(entry, dict) and isinstance(entry.get('etag'), str)
+            and 'body' in entry}
+        self.loaded = dict(self.kept)
+        self.read: set[str] = set()
+        self.requests = self.not_modified = 0
+
+    def __call__(self, method: str, url: str, token: str, payload: dict | None = None) -> Any:
+        if method != 'GET':
+            return self.transport(method, url, token, payload)
+        self.requests += 1
+        kept = self.kept.get(url)
+        modified, body, etag = self.fetch(url, token, kept['etag'] if kept else None)
+        if not modified and kept is not None:
+            self.not_modified += 1
+            self.read.add(url)
+            return copy.deepcopy(kept['body'])
+        if not modified:  # a 304 for a request that sent no ETag: nothing to answer from
+            raise urllib.error.HTTPError(url, 304, 'Not Modified without a stored reply', None, None)  # type: ignore[arg-type]
+        if etag:
+            self.kept[url] = {'etag': etag, 'body': body}
+            self.read.add(url)
+        else:
+            self.kept.pop(url, None)
+        return copy.deepcopy(body)
+
+    def save(self, complete: bool = True) -> None:
+        """Write the replies. A `complete` run keeps only those it read; one that stopped early also
+        keeps what an earlier run held. Nothing is written when the result equals the file."""
+        keep = {url: entry for url, entry in self.kept.items() if url in self.read or not complete}
+        if keep != self.loaded:
+            try:
+                self.path.write_bytes(gzip.compress(json.dumps(keep, sort_keys=True).encode(), mtime=0))
+            except OSError as exc:  # the store is an aid: a read-only path costs only the next run's 304s
+                print(f'warning: GitHub ETags not saved: {exc}', file=sys.stderr)
+        print(f'github reads: {self.requests} requests, {self.not_modified} answered 304 Not Modified '
+              f'from {len(self.loaded)} stored replies', file=sys.stderr)
 
 
 class GitHub:

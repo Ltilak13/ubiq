@@ -121,6 +121,59 @@ symbols:
       properties: {}
     result: {"type": "null", "x-python-type": "None"}
     errors: {"type": "string", "enum": ["OSError"]}
+  Fetch:
+    id: symbol:ubiq.github.Fetch
+    feature: github-sync
+    term: Fetch
+    scenarios: [tests/test_sync.py::test_a_read_sends_the_stored_etag_and_a_304_answers_from_the_stored_body]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {}
+    errors: false
+  urllib_fetch:
+    id: symbol:ubiq.github.urllib_fetch
+    feature: github-sync
+    term: urllib fetch
+    scenarios: [tests/test_sync.py::test_urllib_fetch_sends_if_none_match_and_reads_a_304_as_unmodified]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        url: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
+        token: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
+        etag: {"x-python-kind": "positional-or-keyword", "x-python-type": "str | None", "x-python-default": "None"}
+      required: ["url", "token"]
+    result: {"x-python-type": "tuple[bool, Any, str | None]"}
+    errors: {"type": "string", "enum": ["OSError"]}
+  ETagReads:
+    id: symbol:ubiq.github.ETagReads
+    feature: github-sync
+    term: ETagReads
+    scenarios: [tests/test_sync.py::test_a_stored_body_is_never_served_without_a_304_for_it, tests/test_sync.py::test_each_page_of_a_paginated_read_has_its_own_etag]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        path: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "Path"}
+        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "urllib_transport"}
+        fetch: {"x-python-kind": "positional-or-keyword", "x-python-type": "Fetch", "x-python-default": "urllib_fetch"}
+      required: ["path"]
+    result: {}
+    errors: false
+  ETagReads.save:
+    id: symbol:ubiq.github.ETagReads.save
+    feature: github-sync
+    term: ETagReads save
+    scenarios: [tests/test_sync.py::test_the_store_survives_a_run_holds_no_token_and_keeps_only_what_a_complete_run_read]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        complete: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "True"}
+    result: {"type": "null", "x-python-type": "None"}
+    errors: false
   GitHub:
     id: symbol:ubiq.github.GitHub
     feature: github-sync
@@ -353,6 +406,22 @@ A transport that keeps GET replies in a file, so the base and head checks of `sy
 ## `SharedReads.save`
 
 Writes the replies to the file when the run read anything new.
+
+## `Fetch`
+
+A conditional read of one URL: it takes the URL, the token and the stored ETag, and returns whether the reply changed, its body and its ETag.
+
+## `urllib_fetch`
+
+The default `Fetch`: a GET that sends `If-None-Match`, reads a 304 as unchanged, and names the quota left and its reset time when GitHub refuses for its rate limit.
+
+## `ETagReads`
+
+A transport that keeps each GET reply with its ETag in a gzipped file, sends the ETag back on the next read of the URL, and answers a 304 from the kept body, which costs no rate limit.
+
+## `ETagReads.save`
+
+Writes the kept replies to the file: only those a complete run read, or all of them after a run that stopped early. It does not rewrite an unchanged file.
 
 ## `GitHub`
 

@@ -112,6 +112,16 @@ jobs:
           UBIQ_RUN_RECIPE: "1"
         run: |
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
+      # GitHub answers a read with 304, which costs no quota, when it gets the ETag of the reply that
+      # the run kept (`UBIQ_GITHUB_ETAGS`). A cache is restored only from the run's own ref or the default
+      # branch, so a run on `main` saves the store and every pull request run restores it.
+      - name: Restore the GitHub ETags
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.queue.outputs.superseded != 'true'
+        with:
+          path: ${{ runner.temp }}/github-etags.gz
+          key: github-etags-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: github-etags-
       # Every run syncs every record, so a later run covers a skipped one. A record
       # with no parent issue can still be created twice while GitHub's issue list lags.
       # Findings (exit 1) in a pull request run come from `main`, so they do not fail the pull
@@ -122,6 +132,7 @@ jobs:
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          UBIQ_GITHUB_ETAGS: ${{ runner.temp }}/github-etags.gz
           FENCE: "```"
         run: |
           status=0
@@ -144,6 +155,22 @@ jobs:
             status=0
           fi
           exit "$status"
+      # Named by the file's content, so an unchanged store makes no new cache entry. Pull request runs
+      # only restore: a cache they saved is out of reach of every other ref.
+      - name: Name the GitHub ETags
+        id: etags
+        if: always() && steps.queue.outputs.superseded != 'true' && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/github-etags.gz" ]; then
+            echo "key=github-etags-$(sha256sum "$RUNNER_TEMP/github-etags.gz" | cut -c1-32)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save the GitHub ETags
+        if: always() && steps.queue.outputs.superseded != 'true' && github.event_name != 'pull_request' && steps.etags.outputs.key != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/github-etags.gz
+          key: ${{ steps.etags.outputs.key }}
 
   # Writes `pr:` into each plan step that landed (proved, or its issue closed) and names no pr, so
   # no person has to record it and the step stops looking free. It is the only job here that
@@ -295,10 +322,20 @@ jobs:
           UBIQ_RUN_RECIPE: "1"
         run: |
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
+      # GitHub answers a read with 304, which costs no quota, when it gets the ETag of the reply that
+      # the run kept (`UBIQ_GITHUB_ETAGS`). A cache is restored only from the run's own ref or the default
+      # branch, so a run on `main` saves the store and every pull request run restores it.
+      - name: Restore the GitHub ETags
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/github-etags.gz
+          key: github-etags-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: github-etags-
       - name: Report drift between main and GitHub
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          UBIQ_GITHUB_ETAGS: ${{ runner.temp }}/github-etags.gz
           FENCE: "```"
         run: |
           status=0
@@ -307,3 +344,19 @@ jobs:
           ubiq sync github --check --ignore-derived --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/drift.json" || status=$?
           { echo "Drift between \`main\` and GitHub issues:"; echo "${FENCE}json"; cat "$RUNNER_TEMP/drift.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$status"
+      # Named by the file's content, so an unchanged store makes no new cache entry. The nightly run
+      # is on `main`, so pull requests can restore what it saves.
+      - name: Name the GitHub ETags
+        id: etags
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/github-etags.gz" ]; then
+            echo "key=github-etags-$(sha256sum "$RUNNER_TEMP/github-etags.gz" | cut -c1-32)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save the GitHub ETags
+        if: always() && steps.etags.outputs.key != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/github-etags.gz
+          key: ${{ steps.etags.outputs.key }}
