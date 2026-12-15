@@ -2262,7 +2262,10 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
     desired = records.desired(sha, tracked, results)
     issues = github.snapshot(d.parent_issue for d in desired if d.parent_issue)
     comment_issues = [n for d in desired if d.comment for n in d.listed]
-    issues = github.with_comments(issues, [*comment_issues, *confirmable(desired, issues)])
+    # `drift` drops the proof comment a closed issue still lacks from a check that ignores derived
+    # facts, so that check does not read the comments of those issues: one read for each.
+    confirmed = () if options.check and options.ignore_derived else confirmable(desired, issues)
+    issues = github.with_comments(issues, [*comment_issues, *confirmed])
     # Reading each pull request's files costs calls per pull request; only the apply run,
     # which posts the contested-step note, needs the frontmatter-edit signal.
     pulls = github.pulls({p['path']: p['name'] for p in records.of(_Plans())} if options.apply else None)

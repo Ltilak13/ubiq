@@ -331,7 +331,8 @@ replaces it once a pull request opens.
   passes `--ignore-derived`, so a label that lags a pull request is not drift.
   The flag also skips a "met at" comment still owed to an issue that GitHub closed by
   keyword, which waits only for the next sync of `main`. The scheduled drift job
-  counts both.
+  counts both. A check with the flag does not read the comments of those closed issues,
+  which saves one read for each; it still reads the comments of a decision's question.
 - Pull request CI (`sync-check`) runs `--check` on the base revision, then on the pull
   request with `--baseline` set to the base's output. It fails only on a difference that
   the pull request adds and `--apply` cannot fix, such as `step-landed` or `stack`, or on
