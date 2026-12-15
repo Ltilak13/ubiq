@@ -552,7 +552,8 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
 ### Work that can start
 
 `ubiq next` reports the work that can start, from the same plan records and proof. It
-writes nothing and always exits 0; it names on stderr what it could not read.
+writes nothing and always exits 0; it names on stderr what it could not read, and it marks
+the steps it could not verify in its output.
 
 ```sh
 ubiq next                      # each active or proposed plan's startable steps
@@ -564,7 +565,12 @@ ubiq next --results FILE       # decide the steps that cite tests or tag scenari
   not done and every step in its `requires`, in this plan or another (`<plan>/<step>`), is done.
 - With `GITHUB_TOKEN` and a repository (`--repo`, `sync.repo`, or `GITHUB_REPOSITORY`), each
   ready step lists the open pull requests that cover it: its `pr`, or one whose head is its
-  `branch`. Without them, every `pr` the step lists counts, open or not.
+  `branch`. Without them, every `pr` the step lists counts, open or not, and no step is free:
+  each ready step has `status: unverified` in the JSON and reads `unverified, not known free` in
+  the text, because merged work that no `pr` names is not seen. A step has `status: ready` only
+  when the open and the closed pull requests were read. The exit code stays 0, since the output
+  carries the gap and exit 2 is for a run that could not report
+  ([command surface](decisions/0024-command-surface.md)).
 - Without `--results`, a step that declares tests or scenarios cannot be decided. It is
   listed as undecided instead of ready, and a step that requires it is not ready.
 - A proposed plan also lists its steps that have no `issue`.
