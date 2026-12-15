@@ -21,6 +21,7 @@ from ubiq.sync import cmd_sync
 
 API = 'https://api.github.com/repos/o/r'
 WAIT = 5  # seconds a test waits for another thread before it fails instead of hanging
+HELD = 0.3  # seconds a read holds its worker, so that another thread gets its turn first
 
 
 class Recorded:
@@ -211,9 +212,15 @@ def test_a_rate_limit_refusal_in_the_pool_is_final_and_reported_once(tmp_path, c
         assert allowed + 1 <= pooled_calls <= allowed + 4  # at most the reads that were under way
 
 
-def test_the_pool_raises_the_error_of_the_first_item_that_failed_and_starts_no_more():
-    """Items 2 and 5 fail, and 5 fails first by the clock: the error is item 2's, as in a serial read."""
-    later_failed = threading.Event()
+def test_the_pool_raises_the_error_of_the_first_item_that_failed_and_stops_the_items_after_it():
+    """Items 2 and 5 fail, and 5 fails first by the clock: the error is item 2's, as in a serial read.
+
+    Each item after 5 holds its worker for `HELD` seconds, so at most the three other workers start
+    one such item before the failure of 5 is written down, however the threads are scheduled. An item
+    that returned at once would let two workers run through the whole list while the worker of
+    item 5 waits for its turn to write the failure down.
+    """
+    later_failed, never = threading.Event(), threading.Event()
     started = []
 
     def read(item):
@@ -224,13 +231,15 @@ def test_the_pool_raises_the_error_of_the_first_item_that_failed_and_starts_no_m
         if item == 5:
             later_failed.set()
             raise OSError('item 5')
+        if item > 5:
+            never.wait(HELD)
         return item
 
     github = GitHub('o/r', 't', Recorded(), 0, workers=4)
     with pytest.raises(OSError, match='item 2'):
         github._each(read, range(100))
-    assert len(started) < 5 + 2 * 4  # nothing new starts once a read has failed
-    assert github._each(read, [7, 8, 9]) == [7, 8, 9] and github._each(read, []) == []
+    assert {2, 5} <= set(started) and len(started) <= 6 + 3  # nothing new starts once a read has failed
+    assert github._each(read, [3, 4]) == [3, 4] and github._each(read, []) == []
 
 
 def test_two_threads_that_share_reads_ask_github_once_for_one_url(tmp_path):

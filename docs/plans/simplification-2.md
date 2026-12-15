@@ -434,7 +434,7 @@ steps:
       - tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting
       - tests/test_concurrent_reads.py::test_writes_stay_one_at_a_time_and_in_order_with_the_pool
       - tests/test_concurrent_reads.py::test_a_rate_limit_refusal_in_the_pool_is_final_and_reported_once
-      - tests/test_concurrent_reads.py::test_the_pool_raises_the_error_of_the_first_item_that_failed_and_starts_no_more
+      - tests/test_concurrent_reads.py::test_the_pool_raises_the_error_of_the_first_item_that_failed_and_stops_the_items_after_it
       - tests/test_concurrent_reads.py::test_two_threads_that_share_reads_ask_github_once_for_one_url
       - tests/test_concurrent_reads.py::test_conditional_reads_keep_their_replies_and_counts_right_under_threads
   required-checks-review:
