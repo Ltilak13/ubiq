@@ -252,6 +252,16 @@ stays the source, so prove it or add one.
   name) is not reported. While a listed merge is outside the closed pull requests the sync reads,
   the landing time is unknown and every unlisted pull request is reported.
 
+Whether the head of a merged stacked pull request is on the trunk costs one read each
+(`GET repos/{o}/{r}/compare/{default}...{sha}`). The reply names the trunk's newest commit, so it
+changes with every push to the trunk and a stored ETag rarely answers it. The sync makes the read
+only where the answer decides a finding (`reachable_used` in `src/ubiq/sync.py`): for a pull
+request that says it closes an issue that is still open (`pr-landed`), for one whose base landed
+and that no pull request re-lands (`stranded`), and for one that covers a landed step which an
+open pull request works on and whose `pr` does not list it (`restarted-step`). `--record-prs`
+makes it for the pull requests that cover a step it would fill. `ubiq next` makes it for every
+merged stacked pull request that names an issue or whose base landed.
+
 ### Derived status: in review
 
 An open issue carries `status: in review` when an open pull request implements it.
