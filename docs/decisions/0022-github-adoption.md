@@ -1,11 +1,11 @@
 ---
 name: github-adoption
 question: 134
-status: proposed
+status: accepted
 accept_on_merge: true
 closes: false
-decided: 2026-12-12
-by: proposed in a Claude Code session on 2026-12-12, for step github-adoption of plan view-sync
+decided: 2026-12-15
+by: "Ltilak13 accepted it by merging pull request 756"
 built: false
 options: [keep the mirror one-directional, apply GitHub edits to git from CI, print the frontmatter patch that adopts a GitHub edit]
 outcome:
