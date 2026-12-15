@@ -65,7 +65,7 @@ calls:
 .venv/bin/ruff check src tests scripts .codex/hooks vulture_whitelist.py && .venv/bin/python -m mypy
 .venv/bin/vulture
 .venv/bin/python scripts/module_map.py --check
-.venv/bin/python -m pytest -n auto
+.venv/bin/python -m pytest -n auto --dist worksteal
 .venv/bin/ubiq check
 .venv/bin/ubiq maps
 .venv/bin/pre-commit run markdownlint-cli2 --files <paths>
