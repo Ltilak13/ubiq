@@ -1,8 +1,9 @@
 """Pull request and branch evidence: step-pr, pr-landed, stranded, base-landed."""
+import itertools
 import urllib.error
 
 from ubiq.github import GitHub, relanded_numbers
-from ubiq.sync import Desired, Snapshot, plan
+from ubiq.sync import Desired, Snapshot, plan, reachable_used
 
 ISSUE = {'number': 21, 'state': 'open', 'body': '', 'labels': [], 'user': {'login': 'x'}}
 
@@ -104,3 +105,37 @@ def test_closed_pulls_reads_reachability_from_the_compare_status():
     found = {p['number']: p for p in GitHub('o/r', 't', transport, 0).closed_pulls(pages=1)}
     assert [found[n].get('reachable') for n in (1, 2, 3, 4, 5)] == [True, False, False, None, None]
     assert found[4]['trunk'] and found[1]['closes'] == (21,) and found[1]['relands'] == ()
+
+
+def test_no_plan_changes_with_the_reachability_that_reachable_used_leaves_out():
+    """`reachable_used` names the closed pull requests whose compare read `closed_pulls` makes. For every
+    other one the plan is the same whether its head is on the trunk, off it, or was never read."""
+    bot = {'login': 'github-actions[bot]'}
+    skipped = read = 0
+    for stacked_on, closes, relanded, step_issue, other_issue, listed, working in itertools.product(
+            ('feat-x', 'stack'), ((), (21,), (22,)), (False, True), ('open', 'closed'), ('open', 'closed'),
+            (False, True), (False, True)):
+        issues = [{'number': 21, 'state': step_issue, 'body': '<!-- ubiq-plan: p s -->', 'labels': [], 'user': bot},
+                  {**ISSUE, 'number': 22, 'state': other_issue}]
+        desired = [Desired(kind='plan-step', ident={'plan': 'p', 'step': 's'}, marker='ubiq-plan: p s', title='t',
+                           body='b', state='open', listed=(21,), prs=(61,) if listed else ())]
+        pulls = [{'number': 70, 'head': 'again', 'base': 'main', 'closes': (), 'refs': (21,)}] if working else []
+        landed = {**closed(60, 'main', 'feat-x', trunk=True), 'relands': (61,) if relanded else ()}
+        unread = {k: v for k, v in closed(61, stacked_on, 'feat-y', closes=closes).items() if k != 'reachable'}
+        if 61 in reachable_used(desired, issues, pulls, [landed, unread]):
+            read += 1
+            continue
+        skipped += 1
+        on_trunk, off_trunk, never_read = (
+            plan(desired, Snapshot(issues, pulls, closed_pulls=[landed, {**unread, **answer}]))
+            for answer in ({'reachable': True}, {'reachable': False}, {}))
+        assert on_trunk == off_trunk == never_read, (
+            stacked_on, closes, relanded, step_issue, other_issue, listed, working)
+    assert skipped and read  # both happen, so the comparison above is not empty
+    # The reads it keeps are the ones that decide a finding: each of these plans differs with the answer.
+    used = [closed(60, 'main', 'feat-x', trunk=True), {'number': 61, 'head': 'f', 'base': 'feat-x', 'merged': True,
+                                                        'trunk': False, 'closes': ()}]
+    assert reachable_used([], [], [], used) == {61}  # stranded when its head is off the trunk
+    closing = [{'number': 62, 'head': 'g', 'base': 'stack', 'merged': True, 'trunk': False, 'closes': (21,)}]
+    assert reachable_used([], [ISSUE], [], closing) == {62}  # pr-landed when it is on the trunk
+    assert reachable_used([], [{**ISSUE, 'state': 'closed'}], [], closing) == set()

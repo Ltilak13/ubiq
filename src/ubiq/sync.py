@@ -47,6 +47,7 @@ from .github import (
     BOT,
     MARKER_RE,
     Action,
+    ETagReads,
     GitHub,
     Issue,
     Pull,
@@ -54,6 +55,8 @@ from .github import (
     Transport,
     branch_numbers,
     has_proof_comment,
+    read_workers,
+    urllib_fetch,
     urllib_transport,
 )
 from .globs import GlobError
@@ -1164,6 +1167,27 @@ def _contested_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapp
     return notes
 
 
+def _restart_claims(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapping[int, Pull],
+                    closed: Sequence[Pull], issues: Mapping[int, Issue],
+                    ) -> Iterator[tuple[Desired, list[Pull], list[int]]]:
+    """Each landed plan step (proved, or one of its issues closed) that open pull requests work on,
+    with the closed pull requests that cover it and its `pr` does not list, and those open ones.
+
+    Whether a covering pull request landed is left to the caller: this much needs no `reachable`.
+    """
+    for item, tracked in items:
+        if item.kind != 'plan-step' or not (
+                item.state == 'closed' or any(issues.get(n, {}).get('state') == 'closed' for n in tracked)):
+            continue
+        plan_name, step = item.ident['plan'], item.ident['step']
+        covering = [p for p in closed if p['number'] not in item.prs
+                    and landed.covers(p, plan_name, step, item.branch, tracked)]
+        working = sorted(n for n, pull in pulls.items()
+                         if n in item.prs or landed.covers(pull, plan_name, step, item.branch, tracked))
+        if covering and working:
+            yield item, covering, working
+
+
 def _restarted_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapping[int, Pull],
                      closed: Sequence[Pull], issues: Mapping[int, Issue]) -> list[Action]:
     """A `restarted-step` finding for each landed plan step (proved, or one of its issues closed) that
@@ -1176,16 +1200,10 @@ def _restarted_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapp
     progress, whose work lands across several pull requests, is not reported.
     """
     found: list[Action] = []
-    for item, tracked in items:
-        if item.kind != 'plan-step' or not (
-                item.state == 'closed' or any(issues.get(n, {}).get('state') == 'closed' for n in tracked)):
-            continue
+    for item, covering, working in _restart_claims(items, pulls, closed, issues):
         plan_name, step = item.ident['plan'], item.ident['step']
-        merged = sorted(p['number'] for p in closed if landed.landed(p) and p['number'] not in item.prs
-                        and landed.covers(p, plan_name, step, item.branch, tracked))
-        working = sorted(n for n, pull in pulls.items()
-                         if n in item.prs or landed.covers(pull, plan_name, step, item.branch, tracked))
-        if merged and working:
+        merged = sorted(p['number'] for p in covering if landed.landed(p))
+        if merged:
             done = ', '.join(f'#{n}' for n in merged)
             names = ', '.join(f'#{n}' for n in working)
             found.append({'action': 'restarted-step', **item.ident, 'prs': working, 'landed': merged,
@@ -1248,6 +1266,42 @@ def _step_landed_at(item: Desired, closed: Sequence[Pull]) -> str:
     return max(merged[n] for n in item.prs)
 
 
+def _landed_heads(closed: Iterable[Pull]) -> set[str]:
+    """The head branches of the closed pull requests that merged into the trunk."""
+    return {p['head'] for p in closed if p.get('merged') and p.get('trunk')}
+
+
+def _landing_claims(closed: Sequence[Pull], by_number: Mapping[int, Issue]) -> Iterator[tuple[Pull, list[int], bool]]:
+    """Each merged stacked pull request, with what its `reachable` decides in `_landing_findings`: the
+    open issues it said it closes (`pr-landed` when it is reachable), and whether it is `stranded`
+    when it is not (its base landed and no pull request re-lands it)."""
+    landed = _landed_heads(closed)
+    relanded = {n for p in closed if p.get('merged') and p.get('trunk') for n in p.get('relands', ())}
+    for pull in closed:
+        if pull.get('merged') and not pull.get('trunk'):
+            yield (pull, [n for n in pull.get('closes', ()) if by_number.get(n, {}).get('state') == 'open'],
+                   pull['base'] in landed and pull['number'] not in relanded)
+
+
+def reachable_used(desired: Iterable[Desired], issues: Sequence[Issue], pulls: Iterable[Pull],
+                   closed: Sequence[Pull]) -> set[int]:
+    """The closed pull requests whose `reachable` can change what `plan` returns, for `GitHub.closed_pulls`.
+
+    `plan` reads it in two places, and both get their candidates from the function that this one
+    calls. `_landing_findings` reads it for a pull request that names an issue still open, or
+    that is stranded when its head is off the trunk. `_restarted_steps` reads it, through
+    `landed.landed`, for one that covers a landed step which an open pull request works on and
+    whose `pr` does not list it. For any other pull request no value of `reachable` changes an action.
+    """
+    by_number = {i['number']: i for i in issues}
+    used = {pull['number'] for pull, still_open, strandable in _landing_claims(closed, by_number)
+            if still_open or strandable}
+    items = _tracked_by(desired, _marked(issues))
+    for _, covering, _ in _restart_claims(items, {p['number']: p for p in pulls}, closed, by_number):
+        used.update(p['number'] for p in covering)
+    return used
+
+
 def _landing_findings(closed: Sequence[Pull], open_pulls: Mapping[int, Pull], by_number: Mapping[int, Issue],
                      tracker: Mapping[int, Mapping[str, str]]) -> list[Action]:
     """Findings from closed pull requests that did not merge into the trunk (a stacked base).
@@ -1259,18 +1313,15 @@ def _landing_findings(closed: Sequence[Pull], open_pulls: Mapping[int, Pull], by
     `base-landed`: an open pull request still based on a landed branch.
     Report only: the record stays the source, so the fix is to prove the record or retarget.
     """
-    landed = {p['head'] for p in closed if p.get('merged') and p.get('trunk')}
-    relanded = {n for p in closed if p.get('merged') and p.get('trunk') for n in p.get('relands', ())}
+    landed = _landed_heads(closed)
     found: list[Action] = []
-    for pull in closed:
-        if not pull.get('merged') or pull.get('trunk'):
-            continue
+    for pull, still_open, strandable in _landing_claims(closed, by_number):
         if pull.get('reachable'):
             found += [{'action': 'pr-landed', 'issue': n, 'pr': pull['number'], 'record': dict(tracker[n]) if n in tracker else None,
                        'reason': 'pull request closed this issue on a stacked base and its commits reached the trunk; '
                                  'prove the record or add one'}
-                      for n in pull.get('closes', ()) if by_number.get(n, {}).get('state') == 'open']
-        elif pull.get('reachable') is False and pull['base'] in landed and pull['number'] not in relanded:
+                      for n in still_open]
+        elif pull.get('reachable') is False and strandable:
             found.append({'action': 'stranded', 'pr': pull['number'], 'base': pull['base'], 'commit': pull.get('sha', ''),
                           'reason': 'pull request merged into a branch that had already landed; its commits are not on the trunk'})
     found += [{'action': 'base-landed', 'pr': n, 'base': pull['base'],
@@ -1559,6 +1610,12 @@ def _orphan_hint(marker: str, number: int, items: Sequence[tuple[Desired, list[i
     return {'reason': reason}
 
 
+def _tracked_by(desired: Iterable[Desired], by_marker: Mapping[str, list[Issue]]) -> list[tuple[Desired, list[int]]]:
+    """Each desired item with the issues that track it: those it lists, then those that carry its marker."""
+    return [(item, list(dict.fromkeys([*item.listed, *_tracking_marked(by_marker.get(item.marker, []))])))
+            for item in desired]
+
+
 def _view(snapshot: Snapshot, by_marker: Mapping[str, list[Issue]],
           tracked_by: Sequence[tuple[Desired, Sequence[int]]]) -> _View:
     """Index the snapshot once, and find the issues an open pull request or a branch works on."""
@@ -1597,8 +1654,7 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
     status updates. Applying the result and planning again returns only `noop` actions.
     """
     by_marker = _marked(snapshot.issues)
-    tracked_by = [(item, list(dict.fromkeys([*item.listed, *_tracking_marked(by_marker.get(item.marker, []))])))
-                  for item in desired]
+    tracked_by = _tracked_by(desired, by_marker)
     view = _view(snapshot, by_marker, tracked_by)
     coming = {item.marker for item, tracked in tracked_by if _fact_exists(item, tracked, view)}
     items: list[tuple[Desired, list[int]]] = []
@@ -1788,18 +1844,22 @@ class SyncOptions:
     head_sha: str = ''  # GITHUB_SHA: the revision a workflow runs on
     base_ref: str = ''  # GITHUB_BASE_REF: a pull request's base branch
     shared_reads: str = ''  # UBIQ_GITHUB_READS: the file of GitHub reads that `--check` runs share
+    etags: str = ''  # UBIQ_GITHUB_ETAGS: the file of replies and ETags that later runs send back
+    workers: str = ''  # UBIQ_GITHUB_WORKERS: how many GitHub reads run at once (`github.read_workers`)
     pull_number: int = 0  # GITHUB_REF `refs/pull/<n>/merge`: the pull request a workflow checks
 
     @classmethod
     def from_args(cls, args: Any, environ: Mapping[str, str] | None = None) -> SyncOptions:
         env = os.environ if environ is None else environ
         flags = {f.name for f in fields(cls)} - {'token', 'default_repo', 'head_sha', 'base_ref', 'shared_reads',
-                                                 'pull_number'}
+                                                 'etags', 'workers', 'pull_number'}
         given = {k: v for k, v in vars(args).items() if k in flags and v is not None}
         pull = re.fullmatch(r'refs/pull/(\d+)/merge', env.get('GITHUB_REF', ''))
         return cls(**given, token=env.get('GITHUB_TOKEN', ''), default_repo=env.get('GITHUB_REPOSITORY', ''),
                    head_sha=env.get('GITHUB_SHA', ''), base_ref=env.get('GITHUB_BASE_REF', ''),
-                   shared_reads=env.get('UBIQ_GITHUB_READS', ''), pull_number=int(pull[1]) if pull else 0)
+                   shared_reads=env.get('UBIQ_GITHUB_READS', ''),
+                   etags=env.get('UBIQ_GITHUB_ETAGS', ''), workers=env.get('UBIQ_GITHUB_WORKERS', ''),
+                   pull_number=int(pull[1]) if pull else 0)
 
 
 def _head(root: Path, options: SyncOptions) -> str:
@@ -1979,9 +2039,34 @@ def _stacked_source(github: GitHub, closed: Sequence[Pull], number: int, path: s
     return sorted(found)
 
 
-def _record_prs(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], sha: str,
-                results: Mapping[tuple[str, str], str] | None, snapshot: Sequence[Issue],
-                closed_pulls: Sequence[Pull]) -> int:
+_Unrecorded = tuple[Mapping[str, Any], str, str, 'int | None', list[int]]
+
+
+def _unrecorded_steps(plans: Sequence[Mapping[str, Any]], sha: str, results: Mapping[tuple[str, str], str] | None,
+                      snapshot: Sequence[Issue]) -> list[_Unrecorded]:
+    """Each step `landed.unrecorded` finds, as `(plan, step, why, opened, issues)`: `opened` is the
+    issue the sync opened for a step with no `issue`, and `issues` are those that track the step."""
+    proved = {(p['name'], step): bool(proof.step_proof(p, step, results, sha)) for p in plans for step in p['steps']}
+    closed_issues = {i['number'] for i in snapshot if i.get('state') == 'closed'}
+    marked = _marked(snapshot)
+    found: list[_Unrecorded] = []
+    for plan_record, step, why in landed.unrecorded(plans, proved, closed_issues):
+        spec = plan_record['steps'][step]
+        # The issue the sync opened for a step with no `issue`: keep tracking it once the step has a pr.
+        opened = None if spec.get('issue') else next(
+            iter(_tracking_marked(marked.get(_record_marker('plan', plan_record['name'], step), []))), None)
+        found.append((plan_record, step, why, opened, [spec['issue']] if spec.get('issue') else [opened] if opened else []))
+    return found
+
+
+def _covering(closed: Iterable[Pull], unrecorded: _Unrecorded) -> list[Pull]:
+    """The closed pull requests that `landed.covers` an unrecorded step."""
+    plan_record, step, _, _, issues = unrecorded
+    return [p for p in closed
+            if landed.covers(p, plan_record['name'], step, plan_record['steps'][step].get('branch', ''), issues)]
+
+
+def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed_pulls: Sequence[Pull]) -> int:
     """`ubiq sync github --record-prs`: write `pr:` into each step `landed.unrecorded` finds.
 
     A step's pull requests are the merged ones that reached the trunk and `landed.covers` it, read
@@ -1992,18 +2077,10 @@ def _record_prs(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], 
     issue the sync opened carries also gets that `issue`, since a step with a `pr` and no `issue`
     tracks no issue. Prints what it wrote as JSON.
     """
-    proved = {(p['name'], step): bool(proof.step_proof(p, step, results, sha)) for p in plans for step in p['steps']}
-    closed_issues = {i['number'] for i in snapshot if i.get('state') == 'closed'}
-    marked = _marked(snapshot)
     recorded, unmatched = [], []
-    for plan_record, step, why in landed.unrecorded(plans, proved, closed_issues):
-        spec = plan_record['steps'][step]
-        # The issue the sync opened for a step with no `issue`: keep tracking it once the step has a pr.
-        opened = None if spec.get('issue') else next(
-            iter(_tracking_marked(marked.get(_record_marker('plan', plan_record['name'], step), []))), None)
-        issues = [spec['issue']] if spec.get('issue') else [opened] if opened else []
-        prs = sorted(p['number'] for p in closed_pulls if landed.landed(p)
-                     and landed.covers(p, plan_record['name'], step, spec.get('branch', ''), issues))
+    for unrecorded in steps:
+        plan_record, step, why, opened, _ = unrecorded
+        prs = sorted(p['number'] for p in _covering(closed_pulls, unrecorded) if landed.landed(p))
         if not prs:
             found: set[int] = set()
             for commit, lines in _proof_commits(root, plan_record['path'], step).items():
@@ -2106,6 +2183,11 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
         print(f'skipped: --check needs GITHUB_TOKEN to read {repo}; the mirror was not compared',
               file=sys.stderr)
         return 0
+    try:
+        workers = read_workers(options.workers)
+    except ValueError as exc:
+        print(f'error: {exc}', file=sys.stderr)
+        return 2
     baseline = None
     if options.baseline:
         try:
@@ -2114,13 +2196,28 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
         except (OSError, ValueError) as exc:
             print(f'error: --baseline: {exc}', file=sys.stderr)
             return 2
+    # Conditional reads sit below the shared ones, so a read that a check shares costs nothing twice.
+    etags = ETagReads(Path(options.etags), transport, urllib_fetch) if options.etags else None
+    reads: Transport = etags or transport
     # Only a check shares its reads: an apply or a record of pull requests acts on GitHub as it is now.
-    shared = SharedReads(Path(options.shared_reads), transport) if options.check and options.shared_reads else None
-    github = GitHub(repo, options.token, shared or transport, pause)
+    shared = SharedReads(Path(options.shared_reads), reads) if options.check and options.shared_reads else None
+    github = GitHub(repo, options.token, shared or reads, pause, workers)
+    settings = PlanOptions(unbacked_drift=cfg.sync.unbacked == 'drift',
+                           unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
+                           stale_after_days=cfg.sync.stale_after_days)
+    status = 2
     try:
-        settings = PlanOptions(unbacked_drift=cfg.sync.unbacked == 'drift',
-                               unbacked_ignore_labels=cfg.sync.unbacked_ignore_labels,
-                               stale_after_days=cfg.sync.stale_after_days)
+        status = _read_and_act(cfg, settings, options, root, source, repo, baseline, github, shared)
+        return status
+    finally:
+        if etags:
+            etags.save(complete=status in (0, 1))
+
+
+def _read_and_act(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Path, source: Path, repo: str,
+                  baseline: list[Action] | None, github: GitHub, shared: SharedReads | None) -> int:
+    """Plan against GitHub's state and report it, or apply it; the exit status of `ubiq sync github`."""
+    try:
         planned = _plan_run(cfg, settings, options, root, source, github)
         if shared:
             shared.save()
@@ -2173,11 +2270,17 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
     # which posts the contested-step note, needs the frontmatter-edit signal.
     pulls = github.pulls({p['path']: p['name'] for p in records.of(_Plans())} if options.apply else None)
     open_numbers = {pull['number'] for pull in pulls}
-    merged = github.merged_pulls(n for item in desired if item.trunk and item.state == 'open'
-                                 for n in item.prs if n not in open_numbers)
-    closed_pulls = github.closed_pulls()
+    # Whether a merged stacked pull request reached the trunk costs one compare read, so read it
+    # only for those whose answer this run uses: the plan's (`reachable_used`), or the unrecorded steps'.
+    unrecorded = _unrecorded_steps(records.of(_Plans()), sha, results, issues) if options.record_prs else []
+    closed_pulls = github.closed_pulls(used=lambda closed: (
+        {p['number'] for step in unrecorded for p in _covering(closed, step)} if options.record_prs
+        else reachable_used(desired, issues, pulls, closed)))
+    # The closed list says which of these merged and into what, so only the older ones cost a read.
+    merged = github.merged_pulls((n for item in desired if item.trunk and item.state == 'open'
+                                  for n in item.prs if n not in open_numbers), closed_pulls)
     if options.record_prs:
-        return _record_prs(root, github, records.of(_Plans()), sha, results, issues, closed_pulls)
+        return _record_prs(root, github, unrecorded, closed_pulls)
     snapshot = Snapshot(issues, pulls, record_stacks(tracked), tracked.values(),
                         backed_issue_numbers(cfg, index=index), github.branches(), records.markers(),
                         merged_pulls=merged, closed_pulls=closed_pulls)
