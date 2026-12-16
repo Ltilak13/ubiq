@@ -819,7 +819,7 @@ This table is checked in this document:
 <!-- ubiq:check record=Feature fields="Diagnostics=codes" edges="Requires=requires" complete=true -->
 | Feature | Diagnostics | Requires |
 | --- | --- | --- |
-| [graph-blocks](../src/ubiq/features/graph-blocks.md) | W009, W015, W016, W021 | [composition-edges](../src/ubiq/features/composition-edges.md), [frontmatter-schemas](../src/ubiq/features/frontmatter-schemas.md) |
+| [graph-blocks](../src/ubiq/features/graph-blocks.md) | W009, W015, W016, W021 | [composition-edges](../src/ubiq/features/composition-edges.md) |
 | [checked-tables](../src/ubiq/features/checked-tables.md) | W023 | [composition-edges](../src/ubiq/features/composition-edges.md) |
 | [checked-outlines](../src/ubiq/features/checked-outlines.md) | W027 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
 | [checked-task-lists](../src/ubiq/features/checked-task-lists.md) | W026 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
