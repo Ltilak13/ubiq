@@ -51,8 +51,8 @@ def test_a_removed_required_parameter_is_breaking_under_its_feature_and_its_depe
     [found] = report(repository, capsys)["breaking"]
     assert (found["feature"], found["symbol"], found["change"], found["detail"]) == (
         "feature:core", "demo.base.count", "removed-parameter", "step")
-    assert [d["feature"] for d in found["dependents"]] == ["feature:app", "feature:user", "feature:shell"]
-    assert found["dependents"][2]["path"] == [
+    assert [d["feature"] for d in found["dependents"]] == ["feature:app", "feature:shell"]
+    assert found["dependents"][1]["path"] == [
         {"kind": "requires", "from": "feature:core", "to": "feature:app"},
         {"kind": "requires", "from": "feature:app", "to": "feature:shell"}]
 
@@ -94,7 +94,7 @@ def test_a_failing_scenario_is_reported_under_the_feature_that_owns_it(repositor
     [failed] = found["failing"]
     assert (failed["feature"], failed["kind"], failed["item"], failed["file"]) == (
         "feature:core", "scenario", "core", "features/core.feature")
-    assert [d["feature"] for d in failed["dependents"]] == ["feature:app", "feature:user", "feature:shell"]
+    assert [d["feature"] for d in failed["dependents"]] == ["feature:app", "feature:shell"]
     assert found["features"] == [] and found["breaking"] == []  # the change itself involves nothing
 
 
@@ -113,7 +113,7 @@ def test_the_text_and_markdown_reports_name_the_breakage_and_a_bad_results_file_
     base = ["impact", "--since", "main", "--features", "--root", str(repository), "--results", str(path)]
     assert main(base) == 0
     text = capsys.readouterr().out
-    assert "breaking feature:core demo.base.count removed-parameter step  dependents: feature:app, feature:user" in text
+    assert "breaking feature:core demo.base.count removed-parameter step  dependents: feature:app, feature:shell" in text
     assert "failing feature:core scenario core  dependents: feature:app" in text
     assert main([*base, "--markdown"]) == 0
     summary = capsys.readouterr().out
@@ -132,3 +132,22 @@ def test_a_symbol_removed_with_its_feature_is_still_a_removed_symbol(repository,
     (repository / "features/core.md").unlink()
     found = [b for b in report(repository, capsys)["breaking"] if b["symbol"] == "demo.base.count"]
     assert [(b["feature"], b["change"], b["dependents"]) for b in found] == [("feature:core", "removed-symbol", [])]
+
+
+def test_a_feature_that_only_interacts_with_the_owner_is_not_its_dependent(repository, capsys):  # noqa: F811
+    """`user` calls the symbol that `core` owns, so it is involved by a change, but it does not require `core`."""
+    release(repository, ("step", True))
+    (repository / "src/demo/base.py").write_text(code())
+    (repository / "src/demo/base.md").write_text(contract())
+    [found] = report(repository, capsys)["breaking"]
+    assert "feature:user" not in [d["feature"] for d in found["dependents"]]
+
+
+def test_a_feature_that_requires_an_interacting_feature_is_not_a_dependent(repository, capsys):  # noqa: F811
+    (repository / "features/tail.md").write_text(
+        "---\nname: tail\nrequires: [user]\n---\n\nThe tail feature.\n")
+    git(repository, "add", "-A")
+    git(repository, "commit", "-qm", "tail")
+    path = results_file(repository, "failed", "passed")
+    [failed] = report(repository, capsys, "--results", str(path))["failing"]
+    assert [d["feature"] for d in failed["dependents"]] == ["feature:app", "feature:shell"]

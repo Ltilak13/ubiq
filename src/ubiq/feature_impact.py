@@ -96,8 +96,11 @@ def touched(registry: SymbolRegistry, lines: Mapping[str, set[int]],
     return found
 
 
-def _neighbours(facts: Mapping[str, FeatureFacts], interactions: Iterable[Edge]) -> dict[str, list[Hop]]:
-    """Feature key -> the hops that leave it, sorted, so a walk is deterministic."""
+def _neighbours(facts: Mapping[str, FeatureFacts], interactions: Iterable[Edge] = ()) -> dict[str, list[Hop]]:
+    """Feature key -> the hops that leave it, sorted, so a walk is deterministic.
+
+    A `requires` hop runs from the required feature to the one that requires it. An interaction has
+    no direction, so it adds a hop each way."""
     by_record = {f.term.qualified: key for key, f in facts.items()}
     out: dict[str, list[Hop]] = {key: [] for key in facts}
     for key, f in facts.items():
@@ -242,13 +245,13 @@ def markdown(items: list[Involved], since: str, clashes: Iterable[Conflict] = ()
     return lines
 
 
-def dependents(facts: Mapping[str, FeatureFacts], interactions: Iterable[Edge]
-               ) -> Callable[[str], list[tuple[str, list[Hop]]]]:
+def dependents(facts: Mapping[str, FeatureFacts]) -> Callable[[str], list[tuple[str, list[Hop]]]]:
     """A lookup from a feature (any spelling of its name) to the features that depend on it.
 
-    A dependent requires the feature or interacts with it, or does so through another dependent.
-    Each comes with the shortest path from the feature, nearest first, then by qualified name."""
-    hops = _neighbours(facts, interactions)
+    A dependent requires the feature, or requires another dependent. An interaction has no
+    direction, so it makes no dependent. Each comes with the shortest path from the feature,
+    nearest first, then by qualified name."""
+    hops = _neighbours(facts)
 
     def reach(name: str) -> list[tuple[str, list[Hop]]]:
         start = normalize(name)
