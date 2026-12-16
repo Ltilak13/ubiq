@@ -15,7 +15,7 @@
 | [checked-outlines](../src/ubiq/features/checked-outlines.md#name) | observed | 1 files with checked outlines | Observed in repository |
 | [checked-tables](../src/ubiq/features/checked-tables.md#name) | observed | 2 files with checked tables | Observed in repository |
 | [checked-task-lists](../src/ubiq/features/checked-task-lists.md#name) | observed | 1 files with checked task lists | Observed in repository |
-| [cited-tests](../src/ubiq/features/cited-tests.md#name) | observed | 667 cited tests | Observed in repository |
+| [cited-tests](../src/ubiq/features/cited-tests.md#name) | observed | 668 cited tests | Observed in repository |
 | [composition-edges](../src/ubiq/features/composition-edges.md#name) | partial | 4/6 skills with edges | Observed in repository |
 | [criterion-scenarios](../src/ubiq/features/criterion-scenarios.md#name) | observed | 2 scenario files | Observed in repository |
 | [cross-repository-composition](../src/ubiq/features/cross-repository-composition.md#name) | not applicable | 0 external references and dependencies | Ubiq owns its corpus and has no external reusable records; revisit when the first is needed. |
@@ -24,11 +24,11 @@
 | [field-links](../src/ubiq/features/field-links.md#name) | partial | 4/6 skill README memberships | Observed in repository |
 | [field-refs](../src/ubiq/features/field-refs.md#name) | observed | 272 field references | Observed in repository |
 | [frontmatter-schemas](../src/ubiq/features/frontmatter-schemas.md#name) | observed | 19 schemas | Observed in repository |
-| [github-sync](../src/ubiq/features/github-sync.md#name) | observed | 460 synced records | Observed in repository |
+| [github-sync](../src/ubiq/features/github-sync.md#name) | observed | 461 synced records | Observed in repository |
 | [glossary](../src/ubiq/features/glossary.md#name) | observed | 126 terms | Observed in repository |
 | [graph-blocks](../src/ubiq/features/graph-blocks.md#name) | observed | 2 files with graph blocks | Observed in repository |
 | [id-references](../src/ubiq/features/id-references.md#name) | observed | 10 ID references | Observed in repository |
-| [markdown-references](../src/ubiq/features/markdown-references.md#name) | observed | 583 Markdown references | Observed in repository |
+| [markdown-references](../src/ubiq/features/markdown-references.md#name) | observed | 585 Markdown references | Observed in repository |
 | [mermaid-accessibility](../src/ubiq/features/mermaid-accessibility.md#name) | unknown | not present | No use observed in files; criterion AC28 proves it with a scenario |
 | [met-at-backfill](../src/ubiq/features/met-at-backfill.md#name) | unknown | not present | No use observed in files; criterion AC30 proves it with a scenario |
 | [no-code-checks](../src/ubiq/features/no-code-checks.md#name) | unknown | not present | No use observed in files; criterion AC16 proves it with a scenario |
@@ -42,7 +42,7 @@
 | [support-matrix](../src/ubiq/features/support-matrix.md#name) | observed | present | Observed in repository |
 | [symbol-records](../src/ubiq/features/symbol-records.md#name) | observed | 5 symbol coverage rules | Observed in repository |
 | [table-keys](../src/ubiq/features/table-keys.md#name) | observed | 24 files with keyed tables | Observed in repository |
-| [tracking-fields](../src/ubiq/features/tracking-fields.md#name) | observed | 242 tracked records | Observed in repository |
+| [tracking-fields](../src/ubiq/features/tracking-fields.md#name) | observed | 241 tracked records | Observed in repository |
 | [typed-coverage](../src/ubiq/features/typed-coverage.md#name) | observed | all 180 typed files | Observed in repository |
 
 Counts are as of the last `ubiq adoption --write`. `ubiq check` flags a changed status or scope, not a changed count. "unknown" means the repository's files show no use, not that the feature is unused: a criterion that cites a scenario is proved by that scenario.
