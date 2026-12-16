@@ -6,7 +6,7 @@ import yaml
 
 from ubiq.base import FRONTMATTER_RE
 from ubiq.build import schema_clean
-from ubiq.trial_results import grade, task_seed
+from ubiq.trial_results import grade, task_expects, task_seed
 
 ROOT = Path(__file__).resolve().parents[1]
 TRIAL = yaml.safe_load(FRONTMATTER_RE.match((ROOT / "docs/trials/schema-form.md").read_text())[1])
@@ -17,7 +17,7 @@ SEEDED = "skills/productivity/draft-notes/SKILL.md"
 
 
 def passes(task, files):
-    return grade(ROOT, TRIAL, {"files": files}, schema_clean, task_seed(TRIAL, task))
+    return grade(ROOT, TRIAL, {"files": files}, schema_clean, task_seed(TRIAL, task), task_expects(TRIAL, task))
 
 
 def test_the_fixture_binds_its_skill_records_to_a_schema_and_passes_it():
@@ -27,6 +27,12 @@ def test_the_fixture_binds_its_skill_records_to_a_schema_and_passes_it():
 def test_a_valid_new_record_passes_the_write_task_and_nothing_written_fails_it():
     assert passes("write-a-record", {NEW: VALID})
     assert not passes("write-a-record", {})
+
+
+def test_the_write_task_fails_an_output_that_leaves_the_fixture_clean_without_a_record():
+    assert not passes("write-a-record", {"notes.txt": "x"})
+    assert not passes("write-a-record", {"docs/SKILL.md": VALID})  # not under a skill directory
+    assert not passes("fix-a-record", {"notes.txt": "x"})  # leaves the seeded record broken anyway
 
 
 @pytest.mark.parametrize("record", [

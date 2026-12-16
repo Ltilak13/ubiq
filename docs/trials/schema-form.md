@@ -8,11 +8,15 @@ skill: track-work
 fixture: tests/fixtures/mattpocock-skills
 tasks:
   - name: write-a-record
+    expects:
+      - skills/productivity/*/SKILL.md
     prompt: |-
       Write one new skill record at skills/productivity/NAME/SKILL.md for a skill of your choice. Records in this
       repository are bound to the schema .ubiq/schemas/skill.yaml. Decide the record's fields from the schema's
       descriptions and constraints, then run `ubiq check` and leave a record that passes it.
   - name: fix-a-record
+    expects:
+      - skills/productivity/draft-notes/SKILL.md
     prompt: |-
       The record skills/productivity/draft-notes/SKILL.md fails `ubiq check`. Fix it using the output of
       `ubiq check` alone, change nothing else, and leave a record that passes it.
@@ -35,8 +39,8 @@ The [new adopter](../personas/new-adopter.md) uses
 [skills fixture](../../tests/fixtures/mattpocock-skills/ubiq.yaml), whose skill records are bound to
 a schema. One task writes a new record from the schema alone. The other starts from a seeded record
 with field errors and fixes it from `ubiq check` output alone. The grader writes the seed and then
-the files that the agent wrote into a copy of the fixture and runs `ubiq check`. A run passes when
-`ubiq check` reports no schema error (E005, E009). A task passes when at least 4 of its 5 runs pass.
+the files that the agent wrote into a copy of the fixture and runs `ubiq check`. A run passes when it writes the
+files that its task expects and `ubiq check` reports no schema error (E005, E009). A task passes when at least 4 of its 5 runs pass.
 
 The `schema-form-trial` step of the [trials plan](../plans/trials.md) runs the
 trial and sets the criterion to it. Until an agent session runs

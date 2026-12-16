@@ -50,6 +50,7 @@ from ubiq.trial_results import (
     input_digests,
     recorded,
     result_path,
+    task_expects,
     task_seed,
 )
 from ubiq.trials import namespace_files
@@ -190,7 +191,8 @@ def run_trial(root: Path, name: str, agent: str, model: str, *, ubiq: str | None
             before = snapshot(run_dir)
             run_agent(agent, run_dir, variables, bin_dir, timeout)
             output = read_output(trial.data["grader"], run_dir, before)
-            verdict = "pass" if grade(root, trial.data, output, schema_clean, task_seed(trial.data, task["name"])) else "fail"
+            verdict = "pass" if grade(root, trial.data, output, schema_clean, task_seed(trial.data, task["name"]),
+                                    task_expects(trial.data, task["name"])) else "fail"
             records.append({"task": task["name"], "run": number, "output": output, "verdict": verdict})
             print(f"{task['name']} run {number}: {verdict}", file=sys.stderr)
     result = {"version": VERSION, "trial": name, "commit": commit, "agent": {"command": agent, "model": model},

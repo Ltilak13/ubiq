@@ -26,8 +26,9 @@ import json
 import re
 import shutil
 import tempfile
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any
 
@@ -102,15 +103,27 @@ def task_seed(trial: Mapping[str, Any], task: object) -> Mapping[str, str]:
     return {}
 
 
+def task_expects(trial: Mapping[str, Any], task: object) -> tuple[str, ...]:
+    """The file patterns that the task named `task` of `trial` requires the agent to write, or none."""
+    for item in trial.get("tasks", []):
+        if isinstance(item, Mapping) and item.get("name") == task and isinstance(item.get("expects"), list):
+            return tuple(str(pattern) for pattern in item["expects"])
+    return ()
+
+
 def grade(root: Path, trial: Mapping[str, Any], output: Any, clean: Clean,
-          seed: Mapping[str, str] | None = None) -> bool:
-    """Whether one run passes, decided from `output` and the task's `seed` by the grader the trial declares."""
+          seed: Mapping[str, str] | None = None, expects: Sequence[str] = ()) -> bool:
+    """Whether one run passes, decided from `output`, the task's `seed` and the file patterns it `expects`
+    the agent to write, by the grader the trial declares."""
     grader = trial.get("grader")
     if not isinstance(grader, Mapping) or not isinstance(output, Mapping):
         return False
     if grader.get("kind") == "check":
         if not output.get("files"):
             return False  # an agent that wrote nothing has not done the task, whatever the fixture says
+        written = [str(name) for name in output["files"]]
+        if not all(any(fnmatch(name, pattern) for name in written) for pattern in expects):
+            return False  # the files that the task asks for are not among the ones written
         return _grade_check(root, str(trial.get("fixture")), {**(seed or {}), **(output.get("files") or {})}, clean)
     if grader.get("kind") == "key":
         return _grade_key(root, grader, output.get("answers"))
@@ -210,7 +223,8 @@ def regraded(trial: Mapping[str, Any], result: Mapping[str, Any], root: Path, cl
     """The runs of `result` whose recorded verdict differs from grading their output again."""
     problems = []
     for run in result["runs"]:
-        again = "pass" if grade(root, trial, run["output"], clean, task_seed(trial, run["task"])) else "fail"
+        again = "pass" if grade(root, trial, run["output"], clean, task_seed(trial, run["task"]),
+                     task_expects(trial, run["task"])) else "fail"
         if again != run["verdict"]:
             problems.append(f"run {run['run']} of task {run['task']} records verdict {run['verdict']}, "
                             f"but grading its output again gives {again}")

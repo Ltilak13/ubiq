@@ -74,6 +74,14 @@ properties:
           minProperties: 1
           additionalProperties:
             type: string
+        expects:
+          description: File patterns, `*` matching any run of characters, that each must match a file the
+            agent wrote. A `check` run that writes no file for a pattern fails, whatever `ubiq check` says
+            of the fixture.
+          type: array
+          minItems: 1
+          items:
+            $ref: primitives.yaml#/$defs/nonBlankText
       additionalProperties: false
   grader:
     description: Deterministic code that decides one run from its output. `check` runs `ubiq check` on the
