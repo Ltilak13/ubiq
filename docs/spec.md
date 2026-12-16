@@ -1490,7 +1490,7 @@ This repository's plans are the files in `docs/plans`.
 | --- | --- |
 | `name` | the plan's name (lowercase words joined by `-`) |
 | `status` | `proposed`, `active`, `done`, or `abandoned` (the shared lifecycle in `tracking.yaml`, which goals use too) |
-| `issue` | the issue the plan coordinates; each step's issue is a sub-issue of it |
+| `issue` | optional; the issue the plan coordinates; each step's issue is a sub-issue of it. Without one, the steps have no parent issue |
 | `priority` | optional `P1`, `P2`, or `P3`; the default for steps without their own |
 | `trunk` | optional; the branch the work lands on, `main` when absent |
 | `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario`, `advances`, `moved_from` |

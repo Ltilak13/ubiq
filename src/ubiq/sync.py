@@ -365,14 +365,15 @@ def tracked_records(cfg: Config, *, index: Index | None = None) -> dict[str, Tra
 
 
 def load_plan(file: RecordFile) -> dict[str, Any]:
-    """A plan record's name, repository path, status, issue, and steps."""
+    """A plan record's name, repository path, status, issue (0 when it names none), and steps."""
     return {'name': file.require('name', str), 'path': file.relative, 'status': file.require('status'),
-            'issue': file.require('issue'), 'steps': file.require('steps', dict),
+            'issue': file.data.get('issue', 0), 'steps': file.require('steps', dict),
             'trunk': file.data.get('trunk', 'main'), 'priority': file.data.get('priority', '')}
 
 
 def _step_body(plan_record: Mapping[str, Any], step: str, spec: Mapping[str, Any], marker: str) -> str:
-    rows = [('Plan', f"`{plan_record['path']}` (#{plan_record['issue']})"),
+    issue = f" (#{plan_record['issue']})" if plan_record.get('issue') else ''
+    rows = [('Plan', f"`{plan_record['path']}`{issue}"),
             ('Requires', ', '.join(f'`{r}`' for r in spec.get('requires', [])) or 'nothing'),
             ('Branch', f"`{spec['branch']}`" if spec.get('branch') else 'not started'),
             ('Base', f"`{spec['base']}`" if spec.get('base') else 'not set')]
@@ -444,7 +445,7 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
                                    if not issue_of(r) and ((r in tracked and not proposed) or '/' in r)),
             requires=(tuple(dict.fromkeys(n for r in spec['requires'] if (n := issue_of(r))))
                       if 'requires' in spec else None),
-            parent=plan_record['name'], parent_issue=plan_record['issue'],
+            parent=plan_record['name'], parent_issue=plan_record.get('issue') or 0,
             branch=spec.get('branch', ''), prs=prs, trunk=trunk, adopts=_adopted_marker(spec)))
     return items
 
@@ -472,7 +473,8 @@ def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAU
     done = plan_record['status'] == 'done'
     lines = '\n'.join(f"- `{step}`: {text or 'no proof'}" for step, text in proofs.items())
     return [Desired(kind='plan', ident={'plan': name}, marker='',
-                    title='', body='', state='closed' if done else 'open', listed=(plan_record['issue'],),
+                    title='', body='', state='closed' if done else 'open',
+                    listed=(plan_record['issue'],) if plan_record.get('issue') else (),
                     close_comment=(f"Plan `{name}` is done. Its steps:\n\n{lines}\n\n"
                                    f"<!-- ubiq-plan-closed: {name} -->") if done else '',
                     label_prefix=label_prefix, priority=plan_record.get('priority', ''), creates=False,

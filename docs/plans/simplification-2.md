@@ -734,6 +734,12 @@ steps:
     pr: 682
   plan-issue-optional:
     requires: []
+    branch: pi/plan-issue-optional
+    base: pi/plan-issue-decision
+    pr: 681
+    checks:
+      - tests/test_plan_records.py::test_a_plan_may_omit_its_issue
+      - tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
   plan-issue-opened:
     requires: []
   plan-issue-write-back:
