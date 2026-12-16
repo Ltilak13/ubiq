@@ -18,19 +18,25 @@ SCHEMA = {
     "properties": {"workflows": {"type": "array", "items": {"type": "object", "properties": {
         "file": {"type": "string"},
         "implements": {"type": "array", "items": {"type": "string"},
-                       "x-ubiq-ref": {"ns": "feature", "edge": "implements"}}}}}}}
+                       "x-ubiq-ref": {"ns": "feature", "edge": "implements"}},
+        "reads": {"type": "object", "additionalProperties": False, "properties": {
+            ns: {"type": "array", "items": {"type": "string"}, "x-ubiq-ref": {"ns": ns, "edge": "reads"}}
+            for ns in ("feature", "plan")}}}}}}}
 
 
 def repo(root, entries, workflows=("ci.yml",)):
     (root / "f").mkdir()
     (root / "f/sync.md").write_text("---\nname: sync\n---\n\nThe sync feature.\n")
+    (root / "p").mkdir()
+    (root / "p/roadmap.md").write_text("---\nname: roadmap\n---\n\nThe roadmap plan.\n")
     (root / ".github/workflows").mkdir(parents=True)
     for name in workflows:
         (root / ".github/workflows" / name).write_text("on: push\njobs: {}\n")
     (root / "schema.json").write_text(json.dumps(SCHEMA))
     (root / "workflows.json").write_text(json.dumps({"workflows": entries}, indent=2))
     (root / "ubiq.yaml").write_text(
-        'glossary:\n  - {glob: "f/*.md", term_field: name, ns: feature}\ndocs: ["f/*.md"]\n'
+        'glossary:\n  - {glob: "f/*.md", term_field: name, ns: feature}\n'
+        '  - {glob: "p/*.md", term_field: name, ns: plan}\ndocs: ["f/*.md", "p/*.md"]\n'
         'catalogs:\n  - file: workflows.json\n    items: "workflows[*].file"\n    term: path\n'
         '    cover: [".github/workflows/*.yml"]\n'
         'schemas:\n  - schema: schema.json\n    files: [workflows.json]\n')
@@ -43,8 +49,8 @@ def errors(root):
             if d.is_error]
 
 
-def entry(file, *features):
-    return {"file": file, "implements": list(features)}
+def entry(file, *features, **reads):
+    return {"file": file, "implements": list(features), **({"reads": reads} if reads else {})}
 
 
 def test_cataloged_workflows_naming_real_features_pass(tmp_path):
@@ -75,6 +81,25 @@ def test_an_entry_naming_a_missing_feature_fails_at_its_line(tmp_path):
     assert error.file.name == "workflows.json"
     lines = (tmp_path / "workflows.json").read_text().splitlines()
     assert "no-such-feature" in lines[error.line - 1]
+
+
+def test_an_entry_reading_records_in_two_namespaces_passes(tmp_path):
+    repo(tmp_path, [entry(".github/workflows/ci.yml", "sync", plan=["roadmap"], feature=["sync"])])
+    assert errors(tmp_path) == []
+
+
+def test_an_entry_reading_a_missing_record_fails_at_its_line(tmp_path):
+    repo(tmp_path, [entry(".github/workflows/ci.yml", "sync", plan=["no-such-plan"])])
+    [error] = errors(tmp_path)
+    assert error.code == "E006" and "no-such-plan" in error.message and "plan" in error.message
+    lines = (tmp_path / "workflows.json").read_text().splitlines()
+    assert "no-such-plan" in lines[error.line - 1]
+
+
+def test_an_entry_reading_a_record_in_the_wrong_namespace_fails(tmp_path):
+    repo(tmp_path, [entry(".github/workflows/ci.yml", "sync", plan=["sync"])])
+    [error] = errors(tmp_path)
+    assert error.code == "E006" and "sync" in error.message
 
 
 @pytest.mark.repo
