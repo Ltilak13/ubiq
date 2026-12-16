@@ -1,11 +1,11 @@
 ---
 name: named-policy-lookups
 question: 113
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-15
-by: proposed in a Claude Code session on 2026-12-15, for step policy-lookups-decision of plan no-code-dogfood
+decided: 2026-12-16
+by: "Ltilak13 accepted it by merging pull request 760"
 built: false
 options: [keep the resolver functions and their combinators, name each policy's lookups from a closed set, read the policy table from a record file, let ubiq.yaml name the lookups per project]
 outcome:
