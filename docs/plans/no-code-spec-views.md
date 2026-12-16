@@ -47,6 +47,14 @@ steps:
     requires: [check-authored-tables]
   sync-action-table:
     requires: []
+    branch: claude/pensive-davinci-6qfx60-sync-action-table
+    base: claude/pensive-davinci-6qfx60-structure-types-decision
+    checks:
+      - tests/test_sync_action_table.py::test_every_emitted_action_has_a_class
+      - tests/test_sync_action_table.py::test_table_rows_are_the_actions_of_the_code
+      - tests/test_sync_action_table.py::test_table_classes_are_the_classes_of_the_code
+      - tests/test_sync_action_table.py::test_the_drift_check_reads_the_classes
+    pr: 698
   schema-field-tables:
     requires: []
   goals-index:
@@ -124,8 +132,8 @@ selects has no map. This repository requires both of its presets, as the
 Generated tables, such as the decision and plan lists, fail `ubiq check` when they are
 stale. Hand-written tables are not checked, and several restate facts that have a home
 elsewhere. These steps give each such table a check or replace it with a generated view.
-`check-authored-tables` is built. None of the others has started; each cites the tests that
-prove it in the pull request that starts it.
+`check-authored-tables` and `sync-action-table` are built. None of the others has started; each
+cites the tests that prove it in the pull request that starts it.
 
 - `diagnostic-table`: the diagnostic codes in [spec.md](../spec.md#diagnostics) and the
   summary in `ubiq check --help` are two copies of one list. Generate one from the other,
@@ -142,11 +150,11 @@ prove it in the pull request that starts it.
   routes each kind of change to the reference that owns it, but the file's `uses:` names only
   some of those references. Mark the table so each row is checked as a `routes` edge from
   AGENTS.md to the record it links. It waits on `check-authored-tables`.
-- `sync-action-table`: the Action | Meaning table in
-  [github-sync.md](../github-sync.md#how-it-plans) says in each cell's prose whether an action
-  is drift, a note, or only reported, and the paragraph below the table says it again. Add a
-  column for that class, drop the paragraph's copy, and check the table's actions and classes
-  against [sync.py](../../src/ubiq/sync.py).
+- `sync-action-table`: the Action table in [github-sync.md](../github-sync.md#how-it-plans) had
+  each action's class (drift, a note, or only reported) in its cell prose, and the paragraph below
+  it said so again. The table now has a `Counts as` column, and `ACTIONS` in
+  [sync.py](../../src/ubiq/sync.py) holds the class that the drift check reads. A test fails when
+  the table and `ACTIONS` disagree, or when the code builds an action that `ACTIONS` omits.
 - `schema-field-tables`: the Field | Meaning table in
   [the decisions README](../decisions/README.md) restates
   [decision.yaml](../../.ubiq/schemas/decision.yaml). Replace it with a generated view behind a
@@ -185,7 +193,7 @@ started; each cites the tests that prove it in the pull request that starts it.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=8a2e179e770a -->
+<!-- ubiq:map preset=plan-prerequisites base=bca9a2e0b4ac -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-spec-views steps wait on which?
@@ -199,7 +207,7 @@ flowchart LR
     check-outlines waits on structure-types-decision.
     check-task-lists waits on structure-types-decision.
     Nothing waits on agents-routes-table, check-authored-diagrams, check-callouts, check-footnotes, check-ordered-lists, check-outlines, check-task-lists, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables and sync-action-table.
-    Implemented by pull requests: check-authored-diagrams (#384), check-authored-tables (#694), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164) and structure-types-decision (#696).
+    Implemented by pull requests: check-authored-diagrams (#384), check-authored-tables (#694), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), structure-types-decision (#696) and sync-action-table (#698).
   }
   step_1["agents-routes-table"]
   step_2["check-authored-diagrams (#35;128)"]
@@ -229,6 +237,7 @@ flowchart LR
   pr_478["Pull request #35;478"]
   pr_164["Pull request #35;164"]
   pr_696["Pull request #35;696"]
+  pr_698["Pull request #35;698"]
   step_3 --> step_1
   step_18 --> step_4
   step_18 --> step_5
@@ -244,6 +253,7 @@ flowchart LR
   step_15 -->|implemented by| pr_478
   step_16 -->|implemented by| pr_164
   step_18 -->|implemented by| pr_696
+  step_19 -->|implemented by| pr_698
   click step_2 "https://github.com/Ltilak13/ubiq/issues/128"
   click step_9 "https://github.com/Ltilak13/ubiq/issues/144"
   click step_10 "https://github.com/Ltilak13/ubiq/issues/224"
@@ -260,6 +270,7 @@ flowchart LR
   click pr_478 "https://github.com/Ltilak13/ubiq/pull/478"
   click pr_164 "https://github.com/Ltilak13/ubiq/pull/164"
   click pr_696 "https://github.com/Ltilak13/ubiq/pull/696"
+  click pr_698 "https://github.com/Ltilak13/ubiq/pull/698"
 ```
 
 **Open the records**
@@ -280,6 +291,7 @@ flowchart LR
 - [Pull request #478](https://github.com/Ltilak13/ubiq/pull/478)
 - [Pull request #164](https://github.com/Ltilak13/ubiq/pull/164)
 - [Pull request #696](https://github.com/Ltilak13/ubiq/pull/696)
+- [Pull request #698](https://github.com/Ltilak13/ubiq/pull/698)
 <!-- /ubiq:map -->
 
 </details>

@@ -1753,25 +1753,41 @@ def _derived_status(action: Action) -> bool:
     return action['action'] == 'label' and bool(changed) and all(x in (IN_REVIEW, IN_PROGRESS) for x in changed)
 
 
-# Notes ask a person for a judgment that no record states yet. They are printed, never drift,
-# and never fail a run.
-NOTES = ('needs-attention', 'plan-complete', 'contested-step', 'proposed-plan-proved')
+# How each action counts. The planner builds the actions, and this is the one place that says
+# what each is: `drift` is a difference that `--apply` fixes, `report only` is drift that a person
+# has to fix (a record or a pull request changes), a `note` asks a person for a judgment that no
+# record states yet, and an action that is `listed` or `in sync` is not drift. `unbacked` is
+# drift only when `sync.unbacked` is `drift`. The table in docs/github-sync.md is pinned to it.
+DRIFT = 'drift'
+REPORT = 'report only'
+NOTE = 'note'
+LISTED = 'listed'
+IN_SYNC = 'in sync'
+UNBACKED = 'depends on sync.unbacked'
+ACTIONS = {
+    'create': DRIFT, 'label': DRIFT, 'link': DRIFT, 'unlink': DRIFT, 'body': DRIFT,
+    'decision-comment': DRIFT, 'decision-comment-update': DRIFT, 'close': DRIFT, 'comment': DRIFT,
+    'stack': REPORT, 'step-landed': REPORT, 'step-pr': REPORT, 'pr-landed': REPORT, 'stranded': REPORT,
+    'base-landed': REPORT, 'closed-unproved': REPORT, 'restarted-step': REPORT, 'warn': REPORT, 'orphan': REPORT,
+    'plan-complete': NOTE, 'contested-step': NOTE, 'needs-attention': NOTE, 'proposed-plan-proved': NOTE,
+    'unbacked': UNBACKED, 'stale': LISTED, 'noop': IN_SYNC,
+}
+NOT_DRIFT = tuple(name for name, kind in ACTIONS.items() if kind in (NOTE, LISTED, IN_SYNC))
+REPORT_ONLY = tuple(name for name, kind in ACTIONS.items() if kind == REPORT)
 
 
 def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Action]:
-    """The actions that differ from GitHub: everything but `noop`, `stale`, the notes (`NOTES`), and an `unbacked` issue the
-    settings do not make drift. With `ignore_derived`,
+    """The actions that differ from GitHub: everything but those that are `in sync`, `listed`, or a
+    `note` (`ACTIONS`), and an `unbacked` issue the settings do not make drift. With `ignore_derived`,
     also not the derived status labels (`_derived_status`) nor a "met at" comment owed to an
     issue that GitHub closed by keyword: both wait only for the next sync of `main`."""
-    return [a for a in actions if a['action'] not in ('noop', 'stale', *NOTES) and not (a['action'] == 'unbacked' and not a.get('drift'))
+    return [a for a in actions if a['action'] not in NOT_DRIFT and not (a['action'] == 'unbacked' and not a.get('drift'))
             and not (ignore_derived and (_derived_status(a) or a['action'] == 'comment'))]
 
 
-# What `--apply` cannot fix: a person has to change a record or a pull request. An
+# What `--apply` cannot fix is `REPORT_ONLY`. An
 # `unbacked` action is also one when the settings make it drift. A `pending` warn is
 # not: it waits on an issue that the same run creates.
-REPORT_ONLY = ('warn', 'stack', 'orphan', 'step-landed', 'closed-unproved', 'pr-landed',
-               'stranded', 'base-landed', 'step-pr', 'restarted-step')
 
 
 def _report_only(action: Action) -> bool:
