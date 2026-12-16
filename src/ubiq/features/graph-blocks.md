@@ -1,6 +1,6 @@
 ---
 name: graph-blocks
-requires: [composition-edges, frontmatter-schemas]
+requires: [composition-edges]
 codes: [W009, W015, W016, W021]
 config: [maps]
 docs: docs/spec.md#mermaid-blocks
