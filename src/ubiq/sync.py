@@ -2137,7 +2137,17 @@ def _covering(closed: Iterable[Pull], unrecorded: _Unrecorded) -> list[Pull]:
             if landed.covers(p, plan_record['name'], step, plan_record['steps'][step].get('branch', ''), issues)]
 
 
-def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed_pulls: Sequence[Pull]) -> int:
+def _opened_plan_issues(plans: Sequence[Mapping[str, Any]], snapshot: Sequence[Issue]) -> list[tuple[Mapping[str, Any], int]]:
+    """Each active plan with no `issue`, with the number of the issue the sync opened for it
+    (`plan_issue_desired`), which carries its marker."""
+    marked = _marked(snapshot)
+    found = [(p, next(iter(_tracking_marked(marked.get(_record_marker('plan', p['name']), []))), None))
+             for p in plans if not p.get('issue') and p['status'] == 'active']
+    return [(p, number) for p, number in found if number is not None]
+
+
+def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed_pulls: Sequence[Pull],
+                plan_issues: Sequence[tuple[Mapping[str, Any], int]] = ()) -> int:
     """`ubiq sync github --record-prs`: write `pr:` into each step `landed.unrecorded` finds.
 
     A step's pull requests are the merged ones that reached the trunk and `landed.covers` it, read
@@ -2146,9 +2156,20 @@ def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed
     this checkout, or the layer of a stack merged into one of them that wrote those lines.
     A step with neither is printed as unmatched and left alone. A step with no `issue` whose marker an
     issue the sync opened carries also gets that `issue`, since a step with a `pr` and no `issue`
-    tracks no issue. Prints what it wrote as JSON.
+    tracks no issue. An active plan with no `issue` gets the issue the sync opened for it, which
+    carries its marker. Prints what it wrote as JSON.
     """
     recorded, unmatched = [], []
+    for plan_record, plan_issue in plan_issues:
+        entry = {'plan': plan_record['name'], 'path': plan_record['path'], 'issue': plan_issue,
+                 'why': "the sync opened the plan's issue"}
+        path = root / plan_record['path']
+        try:
+            path.write_text(landed.set_plan_issue(path.read_text(encoding='utf-8'), plan_issue), encoding='utf-8')
+        except (OSError, ValueError) as exc:
+            unmatched.append({**entry, 'reason': str(exc)})
+            continue
+        recorded.append(entry)
     for unrecorded in steps:
         plan_record, step, why, opened, _ = unrecorded
         prs = sorted(p['number'] for p in _covering(closed_pulls, unrecorded) if landed.landed(p))
@@ -2171,7 +2192,8 @@ def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed
         recorded.append({**entry, 'pr': prs, **({'issue': opened} if opened else {})})
     _dump({'recorded': recorded, 'unmatched': unmatched})
     for entry in unmatched:
-        print(f"unmatched: {entry['plan']}/{entry['step']} ({entry['why']}): {entry['reason']}", file=sys.stderr)
+        name = '/'.join(entry[k] for k in ('plan', 'step') if k in entry)
+        print(f"unmatched: {name} ({entry['why']}): {entry['reason']}", file=sys.stderr)
     return 0
 
 
@@ -2356,7 +2378,8 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
     merged = github.merged_pulls((n for item in desired if item.trunk and item.state == 'open'
                                   for n in item.prs if n not in open_numbers), closed_pulls)
     if options.record_prs:
-        return _record_prs(root, github, unrecorded, closed_pulls)
+        return _record_prs(root, github, unrecorded, closed_pulls,
+                           _opened_plan_issues(records.of(_Plans()), issues))
     snapshot = Snapshot(issues, pulls, record_stacks(tracked), tracked.values(),
                         backed_issue_numbers(cfg, index=index), github.branches(), records.markers(),
                         merged_pulls=merged, closed_pulls=closed_pulls)
