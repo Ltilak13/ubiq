@@ -90,21 +90,25 @@ def test_the_marker_of_a_plan_that_mirrors_no_issue_is_no_orphan(tmp_path, capsy
     assert [a for a in json.loads(capsys.readouterr().out) if a["action"] == "orphan"] == []
 
 
+def assert_plan_owns_its_issue(name, borrowed):
+    """The plan mirrors an issue of its own, never `borrowed`, whether or not the sync has opened it yet."""
+    desired = [d for d in desired_from_config(load_config(ROOT)) if d.ident.get("plan") == name]
+    [own] = [d for d in desired if d.kind == "plan"]
+    steps = [d for d in desired if d.kind == "plan-step"]
+    assert own.marker == f"ubiq-plan: {name}" and borrowed not in own.listed and len(own.listed) <= 1
+    assert own.creates == (own.listed == ())
+    if own.creates:  # not opened yet: the steps find their parent by the marker
+        assert steps and all(d.parent_issue == 0 for d in steps)
+        assert all(d.parent_marker == own.marker for d in steps if d.marker)
+    else:  # opened and recorded: the steps hang under that issue
+        assert steps and all(d.parent_issue == own.listed[0] for d in steps if d.marker)
+
+
 @pytest.mark.repo
 def test_plan_fewer_commands_opens_its_own_issue_instead_of_borrowing_460():
-    desired = [d for d in desired_from_config(load_config(ROOT)) if d.ident.get("plan") == "fewer-commands"]
-    [own] = [d for d in desired if d.kind == "plan"]
-    assert own.listed == () and own.creates and own.marker == "ubiq-plan: fewer-commands"
-    steps = [d for d in desired if d.kind == "plan-step"]
-    assert steps and all(d.parent_issue == 0 for d in steps)
-    assert all(d.parent_marker == own.marker for d in steps if d.marker)
+    assert_plan_owns_its_issue("fewer-commands", 460)
 
 
 @pytest.mark.repo
 def test_plan_decision_queue_opens_its_own_issue_instead_of_borrowing_118():
-    desired = [d for d in desired_from_config(load_config(ROOT)) if d.ident.get("plan") == "decision-queue"]
-    [own] = [d for d in desired if d.kind == "plan"]
-    assert own.listed == () and own.creates and own.marker == "ubiq-plan: decision-queue"
-    steps = [d for d in desired if d.kind == "plan-step"]
-    assert steps and all(d.parent_issue == 0 for d in steps)
-    assert all(d.parent_marker == own.marker for d in steps if d.marker)
+    assert_plan_owns_its_issue("decision-queue", 118)
