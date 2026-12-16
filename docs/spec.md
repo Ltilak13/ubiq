@@ -224,7 +224,7 @@ give the detail of each code.
 | `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository |
 | `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
 | `E022` | trial-record | error | a trial or persona record names a fixture, answer key, or file that is missing, a trial needs more passing runs than it makes, or a criterion names a trial that proves another criterion |
-| `E023` | trial-result | error | a goal criterion's trial has no result file, a result cannot be read, or a fresh result records a verdict that grading its output again does not give |
+| `E023` | trial-result | error | a goal criterion's trial has no result file, a result cannot be read, or a fresh result records a verdict that grading its output again does not give, or does not record each task as many times as the trial runs it |
 | `W001` | orphan-term | warning | defined but never referenced or mentioned outside its own record |
 | `W002` | unlinked-mention | warning | a section mentions a term but never links it (once per term per section; `unlinked_mentions: warn` enables it) |
 | `W003` | blocked-invoke | warning | an invoke edge the model cannot follow |
