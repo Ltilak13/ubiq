@@ -1,9 +1,12 @@
 name: decision-gate
-# Holds a pull request stacked above a decision that the owner has not accepted by merging
+# Marks a pull request stacked above a decision that the owner has not accepted by merging
 # (docs/decisions/0025-decision-first-stack.md): each such layer is a prototype of the decision,
-# not accepted. Every layer checks itself, so this workflow does not wait for the stack-top gate:
-# that gate skips the layers this one must hold. It stays a failing check, never a skipped or
-# neutral one, because those pass a ruleset.
+# not accepted. The check passes and says so in a `::notice` annotation, the log, and the job
+# summary. It is not a required check: the owner merges a whole stack in one action while the top's
+# gate would still be failing, and a check that is red on every decision-first stack teaches people
+# to ignore red. A real error in the gate (unreadable records, a malformed decision, an API failure)
+# and work merged into a decision's branch still fail it. Every layer checks itself, so this workflow
+# does not wait for the stack-top gate: that gate skips the layers this one must mark.
 on:
   pull_request:
     # A changed base sends `edited` with `changes.base`, such as the retarget to main when the
