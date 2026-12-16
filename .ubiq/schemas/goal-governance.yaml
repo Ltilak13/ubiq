@@ -251,6 +251,8 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0028-named-policy-lookups.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: docs/decisions/0033-markdown-example-runner.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0029-table-keys.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/plans/decision-queue.md
