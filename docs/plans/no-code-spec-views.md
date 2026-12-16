@@ -57,6 +57,15 @@ steps:
     pr: 698
   schema-field-tables:
     requires: []
+    branch: claude/pensive-davinci-6qfx60-schema-field-tables
+    base: claude/pensive-davinci-6qfx60-sync-action-table
+    checks:
+      - tests/test_schema_table_blocks.py::test_the_block_holds_the_field_table_of_the_one_schema_it_names
+      - tests/test_schema_table_blocks.py::test_a_stale_block_is_reported_at_its_marker_and_maps_write_repairs_it
+      - tests/test_schema_table_blocks.py::test_a_marker_in_a_fenced_block_is_an_example
+      - tests/test_schema_table_blocks.py::test_the_decisions_readme_holds_the_current_decision_field_table
+      - tests/test_schema_table_blocks.py::test_every_decision_field_says_what_it_means
+    pr: 700
   goals-index:
     requires: []
   structure-types-decision:
@@ -132,7 +141,7 @@ selects has no map. This repository requires both of its presets, as the
 Generated tables, such as the decision and plan lists, fail `ubiq check` when they are
 stale. Hand-written tables are not checked, and several restate facts that have a home
 elsewhere. These steps give each such table a check or replace it with a generated view.
-`check-authored-tables` and `sync-action-table` are built. None of the others has started; each
+`check-authored-tables`, `sync-action-table` and `schema-field-tables` are built. None of the others has started; each
 cites the tests that prove it in the pull request that starts it.
 
 - `diagnostic-table`: the diagnostic codes in [spec.md](../spec.md#diagnostics) and the
@@ -156,10 +165,13 @@ cites the tests that prove it in the pull request that starts it.
   [sync.py](../../src/ubiq/sync.py) holds the class that the drift check reads. A test fails when
   the table and `ACTIONS` disagree, or when the code builds an action that `ACTIONS` omits.
 - `schema-field-tables`: the Field | Meaning table in
-  [the decisions README](../decisions/README.md) restates
-  [decision.yaml](../../.ubiq/schemas/decision.yaml). Replace it with a generated view behind a
-  `<!-- ubiq:schema-table -->` marker, written by the schema diagram command's `--format table`, as plan
-  [simplification](simplification.md) suggests for its `schema-table` step.
+  [the decisions README](../decisions/README.md) restated
+  [decision.yaml](../../.ubiq/schemas/decision.yaml). A `<!-- ubiq:schema-table schema=LOCATION -->`
+  block now holds one schema's table, the form that `ubiq diagram schema --format table` prints, as plan
+  [simplification](simplification.md) suggests for its `schema-table` step. `ubiq maps --write` rewrites
+  it and `ubiq check` reports W021 when it is stale ([spec](../spec.md#schema-class-diagrams)). The
+  README's table is that block, and each field's meaning is its `description` in the schema. Other
+  schemas' tables are not converted.
 - `goals-index`: the Goal | Owns table in [the goals README](../goals/README.md) is written by
   hand, while the decision and plan lists are generated. Add a `summary` field to the goal
   schema, following the [schema change workflow](../schema-workflow.md), and generate the list
@@ -193,7 +205,7 @@ started; each cites the tests that prove it in the pull request that starts it.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=bca9a2e0b4ac -->
+<!-- ubiq:map preset=plan-prerequisites base=59f1c2178a50 -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-spec-views steps wait on which?
@@ -207,7 +219,7 @@ flowchart LR
     check-outlines waits on structure-types-decision.
     check-task-lists waits on structure-types-decision.
     Nothing waits on agents-routes-table, check-authored-diagrams, check-callouts, check-footnotes, check-ordered-lists, check-outlines, check-task-lists, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables and sync-action-table.
-    Implemented by pull requests: check-authored-diagrams (#384), check-authored-tables (#694), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), structure-types-decision (#696) and sync-action-table (#698).
+    Implemented by pull requests: check-authored-diagrams (#384), check-authored-tables (#694), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
   }
   step_1["agents-routes-table"]
   step_2["check-authored-diagrams (#35;128)"]
@@ -236,6 +248,7 @@ flowchart LR
   pr_232["Pull request #35;232"]
   pr_478["Pull request #35;478"]
   pr_164["Pull request #35;164"]
+  pr_700["Pull request #35;700"]
   pr_696["Pull request #35;696"]
   pr_698["Pull request #35;698"]
   step_3 --> step_1
@@ -252,6 +265,7 @@ flowchart LR
   step_14 -->|implemented by| pr_232
   step_15 -->|implemented by| pr_478
   step_16 -->|implemented by| pr_164
+  step_17 -->|implemented by| pr_700
   step_18 -->|implemented by| pr_696
   step_19 -->|implemented by| pr_698
   click step_2 "https://github.com/Ltilak13/ubiq/issues/128"
@@ -269,6 +283,7 @@ flowchart LR
   click pr_232 "https://github.com/Ltilak13/ubiq/pull/232"
   click pr_478 "https://github.com/Ltilak13/ubiq/pull/478"
   click pr_164 "https://github.com/Ltilak13/ubiq/pull/164"
+  click pr_700 "https://github.com/Ltilak13/ubiq/pull/700"
   click pr_696 "https://github.com/Ltilak13/ubiq/pull/696"
   click pr_698 "https://github.com/Ltilak13/ubiq/pull/698"
 ```
@@ -290,6 +305,7 @@ flowchart LR
 - [Pull request #232](https://github.com/Ltilak13/ubiq/pull/232)
 - [Pull request #478](https://github.com/Ltilak13/ubiq/pull/478)
 - [Pull request #164](https://github.com/Ltilak13/ubiq/pull/164)
+- [Pull request #700](https://github.com/Ltilak13/ubiq/pull/700)
 - [Pull request #696](https://github.com/Ltilak13/ubiq/pull/696)
 - [Pull request #698](https://github.com/Ltilak13/ubiq/pull/698)
 <!-- /ubiq:map -->
