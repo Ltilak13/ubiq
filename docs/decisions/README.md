@@ -32,18 +32,21 @@ earlier record's `status` becomes `superseded`.
 | [grammar-modules](0012-grammar-modules.md) | #137 | accepted | 2026-12-05 | no |
 | [pronoun-references](0013-pronoun-references.md) | #137 | accepted | 2026-12-05 | no |
 | [identifier-vocabulary](0014-identifier-vocabulary.md) | #141 | accepted | 2026-12-05 | no |
-| [skill-procedures](0015-skill-procedures.md) | #151 | accepted | 2026-12-05 | yes |
+| [skill-procedures](0015-skill-procedures.md) | #151 | accepted | 2026-12-05 | no |
 | [gherkin-migration-order](0016-gherkin-migration-order.md) | #143 | accepted | 2026-12-05 | yes |
 | [one-record-index-per-run](0017-one-record-index-per-run.md) | #437 | accepted | 2026-12-07 | yes |
 | [schema-contract](0018-schema-contract.md) | #89 | accepted | 2026-12-11 | yes |
 | [linkml-source](0019-linkml-source.md) | #89 | accepted | 2026-12-12 | yes |
 | [record-map-coverage](0020-record-map-coverage.md) | #218 | accepted | 2026-12-08 | yes |
 | [view-baseline](0021-view-baseline.md) | #134 | accepted | 2026-12-14 | yes |
-| [github-adoption](0022-github-adoption.md) | #134 | proposed | 2026-12-12 | yes |
-| [trials-outside-ci](0023-trials-outside-ci.md) | #76 | proposed | 2026-12-12 | yes |
+| [github-adoption](0022-github-adoption.md) | #134 | accepted | 2026-12-15 | no |
+| [trials-outside-ci](0023-trials-outside-ci.md) | #76 | accepted | 2026-12-15 | no |
 | [command-surface](0024-command-surface.md) | #460 | accepted | 2026-12-14 | yes |
 | [decision-first-stack](0025-decision-first-stack.md) | #118 | accepted | 2026-12-14 | yes |
 | [sync-opens-plan-issues](0026-sync-opens-plan-issues.md) | #460 | accepted | 2026-12-14 | yes |
+| [markdown-structure-types](0027-markdown-structure-types.md) | #64 | proposed | 2026-12-14 | no |
+| [named-policy-lookups](0028-named-policy-lookups.md) | #113 | proposed | 2026-12-15 | no |
+| [table-keys](0029-table-keys.md) | #64 | accepted | 2026-12-15 | no |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and
@@ -55,9 +58,11 @@ work.
 
 A decision that needs the owner's judgment lands as a decision-first stack: the
 decision in its own pull request, and the work that builds it stacked on that pull
-request. The owner accepts the decision by merging its pull request
-([decision 0025](0025-decision-first-stack.md)). A decision made before it is written
-lands in one pull request, already `accepted`.
+request. The decision's pull request is the proposal, and the stack above it is a
+prototype of the decision: it shows what the decision means, and no layer in it is
+accepted on its own. The owner's merge of the decision's pull request is the only act of
+acceptance ([decision 0025](0025-decision-first-stack.md)). A decision made before it is
+written lands in one pull request, already `accepted`.
 
 1. Propose. Add the record with `status: proposed` and `accept_on_merge: true`, run
    `ubiq new PATH` for the stub, and run `ubiq maps --write`. `decided` holds the
@@ -68,19 +73,44 @@ lands in one pull request, already `accepted`.
    `active`. The sync acts on `main` only, so the step issues open when the decision
    merges. Add the step that tracks the decision and commit its `branch`, `base`, and
    `pr` ([integration pull request](../agents/add-work.md#integration-pull-request)).
-2. Stack the work. Open each plan step that builds the decision as a pull request on
-   top of the decision's pull request ([stack policy](../agents/stacks.md#stack-policy)).
-   Each step `requires` the step that tracks the decision, so the sync's
-   [stack check](../github-sync.md#stack-check) fails a layer that leaves the stack.
-   Go on without the owner. The `decision-gate` check
-   ([decision_gate.py](../../scripts/decision_gate.py)) fails every layer above the
-   decision until the decision merges, and fails the decision's pull request when
-   another pull request merged into its branch. The decision's own pull request stays
-   green. Say in each layer's body that its red gate is expected.
-3. The owner merges. Merging the decision's pull request is the acceptance. An agent
+   Name that step in `by` ("for step NAME of plan NAME"): the gate and the acceptance job read
+   the decision's pull request from the step's `pr`.
+2. Build the prototype. Open each plan step that builds the decision as a pull request
+   on top of the decision's pull request, in the decision's own stack
+   ([build a stack](../agents/stacks.md#build-a-stack)). Each step `requires` the step
+   that tracks the decision, so the sync's [stack check](../github-sync.md#stack-check)
+   fails a layer that leaves the stack. Go on without the owner. The `decision-gate`
+   check ([decision_gate.py](../../scripts/decision_gate.py)) marks every layer above the
+   decision until the decision merges. It passes, and says "Prototype of decision NAME,
+   not accepted (PR #N)", naming the decision's pull request, in its log, as a notice
+   annotation, and in the job summary. It still fails the decision's pull request when
+   another pull request merged into its branch, and it fails when it cannot read the
+   records. The decision's own pull request stays green.
+3. Show the prototype. After the top's CI finishes, write the prototype section into the
+   decision's pull request body from a checkout of the top:
+   `GH_REPO=OWNER/REPO python scripts/prototype_section.py N --write`
+   ([prototype_section.py](../../scripts/prototype_section.py)). It lists each layer's
+   pull request, its plan step, and the CI result of the top, for three API reads and
+   one write. Run it again after you change the stack. No workflow runs it, because a job
+   on every push of every layer would spend the API quota that the sync needs.
+4. Keep the stack green. Green stacks are a duty of the agents, not a lock on the owner:
+   ask the owner for a merge only when the top of the stack is green.
+   Nothing blocks the owner from merging a decision whose prototype is red.
+5. The owner merges. Merging the decision's pull request is the acceptance. An agent
    never merges a pull request ([AGENTS.md](../../AGENTS.md)), so a merge is the
-   owner's act.
-4. The job records it. The `accept-decisions` job of the sync workflow
+   owner's act. The owner merges a whole stack in one action. GitHub then merges the top
+   of the stack into `main` in one merge commit and marks every layer merged, as it did
+   for the stack of plan `fewer-commands`; no layer is retargeted first. `decision-gate`
+   is not a required check, and it no longer fails on a prototype layer, so nothing refuses
+   that merge. Do not add it to the ruleset: the owner's stack merge would still go through,
+   but a required gate that fails would refuse it, and the gate cannot tell the owner's
+   stack merge from a layer merged alone ([decision 0025](0025-decision-first-stack.md#open-points)).
+   The accepted cost is that nothing mechanical stops a prototype layer from being
+   retargeted to `main` and merged alone. That is acceptable while the owner is the only
+   one who merges; revisit it if others merge. When the owner merges one pull request at
+   a time instead, GitHub retargets the next layer, which sends `edited` with the changed
+   base, and the gate runs again on the new base.
+6. The job records it. The `accept-decisions` job of the sync workflow
    ([accept_merged_decisions.py](../../scripts/accept_merged_decisions.py)) sets
    `status: accepted`, `decided` to the merge date, and `by` to "OWNER accepted it by
    merging pull request N", and gives the step that tracks the decision
@@ -89,10 +119,15 @@ lands in one pull request, already `accepted`.
    its [decision behavior](../github-sync.md#decision-behavior) says, and the layers
    above turn green on their next run.
 
-To change a proposal, push to the decision's branch and rebase the layers onto it. To
-turn it down, the owner closes its pull request without merging. Close the layers above
-it, or rebase the ones that do not need it onto `main`. A later decision that takes
-another option names a `rejected` record in `rejects`.
+To change a proposal, the owner comments on its pull request or asks an agent. The
+agent amends the record, in the decision's pull request or in a layer above it, and
+reworks the layers. Closing the decision's pull request without merging rejects the
+decision. Close the layers above it, or rebase the ones that do not need it onto `main`.
+A later decision that takes another option names a `rejected` record in `rejects`.
+
+A `review` that closes a step of the prototype follows the same rule as the decision: an
+agent proposes it, and the owner signs it by merging
+([cited tests](../github-sync.md#cited-tests)).
 
 ### Decisions without `accept_on_merge`
 
@@ -106,17 +141,27 @@ accepted it and where, close the tracking step the same way, and run
 
 ## Fields
 
-| Field | Meaning |
-| --- | --- |
-| `name` | Stable identifier, matching the file name without its number |
-| `question` | The issue the decision answers |
-| `status` | `proposed`, `accepted`, `superseded`, or `rejected`. An accepted decision is settled direction: later work follows it or explicitly supersedes it. Accepting schedules no work. Work starts only when a goal criterion or plan step picks it up |
-| `decided` | Date accepted |
-| `by` | Who decided |
-| `options` | The options considered |
-| `outcome` | What was decided, as short statements |
-| `built` | Optional, default `true`. Set `false` on a decision whose outcome no goal criterion, plan step, or code builds yet. The list shows it in the `Built` column; `-` means the status is `superseded` or `rejected` |
-| `accept_on_merge` | Optional, default `false`. Set `true` on a proposed decision whose pull request is accepted by its merge ([decision-first stack](0025-decision-first-stack.md)) |
-| `supersedes` | The decision this one replaces, if any |
-| `rejects` | The `rejected` decision this one turns down in favor of its own option, if any ([checks](../spec.md#decision-records)) |
-| `closes` | Optional, default `true`. Set `false` when `question` is a tracking issue that must stay open: the sync still posts the comment but does not close the issue |
+<!-- ubiq:schema-table schema=.ubiq/schemas/decision.yaml -->
+| Field | Type | Required | Expected values | Description | Links to |
+| --- | --- | --- | --- | --- | --- |
+| `accept_on_merge` | boolean | no | | Optional, default `false`. Set `true` on a proposed decision whose pull request is accepted by its merge. A job on the default branch records the acceptance. | |
+| `built` | boolean | no | | Optional, default `false`, so a decision without it is not listed as built. Set `true` once a goal criterion, plan step, or code builds its outcome. The decision list shows it in the `Built` column, where `-` means the status is `superseded` or `rejected`. | |
+| `by` | string | yes | pattern `\S` | Who decided. | |
+| `closes` | boolean | no | | Optional, and `true` when absent. Set `false` when `question` is a tracking issue that must stay open. The sync still posts the comment but does not close the issue. | |
+| `decided` | string | yes | pattern `^\d{4}-\d{2}-\d{2}$` | Date accepted. | |
+| `name` | string | yes | pattern `^[a-z0-9]+(-[a-z0-9]+)*$` | Stable identifier, matching the file name without its number. | |
+| `options` | array of string | yes | items: pattern `\S` | The options considered. | |
+| `outcome` | array of string | yes | items: pattern `\S` | What was decided, as short statements. | |
+| `question` | integer | yes | | The issue the decision answers. | |
+| `rejects` | string | no | pattern `^[a-z0-9]+(-[a-z0-9]+)*$` | The `rejected` decision this one turns down in favor of its own option, if any. | `rejects` to decision |
+| `status` | | yes | one of `proposed`, `accepted`, `superseded`, `rejected` | An accepted decision is settled direction, so later work follows it or explicitly supersedes it. Accepting schedules no work. Work starts only when a goal criterion or plan step picks it up. | |
+| `supersedes` | string | no | pattern `^[a-z0-9]+(-[a-z0-9]+)*$` | The decision this one replaces, if any. | `supersedes` to decision |
+<!-- /ubiq:schema-table -->
+
+The table above is generated from [decision.yaml](../../.ubiq/schemas/decision.yaml) by
+`ubiq maps --write`, and `ubiq check` reports it when it is stale. To change what a field means,
+edit its `description` in the schema. A description is plain text, so these two links live here:
+
+- `accept_on_merge` is accepted by the merge of its pull request as the
+  [decision-first stack](0025-decision-first-stack.md) says.
+- `rejects` is checked as [the spec describes](../spec.md#decision-records).

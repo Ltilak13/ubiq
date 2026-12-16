@@ -1,6 +1,7 @@
 ---
 name: self-adoption-goal
 status: done
+summary: Ubiq's own records checked by ubiq, with scenarios as the evidence
 criteria:
   AC1:
     scenario: true
@@ -97,10 +98,31 @@ criteria:
   AC31:
     scenario: true
     adopts: cited-tests
+  AC32:
+    scenario: true
+    adopts: checked-tables
+  AC33:
+    scenario: true
+    adopts: checked-lists
+  AC34:
+    scenario: true
+    adopts: checked-task-lists
+  AC35:
+    scenario: true
+    adopts: checked-outlines
+  AC36:
+    scenario: true
+    adopts: table-keys
 ---
 
 # Goal: proven self-adoption
 
-Every shipped feature is exercised by this repository or has an explicit, checked scope exemption. Each criterion identifies one feature; its tagged scenario proves the observed use. The release additionally executes the no-code recipe on its selected source.
+## Objective
+
+Every shipped feature is exercised by this repository or has an explicit, checked scope exemption.
+
+## Acceptance evidence
+
+Each criterion identifies one feature; its tagged scenario proves the observed use. The release additionally executes the no-code recipe on its selected source.
 
 The [adoption report](../../.ubiq/knowledge/feature-adoption.md) explains how each release checks new shipped features and the scope exemption.
