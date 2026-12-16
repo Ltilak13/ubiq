@@ -226,6 +226,11 @@ steps:
       - tests/test_module_jobs.py::test_only_revision_starts_git
       - tests/test_module_jobs.py::test_no_module_writes_the_relative_path_display_again
       - tests/test_module_jobs.py::test_the_names_other_modules_import_are_public
+    review:
+      by: Ltilak13
+      note: Pull request 761 changed the cited test test_the_names_other_modules_import_are_public, because in_namespace became the constant IN_NAMESPACE in kinds. The assertion that callable(schemas.in_namespace) went, and the test now checks that cycles.IN_NAMESPACE is schemas.IN_NAMESPACE. It still proves that the name cycles imports is public and shared.
+      at: 6d117e1a5018a1436abf31f6609c266403a83d5e
+      date: 2026-12-16
   proof-judgment:
     issue: 548
     requires: []
@@ -305,9 +310,6 @@ steps:
     checks:
       - tests/test_git_isolation.py::test_global_and_system_configuration_are_not_read
       - tests/test_git_isolation.py::test_commit_uses_the_fixed_identity
-  shared-test-helpers:
-    priority: P3
-    requires: []
   repo-tests-marker:
     issue: 556
     requires: []
@@ -327,9 +329,6 @@ steps:
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
       - tests/test_release_version.py::test_release_workflow_runs_its_logic_from_the_script
       - tests/test_release_version.py::test_release_version_update
-  scripts-into-cli:
-    priority: P3
-    requires: []
   cancel-superseded-runs:
     issue: 559
     requires: []
@@ -541,9 +540,6 @@ steps:
     checks:
       - tests/test_one_home.py::test_features_page_keeps_no_hand_list_of_records
       - tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
-  split-spec-and-sync-docs:
-    priority: P3
-    requires: []
   stability-page:
     issue: 573
     priority: P1
@@ -592,9 +588,6 @@ steps:
     checks:
       - tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
       - tests/test_decision_records.py::test_a_decision_without_built_is_not_listed_as_built
-  criteria-without-route:
-    priority: P1
-    requires: []
   gap-fields:
     priority: P3
     requires: []
@@ -727,6 +720,60 @@ steps:
     pr: 617
     checks:
       - tests/test_release_version.py::test_release_dry_run_covers_what_the_release_pins_and_runs
+  plan-issue-decision:
+    requires: []
+    branch: pi/plan-issue-decision
+    base: main
+    pr: [682, 677]
+    status: done
+    review:
+      by: Ltilak13
+      note: Ltilak13 accepted decision 0026 by merging pull request 677, the top layer of its stack.
+      at: b6859eb394afd09f6764e24ef6979156b9eaab63
+      date: 2026-12-14
+      untestable: A decision is a judgment; no test can decide whether the sync should open a plan's issue.
+  plan-issue-optional:
+    requires: []
+    branch: pi/plan-issue-optional
+    base: pi/plan-issue-decision
+    pr: 681
+    checks:
+      - tests/test_plan_records.py::test_a_plan_may_omit_its_issue
+      - tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
+  plan-issue-opened:
+    requires: []
+    branch: pi/plan-issue-opened
+    base: pi/plan-issue-optional
+    pr: 680
+    checks:
+      - tests/test_plan_issue.py::test_an_active_plan_without_an_issue_opens_one_with_its_marker
+      - tests/test_plan_issue.py::test_a_step_becomes_a_sub_issue_of_the_issue_that_carries_the_plan_marker
+      - tests/test_plan_issue.py::test_the_step_links_wait_as_pending_while_the_same_run_opens_the_plan_issue
+      - tests/test_plan_issue.py::test_the_plan_issue_is_created_before_the_steps_that_wait_on_it
+      - tests/test_plan_issue.py::test_the_sync_reads_the_sub_issues_of_the_plan_issue_it_found_by_its_marker
+      - tests/test_plan_issue.py::test_the_marker_of_a_plan_that_mirrors_no_issue_is_no_orphan
+  plan-issue-write-back:
+    requires: []
+    branch: pi/plan-issue-write-back
+    base: pi/plan-issue-opened
+    pr: 679
+    checks:
+      - tests/test_landed_steps.py::test_set_plan_issue_adds_the_field_after_the_status
+      - tests/test_landed_steps.py::test_record_prs_writes_the_issue_the_sync_opened_for_an_active_plan
+  fewer-commands-own-issue:
+    requires: []
+    branch: pi/fewer-commands-own-issue
+    base: pi/plan-issue-write-back
+    pr: 678
+    checks:
+      - tests/test_plan_issue.py::test_plan_fewer_commands_never_borrows_issue_460
+  decision-queue-own-issue:
+    requires: []
+    branch: pi/decision-queue-own-issue
+    base: pi/accept-plan-issue-decision
+    pr: 754
+    checks:
+      - tests/test_plan_issue.py::test_plan_decision_queue_never_borrows_issue_118
 ---
 
 # Simplify ubiq's internals, part 2
@@ -757,6 +804,8 @@ Each step keeps the suite green and cites a test that fails on `main`. The count
 - `index-query`: `ubiq query`, `load_dependency`, and its `loads` mapping keep an index per checkout, and `query.Corpus` holds it. Check: `test_query_of_all_repositories_reads_each_file_once`.
 
 ## Audit steps
+
+The audit steps `shared-test-helpers`, `scripts-into-cli`, `split-spec-and-sync-docs`, and `criteria-without-route` moved to plan [restate-and-split](restate-and-split.md) with their issues.
 
 An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows, and the docs, ran the tools, and read the public Actions history. Each finding is a step below. Counts, timings, and line numbers describe that commit, so check them again before you start a step. Like the steps above, a step gets `checks:` in the pull request that starts its work, which cites the tests that prove it. The steps need no order unless a step says so, and their `requires` stay empty until the sync opens their issues. Eight steps carry `priority: P1`: `release-recipe-tag`, the two under Release and first run, `stability-page`, and the four under Records that make a record say what its proof shows (`criteria-without-route`, `status-follows-proof`, `decisions-log-state` and `adoption-board`).
 
@@ -796,10 +845,8 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 ### Tests and scripts
 
 - `test-git-isolation`: The tests read the developer's git configuration. With a global `commit.gpgsign = true`, 102 tests fail across the 23 modules that use git; a rerun of [test_review_freshness.py](../../tests/test_review_freshness.py) and [test_query_repositories.py](../../tests/test_query_repositories.py) with that setting failed 28 of 45. The suite has nine `git()` helpers in five variants, and three of them pass `-c commit.gpgsign=false`. Add one autouse fixture in [conftest.py](../../tests/conftest.py) that sets `GIT_CONFIG_GLOBAL` to the null device, `GIT_CONFIG_NOSYSTEM=1`, and the author and committer variables, and one shared `git` helper.
-- `shared-test-helpers`: Test helpers are copied between modules. `run(*argv)` has five identical copies and `check_json` has five; `check(root, capsys)` has ten definitions; the literal `main(["check", "--root", str(x), "--json"])` appears 71 times in 41 modules. 47 modules import helpers from sibling test modules, such as `from test_ubiq import make_repo` (17 times), which depends on pytest's prepend import mode, and scripts are loaded in three ways. Move `cli`, `check_json`, `git`, `make_repo` and the fake transport to `conftest.py` fixtures or one helper module.
 - `repo-tests-marker`: Tests of the library and tests of this repository's own files are mixed, and some pin text. About 280 tests in 55 of 121 modules read the live checkout, and one module name says so. About 42 tests read this repository's workflows, rulesets, hook configuration or [AGENTS.md](../../AGENTS.md). Examples: [test_markdownlint_config.py](../../tests/test_markdownlint_config.py) asserts three literal lines of bash from `stack-top.yml`, [test_apply_ubiq_skill.py](../../tests/test_apply_ubiq_skill.py) requires "38" and "1,731" in a skill paragraph, `test_plan_records.py` lists the six active plan names, [test_skill_install.py](../../tests/test_skill_install.py) lists the four skill names, and [test_dogfood_diagrams.py](../../tests/test_dogfood_diagrams.py) and [test_pre_commit_config.py](../../tests/test_pre_commit_config.py) change a copied plan with a `.replace(...)` of one exact line, which does nothing without failing when that line changes. CI runs the whole suite in eight jobs (six matrix cells, `minimum-dependencies` and `package`). Mark the tests of this repository, run them in one CI job, and make the `.replace` mutations assert that they changed the text.
 - `workflow-code-to-scripts`: Logic lives inside workflow YAML, where ruff and mypy do not read it. The `sync-check` job in [ci.yml](../../.github/workflows/ci.yml) has 118 lines, about 70 of them bash, and [release-version.yml](../../.github/workflows/release-version.yml) has two Python heredocs of 87 and 45 lines. The tests reach that code by pulling `run:` strings out of the YAML: [test_sync.py](../../tests/test_sync.py) slices the steps by position and evaluates an `if:` expression translated to Python, and [test_release_version.py](../../tests/test_release_version.py) rewrites the script text before running it. `sync-check` and [run_sync_scenarios.py](../../scripts/run_sync_scenarios.py) also carry shims for base revisions that lack `sync.py`, `--results`, `--ignore-derived` or the runner, which no pull request onto the current `main` can have, and one test pins such a shim. Move the logic to `scripts/sync_check.sh` and `scripts/release_version.py`, run those from the tests, and delete the shims.
-- `scripts-into-cli`: The runner and the proof gates that the docs describe are scripts, so a wheel install does not have them. `cited_checks` in `run_sync_scenarios.py` is the only way to list the tests that records cite, and [github-sync.md](../github-sync.md) and [add-work.md](../agents/add-work.md) make it part of the flow. [cited_test_edits.py](../../scripts/cited_test_edits.py) and [cited_checks_fail_on_base.py](../../scripts/cited_checks_fail_on_base.py) back guarantees that `github-sync.md` states. [review_freshness.py](../../scripts/review_freshness.py) hard-codes `docs/goals/*-goal.md` and has its own git helper, [check_self_adoption.py](../../scripts/check_self_adoption.py) overlaps `ubiq adoption --results --json`, [module_map.py](../../scripts/module_map.py) writes and checks a marked block as `ubiq maps` does, and the `PINNED_DOCS` list in [check_release_docs.py](../../scripts/check_release_docs.py) is copied by hand into `release-version.yml`. This is related to step `reusable-issue-sync` of plan [no-code-dogfood](no-code-dogfood.md). Add a `ubiq` subcommand or flag for the cited list and the two gates, and read the goal glob from the configuration.
 
 ### Continuous integration
 
@@ -829,7 +876,6 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 - `goals-readme-trim`: `docs/goals/README.md` is a second, partly stale home for the sync and assessment rules. Its "Criterion issues" section restates the goal behavior section of `github-sync.md` and omits `closed-unproved` drift. Its assessment section never mentions `checks:`, which 11 criteria use. Its table omits `self-adoption-goal`. It says "The last three goals set the direction", and one of those is `done`. Its "Acceptance continuity" section only describes a past rename, and [github-preview.md](../goals/github-preview.md) still says "the five goals". Its rule "at most one plan `active` per goal" cannot be checked, because a plan has no `goal` field and 15 of 147 steps set `advances`. Cut the README to the index and the work-in-progress rule, link to `docs/github-sync.md`, and remove or move the two historical passages.
 - `fact-homes-refresh`: [fact-homes.md](../policies/fact-homes.md) is stale in three places. It cites "the define, connect, check flow in the README" as the acceptable hand-drawn diagram, and `README.md` has no diagram. It says "Until #59 adds generated Mermaid"; that issue is closed, and W009, W015 and W016 check diagrams. Its "What is checked today" section predates those checks. It opens with an amendment for decision 0008, which is not built. The glossary has the same kind of statement: [registry.md](../../glossary/registry.md) describes a `ubiq export schema` command that does not exist. Rewrite those passages to what is checked today, move the amendment to a closing note, and reword the glossary definitions that describe unbuilt commands.
 - `one-home-for-repeated-facts`: Several facts have more than one home. The proof routes (cited tests, scenarios, and a review with `untestable`) are explained in `github-sync.md` (three places), [features.md](../features.md), [docs/decisions/README.md](../decisions/README.md), `docs/goals/README.md` and `add-work.md`. The decision fields are in [decision.yaml](../../.ubiq/schemas/decision.yaml), `spec.md` and `docs/decisions/README.md`, and the plan fields are in [plan.yaml](../../.ubiq/schemas/plan.yaml) and `spec.md`. The `review` object is defined in [tracking.yaml](../../.ubiq/schemas/tracking.yaml), which calls itself the one home, and again in `plan.yaml` and `goal.yaml`. The diagnostics are listed in `spec.md`, the docstring of `check.py`, [schema-validation.md](../../skills/apply-ubiq/references/schema-validation.md), and the feature records' `codes`. `features.md` keeps a list of features by hand that names 26 of 32. Keep each fact in the home that a check reads, generate the field tables with `ubiq diagram schema --format table`, reference `tracking.yaml` for `review`, and replace the other copies with links.
-- `split-spec-and-sync-docs`: `spec.md` (1,461 lines) and `github-sync.md` (647 lines) mix audiences. In the spec, diagrams, maps and related views sit under "Composition edges", "Invariants" is one paragraph of 52 lines, and "Plan records" and "Decision records" describe this repository's own paths. `github-sync.md` interleaves the reference for an adopter with internals (`_fact_priority`, `FACTS`, `STATUS_PREFIX`), this repository's CI, and history; its stack example names records `sync-github.md` and `requires-links.md` that are not files. [frontmatter-tracking.md](frontmatter-tracking.md) carries about 70 lines of per-step narrative with dates and pull request numbers. Split the spec into the core (model, kinds, invariants, diagnostics, output), views, and change review; move the work-tracking record kinds to `github-sync.md`; and keep internals and history out of the adopter reference.
 - `stability-page`: No page says what is stable. Nothing separates the core linker from schema validation, the GitHub sync, and the compiler design that decisions 0007 to 0014 accept and no code builds. `ubiq --help` lists 25 commands in one flat list, including ones that serve this repository (`doctor`, `decisions`, `adoption`, `support`). [checkable-prose.md](../checkable-prose.md) has a State column that does the job, and it is marked as a draft the owner has not reviewed and is linked only from `AGENTS.md`. The first section of `guide.md` sends a reader to an internal plan and a decision, and three of the five directories under `examples/` are throwaway prototypes beside two examples for users. Review `checkable-prose.md` and link it from `README.md`, group the commands in `--help`, and move the prototypes under `docs/research/`.
 - `reachable-indexes`: Some records cannot be reached from `README.md` by relative links. The generated list in `docs/decisions/README.md` uses `[[decision:...]]`, which GitHub does not open, as `AGENTS.md` says. No relative-link path reaches decision 0017 or the plans no-code-spec-views, simplification and simplification-2, and `checkable-prose.md` and `module-map.md` are reachable only from `AGENTS.md`. The tree in `README.md` lists three of the five files in `skills/references/`. Make `ubiq decisions` write relative links, and add a generated index of plans.
 
@@ -838,7 +884,6 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 - `record-index-proof`: Step `record-index` of this plan (#437) has no `requires` and no `checks`, so no run can close its issue. The plan says it is proved when its seven steps are, all seven are proved, and `unreferenced-symbols`, which requires it, has landed. Give `record-index` a route to proof, either `requires` on its seven steps with a test that the sync treats such a step as proved, or `status: done` with a review.
 - `status-follows-proof`: The `status` of several records contradicts their proof. A proof run on b3d54af (`run_sync_scenarios.py`, then `ubiq next --results`) shows plan schema-authoring `proposed` with 3 of 3 steps proved, no-code-spec-views `proposed` with 7 of 8, no-code-dogfood `proposed` with 11 of 21, and feature-interactions `proposed` with 3 of 5; two of those plans say in prose that a proposed plan mirrors nothing. [work-tracking-goal.md](../goals/work-tracking-goal.md) is `proposed` while its P1 plan is active with 35 of 36 steps proved. [human-agent-readability-goal.md](../goals/human-agent-readability-goal.md) says seven times that the goal is proposed and no work on it is scheduled, while AC8 to AC11 carry a priority and open issues. Set each status to what the proof shows, say what `proposed` means for a goal, and consider a warning for a proposed plan whose steps are proved.
 - `decisions-log-state`: The decision log misstates its state. Decision 0021 is `proposed`, and it shipped in merged pull request 514 and `spec.md` cites it as the rule in three places. `docs/decisions/README.md` says decisions are numbered in the order they were accepted; 0020 was accepted before 0018 and 0019. Decisions 0007 to 0014 are `accepted`, and no goal criterion or plan step builds them; only the draft `checkable-prose.md` says "not built", for two of them. Accept or revert 0021 in its own pull request, fix the numbering sentence, and show in the generated list whether a decision is built.
-- `criteria-without-route`: Most open criterion issues cannot be closed by a run. Of the 61 open issues on 2026-12-12, 36 track goal criteria that are `unassessed` (30) or `partial` (6) with no `checks:` and no `scenario: true`. The route that remains is a `met` review, and no criterion has one: 0 of 119 criteria are `met`, and `review_freshness.py` prints "no met criteria". W012 names 18 of the 36. Each sync run on `main` also prints five `needs attention` notes for proved steps whose criterion nobody reassessed (work-tracking AC6 twice, human-agent-readability AC8, domain-schema AC2 and AC4). Nine gaps read "Criterion needs a recorded review against its acceptance text". Decide for each goal whether to defer its criteria, restate them as tests (step `restate-criteria` of plan [no-code-dogfood](no-code-dogfood.md), #186), or review them, and reassess the five criteria that the notes name.
 - `gap-fields`: Many `gap:` values are a changelog, boilerplate, or stale. The gap of AC6 in `work-tracking-goal.md` has 1,303 characters with dates and pull request numbers, and one in `human-agent-readability-goal.md` has 1,007. Twelve deferred gaps are identical except for the issue number. The gap of AC1 in [quick-adoption-goal.md](../goals/quick-adoption-goal.md) says glossary rules cannot take a term from a file name, and `spec.md` documents `term_from: stem`. All 47 unassessed criteria carry an empty `support: []`. Keep a gap to one sentence about what is missing, move history to the pull request, derive the text of a deferred gap, and make `support` optional when it is empty.
 - `governance-example`: The goal-governance example is a second model that costs an edit for every new record. [goal-governance.yaml](../../.ubiq/knowledge/goal-governance.yaml) models 2 goals and 2 policies by hand, and its schema [goal-governance.yaml](../../.ubiq/schemas/goal-governance.yaml) (242 lines) carries more than 100 `exclude` entries, one for each other record, so each new goal, plan or decision adds lines there. That is why `ubiq query --kind goal` returns 2 of the 13 goals and nothing for plans, features or decisions, and [query.md](../query.md) calls the example removable. [query-baseline.md](../research/query-baseline.md) is a note about v0.10.0. Let `ubiq query` read schema-bound frontmatter, or move the example under `examples/`, and move the baseline note to `docs/research/`.
 - `warning-noise`: Of the 37 warnings of a check of b3d54af, 19 come from two rules that mostly report structure, not a defect. W017 fires 12 times, each for a step that has not started: the plans say a step gets `checks:` in the pull request that starts it, and E020 forbids citing a test that does not exist, so a planned step always warns, and [test_unrouted_steps.py](../../tests/test_unrouted_steps.py) pins the list (this section adds to it). W018 fires 7 times: `trunk: main` is required and the same in all 11 plans, `symbols.*.form: bound` is the same in all 54 symbols, and the other five are opt-out flags or coincidences. Make `trunk` and `form` optional with defaults, and exempt a step that has not started and a boolean that holds its default from the two warnings.
@@ -862,3 +907,14 @@ A step above is proved by the tests it cites, and those tests cover that one fin
 - `status-proof-warnings`: No check reports a record whose `status` contradicts its proof. `status-follows-proof` and `decisions-log-state` list the cases that the audit found by reading: four `proposed` plans with most of their steps proved, a `proposed` goal whose plan is active, and decision 0021, which is `proposed` while `spec.md` cites it as the rule. Report each of the three cases as a warning in the command that can see it: `ubiq check` where the records alone show it, and the notes of `ubiq next --results` and the sync where it needs the proof results. Do this after `status-follows-proof`, so that the new warnings start at zero.
 - `ci-health-flag`: The Continuous integration findings came from reading the Actions history by hand on 2026-12-12: 30 of the last 100 `ci` runs failed or were cancelled, the `apply` job took 36.9 minutes at the 90th percentile, and `main` was 848 commits past the last release (`sync-check-quota`, `sync-apply-queue`, `pinned-docs-match-release`). No test can see these numbers, and no job reads them: the only scheduled trigger is the sync in [github-sync.yml](../../.github/workflows/github-sync.yml). Add a scheduled job that reads the Actions and releases APIs, writes the failure rate, the run times, the number of waiting runs, and the commits and days since the last release to its summary, and fails when one of them passes a threshold that the workflow states. The failed run is the flag; the job writes no issue.
 - `release-dry-run`: Nothing runs the steps of the Release workflow between releases. The break in `release-recipe-tag` came in 57 commits after v0.16.1 and showed only at the next dispatch, when `main` was 860 commits past that tag. [test_release_version.py](../../tests/test_release_version.py) tests the version script and the pin update on fixture repositories, and no test runs the recipe after the pin update. Add a job that runs the version, pin, validation and recipe steps for the next tag without the push, on pull requests that change the workflow, the recipe script, or a pinned file. `workflow-code-to-scripts` moves that logic into scripts, which makes the job one call.
+
+## Plan issue steps
+
+A plan must name its `issue`, and the sync never opens one, so new plans borrow the issue of another record: `fewer-commands` names #460, this plan's issue, and `decision-queue` names #118, the issue of the work tracking goal. [Decision 0026](../decisions/0026-sync-opens-plan-issues.md) proposes that the sync opens the issue of an active plan that names none. No other active plan owns the sync's record behavior, so the steps are here. They land as one stack: the proposal at the bottom, a layer for each step, and the acceptance on top. As in the [record index steps](#record-index-steps), their `requires` stay empty and the order is stated here: `plan-issue-optional`, then `plan-issue-opened`, then `plan-issue-write-back`, then `fewer-commands-own-issue`, then `decision-queue-own-issue`, and `plan-issue-decision` is done when the stack's top layer merges. Each step but the decision cites a test that fails on `main`.
+
+- `plan-issue-decision`: Accept or reject [decision 0026](../decisions/0026-sync-opens-plan-issues.md). A decision is a judgment, so the step is done with a `review` when the owner accepts it.
+- `plan-issue-optional`: `issue` becomes optional on a plan, in [plan.yaml](../../.ubiq/schemas/plan.yaml) and in `load_plan` in [sync.py](../../src/ubiq/sync.py). A plan without it passes `ubiq check`, and the sync reads it. The plan field table in [spec.md](../spec.md#plan-records) says when the sync opens the issue.
+- `plan-issue-opened`: `plan_issue_desired` gives an active plan with no `issue` the marker `ubiq-plan: <plan>`, a title, and a body, and opens its issue. A step of that plan finds its parent issue by the marker; until the issue exists, the step's sub-issue link waits with a pending warning. The plan marker stays apart from the two-word step marker. [Plan behavior](../github-sync.md#plan-behavior) describes it.
+- `plan-issue-write-back`: `ubiq sync github --record-prs` writes the number of the issue that carries a plan's marker into that plan as `issue`, so the `record-prs` job of the [sync workflow](../../.github/workflows/github-sync.yml) commits it as it commits a step's `pr`.
+- `fewer-commands-own-issue`: Plan [fewer-commands](fewer-commands.md) is active and names #460, this plan's issue, so its step issues are sub-issues of #460. It drops `issue`, so the sync opens its own issue and moves the step issues under it.
+- `decision-queue-own-issue`: Plan [decision-queue](decision-queue.md) is active and names #118, the issue of the work tracking goal, so its step issues are sub-issues of #118. It drops `issue`, so the sync opens its own issue and moves the step issues under it. It lands after `plan-issue-decision` in the stack, because `main` gained the plan after the stack was built.
