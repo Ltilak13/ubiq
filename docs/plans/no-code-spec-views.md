@@ -51,6 +51,21 @@ steps:
     requires: []
   goals-index:
     requires: []
+  structure-types-decision:
+    requires: []
+    branch: claude/pensive-davinci-6qfx60-structure-types-decision
+    base: claude/pensive-davinci-6qfx60-check-authored-tables
+    pr: 696
+  check-ordered-lists:
+    requires: [structure-types-decision]
+  check-task-lists:
+    requires: [structure-types-decision]
+  check-outlines:
+    requires: [structure-types-decision]
+  check-footnotes:
+    requires: [structure-types-decision]
+  check-callouts:
+    requires: [structure-types-decision]
   runtime-support-matrix:
     issue: 153
     requires: []
@@ -141,3 +156,130 @@ prove it in the pull request that starts it.
   hand, while the decision and plan lists are generated. Add a `summary` field to the goal
   schema, following the [schema change workflow](../schema-workflow.md), and generate the list
   from the goals.
+
+## Structure types
+
+Tables and diagrams are two of the Markdown structures that can hold data. Step
+`structure-types-decision` proposes [decision 0027](../decisions/0027-markdown-structure-types.md),
+which lists every structure and fixes the rule that an authored one is checked by. The five
+steps below each add one structure under that rule, and each waits on the decision. None has
+started; each cites the tests that prove it in the pull request that starts it.
+
+- `check-ordered-lists`: a marked ordered list is a sequence of records. The check reports an
+  item that names no record, and an item that comes before one it `requires`.
+- `check-task-lists`: a marked task list states whether each record is done. The check reports
+  a box that disagrees with the record's `status`.
+- `check-outlines`: a marked section is a tree whose headings name records. The check reports a
+  heading that names no record, and a record of the selection that has no heading.
+- `check-footnotes`: a marked footnote cites the evidence for the sentence that refers to it.
+  The check reports a footnote whose link is not a test or record that the record it sits in
+  cites as proof.
+- `check-callouts`: a marked callout states a constraint or a warning about one record. The
+  check reports a callout whose record or field value the records do not support.
+
+## Step map
+
+<details>
+<summary>Dependency diagram</summary>
+
+Arrows point from prerequisites to the steps they unlock. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites base=8a2e179e770a -->
+```mermaid
+flowchart LR
+  accTitle: Which no-code-spec-views steps wait on which?
+  accDescr {
+    no-code-spec-views has 19 steps.
+    No prerequisites: check-authored-diagrams, check-authored-tables, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables, structure-types-decision and sync-action-table.
+    agents-routes-table waits on check-authored-tables.
+    check-callouts waits on structure-types-decision.
+    check-footnotes waits on structure-types-decision.
+    check-ordered-lists waits on structure-types-decision.
+    check-outlines waits on structure-types-decision.
+    check-task-lists waits on structure-types-decision.
+    Nothing waits on agents-routes-table, check-authored-diagrams, check-callouts, check-footnotes, check-ordered-lists, check-outlines, check-task-lists, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables and sync-action-table.
+    Implemented by pull requests: check-authored-diagrams (#384), check-authored-tables (#694), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164) and structure-types-decision (#696).
+  }
+  step_1["agents-routes-table"]
+  step_2["check-authored-diagrams (#35;128)"]
+  step_3["check-authored-tables"]
+  step_4["check-callouts"]
+  step_5["check-footnotes"]
+  step_6["check-ordered-lists"]
+  step_7["check-outlines"]
+  step_8["check-task-lists"]
+  step_9["diagnostic-table (#35;144)"]
+  step_10["diagram-accessibility (#35;224)"]
+  step_11["generate-record-diagrams (#35;129)"]
+  step_12["generate-schema-diagrams (#35;130)"]
+  step_13["goals-index"]
+  step_14["release-quick-start (#35;216)"]
+  step_15["required-maps"]
+  step_16["runtime-support-matrix (#35;153)"]
+  step_17["schema-field-tables"]
+  step_18["structure-types-decision"]
+  step_19["sync-action-table"]
+  pr_384["Pull request #35;384"]
+  pr_694["Pull request #35;694"]
+  pr_254["Pull request #35;254"]
+  pr_445["Pull request #35;445"]
+  pr_385["Pull request #35;385"]
+  pr_232["Pull request #35;232"]
+  pr_478["Pull request #35;478"]
+  pr_164["Pull request #35;164"]
+  pr_696["Pull request #35;696"]
+  step_3 --> step_1
+  step_18 --> step_4
+  step_18 --> step_5
+  step_18 --> step_6
+  step_18 --> step_7
+  step_18 --> step_8
+  step_2 -->|implemented by| pr_384
+  step_3 -->|implemented by| pr_694
+  step_10 -->|implemented by| pr_254
+  step_11 -->|implemented by| pr_445
+  step_12 -->|implemented by| pr_385
+  step_14 -->|implemented by| pr_232
+  step_15 -->|implemented by| pr_478
+  step_16 -->|implemented by| pr_164
+  step_18 -->|implemented by| pr_696
+  click step_2 "https://github.com/Ltilak13/ubiq/issues/128"
+  click step_9 "https://github.com/Ltilak13/ubiq/issues/144"
+  click step_10 "https://github.com/Ltilak13/ubiq/issues/224"
+  click step_11 "https://github.com/Ltilak13/ubiq/issues/129"
+  click step_12 "https://github.com/Ltilak13/ubiq/issues/130"
+  click step_14 "https://github.com/Ltilak13/ubiq/issues/216"
+  click step_16 "https://github.com/Ltilak13/ubiq/issues/153"
+  click pr_384 "https://github.com/Ltilak13/ubiq/pull/384"
+  click pr_694 "https://github.com/Ltilak13/ubiq/pull/694"
+  click pr_254 "https://github.com/Ltilak13/ubiq/pull/254"
+  click pr_445 "https://github.com/Ltilak13/ubiq/pull/445"
+  click pr_385 "https://github.com/Ltilak13/ubiq/pull/385"
+  click pr_232 "https://github.com/Ltilak13/ubiq/pull/232"
+  click pr_478 "https://github.com/Ltilak13/ubiq/pull/478"
+  click pr_164 "https://github.com/Ltilak13/ubiq/pull/164"
+  click pr_696 "https://github.com/Ltilak13/ubiq/pull/696"
+```
+
+**Open the records**
+
+- [check-authored-diagrams (#128)](https://github.com/Ltilak13/ubiq/issues/128)
+- [diagnostic-table (#144)](https://github.com/Ltilak13/ubiq/issues/144)
+- [diagram-accessibility (#224)](https://github.com/Ltilak13/ubiq/issues/224)
+- [generate-record-diagrams (#129)](https://github.com/Ltilak13/ubiq/issues/129)
+- [generate-schema-diagrams (#130)](https://github.com/Ltilak13/ubiq/issues/130)
+- [release-quick-start (#216)](https://github.com/Ltilak13/ubiq/issues/216)
+- [runtime-support-matrix (#153)](https://github.com/Ltilak13/ubiq/issues/153)
+- [Pull request #384](https://github.com/Ltilak13/ubiq/pull/384)
+- [Pull request #694](https://github.com/Ltilak13/ubiq/pull/694)
+- [Pull request #254](https://github.com/Ltilak13/ubiq/pull/254)
+- [Pull request #445](https://github.com/Ltilak13/ubiq/pull/445)
+- [Pull request #385](https://github.com/Ltilak13/ubiq/pull/385)
+- [Pull request #232](https://github.com/Ltilak13/ubiq/pull/232)
+- [Pull request #478](https://github.com/Ltilak13/ubiq/pull/478)
+- [Pull request #164](https://github.com/Ltilak13/ubiq/pull/164)
+- [Pull request #696](https://github.com/Ltilak13/ubiq/pull/696)
+<!-- /ubiq:map -->
+
+</details>
