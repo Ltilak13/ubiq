@@ -24,3 +24,12 @@ def test_every_scenario_of_the_readme_membership_spec_passes():
     passed = re.search(r"(\d+) passed", done.stdout)
     assert passed and int(passed.group(1)) >= len(written), done.stdout
     assert "skipped" not in done.stdout and "failed" not in done.stdout, done.stdout
+
+
+def test_the_authoring_proof_scenarios_are_in_the_spec_and_the_proof_page_names_them():
+    spec = SPEC.read_text(encoding="utf-8")
+    proof = " ".join((ROOT / "docs" / "proofs" / "spec-first-authoring.md").read_text(encoding="utf-8").split())
+    for scenario in ("A README with no managed section is reported as missing the section",
+                     "A configured field name declares membership"):
+        assert f"Scenario: {scenario}" in spec
+        assert scenario in proof

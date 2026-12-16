@@ -198,6 +198,38 @@ A declaration that names a file that is not there is reported at the declaration
     And it reports E015 at "glossary/feature.md" line 3 saying "does not resolve to a repository README"
 ```
 
+## A configured field name changes the rule
+
+`ubiq.yaml` can set `readme_field` to name the frontmatter key that declares membership.
+Changing it moves the rule from one key to another with no change to the engine: records
+that use the new key declare membership.
+
+```gherkin
+  Scenario: A configured field name declares membership
+    Given the file "ubiq.yaml":
+      """
+      docs: ["README.md"]
+      glossary: ["glossary/*.md"]
+      readme_field: lists
+      """
+    And the file "glossary/feature.md":
+      """
+      ---
+      term: feature
+      lists: root
+      summary: A feature.
+      ---
+      """
+    And the file "README.md":
+      """
+      <!-- ubiq:readme:start -->
+      <!-- ubiq:readme:end -->
+      """
+    When I run "ubiq check"
+    Then it exits with status 1
+    And it reports E015 at "glossary/feature.md" line 3 saying "README.md has no field link"
+```
+
 ## A historical README is exempt
 
 A README that `ubiq.yaml` lists as `historical` keeps the list it had.
