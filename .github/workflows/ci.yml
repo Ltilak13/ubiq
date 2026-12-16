@@ -175,14 +175,6 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: ubiq compare --since "$BASE_SHA" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
-      # Advisory: the features a pull request involves, and the tests and scenarios to run.
-      - name: Feature impact
-        if: github.event_name == 'pull_request'
-        continue-on-error: true
-        shell: bash
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: ubiq impact --since "$BASE_SHA" --features --markdown | tee -a "$GITHUB_STEP_SUMMARY"
       # Advisory: open pull requests that touch the same feature, symbol, or diagnostic code.
       - name: Open pull request collisions
         continue-on-error: true
@@ -277,6 +269,15 @@ jobs:
         run: scripts/sync_check.sh base-drift
       - name: Run pull request goal scenarios
         run: scripts/sync_check.sh head-scenarios
+      # Advisory: the features the pull request involves, with the scenarios and cited tests that
+      # failed under the feature that owns them. It reads the head results that the step above
+      # wrote, so it runs nothing again and calls no API (no GITHUB_TOKEN).
+      - name: Feature impact
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: ubiq impact --since "$BASE_SHA" --features --results "$RUNNER_TEMP/head-results.json" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Fail on drift that the pull request adds
         env:
           GITHUB_TOKEN: ${{ github.token }}
