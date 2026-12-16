@@ -766,24 +766,14 @@ steps:
     base: pi/plan-issue-write-back
     pr: 678
     checks:
-      - tests/test_plan_issue.py::test_plan_fewer_commands_opens_its_own_issue_instead_of_borrowing_460
-    review:
-      by: Ltilak13
-      note: Pull request 798 changed the cited test test_plan_fewer_commands_opens_its_own_issue_instead_of_borrowing_460, because the sync recorded an issue in plan fewer-commands and the test still expected none. It now accepts either state, checks that the plan does not borrow issue 460 and that its steps hang under its own issue or wait on its marker.
-      at: 7df1a4fb519de0a4319ea1cd56bfc9e20390d16e
-      date: 2026-12-16
+      - tests/test_plan_issue.py::test_plan_fewer_commands_never_borrows_issue_460
   decision-queue-own-issue:
     requires: []
     branch: pi/decision-queue-own-issue
     base: pi/accept-plan-issue-decision
     pr: 754
     checks:
-      - tests/test_plan_issue.py::test_plan_decision_queue_opens_its_own_issue_instead_of_borrowing_118
-    review:
-      by: Ltilak13
-      note: Pull request 798 changed the cited test test_plan_decision_queue_opens_its_own_issue_instead_of_borrowing_118, because the sync recorded an issue in plan decision-queue and the test still expected none. It now accepts either state, checks that the plan does not borrow issue 118 and that its steps hang under its own issue or wait on its marker.
-      at: 7df1a4fb519de0a4319ea1cd56bfc9e20390d16e
-      date: 2026-12-16
+      - tests/test_plan_issue.py::test_plan_decision_queue_never_borrows_issue_118
 ---
 
 # Simplify ubiq's internals, part 2

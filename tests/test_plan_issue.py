@@ -105,10 +105,10 @@ def assert_plan_owns_its_issue(name, borrowed):
 
 
 @pytest.mark.repo
-def test_plan_fewer_commands_opens_its_own_issue_instead_of_borrowing_460():
+def test_plan_fewer_commands_never_borrows_issue_460():
     assert_plan_owns_its_issue("fewer-commands", 460)
 
 
 @pytest.mark.repo
-def test_plan_decision_queue_opens_its_own_issue_instead_of_borrowing_118():
+def test_plan_decision_queue_never_borrows_issue_118():
     assert_plan_owns_its_issue("decision-queue", 118)
