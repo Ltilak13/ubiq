@@ -67,6 +67,8 @@ Warnings (reported, exit 0):
   W013 related-view           a `<!-- ubiq:related -->` table that differs from `ubiq graph --edge`
                               output, or cannot be read (related.py)
   W015 authored-diagram       an opted-in Mermaid diagram makes an unsupported assertion or fails to match its records
+  W023 checked-table          a `<!-- ubiq:check -->` table with a row that the records do not support, or
+                              that cannot be read (checked_tables.py)
   W016 record-map             a `<!-- ubiq:map -->` block that differs from `ubiq maps`
                               output, selects nothing, names no view, or is missing (record_maps.py)
   W021 reference-block        a `<!-- ubiq:reference -->` list of subcommands or feature records that

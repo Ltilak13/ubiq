@@ -96,6 +96,8 @@ these parts of the rules above:
 - W009, W013 and W016 report a generated graph, related or map block that
   differs from its command's output. W015 reports a checked diagram that
   disagrees with its records.
+- W023 reports a row of a [checked table](../spec.md#checked-tables) that the
+  records do not support.
 - W007 reports a relative link to a missing file.
 - W008 reports prose that repeats the value of a field the record declares in
   `restated_values`.
