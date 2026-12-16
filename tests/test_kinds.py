@@ -10,7 +10,7 @@ from test_ubiq import make_repo
 from ubiq.build import build
 from ubiq.cli import main
 from ubiq.config import EDGE_KINDS, load_config
-from ubiq.kinds import GUARANTEES, POLICIES, Context
+from ubiq.kinds import GUARANTEES, IN_NAMESPACE, POLICIES, RESOLVERS, Context
 from ubiq.scan import scan_file
 
 SPEC = Path(__file__).resolve().parents[1] / "docs" / "spec.md"
@@ -28,6 +28,12 @@ def test_every_guarantee_is_quoted_from_the_spec():
     spec = " ".join(SPEC.read_text(encoding="utf-8").split())
     for guarantee in GUARANTEES:
         assert guarantee.spec in spec, guarantee.spec
+
+
+def test_every_policy_names_its_lookups_from_the_closed_set():
+    named = {name for policy in POLICIES.values() for name in policy.resolvers} | set(IN_NAMESPACE)
+    assert named == set(RESOLVERS)
+    assert POLICIES["link"].resolvers == ()
 
 
 def test_prose_policies_skip_fences_frontmatter_and_definitions(tmp_path):

@@ -4,7 +4,6 @@ type: object
 required:
   - name
   - status
-  - issue
   - steps
 properties:
   name:
@@ -12,6 +11,7 @@ properties:
   status:
     $ref: tracking.yaml#/properties/status
   issue:
+    description: The issue the plan coordinates. Absent, the sync opens one for an active plan.
     $ref: tracking.yaml#/properties/issue
   priority:
     $ref: tracking.yaml#/properties/priority

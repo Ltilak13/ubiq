@@ -22,9 +22,6 @@ steps:
       - tests/test_criterion_scenarios.py::test_a_tag_that_names_no_bound_criterion_is_e016_at_the_scenario
       - tests/test_criterion_scenarios.py::test_a_passing_scenario_closes_the_criterion_issue
       - tests/test_criterion_scenarios.py::test_without_a_passing_result_the_criterion_stays_open
-  restate-criteria:
-    issue: 186
-    requires: [criterion-scenarios]
   release-adoption-smoke-test:
     issue: 163
     requires: [frontmatter-tracking/feature-records]
@@ -142,11 +139,20 @@ steps:
     branch: claude/sharp-bohr-i5561b-resolvers-decision
     base: claude/sharp-bohr-i5561b-map-edges
     pr: 760
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision named-policy-lookups by merging pull request 760."
+      at: 6d3912a8f10bb40504640334ffa985e58f189da6
+      date: 2026-12-16
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   named-policy-lookups:
     requires: [policy-lookups-decision]
     branch: claude/sharp-bohr-i5561b-resolvers
     base: claude/sharp-bohr-i5561b-resolvers-decision
     pr: 761
+    checks:
+      - tests/test_kinds.py::test_every_policy_names_its_lookups_from_the_closed_set
   vale-vocabulary-export:
     requires: []
   maps-pre-commit:
@@ -189,8 +195,7 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   the scenario binding builds on.
 - `criterion-scenarios`: goal criteria accepted by tagged Gherkin scenarios and met only
   when those scenarios pass on `main`; the composable knowledge goal is the pilot (#67).
-- `restate-criteria`: restate the other goals' criteria as scenarios, keeping judged
-  criteria only where no scenario can accept them (#186).
+- `restate-criteria` moved to plan [restate-and-split](restate-and-split.md) with its issue (#186).
 - `release-adoption-smoke-test`: install the built wheel and verify that `ubiq plan --next`
   advances after one adoption step (#163).
 - `readme-membership`: the README membership check (#65). It needs the feature
@@ -319,12 +324,12 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write` (without `--write` it only previews).
 
-<!-- ubiq:map preset=plan-prerequisites base=e86832dd1b29 -->
+<!-- ubiq:map preset=plan-prerequisites base=2bf93dced4af -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-dogfood steps wait on which?
   accDescr {
-    no-code-dogfood has 23 steps.
+    no-code-dogfood has 22 steps.
     No prerequisites: constant-field-warning, evidence-anchor-hash, inventory-change-from-markdown, maps-pre-commit, policy-lookups-decision and vale-vocabulary-export.
     Waiting only on other plans, for frontmatter-tracking/feature-records: candidate-scope-review, fence-field-checks, readme-membership, relationship-navigation and release-adoption-smoke-test.
     cli-spec-slice waits on readme-membership.
@@ -334,12 +339,11 @@ flowchart LR
     named-policy-lookups waits on policy-lookups-decision.
     no-code-authoring-proof waits on cli-spec-slice.
     readme-generation waits on readme-membership.
-    restate-criteria waits on criterion-scenarios.
     reusable-issue-sync waits on starter and tracking-proof.
     scoped-record-maps waits on relationship-navigation.
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
-    Nothing waits on evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, named-policy-lookups, no-code-authoring-proof, readme-generation, restate-criteria, reusable-issue-sync and vale-vocabulary-export.
+    Nothing waits on criterion-scenarios, evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, named-policy-lookups, no-code-authoring-proof, readme-generation, reusable-issue-sync and vale-vocabulary-export.
     Implemented by pull requests: constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), scoped-record-maps (#220), scoped-record-maps (#246) and scoped-record-maps (#264).
   }
   ext_1["frontmatter-tracking/feature-records"]
@@ -361,12 +365,11 @@ flowchart LR
   step_15["readme-membership (#35;65)"]
   step_16["relationship-navigation (#35;174)"]
   step_17["release-adoption-smoke-test (#35;163)"]
-  step_18["restate-criteria (#35;186)"]
-  step_19["reusable-issue-sync (#35;112)"]
-  step_20["scoped-record-maps (#35;218)"]
-  step_21["starter (#35;111)"]
-  step_22["tracking-proof"]
-  step_23["vale-vocabulary-export"]
+  step_18["reusable-issue-sync (#35;112)"]
+  step_19["scoped-record-maps (#35;218)"]
+  step_20["starter (#35;111)"]
+  step_21["tracking-proof"]
+  step_22["vale-vocabulary-export"]
   pr_522["Pull request #35;522"]
   pr_187["Pull request #35;187"]
   pr_524["Pull request #35;524"]
@@ -391,22 +394,21 @@ flowchart LR
   ext_1 --> step_4
   ext_1 --> step_6
   step_3 --> step_7
-  step_20 --> step_9
+  step_19 --> step_9
   step_13 --> step_11
   step_2 --> step_12
   step_15 --> step_14
   ext_1 --> step_15
   ext_1 --> step_16
   ext_1 --> step_17
-  step_4 --> step_18
-  step_21 --> step_19
-  step_22 --> step_19
-  step_16 --> step_20
-  step_1 --> step_21
-  step_17 --> step_21
-  step_20 --> step_21
-  step_2 --> step_22
-  ext_2 --> step_22
+  step_20 --> step_18
+  step_21 --> step_18
+  step_16 --> step_19
+  step_1 --> step_20
+  step_17 --> step_20
+  step_19 --> step_20
+  step_2 --> step_21
+  ext_2 --> step_21
   step_3 -->|implemented by| pr_522
   step_4 -->|implemented by| pr_187
   step_5 -->|implemented by| pr_524
@@ -423,9 +425,9 @@ flowchart LR
   step_16 -->|implemented by| pr_263
   step_16 -->|implemented by| pr_271
   step_17 -->|implemented by| pr_169
-  step_20 -->|implemented by| pr_220
-  step_20 -->|implemented by| pr_246
-  step_20 -->|implemented by| pr_264
+  step_19 -->|implemented by| pr_220
+  step_19 -->|implemented by| pr_246
+  step_19 -->|implemented by| pr_264
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
@@ -437,10 +439,9 @@ flowchart LR
   click step_15 "https://github.com/Ltilak13/ubiq/issues/65"
   click step_16 "https://github.com/Ltilak13/ubiq/issues/174"
   click step_17 "https://github.com/Ltilak13/ubiq/issues/163"
-  click step_18 "https://github.com/Ltilak13/ubiq/issues/186"
-  click step_19 "https://github.com/Ltilak13/ubiq/issues/112"
-  click step_20 "https://github.com/Ltilak13/ubiq/issues/218"
-  click step_21 "https://github.com/Ltilak13/ubiq/issues/111"
+  click step_18 "https://github.com/Ltilak13/ubiq/issues/112"
+  click step_19 "https://github.com/Ltilak13/ubiq/issues/218"
+  click step_20 "https://github.com/Ltilak13/ubiq/issues/111"
   click pr_522 "https://github.com/Ltilak13/ubiq/pull/522"
   click pr_187 "https://github.com/Ltilak13/ubiq/pull/187"
   click pr_524 "https://github.com/Ltilak13/ubiq/pull/524"
@@ -474,7 +475,6 @@ flowchart LR
 - [readme-membership (#65)](https://github.com/Ltilak13/ubiq/issues/65)
 - [relationship-navigation (#174)](https://github.com/Ltilak13/ubiq/issues/174)
 - [release-adoption-smoke-test (#163)](https://github.com/Ltilak13/ubiq/issues/163)
-- [restate-criteria (#186)](https://github.com/Ltilak13/ubiq/issues/186)
 - [reusable-issue-sync (#112)](https://github.com/Ltilak13/ubiq/issues/112)
 - [scoped-record-maps (#218)](https://github.com/Ltilak13/ubiq/issues/218)
 - [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)

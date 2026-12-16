@@ -1,7 +1,7 @@
 ---
 name: decision-queue
 status: active
-issue: 118
+issue: 775
 steps:
   decision-first-stack:
     requires: []
@@ -360,14 +360,15 @@ owner accepts its decision, with a `review` whose `untestable` says so.
 
 ## The plan's own issue
 
-A plan must name its `issue`, and the sync never creates one, so a new plan needs an
-issue that someone wrote. This plan names #118, the issue that the work tracking goal
-answers, until it has its own issue, and sets no `priority`, so the sync leaves that
-issue's labels to the [frontmatter tracking plan](frontmatter-tracking.md). The plan became
-`active` in the pull request of `decision-first-stack`, so the sync opens an issue for
-each step that names no `pr` when that pull request merges, and each becomes a sub-issue
-of #118. `queue-design` asks whether the sync should open a plan's issue the way
-`question-issues` opens a decision's.
+This plan names no `issue`. Its status is `active`, so the sync opens the plan's issue
+([decision 0026](../decisions/0026-sync-opens-plan-issues.md)), and the issue of each step
+becomes a sub-issue of it. The plan used to borrow #118, the issue that the work tracking goal
+answers; #118 stays that goal's issue and no longer holds this plan's steps. The plan sets no
+`priority`, so the sync leaves the new issue's labels to the
+[frontmatter tracking plan](frontmatter-tracking.md). The plan became `active` in the pull
+request of `decision-first-stack`, so the sync opens an issue for each step that names no `pr`
+when that pull request merges. The `record-prs` job writes the number of the plan's issue into
+`issue` once the sync has opened it.
 
 <details>
 <summary>Dependency diagram</summary>

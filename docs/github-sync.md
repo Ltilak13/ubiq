@@ -547,6 +547,13 @@ Reviews on `main` that an agent signed before this rule are history and stay as 
 A `plan` record (see [plan records](spec.md#plan-records)) syncs each of its steps as one
 item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
 
+- The plan's own `issue` is optional. An active plan that names none gets an issue that the
+  sync opens, with the marker `<!-- ubiq-plan: <plan> -->` and the plan's heading in its
+  title. A proposed, done, or
+  abandoned plan that names none gets none, and a plan that names its `issue` keeps it. The
+  plan marker has one word after `ubiq-plan:` and a step marker two, so neither is read as
+  the other, and a plan's marker is no orphan while the plan exists.
+
 - A step that lists an `issue` tracks that issue. An active plan opens a new issue for
   a step with no `issue`, no `pr`, and no issue with its marker. A step that names a `pr` and no `issue` is
   tracked by that pull request and gets no issue. If an open issue already carries its marker, the
@@ -566,7 +573,10 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   listed pull request merged, and into which base, from the closed pull requests it reads anyway;
   only a listed number outside those 300 costs a read of its own.
   A proposed or abandoned plan skips step mirroring.
-- Each step's issue becomes a sub-issue of the plan's issue. The step's `requires` are
+- Each step's issue becomes a sub-issue of the plan's issue. When the plan names no `issue`,
+  the parent is the issue that carries the plan's marker, and the snapshot reads its sub-issues.
+  Until that issue exists, the step's sub-issue links wait with a `warn`; when the same run
+  opens it, the `warn` carries `pending: true`, and the next run links the steps. The step's `requires` are
   mirrored like a criterion's (see [Requires](#requires)): a required step becomes a
   blocked-by link on the step's open issue. A required step is found by its `issue`, in this
   plan or another (`<plan>/<step>`), or, when it has none, by the marker of the issue the sync
@@ -589,8 +599,10 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   `scenario: true`, or `status: done` line (`git blame`, then
   `GET repos/{o}/{r}/commits/{sha}/pulls`). When a stack landed through its bottom pull request,
   it names the layer merged into it whose own diff wrote those lines. A step with no `issue` whose
-  marker is on an issue the sync opened also gets that `issue`, so it keeps tracking it. It adds `pr` as the step's last field and prints what
-  it wrote, and what it could not match, as JSON. It edits only the plan files in the checkout.
+  marker is on an issue the sync opened also gets that `issue`, so it keeps tracking it. It adds
+  `pr` as the step's last field. An active plan with no `issue` gets `issue: <n>` after its
+  `status`, where `<n>` is the issue that carries the plan's marker. It prints what it wrote,
+  and what it could not match, as JSON. It edits only the plan files in the checkout.
   In this repository the `record-prs` job of the sync workflow runs it on `main` and commits the
   change once the required checks pass on it. `ubiq check --results FILE --github` reports each
   step it would fill as [W019](spec.md#diagnostics).
@@ -708,7 +720,11 @@ The steps are subcommands of [sync_check.sh](../scripts/sync_check.sh), which th
 The `compare` step also prints the pending list as "Pending on merge" in the job summary,
 using the scenarios run at the merge commit. CI caches the base's scenario results by base
 commit, so a rerun, or a pull request whose base the apply run on `main` has synced, runs
-the scenarios once less. [run_sync_scenarios.py](../scripts/run_sync_scenarios.py) writes each
+the scenarios once less. The workflow's `scenarios` job saves them as soon as they run, and
+`apply` saves them before its sync when it has to run them itself, because a sync with findings
+fails the job and a job that fails saves no cache at its end. The `record-prs` job and the
+nightly drift check restore the same results instead of running the scenarios again.
+[run_sync_scenarios.py](../scripts/run_sync_scenarios.py) writes each
 feature path relative to the checkout, so a job that checks the commit out elsewhere reads them.
 
 The pull request checks use the current state of GitHub when the revision
@@ -725,7 +741,9 @@ so two never write at once. A pull request run that finds a newer run of the wor
 still waiting for its own `apply` job ends without syncing
 ([sync_queue.py](../scripts/sync_queue.py)), because every run syncs every record as
 GitHub is when it starts; pushes and dispatches never end this way. The scenario results
-are cached by the commit of `main`, so runs on one commit run the scenarios once. The workflow has no `paths:` filter, because GitHub path
+are cached by the commit of `main`, so runs on one commit run the scenarios once. A
+`scenarios` job runs them before `apply` joins the queue, so the queue holds only the sync;
+`apply` runs them itself only when `main` moved while it waited. The workflow has no `paths:` filter, because GitHub path
 filters cannot read `sync.records` from `ubiq.yaml`, and a plan with nothing to do is cheap. A
 daily schedule runs `--check --ignore-derived` against `main`, reports edits made on GitHub in
 the step summary, and may fail the run; it never applies. The apply and scheduled

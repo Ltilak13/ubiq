@@ -30,7 +30,7 @@ from .base import (
 from .config import SchemaSpec
 from .globs import GlobError
 from .integrity import Finding, assess_integrity, validate_spec
-from .kinds import by_id, by_name
+from .kinds import IN_NAMESPACE
 from .records import normalize
 from .scan import SKIP_FIELD_VALUES, Ref
 
@@ -311,11 +311,6 @@ def readable_annotations(index: Index, location: str) -> tuple[xref.Annotation, 
         return ()
 
 
-def in_namespace(glossary, ref: Ref):
-    """A record id or name that resolves, among the records of the annotation's namespace."""
-    return [t for t in by_id(glossary, ref) if t.ns == ref.ns] or by_name(glossary, ref)
-
-
 def _selected(index: Index, pattern) -> Iterator[Path]:
     """The files a binding pattern selects that no `ignore` glob of `index.config` matches, walked
     through `index`; a failed scan raises GlobError."""
@@ -510,7 +505,7 @@ def xref_refs(index: Index) -> list[Ref]:
     """
     cfg = index.config
     refs: list[Ref] = []
-    policy = replace(cfg.policies["field"], resolve=in_namespace)
+    policy = replace(cfg.policies["field"], resolvers=IN_NAMESPACE)
     for file in schema_files(index, lambda a: not a.ref.within, documents=True):
         document = file.spec.format != "frontmatter"
         for annotation in file.annotations:
