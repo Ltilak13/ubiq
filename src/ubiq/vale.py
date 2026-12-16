@@ -33,10 +33,11 @@ def swap_style(terms: Iterable[Term]) -> str:
     A word that two terms list keeps the first term in `qualified` order; the build step will
     report it. The style is valid with no words, as Vale accepts an empty `swap`.
     """
-    swap: dict[str, str] = {}
+    seen: dict[str, tuple[str, str]] = {}  # the style ignores case, so a word is one key
     for term in sorted(terms, key=lambda t: t.qualified):
         for word in term.use_instead:
-            swap.setdefault(_escape(word), term.spellings[0])
+            seen.setdefault(word.casefold(), (_escape(word), term.spellings[0]))
+    swap = dict(seen.values())
     style = {"extends": "substitution", "message": "Use '%s' instead of '%s'.", "level": "error",
              "ignorecase": True, "swap": dict(sorted(swap.items()))}
     return GENERATED.format(fmt="vale-swap") + yaml.safe_dump(style, sort_keys=False)

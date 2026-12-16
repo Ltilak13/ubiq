@@ -385,7 +385,7 @@ def assemble_glossary(root: Path,
                                 priority=_tracking_priority(source_fields))
                 if term is None:
                     if (any(field in meta for field in ref_fields)
-                            and not any(field in meta for field in ("term", "ns", "aliases", "id"))):
+                            and not any(field in meta for field in ("term", "ns", "aliases", "use_instead", "id"))):
                         # Document dependencies are scanned from the sidecar, without a term.
                         continue
                     raise InvalidRecord(f"overlay source: '{source}' has no defining term")

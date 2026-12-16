@@ -27,8 +27,8 @@ def _run(capsys, root, fmt, *extra):
 
 
 def test_the_accept_list_has_each_spelling_of_each_term_and_alias_once_and_sorted(tmp_path, capsys):
-    out = _run(capsys, _repo(tmp_path), "vale-vocab")
-    assert out.splitlines() == ["line-item", "order", "order line"]
+    root = _repo(tmp_path, {**RECORDS, "z.md": "---\nterm: zed\naliases: [order]\n---\nZ.\n"})
+    assert _run(capsys, root, "vale-vocab").splitlines() == ["line-item", "order", "order line", "zed"]
 
 
 def test_the_accept_list_escapes_regular_expression_characters(tmp_path, capsys):
@@ -65,3 +65,14 @@ def test_a_use_instead_list_must_not_be_empty(tmp_path, capsys):
     schema = Path(__file__).parents[1] / ".ubiq/schemas/glossary-record.yaml"
     (root / "ubiq.yaml").write_text(CONFIG + f"schemas:\n  - schema: '{schema}'\n    files: ['glossary/*.md']\n")
     assert main(["check", "--root", str(root)]) == 1
+    assert "use_instead" in capsys.readouterr().out
+
+
+def test_a_vale_format_is_refused_with_refs(tmp_path, capsys):
+    assert main(["terms", "--format", "vale-swap", "--refs", "x", "--root", str(_repo(tmp_path))]) == 2
+    assert "--format needs the glossary list" in capsys.readouterr().err
+
+
+def test_a_word_in_different_cases_is_one_swap_key(tmp_path, capsys):
+    root = _repo(tmp_path, {"o.md": "---\nterm: order\nuse_instead: [Basket, basket]\n---\nA.\n"})
+    assert yaml.safe_load(_run(capsys, root, "vale-swap"))["swap"] == {"Basket": "order"}
