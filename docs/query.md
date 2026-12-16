@@ -77,6 +77,32 @@ and any domain-specific fields. Consumers can read declared inputs, outputs,
 and contracts without extracting them from prose. Identical locations selected
 by overlapping schema bindings appear once, with all binding assessments retained.
 
+## Frontmatter records
+
+A `schemas` entry with `format: frontmatter` may add `records: KIND`. The command then
+returns each file the entry selects as one record of that kind, with no collection to
+declare. The record is the file's frontmatter mapping plus `kind`, and its `id` is the
+file's `name`. A file with no string `name` yields no record. The record's
+`metadata.file` is the path, and `metadata.pointer` is empty. The Markdown body is not
+read. The entry's schema still checks each file, and `conformance` reports the result.
+
+```yaml
+schemas:
+  - schema: .ubiq/schemas/skill.yaml
+    files: ["skills/**/SKILL.md"]
+    format: frontmatter
+    records: skill
+```
+
+```sh
+ubiq query --kind skill --json
+ubiq query --id grill-me --json
+```
+
+Relationship queries do not follow a frontmatter record, and the entry's schema has no
+`x-ubiq` extension to check. An entry without `records` is not a query input, as before
+([decision 0031](decisions/0031-frontmatter-query-fixture.md)).
+
 ## Declared relationships
 
 Use `--id` with `--incoming` or `--outgoing` to follow one hop. `--relation`

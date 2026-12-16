@@ -107,10 +107,19 @@ CONSTANT_FIELDS = {
     (".ubiq/schemas/decision.yaml", "accept_on_merge"),
     # Every decision that sets `closes` keeps a tracking issue open, so it is only ever written as false.
     (".ubiq/schemas/decision.yaml", "closes"),
+    # The two trials run the same fixture five times and need four passes, for the same goal, and both
+    # personas offer only `ubiq`. They drop out of this set when a trial or persona differs.
+    (".ubiq/schemas/trial.yaml", "pass"),
+    (".ubiq/schemas/trial.yaml", "runs"),
+    (".ubiq/schemas/trial.yaml", "fixture"),
+    (".ubiq/schemas/trial.yaml", "proves.goal"),
+    (".ubiq/schemas/persona.yaml", "commands"),
 }
 # W022: decision 0021 shipped and spec.md cites it, so step decisions-log-state of plan
 # simplification-2 accepts it; it drops out of this set when that pull request lands.
-CITED_PROPOSED = {"view-baseline"}
+# W022: the frontmatter-query trial and docs/query.md cite decision 0031, which the prototype above it
+# builds; it drops out of this set when the owner accepts it.
+CITED_PROPOSED = {"view-baseline", "frontmatter-query-fixture"}
 CITED = re.compile(r"^decision (\S+) is proposed but ")
 CONSTANT = re.compile(r"^field (\S+) is .* in all \d+ records of (\S+) that set it")
 

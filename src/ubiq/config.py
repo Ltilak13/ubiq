@@ -161,6 +161,7 @@ class SchemaSpec:
     schema: str
     files: tuple[Glob, ...]
     format: str
+    records: str | None = None  # the kind of the record each frontmatter file is, for `ubiq query`
 
 
 @dataclass(frozen=True)
@@ -756,7 +757,7 @@ def _schemas(entries: list, root: Path) -> tuple[SchemaSpec, ...]:
         field = f"schemas[{i}]"
         if not isinstance(spec, dict):
             raise InvalidConfig(f"{field}: expected a mapping")
-        _known(spec, field, ("schema", "files", "format"))
+        _known(spec, field, ("schema", "files", "format", "records"))
         schema = _string(spec.get("schema"), f"{field}.schema")
         filename = schema.split("#", 1)[0]
         if not filename or ":" in filename:
@@ -767,7 +768,10 @@ def _schemas(entries: list, root: Path) -> tuple[SchemaSpec, ...]:
         mode = spec.get("format", "document")
         if mode not in ("document", "frontmatter"):
             raise InvalidConfig(f"{field}.format: expected document or frontmatter")
-        schemas.append(SchemaSpec(schema, _globs(patterns, root), mode))
+        records = spec.get("records")
+        if records is not None and (mode != "frontmatter" or not isinstance(records, str) or not records.strip()):
+            raise InvalidConfig(f"{field}.records: expected a kind name, on a frontmatter binding")
+        schemas.append(SchemaSpec(schema, _globs(patterns, root), mode, records))
     return tuple(schemas)
 
 

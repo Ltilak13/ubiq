@@ -213,6 +213,18 @@ def select(cfg: Config, glossary: Glossary, *, kind: str | None = None,
         for target in binding.targets:
             file = display_path(target.path, cfg.root)
             assessments.setdefault(file, []).append((binding, target))
+        if binding.spec.records is not None:
+            # A frontmatter file is one record: its mapping, with the id its `name` gives.
+            for target in binding.targets:
+                file = display_path(target.path, cfg.root)
+                documents.add(file)
+                collections.add((file, ''))
+                data = target.data
+                if target.loaded and isinstance(data, dict) and isinstance(data.get('name'), str):
+                    records.setdefault((file, ''), _wrap(
+                        {**data, 'id': data['name'], 'kind': binding.spec.records}, file, '', repository))
+                    record_bindings.setdefault((file, ''), set()).add(binding.index)
+            continue
         if binding.extension is None:
             continue
         for target in binding.targets:
