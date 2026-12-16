@@ -1045,11 +1045,11 @@ def test_the_sync_workflows_keep_the_github_etags_in_a_cache_that_main_saves_and
     flows = {name: yaml.safe_load((ROOT / f'.github/workflows/{name}.yml').read_text())['jobs']
              for name in ('ci', 'github-sync')}
     for jobs, job in ((flows['ci'], 'sync-check'), (flows['github-sync'], 'apply'), (flows['github-sync'], 'drift')):
-        steps = jobs[job]['steps']
+        steps = [s for s in jobs[job]['steps'] if 'github-etags' in json.dumps(s)]
         [restore] = [s for s in steps if str(s.get('uses', '')).startswith('actions/cache/restore@')]
         assert restore['with']['restore-keys'] == 'github-etags-'
         assert restore['with']['key'].startswith('github-etags-') and 'run_id' in restore['with']['key']
-        reading = [s for s in steps if s.get('env', {}).get('UBIQ_GITHUB_ETAGS')]
+        reading = [s for s in jobs[job]['steps'] if s.get('env', {}).get('UBIQ_GITHUB_ETAGS')]
         assert reading and {s['env']['UBIQ_GITHUB_ETAGS'] for s in reading} == {restore['with']['path']}
         saves = [s for s in steps if str(s.get('uses', '')).startswith('actions/cache/save@')]
         assert len(saves) == (0 if job == 'sync-check' else 1)  # a pull request's own cache helps no other ref

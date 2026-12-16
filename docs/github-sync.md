@@ -707,7 +707,10 @@ The steps are subcommands of [sync_check.sh](../scripts/sync_check.sh), which th
 The `compare` step also prints the pending list as "Pending on merge" in the job summary,
 using the scenarios run at the merge commit. CI caches the base's scenario results by base
 commit, so a rerun, or a pull request whose base the apply run on `main` has synced, runs
-the scenarios once less. [run_sync_scenarios.py](../scripts/run_sync_scenarios.py) writes each
+the scenarios once less. The apply run saves them as soon as they run, before its sync, because
+a sync with findings fails the job and a job that fails saves no cache at its end. The `record-prs`
+job and the nightly drift check restore the same results instead of running the scenarios again.
+[run_sync_scenarios.py](../scripts/run_sync_scenarios.py) writes each
 feature path relative to the checkout, so a job that checks the commit out elsewhere reads them.
 
 The pull request checks use the current state of GitHub when the revision
