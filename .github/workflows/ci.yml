@@ -273,6 +273,7 @@ jobs:
       # failed under the feature that owns them. It reads the head results that the step above
       # wrote, so it runs nothing again and calls no API (no GITHUB_TOKEN).
       - name: Feature impact
+        if: ${{ !cancelled() }}  # a drift or scenario failure above must not hide the report
         continue-on-error: true
         shell: bash
         env:
