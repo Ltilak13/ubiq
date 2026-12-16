@@ -226,6 +226,7 @@ steps:
       - tests/test_module_jobs.py::test_only_revision_starts_git
       - tests/test_module_jobs.py::test_no_module_writes_the_relative_path_display_again
       - tests/test_module_jobs.py::test_the_names_other_modules_import_are_public
+      - tests/test_kinds.py::test_every_policy_names_its_lookups_from_the_closed_set
   proof-judgment:
     issue: 548
     requires: []
