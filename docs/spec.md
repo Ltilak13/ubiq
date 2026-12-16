@@ -1372,6 +1372,21 @@ then every test and scenario to run. `--markdown` prints the same as a pull-requ
 summary: the conflicts, a table of features, then the tests and scenarios. CI appends it to the step summary of every pull request and
 never fails the job on it.
 
+**Pull request collisions.** `ubiq impact --collisions` reports open pull requests that change
+the same thing. It reads the open pull requests' head and base commits from GitHub (`--repo`,
+`GITHUB_TOKEN`), and `--fetch` first fetches from `origin` the commits the checkout lacks. Each
+pull request has a footprint against the merge base of its head and its base: the features it
+involves directly (as `impact --features` with `--depth 0`), the symbols whose definition or
+sidecar entry it changes, and the diagnostic codes it adds, either to a feature record's `codes`
+or as a `Code('X000', ...)` entry in the diff. Two pull requests collide on each item their
+footprints share, reported with the `kind` (`code`, `feature`, or `symbol`), the `item`, and both
+numbers. A pull request whose head contains the other's is stacked on it and does not collide with
+it. `--json` returns `compared`, `collisions` (each with `pulls`, `kind`, and `item`, sorted by
+the pair, then kind, then item), and `skipped`, the pull requests it could not compare, with
+the reason; `--markdown` prints the same as a step summary. It exits 0 without GitHub access,
+and whatever it finds: CI and the scheduled drift job append it to the step summary and never
+fail on it.
+
 **Finding comparison.** `compare` runs the checker on both sides. A finding's
 identity is its `code`, its `file`, and its `message`, not its line, so moved
 text stays the same finding. A baseline file that git reports as renamed takes

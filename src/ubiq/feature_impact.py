@@ -82,7 +82,7 @@ def _sidecar_spans(symbols: Iterable[Symbol]) -> dict[Path, list[tuple[int, int,
     return spans
 
 
-def _touched(registry: SymbolRegistry, lines: Mapping[str, set[int]],
+def touched(registry: SymbolRegistry, lines: Mapping[str, set[int]],
              rel: Callable[[Path], str]) -> list[tuple[Symbol, str]]:
     """The symbols whose definition or sidecar entry holds a changed line, with that file."""
     found: list[tuple[Symbol, str]] = []
@@ -143,7 +143,7 @@ def involved(facts: Mapping[str, FeatureFacts], interactions: Iterable[Edge],
 
     for side, registry, lines, rel in (("head", head, head_lines, head_rel),
                                        ("baseline", baseline, baseline_lines, baseline_rel)):
-        for symbol, file in _touched(registry, lines, rel):
+        for symbol, file in touched(registry, lines, rel):
             involve(symbol.feature, Cause("symbol", symbol.id.removeprefix("symbol:"), file, side))
     for key, f in facts.items():
         file = head_rel(f.term.file)

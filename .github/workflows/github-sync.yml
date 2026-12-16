@@ -308,6 +308,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          fetch-depth: 0  # collisions compares each open pull request with its merge base
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -331,6 +332,13 @@ jobs:
           path: ${{ runner.temp }}/github-etags.gz
           key: github-etags-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: github-etags-
+      # Advisory: open pull requests that touch the same feature, symbol, or diagnostic code.
+      - name: Report open pull request collisions
+        continue-on-error: true
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ubiq impact --collisions --fetch --markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Report drift between main and GitHub
         shell: bash
         env:

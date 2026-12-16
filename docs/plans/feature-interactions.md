@@ -30,6 +30,10 @@ steps:
   detect-pr-collisions:
     issue: 159
     requires: [report-change-impact, frontmatter-tracking/pr-stacks]
+    checks:
+      - tests/test_collisions.py::test_two_pull_requests_adding_the_same_code_are_reported_with_both_numbers
+      - tests/test_collisions.py::test_shared_features_and_symbols_are_reported_with_the_shared_item_named
+      - tests/test_collisions.py::test_ci_and_the_scheduled_drift_job_report_the_collisions_without_failing
   map-breaking-changes:
     issue: 160
     requires: [report-change-impact, no-code-dogfood/criterion-scenarios]
