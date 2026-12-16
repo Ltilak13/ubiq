@@ -127,3 +127,7 @@ Feature: Proven self-adoption
   @AC32
   Scenario: checked-tables
     Then a checked table is checked in a scanned document
+
+  @AC33
+  Scenario: checked-lists
+    Then a checked list is checked in a scanned document

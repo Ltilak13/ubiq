@@ -25,15 +25,15 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
-from urllib.parse import unquote, urlsplit
 
+from .authored import Names, Resolve, Structure, edge_targets, plain
 from .base import Diagnostic
-from .blocks import Block, Marker
+from .blocks import Block
 from .graph import Edge
-from .markdown import MD_LINK_RE, local_path
+from .markdown import MD_LINK_RE
 from .records import Glossary, InvalidRecord, Term, shared_fields
 
 if TYPE_CHECKING:
@@ -41,8 +41,6 @@ if TYPE_CHECKING:
 
 _CELL = re.compile(r"(?<!\\)\|")
 _DELIMITER = re.compile(r":?-+:?")
-_EMPHASIS = re.compile(r"^(\*\*|__|`+|\*|_)(.+)\1$")
-Resolve = Callable[[str], Term]
 
 
 def _mapping(raw: str) -> Iterator[tuple[str, str]]:
@@ -71,22 +69,13 @@ def _validate(attrs: dict[str, str]) -> str:
     return f"column {twice!r} is mapped twice" if twice else ""
 
 
-TABLE = Marker("check", "W023", "checked table", ("record", "source", "fields", "edges", "complete"),
-               flags=("complete",), validate=_validate)
+TABLE = Structure("table", "W023", "checked table", _validate)
 
 
 def _cells(line: str) -> list[str]:
     text = line.strip().removeprefix("|")
     text = text[:-1] if text.endswith("|") and not text.endswith("\\|") else text
     return [cell.strip().replace("\\|", "|") for cell in _CELL.split(text)]
-
-
-def _plain(text: str) -> str:
-    """Cell text without the code or emphasis marks around it."""
-    text = " ".join(text.split())
-    while (wrapped := _EMPHASIS.match(text)):
-        text = wrapped[2].strip()
-    return text
 
 
 def _value(value: object) -> list[str] | None:
@@ -99,35 +88,12 @@ def _value(value: object) -> list[str] | None:
     return None if None in items else [item for item in items if item]
 
 
-class _Table:
+class _Table(Names):
     def __init__(self, path: Path, resolve: Resolve, glossary: Glossary, lenient: bool,
                  targets: dict[tuple[str, str], set[str]]):
-        self.path, self.resolve, self.glossary, self.lenient = path, resolve, glossary, lenient
+        super().__init__(path, resolve, glossary)
+        self.lenient = lenient
         self.targets = targets
-
-    def records(self, cell: str, skip_unrecorded: bool = False) -> list[Term]:
-        """The records a cell names: each link by its file, and each other name between commas.
-        With `skip_unrecorded`, a link to a file that defines no record names nothing, and the text
-        around the links of a cell is prose: only a cell without links is read as names."""
-        found = []
-        rest = cell
-        for link in MD_LINK_RE.finditer(cell):
-            if link["destination"] is None:
-                continue
-            rest = rest.replace(link[0], ",", 1)
-            spec = link["destination"]
-            file = local_path(self.path, spec)
-            fragment = unquote(urlsplit(spec.strip("<>")).fragment)
-            terms = self.glossary.at(file.resolve(), fragment) if file else []
-            if not terms and skip_unrecorded:
-                continue
-            if len(terms) != 1:
-                names = ", ".join(t.qualified for t in terms) or "no record"
-                raise LookupError(f"the link to {spec} must name one record ({names})")
-            found.append(terms[0])
-        if skip_unrecorded and MD_LINK_RE.search(cell):
-            return found
-        return found + [self.resolve(name) for name in map(_plain, rest.split(",")) if name]
 
     def check(self, block: Block) -> Iterator[tuple[str, int]]:
         """The message and line of each claim in `block` that the records do not support."""
@@ -177,16 +143,6 @@ class _Table:
                 for target in sorted(self.targets.get((source.qualified, kind), set()) - shown[kind]):
                     yield f"missing {kind} edge from {source.qualified} to {target}", block.line
 
-    def source(self, name: str) -> Term:
-        """The record that a `source` attribute names: `self` is the record of the table's own file."""
-        if name != "self":
-            return self.resolve(name)
-        terms = self.glossary.at(self.path.resolve())
-        if len(terms) != 1:
-            raise LookupError(f"source=self needs a file that defines one record, and {self.path.name} "
-                              + (f"defines {', '.join(t.qualified for t in terms)}" if terms else "has no record"))
-        return terms[0]
-
     def edges(self, record: Term, cell: str, kind: str, skip_unrecorded: bool = False) -> tuple[list[str], set[str] | None]:
         """The messages for the edges of `kind` that `cell` claims from `record`, and the targets it
         names (None when the cell cannot be read)."""
@@ -209,8 +165,8 @@ class _Table:
             if value is None:
                 yield f"{name} of {record.qualified} is not text or a list of text"
                 continue
-            cell = _plain(MD_LINK_RE.sub(lambda m: m["label"] if m["destination"] else m[0], row[header]))
-            written = [_plain(part) for part in cell.split(",")] if isinstance(raw, list) else [cell]
+            cell = plain(MD_LINK_RE.sub(lambda m: m["label"] if m["destination"] else m[0], row[header]))
+            written = [plain(part) for part in cell.split(",")] if isinstance(raw, list) else [cell]
             written = [part for part in written if part]
             if sorted(written) != sorted(value):
                 yield f"{name} of {record.qualified} is {', '.join(value)!r}, not {cell!r}"
@@ -225,11 +181,7 @@ def check(docs: list[Path], resolve: Resolve, glossary: Glossary, edges: list[Ed
           index: Index, lenient: bool = False) -> list[Diagnostic]:
     """W023 for each marked table in `docs` that cannot be read, and for each row that
     disagrees with the records; the documents are read through `index`."""
-    # A column names an edge kind or the frontmatter field that declares it, as `ubiq graph --kind` does.
-    targets: dict[tuple[str, str], set[str]] = defaultdict(set)
-    for edge in edges:
-        for kind in {edge.kind, edge.name or edge.kind}:
-            targets[edge.source.qualified, kind].add(edge.target.qualified)
+    targets = edge_targets(edges)
     diagnostics = []
     for path, block in TABLE.find(docs, index):
         found = [(block.problem, block.line)] if block.problem else _Table(

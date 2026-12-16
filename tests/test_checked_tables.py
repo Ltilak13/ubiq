@@ -141,3 +141,11 @@ def test_a_source_with_a_record_or_without_one_is_an_unreadable_table(tmp_path, 
     _, report = run(tmp_path, capsys, "check")
     [found] = errors(report, "W023")
     assert found["file"] == "f/demo.md" and found["line"] == 1 and "no record" in found["message"]
+
+
+def test_as_table_is_the_default_and_another_structures_attribute_is_unreadable(tmp_path, capsys):
+    explicit = MARKER.replace("record=Record", "as=table record=Record")
+    assert check_table(tmp_path, capsys, table(["| alpha | shipped | ann, bo | | |"], explicit)) == []
+    [found] = check_table(tmp_path, capsys, table(["| alpha | shipped | ann, bo | | |"],
+                                                  MARKER.replace("record=Record", "record=Record edge=requires")))
+    assert found["line"] == 5 and "attribute 'edge' does not apply to as=table" in found["message"]
