@@ -92,3 +92,30 @@ def check_symmetric(index: Index, glossary: Glossary) -> list[Diagnostic]:
                     "E009", f"{field}: {name} names {other}, but {other} does not name {name}; "
                     f"declare {key[1]} on both records", path, line))
     return diagnostics
+
+
+def check_criterion_cycles(index: Index) -> list[Diagnostic]:
+    """E014 for each loop of goal criteria that point at one another through `assessed_in`.
+
+    A criterion names the criterion that assesses it, so a chain of them ends at one that
+    owns its evidence. A loop has no end and proves nothing. The report names each criterion
+    as `goal/AC` with its file and line, sits at the first one, and follows no loop further.
+    """
+    edges: dict[str, list[str]] = {}
+    where: dict[str, tuple[Path, int]] = {}
+    for file in schema_files(index, lambda a: a.ref.edge == "assessed_in"):
+        name, criteria = file.data.get("name"), file.data.get("criteria")
+        if not isinstance(name, str) or not isinstance(criteria, dict):
+            continue
+        for ac, criterion in criteria.items():
+            target = criterion.get("assessed_in") if isinstance(criterion, dict) else None
+            if isinstance(target, dict) and isinstance(target.get("goal"), str) \
+                    and isinstance(target.get("criterion"), str):
+                node = f"{name}/{ac}"
+                edges[node] = [f"{target['goal']}/{target['criterion']}"]
+                where[node] = (file.path, xref.line_of(file.text, ("criteria", ac, "assessed_in")))
+    found = []
+    for loop in xref.find_cycles(edges):
+        names = " -> ".join(f"{n} ({where[n][0].name}:{where[n][1]})" if n in where else n for n in loop)
+        found.append(Diagnostic("E014", f"assessed_in cycle: {names}", *where[loop[0]]))
+    return found
