@@ -53,6 +53,16 @@ steps:
     pr: 694
   agents-routes-table:
     requires: [check-authored-tables]
+    branch: claude/pensive-davinci-6qfx60-agents-routes-table
+    base: claude/pensive-davinci-6qfx60-diagnostic-table
+    checks:
+      - tests/test_checked_tables.py::test_a_fixed_source_rows_resolve_and_ignore_links_to_non_records
+      - tests/test_checked_tables.py::test_a_fixed_source_row_with_an_edge_the_record_lacks_is_reported_at_the_row
+      - tests/test_checked_tables.py::test_a_fixed_source_complete_reports_a_missing_target_at_the_marker
+      - tests/test_checked_tables.py::test_a_source_with_a_record_or_without_one_is_an_unreadable_table
+      - tests/test_agents_routes_table.py::test_the_agents_table_is_marked_and_current
+      - tests/test_agents_routes_table.py::test_a_route_the_table_lacks_and_a_row_the_frontmatter_lacks_are_reported
+    pr: 711
   sync-action-table:
     requires: []
     branch: claude/pensive-davinci-6qfx60-sync-action-table
@@ -149,7 +159,7 @@ selects has no map. This repository requires both of its presets, as the
 Generated tables, such as the decision and plan lists, fail `ubiq check` when they are
 stale. Hand-written tables are not checked, and several restate facts that have a home
 elsewhere. These steps give each such table a check or replace it with a generated view.
-`check-authored-tables`, `sync-action-table`, `schema-field-tables` and `diagnostic-table` are built. None of the others has started; each
+`check-authored-tables`, `sync-action-table`, `schema-field-tables`, `diagnostic-table` and `agents-routes-table` are built. None of the others has started; each
 cites the tests that prove it in the pull request that starts it.
 
 - `diagnostic-table`: the diagnostic codes were a hand-aligned docstring in `check.py`, a hand-written
@@ -167,12 +177,19 @@ cites the tests that prove it in the pull request that starts it.
   a claim about one record, its field values or the records its edges lead to, and reports
   W023 at a row that the records do not support ([checked tables](../spec.md#checked-tables)).
   The [checked-tables](../../src/ubiq/features/checked-tables.md) feature record owns the marker.
-  A row names its record in a column, so a table whose rows are all edges of one record, such
-  as the one `agents-routes-table` marks, still needs a way to name that record once.
+  A row names its record in a column. A table whose rows are all edges of one record names it
+  once instead, with `source=self` or `source=NAME` (step `agents-routes-table`).
 - `agents-routes-table`: the "When you | Read first" table in [AGENTS.md](../../AGENTS.md)
-  routes each kind of change to the reference that owns it, but the file's `uses:` names only
-  some of those references. Mark the table so each row is checked as a `routes` edge from
-  AGENTS.md to the record it links. It waits on `check-authored-tables`.
+  routes each kind of change to the reference that owns it, but the file's `uses:` named only
+  some of those references. The table is now marked `source=self`, with `Read first` as
+  `routes` edges and `complete=true`, so `ubiq check` reports W023 for a linked record that
+  AGENTS.md does not route to and for a routed record that no row links. Four of the twelve
+  rows link a record (adding work, the goal evidence policy, maintain-ubiq and the cloud
+  stacks reference); the others link rule files, sections and documents that are not records, which
+  the check ignores and the link check still covers. AGENTS.md routes to those four in a new
+  `routes:` field, and keeps the fact homes policy, which prose links but no row does, in
+  `uses:`. W005 only asks that a linked record have some edge, so the table adds the edge's
+  kind and the completeness of the list.
 - `sync-action-table`: the Action table in [github-sync.md](../github-sync.md#how-it-plans) had
   each action's class (drift, a note, or only reported) in its cell prose, and the paragraph below
   it said so again. The table now has a `Counts as` column, and `ACTIONS` in
@@ -219,7 +236,7 @@ started; each cites the tests that prove it in the pull request that starts it.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=5baf5b6fd24b -->
+<!-- ubiq:map preset=plan-prerequisites base=bf720f8c343d -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-spec-views steps wait on which?
@@ -233,7 +250,7 @@ flowchart LR
     check-outlines waits on structure-types-decision.
     check-task-lists waits on structure-types-decision.
     Nothing waits on agents-routes-table, check-authored-diagrams, check-callouts, check-footnotes, check-ordered-lists, check-outlines, check-task-lists, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables and sync-action-table.
-    Implemented by pull requests: check-authored-diagrams (#384), check-authored-tables (#694), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
+    Implemented by pull requests: agents-routes-table (#711), check-authored-diagrams (#384), check-authored-tables (#694), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
   }
   step_1["agents-routes-table"]
   step_2["check-authored-diagrams (#35;128)"]
@@ -254,6 +271,7 @@ flowchart LR
   step_17["schema-field-tables"]
   step_18["structure-types-decision"]
   step_19["sync-action-table"]
+  pr_711["Pull request #35;711"]
   pr_384["Pull request #35;384"]
   pr_694["Pull request #35;694"]
   pr_710["Pull request #35;710"]
@@ -272,6 +290,7 @@ flowchart LR
   step_18 --> step_6
   step_18 --> step_7
   step_18 --> step_8
+  step_1 -->|implemented by| pr_711
   step_2 -->|implemented by| pr_384
   step_3 -->|implemented by| pr_694
   step_9 -->|implemented by| pr_710
@@ -291,6 +310,7 @@ flowchart LR
   click step_12 "https://github.com/Ltilak13/ubiq/issues/130"
   click step_14 "https://github.com/Ltilak13/ubiq/issues/216"
   click step_16 "https://github.com/Ltilak13/ubiq/issues/153"
+  click pr_711 "https://github.com/Ltilak13/ubiq/pull/711"
   click pr_384 "https://github.com/Ltilak13/ubiq/pull/384"
   click pr_694 "https://github.com/Ltilak13/ubiq/pull/694"
   click pr_710 "https://github.com/Ltilak13/ubiq/pull/710"
@@ -314,6 +334,7 @@ flowchart LR
 - [generate-schema-diagrams (#130)](https://github.com/Ltilak13/ubiq/issues/130)
 - [release-quick-start (#216)](https://github.com/Ltilak13/ubiq/issues/216)
 - [runtime-support-matrix (#153)](https://github.com/Ltilak13/ubiq/issues/153)
+- [Pull request #711](https://github.com/Ltilak13/ubiq/pull/711)
 - [Pull request #384](https://github.com/Ltilak13/ubiq/pull/384)
 - [Pull request #694](https://github.com/Ltilak13/ubiq/pull/694)
 - [Pull request #710](https://github.com/Ltilak13/ubiq/pull/710)
