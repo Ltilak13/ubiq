@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import decision_gate
+from decision_pull import proposal_pull
 
 OLD = "docs/decisions/0001-old.md"
 NEW = "docs/decisions/0002-new.md"
@@ -150,8 +151,8 @@ def test_a_layer_is_a_prototype_of_the_decision_and_the_notice_names_the_decisio
     commit(repo, {"docs/plans/p.md": PLAN}, "track the decision and its layer")
     git(repo, "checkout", "-q", "work")
     git(repo, "rebase", "-q", "decision")
-    assert decision_gate.decision_pull(repo, "decision", NEW, ref=lambda branch: branch) == 663
     at = lambda rev: decision_gate.records_at(repo, rev)
+    assert proposal_pull(at("decision")[NEW], decision_gate.plans_at(repo, "decision")) == 663
     found = decision_gate.prototypes(at("decision"), at("main"), pulls={NEW: 663})
     assert len(found) == 1
     assert found[0].startswith("Prototype of decision new, not accepted (PR #663): ")
@@ -227,3 +228,28 @@ def test_the_workflow_does_not_describe_the_gate_as_failing_or_required():
     text = (ROOT / ".github/workflows/decision-gate.yml").read_text()
     assert "stays a failing check" not in text
     assert "passes" in text and "not a required check" in text
+
+
+def test_the_notice_names_the_pull_request_of_the_step_that_tracks_the_decision_not_the_layer_that_opted_it_in(
+        tmp_path, monkeypatch, capsys):
+    """The decision is proposed in 663 without the opt-in. Layer 689 sets `accept_on_merge`: the commit that
+    first opted the decision in is on 689, and the notice must still name 663."""
+    repo = tmp_path
+    tracked = record("new").replace("by: me", "by: proposed for step propose of plan p")
+    plan = ("---\nname: p\nstatus: active\nissue: 1\nsteps:\n  propose:\n    requires: []\n    branch: decision\n"
+            "    base: main\n    pr: 663\n  amend:\n    requires: [propose]\n    branch: amend\n"
+            "    base: decision\n    pr: 689\n  build:\n    requires: [propose]\n    branch: work\n"
+            "    base: amend\n    pr: 690\n---\n")
+    git(repo, "init", "-q", "-b", "main")
+    commit(repo, {OLD: record("old")}, "old")
+    git(repo, "checkout", "-q", "-b", "decision")
+    commit(repo, {NEW: tracked, "docs/plans/p.md": plan}, "propose without the opt-in")
+    git(repo, "checkout", "-q", "-b", "amend")
+    commit(repo, {NEW: tracked.replace("status: proposed\n", "status: proposed\naccept_on_merge: true\n")}, "opt in")
+    git(repo, "checkout", "-q", "-b", "work")
+    commit(repo, {"src/code.py": "x = 1\n"}, "work")
+    git(repo, "update-ref", "refs/remotes/origin/amend", "amend")
+    code, out, summary = run_gate(repo, monkeypatch, capsys, tmp_path, base="amend")
+    assert code == 0
+    assert "Prototype of decision new, not accepted (PR #663)" in out and "#689" not in out
+    assert "pull request #663" in summary

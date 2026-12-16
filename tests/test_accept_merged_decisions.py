@@ -160,3 +160,27 @@ def test_a_decision_inside_a_stack_merged_in_one_action_is_accepted_by_its_own_p
     report = accept.run(root, answers.__getitem__, "o/r", "main", "Owner")
     assert [(a["pr"], a["steps"]) for a in report["accepted"]] == [(7, ["queue/decide"])]
     assert front(root / DECISION)["by"] == "Owner accepted it by merging pull request 7"
+
+
+def test_a_decision_opted_in_by_a_later_layer_is_accepted_by_the_pull_request_that_proposes_it(tmp_path):
+    """The record is proposed in 7 without the opt-in, and layer 8 sets it. The opt-in commit is on 8, but the
+    pull request the owner merged to accept the decision is 7, the step that tracks it."""
+    git(tmp_path, "init", "-q", "-b", "main")
+    for path, text in {DECISION: RECORD.replace("accept_on_merge: true\n", ""), PLAN: PLAN_TEXT}.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text)
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "propose")
+    proposal = git(tmp_path, "rev-parse", "HEAD")
+    (tmp_path / DECISION).write_text(RECORD)
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "opt in")
+    sha = git(tmp_path, "rev-parse", "HEAD")
+    layer = lambda number, head: {"number": number, "merged_at": "2026-12-13T10:00:00Z", "head": {"sha": head}}
+    answers = {
+        f"repos/o/r/commits/{sha}/pulls": [{"number": 8, "merged_at": "2026-12-13T10:00:00Z", "base": {"ref": "main"}}],
+        "repos/o/r/stacks?pull_request=8": [{"number": 1, "pull_requests": [layer(7, proposal), layer(8, sha)]}],
+        "repos/o/r/pulls/7": {"number": 7, "merged_at": "2026-12-13T10:00:00Z", "merge_commit_sha": MERGE_SHA,
+                              "merged_by": {"login": "Owner"}}}
+    report = accept.run(tmp_path, answers.__getitem__, "o/r", "main", "Owner")
+    assert [(a["pr"], a["steps"]) for a in report["accepted"]] == [(7, ["queue/decide"])]
+    assert front(tmp_path / DECISION)["by"] == "Owner accepted it by merging pull request 7"

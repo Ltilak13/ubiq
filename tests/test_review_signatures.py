@@ -8,16 +8,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 AGENT = re.compile(r"\b(codex|claude|cursor|copilot|agent)\b", re.IGNORECASE)
 # Reviews that an agent signed before the rule. They are history; re-signing one removes it from here.
-HISTORY = {
-    "docs/plans/code-records-decisions.md": {
-        "identifier-vocabulary", "code-generation-prototype", "test-migration-order", "skill-procedures",
-        "english-source", "function-forms", "compiled-form", "total-procedures", "grammar-modules",
-        "attempto-research", "pronoun-references"},
-    "docs/plans/frontmatter-tracking.md": {"base-revision-drift-check"},
-    "docs/plans/init-apply.md": {"sync-check-pr-drift"},
-    "docs/plans/no-code-dogfood.md": {"scoped-record-maps"},
-    "docs/plans/simplification-2.md": {"goals-readme-trim"},
-}
+# Every entry must still be agent-signed, so a review the owner has re-signed cannot stay listed.
+HISTORY: dict[str, set[str]] = {}
 
 
 def reviews(data, where=()):
@@ -42,15 +34,26 @@ def frontmatter(path):
         return {}
 
 
-def test_an_agent_never_signs_a_review_with_its_own_name():
-    signed = []
+def agent_signed():
+    """(file, path of keys, review) for each review in the records whose `by` names an agent."""
     for folder in ("docs", "src/ubiq/features"):
         for path in sorted((ROOT / folder).rglob("*.md")):
             rel = path.relative_to(ROOT).as_posix()
             for where, review in reviews(frontmatter(path)):
-                if AGENT.search(str(review.get("by", ""))) and where[-1] not in HISTORY.get(rel, set()):
-                    signed.append(f"{rel}: {'/'.join(where)} by {review['by']!r}")
+                if AGENT.search(str(review.get("by", ""))):
+                    yield rel, where, review
+
+
+def test_an_agent_never_signs_a_review_with_its_own_name():
+    signed = [f"{rel}: {'/'.join(where)} by {review['by']!r}"
+              for rel, where, review in agent_signed() if where[-1] not in HISTORY.get(rel, set())]
     assert signed == [], "the owner signs a review by merging; an agent never names itself in `by`"
+
+
+def test_the_history_lists_only_reviews_that_an_agent_still_signs():
+    signed = {(rel, where[-1]) for rel, where, _ in agent_signed()}
+    listed = {(rel, key) for rel, keys in HISTORY.items() for key in keys}
+    assert sorted(listed - signed) == [], "the owner re-signed these; remove them from HISTORY"
 
 
 def test_the_rule_lives_where_reviews_are_defined_and_the_decision_rule_links_to_it():
