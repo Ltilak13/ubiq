@@ -42,9 +42,8 @@ def test_the_registry_is_sorted_and_each_entry_is_one_diagnostic():
         assert re.fullmatch(r"[EW]\d{3}", entry.code), entry
         assert re.fullmatch(r"[a-z]+(-[a-z]+)*", entry.name), entry
         assert entry.meaning and "|" not in entry.meaning and "\n" not in entry.meaning, entry
-    # Two unrelated diagnostics share W021 today: say so here, so a third one fails.
     shared = {code for code in {c.code for c in codes.CODES} if sum(c.code == code for c in codes.CODES) > 1}
-    assert shared == {"W021"}
+    assert shared == set(), "a code that two registry entries share"
 
 
 def test_severity_is_the_one_a_diagnostic_takes_by_default():
