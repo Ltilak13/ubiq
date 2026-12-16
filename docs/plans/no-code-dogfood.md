@@ -117,6 +117,11 @@ steps:
     branch: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-prototype
     base: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-decision
     pr: 808
+    checks:
+      - tests/test_inventory_examples.py::test_the_table_runs_against_the_service_and_agrees_with_its_requirement
+      - tests/test_inventory_examples.py::test_the_unit_tests_of_the_runner_and_the_generator_pass
+      - tests/test_inventory_examples.py::test_the_generated_feature_is_parsed_and_run_by_cucumber_with_every_step_passing
+      - tests/test_inventory_examples.py::test_a_changed_requirement_sentence_and_a_faulty_rewrite_fail_the_examples
   tracking-proof:
     requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]
   reusable-issue-sync:
