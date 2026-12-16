@@ -78,6 +78,11 @@ steps:
         criterion: AC6
   trial-w019-test:
     requires: [trial-sync]
+    branch: claude/brave-fermi-w3v31i-trials-w019-test
+    base: claude/brave-fermi-w3v31i-trials-schema-form-trial
+    checks:
+      - tests/test_trial_sync.py::test_w019_counts_a_step_that_a_fresh_passing_trial_proves_as_landed
+      - tests/test_trial_sync.py::test_w019_ignores_a_trial_whose_result_is_stale_failing_or_unread
   trial-provenance-check:
     requires: [trial-results]
 ---
