@@ -46,7 +46,7 @@ properties:
   closes:
     description: "Optional, and `true` when absent. Set `false` when `question` is a tracking issue that must stay open. The sync still posts the comment but does not close the issue."
     type: boolean
-    default: false
+    default: true
   built:
     description: "Optional, default `false`, so a decision without it is not listed as built. Set `true` once a goal criterion, plan step, or code builds its outcome. The decision list shows it in the `Built` column, where `-` means the status is `superseded` or `rejected`."
     type: boolean
