@@ -84,7 +84,47 @@ def test_sync_check_restores_the_scenario_results_that_the_sync_on_main_saves():
         (ROOT / ".github/workflows/github-sync.yml").read_text())["jobs"]["apply"]["steps"] if "id" in step}
     steps = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]["sync-check"]["steps"]
     [restored] = [step for step in steps if str(step.get("uses", "")).startswith("actions/cache@")]
-    assert restored["uses"] == saved["scenarios"]["uses"]
     assert restored["with"]["path"] == saved["scenarios"]["with"]["path"]
     assert restored["with"]["key"] == saved["scenarios"]["with"]["key"].replace("steps.main.", "steps.base.")
     assert "git rev-parse HEAD" in saved["main"]["run"]
+
+
+def _sync_jobs():
+    return yaml.safe_load((ROOT / ".github/workflows/github-sync.yml").read_text())["jobs"]
+
+
+@pytest.mark.repo
+def test_apply_saves_the_scenario_results_before_a_sync_that_can_fail():
+    """A sync with findings exits 1, and a cache that a job saves at its end is lost when the job fails."""
+    steps = _sync_jobs()["apply"]["steps"]
+    named = {step.get("name"): step for step in steps}
+    by_id = {step["id"]: step for step in steps if "id" in step}
+    save = named["Save the scenario results"]
+    assert by_id["scenarios"]["uses"].startswith("actions/cache/restore@")
+    assert save["uses"].startswith("actions/cache/save@")
+    assert save["with"] == by_id["scenarios"]["with"]
+    assert steps.index(named["Run goal scenarios"]) < steps.index(save) < steps.index(named["Create and close issues"])
+    # A pull request's cache is out of reach of every other ref.
+    assert "github.event_name != 'pull_request'" in save["if"] and "cache-hit != 'true'" in save["if"]
+
+
+@pytest.mark.repo
+@pytest.mark.parametrize("job", ["record-prs", "drift"])
+def test_jobs_on_main_reuse_the_scenario_results_of_their_commit(job):
+    jobs = _sync_jobs()
+    saved = {step["id"]: step for step in jobs["apply"]["steps"] if "id" in step}["scenarios"]
+    steps = jobs[job]["steps"]
+    by_id = {step["id"]: step for step in steps if "id" in step}
+    assert "git rev-parse HEAD" in by_id["main"]["run"]
+    assert by_id["scenarios"]["uses"].startswith("actions/cache/restore@")
+    assert by_id["scenarios"]["with"] == saved["with"]
+    run = next(step for step in steps if step.get("name") == "Run goal scenarios")
+    assert run["if"] == "steps.scenarios.outputs.cache-hit != 'true'"
+
+
+@pytest.mark.repo
+def test_record_prs_waits_for_apply_whatever_its_result():
+    """`apply` saves the results that `record-prs` restores; a failed apply must not skip the record."""
+    job = _sync_jobs()["record-prs"]
+    assert job["needs"] == ["stack", "apply"]
+    assert job["if"].startswith("!cancelled() && ")
