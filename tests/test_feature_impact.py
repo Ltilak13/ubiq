@@ -135,7 +135,7 @@ def test_ci_shows_the_feature_report_on_pull_requests_without_failing_the_job():
     name, step = steps[0]
     assert "ubiq impact --since" in step["run"] and "--markdown" in step["run"]
     assert '"$GITHUB_STEP_SUMMARY"' in step["run"]
-    assert step["if"] == "github.event_name == 'pull_request'"
+    assert "github.event_name == 'pull_request'" in workflow["jobs"][name]["if"]
     assert step["continue-on-error"] is True
     checkout = workflow["jobs"][name]["steps"][0]
     assert checkout["with"]["fetch-depth"] == 0
