@@ -8,7 +8,14 @@ from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.index import Index
 from ubiq.proof import TRIALS
-from ubiq.trial_results import grade, input_digests, outcomes, result_path, stale_inputs
+from ubiq.trial_results import (
+    attention,
+    grade,
+    input_digests,
+    outcomes,
+    result_path,
+    stale_inputs,
+)
 from ubiq.trials import namespace_files
 
 SHA = "a" * 40
@@ -64,7 +71,7 @@ def test_a_fresh_result_with_matching_verdicts_reports_nothing(tmp_path, capsys)
     trial_repo(tmp_path)
     write_result(tmp_path, runs("pass", "pass"))
     assert check(tmp_path, capsys, "E023", "W029", "E009") == []
-    assert outcomes(index(tmp_path), schema_clean) == {(TRIALS, "demo"): "passed"}
+    assert outcomes(index(tmp_path)) == {(TRIALS, "demo"): "passed"}
 
 
 def test_a_task_passes_only_when_enough_runs_pass(tmp_path, capsys):
@@ -72,7 +79,7 @@ def test_a_task_passes_only_when_enough_runs_pass(tmp_path, capsys):
     bad = {"files": {"records/new.md": BAD}}
     write_result(tmp_path, [runs("pass")[0], {**runs("fail", output=bad)[0], "run": 2}])
     assert check(tmp_path, capsys, "E023") == []
-    assert outcomes(index(tmp_path), schema_clean) == {(TRIALS, "demo"): "failed"}
+    assert outcomes(index(tmp_path)) == {(TRIALS, "demo"): "failed"}
 
 
 def test_a_recorded_verdict_that_grading_does_not_give_is_e023(tmp_path, capsys):
@@ -81,7 +88,8 @@ def test_a_recorded_verdict_that_grading_does_not_give_is_e023(tmp_path, capsys)
     write_result(tmp_path, [{**runs("pass", output=bad)[0]}, {**runs("pass")[0], "run": 2}])
     [(_, message)] = check(tmp_path, capsys, "E023")
     assert "run 1 of task go records verdict pass, but grading its output again gives fail" in message
-    assert outcomes(index(tmp_path), schema_clean) == {}
+    # The sync reads recorded verdicts only; the failing check is what stops such a result from merging.
+    assert outcomes(index(tmp_path)) == {(TRIALS, "demo"): "passed"}
 
 
 def test_a_result_must_record_every_run_of_every_task(tmp_path, capsys):
@@ -99,7 +107,20 @@ def test_a_changed_input_makes_the_result_stale_and_decides_nothing(tmp_path, ca
     (tmp_path / "fixture/records/seed.md").write_text(GOOD)
     [(code, message)] = check(tmp_path, capsys, "E023", "W029")
     assert code == "W029" and "fixture changed since commit " + SHA[:12] in message
-    assert outcomes(index(tmp_path), schema_clean) == {}
+    assert outcomes(index(tmp_path)) == {}
+
+
+def test_attention_names_each_criterion_whose_trial_needs_a_run(tmp_path):
+    trial_repo(tmp_path)
+    [line] = attention(index(tmp_path))
+    assert "trial demo needs a run: it has no result, so demo-goal AC2 is not met" in line
+    write_result(tmp_path, runs("pass", "pass"))
+    assert attention(index(tmp_path)) == []
+    (tmp_path / "docs/page.md").write_text("Changed.\n")
+    [line] = attention(index(tmp_path))
+    assert "its result is stale (docs changed)" in line
+    (tmp_path / "trials/demo.result.json").write_text("{")
+    assert "its result cannot be read" in attention(index(tmp_path))[0]
 
 
 def test_every_kind_of_input_changes_a_digest(tmp_path):

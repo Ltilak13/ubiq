@@ -134,7 +134,6 @@ flowchart TD
   m_build --> m_step_refs
   m_build --> m_sync
   m_build --> m_table_keys
-  m_build --> m_trial_results
   m_candidates --> m_markdown
   m_candidates --> m_records
   m_catalog --> m_check
@@ -216,12 +215,12 @@ flowchart TD
   m_support_check --> m_schemas
   m_support_check --> m_support
   m_symbols --> m_support_check
-  m_sync --> m_advances
   m_sync --> m_decisions
   m_sync --> m_github
   m_sync --> m_landed
   m_sync --> m_plan
   m_sync --> m_revision
+  m_sync --> m_trial_results
   m_table_keys --> m_checked_tables
   m_trial_results --> m_trials
   m_trials --> m_advances

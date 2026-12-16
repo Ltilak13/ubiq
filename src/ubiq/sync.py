@@ -65,6 +65,7 @@ from .markdown import blank_code
 from .plan import PlanError, feature_status
 from .records import DEFAULT_NS, ConflictingGlossary, normalize
 from .schemas import RecordError, RecordFile, record_files, schema_files
+from .trial_results import with_trials
 
 # A criterion line and its indented continuation lines.
 CRITERION_RE = re.compile(r'^\d+\. (AC\d+): .+(?:\n[ \t]+\S.*)*', re.MULTILINE)
@@ -205,6 +206,21 @@ def _checks_body(goal: Mapping[str, Any], ac: str, criterion: Mapping[str, Any],
             f"<!-- {marker} -->\n")
 
 
+def _trial_body(goal: Mapping[str, Any], ac: str, criterion: Mapping[str, Any], marker: str,
+                failed: bool) -> str:
+    trial = criterion['trial']
+    state = "## Regression\n\nThe recorded result of the trial fails.\n\n" if failed else ''
+    return (f"Criterion from `{goal['path']}`:\n\n"
+            f"> {goal['text'].get(ac, ac)}\n\n{state}"
+            f"## Acceptance\n\nThe trial `{trial}` accepts this criterion: an agent with a persona uses a skill "
+            "on a fixture, and a grader decides each run. It is met when the trial's recorded result is fresh "
+            "and passes on `main`; nobody marks it by hand. Run the trial outside CI and commit its result.\n\n"
+            "## Verify\n\n```sh\nubiq check\n"
+            f"python3 scripts/run_trial.py {trial} --agent COMMAND\n```\n\n"
+            "When the result is fresh and passes on `main`, the sync closes this issue.\n\n"
+            f"<!-- {marker} -->\n")
+
+
 def _feature_path(record: Mapping[str, Any]) -> str:
     return proof.feature_file(record['path'])
 
@@ -305,7 +321,8 @@ def goal_desired(goal: Mapping[str, Any], sha: str = '',
             kind='goal', ident={'goal': goal['name'], 'criterion': ac}, marker=marker,
             title=textwrap.shorten(f"{goal['name']} {ac}: {title}", 200),
             body=(_scenario_body(goal, ac, _feature_path(goal), marker, failed) if criterion.get('scenario') is True
-                  else _checks_body(goal, ac, criterion, marker, failed) if bound
+                  else _checks_body(goal, ac, criterion, marker, failed) if proof.cited(criterion)
+                  else _trial_body(goal, ac, criterion, marker, failed) if bound
                   else _goal_body(goal, ac, criterion, marker)),
             state='closed' if met or deferred else 'open', regression=failed,
             # A deferred issue the owner already closed keeps its own words: no comment is added.
@@ -2274,6 +2291,7 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
         except (OSError, ValueError, KeyError, TypeError) as exc:
             print(f'error: --results: {exc}', file=sys.stderr)
             return 2
+    results = with_trials(results, index)
     sha = _head(root, options)
     desired = records.desired(sha, tracked, results)
     issues = github.snapshot(d.parent_issue for d in desired if d.parent_issue)

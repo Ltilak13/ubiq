@@ -27,6 +27,7 @@ import re
 import shutil
 import tempfile
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -169,34 +170,39 @@ def load(path: Path) -> dict[str, Any]:
     return data
 
 
-def verdicts(trial: Mapping[str, Any], result: Mapping[str, Any], root: Path, clean: Clean) -> tuple[str | None, list[str]]:
-    """(`passed`, `failed`, or None, problems) for a loaded `result` of `trial`.
+def recorded(trial: Mapping[str, Any], result: Mapping[str, Any]) -> tuple[str | None, list[str]]:
+    """(`passed`, `failed`, or None, problems) from the verdicts that `result` records for `trial`.
 
-    A task passes when at least `pass` of its runs pass. The outcome is None, with problems, when
-    the result lacks a task or does not record each task `runs` times, or when a recorded verdict
-    differs from grading its output again.
+    A task passes when at least `pass` of its runs pass, and the trial passes when every task does.
+    The outcome is None, with problems, when the result does not record each task `runs` times or
+    records a task the trial does not have. Nothing is graded again here.
     """
     problems: list[str] = []
     wanted = trial.get("runs")
     passed = []
-    for task in trial.get("tasks", []):
-        name = task.get("name") if isinstance(task, Mapping) else None
+    known = {task.get("name") for task in trial.get("tasks", []) if isinstance(task, Mapping)}
+    for name in sorted(known, key=str):
         runs = [r for r in result["runs"] if r["task"] == name]
         if len(runs) != wanted:
             problems.append(f"task {name} records {len(runs)} runs, but the trial makes {wanted}")
-            continue
-        for run in runs:
-            again = "pass" if grade(root, trial, run["output"], clean) else "fail"
-            if again != run["verdict"]:
-                problems.append(f"run {run['run']} of task {name} records verdict {run['verdict']}, "
-                                f"but grading its output again gives {again}")
-        passed.append(sum(r["verdict"] == "pass" for r in runs) >= trial.get("pass", 0))
-    known = {task.get("name") for task in trial.get("tasks", []) if isinstance(task, Mapping)}
+        else:
+            passed.append(sum(r["verdict"] == "pass" for r in runs) >= trial.get("pass", 0))
     problems += [f"run {r['run']} names task {r['task']}, which the trial does not have"
                  for r in result["runs"] if r["task"] not in known]
     if problems:
         return None, problems
     return ("passed" if all(passed) else "failed"), []
+
+
+def regraded(trial: Mapping[str, Any], result: Mapping[str, Any], root: Path, clean: Clean) -> list[str]:
+    """The runs of `result` whose recorded verdict differs from grading their output again."""
+    problems = []
+    for run in result["runs"]:
+        again = "pass" if grade(root, trial, run["output"], clean) else "fail"
+        if again != run["verdict"]:
+            problems.append(f"run {run['run']} of task {run['task']} records verdict {run['verdict']}, "
+                            f"but grading its output again gives {again}")
+    return problems
 
 
 def _trials(index: Index) -> dict[str, RecordFile]:
@@ -214,51 +220,102 @@ def _named_by(index: Index) -> dict[str, tuple[RecordFile, str]]:
     return found
 
 
-def diagnostics(index: Index, clean: Clean) -> list[Diagnostic]:
-    """E023 and W029 for the trial results of `index`. A trial that no criterion names needs no
-    result, but a result that exists is checked."""
-    return _inspect(index, clean)[0]
+@dataclass(frozen=True)
+class State:
+    """What the repository holds for one trial: its result, and why the result decides nothing."""
+
+    name: str
+    trial: RecordFile
+    path: Path
+    result: dict[str, Any] | None = None
+    error: str = ""  # why the file is no result
+    stale: tuple[str, ...] = ()  # the inputs that changed since the result
+    named_by: tuple[RecordFile, str] | None = None  # the goal record and criterion that name the trial
+
+    @property
+    def fresh(self) -> bool:
+        return self.result is not None and not self.stale
 
 
-def outcomes(index: Index, clean: Clean) -> dict[tuple[str, str], str]:
-    """`(TRIALS, name)` -> `passed` or `failed` for each trial whose result is fresh, readable, and
-    consistent with its output. A stale, missing, or inconsistent result decides nothing."""
-    return _inspect(index, clean)[1]
-
-
-def _inspect(index: Index, clean: Clean) -> tuple[list[Diagnostic], dict[tuple[str, str], str]]:
-    root = index.config.root
-    found: list[Diagnostic] = []
-    decided: dict[tuple[str, str], str] = {}
+def _states(index: Index) -> list[State]:
     named = _named_by(index)
+    found = []
     for name, trial in _trials(index).items():
         path = result_path(trial.path)
+        by = named.get(name)
         if not path.is_file():
-            if name in named:
-                goal, label = named[name]
-                found.append(Diagnostic("E023", f"criterion {label} of {goal.data.get('name')} names trial {name}, "
-                                                f"which has no result ({path.relative_to(root).as_posix()}); "
-                                                f"run the trial and commit its result", goal.path,
-                                        goal.line("criteria", label, "trial")))
+            found.append(State(name, trial, path, named_by=by))
             continue
         try:
             result = load(path)
         except ValueError as exc:
-            found.append(Diagnostic("E023", f"result of trial {name} {exc}", path))
+            found.append(State(name, trial, path, error=str(exc), named_by=by))
             continue
         if result["trial"] != name:
-            found.append(Diagnostic("E023", f"result names trial {result['trial']}, but it sits beside trial {name}", path))
+            found.append(State(name, trial, path, error=f"names trial {result['trial']}, but it sits beside "
+                                                        f"trial {name}", named_by=by))
             continue
         current = input_digests(index, trial)
         if current is None:
             continue  # a missing input is E006 or E022 on the trial itself
-        stale = stale_inputs(result["inputs"], current)
-        if stale:
-            found.append(Diagnostic("W029", f"result of trial {name} is stale: {', '.join(stale)} changed since "
-                                            f"commit {result['commit'][:12]}; run the trial again", path))
+        found.append(State(name, trial, path, result, stale=tuple(stale_inputs(result["inputs"], current)),
+                           named_by=by))
+    return found
+
+
+def diagnostics(index: Index, clean: Clean) -> list[Diagnostic]:
+    """E023 and W029 for the trial results of `index`. A trial that no criterion names needs no
+    result, but a result that exists is checked, and a fresh one is graded again with `clean`."""
+    root = index.config.root
+    found: list[Diagnostic] = []
+    for state in _states(index):
+        rel = state.path.relative_to(root).as_posix()
+        if state.named_by and not state.path.is_file():
+            goal, label = state.named_by
+            found.append(Diagnostic("E023", f"criterion {label} of {goal.data.get('name')} names trial {state.name}, "
+                                            f"which has no result ({rel}); run the trial and commit its result",
+                                    goal.path, goal.line("criteria", label, "trial")))
+        elif state.error:
+            found.append(Diagnostic("E023", f"result of trial {state.name} {state.error}", state.path))
+        elif state.result is not None and state.stale:
+            found.append(Diagnostic("W029", f"result of trial {state.name} is stale: {', '.join(state.stale)} changed "
+                                            f"since commit {state.result['commit'][:12]}; run the trial again",
+                                    state.path))
+        elif state.result is not None:
+            problems = recorded(state.trial.data, state.result)[1] + regraded(state.trial.data, state.result, root, clean)
+            found += [Diagnostic("E023", f"result of trial {state.name}: {problem}", state.path) for problem in problems]
+    return found
+
+
+def outcomes(index: Index) -> dict[tuple[str, str], str]:
+    """`(TRIALS, name)` -> `passed` or `failed` for each trial whose result is fresh and records every
+    run, as the sync and `ubiq next` read it. A stale, missing, or unreadable result decides nothing.
+    The recorded verdicts are used as they stand: `ubiq check` grades the outputs again."""
+    decided = {}
+    for state in _states(index):
+        if state.result is not None and state.fresh:
+            outcome, _ = recorded(state.trial.data, state.result)
+            if outcome is not None:
+                decided[(TRIALS, state.name)] = outcome
+    return decided
+
+
+def with_trials(results: Mapping[tuple[str, str], str] | None,
+                index: Index) -> dict[tuple[str, str], str] | None:
+    """`results` with the outcome of each fresh trial result added. Without `results` there is no
+    run to read, so it stays None and a trial criterion is as undecided as a scenario one."""
+    return None if results is None else {**results, **outcomes(index)}
+
+
+def attention(index: Index) -> list[str]:
+    """One line for each criterion whose trial has no result, an unreadable one, or a stale one: the
+    criteria that `ubiq next` reports as needing a run of the trial."""
+    lines = []
+    for state in _states(index):
+        if state.named_by is None or (state.fresh and not state.error):
             continue
-        verdict, problems = verdicts(trial.data, result, root, clean)
-        found += [Diagnostic("E023", f"result of trial {name}: {problem}", path) for problem in problems]
-        if verdict is not None:
-            decided[(TRIALS, name)] = "passed" if verdict == "passed" else "failed"
-    return found, decided
+        goal, label = state.named_by
+        why = (state.error and f"its result {state.error}") or (
+            f"its result is stale ({', '.join(state.stale)} changed)" if state.stale else "it has no result")
+        lines.append(f"trial {state.name} needs a run: {why}, so {goal.data.get('name')} {label} is not met")
+    return lines
