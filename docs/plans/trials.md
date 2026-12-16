@@ -76,6 +76,7 @@ steps:
     requires: []
     branch: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-decision
     base: claude/brave-fermi-w3v31i-trials-schema-form-trial
+    pr: 812
   frontmatter-query-trial:
     requires: [trial-runner, trial-sync]
     advances:
@@ -200,7 +201,7 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=0da99094ac5c -->
+<!-- ubiq:map preset=plan-prerequisites base=82552b0fcdd3 -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
@@ -214,7 +215,7 @@ flowchart LR
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
     Nothing waits on frontmatter-query-decision, frontmatter-query-trial and schema-form-trial.
-    Implemented by pull requests: schema-form-trial (#791), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
+    Implemented by pull requests: frontmatter-query-decision (#812), schema-form-trial (#791), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
   }
   step_1["frontmatter-query-decision"]
   step_2["frontmatter-query-trial"]
@@ -224,6 +225,7 @@ flowchart LR
   step_6["trial-runner"]
   step_7["trial-sync"]
   step_8["trials-decision"]
+  pr_812["Pull request #35;812"]
   pr_791["Pull request #35;791"]
   pr_795["Pull request #35;795"]
   pr_794["Pull request #35;794"]
@@ -238,12 +240,14 @@ flowchart LR
   step_4 --> step_5
   step_5 --> step_6
   step_5 --> step_7
+  step_1 -->|implemented by| pr_812
   step_3 -->|implemented by| pr_791
   step_4 -->|implemented by| pr_795
   step_5 -->|implemented by| pr_794
   step_6 -->|implemented by| pr_793
   step_7 -->|implemented by| pr_792
   step_8 -->|implemented by| pr_796
+  click pr_812 "https://github.com/Ltilak13/ubiq/pull/812"
   click pr_791 "https://github.com/Ltilak13/ubiq/pull/791"
   click pr_795 "https://github.com/Ltilak13/ubiq/pull/795"
   click pr_794 "https://github.com/Ltilak13/ubiq/pull/794"
@@ -254,6 +258,7 @@ flowchart LR
 
 **Open the records**
 
+- [Pull request #812](https://github.com/Ltilak13/ubiq/pull/812)
 - [Pull request #791](https://github.com/Ltilak13/ubiq/pull/791)
 - [Pull request #795](https://github.com/Ltilak13/ubiq/pull/795)
 - [Pull request #794](https://github.com/Ltilak13/ubiq/pull/794)
