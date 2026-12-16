@@ -409,3 +409,19 @@ def test_the_decision_first_stack_record_holds_the_owners_answers():
                    "never puts its own name in a review's `by`", "`ubiq next --owner`"):
         assert answer in outcome, f"decision 0025 does not record {answer!r}"
     assert record["status"] == "accepted" and record["accept_on_merge"] is True  # amended in place after 663 accepted it
+
+
+def test_the_rule_makes_the_stack_a_prototype_that_agents_keep_green_and_build_top_down():
+    home = (ROOT / "docs/decisions/README.md").read_text()
+    section = home.split("## Propose and accept a decision", 1)[1].split("\n## ", 1)[0]
+    for fact in ("prototype of the decision", "only act of", "prototype_section.py", "Green stacks are a duty",
+                 "Nothing blocks the owner", "one action", "`edited`", "first real merge",
+                 "comments on its pull request", "rejects the\ndecision"):
+        assert fact in section, f"the rule's home does not say {fact!r}"
+    stacks = (ROOT / "docs/agents/stacks.md").read_text()
+    policy = stacks.split("## Stack policy", 1)[1].split("\n## ", 1)[0]
+    assert "keeps one linear stack" not in policy
+    for fact in ("Each decision has its own linear stack", "Independent stacks may be open together",
+                 "the stack order is the merge order", "### Build a stack", "one atomic push",
+                 "from the top down"):
+        assert fact in policy, f"the stack policy does not say {fact!r}"
