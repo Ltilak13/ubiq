@@ -18,8 +18,10 @@ import yaml
 
 from . import (
     __version__,
+    codes,
     coverage,
     decisions,
+    goal_index,
     mermaid,
     new,
     plan_index,
@@ -35,6 +37,7 @@ from .build import (
     UnknownEdgeKind,
     build,
     check,
+    load_check_results,
 )
 from .candidates import find_candidates
 from .check import render_grouped
@@ -59,8 +62,8 @@ from .plan import cmd_plan
 from .ready import cmd_next
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
+from .schema_diagram import generated_tables, render_tables
 from .schema_diagram import render as render_schema
-from .schema_diagram import render_tables
 from .schemas import assess_schemas, edge_inverses
 from .state_diagram import Problem, facts
 from .state_diagram import render as render_states
@@ -246,7 +249,12 @@ def _scan_text(scanned: int, total: int) -> str:
 
 def cmd_check(args) -> int:
     root = _root(args)
-    result = check(root)
+    try:
+        results = load_check_results(Path(args.results), root) if getattr(args, "results", None) else None
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"error: --results not read: {exc}", file=sys.stderr)
+        return 2
+    result = check(root, results=results)
     if getattr(args, "results", None) or getattr(args, "github", False):
         try:
             result.diagnostics.extend(unrecorded_pr_diagnostics(root, args.results, args.github))
@@ -260,13 +268,14 @@ def cmd_check(args) -> int:
 
 
 def _generated(built: Build, write: bool) -> tuple[list[tuple[Path, Callable[[str], str | None]]], int, bool]:
-    """The generated blocks besides the record maps: the decision and plan lists, the support table,
-    and the reference blocks. Returns (file, rewrite of its text) for each, the exit status of what
-    cannot be generated, and whether anything applies to this repository."""
+    """The generated blocks besides the record maps: the decision, plan and goal lists, the support table,
+    the reference blocks, and the schema tables. Returns (file, rewrite of its text) for each, the exit
+    status of what cannot be generated, and whether anything applies to this repository."""
     cfg, index = built.config, built.index
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(cfg.root.resolve())]
     found: list[tuple[Path, Callable[[str], str | None]]] = [
-        *decisions.generated(index), *plan_index.generated(index), *reference_blocks.generated(live, index)]
+        *decisions.generated(index), *plan_index.generated(index), *goal_index.generated(index), *reference_blocks.generated(live, index),
+        *generated_tables(live, index)]
     status, applies = 0, bool(found)
     if cfg.support is not None:
         applies = True
@@ -1171,12 +1180,14 @@ def parser() -> argparse.ArgumentParser:
     d = sub.add_parser("discover", help="group assets and propose contexts from repository structure", parents=[root_option, json_option])
     d.set_defaults(fn=cmd_discover)
 
-    c = sub.add_parser("check", help="lint the vocabulary", parents=[root_option, json_option])
+    c = sub.add_parser("check", help="lint the vocabulary", parents=[root_option, json_option],
+                       formatter_class=argparse.RawDescriptionHelpFormatter,
+                       epilog="\n".join(["diagnostics:", *codes.help_lines()]))
     c.add_argument("--no-group", action="store_true",
                    help="print each diagnostic on its own line instead of folding repeats")
     c.add_argument("--results", metavar="FILE",
                    help="outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`: W019 reports each plan "
-                        "step they prove that names no pr")
+                        "step they prove that names no pr, and W026 checks the boxes of `done=proved` task lists")
     c.add_argument("--github", action="store_true",
                    help="read the issues of plan steps without a pr (GITHUB_TOKEN, sync.repo): W019 reports each "
                         "step whose issue is closed")
@@ -1304,7 +1315,7 @@ def parser() -> argparse.ArgumentParser:
     cp.set_defaults(fn=cmd_compare)
 
     mp = sub.add_parser("maps", help="preview or write the generated blocks: the record maps that the maps: presets "
-                                     "select, the decision and plan lists, the support table, and the "
+                                     "select, the decision, plan and goal lists, the support table, and the "
                                      "reference blocks", parents=[root_option])
     mp.add_argument("--write", action="store_true",
                     help="rewrite the stale generated blocks (default: print the diff it would make)")
