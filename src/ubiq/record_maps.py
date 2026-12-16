@@ -100,6 +100,26 @@ class Edge:
 
 
 @dataclass(frozen=True)
+class Arrow:
+    """How a map draws one edge kind, and how `ubiq sync` reads the drawing back."""
+
+    label: str              # the text on the arrow; empty for none
+    backwards: bool = False   # the arrow points from the edge's target to its source
+    field: str | None = None  # the record field a reader may edit to add or remove it
+
+
+# The one table of edge kinds: `diagram` renders from it and view_edits reads arrows back by it.
+ARROWS = {
+    "requires": Arrow("", backwards=True, field="requires"),
+    "part_of": Arrow("criterion", backwards=True),
+    "implemented_by": Arrow("implemented by"),
+    "tracked_by": Arrow("tracked by"),
+    "supported_by": Arrow("supported by"),
+    "cites": Arrow("cites"),
+}
+
+
+@dataclass(frozen=True)
 class View:
     owner: str
     kind: str
@@ -351,21 +371,18 @@ def question(view: View, template: str | None = None) -> str:
 
 def diagram(view: View, template: str | None = None) -> list[str]:
     nodes = {node.identity: node for node in view.nodes}
-    answer, direction = (plan_answer(view), "LR") if view.kind == "plan" else (goal_answer(view), "TD")
+    answer = plan_answer(view) if view.kind == "plan" else goal_answer(view)
+    direction = next(selector.direction for selector in SELECTORS.values() if selector.kind == view.kind)
     lines = [f"flowchart {direction}", f"  accTitle: {accessible(question(view, template))}", "  accDescr {",
              *(f"    {accessible(sentence)}" for sentence in answer), "  }"]
     lines.extend(f'  {node.alias}["{label(node.label)}"]' for node in view.nodes)
     seen = set()
     for edge in view.edges:
+        arrow = ARROWS[edge.kind]
         source, target = nodes[edge.source], nodes[edge.target]
-        if edge.kind == "requires":
-            line = f"  {target.alias} --> {source.alias}"
-        elif edge.kind == "part_of":
-            line = f"  {target.alias} -->|criterion| {source.alias}"
-        else:
-            relation = {"supported_by": "supported by", "tracked_by": "tracked by", "cites": "cites",
-                        "implemented_by": "implemented by"}[edge.kind]
-            line = f"  {source.alias} -->|{relation}| {target.alias}"
+        if arrow.backwards:
+            source, target = target, source
+        line = f"  {source.alias} -->{f'|{arrow.label}|' if arrow.label else ''} {target.alias}"
         if line not in seen:
             lines.append(line)
             seen.add(line)

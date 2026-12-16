@@ -225,8 +225,8 @@ steps:
     base: main
     requires: []
     checks:
-      - tests/test_plan_records.py::test_plan_without_issue_is_a_schema_diagnostic_not_a_crash
-      - tests/test_plan_records.py::test_sync_names_the_file_and_missing_field_of_a_plan_without_issue
+      - tests/test_plan_records.py::test_plan_without_status_is_a_schema_diagnostic_not_a_crash
+      - tests/test_plan_records.py::test_sync_names_the_file_and_missing_field_of_a_plan_without_status
 ---
 
 # Plan: init and apply
@@ -370,7 +370,7 @@ Lucas decided these on 2026-12-02:
   a `create` that the apply run on `main` has not reached no longer fails a pull request,
   and the check passes once that run creates the issue. Step `sync-check-pending` of
   the [frontmatter-tracking plan](frontmatter-tracking.md) addressed the two parts that remained.
-- `plan-missing-field-diagnostic`: a plan without a required field, such as `issue`,
+- `plan-missing-field-diagnostic`: a plan without a required field, such as `status`,
   gets a diagnostic from `ubiq check` instead of a `SyncError` traceback.
 
 ## Step map

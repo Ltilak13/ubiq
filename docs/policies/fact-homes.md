@@ -12,15 +12,16 @@ and applies its rule.
 
 ## Where a fact lives
 
-| Fact | Home |
-| --- | --- |
-| Values and contracts | Frontmatter, checked by a schema binding |
-| Behavior | Gherkin scenarios in the record |
-| Rationale | Prose in the record or the document that owns it |
-| Relationships between records | Reference fields such as `uses`, read by `ubiq graph` |
-| Diagrams of those relationships | Generated from the records, never hand-drawn |
+| Fact | Home | Checked by |
+| --- | --- | --- |
+| Values and contracts | Frontmatter | `ubiq check` (JSON Schema bindings), CUE for cross-field rules |
+| Behavior | Gherkin scenarios in the record (`.feature.md`) | Cucumber, with generic steps |
+| Rationale | Prose in the record or the document that owns it | Vale for writing rules, plus Ubiq's own checks |
+| Relationships between records | Reference fields such as `uses`, read by `ubiq graph` | `ubiq check` |
+| Diagrams of those relationships | Generated from the records, never hand-drawn | `ubiq check`, as [Diagrams](#diagrams) says |
 
-Prose may link to a fact. It does not restate it.
+Prose may link to a fact. It does not restate it. The
+[no-code checks recipe](../no-code-checks.md) sets up each tool in pre-commit and CI.
 
 ## Record or section
 
@@ -95,6 +96,10 @@ these parts of the rules above:
 - W009, W013 and W016 report a generated graph, related or map block that
   differs from its command's output. W015 reports a checked diagram that
   disagrees with its records.
+- W023 reports a row of a [checked table](../spec.md#checked-tables) that the
+  records do not support, W025 an item of a [checked list](../spec.md#checked-lists), and W026 a box of a
+  [checked task list](../spec.md#checked-task-lists), and W027 a document that lacks a section that
+  a [checked outline](../spec.md#checked-outlines) requires.
 - W007 reports a relative link to a missing file.
 - W008 reports prose that repeats the value of a field the record declares in
   `restated_values`.

@@ -1,7 +1,6 @@
 ---
 name: fewer-commands
 status: active
-issue: 460
 priority: P2
 steps:
   command-surface-decision:
@@ -98,8 +97,8 @@ that a new user reads and that the docs, the skills and the tests keep current. 
 removes ten of them and leaves 17. No behavior goes away: each removed command becomes a
 mode of a command that stays, or a script of this repository.
 
-The plan is `active`, so the sync opens an issue for each step that has none. Its `issue`
-is #460, the issue of [simplification-2](simplification-2.md), until the plan has its own issue. A step gets
+The plan is `active`, so the sync opens an issue for each step that has none, and one for
+the plan itself, which names no `issue`; its steps' issues are sub-issues of that one. A step gets
 `checks:` in the pull request that starts its work, which cites the tests that prove it.
 See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
 
@@ -141,41 +140,47 @@ It is a rough measure of use, not a ranking.
 
 ## Steps
 
-- `command-surface-decision`: Propose a decision record that fixes the 17 names in the
-  table and the rule for a removed name, then accept it in a separate pull request
-  ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
-  The proposal for the rule: a removed name stays for one minor release as a hidden
-  subcommand that prints the replacement and exits 2, and the release after that removes
-  it. The decision also answers the open questions below. Every other step starts after it.
-- `generators-into-maps`: `decisions`, `plans`, `support` and `reference` each take
-  `--root` and `--write`, preview a generated block, and exit 1 when it is stale. `maps`
-  does the same for record maps. Make `ubiq maps` preview every generated block and
-  `ubiq maps --write` rewrite them, and remove the four commands. A repository that has
-  no decision, plan or support records has nothing to generate for them, so its output
-  does not change. Update the pre-commit hooks, [AGENTS.md](../../AGENTS.md) and the
-  messages of `ubiq check` that name the old commands.
-- `doctor-to-script`: `doctor` fails when the running `ubiq` does not import from this
-  checkout's `src/`. Only [dev-env.sh](../../scripts/dev-env.sh) and the contributors of
-  this repository need it. Move the check into a script that `dev-env.sh` calls, and remove
-  the command.
-- `diagram-command`: Replace `state-diagram TARGET` and `schema-diagram` with
-  `diagram state TARGET` and `diagram schema`, with the same options and output.
-- `related-into-graph`: `related TARGET --edge EDGE [--forward]` lists the records one
-  edge away from a record, and `graph [TARGET] [--callers] [--kind KIND]` shows the same
-  edges. Give `graph` the `--edge` selection and the flat list that `related` prints, and
-  remove `related`. The docs that name `related` change with it.
-- `adoption-plan`: `ubiq plan` lists ubiq's own features in adoption order, and it has
-  nothing to do with the plan records in this folder or with `ubiq next`, which reports
-  plan steps. Move it to `ubiq adoption --plan`, with `--next`, `--used` and `--features`
-  unchanged, and remove `plan`.
-- `vocabulary-lookup`: `terms`, `refs` and `candidates` all answer a question about the
-  glossary. Keep `terms`, and move the other two to `terms --refs TERM` and
-  `terms --candidates`, each with its present options.
-- `command-count-guard`: Add a test that fails when the parser has more top-level
-  commands than a stated maximum, set to the count after the steps above. A new command
-  then needs a change to that number in the same pull request, which a reviewer sees.
-  [test_reference_blocks.py](../../tests/test_reference_blocks.py) already fails when a
-  command is missing from the generated command list.
+The steps are listed in the order that their `requires` allow, and `ubiq check` reports a step
+that comes before one it requires or that the list leaves out
+([checked lists](../spec.md#checked-lists)).
+
+<!-- ubiq:check as=ordered edge=requires within=steps complete=true -->
+1. `command-surface-decision`: Propose a decision record that fixes the 17 names in the
+   table and the rule for a removed name, then accept it in a separate pull request
+   ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
+   The proposal for the rule: a removed name stays for one minor release as a hidden
+   subcommand that prints the replacement and exits 2, and the release after that removes
+   it. The decision also answers the open questions below. Every other step starts after it.
+2. `generators-into-maps`: `decisions`, `plans`, `support` and `reference` each take
+   `--root` and `--write`, preview a generated block, and exit 1 when it is stale. `maps`
+   does the same for record maps. Make `ubiq maps` preview every generated block and
+   `ubiq maps --write` rewrite them, and remove the four commands. A repository that has
+   no decision, plan or support records has nothing to generate for them, so its output
+   does not change. Update the pre-commit hooks, [AGENTS.md](../../AGENTS.md) and the
+   messages of `ubiq check` that name the old commands.
+3. `doctor-to-script`: `doctor` fails when the running `ubiq` does not import from this
+   checkout's `src/`. Only [dev-env.sh](../../scripts/dev-env.sh) and the contributors of
+   this repository need it. Move the check into a script that `dev-env.sh` calls, and remove
+   the command.
+4. `diagram-command`: Replace `state-diagram TARGET` and `schema-diagram` with
+   `diagram state TARGET` and `diagram schema`, with the same options and output.
+5. `related-into-graph`: `related TARGET --edge EDGE [--forward]` lists the records one
+   edge away from a record, and `graph [TARGET] [--callers] [--kind KIND]` shows the same
+   edges. Give `graph` the `--edge` selection and the flat list that `related` prints, and
+   remove `related`. The docs that name `related` change with it.
+6. `adoption-plan`: `ubiq plan` lists ubiq's own features in adoption order, and it has
+   nothing to do with the plan records in this folder or with `ubiq next`, which reports
+   plan steps. Move it to `ubiq adoption --plan`, with `--next`, `--used` and `--features`
+   unchanged, and remove `plan`.
+7. `vocabulary-lookup`: `terms`, `refs` and `candidates` all answer a question about the
+   glossary. Keep `terms`, and move the other two to `terms --refs TERM` and
+   `terms --candidates`, each with its present options.
+8. `command-count-guard`: Add a test that fails when the parser has more top-level
+   commands than a stated maximum, set to the count after the steps above. A new command
+   then needs a change to that number in the same pull request, which a reviewer sees.
+   [test_reference_blocks.py](../../tests/test_reference_blocks.py) already fails when a
+   command is missing from the generated command list.
+<!-- /ubiq:check -->
 
 Each step that removes a command also regenerates the command list in the docs
 (`ubiq reference --write` until `generators-into-maps` lands, then `ubiq maps --write`),

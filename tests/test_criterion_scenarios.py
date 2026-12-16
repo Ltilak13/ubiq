@@ -11,6 +11,7 @@ from jsonschema import Draft202012Validator, ValidationError
 from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.index import Index
+from ubiq.proof import CHECKS
 from ubiq.scenarios import load_results, parse
 from ubiq.schemas import load_schema
 from ubiq.sync import Snapshot, goal_desired, goal_issue_desired, plan
@@ -106,7 +107,7 @@ SCHEMA = load_schema(ROOT, ROOT / ".ubiq/schemas/goal.yaml", index=Index(load_co
 
 
 def criterion(**fields):
-    return {"name": "g", "status": "active", "criteria": {"AC1": fields}}
+    return {"name": "g", "status": "active", "summary": "s", "criteria": {"AC1": fields}}
 
 
 def test_a_bound_criterion_stores_no_assessment():
@@ -542,3 +543,57 @@ def test_example_labels_exclude_unrelated_parameter_marks(tmp_path):
                          cwd=tmp_path, capture_output=True, check=False)
     assert run.returncode == 0
     assert json.loads(out.read_text())["results"][0]["labels"] == ["AC1"]
+
+
+# -- the pytest plugin under pytest-xdist --------------------------------------
+
+def _plugin_run(tmp_path, *extra):
+    out = tmp_path / "results.json"
+    out.unlink(missing_ok=True)
+    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                          "-p", "ubiq.pytest_plugin", f"--ubiq-results={out}", *extra],
+                         cwd=tmp_path, capture_output=True, text=True, check=False)
+    data = json.loads(out.read_text())
+    data["results"].sort(key=lambda row: row["test"])
+    data["checks"].sort(key=lambda row: row["test"])
+    return run.returncode, data
+
+
+def test_the_plugin_writes_the_same_results_under_xdist(tmp_path):
+    pytest.importorskip("pytest_bdd")
+    pytest.importorskip("xdist")
+    (tmp_path / "demo.feature").write_text(
+        "Feature: Demo\n  @AC1\n  Scenario: one\n    Given x\n\n"
+        "  @AC2\n  Scenario Outline: two\n    Given <v>\n\n    Examples:\n      | v |\n      | x |\n      | y |\n")
+    (tmp_path / "test_demo.py").write_text(
+        "from pytest_bdd import given, scenarios\nscenarios('demo.feature')\n"
+        "@given('x')\ndef _x(): pass\n@given('y')\ndef _y(): raise AssertionError\n")
+    (tmp_path / "test_checks.py").write_text(
+        "import pytest\ndef test_passes(): pass\ndef test_fails(): assert False\n"
+        "@pytest.mark.skip\ndef test_skipped(): pass\n")
+    status, serial = _plugin_run(tmp_path)
+    assert status == 1 and serial["execution_error"] is False
+    assert [row["outcome"] for row in serial["checks"]] == ["failed", "passed", "skipped"]
+    assert _plugin_run(tmp_path, "-n", "2") == (status, serial)
+    assert load_results(tmp_path / "results.json", tmp_path) == {
+        ("demo.feature", "AC1"): "passed", ("demo.feature", "AC2"): "failed",
+        **{(CHECKS, f"test_checks.py::test_{name}"): outcome
+           for name, outcome in [("fails", "failed"), ("passes", "passed"), ("skipped", "skipped")]}}
+
+
+@pytest.mark.parametrize("broken", ["collection", "setup", "teardown", "missing step"])
+def test_the_plugin_flags_execution_errors_under_xdist(tmp_path, broken):
+    pytest.importorskip("pytest_bdd")
+    pytest.importorskip("xdist")
+    (tmp_path / "demo.feature").write_text(
+        "Feature: Demo\n  @AC1\n  Scenario: one\n    Given " + ("unknown" if broken == "missing step" else "x") + "\n")
+    fixture = {"setup": "@pytest.fixture(autouse=True)\ndef broken(): raise RuntimeError('setup')\n",
+               "teardown": "@pytest.fixture(autouse=True)\ndef broken():\n    yield\n    raise RuntimeError('teardown')\n"}
+    (tmp_path / "test_demo.py").write_text(
+        "import pytest\nfrom pytest_bdd import given, scenarios\nscenarios('demo.feature')\n"
+        + fixture.get(broken, "") + "@given('x')\ndef _x(): pass\n")
+    if broken == "collection":
+        (tmp_path / "test_broken.py").write_text("raise RuntimeError('collection')\n")
+    _, data = _plugin_run(tmp_path, "-n", "2")
+    assert data["execution_error"] is True
+    assert load_results(tmp_path / "results.json", tmp_path) == {}
