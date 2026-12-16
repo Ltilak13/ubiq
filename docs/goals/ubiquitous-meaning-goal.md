@@ -1,6 +1,7 @@
 ---
 name: ubiquitous-meaning-goal
 status: proposed
+summary: Terms linked to the code that implements them, and definitions compared by content
 criteria:
   AC1:
     assessment: unassessed

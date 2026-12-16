@@ -1,6 +1,7 @@
 ---
 name: checkable-contracts-evidence-goal
 status: proposed
+summary: Validation outcomes, assessment evidence, and limits of judgment
 criteria:
   AC1:
     assessment: deferred
@@ -164,14 +165,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_76 "https://github.com/Ltilak13/ubiq/issues/76"
   click feature_1 "../../src/ubiq/features/criterion-scenarios.md"
-  click check_1 "../../tests/test_criterion_scenarios.py#L248"
+  click check_1 "../../tests/test_criterion_scenarios.py#L249"
 ```
 
 **Open the records**
 
 - [Tracking issue #76](https://github.com/Ltilak13/ubiq/issues/76)
 - [criterion-scenarios](../../src/ubiq/features/criterion-scenarios.md)
-- [tests/test_criterion_scenarios.py#def test_a_failing_scenario_after_its_issue_closed_opens_a_regression(](../../tests/test_criterion_scenarios.py#L248)
+- [tests/test_criterion_scenarios.py#def test_a_failing_scenario_after_its_issue_closed_opens_a_regression(](../../tests/test_criterion_scenarios.py#L249)
 <!-- /ubiq:map -->
 
 </details>
@@ -199,14 +200,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_78 "https://github.com/Ltilak13/ubiq/issues/78"
   click feature_1 "../../src/ubiq/features/criterion-scenarios.md"
-  click check_1 "../../tests/test_criterion_scenarios.py#L257"
+  click check_1 "../../tests/test_criterion_scenarios.py#L258"
 ```
 
 **Open the records**
 
 - [Tracking issue #78](https://github.com/Ltilak13/ubiq/issues/78)
 - [criterion-scenarios](../../src/ubiq/features/criterion-scenarios.md)
-- [tests/test_criterion_scenarios.py#def test_the_goal_issue_closes_when_every_criterion_holds(](../../tests/test_criterion_scenarios.py#L257)
+- [tests/test_criterion_scenarios.py#def test_the_goal_issue_closes_when_every_criterion_holds(](../../tests/test_criterion_scenarios.py#L258)
 <!-- /ubiq:map -->
 
 </details>

@@ -4,6 +4,7 @@ question: 218
 status: accepted
 decided: 2026-12-08
 by: Lucas accepted it in a Claude Code session on 2026-12-08
+built: true
 supersedes: record-map-placement
 options: [keep the two pilot maps, map every view that ubiq maps selects, map every record with a relationship]
 outcome:

@@ -31,6 +31,7 @@ GitHub Pages, and human comprehension are outside this check.
 | --- | --- |
 | What identifies this goal? | `name` |
 | What is its current status? | `status` |
+| What does it own? | `summary` |
 | Which criteria have assessments? | Keys of `criteria` |
 | What is each criterion's assessment and remaining gap? | `criteria.<AC>.assessment` and `.gap` |
 | Which features support each criterion, including none? | `criteria.<AC>.support` |

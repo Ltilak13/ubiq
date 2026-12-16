@@ -4,6 +4,7 @@ type: object
 required:
   - name
   - status
+  - summary
   - criteria
 properties:
   name:
@@ -11,6 +12,9 @@ properties:
     pattern: \S
   status:
     $ref: tracking.yaml#/properties/status
+  summary:
+    description: One phrase for what the goal owns, which the goals README lists.
+    $ref: primitives.yaml#/$defs/nonBlankText
   issue:
     $ref: tracking.yaml#/properties/issue
   priority:
