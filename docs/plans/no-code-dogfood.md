@@ -176,6 +176,13 @@ steps:
     branch: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-prototype
     base: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-decision
     pr: 805
+    checks:
+      - tests/test_vale_export.py::test_the_swap_style_maps_each_use_instead_word_to_its_term_as_written
+      - tests/test_vale_export.py::test_a_use_instead_word_that_is_an_alias_or_term_is_reported
+      - tests/test_vale_export.py::test_a_use_instead_word_that_two_records_list_is_reported_once_whatever_its_case
+      - tests/test_vale_ci.py::test_one_file_pins_vale_and_no_script_names_a_version_or_checksum_of_its_own
+      - tests/test_vale_ci.py::test_the_vale_job_runs_the_script_on_the_top_of_a_stack_after_ubiq_check
+      - tests/test_vale_ci.py::test_the_ini_runs_the_generated_style_on_live_docs_and_the_hedging_style_on_the_spec
   maps-pre-commit:
     requires: []
     pr: 525
