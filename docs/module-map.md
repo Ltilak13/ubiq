@@ -219,9 +219,9 @@ flowchart TD
   m_sync --> m_github
   m_sync --> m_landed
   m_sync --> m_plan
-  m_sync --> m_revision
   m_sync --> m_trial_results
   m_table_keys --> m_checked_tables
+  m_trial_results --> m_revision
   m_trial_results --> m_trials
   m_trials --> m_advances
   m_view_edits --> m_build

@@ -31,7 +31,6 @@ import hashlib
 import json
 import re
 import shutil
-import subprocess
 import tempfile
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -42,6 +41,7 @@ from typing import Any
 from .base import Diagnostic, display_path
 from .index import Index
 from .proof import TRIALS
+from .revision import run_git
 from .schemas import RecordFile
 from .trials import GOAL_NS, PERSONA_NS, TRIAL_NS, namespace_files
 
@@ -217,18 +217,18 @@ def history_problem(root: Path, commit: str) -> str:
     Nothing can be told for a directory that is not the top of a git repository with a commit, or
     for a shallow clone that lacks the commit, so no problem is reported there.
     """
-    def git(*args: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)
+    def git(*args: str) -> tuple[int, str]:
+        done = run_git(root, *args)
+        return done.returncode, done.stdout.decode(errors="replace").strip()
 
     try:
-        top = git("rev-parse", "--show-toplevel")
-        if top.returncode != 0 or Path(top.stdout.strip()).resolve() != root.resolve() \
-                or git("rev-parse", "--verify", "-q", "HEAD^{commit}").returncode != 0:
+        status, top = git("rev-parse", "--show-toplevel")
+        if status != 0 or Path(top).resolve() != root.resolve() or git("rev-parse", "--verify", "-q", "HEAD^{commit}")[0] != 0:
             return ""
-        if git("cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
-            return "" if git("rev-parse", "--is-shallow-repository").stdout.strip() == "true" else \
+        if git("cat-file", "-e", f"{commit}^{{commit}}")[0] != 0:
+            return "" if git("rev-parse", "--is-shallow-repository")[1] == "true" else \
                 "is not a commit of this repository"
-        return "" if git("merge-base", "--is-ancestor", commit, "HEAD").returncode != 1 else \
+        return "" if git("merge-base", "--is-ancestor", commit, "HEAD")[0] != 1 else \
             "is not an ancestor of the checked commit"
     except OSError:  # git is not installed
         return ""
