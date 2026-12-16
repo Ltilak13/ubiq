@@ -1,5 +1,6 @@
 """scripts/doctor.py checks that the running ubiq imports from the checkout's src/."""
 import importlib.util
+import sys
 from pathlib import Path
 
 import pytest
@@ -12,7 +13,23 @@ SCRIPT = ROOT / "scripts" / "doctor.py"
 RUNNING = Path(ubiq.__file__).resolve().parent
 
 
+@pytest.fixture(autouse=True)
+def _human_identity(monkeypatch):
+    """Pin the git identity so each test sets it and none reads the developer's config."""
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "Ada Dev")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "ada@example.com")
+
+
+def _checkout(tmp_path):
+    (tmp_path / "src").symlink_to(RUNNING.parent, target_is_directory=True)
+    return tmp_path
+
+
 def _doctor():
+    # The script imports its sibling check_commit_authors, as it does when run directly.
+    if str(SCRIPT.parent) not in sys.path:
+        sys.path.insert(0, str(SCRIPT.parent))
     spec = importlib.util.spec_from_file_location("doctor", SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -36,6 +53,38 @@ def test_the_doctor_script_fails_and_names_both_paths_when_another_ubiq_shadows_
     err = capsys.readouterr().err
     assert str(RUNNING) in err
     assert str((tmp_path / "src" / "ubiq").resolve()) in err
+
+
+@pytest.mark.parametrize(
+    ("name", "email"),
+    [("Claude", "noreply@anthropic.com"), ("Ada Dev", "bot@openai.com")],
+)
+def test_the_doctor_script_fails_when_the_git_identity_names_an_agent(tmp_path, capsys, monkeypatch, name, email):
+    monkeypatch.setenv("GIT_AUTHOR_NAME", name)
+    monkeypatch.setenv("GIT_AUTHOR_EMAIL", email)
+    assert _doctor().main(["--root", str(_checkout(tmp_path))]) == 1
+    err = capsys.readouterr().err
+    assert f"{name} <{email}>" in err
+    assert "git config user.name" in err
+    assert "git config user.email" in err
+
+
+def test_the_doctor_script_fails_when_no_git_identity_is_set(tmp_path, capsys, monkeypatch):
+    for var in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"):
+        monkeypatch.delenv(var)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    monkeypatch.setenv("GIT_CONFIG_SYSTEM", "/dev/null")
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("EMAIL", "")
+    assert _doctor().main(["--root", str(_checkout(tmp_path))]) == 1
+    assert "git config user.email" in capsys.readouterr().err
+
+
+def test_the_doctor_script_uses_the_rule_of_check_commit_authors():
+    module = _doctor()
+    import check_commit_authors
+
+    assert module.names_agent is check_commit_authors.names_agent
 
 
 def test_the_doctor_script_outside_a_ubiq_checkout_says_so_without_failing(tmp_path, capsys):

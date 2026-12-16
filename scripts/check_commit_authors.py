@@ -14,6 +14,11 @@ TRAILER = re.compile(r"^co-authored-by:\s*(.*)$", re.IGNORECASE)
 SEP = "\x1e"
 
 
+def names_agent(name: str, email: str) -> bool:
+    """Return whether a git author name or email names an agent. The one rule for authors."""
+    return bool(AGENT.search(name) or AGENT.search(email))
+
+
 def violations(log: str) -> list[str]:
     """Return one message per commit in `git log --format=%H%x1f%an%x1f%ae%x1f%B%x1e` output."""
     found = []
@@ -22,7 +27,7 @@ def violations(log: str) -> list[str]:
             continue
         sha, name, email, body = record.strip("\n").split("\x1f", 3)
         short = sha[:9]
-        if AGENT.search(name) or AGENT.search(email):
+        if names_agent(name, email):
             found.append(f"{short}: author {name} <{email}> names an agent")
         for line in body.splitlines():
             match = TRAILER.match(line.strip())
