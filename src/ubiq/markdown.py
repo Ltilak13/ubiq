@@ -73,6 +73,8 @@ SETEXT_RE = re.compile(r" {0,3}(?:=+|-+)[ \t]*$")
 # Block quote and list markers may open the line before an ATX heading.
 BLOCK_PREFIX = r" {0,3}(?:(?:>|[-+*]|\d{1,9}[.)])[ \t]+ {0,3})*"
 ATX_RE = re.compile(BLOCK_PREFIX + r"#{1,6}(?:[ \t]+(.*?))?[ \t]*#*[ \t]*$")
+# An ATX heading that starts its line: the level marks and the heading text.
+OUTLINE_RE = re.compile(r" {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*#*[ \t]*$")
 CONTAINER_RE = re.compile(r" {0,3}(?:>|[-+*][ \t]|\d{1,9}[.)][ \t])")
 EMPHASIS_RE = re.compile(r"(?<![\w*])(\*{1,3}|_{1,3})(?=\S)(.+?)(?<=\S)\1(?![\w*])")
 # One-line **strong** or __strong__ text; ***both*** is strong too. `__` that
@@ -400,6 +402,16 @@ class Document:
         # Comments and code are not rendered as anchors.
         html = {a.lower() for a in HTML_ANCHOR_RE.findall(mask(self.prose, self.comments))}
         return frozenset(html | self.headings.keys())
+
+    @cached_property
+    def outline(self) -> list[tuple[int, int, str]]:
+        """The line, level and rendered text of each ATX heading that starts its line, in order,
+        outside frontmatter and fenced code."""
+        found = []
+        for number, line in enumerate(self.body.splitlines(), 1):
+            if (m := OUTLINE_RE.match(line)):
+                found.append((number, len(m[1]), _heading_text(m[2] or "")))
+        return found
 
     @cached_property
     def headings(self) -> dict[str, str]:

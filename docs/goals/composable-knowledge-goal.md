@@ -1,6 +1,7 @@
 ---
 name: composable-knowledge-goal
 status: active
+summary: Reuse and relationships with explicit semantics
 criteria:
   AC1:
     scenario: true

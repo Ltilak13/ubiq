@@ -39,6 +39,17 @@ A request that GitHub refuses for its rate limit fails with an error that names 
 quota left and the time it resets, instead of a bare `403 Forbidden`. A workflow's
 `GITHUB_TOKEN` shares one hourly quota across every run in the repository.
 
+Most reads cost one request per issue or pull request: an issue's comments, blocked-by links and
+sub-issues, an open pull request's commits, and a closed one's `compare`. A sync run makes up
+to 4 of those at once, and `UBIQ_GITHUB_WORKERS` sets that number, from 1 to 8; 1 reads one after
+another. The number is small on purpose: GitHub asks clients to make requests one after another
+and answers a burst with a secondary rate limit, so 4 stops the run waiting on one connection
+at a time and stays far below the 100 concurrent requests GitHub allows. Set it to 1 if a run
+ever reports a secondary rate limit. The requests are the same ones, each made once, and the
+plan, stdout and stderr do not depend on which reply arrives first. Lists are paged, and
+writes made, one at a time, with the pause between writes. A read that GitHub refuses ends the
+run as before: nothing after it is started, and the error is printed once.
+
 ## How it plans
 
 Each sync is a difference between the desired state (the records) and the actual
@@ -47,34 +58,38 @@ state (a `Snapshot` of the repository's issues, pull requests, and branches).
 finding about a record comes from one function in `FACTS`, and `options` holds
 the `sync:` settings that decide `unbacked` and `stale`:
 
-| Action | Meaning |
-| --- | --- |
-| `create` | A record that is not done has no issue; open one (with its priority label). |
-| `label` | An open issue's priority label differs from the record; add and remove labels. |
-| `link` | Add a missing blocked-by or sub-issue link. |
-| `unlink` | Remove an unexpected blocked-by or sub-issue link. |
-| `body` | The generated "Blocked by" section differs; rewrite it between its markers. |
-| `decision-comment` | A decision's question issue has no generated comment; post one. |
-| `decision-comment-update` | The generated comment differs from the record; PATCH it. |
-| `stack` | A pull request is not stacked on the branch of its required record's pull request: that branch is neither its base nor below its base in the stack. Report only. |
-| `plan-complete` | Every step of a plan is proved and its status is not `done`. A note, like `needs-attention`: printed, never drift, and never fails a run. |
-| `contested-step` | Two or more open pull requests work on one plan step: each references one of its issues (`Refs`, a closing keyword, an `issue-<n>` branch), carries its marker in the body, or edits the step in the plan's frontmatter. Only an `--apply` run reads each pull request's files to find frontmatter edits, which costs calls per open pull request; check, preview, and dry runs use the references and markers alone. Names the plan, the step, and every pull request. Quiet when the step's `pr` lists them all. A note: printed, never drift, and never fails a run. |
-| `restarted-step` | An open pull request works on a plan step that landed (it is proved, or its issue is closed): the step lists it in `pr`, it works on the step as in `contested-step`, or its head is the step's `branch`. A merged pull request that reached the trunk covers the step, and the step's `pr` does not list it. A step still in progress, whose work lands across several pull requests, is not reported. A missing `pr` made landed work look free. Check the merged work, then list it in the step's `pr`, or close the open one. Drift, so a pull request that adds itself to such a step fails its sync check. |
-| `step-landed` | A listed pull request merged into the plan trunk and the step lacks proof. Report only. |
-| `step-pr` | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. A landed step's branch is spent: a pull request created after it landed is not reported. Drift. |
-| `pr-landed` | A merged stacked pull request said it closes an issue that is still open, and its commits reached the trunk. Names the issue, the pull request, and its record. Drift. |
-| `stranded` | A pull request merged into a branch that had already landed, so its head is not on the trunk. Names the pull request, base, and commit. Drift. |
-| `base-landed` | An open pull request is based on a branch that already landed; change its base to the trunk. In a pull request's check only its own base counts. Drift. |
-| `closed-unproved` | A tracked issue is closed while its record is not done (`met`, `shipped`, a proved step, `done`, `deferred`, `accepted`). Prove the record or reopen the issue. Drift. |
-| `close` | A record that is done still has an open issue; close it with a comment. |
-| `warn` | A record lists a number that is not an issue (a pull request, a typo), or records that track one issue disagree on its priority, links, or state. On a state disagreement (one record is done, another still needs the issue open) the sync neither closes the issue nor reports `closed-unproved`; prove the open record or stop it tracking the issue. |
-| `orphan` | An open bot-authored issue has a marker whose record no longer exists. Report only. |
-| `unbacked` | An open issue has no record or trusted marker. Informational, or drift with `sync.unbacked: drift` (the message names the record kinds that could track it). |
-| `stale` | A tracked open issue with no open pull request or branch and no update for `sync.stale_after_days`. Listed on stderr, never drift. The last update of the issue stands in for the last record change. |
-| `needs-attention` | A proved plan step lists `advances` for a criterion that is neither met nor deferred. Listed on stderr, never drift. |
-| `noop` | The issue already matches. |
+| Action | Counts as | Meaning |
+| --- | --- | --- |
+| `create` | drift | A record that is not done has no issue; open one (with its priority label). |
+| `label` | drift | An open issue's priority label differs from the record; add and remove labels. |
+| `link` | drift | Add a missing blocked-by or sub-issue link. |
+| `unlink` | drift | Remove an unexpected blocked-by or sub-issue link. |
+| `body` | drift | The generated "Blocked by" section differs; rewrite it between its markers. |
+| `decision-comment` | drift | A decision's question issue has no generated comment; post one. |
+| `decision-comment-update` | drift | The generated comment differs from the record; PATCH it. |
+| `stack` | report only | A pull request is not stacked on the branch of its required record's pull request: that branch is neither its base nor below its base in the stack. |
+| `plan-complete` | note | Every step of a plan is proved and its status is not `done`. |
+| `contested-step` | note | Two or more open pull requests work on one plan step: each references one of its issues (`Refs`, a closing keyword, an `issue-<n>` branch), carries its marker in the body, or edits the step in the plan's frontmatter. Only an `--apply` run reads each pull request's files to find frontmatter edits, which costs calls per open pull request; check, preview, and dry runs use the references and markers alone. Names the plan, the step, and every pull request. Quiet when the step's `pr` lists them all. |
+| `restarted-step` | report only | An open pull request works on a plan step that landed (it is proved, or its issue is closed): the step lists it in `pr`, it works on the step as in `contested-step`, or its head is the step's `branch`. A merged pull request that reached the trunk covers the step, and the step's `pr` does not list it. A step still in progress, whose work lands across several pull requests, is not reported. A missing `pr` made landed work look free. Check the merged work, then list it in the step's `pr`, or close the open one. A pull request that adds itself to such a step fails its sync check. |
+| `step-landed` | report only | A listed pull request merged into the plan trunk and the step lacks proof. |
+| `step-pr` | report only | A pull request (open or closed) from a plan step's `branch` is not in the step's `pr`. A landed step's branch is spent: a pull request created after it landed is not reported. |
+| `pr-landed` | report only | A merged stacked pull request said it closes an issue that is still open, and its commits reached the trunk. Names the issue, the pull request, and its record. |
+| `stranded` | report only | A pull request merged into a branch that had already landed, so its head is not on the trunk. Names the pull request, base, and commit. |
+| `base-landed` | report only | An open pull request is based on a branch that already landed; change its base to the trunk. In a pull request's check only its own base counts. |
+| `closed-unproved` | report only | A tracked issue is closed while its record is not done (`met`, `shipped`, a proved step, `done`, `deferred`, `accepted`). Prove the record or reopen the issue. |
+| `close` | drift | A record that is done still has an open issue; close it with a comment. |
+| `comment` | drift | A record that is done has an issue that closed without the sync's "met at" comment (GitHub closed it by keyword); post the comment. |
+| `warn` | report only | A record lists a number that is not an issue (a pull request, a typo), or records that track one issue disagree on its priority, links, or state. On a state disagreement (one record is done, another still needs the issue open) the sync neither closes the issue nor reports `closed-unproved`; prove the open record or stop it tracking the issue. |
+| `orphan` | report only | An open bot-authored issue has a marker whose record no longer exists. |
+| `unbacked` | depends on sync.unbacked | An open issue has no record or trusted marker. With `sync.unbacked: drift` the message names the record kinds that could track it. |
+| `stale` | listed | A tracked open issue with no open pull request or branch and no update for `sync.stale_after_days`. Listed on stderr. The last update of the issue stands in for the last record change. |
+| `needs-attention` | note | A proved plan step lists `advances` for a criterion that is neither met nor deferred. Listed on stderr. |
+| `proposed-plan-proved` | note | A `proposed` plan has more than half of its steps proved; set its status to `active`. |
+| `noop` | in sync | The issue already matches. |
 
-Everything except `noop`, `stale`, the notes (`needs-attention`, `plan-complete`, `contested-step`), and an `unbacked` issue not set to drift is drift. `--check` exits 1 on any drift.
+`--check` exits 1 on any action that counts as drift. `report only` is drift that `--apply` cannot fix: a
+person changes a record or a pull request. A note or a `listed` action is printed on stderr and never fails a
+run. `depends on sync.unbacked` is drift, and report only, when `sync.unbacked` is `drift`, and only informational otherwise.
 `--apply` performs actionable changes, but reports `orphan` and other warnings for manual resolution.
 Every entry in its `warnings` output fails the run, and a failed run ends with one stderr line that
 counts them by action and names the first few, such as
@@ -252,6 +267,16 @@ stays the source, so prove it or add one.
   name) is not reported. While a listed merge is outside the closed pull requests the sync reads,
   the landing time is unknown and every unlisted pull request is reported.
 
+Whether the head of a merged stacked pull request is on the trunk costs one read each
+(`GET repos/{o}/{r}/compare/{default}...{sha}`). The reply names the trunk's newest commit, so it
+changes with every push to the trunk and a stored ETag rarely answers it. The sync makes the read
+only where the answer decides a finding (`reachable_used` in `src/ubiq/sync.py`): for a pull
+request that says it closes an issue that is still open (`pr-landed`), for one whose base landed
+and that no pull request re-lands (`stranded`), and for one that covers a landed step which an
+open pull request works on and whose `pr` does not list it (`restarted-step`). `--record-prs`
+makes it for the pull requests that cover a step it would fill. `ubiq next` makes it for every
+merged stacked pull request that names an issue or whose base landed.
+
 ### Derived status: in review
 
 An open issue carries `status: in review` when an open pull request implements it.
@@ -310,7 +335,8 @@ replaces it once a pull request opens.
   passes `--ignore-derived`, so a label that lags a pull request is not drift.
   The flag also skips a "met at" comment still owed to an issue that GitHub closed by
   keyword, which waits only for the next sync of `main`. The scheduled drift job
-  counts both.
+  counts both. A check with the flag does not read the comments of those closed issues,
+  which saves one read for each; it still reads the comments of a decision's question.
 - Pull request CI (`sync-check`) runs `--check` on the base revision, then on the pull
   request with `--baseline` set to the base's output. It fails only on a difference that
   the pull request adds and `--apply` cannot fix, such as `step-landed` or `stack`, or on
@@ -332,8 +358,23 @@ replaces it once a pull request opens.
 - In `sync-check`, both checks set `UBIQ_GITHUB_READS` to one file. A `--check` run with it set
   answers each GitHub read the file holds from the file and adds the others, so the head's check
   reads nothing that the base's check read and both compare against one state of GitHub. Only
-  `--check` uses the file. The job caches the base's scenario results by base commit, but not
-  the base's drift, which depends on GitHub too.
+  `--check` uses the file. The job caches the base's scenario results by base commit, under the
+  key that the apply run on `main` saves, so a pull request whose base is a commit of `main`
+  restores them instead of running the base's scenarios. It does not cache the base's drift,
+  which depends on GitHub too.
+- With `UBIQ_GITHUB_ETAGS` set to a file, every `ubiq sync github` run that reads GitHub keeps each
+  GET reply with its ETag in that gzipped JSON file (URLs, ETags and bodies; no token), and sends the
+  ETag as `If-None-Match` on the next read of the same URL. GitHub answers an unchanged reply with
+  304, which does not count against the rate limit, and the run uses the kept body. A kept body is
+  never used without that 304, writes never use the file, and each page of a list has its own ETag.
+  A missing or corrupt file means plain requests. A run that finishes keeps only what it read, so the
+  file holds one pass of reads. It sits below `UBIQ_GITHUB_READS`, so a read the checks share is not
+  sent twice. The run prints how many reads it made and how many were answered 304 on stderr.
+  The `apply` job and the nightly `drift` job keep the file in an `actions/cache` entry named by its
+  content and saved only on `main` (a pull request run's cache is out of reach of other refs), and
+  the `apply`, `drift` and `sync-check` jobs restore the newest entry (`restore-keys`), which a pull
+  request run finds on the default branch. `sync-check` runs the base's code, so the first run
+  after this lands on a base that lacks it reads plainly.
 
 ## Requires
 
@@ -350,7 +391,9 @@ only be an issue"), so it becomes text.
   and removed by `--apply`.
 - The snapshot reads an issue's links (GET `.../blocked_by`) only when its
   `issue_dependencies_summary.total_blocked_by` is above zero (`blocked_by` counts open
-  blockers only, so it would hide a link to a closed issue).
+  blockers only, so it would hide a link to a closed issue). It does not read the links of
+  a closed issue, in any mode: `_fact_requires` compares the links of open issues only, and
+  the sync never reopens an issue.
 - `_fact_body` plans a `body` action that writes one line, `Blocked by: #12, #15
   (pull requests, generated from requires)`, between `<!-- ubiq-blocked-by:begin -->` and
   `<!-- ubiq-blocked-by:end -->`. The section is appended when missing, replaced in
@@ -494,6 +537,10 @@ a matter of judgment keeps a `review`, and the review says why in `untestable`. 
 check` reports W014 for a record proved by a review alone without that reason. The
 [track-work skill](../skills/track-work/SKILL.md) walks through it.
 
+An agent proposes a `review`, and the owner signs it by merging the pull request that
+adds it. The review's `by` names the owner, and an agent never puts its own name there.
+Reviews on `main` that an agent signed before this rule are history and stay as they are.
+
 ## Plan behavior
 
 A `plan` record (see [plan records](spec.md#plan-records)) syncs each of its steps as one
@@ -521,7 +568,9 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   that lacks the proof comment, including one already closed. An exact copy of
   the proof counts, including a comment posted with a personal token.
 - Each unproved step with a listed PR merged into the plan's `trunk` reports
-  `step-landed` drift for that PR. The sync leaves the issue's state alone.
+  `step-landed` drift for that PR. The sync leaves the issue's state alone. It learns whether a
+  listed pull request merged, and into which base, from the closed pull requests it reads anyway;
+  only a listed number outside those 300 costs a read of its own.
   A proposed or abandoned plan skips step mirroring.
 - Each step's issue becomes a sub-issue of the plan's issue. When the plan names no `issue`,
   the parent is the issue that carries the plan's marker, and the snapshot reads its sub-issues.
@@ -666,9 +715,10 @@ a base that collects no scenario tests fails the check rather than inventing evi
 The steps are subcommands of [sync_check.sh](../scripts/sync_check.sh), which the tests run.
 
 The `compare` step also prints the pending list as "Pending on merge" in the job summary,
-using the scenarios run at the merge commit. CI caches the base's scenario results and its
-drift by base commit, so a rerun, or another pull request on the same base, reads GitHub
-and runs the scenarios once less.
+using the scenarios run at the merge commit. CI caches the base's scenario results by base
+commit, so a rerun, or a pull request whose base the apply run on `main` has synced, runs
+the scenarios once less. [run_sync_scenarios.py](../scripts/run_sync_scenarios.py) writes each
+feature path relative to the checkout, so a job that checks the commit out elsewhere reads them.
 
 The pull request checks use the current state of GitHub when the revision
 supports pull request sync. Opening, editing, retargeting, or closing a pull
@@ -692,6 +742,9 @@ check run scenarios from their own checkout. Apply names that checkout commit in
 closure comments, including for pull request events where the event SHA can differ.
 
 A pull request run checks out `main`, not the pull request, so its findings are drift on
-`main`. It still applies and writes the plan to the step summary, but it exits 0 with a
-notice: the push run on `main` fails on drift there, and `sync-check` fails on drift
-the pull request adds. Runs on `main` (push and manual dispatch) fail on findings.
+`main`. It still applies and writes the plan to the step summary, but a finding (exit 1)
+exits 0 with a notice: the push run on `main` fails on drift there, and `sync-check` fails on
+drift the pull request adds. Any other nonzero status is an error, such as a rate-limit 403,
+an apply that stopped part way, or a crash: the sync of `main` did not complete. The run still
+exits 0, because the pull request cannot fix it, but it adds an `::error` annotation that names
+the status. Runs on `main` (push and manual dispatch) fail on findings and on errors.

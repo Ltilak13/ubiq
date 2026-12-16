@@ -1,6 +1,7 @@
 ---
 name: domain-schema-goal
 status: active
+summary: Concepts, identities, types, schemas, and supported formats
 criteria:
   AC1:
     assessment: unassessed

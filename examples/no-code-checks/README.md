@@ -4,9 +4,11 @@ A minimal repository whose specs are checked by four tools with no agent:
 `ubiq check`, `cue vet`, `vale`, and `cucumber`. The recipe that explains the
 setup is [no-code checks](../../docs/no-code-checks.md).
 
-The one record is the [reservation](specs/reservation.md) spec. Each fact has one home:
+The one record is the [reservation](specs/reservation.md) spec. The
+[fact homes policy](../../docs/policies/fact-homes.md) gives each kind of fact one
+home and a check. This example keeps its facts in these files:
 
-| Fact | Home | Checked by |
+| Fact in this example | File | Tool |
 | --- | --- | --- |
 | Record shape and references | `specs/reservation.md` frontmatter | `ubiq check` |
 | Limits and their cross-field rule | `limits/limits.yaml`, `limits/limits.cue` | `cue vet` |

@@ -370,6 +370,20 @@ steps:
     checks:
       - tests/test_sync.py::test_the_base_and_head_checks_of_one_job_read_github_once
       - tests/test_sync.py::test_sync_check_shares_its_reads_and_caches_only_what_the_base_commit_decides
+  check-skips-proof-comments:
+    requires: []
+    branch: perf/sync-github-reads
+    base: perf/schema-validation
+    pr: 749
+    checks:
+      - tests/test_sync.py::test_a_check_that_ignores_derived_facts_does_not_read_the_comments_of_closed_issues
+  snapshot-skips-closed-links:
+    requires: []
+    branch: perf/skip-closed-blocked-by
+    base: perf/sync-github-reads
+    pr: 750
+    checks:
+      - tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
   sync-check-named-pr:
     requires: []
     branch: quota/charge-named-pr
@@ -377,6 +391,52 @@ steps:
     pr: 708
     checks:
       - tests/test_sync.py::test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names
+  apply-reports-errors:
+    requires: []
+    branch: quota/apply-errors
+    base: main
+    pr: 721
+    checks:
+      - tests/test_sync.py::test_pull_request_apply_reports_main_findings_without_failing
+  github-etags:
+    requires: []
+    branch: quota/etag-reads
+    base: quota/apply-errors
+    pr: 722
+    checks:
+      - tests/test_sync.py::test_a_read_sends_the_stored_etag_and_a_304_answers_from_the_stored_body
+      - tests/test_sync.py::test_a_stored_body_is_never_served_without_a_304_for_it
+      - tests/test_sync.py::test_each_page_of_a_paginated_read_has_its_own_etag
+      - tests/test_sync.py::test_the_sync_workflows_keep_the_github_etags_in_a_cache_that_main_saves_and_pull_requests_restore
+  merged-from-closed-list:
+    requires: []
+    branch: quota/fewer-reads
+    base: quota/etag-reads
+    pr: 723
+    checks:
+      - tests/test_sync.py::test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own
+  compare-reads-used:
+    requires: []
+    branch: perf/fewer-compare-reads
+    base: quota/fewer-reads
+    pr: 752
+    checks:
+      - tests/test_landed_steps.py::test_a_sync_reads_whether_a_stacked_pull_request_reached_the_trunk_only_when_that_decides_something
+      - tests/test_pr_evidence.py::test_no_plan_changes_with_the_reachability_that_reachable_used_leaves_out
+  concurrent-reads:
+    requires: []
+    branch: perf/concurrent-reads
+    base: perf/fewer-compare-reads
+    pr: 753
+    checks:
+      - tests/test_concurrent_reads.py::test_reads_through_the_pool_give_the_same_result_and_requests_for_every_allowed_size
+      - tests/test_concurrent_reads.py::test_a_sync_prints_the_same_with_the_pool_as_without_it
+      - tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting
+      - tests/test_concurrent_reads.py::test_writes_stay_one_at_a_time_and_in_order_with_the_pool
+      - tests/test_concurrent_reads.py::test_a_rate_limit_refusal_in_the_pool_is_final_and_reported_once
+      - tests/test_concurrent_reads.py::test_the_pool_raises_the_error_of_the_first_item_that_failed_and_stops_the_items_after_it
+      - tests/test_concurrent_reads.py::test_two_threads_that_share_reads_ask_github_once_for_one_url
+      - tests/test_concurrent_reads.py::test_conditional_reads_keep_their_replies_and_counts_right_under_threads
   required-checks-review:
     issue: 562
     requires: []
@@ -511,6 +571,7 @@ steps:
     requires: []
     checks:
       - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
+    pr: 703
   status-follows-proof:
     issue: 576
     priority: P1
@@ -530,6 +591,7 @@ steps:
     pr: 597
     checks:
       - tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
+      - tests/test_decision_records.py::test_a_decision_without_built_is_not_listed_as_built
   criteria-without-route:
     priority: P1
     requires: []
@@ -633,7 +695,7 @@ steps:
     base: s2/status-follows-proof
     pr: 596
     checks:
-      - tests/test_status_proof_warnings.py::test_a_proposed_goal_that_an_active_plan_advances_is_w021
+      - tests/test_status_proof_warnings.py::test_a_proposed_goal_that_an_active_plan_advances_is_w024
       - tests/test_status_proof_warnings.py::test_a_proposed_decision_that_a_document_cites_is_w022
       - tests/test_status_proof_warnings.py::test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved
   ci-health-flag:
@@ -775,7 +837,14 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 - `sync-apply-queue`: The `apply` job of [github-sync.yml](../../.github/workflows/github-sync.yml) runs on every pull request event and every push to `main`, in one concurrency group with `queue: max`, and each run runs the goal scenarios again (626 tests, about 100 s). On 2026-12-12 the last 100 completed runs took a median of 4.9 minutes and a 90th percentile of 36.9 minutes from start to finish, the longest took 55.7 minutes, and 16 runs were waiting at one time. A burst of pull request events needs one sync of the records on `main`, not one per event. Reuse the scenario results for an unchanged `main` commit, and collapse the waiting runs that pull request events queued for the same `main` commit.
 - `edited-skips-sync`: [github-sync.yml](../../.github/workflows/github-sync.yml) runs on the `edited` event of a pull request, so a change of its title or body runs the stack gate and, at the top of a stack, a full `apply` of `main`, 100 to 300 reads of the hourly quota that `sync-check` shares. Of the 500 pull request runs of that workflow from 2026-12-12 03:06 to 2026-12-14 03:06 UTC, about 30 were `edited` events, and 10 of the 16 that could be matched to their run synced `main`. `ci.yml` does not run on `edited`, and `pr-title.yml` must, because it checks the title. A title or body changes no record; a new base is also an `edited` event and can change what the pull request closes, so it still syncs. The `in review` labels that a body's closing keywords set are derived and wait for the next sync. Skip the stack gate and `apply` on `edited` unless the base changed.
 - `sync-check-shared-reads`: `sync-check` reads GitHub in full twice per run, once for the base's drift and once for the head's, and twice more when the head check fails. One `--check` of this repository on 2026-12-14 made 326 GET requests and took 88 s. The base drift is cached by base commit, but in 6 of 6 sampled successful runs the base scenarios ran again (157 to 252 s), so the cache did not hit: `actions/cache` restores only what the pull request's own ref or its base branch saved, and no run on `main` saves that key. A cached drift would also go stale, because it depends on GitHub as well as the commit. Let the two checks of one job share their reads through a file (`UBIQ_GITHUB_READS`), so the head's check and the re-read read nothing again and both compare against one state of GitHub, and cache only the base's scenario results.
+- `check-skips-proof-comments`: with the scenario results that `sync-check` passes, most records are proved, and the sync reads the comments of each of their closed issues to see whether the proof comment is there (`confirmable`). One `--check --ref HEAD --ignore-derived --results` of this repository on 2026-12-14 made 374 GET requests in 111 s, one after another with no pause, and 184 of them were `GET issues/<n>/comments` (42 s); 169 of those were for such issues. A missing proof comment is a `comment` action, and `drift` drops that action from a check with `--ignore-derived`, which is the check that `sync-check` and the scheduled drift job run, so the reads decide nothing there. Skip them in that check. Replaying the recorded reads through the check before and after gives the same output, byte for byte, with 205 requests instead of 374.
+- `snapshot-skips-closed-links`: the snapshot reads the blocked-by links of every issue whose summary counts any (`_with_links`), open or closed. In the same check of this repository on 2026-12-14, 50 of the 374 GET requests were `GET issues/<n>/dependencies/blocked_by` (17.9 s), and 32 of those (about 11 s) were for closed issues. `_fact_requires` is the only reader of the links, it compares the links of open issues only, and the sync never reopens an issue, so the links of a closed issue decide nothing in a check, a dry run, an apply or `--record-prs`. Skip that read for a closed issue. Replaying the recorded reads through the check before and after gives the same output, byte for byte, with 173 requests instead of 205, and with 342 instead of 374 for a check without `--ignore-derived`.
 - `sync-check-named-pr`: `sync-check` fails only on a finding that the head has and the base lacks. A finding that names an open pull request in `pr` or `prs`, such as `restarted-step`, `stack` or `step-pr`, already shows on the base while that pull request is open, so the pull request that causes it or has to fix it passes, and only the scheduled drift job and the push runs on `main` report it. Fail a pull request's check on such a finding when it names that pull request or a layer below it in its stack, even when the base has it too.
+- `apply-reports-errors`: on a pull request run, the "Create and close issues" step of [github-sync.yml](../../.github/workflows/github-sync.yml) turns every nonzero exit of `ubiq sync github --apply` into exit 0 with the notice that findings come from `main`. That is true for status 1, but status 2 (a read or write error such as a rate-limit 403, or "apply stopped after N actions") and a crash are not findings, so the run reported success and a notice that blamed `main`'s drift. Keep the exit 0 for the pull request, but give any status other than 1 an `::error` annotation that names the status and says the sync did not complete. Runs on `main` still fail.
+- `github-etags`: a GET with `If-None-Match` that GitHub answers with 304 does not count against the rate limit, and most of the 326 reads of one `--check` return what they returned on the previous pass. With `UBIQ_GITHUB_ETAGS` set, `ubiq sync github` keeps each reply and its ETag in a gzipped file (about 1.2 MB for the 16.9 MB of one pass) and sends the ETag back on the next read of the URL; the `apply`, `drift` and `sync-check` jobs keep the file in `actions/cache`. A cache is restored only from the run's own ref or the default branch, so the `apply` run on `main` and the nightly `drift` run save it, named by its content, and pull request runs only restore it. A kept body is never used without a 304, a write never uses it, and a corrupt or missing file means plain requests.
+- `merged-from-closed-list`: a `--check` of this repository makes 342 reads on 2026-12-14, and 149 of them are `GET pulls/<n>`: `GitHub.merged_pulls` reads each pull request that an open plan step lists in `pr` to see whether it merged, and into what base. The sync reads the 300 most recently updated closed pull requests in the same pass (`closed_pulls`), and they carry the same two facts. 136 of the 149 numbers are in that list, so read the list first and use it for them: 206 reads remain, and the output of `--check` on the same recorded reads is byte for byte the same. The 37 reads of a pull request's commits and the 69 `compare` reads stay: the commits answer 304 under `github-etags` while the pull request is unchanged, and a `compare` answer changes whenever `main` moves.
+- `compare-reads-used`: `GitHub.closed_pulls` reads `GET compare/<default>...<sha>` for each merged stacked pull request that names an issue or whose base landed, to learn whether its head is on the trunk (`reachable`). One `--check --ref HEAD --ignore-derived --results` of this repository on 2026-12-14 made 71 of them among its 372 reads (20.5 s of 110 s). The reply names the trunk's newest commit, so `github-etags` saves them only until the next push to `main`. The plan reads `reachable` in two places: `_landing_findings`, for a pull request that closes an issue still open (`pr-landed`) or whose base landed and that nothing re-lands (`stranded`), and `landed.landed` in `_restarted_steps`, for one that covers a landed step which an open pull request works on and whose `pr` does not list it. Of the 71, 47 closed only issues that are closed, on a base that did not land, and one was re-landed; none of those covered such a step, so their answer changed nothing. Read only what one of those two uses (`reachable_used`), and in `--record-prs` only what covers a step it would fill. Replaying the recorded reads through a check, with and without `--ignore-derived`, and through a dry run gives the same stdout and stderr, byte for byte, with 324 requests instead of 372 and 23 `compare` reads instead of 71; by the recorded time of each request that is 96 s instead of 110 s. `ubiq next` still reads all of them.
+- `concurrent-reads`: the sync makes its GET requests one after another, each on a new connection, with no pause between them (`GitHub.pause` spaces only the writes). One `--check --ref HEAD --ignore-derived --results` of this repository on 2026-12-14, after `compare-reads-used`, made 327 requests in 99.0 s, about 0.3 s each, and 314 of them cost one request per issue or pull request: 183 `issues/<n>/comments`, 50 `blocked_by`, 49 `pulls/<n>/commits`, 23 `compare` and 9 `sub_issues`. Run those through a pool of threads (`GitHub._each`), 4 at a time by default: the same run then made the same 327 requests in 32.5 s and printed the same stdout and stderr. GitHub asks clients to make requests one after another and answers a burst with a secondary rate limit, so the pool is small, `UBIQ_GITHUB_WORKERS` sets its size from 1 to 8, and 1 reads serially as before. The results keep the order of the items, whatever order the replies arrive in: replaying the recorded reads with a random delay on each gives the same output at 1, 2, 4 and 8 workers. Lists and writes still go one at a time. `SharedReads` reads a URL that two threads ask for once, and `ETagReads` changes its state under a lock. A read that fails stops the items after it, and the error raised is that of the first item that failed, so a rate-limit refusal is still final and printed once; up to 3 reads that were under way may finish after it. The tests read serially unless they set the size.
 - `required-checks-review`: [main-required-checks.json](../../.github/rulesets/main-required-checks.json) requires 14 checks and omits `markdownlint`, `sync-check`, `cited-test-edits` and `cited-checks-fail-on-base`, so a failure of one of them does not block a merge; `test_markdownlint_config.py` asserts that a lint finding fails its job. The required `test (macos-15-intel, 3.14)` cell was cancelled at its 10-minute timeout in 2 of the last 100 runs; its pytest step takes 204 to 404 s in a normal run. Decide for each of the four jobs whether it is required or advisory (`sync-check` after `sync-check-quota`), and raise the macOS timeout or run that cell without the tests of this repository.
 - `toolchain-deadlines`: CI logs show two deadlines. setuptools warns that `project.license` as a table is deprecated and that builds stop being supported after 2027-02-18; [pyproject.toml](../../pyproject.toml) has `license = { text = "MIT" }` and `setuptools>=68`. Every job warns that Node.js 20 actions are forced onto Node.js 24 (`actions/checkout@v4`, `actions/setup-node@v4`, `actions/setup-python@v5`). Actions are pinned by major tag in 42 places, while downloaded binaries are pinned by checksum, and no updater is configured. Write `license = "MIT"` with the setuptools version that reads it, move to the current action versions, and pin them by commit with an updater.
 - `local-checks-match-ci`: The commands in `AGENTS.md` differ from CI. The "Before you finish" list omits `python scripts/module_map.py --check`, `ubiq maps`, and actionlint, which `ci.yml` runs. No `[tool.pytest.ini_options]` exists, so CI passes `tests/` and `-W error::pytest.PytestUnknownMarkWarning` by hand and the `AGENTS.md` command has neither. `pyproject.toml` pins `pre-commit==4.6.0` and [check_no_code_recipe.sh](../../scripts/check_no_code_recipe.sh) pins `4.7.0`; that script also runs `pip install "$root"` into the ambient interpreter, which replaces the editable install, and `ci.yml` reinstalls afterwards. [.pre-commit-config.yaml](../../.pre-commit-config.yaml) has no ruff, mypy, vulture or module-map hook. Put the pytest options in `pyproject.toml`, make the `AGENTS.md` list match the `quality` job, and make the recipe script install into its own environment.
