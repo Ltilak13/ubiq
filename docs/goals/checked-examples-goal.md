@@ -1,6 +1,7 @@
 ---
 name: checked-examples-goal
 status: proposed
+summary: 'Fenced code examples as records: resolved references, source drift, and run evidence'
 criteria:
   AC1:
     assessment: unassessed

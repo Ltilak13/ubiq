@@ -1,4 +1,4 @@
-"""Reference lists that the code already knows (W021): the subcommands and the feature records.
+"""Reference lists that the code already knows (W021): the subcommands, the feature records, and the diagnostic codes.
 
 A document keeps a generated list between markers, as the record maps and the decision list
 do, and `ubiq maps` writes it with them:
@@ -9,8 +9,9 @@ do, and `ubiq maps` writes it with them:
     <!-- /ubiq:reference -->
 
 `view=commands` lists every subcommand of `ubiq.cli.parser()` with its help text.
-`view=features` links every feature record in `ubiq/features/` with its summary. A new
-subcommand or feature record makes `ubiq check` report W021 until `ubiq maps --write`
+`view=features` links every feature record in `ubiq/features/` with its summary.
+`view=diagnostics` lists every code of `ubiq.codes` with its name, default severity, and meaning.
+A new subcommand, feature record, or code makes `ubiq check` report W021 until `ubiq maps --write`
 rewrites the block.
 """
 from __future__ import annotations
@@ -23,10 +24,11 @@ from pathlib import Path
 
 from .base import Diagnostic
 from .blocks import Block, Marker, replace
+from .codes import table_rows
 from .index import Index
 from .plan import BUNDLED, load_features
 
-VIEWS = ("commands", "features")
+VIEWS = ("commands", "features", "diagnostics")
 
 
 def _view(attrs: dict[str, str]) -> str:
@@ -54,6 +56,8 @@ def _features(document: Path, index: Index) -> list[str]:
 
 def generate(view: str, document: Path, index: Index) -> list[str]:
     """The lines a `view` block holds in `document`; the feature records are read through `index`."""
+    if view == "diagnostics":
+        return table_rows()
     return _commands() if view == "commands" else _features(document, index)
 
 

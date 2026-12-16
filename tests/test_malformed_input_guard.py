@@ -5,6 +5,11 @@ record. Every field is dropped, blanked and retyped in turn, and `ubiq check`, `
 `ubiq sync github --check` run on the result, through `main` in `ubiq.cli` with a stub transport.
 The results file of `--results` gets the same treatment. The cases come from the record, so a
 new field is covered once a valid record carries it.
+
+A command checks each schema file against the metaschema once, and the cases run about 1,400
+commands on the same schema files in one process. That check depends on the schema alone, and it
+was more than half of this file's time, so the `repo` fixture makes it once per distinct schema
+per test. Each record is still validated against its schema in every command.
 """
 import json
 import shutil
@@ -12,6 +17,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from jsonschema import Draft202012Validator
 
 from ubiq import cli
 
@@ -126,12 +132,22 @@ def repo(tmp_path, monkeypatch):
     for relative, data, body in VALID.values():
         write_record(tmp_path, relative, data, body)
     monkeypatch.setenv("GITHUB_TOKEN", "t")
+    conforming = set()  # the schemas that passed the metaschema in this test, as canonical JSON
+
+    def check_schema_once(schema, *args, **kwargs):
+        text = json.dumps(schema, sort_keys=True)
+        if text not in conforming:
+            real_check_schema(schema, *args, **kwargs)  # raises SchemaError, which is not kept
+            conforming.add(text)
+
+    monkeypatch.setattr(Draft202012Validator, "check_schema", check_schema_once)
     monkeypatch.setattr(cli, "cmd_sync", lambda args: real_sync(args, stub_transport, pause=0))
     monkeypatch.setattr(cli, "cmd_next", lambda args: real_next(args, stub_transport))
     return tmp_path
 
 
 real_sync, real_next = cli.cmd_sync, cli.cmd_next
+real_check_schema = Draft202012Validator.check_schema
 
 
 def write_record(root, relative, data, body):
@@ -160,6 +176,18 @@ def run_all(root, results=None):
 
 def test_the_valid_records_run_clean(repo, capsys):
     assert run_all(repo) == []
+
+
+def test_a_schema_edited_between_commands_is_still_checked_against_the_metaschema(repo, capsys):
+    def codes():
+        cli.main(["check", "--root", str(repo), "--json"])
+        return [d["code"] for d in json.loads(capsys.readouterr().out)["diagnostics"]]
+
+    assert "E008" not in codes()
+    schema = repo / ".ubiq" / "schemas" / "decision.yaml"
+    schema.write_text(schema.read_text().replace("type: object", "type: 5", 1))
+    assert "E008" in codes()
+    assert "E008" in codes()  # a failed check is not remembered either
 
 
 @pytest.mark.parametrize("kind", sorted(VALID))

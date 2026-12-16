@@ -1,6 +1,7 @@
 ---
 name: human-agent-readability-goal
 status: active
+summary: 'A shared interface for people and agents: finding, understanding, navigating, and correctly using information'
 criteria:
   AC1:
     assessment: deferred
