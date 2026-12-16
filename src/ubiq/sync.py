@@ -2217,7 +2217,9 @@ def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed
 def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github: bool,
                               transport: Transport = urllib_transport) -> list[Any]:
     """W019 for `ubiq check --results FILE` and `--github`: each step of an active or done plan that
-    landed (its proof passed in the results, or its issue is closed on GitHub) and names no `pr`."""
+    landed (its proof passed in the results, or its issue is closed on GitHub) and names no `pr`.
+    Trials belong to goal criteria only (the plan schema forbids `trial` on a step, E009), so a step's
+    proof reads the results file alone and no trial result."""
     cfg = load_config(root)
     if cfg.sync is None:
         return []
@@ -2227,7 +2229,7 @@ def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github:
     if results_path:
         # scenarios loads gherkin (about 80 ms), which most commands do not need
         from .scenarios import load_results
-        results = with_trials(load_results(Path(results_path), root, plan_tags=records.named_tags()), records.index)
+        results = load_results(Path(results_path), root, plan_tags=records.named_tags())
     proved = {(p['name'], step): bool(proof.step_proof(p, step, results)) for p in plans for step in p['steps']}
     closed: set[int] = set()
     if read_github:

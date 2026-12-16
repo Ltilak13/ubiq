@@ -1,5 +1,6 @@
 """The sync closes a criterion on a fresh passing trial result, and `ubiq next` names a trial that needs a run."""
 import json
+from pathlib import Path
 
 import pytest
 from test_sync import READ, Fake, flags
@@ -11,6 +12,7 @@ from ubiq.proof import TRIALS
 from ubiq.sync import cmd_sync, unrecorded_pr_diagnostics
 from ubiq.trial_results import with_trials
 
+ROOT = Path(__file__).resolve().parent.parent
 MARK = "<!-- ubiq-goal: demo-goal AC2 -->"
 
 
@@ -108,11 +110,7 @@ def test_a_trial_with_a_missing_input_is_still_reported_by_ubiq_next(tmp_path, c
 
 
 def plan_repo(root, result=None):
-    """A repository whose plan step `a` names trial `demo` and no `pr`, with an empty results file.
-
-    The plan schema allows no `trial` on a step, so `ubiq check` reports E009 for this step when the
-    repository binds that schema. `unrecorded_pr_diagnostics` reads the step as written, and these
-    tests pin that path without the binding."""
+    """A repository whose plan step `a` names trial `demo` and no `pr`, with a results file."""
     repo(root, result)
     (root / "plans").mkdir()
     (root / "ubiq.yaml").write_text((root / "ubiq.yaml").read_text() + '    - {glob: "plans/*.md", kind: plan}\n')
@@ -121,19 +119,19 @@ def plan_repo(root, result=None):
     return root
 
 
-def test_w019_counts_a_step_that_a_fresh_passing_trial_proves_as_landed(tmp_path):
+def test_w019_does_not_count_a_step_as_landed_by_a_trial_result(tmp_path):
+    """Trials belong to goal criteria only: the proof of a step reads no trial result."""
     root = plan_repo(tmp_path, runs("pass", "pass"))
-    [found] = unrecorded_pr_diagnostics(root, str(root / "results.json"), False)
-    assert found.code == "W019" and found.file.name == "p.md" and found.line == 7
-    assert "step a landed (its proof passed)" in found.message
+    assert unrecorded_pr_diagnostics(root, str(root / "results.json"), False) == []
 
 
-def test_w019_ignores_a_trial_whose_result_is_stale_failing_or_unread(tmp_path):
-    """A negative control for the test above: without a fresh passing result the step is not proved."""
+def test_a_plan_step_that_names_a_trial_is_rejected_with_e009(tmp_path, capsys):
     root = plan_repo(tmp_path, runs("pass", "pass"))
-    assert unrecorded_pr_diagnostics(root, None, False) == []  # no results file: a trial is undecided
-    write_result(root, runs("fail", "fail", output={"files": {"records/new.md": "---\nnick: x\n---\n"}}))
-    assert unrecorded_pr_diagnostics(root, str(root / "results.json"), False) == []
-    write_result(root, runs("pass", "pass"))
-    (root / "docs/page.md").write_text("Changed.\n")
-    assert unrecorded_pr_diagnostics(root, str(root / "results.json"), False) == []
+    for name in ("plan.yaml", "tracking.yaml", "primitives.yaml"):
+        (root / name).write_bytes((ROOT / ".ubiq/schemas" / name).read_bytes())
+    config = (root / "ubiq.yaml").read_text().replace(
+        "schemas:\n", 'schemas:\n  - {schema: plan.yaml, files: ["plans/*.md"], format: frontmatter}\n', 1)
+    (root / "ubiq.yaml").write_text(config)
+    assert main(["check", "--root", str(root), "--json"]) == 1
+    found = json.loads(capsys.readouterr().out)["diagnostics"]
+    assert any(d["code"] == "E009" and d["file"].endswith("plans/p.md") and "trial" in d["message"] for d in found)
