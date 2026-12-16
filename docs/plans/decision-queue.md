@@ -41,6 +41,7 @@ steps:
       - tests/test_accept_merged_decisions.py::test_a_decision_whose_pull_request_did_not_merge_into_the_trunk_stays_proposed
       - tests/test_accept_merged_decisions.py::test_a_decision_without_accept_on_merge_is_left_alone
       - tests/test_accept_merged_decisions.py::test_the_sync_workflow_records_acceptances_on_main_after_the_checks_pass
+      - tests/test_accept_merged_decisions.py::test_the_acceptance_job_runs_only_commands_that_ubiq_has
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   decision-first-docs:
@@ -50,6 +51,15 @@ steps:
     pr: 671
     checks:
       - tests/test_decision_records.py::test_the_decision_first_stack_rule_has_one_home_that_the_guides_link_to
+    advances:
+      - {goal: work-tracking-goal, criterion: AC11}
+  prototype-proposal:
+    requires: [decision-first-stack]
+    branch: dq/prototype-proposal
+    base: main
+    pr: 689
+    checks:
+      - tests/test_decision_records.py::test_the_decision_first_stack_record_holds_the_owners_answers
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   queue-design:
@@ -140,6 +150,10 @@ the sync, and the answers become records through a command that an agent runs.
 - `decision-first-docs` gives the rule one home in
   [propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision),
   and makes the agent guides and the track-work skill link to it.
+- `prototype-proposal` amends the accepted decision record in place with the owner's answers
+  to its open points, because pull request 663 merged the first draft before them: the stack above the decision is a prototype of it, the owner's merge of the
+  decision's pull request is the only acceptance, and the owner merges a whole stack in one
+  action. The steps after it build those answers.
 - `queue-design` is itself the first question in the queue. It records, in a proposed
   decision, the choices below that the owner should make before any code. Each choice
   lists the options and the plan's recommended pick:
@@ -252,12 +266,12 @@ of #118. `queue-design` asks whether the sync should open a plan's issue the way
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=08f956835a51 -->
+<!-- ubiq:map preset=plan-prerequisites base=9231acbf2e8c -->
 ```mermaid
 flowchart LR
   accTitle: Which decision-queue steps wait on which?
   accDescr {
-    decision-queue has 12 steps.
+    decision-queue has 13 steps.
     No prerequisites: decision-first-stack and queue-design.
     accept-on-merge waits on decision-first-stack.
     backfill-questions waits on question-issues and unfiled-question-warning.
@@ -266,11 +280,12 @@ flowchart LR
     decision-gate waits on decision-first-stack.
     filed-decision-fields waits on queue-design.
     owner-next waits on decide-command.
+    prototype-proposal waits on decision-first-stack.
     question-issues waits on filed-decision-fields.
     track-work-filing waits on decide-command and owner-next.
     unfiled-question-warning waits on filed-decision-fields.
-    Nothing waits on backfill-questions, decision-first-docs and track-work-filing.
-    Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663) and decision-gate (#666).
+    Nothing waits on backfill-questions, decision-first-docs, prototype-proposal and track-work-filing.
+    Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663), decision-gate (#666) and prototype-proposal (#689).
   }
   step_1["accept-on-merge"]
   step_2["backfill-questions"]
@@ -280,35 +295,40 @@ flowchart LR
   step_6["decision-gate"]
   step_7["filed-decision-fields"]
   step_8["owner-next"]
-  step_9["question-issues"]
-  step_10["queue-design"]
-  step_11["track-work-filing"]
-  step_12["unfiled-question-warning"]
+  step_9["prototype-proposal"]
+  step_10["question-issues"]
+  step_11["queue-design"]
+  step_12["track-work-filing"]
+  step_13["unfiled-question-warning"]
   pr_670["Pull request #35;670"]
   pr_671["Pull request #35;671"]
   pr_663["Pull request #35;663"]
   pr_666["Pull request #35;666"]
+  pr_689["Pull request #35;689"]
   step_5 --> step_1
-  step_9 --> step_2
-  step_12 --> step_2
+  step_10 --> step_2
+  step_13 --> step_2
   step_7 --> step_3
   step_1 --> step_4
   step_6 --> step_4
   step_5 --> step_6
-  step_10 --> step_7
+  step_11 --> step_7
   step_3 --> step_8
-  step_7 --> step_9
-  step_3 --> step_11
-  step_8 --> step_11
-  step_7 --> step_12
+  step_5 --> step_9
+  step_7 --> step_10
+  step_3 --> step_12
+  step_8 --> step_12
+  step_7 --> step_13
   step_1 -->|implemented by| pr_670
   step_4 -->|implemented by| pr_671
   step_5 -->|implemented by| pr_663
   step_6 -->|implemented by| pr_666
+  step_9 -->|implemented by| pr_689
   click pr_670 "https://github.com/Ltilak13/ubiq/pull/670"
   click pr_671 "https://github.com/Ltilak13/ubiq/pull/671"
   click pr_663 "https://github.com/Ltilak13/ubiq/pull/663"
   click pr_666 "https://github.com/Ltilak13/ubiq/pull/666"
+  click pr_689 "https://github.com/Ltilak13/ubiq/pull/689"
 ```
 
 **Open the records**
@@ -317,6 +337,7 @@ flowchart LR
 - [Pull request #671](https://github.com/Ltilak13/ubiq/pull/671)
 - [Pull request #663](https://github.com/Ltilak13/ubiq/pull/663)
 - [Pull request #666](https://github.com/Ltilak13/ubiq/pull/666)
+- [Pull request #689](https://github.com/Ltilak13/ubiq/pull/689)
 <!-- /ubiq:map -->
 
 </details>

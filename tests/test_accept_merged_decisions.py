@@ -132,3 +132,13 @@ def test_the_sync_workflow_records_acceptances_on_main_after_the_checks_pass():
     assert "scripts/push_after_checks.py" in runs
     checkout = job["steps"][0]["with"]
     assert checkout["fetch-depth"] == 0  # the commit that added accept_on_merge is in the history
+
+
+def test_the_acceptance_job_runs_only_commands_that_ubiq_has():
+    from ubiq.cli import parser
+
+    commands = set(parser()._subparsers._group_actions[0].choices)  # type: ignore[union-attr]
+    workflow = yaml.safe_load((ROOT / ".github/workflows/github-sync.yml").read_text())
+    runs = "\n".join(step.get("run", "") for step in workflow["jobs"]["accept-decisions"]["steps"])
+    used = {line.split()[1] for line in runs.splitlines() if line.strip().startswith("ubiq ")}
+    assert used and used <= commands, f"the job runs {sorted(used - commands)}, which ubiq does not have"
