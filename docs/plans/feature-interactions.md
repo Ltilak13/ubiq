@@ -30,6 +30,9 @@ steps:
   detect-pr-collisions:
     issue: 159
     requires: [report-change-impact, frontmatter-tracking/pr-stacks]
+    branch: claude/brave-fermi-w3v31i-fi-detect-pr-collisions
+    base: main
+    pr: 783
     checks:
       - tests/test_collisions.py::test_two_pull_requests_adding_the_same_code_are_reported_with_both_numbers
       - tests/test_collisions.py::test_shared_features_and_symbols_are_reported_with_the_shared_item_named
@@ -69,7 +72,7 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites -->
+<!-- ubiq:map preset=plan-prerequisites base=a16eb0b16b49 -->
 ```mermaid
 flowchart LR
   accTitle: Which feature-interactions steps wait on which?
@@ -80,7 +83,7 @@ flowchart LR
     map-breaking-changes waits on no-code-dogfood/criterion-scenarios and report-change-impact.
     report-change-impact waits on derive-interactions.
     Nothing waits on declare-feature-conflicts, detect-pr-collisions and map-breaking-changes.
-    Implemented by pull requests: declare-feature-conflicts (#518), derive-interactions (#516) and report-change-impact (#517).
+    Implemented by pull requests: declare-feature-conflicts (#518), derive-interactions (#516), detect-pr-collisions (#783) and report-change-impact (#517).
   }
   ext_1["frontmatter-tracking/pr-stacks"]
   ext_2["no-code-dogfood/criterion-scenarios"]
@@ -91,6 +94,7 @@ flowchart LR
   step_5["report-change-impact (#35;158)"]
   pr_518["Pull request #35;518"]
   pr_516["Pull request #35;516"]
+  pr_783["Pull request #35;783"]
   pr_517["Pull request #35;517"]
   ext_1 --> step_3
   step_5 --> step_3
@@ -99,6 +103,7 @@ flowchart LR
   step_2 --> step_5
   step_1 -->|implemented by| pr_518
   step_2 -->|implemented by| pr_516
+  step_3 -->|implemented by| pr_783
   step_5 -->|implemented by| pr_517
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "no-code-dogfood.md"
@@ -109,6 +114,7 @@ flowchart LR
   click step_5 "https://github.com/Ltilak13/ubiq/issues/158"
   click pr_518 "https://github.com/Ltilak13/ubiq/pull/518"
   click pr_516 "https://github.com/Ltilak13/ubiq/pull/516"
+  click pr_783 "https://github.com/Ltilak13/ubiq/pull/783"
   click pr_517 "https://github.com/Ltilak13/ubiq/pull/517"
 ```
 
@@ -123,6 +129,7 @@ flowchart LR
 - [report-change-impact (#158)](https://github.com/Ltilak13/ubiq/issues/158)
 - [Pull request #518](https://github.com/Ltilak13/ubiq/pull/518)
 - [Pull request #516](https://github.com/Ltilak13/ubiq/pull/516)
+- [Pull request #783](https://github.com/Ltilak13/ubiq/pull/783)
 - [Pull request #517](https://github.com/Ltilak13/ubiq/pull/517)
 <!-- /ubiq:map -->
 
