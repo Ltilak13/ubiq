@@ -257,10 +257,11 @@ class State:
     error: str = ""  # why the file is no result
     stale: tuple[str, ...] = ()  # the inputs that changed since the result
     named_by: tuple[RecordFile, str] | None = None  # the goal record and criterion that name the trial
+    incomplete: bool = False  # an input of the trial is missing, so the result cannot be compared with it
 
     @property
     def fresh(self) -> bool:
-        return self.result is not None and not self.stale
+        return self.result is not None and not self.stale and not self.incomplete
 
 
 def _states(index: Index) -> list[State]:
@@ -282,8 +283,9 @@ def _states(index: Index) -> list[State]:
                                                         f"trial {name}", named_by=by))
             continue
         current = input_digests(index, trial)
-        if current is None:
-            continue  # a missing input is E006 or E022 on the trial itself
+        if current is None:  # a missing input is E006 or E022 on the trial itself
+            found.append(State(name, trial, path, result, incomplete=True, named_by=by))
+            continue
         found.append(State(name, trial, path, result, stale=tuple(stale_inputs(result["inputs"], current)),
                            named_by=by))
     return found
@@ -303,6 +305,8 @@ def diagnostics(index: Index, clean: Clean) -> list[Diagnostic]:
                                     goal.path, goal.line("criteria", label, "trial")))
         elif state.error:
             found.append(Diagnostic("E023", f"result of trial {state.name} {state.error}", state.path))
+        elif state.incomplete:
+            continue  # E006 or E022 names the missing input, and the result cannot be compared with it
         elif state.result is not None and state.stale:
             found.append(Diagnostic("W029", f"result of trial {state.name} is stale: {', '.join(state.stale)} changed "
                                             f"since commit {state.result['commit'][:12]}; run the trial again",
@@ -334,13 +338,17 @@ def with_trials(results: Mapping[tuple[str, str], str] | None,
 
 
 def attention(index: Index) -> list[str]:
-    """One line for each criterion whose trial has no result, an unreadable one, or a stale one: the
-    criteria that `ubiq next` reports as needing a run of the trial."""
+    """One line for each criterion whose trial has no result, an unreadable one, a stale one, or an input
+    that is missing: the criteria that `ubiq next` reports as not met for want of the trial."""
     lines = []
     for state in _states(index):
         if state.named_by is None or (state.fresh and not state.error):
             continue
         goal, label = state.named_by
+        if state.incomplete:
+            lines.append(f"trial {state.name} has an input that is missing, so its result decides nothing and "
+                         f"{goal.data.get('name')} {label} is not met")
+            continue
         why = (state.error and f"its result {state.error}") or (
             f"its result is stale ({', '.join(state.stale)} changed)" if state.stale else "it has no result")
         lines.append(f"trial {state.name} needs a run: {why}, so {goal.data.get('name')} {label} is not met")

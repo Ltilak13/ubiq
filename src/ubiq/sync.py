@@ -2150,7 +2150,7 @@ def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github:
     if results_path:
         # scenarios loads gherkin (about 80 ms), which most commands do not need
         from .scenarios import load_results
-        results = load_results(Path(results_path), root, plan_tags=records.named_tags())
+        results = with_trials(load_results(Path(results_path), root, plan_tags=records.named_tags()), records.index)
     proved = {(p['name'], step): bool(proof.step_proof(p, step, results)) for p in plans for step in p['steps']}
     closed: set[int] = set()
     if read_github:
