@@ -185,6 +185,14 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/cited-tests.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: src/ubiq/features/checked-lists.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: src/ubiq/features/checked-outlines.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: src/ubiq/features/checked-task-lists.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: src/ubiq/features/checked-tables.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/criterion-scenarios.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0001-rule-language.md
@@ -237,7 +245,11 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0025-decision-first-stack.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: docs/decisions/0027-markdown-structure-types.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0028-named-policy-lookups.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: docs/decisions/0029-table-keys.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/plans/decision-queue.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
@@ -250,5 +262,7 @@ x-ubiq:
       - source: src/ubiq/features/feature-planning.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/symbol-records.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: src/ubiq/features/table-keys.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
   evidence: true

@@ -100,7 +100,7 @@ symbols:
     id: symbol:ubiq.github.SharedReads
     feature: github-sync
     term: SharedReads
-    scenarios: [tests/test_sync.py::test_the_base_and_head_checks_of_one_job_read_github_once]
+    scenarios: [tests/test_sync.py::test_the_base_and_head_checks_of_one_job_read_github_once, tests/test_concurrent_reads.py::test_two_threads_that_share_reads_ask_github_once_for_one_url]
     params:
       type: object
       additionalProperties: false
@@ -121,11 +121,99 @@ symbols:
       properties: {}
     result: {"type": "null", "x-python-type": "None"}
     errors: {"type": "string", "enum": ["OSError"]}
+  Fetch:
+    id: symbol:ubiq.github.Fetch
+    feature: github-sync
+    term: Fetch
+    scenarios: [tests/test_sync.py::test_a_read_sends_the_stored_etag_and_a_304_answers_from_the_stored_body]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {}
+    errors: false
+  urllib_fetch:
+    id: symbol:ubiq.github.urllib_fetch
+    feature: github-sync
+    term: urllib fetch
+    scenarios: [tests/test_sync.py::test_urllib_fetch_sends_if_none_match_and_reads_a_304_as_unmodified]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        url: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
+        token: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
+        etag: {"x-python-kind": "positional-or-keyword", "x-python-type": "str | None", "x-python-default": "None"}
+      required: ["url", "token"]
+    result: {"x-python-type": "tuple[bool, Any, str | None]"}
+    errors: {"type": "string", "enum": ["OSError"]}
+  ETagReads:
+    id: symbol:ubiq.github.ETagReads
+    feature: github-sync
+    term: ETagReads
+    scenarios: [tests/test_sync.py::test_a_stored_body_is_never_served_without_a_304_for_it, tests/test_sync.py::test_each_page_of_a_paginated_read_has_its_own_etag, tests/test_concurrent_reads.py::test_conditional_reads_keep_their_replies_and_counts_right_under_threads]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        path: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "Path"}
+        transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "urllib_transport"}
+        fetch: {"x-python-kind": "positional-or-keyword", "x-python-type": "Fetch", "x-python-default": "urllib_fetch"}
+      required: ["path"]
+    result: {}
+    errors: false
+  ETagReads.save:
+    id: symbol:ubiq.github.ETagReads.save
+    feature: github-sync
+    term: ETagReads save
+    scenarios: [tests/test_sync.py::test_the_store_survives_a_run_holds_no_token_and_keeps_only_what_a_complete_run_read]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        complete: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "True"}
+    result: {"type": "null", "x-python-type": "None"}
+    errors: false
+  READ_WORKERS:
+    id: symbol:ubiq.github.READ_WORKERS
+    feature: github-sync
+    term: READ WORKERS
+    scenarios: [tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {}
+    errors: false
+  MAX_READ_WORKERS:
+    id: symbol:ubiq.github.MAX_READ_WORKERS
+    feature: github-sync
+    term: MAX READ WORKERS
+    scenarios: [tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {}
+    errors: false
+  read_workers:
+    id: symbol:ubiq.github.read_workers
+    feature: github-sync
+    term: read workers
+    scenarios: [tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        value: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
+      required: ["value"]
+    result: {"type": "integer", "x-python-type": "int"}
+    errors: {"type": "string", "enum": ["ValueError"]}
   GitHub:
     id: symbol:ubiq.github.GitHub
     feature: github-sync
     term: GitHub
-    scenarios: [tests/test_sync.py::test_snapshot_pages_and_drops_pull_requests]
+    scenarios: [tests/test_sync.py::test_snapshot_pages_and_drops_pull_requests, tests/test_concurrent_reads.py::test_reads_through_the_pool_give_the_same_result_and_requests_for_every_allowed_size]
     params:
       type: object
       additionalProperties: false
@@ -134,6 +222,7 @@ symbols:
         token: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
         transport: {"x-python-kind": "positional-or-keyword", "x-python-type": "Transport", "x-python-default": "urllib_transport"}
         pause: {"x-python-kind": "positional-or-keyword", "type": "number", "x-python-type": "float", "x-python-default": "1.0"}
+        workers: {"x-python-kind": "positional-or-keyword", "type": "integer", "x-python-type": "int", "x-python-default": "1"}
       required: ["repo"]
     result: {}
     errors: false
@@ -178,12 +267,13 @@ symbols:
     id: symbol:ubiq.github.GitHub.closed_pulls
     feature: github-sync
     term: GitHub closed pulls
-    scenarios: [tests/test_pr_evidence.py::test_closed_pulls_reads_reachability_from_the_compare_status]
+    scenarios: [tests/test_pr_evidence.py::test_closed_pulls_reads_reachability_from_the_compare_status, tests/test_landed_steps.py::test_a_sync_reads_whether_a_stacked_pull_request_reached_the_trunk_only_when_that_decides_something]
     params:
       type: object
       additionalProperties: false
       properties:
         pages: {"x-python-kind": "positional-or-keyword", "type": "integer", "x-python-type": "int", "x-python-default": "CLOSED_PULL_PAGES"}
+        used: {"x-python-kind": "positional-or-keyword", "x-python-type": "Callable[[Sequence[Pull]], Collection[int]] | None", "x-python-default": "None"}
       required: []
     result: {"type": "array", "x-python-type": "list[Pull]"}
     errors: {"type": "string", "enum": ["OSError"]}
@@ -191,12 +281,13 @@ symbols:
     id: symbol:ubiq.github.GitHub.merged_pulls
     feature: plan-records
     term: GitHub merged pulls
-    scenarios: [tests/test_plan_records.py::test_merge_into_trunk_is_drift_without_step_proof]
+    scenarios: [tests/test_plan_records.py::test_merge_into_trunk_is_drift_without_step_proof, tests/test_sync.py::test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own]
     params:
       type: object
       additionalProperties: false
       properties:
         numbers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[int]"}
+        closed: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Pull]", "x-python-default": "()"}
       required: ["numbers"]
     result: {"type": "object", "x-python-type": "dict[int, str]"}
     errors: {"type": "string", "enum": ["OSError"]}
@@ -354,9 +445,37 @@ A transport that keeps GET replies in a file, so the base and head checks of `sy
 
 Writes the replies to the file when the run read anything new.
 
+## `Fetch`
+
+A conditional read of one URL: it takes the URL, the token and the stored ETag, and returns whether the reply changed, its body and its ETag.
+
+## `urllib_fetch`
+
+The default `Fetch`: a GET that sends `If-None-Match`, reads a 304 as unchanged, and names the quota left and its reset time when GitHub refuses for its rate limit.
+
+## `ETagReads`
+
+A transport that keeps each GET reply with its ETag in a gzipped file, sends the ETag back on the next read of the URL, and answers a 304 from the kept body, which costs no rate limit.
+
+## `ETagReads.save`
+
+Writes the kept replies to the file: only those a complete run read, or all of them after a run that stopped early. It does not rewrite an unchanged file.
+
+## `READ_WORKERS`
+
+How many GitHub reads run at once by default: 4, small because GitHub asks for requests one after another.
+
+## `MAX_READ_WORKERS`
+
+The most reads `UBIQ_GITHUB_WORKERS` may ask for at once: 8.
+
+## `read_workers`
+
+How many GitHub reads run at once, from `UBIQ_GITHUB_WORKERS`: 4 when it is unset, 1 to read one after another, and an error outside 1 to 8.
+
 ## `GitHub`
 
-GitHub issue adapter with an injectable transport.
+GitHub issue adapter with an injectable transport. Given `workers` above 1, the reads that cost one request per issue or pull request run that many at a time; lists and writes never do.
 
 ## `GitHub.snapshot`
 
@@ -372,11 +491,11 @@ The open pull requests, with their bases, heads, closing intent, body references
 
 ## `GitHub.closed_pulls`
 
-The recently closed pull requests, each merged stacked one marked reachable from the trunk or not.
+The recently closed pull requests, each merged stacked one marked reachable from the trunk or not. Given `used`, only the ones it names are marked, and only those cost a compare read.
 
 ## `GitHub.merged_pulls`
 
-The base branch of each listed pull request that merged.
+The base branch of each listed pull request that merged, read from the closed pull requests when they hold it.
 
 ## `GitHub.comments`
 

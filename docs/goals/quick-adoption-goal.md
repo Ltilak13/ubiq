@@ -1,6 +1,7 @@
 ---
 name: quick-adoption-goal
 status: active
+summary: 'The cost of starting and of each later record: derived registrations, fast paths, light installs'
 criteria:
   AC1:
     assessment: unassessed
