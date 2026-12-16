@@ -20,6 +20,7 @@ add or schedule a step.
 | [init-apply](init-apply.md) | done | #306 |
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
 | [no-code-spec-views](no-code-spec-views.md) | active | #64 |
+| [restate-and-split](restate-and-split.md) | proposed | - |
 | [schema-authoring](schema-authoring.md) | proposed | #89 |
 | [simplification-2](simplification-2.md) | active | #460 |
 | [simplification](simplification.md) | done | #373 |
