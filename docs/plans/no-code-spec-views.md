@@ -144,6 +144,16 @@ steps:
     pr: 725
   check-footnotes:
     requires: [structure-types-decision]
+    branch: claude/pensive-davinci-6qfx60-check-footnotes
+    base: claude/pensive-davinci-6qfx60-check-outlines
+    status: done
+    review:
+      by: Ltilak13
+      note: The step ends with the footnote left unread, as decision 0027 allows. A footnote's link is read as any link, and a dangling footnote is Markdown linter hygiene, not a fact about a record.
+      at: bc9a2ac5b42dae6698003c8f19db6431c41005c2
+      date: 2026-12-14
+      untestable: Whether a check of footnotes is worth a diagnostic code is a judgment about scope; no executable test can decide it.
+    pr: 737
   check-callouts:
     requires: [structure-types-decision]
   runtime-support-matrix:
@@ -266,16 +276,16 @@ Tables and diagrams are two of the Markdown structures that can hold data. Step
 which lists every structure and fixes the rule that an authored one is checked by. The five
 steps below each add one structure under that rule, and each waits on the decision. Every
 authored structure uses the one `<!-- ubiq:check -->` marker, and its `as=` attribute names the
-structure, with `as=table` the default for a marker without it. A step is built when it has a
-pull request, and `ubiq check` reports a box below that says otherwise
-([checked task lists](../spec.md#checked-task-lists)). Each step cites the tests that prove it
-in the pull request that starts it.
+structure, with `as=table` the default for a marker without it. A box below is checked when its
+step has a pull request, and `ubiq check` reports a box that says otherwise
+([checked task lists](../spec.md#checked-task-lists)). Each step that builds a check cites the
+tests that prove it in the pull request that starts it.
 
 <!-- ubiq:check as=tasks within=steps field=pr -->
 - [x] `check-ordered-lists`
 - [x] `check-task-lists`
 - [x] `check-outlines`
-- [ ] `check-footnotes`
+- [x] `check-footnotes`
 - [ ] `check-callouts`
 <!-- /ubiq:check -->
 
@@ -312,9 +322,18 @@ in the pull request that starts it.
   headings; `sections=` reads those headings, but no overlay lists steps yet, so no skill is
   marked. The [checked-outlines](../../src/ubiq/features/checked-outlines.md) feature record owns
   the structure.
-- `check-footnotes`: a marked footnote cites the evidence for the sentence that refers to it.
-  The check reports a footnote whose link is not a test or record that the record it sits in
-  cites as proof.
+- `check-footnotes`: the structure stays unread, and this step ships no check. A footnote's claim
+  is the sentence that carries it, and the evidence it cites is a link, which ubiq already reads
+  like any other: a footnote definition that links a missing file is E002, and one that links a
+  missing anchor is E013. The plan first proposed reporting a footnote whose link is not a test or
+  record that the host record cites as proof, but a test is cited in `checks:`, which E020 already
+  reads, and a record's proof does not need a second statement in prose. What no check reads is
+  the footnote itself: a reference with no definition, or a definition that no reference uses,
+  which GitHub shows as literal text. That is the hygiene of a Markdown linter and says nothing
+  about a record, and no file here uses a footnote, so a code for it would have no use to be
+  proved on. [Decision 0027](../decisions/0027-markdown-structure-types.md) allows this ending
+  without a new decision, and its inventory keeps footnotes as not read. A person who wants the
+  hygiene check can add the marker to this scheme later, with `as=footnotes`.
 - `check-callouts`: a marked callout states a constraint or a warning about one record. The
   check reports a callout whose record or field value the records do not support.
 
@@ -326,7 +345,7 @@ in the pull request that starts it.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=16cf5da021f6 -->
+<!-- ubiq:map preset=plan-prerequisites base=6b6414c3f734 -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-spec-views steps wait on which?
@@ -340,7 +359,7 @@ flowchart LR
     check-outlines waits on structure-types-decision.
     check-task-lists waits on structure-types-decision.
     Nothing waits on agents-routes-table, check-authored-diagrams, check-callouts, check-footnotes, check-ordered-lists, check-outlines, check-task-lists, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables and sync-action-table.
-    Implemented by pull requests: agents-routes-table (#711), check-authored-diagrams (#384), check-authored-tables (#694), check-ordered-lists (#719), check-outlines (#725), check-task-lists (#720), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), goals-index (#712), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
+    Implemented by pull requests: agents-routes-table (#711), check-authored-diagrams (#384), check-authored-tables (#694), check-footnotes (#737), check-ordered-lists (#719), check-outlines (#725), check-task-lists (#720), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), goals-index (#712), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
   }
   step_1["agents-routes-table"]
   step_2["check-authored-diagrams (#35;128)"]
@@ -364,6 +383,7 @@ flowchart LR
   pr_711["Pull request #35;711"]
   pr_384["Pull request #35;384"]
   pr_694["Pull request #35;694"]
+  pr_737["Pull request #35;737"]
   pr_719["Pull request #35;719"]
   pr_725["Pull request #35;725"]
   pr_720["Pull request #35;720"]
@@ -387,6 +407,7 @@ flowchart LR
   step_1 -->|implemented by| pr_711
   step_2 -->|implemented by| pr_384
   step_3 -->|implemented by| pr_694
+  step_5 -->|implemented by| pr_737
   step_6 -->|implemented by| pr_719
   step_7 -->|implemented by| pr_725
   step_8 -->|implemented by| pr_720
@@ -411,6 +432,7 @@ flowchart LR
   click pr_711 "https://github.com/Ltilak13/ubiq/pull/711"
   click pr_384 "https://github.com/Ltilak13/ubiq/pull/384"
   click pr_694 "https://github.com/Ltilak13/ubiq/pull/694"
+  click pr_737 "https://github.com/Ltilak13/ubiq/pull/737"
   click pr_719 "https://github.com/Ltilak13/ubiq/pull/719"
   click pr_725 "https://github.com/Ltilak13/ubiq/pull/725"
   click pr_720 "https://github.com/Ltilak13/ubiq/pull/720"
@@ -439,6 +461,7 @@ flowchart LR
 - [Pull request #711](https://github.com/Ltilak13/ubiq/pull/711)
 - [Pull request #384](https://github.com/Ltilak13/ubiq/pull/384)
 - [Pull request #694](https://github.com/Ltilak13/ubiq/pull/694)
+- [Pull request #737](https://github.com/Ltilak13/ubiq/pull/737)
 - [Pull request #719](https://github.com/Ltilak13/ubiq/pull/719)
 - [Pull request #725](https://github.com/Ltilak13/ubiq/pull/725)
 - [Pull request #720](https://github.com/Ltilak13/ubiq/pull/720)

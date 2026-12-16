@@ -28,7 +28,7 @@
 | [glossary](../src/ubiq/features/glossary.md#name) | observed | 122 terms | Observed in repository |
 | [graph-blocks](../src/ubiq/features/graph-blocks.md#name) | observed | 2 files with graph blocks | Observed in repository |
 | [id-references](../src/ubiq/features/id-references.md#name) | observed | 10 ID references | Observed in repository |
-| [markdown-references](../src/ubiq/features/markdown-references.md#name) | observed | 565 Markdown references | Observed in repository |
+| [markdown-references](../src/ubiq/features/markdown-references.md#name) | observed | 567 Markdown references | Observed in repository |
 | [mermaid-accessibility](../src/ubiq/features/mermaid-accessibility.md#name) | unknown | not present | No use observed in files; criterion AC28 proves it with a scenario |
 | [met-at-backfill](../src/ubiq/features/met-at-backfill.md#name) | unknown | not present | No use observed in files; criterion AC30 proves it with a scenario |
 | [no-code-checks](../src/ubiq/features/no-code-checks.md#name) | unknown | not present | No use observed in files; criterion AC16 proves it with a scenario |
