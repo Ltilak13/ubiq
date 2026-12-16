@@ -108,6 +108,8 @@ steps:
     requires: [cli-spec-slice]
   inventory-change-decision:
     requires: []
+    branch: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-decision
+    base: main
   inventory-change-from-markdown:
     issue: 213
     requires: [inventory-change-decision]

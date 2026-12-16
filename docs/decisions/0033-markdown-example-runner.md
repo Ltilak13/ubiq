@@ -15,7 +15,7 @@ outcome:
   - "The generator writes only with `--write`. Without it, a generated file that differs from the table fails the check and the diff is printed. A second run of `--write` makes no edit."
   - "Ubiq core gets no new command, no new module and no new import. The command surface of [decision 0024](0024-command-surface.md) stays at 17, and `docs/module-map.md` does not change."
   - "The generator does not write the service. A rule that owns a region of the service, such as the outcome of a repeated release, is a later step. That step marks the region with generated markers, and this decision's runner then checks the region against the table."
-  - The runner moves into ubiq only when a second repository needs it. Its table format is then the input that `ubiq export` writes, as [decision 0011](0011-compiled-form.md) says of a compiled form.
+  - The runner moves into ubiq only when a second repository needs it. A later `ubiq export` of the compiled form, as [decision 0011](0011-compiled-form.md) describes it, can then write the rows that the runner reads.
 ---
 
 # Run the examples of a Markdown record with a pinned local runner
@@ -33,7 +33,7 @@ issue also tracks the three demonstrations that follow.
 ## The gap
 
 The example holds its requirement in `requirements/release.md` and its examples in
-`features/release.feature`, and ubiq checks that the first links to the second. Change
+`features/release.feature`, and ubiq checks the trace that declares the first verified by the second. Change
 "Repeated release succeeds" to "Repeated release fails" and the source evidence goes stale.
 `npm run evidence` then refreshes the hash, the structural check passes, and the scenario
 still expects success. The two files disagree and nothing runs the sentence. The goal
@@ -57,7 +57,7 @@ the way, because a generated test can agree with a faulty rewrite.
   boundary of the first option, and it would give `maps` a second job that its decision did not
   settle.
 - **Keep a pinned local runner in the example, with a registry of operations.** This is the
-  outcome. It is the form that the goal's own words ask for: "registered local rules or
+  outcome. It is the form that the words of issue #213 ask for: "registered local rules or
   generators", "pinned local tools", and "report the Markdown location and the extension
   required" for a missing binding. The runner and the service share a language and a lockfile,
   so the run needs no boundary. Ubiq core is unchanged, which keeps the 17 commands and the
@@ -87,7 +87,8 @@ One table, in a Markdown record that `ubiq check` already reads. Each row is one
 `Stock` is an item and its units. `Steps` are operations, separated by `;`, each an
 operation word and its arguments. `Result` is `ok` or the error of the last step. `Units
 left` is the stock of the item after the last step. The format is small on purpose: it
-holds what the existing `release.feature` holds, and it holds a bug-fix row (`release r1;
+holds the result and the units of each scenario of `release.feature`, drops its count of
+reservations, which a column can add later, and holds a bug-fix row (`release r1;
 release r1` leaves five units, not ten) and a policy row (the second release returns
 `already_released`) as a changed cell. A second item or a different check than units left
 widens the columns, and that is the first thing a later step adds.
@@ -127,16 +128,18 @@ guarantees are untouched.
   say how to repair arbitrary hand-written code, as the issue states.
 - **The new-feature case.** Typed dependencies in frontmatter, a missing dependency and
   conflicting expectations are the work of other plan steps. The runner reads a record that
-  those steps already select, and the table's key column is a natural first use of
-  [decision 0029](0029-table-keys.md).
+  those steps already select, and a key check on the table's first column would use
+  [decision 0029](0029-table-keys.md), which checks only a table inside a marker. The table has no marker yet.
 - **A second repository.** Its service may not be TypeScript. The table, the closed registry
   and the `FILE:LINE` report are the part that carries over. Moving the parser into ubiq,
   as an export that a local runner reads, is the revisit point.
 
 ## Open points
 
-- **Where the table lives.** Recommendation: a new record `requirements/release-examples.md`
-  beside the requirement it checks. Putting the table inside `release.md` would change its
+- **Where the table lives.** Recommendation: a new file `specs/release-examples.md` of the
+  example, outside the globs that ubiq reads as records, so ubiq's source coverage (E010) does
+  not ask for a trace entry. Registering it as an acceptance record in the trace is the follow-up
+  that lets `ubiq check` read it. Putting the table inside `release.md` would change its
   evidence hash on every edit, which is honest and noisy.
 - **One table or one per requirement.** Recommendation: one per requirement record, so a
   change to one rule edits one file.
