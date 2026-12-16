@@ -22,6 +22,7 @@ def test_feature_impact_reads_the_head_results_that_an_earlier_step_wrote():
     writer = next(i for i, s in enumerate(found) if "head-scenarios" in s.get("run", ""))
     assert writer < found.index(impact)
     assert impact.get("continue-on-error") is True
+    assert "!cancelled()" in impact["if"]  # an earlier failing step must not hide the report
 
 
 @pytest.mark.repo

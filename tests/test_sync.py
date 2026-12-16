@@ -557,7 +557,7 @@ def test_pull_request_workflow_checks_base_code_and_previews_head_code(tmp_path)
     assert 'sync-preview' not in workflow
     script = ROOT / 'scripts/sync_check.sh'
     assert [step['run'] for step in workflow['sync-check']['steps']
-            if step.get('run', '').startswith('scripts/sync_check.sh ') and 'base-sha' not in step['run']] == [
+            if step.get('run', '').startswith('scripts/sync_check.sh ')] == [
         f'scripts/sync_check.sh {name}'
         for name in ('prepare', 'base-scenarios', 'base-drift', 'head-scenarios', 'compare')]
     assert workflow['sync-check']['timeout-minutes'] >= 20
