@@ -5,6 +5,7 @@ closes: false
 status: accepted
 decided: 2026-11-27
 by: Ltilak13
+built: true
 options: [declare interactions on feature records, derive interactions from shared data]
 outcome:
   - Feature interactions are derived, not declared. Two features interact when they share a symbol, a configuration key, a diagnostic code, or a record kind.

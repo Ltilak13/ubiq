@@ -42,7 +42,7 @@ def decision_record(file: RecordFile) -> dict[str, Any]:
             "by": file.require("by"), "options": list(file.require("options", list)),
             "outcome": list(file.require("outcome", list)),
             "supersedes": file.data.get("supersedes", ""), "rejects": file.data.get("rejects", ""),
-            "closes": file.data.get("closes", True), "built": file.data.get("built", True),
+            "closes": file.data.get("closes", True), "built": file.data.get("built", False),
             "path": file.relative, "file": file.path, "record": file}
 
 
@@ -86,7 +86,7 @@ def index_rows(decisions: Sequence[Mapping[str, Any]], directory: Path) -> list[
             "| Decision | Question | Status | Decided | Built |", "| --- | --- | --- | --- | --- |"]
     for d in decisions:
         status = d["status"] + (f" by {link(replaced[d['name']])}" if d["name"] in replaced else "")
-        built = ("yes" if d.get("built", True) else "no") if d["status"] in ("accepted", "proposed") else "-"
+        built = ("yes" if d.get("built", False) else "no") if d["status"] in ("accepted", "proposed") else "-"
         rows.append(f"| {link(d['name'])} | #{d['question']} | {status} | {d['decided']} | {built} |")
     return rows
 

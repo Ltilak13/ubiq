@@ -12,4 +12,6 @@ properties:
     $ref: primitives.yaml#/$defs/nonBlankText
   uses:
     $ref: primitives.yaml#/$defs/uniqueTextList
+  routes:
+    $ref: primitives.yaml#/$defs/uniqueTextList
 additionalProperties: false

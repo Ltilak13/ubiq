@@ -194,6 +194,65 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
 
 ## Diagnostics
 
+Every code is defined once, in [codes.py](../src/ubiq/codes.py), and `ubiq check --help` lists them.
+The severity is the default: a `references:` or `edges:` setting can move a code off it. The table is
+generated (`ubiq maps --write`), and `ubiq check` reports W021 when it is stale. The entries below it
+give the detail of each code.
+
+<!-- ubiq:reference view=diagnostics -->
+| Code | Name | Severity | Meaning |
+| --- | --- | --- | --- |
+| `E001` | duplicate-definition | error | same name claimed by >1 record in one namespace |
+| `E002` | unresolved-reference | error | a `[[term]]` with no defining record |
+| `E003` | ambiguous-reference | error | an unqualified `[[term]]` defined in more than one namespace |
+| `E004` | unresolved-id | error | id-pattern match with no record carrying that id |
+| `E005` | invalid-record | error | a record file exists but its frontmatter cannot be parsed |
+| `E006` | unresolved-field-ref | error | a frontmatter ref_fields value or catalog entry with no defining record (external_id_patterns whitelists ids defined outside records) |
+| `E007` | catalog-cover-gap | error | a record matching a catalog's `cover` globs is not listed |
+| `E008` | invalid-configuration | error | invalid settings or conflicting glossary selection rules |
+| `E009` | schema-conformance | error | selected frontmatter or structured data violates its JSON Schema, or a target is missing |
+| `E010` | graph-integrity | error | declared record coverage, relationships, source evidence, or Python symbol bindings are invalid |
+| `E011` | include-cycle | error | a shared part includes itself through other parts |
+| `E012` | part-input | error | an include names no value, or an undeclared one, for a part input |
+| `E013` | field-value | error | a link to #field whose field is absent, null, not text, or not its label (in any file with frontmatter, a fragment that names no heading or anchor names a field) |
+| `E014` | edge-cycle | error | records loop through an `acyclic` x-ubiq-ref edge |
+| `E015` | readme-membership | error | invalid README target or membership declaration/link mismatch |
+| `E016` | criterion-scenario | error | a `scenario: true` criterion, feature or plan step has no tagged scenario, or a tag names no such record |
+| `E017` | support-drift | error | a view disagrees with the support records |
+| `E018` | adoption-scorecard | error | a configured scorecard is stale or its policy fails |
+| `E019` | plan-unproved-step | error | a `done` plan has a step with no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review` |
+| `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository |
+| `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
+| `W001` | orphan-term | warning | defined but never referenced or mentioned outside its own record |
+| `W002` | unlinked-mention | warning | a section mentions a term but never links it (once per term per section; `unlinked_mentions: warn` enables it) |
+| `W003` | blocked-invoke | warning | an invoke edge the model cannot follow |
+| `W004` | install-layout | warning | a link that resolves in only one of source tree and install |
+| `W005` | drift | warning | a reference without an edge, or an edge the text never names |
+| `W006` | coverage-scope | warning | a coverage pattern or exclusion matches nothing |
+| `W007` | broken-link | warning | a relative link to a missing file that is not a record |
+| `W008` | restated-value | warning | a record's prose repeats a `restated_values` field's value |
+| `W009` | graph-block | warning | a `<!-- ubiq:graph -->` block that differs from `ubiq graph` output, or cannot be read |
+| `W010` | support-end-of-life | warning | a support record is `supported` after its end-of-life date |
+| `W011` | unproved-record | warning | a feature set to `shipped` or a plan step set to `done` with no proof: no `checks:`, no `scenario: true`, and no `review` |
+| `W012` | unrouted-criterion | warning | a goal criterion with an issue and no scenario, assessment, or gap that routes it to proof |
+| `W013` | related-view | warning | a `<!-- ubiq:related -->` table that differs from `ubiq graph --edge` output, or cannot be read |
+| `W014` | judged-record | warning | a criterion, feature or plan step proved by a review alone whose review does not say why no test can prove it |
+| `W015` | authored-diagram | warning | an opted-in Mermaid diagram makes an unsupported assertion or fails to match its records |
+| `W016` | record-map | warning | a `<!-- ubiq:map -->` block that differs from `ubiq maps` output, selects nothing, names no view, or is missing |
+| `W017` | unrouted-step | warning | a plan step with an issue (its own, or one the sync opens) and no `checks:`, `scenario: true`, or `status: done`, so its issue cannot close |
+| `W018` | constant-field | warning | a frontmatter schema field with one value in every record that sets it, when two or more records set it |
+| `W019` | unrecorded-pr | warning | a plan step that landed (its proof passed, or its issue is closed) and names no `pr`; only `ubiq check --results FILE` or `--github` |
+| `W020` | unreferenced-symbol | warning | a public symbol of a covered module that no other module, test, or record references, is no entry point, and whose record gives no `unreferenced` reason |
+| `W021` | reference-block | warning | a `<!-- ubiq:reference -->` list of subcommands or feature records that differs from the parser or the records, or a `<!-- ubiq:schema-table -->` field table that differs from its schema |
+| `W022` | proposed-decision | warning | a `proposed` decision that a document other than a decision, plan, or goal record links as the rule |
+| `W023` | checked-table | warning | a `<!-- ubiq:check -->` table with a row that the records do not support, or that cannot be read |
+| `W024` | proposed-goal | warning | a `proposed` goal that a step of an `active` plan advances |
+| `W025` | checked-list | warning | a `<!-- ubiq:check as=ordered -->` list with an item that the records do not support, or that cannot be read |
+| `W026` | checked-task-list | warning | a `<!-- ubiq:check as=tasks -->` list with a box that disagrees with its record, or that cannot be read |
+| `W027` | checked-outline | warning | a document that lacks or misorders a section that a `<!-- ubiq:check as=outline -->` marker requires, or a marker that cannot be read |
+| `W028` | duplicate-key | warning | a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks |
+<!-- /ubiq:reference -->
+
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
   same [namespace](../glossary/namespace.md), or one id claimed twice. The report is the consolidation work order.
 - `E002` unresolved reference — an explicit [reference](../glossary/reference.md) with no defining [record](../glossary/glossary-record.md).
@@ -281,6 +340,23 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
 - `W015` authored diagram — an opted-in Mermaid diagram contains an unresolved node,
   an unsupported statement, or an arrow that disagrees with the records.
   See [Checking authored diagrams](#checking-authored-diagrams).
+- `W023` checked table — a row of a `<!-- ubiq:check -->` table names no single record, or holds
+  a field value or a relationship that the records do not support, or the table cannot be
+  read. See [Checked tables](#checked-tables).
+- `W024` proposed goal — a `proposed` goal that a step of an `active` plan advances: the goal says
+  no work on it is scheduled, and the plan schedules some. Set the goal to `active`.
+- `W025` checked list — an item of a `<!-- ubiq:check as=ordered -->` list names no single record,
+  comes before a record that it requires, or the list omits a record that `complete=true` asks for,
+  or the list cannot be read. See [Checked lists](#checked-lists).
+- `W026` checked task list — a box of a `<!-- ubiq:check as=tasks -->` list is checked on a record
+  whose field is not done, is empty on one whose field is done, or sits on an item that names no
+  single record, or the list cannot be read. See [Checked task lists](#checked-task-lists).
+- `W027` checked outline — a document that a `<!-- ubiq:check as=outline -->` marker selects lacks
+  one of its required sections or has two in the wrong order, or the marker cannot be read or
+  selects no document. See [Checked outlines](#checked-outlines).
+- `W028` duplicate key — a row of a generated table or a `<!-- ubiq:check -->` table repeats the
+  key of an earlier row, or `key=` names a column that the table lacks. See
+  [Table keys](#table-keys).
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
@@ -346,6 +422,10 @@ and rewrites the record's other README lines ([editing a field link](#editing-a-
 - `W021` reference block — a `<!-- ubiq:reference view=NAME -->` block lists the subcommands
   (`view=commands`) or the feature records (`view=features`) and differs from the parser or the
   records, names another view, or has no closing marker. `ubiq maps --write` rewrites it.
+  A `<!-- ubiq:schema-table schema=LOCATION -->` block (see Schema class diagrams) is reported
+  the same way when its lines differ from the field table of that schema.
+- `W022` proposed decision — a `proposed` decision that a document other than a decision, plan, or
+  goal record links as the rule. The link treats the decision as settled, so accept it or remove the link.
 - `W003` blocked invoke — an invoke edge targets a record whose
   `edges.invoke.blocked_by` field is true, so the model cannot invoke it.
 - `W004` install layout — a link that leaves an `edges.install` directory resolves
@@ -510,6 +590,16 @@ To check a published copy, put the generated Mermaid fence between
 `<!-- ubiq:graph view=schema -->` and `<!-- /ubiq:graph -->` on separate lines.
 `ubiq check` reports W009 when the copy differs from the schema diagram.
 
+To publish the field table of one schema, put `<!-- ubiq:schema-table schema=LOCATION -->` and
+`<!-- /ubiq:schema-table -->` on separate lines, where `LOCATION` is a `schema:` location from
+`ubiq.yaml`, written as it is there. The lines between them are that schema's table as
+`ubiq diagram schema --format table` prints it, without the heading and the `Schema:` line.
+A schema with no top-level fields gives the line `No top-level fields.` `ubiq check` reports
+W021 at the opening marker when the lines differ, when `LOCATION` is bound to no files, when the
+schema cannot be read, or when the closing marker is missing, and `ubiq maps --write`
+rewrites the lines. A marker inside a fenced code block is an example. The table shows
+only plain text, so write a link that a field's meaning needs in the prose beside the block.
+
 ### Record state diagrams
 
 Run `ubiq diagram state <record>` to draw the state machine that one record
@@ -622,6 +712,231 @@ records visible in the diagram. Edges to records outside the diagram stay out of
 scope. W015 points to the offending statement, or to the marker for missing
 arrows. Unsupported statements in a checked diagram also receive W015.
 Unmarked Mermaid diagrams keep their existing behavior.
+
+### Checked tables
+
+`<!-- ubiq:check -->` is the one marker for an author-written structure that ubiq checks
+against the records. An `as` attribute names the structure, and a marker without it holds a
+table. [Checked lists](#checked-lists) takes `as=ordered`, and
+[checked task lists](#checked-task-lists) takes `as=tasks`, and
+[checked outlines](#checked-outlines) takes `as=outline`. Each structure has its own
+attributes and its own diagnostic code, and none is ever rewritten.
+
+Put a hand-written table between `<!-- ubiq:check -->` markers, each on its own line, to
+check every row against the records:
+
+~~~markdown
+<!-- ubiq:check record=Feature fields="Status=status" edges="Requires=requires" -->
+| Feature | Status | Requires | Notes |
+| --- | --- | --- | --- |
+| [login](features/login.md) | shipped | [sessions](features/sessions.md), audit | Any text. |
+<!-- /ubiq:check -->
+~~~
+
+Each row is a claim about one record. The attributes map columns, by their header text, to
+what the row claims:
+
+| Attribute | Value | A cell holds |
+| --- | --- | --- |
+| `record` | A column header | The row's record: one Markdown link to its file, or one name |
+| `source` | `self` or a record name | The one record that every row is about (see below); use it instead of `record` |
+| `fields` | `Column=field` pairs, separated by commas | The record's value of that frontmatter field |
+| `edges` | `Column=kind` pairs, separated by commas | The records that an edge of that kind leads to from the row's record |
+| `complete` | `true` | See below |
+| `key` | Column headers, separated by commas | The row's key, which no other row repeats; the first column when omitted (see [Table keys](#table-keys)) |
+
+Ubiq resolves a name as `ubiq graph` does: by name, qualified name or alias. A link names the
+record that its file defines. An edge cell holds any number of links and names, separated by
+commas, and an empty edge cell claims nothing. A `kind` is an edge kind or the frontmatter
+field that declares the edge, as for `ubiq graph --kind`.
+
+A field cell equals the field's value as YAML writes it. Code and emphasis marks around the
+text are ignored, and a link counts as its label. A cell for a list holds the items in any
+order, separated by commas. An empty cell claims that the field is absent or empty. A field
+whose value is a mapping cannot be checked.
+
+With `complete=true`, an edge cell must also name every record that an edge of its kind leads
+to from the row's record. A column that no attribute maps is free text.
+
+A table whose rows are all edges of one record, such as a routing table in the record's own
+file, names that record once with `source` in place of `record`. `source=self` is the record
+that the table's file defines, and `source=NAME` resolves a name as above. Each row then holds
+no record cell: an `edges` cell claims edges from the source. `fields` is not allowed, since
+every row would repeat the same record. A cell that holds links is read by its links alone, and
+the prose between them is free text; a cell without links is read as names. A link to a file
+that defines no record, such as a rule file or a section of an unrecorded page, claims nothing,
+because the link check already covers it. Such a row can say nothing, so `complete=true` asks
+the table as a whole, not each row, to name every record that an edge of that kind leads to from
+the source. This repository's [AGENTS.md](../AGENTS.md) marks its routing table this way, with
+`source=self` and `edges="Read first=routes"`.
+
+W023 points to the row that the records do not support. It points to the opening marker
+when the table cannot be read: an unknown or repeated attribute, both `record` and `source` or
+neither, a `source` with `fields`, a `source` that names no record or that `self` cannot find
+(its file defines none or several), a column that the table lacks or that is mapped twice, a
+missing closing marker, or anything other than one table between the markers. It also points
+there for an edge that a `source` table omits under `complete=true`. Ubiq never rewrites the
+table. Markers inside fenced code blocks are examples, and unmarked tables keep their existing
+behavior.
+
+This table is checked in this document:
+
+<!-- ubiq:check record=Feature fields="Diagnostics=codes" edges="Requires=requires" complete=true -->
+| Feature | Diagnostics | Requires |
+| --- | --- | --- |
+| [graph-blocks](../src/ubiq/features/graph-blocks.md) | W009, W015, W016, W021 | [composition-edges](../src/ubiq/features/composition-edges.md) |
+| [checked-tables](../src/ubiq/features/checked-tables.md) | W023 | [composition-edges](../src/ubiq/features/composition-edges.md) |
+| [checked-outlines](../src/ubiq/features/checked-outlines.md) | W027 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
+| [checked-task-lists](../src/ubiq/features/checked-task-lists.md) | W026 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
+| [checked-lists](../src/ubiq/features/checked-lists.md) | W025 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
+<!-- /ubiq:check -->
+
+### Table keys
+
+Every table that ubiq generates or checks has a key: the column, or the columns, that name what
+a row is about. No two rows share it, and `ubiq check` reports W028 at a row whose key an earlier
+row already has ([decision 0029](decisions/0029-table-keys.md)).
+
+The key is the first column. A checked table names other key columns with `key=`, such as
+`key="Runtime,Version"` for a table with one row per version of each runtime, and W028 points to
+its marker when it names a column that the table lacks. A generated block's key is fixed by the
+code that writes it: the support matrix's is Runtime and Version, and every other block's is its
+first column. A key cell is compared as written, after its surrounding spaces.
+
+Only the first table between a block's markers is read. A block that holds a list, a table
+outside any marker, and a marker inside fenced code are not checked: grouped rows, edge lists
+and comparisons repeat their first column by design, and only a marker says which columns are
+the key.
+
+### Checked lists
+
+Put a numbered list between `<!-- ubiq:check as=ordered -->` markers to check the order that it
+claims for records:
+
+~~~markdown
+<!-- ubiq:check as=ordered edge=requires of=login complete=true -->
+1. [sessions](features/sessions.md): the store comes first.
+2. [login](features/login.md)
+<!-- /ubiq:check -->
+~~~
+
+| Attribute | Value | A list holds |
+| --- | --- | --- |
+| `edge` | An edge kind or the field that declares it | The order: an item must not come before a record that a path of these edges leads to from it |
+| `of` | A record name, or with `within` an entry name | The set that the list is complete for: this record and every record that `edge` paths reach from it |
+| `complete` | `true` | See below |
+| `within` | A frontmatter field of the file that holds the list | Entries of that mapping, such as a plan's `steps`, in place of records |
+
+`edge` is required. Each item names one record, by its first link, or else its first code or bold
+text, or else its whole first line, and ubiq resolves it as a table cell is resolved. The rest of
+the item is prose. An item starts at the left margin. It may continue on indented or lazy lines, and a nested list
+belongs to its item. A record named twice is reported at its second item.
+
+An item must come after every record that a path of `edge` edges leads to from it, so the path may
+pass through records that the list omits. Records that no path joins may stand in any order.
+With `complete=true`, `of` is required, and the list must name `of` and every record that `edge`
+paths reach from it. Records outside that set may appear.
+
+With `within=steps`, the items name keys of the `steps` mapping in the frontmatter of the same
+file, and each key's own list under `edge` says what it requires. Then `of` is optional, and a
+`complete` list without it names every key. A key's requirement on another plan's step, such as
+`other-plan/step`, names no entry of this mapping and is not an ordering.
+
+W025 points to the item that the records do not support. It points to the opening marker when the
+list cannot be read: an unknown or repeated attribute, a missing `edge`, `complete` without `of` or
+`within`, an attribute that another structure takes, a `within` that the file's frontmatter does
+not hold as a mapping, a missing closing marker, or anything other than one ordered list between the
+markers. It also points there for a record that `complete=true` finds missing. Ubiq never rewrites
+the list. Markers inside fenced code blocks are examples, and unmarked lists keep their existing
+behavior.
+
+This repository's [fewer-commands plan](plans/fewer-commands.md#steps) marks its list of steps this
+way, with `within=steps`, so that a step listed before one it requires, or left out, fails
+`ubiq check`.
+
+### Checked task lists
+
+Put a task list between `<!-- ubiq:check as=tasks -->` markers to check each box against a
+record:
+
+~~~markdown
+<!-- ubiq:check as=tasks field=status done="shipped,accepted" -->
+- [x] [sessions](features/sessions.md)
+- [ ] [login](features/login.md)
+<!-- /ubiq:check -->
+~~~
+
+| Attribute | Value | A box claims |
+| --- | --- | --- |
+| `field` | A frontmatter field | That the field of the item's record is done: it holds one of the `done` values, or, without `done`, it is set |
+| `done` | Values separated by commas, or `proved` | The values of `field` that count as done; a field that holds a list is done when any item is one of them. `proved` alone, without `field`, claims that every test the item's `checks:` cites passed (see below) |
+| `within` | A frontmatter field of the file that holds the list | Entries of that mapping, such as a plan's `steps`, in place of records |
+
+`field` is required unless `done=proved`. Each item starts at the left margin with `-`, `*`, `+` or a number, then a box
+`[ ]`, `[x]` or `[X]`, and names one record as an item of a [checked list](#checked-lists) does.
+Indented lines belong to their item, nested boxes included. A boolean field is written as YAML
+writes it, `true` or `false`. With `within=steps`, the field is read from the step's own entry, so
+`field=pr` makes a step done when it has a pull request.
+
+Values in frontmatter decide a box, except under `done=proved`. There a box claims that the item's
+record, or its step with `within=steps`, is proved: it cites tests in `checks:` and every one of them
+passed. Pass state is not in the frontmatter, so only `ubiq check --results FILE` decides these
+boxes, with `FILE` from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`. A test that the run did
+not report, skipped or errored withholds a pass, and a record that cites no tests is never proved,
+even when a review or tagged scenarios prove it elsewhere. Without `--results`, a `done=proved`
+list is checked only for items that name no record or entry.
+
+~~~markdown
+<!-- ubiq:check as=tasks within=steps done=proved -->
+- [x] `check-ordered-lists`
+- [ ] `check-callouts`
+<!-- /ubiq:check -->
+~~~
+
+W026 points to the box that the records do not support, and to the opening marker when the list
+cannot be read: an unknown or repeated attribute, a missing `field`, a `field` or another `done`
+value beside `done=proved`, an attribute that another
+structure takes, a `within` that the file's frontmatter does not hold as a mapping, a missing
+closing marker, or anything other than one list between the markers. An item without a box is
+reported at the item. Ubiq never rewrites the list. Markers inside fenced code blocks are examples,
+and unmarked task lists keep their existing behavior.
+
+This repository's [no-code-spec-views plan](plans/no-code-spec-views.md#structure-types) marks the
+list of its five structure steps this way, with `within=steps` and `field=pr`.
+
+### Checked outlines
+
+Put the rule that a kind of document has certain sections between `<!-- ubiq:check as=outline -->`
+markers, in the document that states the rule:
+
+~~~markdown
+<!-- ubiq:check as=outline files="docs/goals/*-goal.md" sections="Objective,Acceptance evidence" -->
+A goal has an Objective section, then an Acceptance evidence section.
+<!-- /ubiq:check -->
+~~~
+
+| Attribute | Value | The marker requires |
+| --- | --- | --- |
+| `sections` | Heading texts separated by commas | That each document has a heading for each of them, in this order |
+| `files` | A path pattern, relative to the repository root | The documents to check; without it, the marked document itself |
+| `level` | A heading level from 1 to 6, `2` when absent | The level of the headings that count |
+
+`sections` is required. A heading is an ATX heading (`## Text`) outside frontmatter and fenced code.
+Its text is compared as rendered, without code marks and without a leading number such as `1.`, and
+ignoring case. Headings of other levels and other headings of this level may stand anywhere. The text
+between the markers is free prose, and the marker is placed where a person reads the rule.
+
+W027 points to line 1 of a document that lacks a section, and to the heading of a section that comes
+after one it should precede. Both messages name the marker's file and line. It points to the opening
+marker when the marker cannot be read: an unknown or repeated attribute, a missing `sections`, a
+`level` that is not 1 to 6, an attribute that another structure takes, a `files` pattern that matches no
+document, or a missing closing marker. Ubiq never rewrites a heading. Markers inside fenced code
+blocks are examples, and a document that no marker selects keeps its existing behavior.
+
+The marker is the opt-in, as for the other structures; the sections that it names belong to the kind of
+document and not to each file, so one marker in the document that states the rule covers every file of
+the kind, and each document that it selects is checked without carrying a marker. This repository's
+[goals README](goals/README.md#assessment-and-evidence) marks the rule for its goals.
 
 ### Related views
 
@@ -929,7 +1244,7 @@ The commands that follow the rule:
 
 | Command | It writes | Without a destination |
 | --- | --- | --- |
-| `ubiq maps` | the managed `<!-- ubiq:map -->` blocks, the block in `support.table`, the generated lists in the decisions and plans READMEs, and the `<!-- ubiq:reference -->` blocks | lists each view, and prints the support table |
+| `ubiq maps` | the managed `<!-- ubiq:map -->` blocks, the block in `support.table`, the generated lists in the decisions, plans and goals READMEs, and the `<!-- ubiq:reference -->` blocks | lists each view, and prints the support table |
 | `ubiq sync` | frontmatter that adopts an edited view, and the views it regenerates | |
 | `ubiq adoption` | the block in `adoption.readme` | prints the scorecard |
 | `ubiq sync github` | GitHub issues, with `--apply` | |
@@ -1100,7 +1415,8 @@ and feature schemas point each property at it with `$ref: tracking.yaml#/propert
 | `part_of` | the name of the record this one belongs to |
 | `pr` | numbers of the pull requests that implement the record |
 
-A goal also takes an optional top-level `priority`, and a plan step an optional
+A goal also takes a required `summary`, one phrase for what it owns, which the goals README lists
+([decision records](#decision-records) describe the list), and an optional top-level `priority`, and a plan step an optional
 `priority`. An item without its own value inherits its container's (the goal's or the
 plan's); an explicit item value wins.
 
@@ -1291,7 +1607,7 @@ frontmatter holds the facts and the body the rationale. The fields are listed in
 | `decided`, `by` | the date (`YYYY-MM-DD`) and who decided |
 | `options`, `outcome` | the options considered; what was decided |
 | `closes` | optional boolean, default `true`; `false` keeps the question issue open (a tracking issue) while its comment is still posted |
-| `built` | optional boolean, default `true`; `false` marks a decision whose outcome nothing builds yet, and the generated list shows it as `no` |
+| `built` | optional boolean, default `false`; `true` marks a decision whose outcome something builds, and the generated list shows `yes` for it and `no` for a decision without it |
 | `accept_on_merge` | optional boolean, default `false`; `true` says that merging the pull request that proposes the decision accepts it. ubiq only validates it; a repository's own workflow records the acceptance |
 | `supersedes` | optional name of the decision this one replaces; `x-ubiq-ref` (`ns: decision`, edge `supersedes`), so an unknown name is E006 |
 | `rejects` | optional name of the `rejected` decision this one turns down; `x-ubiq-ref` (`ns: decision`, edge `rejects`, `inverse: rejected by`), so an unknown name is E006 |
@@ -1315,6 +1631,12 @@ GitHub opens it. A plans README may hold a list too, a table of the plan records
 `ubiq check` reports E009 when that list differs from the records, and a README without the
 markers opts out; `ubiq maps --write` rewrites it and `ubiq maps` prints the diff it would
 make ([writing commands](#writing-commands)).
+
+A goals README may hold the same kind of list, a table of the goal records between
+`<!-- ubiq-goals:start -->` and `<!-- ubiq-goals:end -->`. Each row links the goal by the title
+of its first heading, without the `Goal:` prefix, and gives its `status` and its `summary`, in path
+order. `ubiq check` reports E009 when the list differs from the records, and a README without the
+markers opts out; `ubiq maps --write` rewrites it.
 
 `ubiq sync github` mirrors decisions with `sync.records` entries of kind `decision`; see
 [decision behavior](github-sync.md#decision-behavior).

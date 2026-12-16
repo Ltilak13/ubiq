@@ -7,8 +7,12 @@ from pathlib import Path
 import pytest
 import yaml
 
+from ubiq.blocks import Block
 from ubiq.cli import main
-from ubiq.view_edits import plan_sync, set_requires
+from ubiq.config import SELECTORS
+from ubiq.field_edits import Cannot, Edits, Rewritten
+from ubiq.record_maps import ARROWS, Edge, Node, View, diagram
+from ubiq.view_edits import plan_sync, read_arrows, set_requires
 
 ROOT = Path(__file__).resolve().parents[1]
 FORK = "  a: {requires: []}\n  b: {requires: [a]}\n  c: {requires: [a]}\n"
@@ -137,7 +141,23 @@ def test_a_layout_edit_is_not_adopted(tmp_path):
     ("---\nsteps:\n  b: {requires: [a]}\n---\n", "c", ["a"], None),
 ])
 def test_requires_is_rewritten_in_place_or_not_at_all(text, step, values, expected):
-    assert set_requires(text, step, values) == expected
+    got = set_requires(text, step, values)
+    assert (got.text if isinstance(got, Rewritten) else None) == expected
+
+
+@pytest.mark.parametrize("text, reason", [
+    ("no frontmatter", "no frontmatter"),
+    ("---\nsteps:\n  b: {requires: [a]}\n---\n", "no step c under steps"),
+    ("---\nsteps:\n  c: {pr: 3}\n---\n", "step c has no requires field"),
+])
+def test_a_requires_that_cannot_be_set_says_why(text, reason):
+    assert set_requires(text, "c", ["a"]) == Cannot(reason)
+
+
+def test_the_reason_a_field_edit_failed_reaches_the_caller():
+    edits = Edits(fields=[("set steps.c.requires to [a]", lambda text: set_requires(text, "c", ["a"]))])
+    _, failed = edits.apply("---\nsteps:\n  c: {pr: 3}\n---\n")
+    assert failed == [("set steps.c.requires to [a]", "step c has no requires field")]
 
 
 @pytest.mark.repo
@@ -145,3 +165,19 @@ def test_every_map_in_this_repository_reads_back_as_its_records():
     changes, problems = plan_sync(ROOT)
     assert [p.render(ROOT) for p in problems] == []
     assert [c.path for c in changes if c.old != c.new] == []
+
+
+@pytest.mark.parametrize("kind", sorted(ARROWS))
+def test_each_edge_kind_reads_back_as_the_fact_it_was_drawn_from(kind):
+    nodes = (Node("p:one", "step", "one", "one", "n1"), Node("p:two", "step", "two", "two", "n2"))
+    view = View("p", "plan", nodes, (Edge("p:one", "p:two", kind, "p"),))
+    block = Block(1, {}, body=["```mermaid", *diagram(view), "```"])
+    facts, problems = read_arrows(block, Path("p.md"), {node.label: node.key for node in nodes})
+    assert not problems
+    assert facts == {(kind, "one", "two")}
+
+
+def test_a_map_is_drawn_in_its_selectors_direction():
+    for selector in SELECTORS.values():
+        view = View("p", selector.kind, (Node("p:one", "criterion", "one", "one", "n1", detail="met"),), ())
+        assert diagram(view)[0] == f"flowchart {selector.direction}"

@@ -141,6 +141,41 @@ def test_snapshot_reads_links_to_closed_blockers_too():
     assert GitHub("o/r", "t", fake, 0).snapshot()[0]["blocked_by"] == [{"number": 11, "id": 1011}]
 
 
+def test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same(tmp_path, monkeypatch, capsys):
+    """`_fact_requires` compares the links of open issues only and the sync never reopens an issue, so
+    the snapshot does not read the links of a closed one: one read for each, in every mode."""
+    write_records(tmp_path)
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    linked = {"issue_dependencies_summary": {"blocked_by": 1, "total_blocked_by": 1}}
+    # The list of issues has the summary of each; its links are one more read.
+    listed = [{**blocker(7, marker="AC1"), **linked}, {**blocker(8, marker="AC1", state="closed"), **linked},
+              blocker(11)]
+    stale = [{"number": 99, "id": 1099}]
+    open_links, closed_links = (("GET", f"/{n}/dependencies/blocked_by?per_page=100&page=1") for n in (7, 8))
+    # What the plan gave when the snapshot read the links of the closed issue too.
+    before = plan(desired_from_config(load_config(tmp_path)),
+                  Snapshot([{**listed[0], "blocked_by": stale}, {**listed[1], "blocked_by": stale}, listed[2]]))
+    assert [(a["action"], a["issue"]) for a in before] == [
+        ("closed-unproved", 8), ("link", 7), ("unlink", 7), ("body", 7)]
+
+    def sync(**mode):
+        fake = Fake({("GET", "?state=all&per_page=100&page=1"): listed, open_links: stale, closed_links: stale})
+        args = SimpleNamespace(**{"root": str(tmp_path), "repo": None, "apply": False, "check": False,
+                                  "dry_run": False, **mode})
+        status = cmd_sync(args, fake, 0)
+        return status, capsys.readouterr().out, [call[:2] for call in fake.calls]
+
+    for mode, expected in (({"check": True}, 1), ({"check": True, "ignore_derived": True}, 1), ({}, 0)):
+        status, out, calls = sync(**mode)
+        assert status == expected and json.loads(out) == before
+        assert open_links in calls and closed_links not in calls
+    # An apply writes the links of the open issue only, and fails on what it cannot fix, as before.
+    status, _out, calls = sync(apply=True)
+    assert status == 1 and open_links in calls and closed_links not in calls
+    assert [call for call in calls if call[0] != "GET"] == [
+        ("POST", "/7/dependencies/blocked_by"), ("DELETE", "/7/dependencies/blocked_by/1099"), ("PATCH", "/7")]
+
+
 def test_apply_posts_and_deletes_links_and_patches_the_body():
     fake = Fake()
     done = []
