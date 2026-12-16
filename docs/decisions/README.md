@@ -43,7 +43,7 @@ earlier record's `status` becomes `superseded`.
 | [trials-outside-ci](0023-trials-outside-ci.md) | #76 | accepted | 2026-12-15 | no |
 | [command-surface](0024-command-surface.md) | #460 | accepted | 2026-12-14 | yes |
 | [decision-first-stack](0025-decision-first-stack.md) | #118 | accepted | 2026-12-14 | yes |
-| [sync-opens-plan-issues](0026-sync-opens-plan-issues.md) | #460 | proposed | 2026-12-14 | no |
+| [sync-opens-plan-issues](0026-sync-opens-plan-issues.md) | #460 | accepted | 2026-12-14 | yes |
 | [markdown-structure-types](0027-markdown-structure-types.md) | #64 | proposed | 2026-12-14 | no |
 | [named-policy-lookups](0028-named-policy-lookups.md) | #113 | accepted | 2026-12-16 | no |
 | [table-keys](0029-table-keys.md) | #64 | accepted | 2026-12-15 | no |
