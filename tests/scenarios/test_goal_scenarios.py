@@ -303,6 +303,12 @@ def adoption_table_keys(adoption_build, repo_check):
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W028"]
 
 
+@then("a use_instead word is checked in the glossary")
+def adoption_vale_export(adoption_build, repo_check):
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W030"]
+    assert (adoption_build.config.root / ".vale.ini").is_file()
+
+
 @then("the summary field is checked for restatement")
 def adoption_restated(adoption_build):
     from dataclasses import replace

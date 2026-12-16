@@ -180,7 +180,7 @@ precedence over the record's own field. An empty list declares no memberships.
 Declared targets are scanned even when the `docs` globs do not select them.
 Paths that are missing, ignored, or outside the repository report E015.
 
-In each README, mark the entries that ubiq should check for membership with
+In each README, mark the entries for ubiq to check for membership with
 standalone comments. Authors choose which field each link displays.
 
 ```markdown
@@ -258,6 +258,7 @@ give the detail of each code.
 | `W026` | checked-task-list | warning | a `<!-- ubiq:check as=tasks -->` list with a box that disagrees with its record, or that cannot be read |
 | `W027` | checked-outline | warning | a document that lacks or misorders a section that a `<!-- ubiq:check as=outline -->` marker requires, or a marker that cannot be read |
 | `W028` | duplicate-key | warning | a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks |
+| `W030` | use-instead-conflict | warning | a glossary `use_instead` word that is also a term or alias of a record, or that two records list |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -367,6 +368,9 @@ give the detail of each code.
 - `W028` duplicate key — a row of a generated table or a `<!-- ubiq:check -->` table repeats the
   key of an earlier row, or `key=` names a column that the table lacks. See
   [Table keys](#table-keys).
+- `W030` use-instead conflict — a glossary `use_instead` word that is also a term or alias of a
+  record, or that two records list. The words compare as `normalize` writes them. See
+  [Vale export](#vale-export).
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
@@ -943,7 +947,7 @@ ignoring case. Headings of other levels and other headings of this level may sta
 between the markers is free prose, and the marker is placed where a person reads the rule.
 
 W027 points to line 1 of a document that lacks a section, and to the heading of a section that comes
-after one it should precede. Both messages name the marker's file and line. It points to the opening
+after one that `sections` lists later. Both messages name the marker's file and line. It points to the opening
 marker when the marker cannot be read: an unknown or repeated attribute, a missing `sections`, a
 `level` that is not 1 to 6, an attribute that another structure takes, a `files` pattern that matches no
 document, or a missing closing marker. Ubiq never rewrites a heading. Markers inside fenced code
@@ -1235,6 +1239,23 @@ never writes files.
 All JSON commands use root-relative paths inside the repository and
 absolute paths outside it. Configuration failures use the check diagnostic
 JSON envelope and exit 1.
+
+## Vale export
+
+`terms --format vale-vocab` prints a Vale vocabulary `accept.txt`: one line for each spelling of
+each term and alias, as the record writes it, with the characters of a regular expression escaped,
+in sorted order and with no repeats. `terms --format vale-swap` prints a Vale `substitution` style
+with `level: error` and `ignorecase: true`, whose `swap` maps each `use_instead` word, escaped, to
+the spelling of the term that replaces it. A word that two records list keeps the record that sorts
+first by qualified name. The style is valid when no record lists a word, and its `swap` is then
+empty. Both print to standard output, and `--ns` narrows the records exported. `--format vale-vocab`
+and `--format vale-swap` need the glossary list, as `--format context` does.
+
+A glossary record takes an optional `use_instead`, a unique list of nonblank words or phrases
+that prose replaces with the term. An overlay adds words to the record's list, as it does for
+`aliases`. A `use_instead` word is a spelling that Vale rejects, and an alias is a spelling that
+resolves to the record, so `ubiq check` reports W030 for a word that is a term or alias of any
+record, in any namespace, and for a word that two records list (decision 0032).
 
 ## Writing commands
 

@@ -16,6 +16,7 @@ from dataclasses import replace
 from difflib import get_close_matches
 from pathlib import Path
 
+from . import vale
 from .base import Diagnostic
 from .kinds import Policy, Severity
 from .markdown import Document, interpret, mask
@@ -226,6 +227,9 @@ def run_checks(glossary: Glossary, refs: list[Ref],
             files = ", ".join(str(t.file) for t in terms)
             diags.append(Diagnostic(
                 "E001", f"id '{id_}' claimed by {len(terms)} records ({files})", terms[0].file))
+
+    # W030 — a `use_instead` word that is a term or alias, or that two records list
+    diags.extend(vale.check(glossary))
 
     # E002/E003/E004/E006/E013 — reference resolution, at each kind's severity
     for r in refs:
