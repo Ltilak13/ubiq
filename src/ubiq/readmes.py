@@ -149,10 +149,19 @@ def check_membership(cfg: Config, glossary: Glossary, declarations: list[Members
         for record, declaration in records.items():
             if (readme, record) not in linked:
                 name = display_path(declaration.readme, cfg.root)
-                diagnostics.append(Diagnostic(
-                    "E015", f"{name} has no field link to this record in a managed section",
-                    declaration.source, declaration.line))
+                missing = ("has no managed section, so it cannot hold a field link to this record"
+                           if not _has_managed_section(declaration.readme)
+                           else "has no field link to this record in a managed section")
+                diagnostics.append(Diagnostic("E015", f"{name} {missing}", declaration.source, declaration.line))
     return diagnostics
+
+
+def _has_managed_section(readme: Path) -> bool:
+    """Whether the README at `readme` holds a pair of managed-section markers."""
+    try:
+        return bool(README.parse(readme.read_text(encoding="utf-8")))
+    except (OSError, UnicodeDecodeError):
+        return True  # An unreadable README gets the field-link report, as before.
 
 
 def _text_value(record: Path, field: str, glossary: Glossary, lenient: bool) -> str | None:

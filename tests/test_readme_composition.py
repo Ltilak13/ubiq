@@ -84,7 +84,7 @@ def test_overlay_membership_uses_source_location_and_overlay_line(tmp_path, caps
     assert status == 1
     [diag] = membership(diags)
     assert (diag["file"], diag["line"]) == (".ubiq/overlays/feature.md", 4)
-    assert "README.md has no field link" in diag["message"]
+    assert "README.md has no managed section" in diag["message"]
 
     (tmp_path / "README.md").write_text(START + "[A feature.](glossary/feature.md#summary)\n" + END)
     status, diags = check(tmp_path, capsys)
