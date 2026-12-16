@@ -142,6 +142,13 @@ steps:
     branch: claude/sharp-bohr-i5561b-resolvers-decision
     base: claude/sharp-bohr-i5561b-map-edges
     pr: 760
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision named-policy-lookups by merging pull request 760."
+      at: 6d3912a8f10bb40504640334ffa985e58f189da6
+      date: 2026-12-16
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   named-policy-lookups:
     requires: [policy-lookups-decision]
     branch: claude/sharp-bohr-i5561b-resolvers
