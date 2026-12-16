@@ -39,6 +39,7 @@ steps:
       - tests/test_readme_composition.py::test_configured_field_explicit_path_and_invalid_target
       - tests/test_readme_composition.py::test_only_managed_links_are_memberships
       - tests/test_readme_composition.py::test_overlay_membership_uses_source_location_and_overlay_line
+      - tests/test_readme_composition.py::test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
       - tests/test_readme_composition.py::test_historical_readmes_are_exempt_from_membership
       - tests/test_readme_composition.py::test_collapsed_readme_section_uses_the_same_checks
     pr: 167
