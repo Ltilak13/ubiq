@@ -209,6 +209,9 @@ jobs:
       - name: Find overlapping records
         shell: bash
         run: ubiq overlap | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Review candidate scope
+        shell: bash
+        run: ubiq terms --candidates --scope --min-files 3 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: List governed goals
         run: ubiq query --kind goal
       # Advisory: a met criterion whose cited files changed after its review needs reassessment.

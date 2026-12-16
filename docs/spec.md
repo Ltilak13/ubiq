@@ -1232,6 +1232,18 @@ that normalizes like one of them is not reported. An unknown shape or an empty
 list is E008. The command exits 0 unless configuration or assembly fails, and
 never writes files.
 
+`terms --candidates --scope` reviews each candidate's scope. With `--json` it returns the
+same `min_files` and `count`, and each candidate has `name`, `files`, `occurrences`, and
+`locations`, where each location also names its `owner`: the record that owns that file, or
+`null`. A candidate has `meaning`, which is `similar` with the defined terms whose names it
+resembles (each with its `origin`, `local` or `imported`, and its first paragraph), or
+`unavailable` with a `reason`. It has `overlap`, which is `found` with the `ubiq overlap`
+clusters that hold a paragraph in a file that uses the name and mention it, or `unavailable`
+with a `reason`. Evidence that the repository cannot give is marked, never left out. The
+report reads the same docs as `terms --candidates`, never writes, and gives the same output
+for the same files with no model or network. It is advice: `check` fails only on the
+references, ownership, and views that the repository declares.
+
 All JSON commands use root-relative paths inside the repository and
 absolute paths outside it. Configuration failures use the check diagnostic
 JSON envelope and exit 1.

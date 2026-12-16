@@ -113,6 +113,9 @@ criteria:
   AC36:
     scenario: true
     adopts: table-keys
+  AC37:
+    scenario: true
+    adopts: scope-review
 ---
 
 # Goal: proven self-adoption

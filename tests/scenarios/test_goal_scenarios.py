@@ -303,6 +303,19 @@ def adoption_table_keys(adoption_build, repo_check):
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W028"]
 
 
+@then("the scope review reports actual candidates and runs in CI")
+def adoption_scope_review(adoption_build, capsys):
+    root = adoption_build.config.root
+    assert main(["terms", "--candidates", "--scope", "--min-files", "3", "--root", str(root), "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["count"] == len(report["candidates"]) > 0
+    for candidate in report["candidates"]:
+        assert candidate["meaning"]["status"] in {"similar", "unavailable"}
+        assert candidate["overlap"]["status"] in {"found", "unavailable"}
+        assert all((root / loc["file"]).is_file() and loc["line"] >= 1 for loc in candidate["locations"])
+    assert "ubiq terms --candidates --scope" in (root / ".github/workflows/ci.yml").read_text()
+
+
 @then("the summary field is checked for restatement")
 def adoption_restated(adoption_build):
     from dataclasses import replace

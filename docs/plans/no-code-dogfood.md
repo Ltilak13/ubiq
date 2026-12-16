@@ -98,6 +98,13 @@ steps:
     issue: 219
     priority: P1
     requires: [frontmatter-tracking/feature-records]
+    scenario: true
+    checks:
+      - tests/test_scope_review.py::test_each_candidate_lists_uses_owners_and_the_repeated_text
+      - tests/test_scope_review.py::test_missing_evidence_is_marked_unavailable_with_a_reason
+      - tests/test_scope_review.py::test_a_candidate_names_the_defined_terms_it_resembles
+      - tests/test_scope_review.py::test_the_report_is_identical_on_every_run_and_needs_no_credentials
+      - tests/test_scope_review.py::test_discovery_advises_and_a_broken_declaration_fails_the_check
   starter:
     issue: 111
     priority: P1

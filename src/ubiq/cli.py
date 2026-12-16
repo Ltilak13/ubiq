@@ -30,6 +30,7 @@ from . import (
     reference_blocks,
     related,
     review,
+    scope_review,
 )
 from .base import Diagnostic, GherkinMissing, display_path
 from .build import (
@@ -948,11 +949,8 @@ def cmd_query(args) -> int:
     return query.exit_code(report)
 
 
-def cmd_overlap(args) -> int:
-    root = _root(args)
-    built, failed = _assembled(root, args.json)
-    if failed is not None:
-        return failed
+def _overlap_clusters(built: Build, root: Path, similarity: float, unit: str) -> tuple[list[dict], str | None]:
+    """The overlap clusters of the live docs, with each block's file still a path, and the `blocked_by` field."""
     # Tracked records follow ubiq's templates and overlays are linker metadata, so
     # neither is prose that a shared part could replace.
     templated = [*built.config.overlays,
@@ -965,8 +963,17 @@ def cmd_overlap(args) -> int:
              if t.ns in built.config.edges.include_ns}
     blocked_by = built.config.edges.blocked_by
     found = find_overlap(docs, owners(built.glossary, root, install_files), edges,
-                         args.min_similarity, args.unit, parts=parts, blocked_by=blocked_by,
+                         similarity, unit, parts=parts, blocked_by=blocked_by,
                          index=built.index)
+    return found, blocked_by
+
+
+def cmd_overlap(args) -> int:
+    root = _root(args)
+    built, failed = _assembled(root, args.json)
+    if failed is not None:
+        return failed
+    found, blocked_by = _overlap_clusters(built, root, args.min_similarity, args.unit)
     for c in found:
         for b in c["blocks"]:
             b["file"] = display_path(b["file"], root)
@@ -1014,7 +1021,8 @@ def cmd_explain(args) -> int:
 
 # The options that belong to one mode of `ubiq terms`: (attribute, flag, the modes that take it).
 TERMS_OPTIONS = (("json", "--json", ("refs", "candidates")), ("kind", "--kind", ("refs",)),
-                 ("min_files", "--min-files", ("candidates",)), ("format", "--format", ("list",)),
+                 ("min_files", "--min-files", ("candidates",)), ("scope", "--scope", ("candidates",)),
+                 ("format", "--format", ("list",)),
                  ("ns", "--ns", ("list",)))
 
 
@@ -1103,12 +1111,29 @@ def cmd_refs(args) -> int:
     return 0 if wanted else 1
 
 
+def _print_scope_review(built: Build, root: Path, found: list[dict], args) -> int:
+    """`terms --candidates --scope`: each candidate with its owners, similar terms, and overlapping text."""
+    clusters, _ = _overlap_clusters(built, root, 0.5, "paragraph")
+    for cluster in clusters:
+        for block in cluster["blocks"]:
+            block["file"] = display_path(block["file"], root)
+    owner = owners(built.glossary, root, installed(built.config, built.index))
+    report = scope_review.review(found, built.glossary, clusters, owner, lambda path: display_path(path, root))
+    if args.json:
+        print(json.dumps({"min_files": args.min_files, "count": len(report), "candidates": report}, indent=2))
+    else:
+        print("\n".join(scope_review.render(report)))
+    return 0
+
+
 def cmd_candidates(args) -> int:
     root = _root(args)
     built, failed = _assembled(root, args.json)
     if failed is not None:
         return failed
     found = _live_candidates(built, args.min_files)
+    if args.scope:
+        return _print_scope_review(built, root, found, args)
     if args.json:
         print(json.dumps({"min_files": args.min_files, "count": len(found), "candidates": [
             {"name": c["name"], "files": c["files"], "occurrences": c["occurrences"],
@@ -1245,6 +1270,8 @@ def parser() -> argparse.ArgumentParser:
                    help="list names marked as vocabulary across docs with no record")
     t.add_argument("--min-files", type=_positive, default=None,
                    help="with --candidates, report names used in at least this many docs (default 2)")
+    t.add_argument("--scope", action="store_true",
+                   help="with --candidates, add each name's owners, similar terms, and overlapping text")
     t.set_defaults(fn=cmd_terms)
 
     e = sub.add_parser("explain", help="explain discovered files and their inclusion rules", parents=[root_option, json_option])

@@ -743,3 +743,108 @@ def _(repo):
     run_maps(repo, "--write")
     assert repo["status"] == 0 and "updated:" not in repo["out"], repo["out"]
     assert {path: (repo["root"] / path).read_bytes() for path in before} == before
+
+
+# -- candidate scope review ----------------------------------------------------------
+
+SCOPE_CONFIG = """glossary:
+  - {glob: "skills/*/SKILL.md", term_field: name, ns: skill}
+docs: ["**/*.md"]
+ref_fields: [uses]
+edges:
+  install: ["skills/*/SKILL.md"]
+"""
+SCOPE_STEP = ("When triage is finished, label the issue `ready-for-agent`, assign it to the next free "
+              "agent, and post the summary comment on the issue.")
+
+
+def scope_skill(name, body, uses=""):
+    return f"---\nname: {name}\n{uses}---\n\n{body}\n"
+
+
+def scope_fixture(repo, uses=""):
+    write(repo, "ubiq.yaml", SCOPE_CONFIG)
+    write(repo, "skills/a/SKILL.md", scope_skill("a", SCOPE_STEP, uses))
+    write(repo, "skills/b/SKILL.md", scope_skill("b", SCOPE_STEP))
+    write(repo, "notes.md", "Mention `ready-for-agent` and `label-queue` here.\n")
+    write(repo, "more.md", "Again `label-queue`.\n")
+
+
+def scope_review(repo):
+    run(repo, lambda: main(["terms", "--candidates", "--scope", "--json", "--root", str(repo["root"])]))
+    assert repo["status"] == 0, repo["err"]
+    return json.loads(repo["out"])
+
+
+@when("I run the scope review on the fixture repository")
+def _(repo):
+    scope_fixture(repo)
+    repo["review"] = scope_review(repo)
+
+
+@then("each candidate lists its occurrences, owners, resolved meaning, and overlapping text with file and line")
+def _(repo):
+    by_name = {c["name"]: c for c in repo["review"]["candidates"]}
+    assert sorted(by_name) == ["label-queue", "ready-for-agent"]
+    step = by_name["ready-for-agent"]
+    assert [(loc["file"], loc["line"], loc["owner"]) for loc in step["locations"]] == [
+        ("notes.md", 1, None), ("skills/a/SKILL.md", 5, "skill:a"), ("skills/b/SKILL.md", 5, "skill:b")]
+    assert step["meaning"]["status"] == "unavailable"
+    [cluster] = step["overlap"]["clusters"]
+    assert [(b["file"], b["line"]) for b in cluster["blocks"]] == [("skills/a/SKILL.md", 5),
+                                                                  ("skills/b/SKILL.md", 5)]
+
+
+@then("evidence that isn't available is marked as unavailable")
+def _(repo):
+    queue = next(c for c in repo["review"]["candidates"] if c["name"] == "label-queue")
+    assert queue["overlap"]["status"] == "unavailable" and queue["overlap"]["reason"]
+    assert queue["meaning"]["status"] == "unavailable" and queue["meaning"]["reason"]
+
+
+@given("model credentials are unset")
+def _(monkeypatch):
+    for name in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GITHUB_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+
+
+@when("I run the scope review twice")
+def _(repo):
+    scope_fixture(repo)
+    repo["reviews"] = [scope_review(repo), scope_review(repo)]
+
+
+@then("both reports are identical")
+def _(repo):
+    first, second = repo["reviews"]
+    assert first == second and first["count"] == 2
+
+
+@given("the review finds new candidates and a declared reference is broken")
+def _(repo):
+    scope_fixture(repo, uses="uses: [missing]\n")
+    assert scope_review(repo)["count"] == 2
+
+
+@then("it fails only on the broken declared reference")
+def _(repo):
+    assert repo["status"] == 1
+    errors = [d for d in json.loads(repo["out"])["diagnostics"] if d["severity"] == "error"]
+    assert [(d["code"], d["file"]) for d in errors] == [("E006", "skills/a/SKILL.md")]
+
+
+@when("I generate the adoption scorecard")
+def _(repo):
+    root = PLANS.parents[1]
+    run(repo, lambda: main(["adoption", "--json", "--root", str(root)]))
+    assert repo["status"] == 0, repo["err"]
+    repo["scorecard"] = json.loads(repo["out"])
+    repo["scorecard_root"] = root
+
+
+@then("it links to the review or says whether it ran")
+def _(repo):
+    [row] = [r for r in repo["scorecard"]["features"] if r["feature"] == "scope-review"]
+    assert row["observations"] >= 1 and row["status"] == "observed"
+    readme = (repo["scorecard_root"] / "docs/adoption.md").read_text()
+    assert "[scope-review](../src/ubiq/features/scope-review.md#name) | observed | " in readme

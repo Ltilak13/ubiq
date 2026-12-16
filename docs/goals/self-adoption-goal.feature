@@ -143,3 +143,7 @@ Feature: Proven self-adoption
   @AC36
   Scenario: table-keys
     Then a keyed table is checked in a scanned document
+
+  @AC37
+  Scenario: scope-review
+    Then the scope review reports actual candidates and runs in CI
