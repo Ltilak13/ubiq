@@ -40,6 +40,8 @@ class Term:
     ns: str
     file: Path
     aliases: list[str] = field(default_factory=list)
+    # Words that prose replaces with this term; Vale rejects them (`ubiq terms --format vale-swap`).
+    use_instead: list[str] = field(default_factory=list)
     id: str | None = None
     definition: str = ""
     # Term and aliases as written, before normalize: `grill-me` vs `grill me`.
@@ -139,8 +141,8 @@ def _optional_name(meta: dict, field: str) -> str | None:
     return None if value is None else _name(value, field)
 
 
-def _aliases(meta: dict, label: str = "aliases") -> list[str]:
-    aliases = meta.get("aliases") or []
+def _aliases(meta: dict, label: str = "aliases", key: str = "aliases") -> list[str]:
+    aliases = meta.get(key) or []
     if isinstance(aliases, str):
         aliases = [aliases]
     if not isinstance(aliases, list):
@@ -184,6 +186,7 @@ def parse_record(path: Path, term_fields: tuple[str, ...] = ("term",),
         ns=normalize(ns),
         file=path,
         aliases=[normalize(a) for a in aliases],
+        use_instead=_aliases(meta, "use_instead", "use_instead"),
         id=_optional_name(meta, "id"),
         definition=body.strip(),
         spellings=[term, *aliases],
@@ -205,7 +208,8 @@ def overlay_onto(term: Term, meta: dict) -> Term:
         term_name = normalize(written)
         spellings = [written, *term.spellings[1:]]
     spellings += extra
-    return Term(term=term_name, ns=ns, file=term.file, aliases=aliases,
+    use_instead = list(dict.fromkeys([*term.use_instead, *_aliases(meta, "overlay use_instead", "use_instead")]))
+    return Term(term=term_name, ns=ns, file=term.file, aliases=aliases, use_instead=use_instead,
                 id=id_, definition=term.definition, spellings=spellings,
                 priority=_tracking_priority(meta, term.priority), anchor=term.anchor)
 
