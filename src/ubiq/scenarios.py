@@ -126,7 +126,7 @@ def _bound_diagnostics(file: RecordFile, want: list[str], known: set[str], noun:
 
 
 def proposed_goal_diagnostics(goals: Iterable[RecordFile], plans: Iterable[RecordFile]) -> list[Diagnostic]:
-    """W021 for a `proposed` goal that a step of an `active` plan advances.
+    """W024 for a `proposed` goal that a step of an `active` plan advances.
 
     A proposed goal says no work on it is scheduled, and an active plan schedules some. Records
     alone show it: the step's `advances` names the goal."""
@@ -141,7 +141,7 @@ def proposed_goal_diagnostics(goals: Iterable[RecordFile], plans: Iterable[Recor
             for entry in entries if isinstance(entries, list) else ():
                 if isinstance(entry, Mapping) and isinstance(entry.get("goal"), str):
                     advanced.setdefault(entry["goal"], str(data.get("name", "")))
-    return [Diagnostic("W021", f"goal {file.data.get('name', file.path.stem)} is proposed but its plan "
+    return [Diagnostic("W024", f"goal {file.data.get('name', file.path.stem)} is proposed but its plan "
                                f"{advanced[file.data['name']]} is active; set the goal to active",
                        file.path, file.line("status"))
             for file in goals

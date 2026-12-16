@@ -1,6 +1,7 @@
 ---
 name: safe-adoption-evolution-goal
 status: proposed
+summary: Setup, migration, maintenance, and recovery
 criteria:
   AC1:
     assessment: unassessed

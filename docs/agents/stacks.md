@@ -11,25 +11,46 @@ fail with 403; `gh stack unstack <stack-number>` uses REST and works.
 
 ## Stack policy
 
-This repository keeps one linear stack of pull requests: `main <- first <- second <- top`.
+Each decision has its own linear stack of pull requests: `main <- decision <- first <- top`.
 
-- Open each new pull request on top of the open stack: its base is the head branch of the
-  top pull request. Start a new stack only for an unrelated change that must merge first.
+- Independent stacks may be open together. Open a pull request that builds a decision on
+  top of that decision's stack: its base is the head branch of the stack's top pull
+  request. Start a new stack for a change that no open stack's decision covers.
 - Only the top pull request runs CI ([stack-top.yml](../../.github/workflows/stack-top.yml)).
   It contains every layer, so its result is the proof for the stack. When you repair a stack,
   check the top layer only.
-- The stack order is the merge order. Merge from the bottom, with merge commits: a squash or
-  rebase merge rewrites a layer, and the layers above it then conflict.
+- Within a stack, the stack order is the merge order. Merge from the bottom, with merge
+  commits: a squash or rebase merge rewrites a layer, and the layers above it then conflict.
 - The sync's `stack` check accepts a required record's pull request anywhere below in the
   stack ([stack check](../github-sync.md#stack-check)).
-- A decision that the work waits on is the bottom layer, and the `decision-gate` check holds
-  every layer above it red until the owner merges it
+- A decision that the work waits on is the bottom layer, and the layers above it are its
+  prototype. The `decision-gate` check marks every layer above it as a prototype, not accepted,
+  and passes; it is not a required check. The owner accepts by merging the decision
   ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
+
+### Build a stack
+
+Every push of a pull request's head runs CI on the top of its stack, and the workflows
+share one API quota. Build a stack so that CI runs on the top alone:
+
+1. Build every layer locally, each branch on the one below, and run the checks in
+   [AGENTS.md](../../AGENTS.md#before-you-finish) on each layer.
+2. Push all the branches in one atomic push: `git push --atomic origin <layer-1> ... <top>`.
+3. Open the pull requests from the top down. Each lower pull request then already has a
+   pull request above it when it opens, so the [stack-top](../../.github/workflows/stack-top.yml)
+   rule skips its CI.
+4. Add the stack: append the new pull requests to the stack, bottom to top
+   ([stack REST API](#stack-rest-api)).
+5. Add each layer's tracking commit (`branch`, `base`, `pr`, `checks`), run
+   `ubiq maps --write`, and push all the layers again in one atomic push.
 
 ### Merge a stack
 
 The owner merges. An agent never merges a pull request ([AGENTS.md](../../AGENTS.md)); these
 steps are the owner's.
+
+The owner can merge the whole stack in one action. These steps are the same merge, one
+pull request at a time.
 
 1. Read the stack, bottom to top: `gh api 'repos/{owner}/{repo}/stacks?pull_request=<n>'`.
 2. Require passed checks on the top pull request's head:

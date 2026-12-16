@@ -24,6 +24,20 @@ def cited_checks(root: Path) -> list[str]:
     return all_cited(tracked_kinds_and_records(cfg))
 
 
+def portable(report: dict, root: Path) -> dict:
+    """`report` with each feature path relative to `root`, so another checkout of the commit can use it.
+
+    The plugin writes absolute paths, and `--results` drops a result whose path is outside its
+    root. CI caches the file by commit and restores it in a job that checks the commit out elsewhere.
+    """
+    root = root.resolve()
+    for item in report['results']:
+        feature = Path(item.get('feature') or '')
+        if feature.is_absolute() and feature.resolve().is_relative_to(root):
+            item['feature'] = feature.resolve().relative_to(root).as_posix()
+    return report
+
+
 def main() -> int:
     results = Path(sys.argv[1])
     checks = cited_checks(Path.cwd())
@@ -49,6 +63,7 @@ def main() -> int:
     if not valid:
         print('scenario execution failed; sync was not run', file=sys.stderr)
         return 1
+    results.write_text(json.dumps(portable(report, Path.cwd()), indent=2) + '\n', encoding='utf-8')
     return 0
 
 
