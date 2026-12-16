@@ -66,6 +66,8 @@ from .plan import PlanError, feature_status
 from .records import DEFAULT_NS, ConflictingGlossary, normalize
 from .schemas import RecordError, RecordFile, record_files, schema_files
 
+# A plan's heading, the first level-one heading after its frontmatter.
+HEADING_RE = re.compile(r'^# (.+)$', re.MULTILINE)
 # A criterion line and its indented continuation lines.
 CRITERION_RE = re.compile(r'^\d+\. (AC\d+): .+(?:\n[ \t]+\S.*)*', re.MULTILINE)
 CLOSED_MARKER = '<!-- ubiq-goal-closed: {name} {ac} -->'
@@ -110,6 +112,9 @@ class Desired:
     requires_markers: tuple[str, ...] = ()
     parent_issue: int = 0
     parent: str = ''
+    # The marker of the parent's issue, when the parent names no number: the steps of an active
+    # plan with no `issue` find the issue the sync opened for it (`_resolve_parent`).
+    parent_marker: str = ''
     creates: bool = True
     # How `_fact_state` closes the issues: `completed`, or `not_planned` for a deferred
     # criterion (`deferred`, which also makes a not-planned issue expected, not drift).
@@ -365,14 +370,17 @@ def tracked_records(cfg: Config, *, index: Index | None = None) -> dict[str, Tra
 
 
 def load_plan(file: RecordFile) -> dict[str, Any]:
-    """A plan record's name, repository path, status, issue, and steps."""
+    """A plan record's name, repository path, status, issue (0 when it names none), heading, and steps."""
+    heading = HEADING_RE.search(file.text.split('\n---\n', 1)[-1])
     return {'name': file.require('name', str), 'path': file.relative, 'status': file.require('status'),
-            'issue': file.require('issue'), 'steps': file.require('steps', dict),
+            'issue': file.data.get('issue', 0), 'title': heading.group(1).strip() if heading else '',
+            'steps': file.require('steps', dict),
             'trunk': file.data.get('trunk', 'main'), 'priority': file.data.get('priority', '')}
 
 
 def _step_body(plan_record: Mapping[str, Any], step: str, spec: Mapping[str, Any], marker: str) -> str:
-    rows = [('Plan', f"`{plan_record['path']}` (#{plan_record['issue']})"),
+    issue = f" (#{plan_record['issue']})" if plan_record.get('issue') else ''
+    rows = [('Plan', f"`{plan_record['path']}`{issue}"),
             ('Requires', ', '.join(f'`{r}`' for r in spec.get('requires', [])) or 'nothing'),
             ('Branch', f"`{spec['branch']}`" if spec.get('branch') else 'not started'),
             ('Base', f"`{spec['base']}`" if spec.get('base') else 'not set')]
@@ -444,7 +452,8 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
                                    if not issue_of(r) and ((r in tracked and not proposed) or '/' in r)),
             requires=(tuple(dict.fromkeys(n for r in spec['requires'] if (n := issue_of(r))))
                       if 'requires' in spec else None),
-            parent=plan_record['name'], parent_issue=plan_record['issue'],
+            parent=plan_record['name'], parent_issue=plan_record.get('issue') or 0,
+            parent_marker=_plan_marker(plan_record),
             branch=spec.get('branch', ''), prs=prs, trunk=trunk, adopts=_adopted_marker(spec)))
     return items
 
@@ -457,25 +466,47 @@ def _adopted_marker(spec: Mapping[str, Any]) -> str:
     return _record_marker('plan', moved['plan'], moved['step'])
 
 
+def _plan_marker(plan_record: Mapping[str, Any]) -> str:
+    """The marker its steps find their parent issue by: an active plan that names no `issue` gets one."""
+    if plan_record['status'] != 'active' or plan_record.get('issue'):
+        return ''
+    return _record_marker('plan', plan_record['name'])
+
+
+def _plan_body(plan_record: Mapping[str, Any], marker: str) -> str:
+    return (f"Plan `{plan_record['name']}`: `{plan_record['path']}`.\n\n"
+            "Each step of the plan is a sub-issue of this issue. The plan record is the source for its "
+            "steps, their order, and their proof; update it in a pull request.\n\n"
+            f"<!-- {marker} -->\n")
+
+
 def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX,
                        sha: str = '', results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
     """The plan's own `issue`: its priority label is mirrored, and a `done` plan closes it.
 
     The close comment lists each step and its proof. A plan that is not `done` while every
-    step is proved gets a `plan-complete` note, never drift. The issue is never created, so it holds for a
-    `proposed` plan too.
+    step is proved gets a `plan-complete` note, never drift. An active plan that names no `issue`
+    gets one, with the marker `ubiq-plan: <plan>`; a plan of any other status never does, and a
+    plan that names its `issue` keeps it. `ubiq sync github --record-prs` writes the opened
+    issue's number into the plan.
     """
     if plan_record['status'] == 'abandoned':
         return []
     name = plan_record['name']
+    marker = _record_marker('plan', name)
     proofs = {step: proof.step_proof(plan_record, step, results, sha) for step in plan_record['steps']}
     done = plan_record['status'] == 'done'
+    own = plan_record.get('issue')
     lines = '\n'.join(f"- `{step}`: {text or 'no proof'}" for step, text in proofs.items())
-    return [Desired(kind='plan', ident={'plan': name}, marker='',
-                    title='', body='', state='closed' if done else 'open', listed=(plan_record['issue'],),
+    heading = plan_record.get('title')
+    return [Desired(kind='plan', ident={'plan': name}, marker=marker,
+                    title=textwrap.shorten(f"{name}: {heading}" if heading else name, 200),
+                    body=_plan_body(plan_record, marker), state='closed' if done else 'open',
+                    listed=(own,) if own else (),
                     close_comment=(f"Plan `{name}` is done. Its steps:\n\n{lines}\n\n"
                                    f"<!-- ubiq-plan-closed: {name} -->") if done else '',
-                    label_prefix=label_prefix, priority=plan_record.get('priority', ''), creates=False,
+                    label_prefix=label_prefix, priority=plan_record.get('priority', ''),
+                    creates=bool(_plan_marker(plan_record)),
                     complete=not done and bool(proofs) and all(proofs.values()))]
 
 
@@ -710,7 +741,9 @@ class _Plans(_Kind):
         return items
 
     def markers(self, records: list[dict[str, Any]]) -> set[str]:
-        return {_record_marker('plan', p['name'], step) for p in records for step in p['steps']}
+        return {marker for p in records
+                for marker in (_record_marker('plan', p['name']),
+                               *(_record_marker('plan', p['name'], step) for step in p['steps']))}
 
 
 class _Features(_Kind):
@@ -1591,6 +1624,26 @@ def _resolve_requires(item: Desired, by_marker: Mapping[str, list[Issue]],
     return replace(item, requires=tuple(dict.fromkeys([*(item.requires or ()), *numbers]))), []
 
 
+def _resolve_parent(item: Desired, tracked: Sequence[int], by_marker: Mapping[str, list[Issue]],
+                    coming: Collection[str]) -> tuple[Desired, list[Action]]:
+    """Give an item whose parent has no number (`parent_marker`) the issue that carries that marker.
+
+    While no issue carries it, the item's sub-issue links wait: a `warn` when it has an issue or this
+    run opens one, `pending` when this run also opens the parent's issue, so the next run links it.
+    """
+    if item.parent_issue or not item.parent_marker:
+        return item, []
+    found = _tracking_marked(by_marker.get(item.parent_marker, []))
+    if found:
+        return replace(item, parent_issue=found[0]), []
+    if not tracked and item.marker not in coming:
+        return item, []
+    pending = {'pending': True} if item.parent_marker in coming else {}
+    return item, [{'action': 'warn', **item.ident, **pending,
+                   'reason': f'the issue of {item.parent} does not exist yet ({item.parent_marker}); '
+                             'sub-issue links wait for it'}]
+
+
 def _orphan_hint(marker: str, number: int, items: Sequence[tuple[Desired, list[int]]]) -> dict[str, str]:
     """Return the orphan's `reason`, with the step to fix when the marker is a moved step's.
 
@@ -1661,6 +1714,8 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
     unresolved: list[Action] = []
     for item, tracked in tracked_by:
         item, warns = _resolve_requires(item, by_marker, coming)
+        unresolved += warns
+        item, warns = _resolve_parent(item, tracked, by_marker, coming)
         unresolved += warns
         items.append((item, tracked))
     actions, skip = _disagreements(items)
@@ -2082,7 +2137,17 @@ def _covering(closed: Iterable[Pull], unrecorded: _Unrecorded) -> list[Pull]:
             if landed.covers(p, plan_record['name'], step, plan_record['steps'][step].get('branch', ''), issues)]
 
 
-def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed_pulls: Sequence[Pull]) -> int:
+def _opened_plan_issues(plans: Sequence[Mapping[str, Any]], snapshot: Sequence[Issue]) -> list[tuple[Mapping[str, Any], int]]:
+    """Each active plan with no `issue`, with the number of the issue the sync opened for it
+    (`plan_issue_desired`), which carries its marker."""
+    marked = _marked(snapshot)
+    found = [(p, next(iter(_tracking_marked(marked.get(_record_marker('plan', p['name']), []))), None))
+             for p in plans if not p.get('issue') and p['status'] == 'active']
+    return [(p, number) for p, number in found if number is not None]
+
+
+def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed_pulls: Sequence[Pull],
+                plan_issues: Sequence[tuple[Mapping[str, Any], int]] = ()) -> int:
     """`ubiq sync github --record-prs`: write `pr:` into each step `landed.unrecorded` finds.
 
     A step's pull requests are the merged ones that reached the trunk and `landed.covers` it, read
@@ -2091,9 +2156,20 @@ def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed
     this checkout, or the layer of a stack merged into one of them that wrote those lines.
     A step with neither is printed as unmatched and left alone. A step with no `issue` whose marker an
     issue the sync opened carries also gets that `issue`, since a step with a `pr` and no `issue`
-    tracks no issue. Prints what it wrote as JSON.
+    tracks no issue. An active plan with no `issue` gets the issue the sync opened for it, which
+    carries its marker. Prints what it wrote as JSON.
     """
     recorded, unmatched = [], []
+    for plan_record, plan_issue in plan_issues:
+        entry = {'plan': plan_record['name'], 'path': plan_record['path'], 'issue': plan_issue,
+                 'why': "the sync opened the plan's issue"}
+        path = root / plan_record['path']
+        try:
+            path.write_text(landed.set_plan_issue(path.read_text(encoding='utf-8'), plan_issue), encoding='utf-8')
+        except (OSError, ValueError) as exc:
+            unmatched.append({**entry, 'reason': str(exc)})
+            continue
+        recorded.append(entry)
     for unrecorded in steps:
         plan_record, step, why, opened, _ = unrecorded
         prs = sorted(p['number'] for p in _covering(closed_pulls, unrecorded) if landed.landed(p))
@@ -2116,7 +2192,8 @@ def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed
         recorded.append({**entry, 'pr': prs, **({'issue': opened} if opened else {})})
     _dump({'recorded': recorded, 'unmatched': unmatched})
     for entry in unmatched:
-        print(f"unmatched: {entry['plan']}/{entry['step']} ({entry['why']}): {entry['reason']}", file=sys.stderr)
+        name = '/'.join(entry[k] for k in ('plan', 'step') if k in entry)
+        print(f"unmatched: {name} ({entry['why']}): {entry['reason']}", file=sys.stderr)
     return 0
 
 
@@ -2276,7 +2353,12 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
             return 2
     sha = _head(root, options)
     desired = records.desired(sha, tracked, results)
-    issues = github.snapshot(d.parent_issue for d in desired if d.parent_issue)
+    parents = {d.parent_issue for d in desired if d.parent_issue}
+    issues = github.snapshot(parents)
+    # A plan with no `issue` is the parent of its steps through the issue that carries its marker.
+    marked = _marked(issues)
+    issues = github.with_sub_issues(issues, {n for d in desired if d.parent_marker and not d.parent_issue
+                                             for n in _tracking_marked(marked.get(d.parent_marker, []))[:1]} - parents)
     comment_issues = [n for d in desired if d.comment for n in d.listed]
     # `drift` drops the proof comment a closed issue still lacks from a check that ignores derived
     # facts, so that check does not read the comments of those issues: one read for each.
@@ -2296,7 +2378,8 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
     merged = github.merged_pulls((n for item in desired if item.trunk and item.state == 'open'
                                   for n in item.prs if n not in open_numbers), closed_pulls)
     if options.record_prs:
-        return _record_prs(root, github, unrecorded, closed_pulls)
+        return _record_prs(root, github, unrecorded, closed_pulls,
+                           _opened_plan_issues(records.of(_Plans()), issues))
     snapshot = Snapshot(issues, pulls, record_stacks(tracked), tracked.values(),
                         backed_issue_numbers(cfg, index=index), github.branches(), records.markers(),
                         merged_pulls=merged, closed_pulls=closed_pulls)

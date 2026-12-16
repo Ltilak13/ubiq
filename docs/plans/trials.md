@@ -1,7 +1,6 @@
 ---
 name: trials
-status: proposed
-issue: 76
+status: active
 priority: P3
 steps:
   trials-decision:
@@ -78,9 +77,10 @@ which it goes stale. Its first trials prove AC4 and AC6 of the
 [domain model goal](../goals/domain-schema-goal.md). Criteria that need
 judgment, such as AC1 and AC2 of that goal, keep a recorded review.
 
-The plan is `proposed`, so the sync mirrors nothing. Its `issue` is #76, the AC4
-criterion issue of the contracts and evidence goal, until the plan has its own
-issue. A step gets `checks:` in the pull request that starts its work, following
+The plan is `active`, and it names no `issue`, so the sync opens its issue
+([the sync opens a plan's issue](../decisions/0026-sync-opens-plan-issues.md)) and
+`--record-prs` writes the number back. It borrows no other record's issue. A step
+gets `checks:` in the pull request that starts its work, following
 [adding work](../agents/add-work.md). See [plan behavior](../github-sync.md#plan-behavior)
 for how each step syncs.
 

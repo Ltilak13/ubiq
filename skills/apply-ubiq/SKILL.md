@@ -10,7 +10,7 @@ ubiq is a **linter, not a migrator**. It never rewrites docs. Linker metadata li
 
 `ubiq init` does every inference that a path can carry. This skill runs it, reviews what it wrote, makes the judgment calls that a path cannot carry, and adds CI. Do not write the starter configuration by hand: `init` owns it.
 
-Install: `python -m pip install 'git+https://github.com/Ltilak13/ubiq.git@v0.16.1'` (or `pip install -e <path-to-ubiq>`). Run `python3 -m ubiq.cli` if the script is not on `PATH`.
+Install: `python -m pip install 'git+https://github.com/Ltilak13/ubiq.git@v0.17.0'` (or `pip install -e <path-to-ubiq>`). Run `python3 -m ubiq.cli` if the script is not on `PATH`.
 
 ## 1. Run init
 
@@ -63,7 +63,7 @@ Fix each error through the [diagnostic fixes](../references/fix-diagnostics.md).
 Add CI. Use the GitHub Action:
 
 ```yaml
-- uses: Ltilak13/ubiq@v0.16.1
+- uses: Ltilak13/ubiq@v0.17.0
 ```
 
 Or run `ubiq check` in any job that already has Python. Gate merges on exit 1.
