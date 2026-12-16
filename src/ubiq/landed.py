@@ -113,6 +113,26 @@ def set_step_pr(text: str, step: str, prs: Sequence[int], issue: int | None = No
     return '\n'.join(lines)
 
 
+def set_plan_issue(text: str, issue: int) -> str:
+    """`text` with `issue: <n>` added to the plan's frontmatter after its `status`.
+
+    Raises ValueError when the frontmatter has no top-level `status` or already has an `issue`.
+    """
+    lines = text.split('\n')
+    try:
+        end = lines.index('---', 1)
+    except ValueError:
+        raise ValueError('no frontmatter') from None
+    top = lines[1:end]
+    if any(row.startswith('issue:') for row in top):
+        raise ValueError('the plan already has an issue')
+    status = next((n for n, row in enumerate(top, 1) if row.startswith('status:')), None)
+    if status is None:
+        raise ValueError('no top-level status in the frontmatter')
+    lines[status + 1:status + 1] = [f'issue: {issue}']
+    return '\n'.join(lines)
+
+
 def unrecorded(plans: Iterable[Mapping[str, Any]], proved: Mapping[tuple[str, str], bool],
                closed: Iterable[int] = ()) -> list[tuple[Mapping[str, Any], str, str]]:
     """`(plan, step, why)` for each step of an active or done plan that names no `pr` while it is
