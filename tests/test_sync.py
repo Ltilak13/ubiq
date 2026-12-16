@@ -1397,9 +1397,11 @@ def test_merge_into_main_applies_only_from_the_push(github, runs):
     A pull request below the top of a stack skips the apply, because the top's run syncs the same
     `main`, unless it closes: closing it changes its label and no push to main follows."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
-    assert jobs['apply']['needs'] == 'stack'
+    assert jobs['apply']['needs'] == ['stack', 'scenarios']
     assert jobs['stack']['uses'] == './.github/workflows/stack-top.yml'
     assert _runs(jobs['apply']['if'], github) is runs
+    # `apply` needs `scenarios`, so `scenarios` must run wherever `apply` does.
+    assert _runs(jobs['scenarios']['if'], github) is (runs or github['event_name'] == 'schedule')
 
 
 @pytest.mark.repo

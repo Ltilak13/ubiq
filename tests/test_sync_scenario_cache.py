@@ -109,7 +109,7 @@ def test_apply_saves_the_scenario_results_before_a_sync_that_can_fail():
 
 
 @pytest.mark.repo
-@pytest.mark.parametrize("job", ["record-prs", "drift"])
+@pytest.mark.parametrize("job", ["scenarios", "record-prs", "drift"])
 def test_jobs_on_main_reuse_the_scenario_results_of_their_commit(job):
     jobs = _sync_jobs()
     saved = {step["id"]: step for step in jobs["apply"]["steps"] if "id" in step}["scenarios"]
@@ -123,8 +123,28 @@ def test_jobs_on_main_reuse_the_scenario_results_of_their_commit(job):
 
 
 @pytest.mark.repo
-def test_record_prs_waits_for_apply_whatever_its_result():
-    """`apply` saves the results that `record-prs` restores; a failed apply must not skip the record."""
+def test_record_prs_waits_for_the_scenarios_whatever_their_result():
+    """`scenarios` saves the results that `record-prs` restores, and `record-prs` does not wait in
+    `apply`'s queue; a failed run must not skip the record."""
     job = _sync_jobs()["record-prs"]
-    assert job["needs"] == ["stack", "apply"]
+    assert job["needs"] == ["stack", "scenarios"]
     assert job["if"].startswith("!cancelled() && ")
+
+
+@pytest.mark.repo
+def test_the_scenarios_run_outside_the_queue_that_apply_waits_in():
+    """Only the GitHub writes need the `goal-issues` queue; the scenarios fill the cache before it."""
+    jobs = _sync_jobs()
+    job = jobs["scenarios"]
+    assert "concurrency" not in job and job["needs"] == "stack"
+    assert jobs["apply"]["needs"] == ["stack", "scenarios"]
+    # Whenever `apply` runs, `scenarios` runs: its condition is `apply`'s and one more clause.
+    assert job["if"].startswith(jobs["apply"]["if"] + " ||")
+    steps = job["steps"]
+    named = {step.get("name"): step for step in steps}
+    by_id = {step["id"]: step for step in steps if "id" in step}
+    save = named["Save the scenario results"]
+    assert save["uses"].startswith("actions/cache/save@") and save["with"] == by_id["scenarios"]["with"]
+    # A pull request run saves under its own ref, which this run's `apply` shares.
+    assert save["if"] == "steps.scenarios.outputs.cache-hit != 'true'"
+    assert steps.index(named["Run goal scenarios"]) < steps.index(save)
