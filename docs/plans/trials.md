@@ -1,7 +1,6 @@
 ---
 name: trials
-status: proposed
-issue: 76
+status: active
 priority: P3
 steps:
   trials-decision:
@@ -91,6 +90,10 @@ steps:
     advances:
       - goal: domain-schema-goal
         criterion: AC6
+  trial-w019-test:
+    requires: [trial-sync]
+  trial-provenance-check:
+    requires: [trial-results]
 ---
 
 # Plan: trials
@@ -112,9 +115,10 @@ which it goes stale. Its first trials prove AC4 and AC6 of the
 [domain model goal](../goals/domain-schema-goal.md). Criteria that need
 judgment, such as AC1 and AC2 of that goal, keep a recorded review.
 
-The plan is `proposed`, so the sync mirrors nothing. Its `issue` is #76, the AC4
-criterion issue of the contracts and evidence goal, until the plan has its own
-issue. A step gets `checks:` in the pull request that starts its work, following
+The plan is `active`, and it names no `issue`, so the sync opens its issue
+([the sync opens a plan's issue](../decisions/0026-sync-opens-plan-issues.md)) and
+`--record-prs` writes the number back. It borrows no other record's issue. A step
+gets `checks:` in the pull request that starts its work, following
 [adding work](../agents/add-work.md). See [plan behavior](../github-sync.md#plan-behavior)
 for how each step syncs.
 
@@ -192,6 +196,19 @@ declare more than one kind of proof, and then each must pass.
   rate: a frontmatter-bound file is a query record, the key holds ten questions, and the rate is 0.8. The
   prototype adds the trial and the query support. The step sets AC6 to the trial in the pull request that
   commits the result of a run, which needs an agent command that this plan does not name.
+- `trial-w019-test`: test the W019 path for a trial. `unrecorded_pr_diagnostics`
+  in `src/ubiq/sync.py` applies `with_trials` to the results it reads, so a
+  step that a fresh passing trial result proves counts as landed. No test
+  covers that path: add one that gives a step whose criterion a trial proves,
+  names no `pr`, and expects W019.
+- `trial-provenance-check`: check where a trial result came from. `ubiq check`
+  today re-derives each verdict from the outputs the result records, and
+  nothing verifies that the result's commit is in the repository's history or
+  that its outputs came from an agent run, so a hand-written result can pass.
+  Report a result whose commit is not an ancestor of the checked commit, and
+  record enough of the run in the result, such as the agent command's own
+  transcript digest, that a check can tell a run from a typed file. The step
+  says in the pull request what the check can and cannot prove.
 
 ## Who does the work
 
@@ -210,30 +227,34 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=65f5f48a1726 -->
+<!-- ubiq:map preset=plan-prerequisites base=131cac6f6a36 -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
   accDescr {
-    trials has 8 steps.
+    trials has 10 steps.
     No prerequisites: frontmatter-query-decision and trials-decision.
     frontmatter-query-trial waits on frontmatter-query-decision, trial-runner and trial-sync.
     schema-form-trial waits on trial-runner and trial-sync.
+    trial-provenance-check waits on trial-results.
     trial-records waits on trials-decision.
     trial-results waits on trial-records.
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
-    Nothing waits on frontmatter-query-trial and schema-form-trial.
+    trial-w019-test waits on trial-sync.
+    Nothing waits on frontmatter-query-trial, schema-form-trial, trial-provenance-check and trial-w019-test.
     Implemented by pull requests: frontmatter-query-decision (#812), frontmatter-query-trial (#811), schema-form-trial (#791), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
   }
   step_1["frontmatter-query-decision"]
   step_2["frontmatter-query-trial"]
   step_3["schema-form-trial"]
-  step_4["trial-records"]
-  step_5["trial-results"]
-  step_6["trial-runner"]
-  step_7["trial-sync"]
-  step_8["trials-decision"]
+  step_4["trial-provenance-check"]
+  step_5["trial-records"]
+  step_6["trial-results"]
+  step_7["trial-runner"]
+  step_8["trial-sync"]
+  step_9["trial-w019-test"]
+  step_10["trials-decision"]
   pr_812["Pull request #35;812"]
   pr_811["Pull request #35;811"]
   pr_791["Pull request #35;791"]
@@ -243,22 +264,24 @@ flowchart LR
   pr_792["Pull request #35;792"]
   pr_796["Pull request #35;796"]
   step_1 --> step_2
-  step_6 --> step_2
   step_7 --> step_2
-  step_6 --> step_3
+  step_8 --> step_2
   step_7 --> step_3
-  step_8 --> step_4
-  step_4 --> step_5
+  step_8 --> step_3
+  step_6 --> step_4
+  step_10 --> step_5
   step_5 --> step_6
-  step_5 --> step_7
+  step_6 --> step_7
+  step_6 --> step_8
+  step_8 --> step_9
   step_1 -->|implemented by| pr_812
   step_2 -->|implemented by| pr_811
   step_3 -->|implemented by| pr_791
-  step_4 -->|implemented by| pr_795
-  step_5 -->|implemented by| pr_794
-  step_6 -->|implemented by| pr_793
-  step_7 -->|implemented by| pr_792
-  step_8 -->|implemented by| pr_796
+  step_5 -->|implemented by| pr_795
+  step_6 -->|implemented by| pr_794
+  step_7 -->|implemented by| pr_793
+  step_8 -->|implemented by| pr_792
+  step_10 -->|implemented by| pr_796
   click pr_812 "https://github.com/Ltilak13/ubiq/pull/812"
   click pr_811 "https://github.com/Ltilak13/ubiq/pull/811"
   click pr_791 "https://github.com/Ltilak13/ubiq/pull/791"
