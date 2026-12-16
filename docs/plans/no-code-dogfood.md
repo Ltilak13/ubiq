@@ -119,6 +119,15 @@ steps:
       - tests/test_scope_review.py::test_a_candidate_names_the_defined_terms_it_resembles
       - tests/test_scope_review.py::test_the_report_is_identical_on_every_run_and_needs_no_credentials
       - tests/test_scope_review.py::test_discovery_advises_and_a_broken_declaration_fails_the_check
+    review:
+      by: Ltilak13
+      note: >-
+        The classification checklist in docs/guide.md#review-a-candidates-scope and its worked example
+        hold, where the reusable unit is the repeated paragraph, not the token. Adopted:
+        `ubiq terms --candidates --scope` and its advisory CI step. Staged: a README-level link from
+        the scorecard row to the report output. Deferred: promoting any candidate on volume alone.
+      at: 228c275600be628be2bcb9bbbe26877ca1671d69
+      date: 2026-12-16
   starter:
     issue: 111
     priority: P1
