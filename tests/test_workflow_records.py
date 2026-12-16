@@ -7,6 +7,7 @@ import pytest
 
 from ubiq.build import build
 from ubiq.check import run_checks
+from ubiq.cli import main
 from ubiq.coverage import measure
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -114,3 +115,60 @@ def test_this_repository_catalogs_and_types_every_workflow_the_action_and_the_ho
     for name in [*expected, "action.yml", ".pre-commit-hooks.yaml"]:
         assert files[name]["classification"] == "typed", name
         assert files[name]["conformance"] != "invalid", name
+
+
+FENCE = "<!-- ubiq:graph view=workflows -->\n```mermaid\n{}\n```\n<!-- /ubiq:graph -->\n"
+
+
+def diagram(root, capsys):
+    capsys.readouterr()
+    assert main(["diagram", "workflows", "--root", str(root)]) == 0
+    return capsys.readouterr().out.rstrip()
+
+
+def warnings(root, capsys):
+    capsys.readouterr()
+    main(["check", "--root", str(root), "--json"])
+    return [d for d in json.loads(capsys.readouterr().out)["diagnostics"] if d["code"] == "W009"]
+
+
+def test_the_diagram_draws_a_feature_to_its_workflow_to_the_records_it_reads(tmp_path, capsys):
+    repo(tmp_path, [entry(".github/workflows/ci.yml", "sync", plan=["roadmap"])])
+    lines = diagram(tmp_path, capsys).splitlines()
+    assert "  feature_sync --> _github_workflows_ci_yml" in lines
+    assert "  _github_workflows_ci_yml --> plan_roadmap" in lines
+    assert lines[2] == "  accDescr: 1 file, 1 feature, and 1 record, joined by 2 arrows."
+
+
+def test_a_file_that_implements_and_reads_nothing_is_not_drawn(tmp_path, capsys):
+    repo(tmp_path, [entry(".github/workflows/ci.yml", "sync"), entry(".github/workflows/plain.yml")],
+         workflows=("ci.yml", "plain.yml"))
+    text = diagram(tmp_path, capsys)
+    assert "plain" not in text and "1 more file names neither." in text
+
+
+def test_a_marked_diagram_is_current_until_a_catalog_feature_changes(tmp_path, capsys):
+    repo(tmp_path, [entry(".github/workflows/ci.yml", "sync")])
+    (tmp_path / "f/other.md").write_text("---\nname: other\n---\n\nAnother feature.\n")
+    (tmp_path / "f/sync.md").write_text("---\nname: sync\n---\n\nThe sync feature.\n")
+    (tmp_path / "ubiq.yaml").write_text((tmp_path / "ubiq.yaml").read_text().replace(
+        'docs: ["f/*.md", "p/*.md"]', 'docs: ["f/*.md", "p/*.md", "guide.md"]'))
+    (tmp_path / "guide.md").write_text(FENCE.format(diagram(tmp_path, capsys)))
+    assert warnings(tmp_path, capsys) == []
+    entries = json.loads((tmp_path / "workflows.json").read_text())
+    entries["workflows"][0]["implements"] = ["other"]
+    (tmp_path / "workflows.json").write_text(json.dumps(entries, indent=2))
+    [stale] = warnings(tmp_path, capsys)
+    assert stale["file"].endswith("guide.md") and "ubiq diagram workflows" in stale["message"]
+
+
+def test_a_repository_without_a_path_catalog_cannot_draw_the_diagram(tmp_path, capsys):
+    (tmp_path / "ubiq.yaml").write_text("docs: []\n")
+    assert main(["diagram", "workflows", "--root", str(tmp_path)]) == 1
+    assert "exactly one catalog" in capsys.readouterr().err
+
+
+@pytest.mark.repo
+def test_the_guide_shows_this_repositorys_workflow_diagram_current(capsys):
+    assert "<!-- ubiq:graph view=workflows -->" in (ROOT / "docs/guide.md").read_text()
+    assert [w for w in warnings(ROOT, capsys) if w["file"].endswith("guide.md")] == []
