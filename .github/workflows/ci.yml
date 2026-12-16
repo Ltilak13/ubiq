@@ -104,6 +104,23 @@ jobs:
       - run: ubiq maps
         if: needs.stack.outputs.top == 'true'
 
+  # Vale on this repository's prose, with the vocabulary that its glossary records export
+  # (decision 0032). It reads no GitHub issue, so it shares nothing with the sync jobs.
+  vale:
+    needs: stack
+    if: needs.stack.outputs.top == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: ubiq check
+      # The version and checksum of Vale are in scripts/vale-pin.env.
+      - run: scripts/check_vale.sh
+
   minimum-dependencies:
     needs: stack
     if: needs.stack.outputs.top == 'true'
