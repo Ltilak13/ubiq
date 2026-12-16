@@ -15,14 +15,14 @@
 | [checked-outlines](../src/ubiq/features/checked-outlines.md#name) | observed | 1 files with checked outlines | Observed in repository |
 | [checked-tables](../src/ubiq/features/checked-tables.md#name) | observed | 2 files with checked tables | Observed in repository |
 | [checked-task-lists](../src/ubiq/features/checked-task-lists.md#name) | observed | 1 files with checked task lists | Observed in repository |
-| [cited-tests](../src/ubiq/features/cited-tests.md#name) | observed | 658 cited tests | Observed in repository |
+| [cited-tests](../src/ubiq/features/cited-tests.md#name) | observed | 664 cited tests | Observed in repository |
 | [composition-edges](../src/ubiq/features/composition-edges.md#name) | partial | 4/6 skills with edges | Observed in repository |
 | [criterion-scenarios](../src/ubiq/features/criterion-scenarios.md#name) | observed | 2 scenario files | Observed in repository |
 | [cross-repository-composition](../src/ubiq/features/cross-repository-composition.md#name) | not applicable | 0 external references and dependencies | Ubiq owns its corpus and has no external reusable records; revisit when the first is needed. |
 | [decision-records](../src/ubiq/features/decision-records.md#name) | observed | 29 decision records | Observed in repository |
 | [feature-planning](../src/ubiq/features/feature-planning.md#name) | unknown | not present | No use observed in files; criterion AC7 proves it with a scenario |
 | [field-links](../src/ubiq/features/field-links.md#name) | partial | 4/6 skill README memberships | Observed in repository |
-| [field-refs](../src/ubiq/features/field-refs.md#name) | observed | 271 field references | Observed in repository |
+| [field-refs](../src/ubiq/features/field-refs.md#name) | observed | 272 field references | Observed in repository |
 | [frontmatter-schemas](../src/ubiq/features/frontmatter-schemas.md#name) | observed | 19 schemas | Observed in repository |
 | [github-sync](../src/ubiq/features/github-sync.md#name) | observed | 460 synced records | Observed in repository |
 | [glossary](../src/ubiq/features/glossary.md#name) | observed | 126 terms | Observed in repository |

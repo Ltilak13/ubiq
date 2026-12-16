@@ -537,7 +537,7 @@ def test_the_sync_reads_a_plan_without_an_issue(tmp_path, capsys):
     loaded = load_plan(RecordFile.read("plan", tmp_path / "plans/demo.md", tmp_path, Index(cfg)))
     assert loaded["issue"] == 0
     assert cmd_sync(flags(cfg.root), Fake({READ: []}), 0) == 0
-    [create] = [a for a in json.loads(capsys.readouterr().out) if a["action"] == "create"]
+    [create] = [a for a in json.loads(capsys.readouterr().out) if a["action"] == "create" and "step" in a]
     assert create["step"] == "first" and "parent_issue" not in create
     assert "- Plan: `plans/demo.md`\n" in create["body"]
 

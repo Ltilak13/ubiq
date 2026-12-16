@@ -742,6 +742,16 @@ steps:
       - tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
   plan-issue-opened:
     requires: []
+    branch: pi/plan-issue-opened
+    base: pi/plan-issue-optional
+    pr: 680
+    checks:
+      - tests/test_plan_issue.py::test_an_active_plan_without_an_issue_opens_one_with_its_marker
+      - tests/test_plan_issue.py::test_a_step_becomes_a_sub_issue_of_the_issue_that_carries_the_plan_marker
+      - tests/test_plan_issue.py::test_the_step_links_wait_as_pending_while_the_same_run_opens_the_plan_issue
+      - tests/test_plan_issue.py::test_the_plan_issue_is_created_before_the_steps_that_wait_on_it
+      - tests/test_plan_issue.py::test_the_sync_reads_the_sub_issues_of_the_plan_issue_it_found_by_its_marker
+      - tests/test_plan_issue.py::test_the_marker_of_a_plan_that_mirrors_no_issue_is_no_orphan
   plan-issue-write-back:
     requires: []
   fewer-commands-own-issue:
