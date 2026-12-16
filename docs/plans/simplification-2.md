@@ -762,6 +762,11 @@ steps:
       - tests/test_landed_steps.py::test_record_prs_writes_the_issue_the_sync_opened_for_an_active_plan
   fewer-commands-own-issue:
     requires: []
+    branch: pi/fewer-commands-own-issue
+    base: pi/plan-issue-write-back
+    pr: 678
+    checks:
+      - tests/test_plan_issue.py::test_plan_fewer_commands_opens_its_own_issue_instead_of_borrowing_460
 ---
 
 # Simplify ubiq's internals, part 2

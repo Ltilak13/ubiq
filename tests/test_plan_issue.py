@@ -1,11 +1,21 @@
 """The issue the sync opens for an active plan that names none, and its steps' sub-issue links."""
 import json
 
-from test_plan_records import plan_text, sync_repo
+import pytest
+from test_plan_records import ROOT, plan_text, sync_repo
 from test_sync import READ, Fake, flags
 
+from ubiq.config import load_config
 from ubiq.github import GitHub
-from ubiq.sync import Snapshot, cmd_sync, drift, plan, plan_desired, plan_issue_desired
+from ubiq.sync import (
+    Snapshot,
+    cmd_sync,
+    desired_from_config,
+    drift,
+    plan,
+    plan_desired,
+    plan_issue_desired,
+)
 
 BOT = {"login": "github-actions[bot]"}
 SUB_ISSUES = ("GET", "/50/sub_issues?per_page=100&page=1")
@@ -78,3 +88,13 @@ def test_the_marker_of_a_plan_that_mirrors_no_issue_is_no_orphan(tmp_path, capsy
     cfg = sync_repo(tmp_path, ("demo", without_issue("abandoned")))
     assert cmd_sync(flags(cfg.root), Fake({READ: [opened(50, "ubiq-plan: demo")]}), 0) == 0
     assert [a for a in json.loads(capsys.readouterr().out) if a["action"] == "orphan"] == []
+
+
+@pytest.mark.repo
+def test_plan_fewer_commands_opens_its_own_issue_instead_of_borrowing_460():
+    desired = [d for d in desired_from_config(load_config(ROOT)) if d.ident.get("plan") == "fewer-commands"]
+    [own] = [d for d in desired if d.kind == "plan"]
+    assert own.listed == () and own.creates and own.marker == "ubiq-plan: fewer-commands"
+    steps = [d for d in desired if d.kind == "plan-step"]
+    assert steps and all(d.parent_issue == 0 for d in steps)
+    assert all(d.parent_marker == own.marker for d in steps if d.marker)
