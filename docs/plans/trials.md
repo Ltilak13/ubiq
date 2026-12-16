@@ -76,6 +76,10 @@ steps:
     advances:
       - goal: domain-schema-goal
         criterion: AC6
+  trial-w019-test:
+    requires: [trial-sync]
+  trial-provenance-check:
+    requires: [trial-results]
 ---
 
 # Plan: trials
@@ -175,6 +179,19 @@ declare more than one kind of proof, and then each must pass.
   agreed facts and the "most" of the criterion, and the pull request that adds
   them is where they get reviewed. The step sets AC6 to the trial in the same
   pull request.
+- `trial-w019-test`: test the W019 path for a trial. `unrecorded_pr_diagnostics`
+  in `src/ubiq/sync.py` applies `with_trials` to the results it reads, so a
+  step that a fresh passing trial result proves counts as landed. No test
+  covers that path: add one that gives a step whose criterion a trial proves,
+  names no `pr`, and expects W019.
+- `trial-provenance-check`: check where a trial result came from. `ubiq check`
+  today re-derives each verdict from the outputs the result records, and
+  nothing verifies that the result's commit is in the repository's history or
+  that its outputs came from an agent run, so a hand-written result can pass.
+  Report a result whose commit is not an ancestor of the checked commit, and
+  record enough of the run in the result, such as the agent command's own
+  transcript digest, that a check can tell a run from a typed file. The step
+  says in the pull request what the check can and cannot prove.
 
 ## Who does the work
 
@@ -193,49 +210,55 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=0da99094ac5c -->
+<!-- ubiq:map preset=plan-prerequisites base=4042128e76f2 -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
   accDescr {
-    trials has 7 steps.
+    trials has 9 steps.
     No prerequisites: trials-decision.
     frontmatter-query-trial waits on trial-runner and trial-sync.
     schema-form-trial waits on trial-runner and trial-sync.
+    trial-provenance-check waits on trial-results.
     trial-records waits on trials-decision.
     trial-results waits on trial-records.
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
-    Nothing waits on frontmatter-query-trial and schema-form-trial.
+    trial-w019-test waits on trial-sync.
+    Nothing waits on frontmatter-query-trial, schema-form-trial, trial-provenance-check and trial-w019-test.
     Implemented by pull requests: schema-form-trial (#791), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
   }
   step_1["frontmatter-query-trial"]
   step_2["schema-form-trial"]
-  step_3["trial-records"]
-  step_4["trial-results"]
-  step_5["trial-runner"]
-  step_6["trial-sync"]
-  step_7["trials-decision"]
+  step_3["trial-provenance-check"]
+  step_4["trial-records"]
+  step_5["trial-results"]
+  step_6["trial-runner"]
+  step_7["trial-sync"]
+  step_8["trial-w019-test"]
+  step_9["trials-decision"]
   pr_791["Pull request #35;791"]
   pr_795["Pull request #35;795"]
   pr_794["Pull request #35;794"]
   pr_793["Pull request #35;793"]
   pr_792["Pull request #35;792"]
   pr_796["Pull request #35;796"]
-  step_5 --> step_1
   step_6 --> step_1
-  step_5 --> step_2
+  step_7 --> step_1
   step_6 --> step_2
-  step_7 --> step_3
-  step_3 --> step_4
+  step_7 --> step_2
+  step_5 --> step_3
+  step_9 --> step_4
   step_4 --> step_5
-  step_4 --> step_6
+  step_5 --> step_6
+  step_5 --> step_7
+  step_7 --> step_8
   step_2 -->|implemented by| pr_791
-  step_3 -->|implemented by| pr_795
-  step_4 -->|implemented by| pr_794
-  step_5 -->|implemented by| pr_793
-  step_6 -->|implemented by| pr_792
-  step_7 -->|implemented by| pr_796
+  step_4 -->|implemented by| pr_795
+  step_5 -->|implemented by| pr_794
+  step_6 -->|implemented by| pr_793
+  step_7 -->|implemented by| pr_792
+  step_9 -->|implemented by| pr_796
   click pr_791 "https://github.com/Ltilak13/ubiq/pull/791"
   click pr_795 "https://github.com/Ltilak13/ubiq/pull/795"
   click pr_794 "https://github.com/Ltilak13/ubiq/pull/794"
