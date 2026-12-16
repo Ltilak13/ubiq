@@ -50,6 +50,7 @@ from ubiq.trial_results import (
     input_digests,
     recorded,
     result_path,
+    task_seed,
 )
 from ubiq.trials import namespace_files
 
@@ -103,6 +104,9 @@ def prepare(run_dir: Path, root: Path, trial: RecordFile, persona: RecordFile, s
     """Copy the fixture into `run_dir` and write what the agent is given beside it; return the variables."""
     shutil.copytree(root / str(trial.data["fixture"]), run_dir,
                     ignore=shutil.ignore_patterns(*SKIPPED_DIRECTORIES))
+    for name, text in task_seed(trial.data, task["name"]).items():
+        (run_dir / name).parent.mkdir(parents=True, exist_ok=True)
+        (run_dir / name).write_text(text, encoding="utf-8")
     given = run_dir / ENVIRONMENT
     docs = given / "docs"
     for pattern in persona.data.get("reads", []):
@@ -186,7 +190,7 @@ def run_trial(root: Path, name: str, agent: str, model: str, *, ubiq: str | None
             before = snapshot(run_dir)
             run_agent(agent, run_dir, variables, bin_dir, timeout)
             output = read_output(trial.data["grader"], run_dir, before)
-            verdict = "pass" if grade(root, trial.data, output, schema_clean) else "fail"
+            verdict = "pass" if grade(root, trial.data, output, schema_clean, task_seed(trial.data, task["name"])) else "fail"
             records.append({"task": task["name"], "run": number, "output": output, "verdict": verdict})
             print(f"{task['name']} run {number}: {verdict}", file=sys.stderr)
     result = {"version": VERSION, "trial": name, "commit": commit, "agent": {"command": agent, "model": model},

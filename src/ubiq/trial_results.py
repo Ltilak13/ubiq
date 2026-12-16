@@ -94,20 +94,32 @@ def stale_inputs(recorded: Mapping[str, Any], current: Mapping[str, str]) -> lis
     return sorted(name for name in {*recorded, *current} if recorded.get(name) != current.get(name))
 
 
-def grade(root: Path, trial: Mapping[str, Any], output: Any, clean: Clean) -> bool:
-    """Whether one run passes, decided from `output` alone by the grader the trial declares."""
+def task_seed(trial: Mapping[str, Any], task: object) -> Mapping[str, str]:
+    """The files that the task named `task` of `trial` seeds into the fixture, or none."""
+    for item in trial.get("tasks", []):
+        if isinstance(item, Mapping) and item.get("name") == task and isinstance(item.get("seed"), Mapping):
+            return item["seed"]
+    return {}
+
+
+def grade(root: Path, trial: Mapping[str, Any], output: Any, clean: Clean,
+          seed: Mapping[str, str] | None = None) -> bool:
+    """Whether one run passes, decided from `output` and the task's `seed` by the grader the trial declares."""
     grader = trial.get("grader")
     if not isinstance(grader, Mapping) or not isinstance(output, Mapping):
         return False
     if grader.get("kind") == "check":
-        return _grade_check(root, str(trial.get("fixture")), output.get("files"), clean)
+        if not output.get("files"):
+            return False  # an agent that wrote nothing has not done the task, whatever the fixture says
+        return _grade_check(root, str(trial.get("fixture")), {**(seed or {}), **(output.get("files") or {})}, clean)
     if grader.get("kind") == "key":
         return _grade_key(root, grader, output.get("answers"))
     return False
 
 
 def _grade_check(root: Path, fixture: str, files: Any, clean: Clean) -> bool:
-    """Write `files` into a copy of the fixture and pass a copy that `ubiq check` reports no schema error for."""
+    """Write `files`, the seed and then the agent's, into a copy of the fixture and pass a copy that
+    `ubiq check` reports no schema error for."""
     if not isinstance(files, Mapping) or not (root / fixture).is_dir():
         return False
     with tempfile.TemporaryDirectory(prefix="ubiq-trial-") as scratch:
@@ -198,7 +210,7 @@ def regraded(trial: Mapping[str, Any], result: Mapping[str, Any], root: Path, cl
     """The runs of `result` whose recorded verdict differs from grading their output again."""
     problems = []
     for run in result["runs"]:
-        again = "pass" if grade(root, trial, run["output"], clean) else "fail"
+        again = "pass" if grade(root, trial, run["output"], clean, task_seed(trial, run["task"])) else "fail"
         if again != run["verdict"]:
             problems.append(f"run {run['run']} of task {run['task']} records verdict {run['verdict']}, "
                             f"but grading its output again gives {again}")

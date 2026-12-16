@@ -66,6 +66,9 @@ steps:
       - tests/test_trial_sync.py::test_ubiq_next_says_which_criterion_needs_a_run_of_its_trial
   schema-form-trial:
     requires: [trial-runner, trial-sync]
+    branch: claude/brave-fermi-w3v31i-trials-schema-form-trial
+    pr: 791
+    base: claude/brave-fermi-w3v31i-trials-trial-sync
     advances:
       - goal: domain-schema-goal
         criterion: AC4
@@ -160,7 +163,10 @@ declare more than one kind of proof, and then each must pass.
   alone. Another starts from a record with field errors and fixes it from
   `ubiq check` output alone. A run passes when the record passes `ubiq check`
   with no schema error. The step sets AC4 to the trial in the same pull
-  request.
+  request. The trial is ready to run once the fixture binds its skill records
+  to a schema and a task can seed a starting file; the step is proved when an
+  agent session has run it with `scripts/run_trial.py` and committed the
+  result, which needs an agent command that this plan does not name.
 - `frontmatter-query-trial`: prove domain model AC6, that representative
   queries answer most agreed facts about each file from frontmatter. A new
   adopter answers questions about the fixture's records with `ubiq query` and
@@ -187,7 +193,7 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=4d672c5fb11a -->
+<!-- ubiq:map preset=plan-prerequisites base=0da99094ac5c -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
@@ -201,7 +207,7 @@ flowchart LR
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
     Nothing waits on frontmatter-query-trial and schema-form-trial.
-    Implemented by pull requests: trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
+    Implemented by pull requests: schema-form-trial (#791), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
   }
   step_1["frontmatter-query-trial"]
   step_2["schema-form-trial"]
@@ -210,6 +216,7 @@ flowchart LR
   step_5["trial-runner"]
   step_6["trial-sync"]
   step_7["trials-decision"]
+  pr_791["Pull request #35;791"]
   pr_795["Pull request #35;795"]
   pr_794["Pull request #35;794"]
   pr_793["Pull request #35;793"]
@@ -223,11 +230,13 @@ flowchart LR
   step_3 --> step_4
   step_4 --> step_5
   step_4 --> step_6
+  step_2 -->|implemented by| pr_791
   step_3 -->|implemented by| pr_795
   step_4 -->|implemented by| pr_794
   step_5 -->|implemented by| pr_793
   step_6 -->|implemented by| pr_792
   step_7 -->|implemented by| pr_796
+  click pr_791 "https://github.com/Ltilak13/ubiq/pull/791"
   click pr_795 "https://github.com/Ltilak13/ubiq/pull/795"
   click pr_794 "https://github.com/Ltilak13/ubiq/pull/794"
   click pr_793 "https://github.com/Ltilak13/ubiq/pull/793"
@@ -237,6 +246,7 @@ flowchart LR
 
 **Open the records**
 
+- [Pull request #791](https://github.com/Ltilak13/ubiq/pull/791)
 - [Pull request #795](https://github.com/Ltilak13/ubiq/pull/795)
 - [Pull request #794](https://github.com/Ltilak13/ubiq/pull/794)
 - [Pull request #793](https://github.com/Ltilak13/ubiq/pull/793)

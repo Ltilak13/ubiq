@@ -1,0 +1,24 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Skill frontmatter
+description: A skill record. Its name and description are required; the other fields are optional.
+type: object
+required:
+  - name
+  - description
+properties:
+  name:
+    description: The skill's name, in lowercase words joined by hyphens. It matches the skill's folder.
+    $ref: primitives.yaml#/$defs/slug
+  description:
+    description: One sentence that says what the skill does and when to use it.
+    $ref: primitives.yaml#/$defs/nonBlankText
+  disable-model-invocation:
+    description: Set to true when only a person may start the skill. Leave it out otherwise.
+    type: boolean
+  argument-hint:
+    description: The arguments the skill takes, as the command line shows them.
+    $ref: primitives.yaml#/$defs/nonBlankText
+  metadata:
+    description: Free-form notes about the skill, as a mapping.
+    type: object
+additionalProperties: false
