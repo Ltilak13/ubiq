@@ -123,3 +123,23 @@ Feature: Proven self-adoption
   @AC31
   Scenario: cited-tests
     Then this repository's records cite tests that exist, and the scenario run includes every one
+
+  @AC32
+  Scenario: checked-tables
+    Then a checked table is checked in a scanned document
+
+  @AC33
+  Scenario: checked-lists
+    Then a checked list is checked in a scanned document
+
+  @AC34
+  Scenario: checked-task-lists
+    Then a checked task list is checked in a scanned document
+
+  @AC35
+  Scenario: checked-outlines
+    Then a checked outline is checked in a scanned document
+
+  @AC36
+  Scenario: table-keys
+    Then a keyed table is checked in a scanned document

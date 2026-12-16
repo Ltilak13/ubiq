@@ -4,6 +4,7 @@ question: 154
 status: accepted
 decided: 2026-11-27
 by: research (AFK), recorded by the coordinator
+built: true
 options: [jsonpath-ng, python-jsonpath, JsonLogic, keep the selector form from decision 0001]
 outcome:
   - Decision 0001 stands. None of the three expresses the joins behind E006 or E007 portably; all three handle a plain filter such as W003.

@@ -21,14 +21,15 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    61 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    69 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
-    These modules import no other ubiq module: globs, kinds, revision, support.
+    These modules import no other ubiq module: codes, globs, kinds, revision, support.
   }
   m_adoption["adoption"]
   m_advances["advances"]
+  m_authored["authored"]
   m_authored_mermaid["authored_mermaid"]
   m_base["base"]
   m_baseline["baseline"]
@@ -37,7 +38,12 @@ flowchart TD
   m_candidates["candidates"]
   m_catalog["catalog"]
   m_check["check"]
+  m_checked_lists["checked_lists"]
+  m_checked_outlines["checked_outlines"]
+  m_checked_tables["checked_tables"]
+  m_checked_task_lists["checked_task_lists"]
   m_cli["cli"]
+  m_codes["codes"]
   m_config["config"]
   m_coverage["coverage"]
   m_cycles["cycles"]
@@ -50,6 +56,7 @@ flowchart TD
   m_github["github"]
   m_globs["globs"]
   m_glossary["glossary"]
+  m_goal_index["goal_index"]
   m_graph["graph"]
   m_index["index"]
   m_integrity["integrity"]
@@ -85,24 +92,34 @@ flowchart TD
   m_support_check["support_check"]
   m_symbols["symbols"]
   m_sync["sync"]
+  m_table_keys["table_keys"]
   m_view_edits["view_edits"]
   m_writes["writes"]
   m_xref["xref"]
+  m_adoption --> m_checked_lists
+  m_adoption --> m_checked_outlines
+  m_adoption --> m_checked_task_lists
   m_adoption --> m_mermaid
   m_adoption --> m_query
   m_adoption --> m_readmes
   m_adoption --> m_scenarios
   m_adoption --> m_sync
+  m_adoption --> m_table_keys
   m_advances --> m_proof
+  m_authored --> m_graph
   m_authored_mermaid --> m_graph
   m_base --> m_kinds
   m_baseline --> m_base
   m_blocks --> m_markdown
   m_build --> m_authored_mermaid
   m_build --> m_catalog
+  m_build --> m_checked_lists
+  m_build --> m_checked_outlines
+  m_build --> m_checked_task_lists
   m_build --> m_coverage
   m_build --> m_cycles
   m_build --> m_dependencies
+  m_build --> m_goal_index
   m_build --> m_interactions
   m_build --> m_moves
   m_build --> m_plan_index
@@ -114,11 +131,17 @@ flowchart TD
   m_build --> m_state_diagram
   m_build --> m_step_refs
   m_build --> m_sync
+  m_build --> m_table_keys
   m_candidates --> m_markdown
   m_candidates --> m_records
   m_catalog --> m_check
   m_catalog --> m_config
   m_check --> m_scan
+  m_checked_lists --> m_authored
+  m_checked_outlines --> m_authored
+  m_checked_tables --> m_authored
+  m_checked_task_lists --> m_authored
+  m_checked_task_lists --> m_proof
   m_cli --> m_new
   m_cli --> m_overlap
   m_cli --> m_query
@@ -147,6 +170,7 @@ flowchart TD
   m_github --> m_markdown
   m_glossary --> m_files
   m_glossary --> m_index
+  m_goal_index --> m_index
   m_graph --> m_check
   m_graph --> m_config
   m_index --> m_schemas
@@ -172,6 +196,7 @@ flowchart TD
   m_record_maps --> m_revision
   m_record_maps --> m_schemas
   m_records --> m_base
+  m_reference_blocks --> m_codes
   m_reference_blocks --> m_plan
   m_related --> m_graph
   m_review --> m_graph
@@ -194,6 +219,7 @@ flowchart TD
   m_sync --> m_landed
   m_sync --> m_plan
   m_sync --> m_revision
+  m_table_keys --> m_checked_tables
   m_view_edits --> m_build
   m_view_edits --> m_field_edits
   m_view_edits --> m_writes

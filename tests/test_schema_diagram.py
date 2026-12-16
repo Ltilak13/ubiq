@@ -139,13 +139,13 @@ def test_table_lists_each_field_with_its_constraints_and_links(tmp_path, capsys)
         "## task", "", "Schema: `task.json`", "",
         "| Field | Type | Required | Expected values | Description | Links to |",
         "| --- | --- | --- | --- | --- | --- |",
-        "| `blocked` | boolean | no |  |  |  |",
-        "| `kind` |  | no | `task` |  |  |",
-        "| `name` | string | yes | pattern `^[a-z\\|-]+$` | A lowercase name. |  |",
-        "| `owner` | string or null | conditional |  |  | `assigned_to` to person |",
-        ("| `requires` | array of string | no | items: pattern `\\S` |  "
+        "| `blocked` | boolean | no | | | |",
+        "| `kind` | | no | `task` | | |",
+        "| `name` | string | yes | pattern `^[a-z\\|-]+$` | A lowercase name. | |",
+        "| `owner` | string or null | conditional | | | `assigned_to` to person |",
+        ("| `requires` | array of string | no | items: pattern `\\S` | "
          "| `requires` to task, within `steps` |"),
-        "| `status` |  | yes | one of `open`, `done` |  |  |",
+        "| `status` | | yes | one of `open`, `done` | | |",
     ]
 
 
