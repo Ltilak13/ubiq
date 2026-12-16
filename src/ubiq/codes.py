@@ -71,7 +71,7 @@ CODES: tuple[Code, ...] = (
     Code('E022', 'trial-record',
          'a trial or persona record names a fixture, answer key, or file that is missing, a trial needs more passing runs than it makes, or a criterion names a trial that proves another criterion'),
     Code('E023', 'trial-result',
-         "a goal criterion's trial has no result file, a result cannot be read, or a fresh result records a verdict that grading its output again does not give, or does not record each task as many times as the trial runs it"),
+         "a goal criterion's trial has no result file, a result cannot be read or has a run with no transcript, a result's commit is not in the history of the checked commit, or a fresh result records a verdict that grading its output again does not give, or does not record each task as many times as the trial runs it"),
     Code('W001', 'orphan-term',
          'defined but never referenced or mentioned outside its own record'),
     Code('W002', 'unlinked-mention',

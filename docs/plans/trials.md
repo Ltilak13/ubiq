@@ -85,6 +85,13 @@ steps:
       - tests/test_trial_sync.py::test_w019_ignores_a_trial_whose_result_is_stale_failing_or_unread
   trial-provenance-check:
     requires: [trial-results]
+    branch: claude/brave-fermi-w3v31i-trials-provenance-check
+    base: claude/brave-fermi-w3v31i-trials-w019-test
+    checks:
+      - tests/test_trial_results.py::test_a_result_at_a_commit_that_is_not_an_ancestor_is_e023_and_decides_nothing
+      - tests/test_trial_results.py::test_a_result_at_a_commit_the_repository_lacks_is_e023
+      - tests/test_trial_results.py::test_a_run_without_a_transcript_makes_the_result_unreadable
+      - tests/test_run_trial.py::test_each_run_records_the_digest_and_size_of_the_agents_transcript
 ---
 
 # Plan: trials
