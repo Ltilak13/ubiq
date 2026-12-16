@@ -82,7 +82,8 @@ CYCLE_BREAKING = {
     ("records", "markdown"), ("reference_blocks", "cli"), ("schemas", "index"),
 }
 DEFERS_GHERKIN = {
-    ("build", "adoption"), ("build", "scenarios"), ("cli", "adoption"), ("cli", "feature_impact"),
+    ("build", "adoption"), ("build", "scenarios"), ("cli", "adoption"), ("cli", "breakage"),
+    ("cli", "feature_impact"), ("cli", "scenarios"),
     ("ready", "scenarios"), ("sync", "scenarios"),
 }
 

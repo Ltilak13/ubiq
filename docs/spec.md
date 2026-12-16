@@ -1365,11 +1365,34 @@ key or code shows, and `ubiq check` requires it on both features (E009, as a
 `symmetric` [x-ubiq-ref](../glossary/x-ubiq-ref.md) field). Each conflict has `features`, the pair sorted by
 qualified name, and the `file` and `line` of the first one's field.
 
+**Feature breakage.** `impact --features` also maps breakage to features, whether or
+not the change involves them. A symbol record's sidecar entry declares its contract:
+`params`, `result`, and `errors` ([symbol records](decisions/0003-symbol-records.md)).
+Each symbol that the baseline registers is compared with the head. These changes are
+`breaking`: `removed-symbol`, `removed-parameter`, `added-required-parameter`,
+`parameter-now-required`, `changed-parameter` (a parameter's type or kind),
+`changed-result`, and `added-error`. A changed type or result is always reported, because
+the sidecar names a type but cannot say whether it narrowed. A default or a note does not
+change a contract. Each has `feature`, the symbol's owner, `symbol`, `change`, `detail`
+(the parameter or error), and `dependents`: the features that require the owner or
+interact with it, or do so through another dependent, each with its `path`, nearest first.
+They are read from the head's records.
+
+With `--results FILE`, outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`,
+`failing` lists each scenario tag and each cited test that failed. A scenario tag is the
+feature's name in the `.feature` file beside a record that sets `scenario: true`; the
+cited tests are the feature's `checks` and its symbols' `scenarios`. Each has `feature`,
+`kind` (`scenario` or `test`), `item`, `file`, and `dependents`. Without `--results`,
+`failing` is empty. A results file that cannot be read fails the command (exit 2).
+
 `impact --features --json` returns `baseline`, `features`, direct features first,
-then indirect ones by path length, then by qualified name, and `conflicts`, sorted.
-The readable output lists each conflict, then each feature with its causes or path,
+then indirect ones by path length, then by qualified name, `conflicts`, sorted, and
+`breaking` and `failing`, sorted by feature, then symbol or kind, then item.
+The readable output lists each conflict, each breaking change and each failure with its
+dependents, then each feature with its causes or path,
 then every test and scenario to run. `--markdown` prints the same as a pull-request
-summary: the conflicts, a table of features, then the tests and scenarios. CI appends it to the step summary of every pull request and
+summary: the conflicts, a table of features, then the tests and scenarios, then the
+breaking changes and failures. CI appends it to the step summary of every pull request and
 never fails the job on it.
 
 **Pull request collisions.** `ubiq impact --collisions` reports open pull requests that change

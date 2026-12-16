@@ -37,6 +37,11 @@ steps:
   map-breaking-changes:
     issue: 160
     requires: [report-change-impact, no-code-dogfood/criterion-scenarios]
+    checks:
+      - tests/test_breaking_changes.py::test_a_removed_required_parameter_is_breaking_under_its_feature_and_its_dependents
+      - tests/test_breaking_changes.py::test_each_change_that_breaks_a_caller_is_named_and_a_compatible_one_is_not
+      - tests/test_breaking_changes.py::test_a_failing_scenario_is_reported_under_the_feature_that_owns_it
+      - tests/test_breaking_changes.py::test_a_failing_cited_test_is_reported_and_passing_results_report_nothing
   declare-feature-conflicts:
     issue: 161
     requires: []
