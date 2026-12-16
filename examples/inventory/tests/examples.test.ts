@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { openInventory } from '../src/inventory.js';
 import { bindings, type Binding } from '../scripts/bindings.js';
 import {
-  checkRequirements, discoverTables, expectedScenarios, main, missingBindings, parseExamples, renderFeature, runExample, targetOf,
+  checkRequirements, discoverTables, ownedBy, expectedScenarios, main, missingBindings, parseExamples, renderFeature, runExample, targetOf,
   verifyExamplesRun,
 } from '../scripts/examples.js';
 
@@ -45,6 +45,52 @@ test('every step is checked, not only the last: a middle step that fails is repo
   assert.deepEqual(run(table(row('Named', 'widget 5', 'reserve r1 widget 9 => insufficient_stock; reserve r2 widget 1', 'ok', '4'))), []);
   assert.match(run(table(row('Wrong', 'widget 5', 'reserve r1 widget 9 => duplicate_reservation; reserve r2 widget 1', 'ok', '4')))[0]!.message,
     /step 1.*expected the result duplicate_reservation, observed insufficient_stock/);
+});
+
+test('a wrong result named on a middle step fails at that step and no other', () => {
+  const problems = run(table(row('Middle', 'widget 5', 'reserve r1 widget 3; reserve r2 widget 9 => unknown_item; release r1', 'ok', '5')));
+  assert.equal(problems.length, 1);
+  assert.match(problems[0]!.message, /step 2 \(reserve r2 widget 9\): expected the result unknown_item, observed insufficient_stock/);
+});
+
+test('every table of a file is parsed, so a second table is run and reported', () => {
+  const two = [table(REPEAT), '', 'Text between.', '', table(row('Second', 'widget 5', 'release missing', 'ok', '5'))].join('\n');
+  const { examples, problems } = parseExamples(FILE, two);
+  assert.deepEqual(examples.map((example) => example.name), ['Repeat', 'Second']);
+  assert.deepEqual(problems, []);
+  const failures = run(two);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0]!.message, /"Second", step 1.*expected the result ok, observed unknown_reservation/);
+  assert.match(parseExamples(FILE, [table(REPEAT), '', table(REPEAT)].join('\n')).problems[0]!.message, /used twice/);
+});
+
+test('a requirement that the table owns and no row cites is a disagreement at each of its sentences', () => {
+  const root = copy();
+  try {
+    const owned = ownedBy(readFileSync(join(root, FILE), 'utf8'));
+    assert.deepEqual(owned, ['REQ-RELEASE']);
+    const reserve = parseExamples(FILE, table(row('Only reserve', 'widget 5', 'reserve r1 widget 1', 'ok', '4',
+      'REQ-RESERVE: The service reserves units from an item.'))).examples;
+    const problems = checkRequirements(root, FILE, reserve, owned).map((problem) => `${problem.file}:${problem.line}`);
+    assert.deepEqual(problems, ['requirements/release.md:8', 'requirements/release.md:9', 'requirements/release.md:10', 'requirements/release.md:11']);
+    assert.match(checkRequirements(root, FILE, [], [])[0]!.message, /names no requirement that it owns/);
+    assert.match(checkRequirements(root, FILE, [], ['REQ-NOPE'])[0]!.message, /owns REQ-NOPE/);
+    const table2 = readFileSync(join(root, FILE), 'utf8').replace(/\| Release and repeat[^\n]*\n/, '').replace(/\| Reject[^\n]*\n/, '').replace(/\| Keep[^\n]*\n/, '');
+    writeFileSync(join(root, FILE), `${table2}| Only reserve | REQ-RESERVE: The service reserves units from an item. | widget 5 | reserve r1 widget 1 | ok | 4 |\n`);
+    assert.equal(main([], root), 1);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('a line of two sentences is cited sentence by sentence', () => {
+  const root = copy();
+  try {
+    const release = join(root, 'requirements/release.md');
+    writeFileSync(release, readFileSync(release, 'utf8').replace('Repeated release succeeds without changing stock.', 'Repeated release succeeds. Stock stays the same.'));
+    const { examples } = parseExamples(FILE, readFileSync(join(root, FILE), 'utf8'));
+    const messages = checkRequirements(root, FILE, examples).map((problem) => problem.message);
+    assert.equal(messages.length, 3);
+    assert.match(messages.join('\n'), /Stock stays the same\..*no example/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('a rewrite that returns the right error and restores stock again fails the units column of the table', () => {
@@ -101,7 +147,7 @@ test('a changed requirement sentence is a disagreement even when the trace evide
     writeFileSync(release, readFileSync(release, 'utf8').replace('Repeated release succeeds without changing stock.', 'Repeated release fails.'));
     const { examples } = parseExamples(FILE, readFileSync(join(root, FILE), 'utf8'));
     const problems = checkRequirements(root, FILE, examples).map((problem) => `${problem.file}:${problem.line}`);
-    assert.deepEqual(problems, ['specs/release-examples.md:16', 'requirements/release.md:10']);
+    assert.deepEqual(problems, ['specs/release-examples.md:20', 'requirements/release.md:10']);
     assert.equal(main(['--write'], root), 1);
     assert.equal(existsSync(join(root, 'features/generated/release-examples.feature')), false);
   } finally { rmSync(root, { recursive: true, force: true }); }

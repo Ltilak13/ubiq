@@ -63,3 +63,5 @@ def test_a_changed_requirement_sentence_and_a_faulty_rewrite_fail_the_examples(e
     assert status == 0, output[-4000:]
     assert "Detected: changed requirement sentence" in output
     assert "Detected: double release against the examples" in output
+    assert "Detected: requirement with no rows" in output
+    assert "Detected: wrong row in a second table" in output

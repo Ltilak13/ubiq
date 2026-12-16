@@ -26,9 +26,9 @@ export function parseExamples(file: string, markdown: string): { examples: Examp
   const problems: Problem[] = [];
   const cells = (row: string) => row.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
   const lines = markdown.split('\n');
-  const header = lines.findIndex((row) => row.startsWith('|') && cells(row).join('|') === COLUMNS.join('|'));
-  if (header < 0) return { examples, problems: [{ file, line: 1, message: `no table with the columns ${COLUMNS.join(', ')}` }] };
-  for (let at = header + 2; at < lines.length && lines[at]!.startsWith('|'); at++) {
+  const headers = lines.flatMap((row, index) => row.startsWith('|') && cells(row).join('|') === COLUMNS.join('|') ? [index] : []);
+  if (!headers.length) return { examples, problems: [{ file, line: 1, message: `no table with the columns ${COLUMNS.join(', ')}` }] };
+  for (const header of headers) for (let at = header + 2; at < lines.length && lines[at]!.startsWith('|'); at++) {
     const row = cells(lines[at]!);
     const [name = '', cited = '', stock = '', steps = '', result = '', units = ''] = row;
     const [stockItem, stockUnits, ...extra] = stock.split(/\s+/);
@@ -54,7 +54,7 @@ export function parseExamples(file: string, markdown: string): { examples: Examp
     }
     examples.push({
       name, line: at + 1, stockItem: stockItem!, stockUnits: Number(stockUnits), result, unitsLeft: Number(units),
-      cites: { requirement: cite[1]!, sentences: cite[2]!.split(/(?<=\.)\s+/).map((sentence) => sentence.trim()) },
+      cites: { requirement: cite[1]!, sentences: splitSentences(cite[2]!) },
       steps: parts.map(({ words: [operation = '', ...args], expected }, index) => ({
         operation, args, expect: index === parts.length - 1 ? result : (expected ?? 'ok'),
       })),
@@ -72,26 +72,44 @@ export function missingBindings(file: string, examples: Example[], bindings: Rec
       message: `example "${example.name}" needs the operation "${operation}", which has no binding. Register it in scripts/bindings.ts` })));
 }
 
+/** The sentences of a line: a citation and a requirement are split the same way, after each full stop. */
+const splitSentences = (text: string) => text.trim().split(/(?<=\.)\s+/).filter(Boolean);
+
 /** The sentences of a requirement record: each line of its body, with its line number and its `[[term]]` links as plain words. */
 function sentencesOf(markdown: string): { line: number; text: string }[] {
   const lines = markdown.split('\n');
   let at = 0;
   if (lines[0]?.trim() === '---') at = lines.findIndex((row, index) => index > 0 && row.trim() === '---') + 1;
   return lines.flatMap((text, index) => index < at || !text.trim() || text.startsWith('#')
-    ? [] : [{ line: index + 1, text: text.trim().replace(/\[\[([^\]]+)\]\]/g, '$1') }]);
+    ? [] : splitSentences(text.replace(/\[\[([^\]]+)\]\]/g, '$1')).map((sentence) => ({ line: index + 1, text: sentence })));
+}
+
+/** The requirement IDs that a table owns: its front matter line `requirement: REQ-ID`, one record for each table (decision 0033). */
+export function ownedBy(markdown: string): string[] {
+  const lines = markdown.split('\n');
+  if (lines[0]?.trim() !== '---') return [];
+  const end = lines.findIndex((row, index) => index > 0 && row.trim() === '---');
+  const line = lines.slice(1, end < 0 ? 0 : end).find((row) => row.startsWith('requirement:'));
+  return line ? line.slice('requirement:'.length).split(',').map((id) => id.trim()).filter(Boolean) : [];
 }
 
 /**
- * Tie the table to the requirements that the trace declares. A row cites the sentences of a requirement word for word, and
- * every sentence of a requirement that a row cites needs an example. Changing a sentence, adding one or dropping one is a
+ * Tie the table to the requirements that the trace declares. The table owns the requirements named in its front matter: each
+ * needs a row for every sentence, so a requirement with no rows is a disagreement. A row cites the sentences of any declared
+ * requirement word for word. Changing a sentence, adding one or dropping one is a
  * disagreement at the table row or at the requirement line, and refreshing the evidence of the trace does not hide it.
  */
-export function checkRequirements(root: string, file: string, examples: Example[]): Problem[] {
+export function checkRequirements(root: string, file: string, examples: Example[], owned = ownedBy(readFileSync(join(root, file), 'utf8'))): Problem[] {
   const tracePath = join(root, '.ubiq/trace.json');
   if (!existsSync(tracePath)) return [{ file: '.ubiq/trace.json', line: 1, message: 'the trace that declares the requirements of the table does not exist' }];
   const declared: { id: string; source: string }[] = JSON.parse(readFileSync(tracePath, 'utf8')).requirements ?? [];
   const problems: Problem[] = [];
   const covered = new Map<string, Set<string>>();
+  if (!owned.length) problems.push({ file, line: 1, message: 'the table names no requirement that it owns. Add the front matter line "requirement: REQ-ID"' });
+  for (const id of owned) {
+    if (declared.some((record) => record.id === id)) covered.set(id, new Set<string>());
+    else problems.push({ file, line: 1, message: `the table owns ${id}, which .ubiq/trace.json does not declare` });
+  }
   for (const example of examples) {
     const requirement = declared.find((record) => record.id === example.cites.requirement);
     if (!requirement) {
@@ -100,7 +118,6 @@ export function checkRequirements(root: string, file: string, examples: Example[
     }
     const held = sentencesOf(readFileSync(join(root, requirement.source), 'utf8')).map((sentence) => sentence.text);
     const set = covered.get(requirement.id) ?? new Set<string>();
-    covered.set(requirement.id, set);
     for (const sentence of example.cites.sentences) {
       set.add(sentence);
       if (!held.includes(sentence))
@@ -109,6 +126,7 @@ export function checkRequirements(root: string, file: string, examples: Example[
   }
   for (const [id, set] of covered) {
     const source = declared.find((record) => record.id === id)!.source;
+    if (!owned.includes(id)) continue;
     for (const sentence of sentencesOf(readFileSync(join(root, source), 'utf8')))
       if (!set.has(sentence.text))
         problems.push({ file: source, line: sentence.line, message: `${id} says "${sentence.text}", which no example of ${file} cites` });

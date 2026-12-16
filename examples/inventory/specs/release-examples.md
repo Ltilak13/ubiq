@@ -1,3 +1,7 @@
+---
+requirement: REQ-RELEASE
+---
+
 # Release examples
 
 These examples run against the service. `npm run check` ties each row to the sentences of the
@@ -6,7 +10,7 @@ renders the rows as `features/generated/release-examples.feature`, which cucumbe
 A person or an agent edits this table, and nothing else, to change what a release must do.
 
 - `Requirement` is a requirement ID of `.ubiq/trace.json`, a colon, and the sentences of that requirement
-  that the row shows, word for word. Every sentence of a requirement that a row cites needs a row.
+  that the row shows, word for word. The `requirement` of the front matter is the requirement that this table owns: every sentence of it needs a row, and a requirement with no row fails.
 - `Steps` are operations separated by `;`. Each step must succeed, or name its result after `=>`.
   `Result` is the result of the last step.
 - `Units left` is the stock of the item after the last step.
