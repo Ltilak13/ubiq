@@ -54,7 +54,7 @@ class Severity(enum.Enum):
 Resolver = Callable[["Glossary", "Ref"], "list[Term]"]
 
 
-def by_file(glossary: Glossary, ref: Ref) -> list[Term]:
+def _by_file(glossary: Glossary, ref: Ref) -> list[Term]:
     if ref.destination is None:
         return []
     # A value ref's fragment names a field, not a section.
@@ -62,41 +62,43 @@ def by_file(glossary: Glossary, ref: Ref) -> list[Term]:
     return glossary.at(ref.destination, fragment)
 
 
-def by_id(glossary: Glossary, ref: Ref) -> list[Term]:
+def _by_id(glossary: Glossary, ref: Ref) -> list[Term]:
     return list(glossary.by_id.get(ref.target, []))
 
 
-def by_name(glossary: Glossary, ref: Ref) -> list[Term]:
+def _by_name(glossary: Glossary, ref: Ref) -> list[Term]:
     if ref.ns is None and "/" in ref.target and ":" in ref.target:
         return glossary.resolve(ref.target)
     return glossary.resolve(ref.name, ref.ns)
 
 
-def unqualified(resolver: Resolver) -> Resolver:
-    """Apply `resolver` only to refs without a namespace."""
-    return lambda glossary, ref: [] if ref.ns else resolver(glossary, ref)
-
-
-def first(*resolvers: Resolver) -> Resolver:
-    """The first resolver that finds anything wins."""
-    def resolve(glossary: Glossary, ref: Ref) -> list[Term]:
-        for resolver in resolvers:
-            if found := resolver(glossary, ref):
-                return found
-        return []
-    return resolve
+# The closed set of lookups a policy may name. A policy's `resolvers` try them in order and
+# the first that finds anything wins; an empty list resolves nothing.
+RESOLVERS: Mapping[str, Resolver] = {
+    "file": _by_file,                    # the record(s) of the link's destination file or section
+    "id": _by_id,
+    "name": _by_name,
+    "bare-id": lambda glossary, ref: [] if ref.ns else _by_id(glossary, ref),  # id, unqualified refs only
+    "id-in-namespace": lambda glossary, ref: [t for t in _by_id(glossary, ref) if t.ns == ref.ns],
+}
 
 
 @dataclass(frozen=True)
 class Policy:
     name: str        # `references:` key and `--kind` choice
     kind: str        # reported kind: wiki-links and delimiters are both "explicit"
-    resolve: Resolver
+    resolvers: tuple[str, ...]  # names in RESOLVERS, tried in order; the first hit wins
     code: str        # what a failure reports: unresolved (E00x) or, for mentions, W002
     scannable: Context = Context.NONE  # regions this kind can match in at all
     scans: Context = Context.NONE      # regions it does match in, within `scannable`
     severity: Severity = Severity.ERROR
     links: bool = False  # a resolved ref links its term for W002
+
+    def resolve(self, glossary: Glossary, ref: Ref) -> list[Term]:
+        for name in self.resolvers:
+            if found := RESOLVERS[name](glossary, ref):
+                return found
+        return []
 
     def override(self, *, severity: Severity | None = None,
                  scans: Context | None = None) -> Policy:
@@ -110,7 +112,8 @@ class Policy:
 
 Policies = Mapping[str, Policy]
 
-_EXPLICIT = first(by_name, unqualified(by_id))
+_EXPLICIT = ("name", "bare-id")
+IN_NAMESPACE = ("id-in-namespace", "name")
 _ANYWHERE = Context.INLINE_CODE | Context.ADDRESS | Context.COMMENT
 
 POLICIES: Policies = {policy.name: policy for policy in (
@@ -120,17 +123,17 @@ POLICIES: Policies = {policy.name: policy for policy in (
     Policy("delimiter", "explicit", _EXPLICIT, "E002", _ANYWHERE,
            Context.INLINE_CODE | Context.COMMENT, links=True),
     # A link inside a code span is not a link, so code is not scannable.
-    Policy("markdown", "markdown", by_file, "E002", Context.COMMENT, Context.COMMENT,
+    Policy("markdown", "markdown", ("file",), "E002", Context.COMMENT, Context.COMMENT,
            links=True),
-    Policy("id", "id", by_id, "E004", _ANYWHERE, Context.COMMENT, links=True),
-    Policy("field", "field", first(by_id, by_name), "E006"),
-    Policy("catalog", "catalog", first(by_id, by_name), "E006"),
+    Policy("id", "id", ("id",), "E004", _ANYWHERE, Context.COMMENT, links=True),
+    Policy("field", "field", ("id", "name"), "E006"),
+    Policy("catalog", "catalog", ("id", "name"), "E006"),
     # A link whose fragment names a frontmatter field: resolves by destination.
-    Policy("value", "value", by_file, "E013", Context.COMMENT),
+    Policy("value", "value", ("file",), "E013", Context.COMMENT),
     # Severity here is the unlinked-mention warning (W002), off by default.
-    Policy("mention", "mention", by_name, "W002", _ANYWHERE, severity=Severity.OFF),
+    Policy("mention", "mention", ("name",), "W002", _ANYWHERE, severity=Severity.OFF),
     # Only links to missing files that no record owns become refs, so none resolves.
-    Policy("link", "link", lambda glossary, ref: [], "W007", Context.COMMENT,
+    Policy("link", "link", (), "W007", Context.COMMENT,
            severity=Severity.WARN),
 )}
 

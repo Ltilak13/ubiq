@@ -37,11 +37,11 @@ def test_no_module_writes_the_relative_path_display_again():
 
 
 def test_the_names_other_modules_import_are_public():
-    assert callable(schemas.readable_annotations) and callable(schemas.in_namespace)
+    assert callable(schemas.readable_annotations)
     assert callable(schemas.spec_paths)
     assert not hasattr(schemas, "_readable_annotations") and not hasattr(schemas, "_in_namespace")
     assert "spec_paths" in inspect.getsource(advances) and not hasattr(advances, "_files")
-    assert cycles.in_namespace is schemas.in_namespace
+    assert cycles.IN_NAMESPACE is schemas.IN_NAMESPACE
 
 
 def test_the_github_adapter_and_ubiq_next_have_their_own_modules():
