@@ -80,6 +80,35 @@ at the declaration, because that is the line to change. The link may sit inside 
     And it reports E015 at "glossary/feature.md" line 3 saying "README.md has no field link"
 ```
 
+## A README needs a managed section
+
+A README with no managed section cannot hold a link, so the report names the missing
+section instead of a missing link. The author then knows to add the markers first.
+
+```gherkin
+  Scenario: A README with no managed section is reported as missing the section
+    Given the file "ubiq.yaml":
+      """
+      docs: ["README.md"]
+      glossary: ["glossary/*.md"]
+      """
+    And the file "glossary/feature.md":
+      """
+      ---
+      term: feature
+      readme: root
+      summary: A feature.
+      ---
+      """
+    And the file "README.md":
+      """
+      # Features
+      """
+    When I run "ubiq check"
+    Then it exits with status 1
+    And it reports E015 at "glossary/feature.md" line 3 saying "README.md has no managed section"
+```
+
 ## A link needs a declaration
 
 A field link in a managed section to a record that does not declare that README is
