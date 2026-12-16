@@ -239,6 +239,20 @@ symbols:
       required: []
     result: {"type": "array", "x-python-type": "list[Issue]"}
     errors: {"type": "string", "enum": ["OSError"]}
+  GitHub.with_sub_issues:
+    id: symbol:ubiq.github.GitHub.with_sub_issues
+    feature: github-sync
+    term: GitHub with sub issues
+    scenarios: [tests/test_plan_issue.py::test_the_sync_reads_the_sub_issues_of_the_plan_issue_it_found_by_its_marker]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        snapshot: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Issue]"}
+        parents: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[int]"}
+      required: ["snapshot", "parents"]
+    result: {"type": "array", "x-python-type": "list[Issue]"}
+    errors: {"type": "string", "enum": ["OSError"]}
   GitHub.branches:
     id: symbol:ubiq.github.GitHub.branches
     feature: github-sync
@@ -480,6 +494,10 @@ GitHub issue adapter with an injectable transport. Given `workers` above 1, the 
 ## `GitHub.snapshot`
 
 Read all issue pages, excluding pull requests.
+
+## `GitHub.with_sub_issues`
+
+Read the sub-issues of each named parent, and each sub-issue that the issue list omits, into a snapshot.
 
 ## `GitHub.branches`
 

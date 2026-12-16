@@ -1,6 +1,6 @@
 ---
 name: checkable-contracts-evidence-goal
-status: proposed
+status: active
 summary: Validation outcomes, assessment evidence, and limits of judgment
 criteria:
   AC1:
