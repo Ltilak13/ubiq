@@ -97,6 +97,8 @@ CONSTANT_FIELDS = {
     (".ubiq/schemas/feature.yaml", "priority"),
     (".ubiq/schemas/skill.yaml", "disable-model-invocation"),
     (".ubiq/schemas/overlay.yaml", "routes"),
+    # A second proposed decision opts in to merge-accept, and the field is only ever written as true.
+    (".ubiq/schemas/decision.yaml", "accept_on_merge"),
     # The owner signs every review of this repository under the GitHub name Ltilak13, so the field
     # has one value in all of them.
     (".ubiq/schemas/plan.yaml", "steps.*.review.by"),
