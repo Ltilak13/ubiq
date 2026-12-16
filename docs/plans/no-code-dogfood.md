@@ -49,6 +49,9 @@ steps:
     issue: 173
     requires: [readme-membership]
     scenario: true
+    branch: claude/brave-fermi-w3v31i-ncd-readme-generation
+    base: claude/brave-fermi-w3v31i-ncd-candidate-scope-review
+    pr: 779
     checks:
       - tests/test_readme_generation.py::test_maps_previews_then_writes_only_the_managed_section
       - tests/test_readme_generation.py::test_generation_is_idempotent
@@ -336,7 +339,7 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write` (without `--write` it only previews).
 
-<!-- ubiq:map preset=plan-prerequisites base=e06a5a4e35db -->
+<!-- ubiq:map preset=plan-prerequisites base=64d7a6079e09 -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-dogfood steps wait on which?
@@ -357,7 +360,7 @@ flowchart LR
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
     Nothing waits on evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, named-policy-lookups, no-code-authoring-proof, readme-generation, restate-criteria, reusable-issue-sync and vale-vocabulary-export.
-    Implemented by pull requests: candidate-scope-review (#780), constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), scoped-record-maps (#220), scoped-record-maps (#246) and scoped-record-maps (#264).
+    Implemented by pull requests: candidate-scope-review (#780), constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-generation (#779), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), scoped-record-maps (#220), scoped-record-maps (#246) and scoped-record-maps (#264).
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
@@ -397,6 +400,7 @@ flowchart LR
   pr_525["Pull request #35;525"]
   pr_761["Pull request #35;761"]
   pr_760["Pull request #35;760"]
+  pr_779["Pull request #35;779"]
   pr_167["Pull request #35;167"]
   pr_263["Pull request #35;263"]
   pr_271["Pull request #35;271"]
@@ -438,6 +442,7 @@ flowchart LR
   step_10 -->|implemented by| pr_525
   step_11 -->|implemented by| pr_761
   step_13 -->|implemented by| pr_760
+  step_14 -->|implemented by| pr_779
   step_15 -->|implemented by| pr_167
   step_16 -->|implemented by| pr_263
   step_16 -->|implemented by| pr_271
@@ -473,6 +478,7 @@ flowchart LR
   click pr_525 "https://github.com/Ltilak13/ubiq/pull/525"
   click pr_761 "https://github.com/Ltilak13/ubiq/pull/761"
   click pr_760 "https://github.com/Ltilak13/ubiq/pull/760"
+  click pr_779 "https://github.com/Ltilak13/ubiq/pull/779"
   click pr_167 "https://github.com/Ltilak13/ubiq/pull/167"
   click pr_263 "https://github.com/Ltilak13/ubiq/pull/263"
   click pr_271 "https://github.com/Ltilak13/ubiq/pull/271"
@@ -511,6 +517,7 @@ flowchart LR
 - [Pull request #525](https://github.com/Ltilak13/ubiq/pull/525)
 - [Pull request #761](https://github.com/Ltilak13/ubiq/pull/761)
 - [Pull request #760](https://github.com/Ltilak13/ubiq/pull/760)
+- [Pull request #779](https://github.com/Ltilak13/ubiq/pull/779)
 - [Pull request #167](https://github.com/Ltilak13/ubiq/pull/167)
 - [Pull request #263](https://github.com/Ltilak13/ubiq/pull/263)
 - [Pull request #271](https://github.com/Ltilak13/ubiq/pull/271)
