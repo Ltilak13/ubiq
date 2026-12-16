@@ -108,14 +108,24 @@ def stacked(top: Path, heads: Mapping[int, str]) -> Callable[[int, int], bool]:
 
 
 def fetch(top: Path, pulls: Sequence[Pull]) -> None:
-    """Fetch from `origin` the heads and bases of `pulls` that the repository lacks, in one call."""
+    """Fetch from `origin` the heads and bases of `pulls` that the repository lacks, in one call.
+
+    When that call fails, because one commit is unreachable, fetch each commit alone: only the
+    pull requests whose commits stay missing are skipped by `measure`."""
     wanted = sorted({c for pull in pulls for c in (pull.get("head", ""), pull.get("base", ""))
                      if c and not _has(top, c)})
-    if wanted:
+    if not wanted:
+        return
+    try:
+        git(top, "fetch", "--no-tags", "--quiet", "origin", *wanted)
+        return
+    except RevisionError as exc:
+        print(f"note: cannot fetch the pull requests' commits in one call: {exc}", file=sys.stderr)
+    for commit in wanted:
         try:
-            git(top, "fetch", "--no-tags", "--quiet", "origin", *wanted)
+            git(top, "fetch", "--no-tags", "--quiet", "origin", commit)
         except RevisionError as exc:
-            print(f"note: cannot fetch the pull requests' commits: {exc}", file=sys.stderr)
+            print(f"note: cannot fetch {commit}: {exc}", file=sys.stderr)
 
 
 def measure(root: Path, pulls: Sequence[Pull], fetching: bool = False
