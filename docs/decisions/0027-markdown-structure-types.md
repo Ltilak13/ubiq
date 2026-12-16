@@ -53,7 +53,7 @@ plan's other steps.
 | Task list | The state of each item | Authored and checked ([spec](../spec.md#checked-task-lists)) |
 | Outline of headings | A tree of sections | Link targets and section boundaries, and the sections a marker requires ([spec](../spec.md#checked-outlines)) |
 | Footnote | A citation to evidence | Not read: the link in it is checked as a link, and the [plan step](../plans/no-code-spec-views.md#structure-types) found no check worth a code |
-| Callout (`> [!NOTE]`) | A typed remark | Not read |
+| Callout (`> [!NOTE]`) | A typed remark | Not read: the links in it are checked as links, and the [plan step](../plans/no-code-spec-views.md#structure-types) found no check worth a code |
 | Image, emphasis, plain prose | Not data | Out of scope |
 
 Three rows say less than "checked" would. A fenced block is checked only for the field
