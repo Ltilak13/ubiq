@@ -5,6 +5,7 @@ status: accepted
 closes: false
 decided: 2026-12-07
 by: Lucas, in the 2026-12-07 design reviews of the record index and of plan simplification-2
+built: true
 options: [keep the caches, one module-level cache shared by every reader, lazy memo per run, full eager index, eager walk with lazy contents]
 outcome:
   - Each repository gets one index for one command, made by the run and passed explicitly. It walks the tree once, eagerly, and reads and parses each file on first use. No module-level or process-wide cache remains.
