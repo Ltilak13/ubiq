@@ -122,6 +122,8 @@ CODES: tuple[Code, ...] = (
          'a `<!-- ubiq:check as=tasks -->` list with a box that disagrees with its record, or that cannot be read'),
     Code('W027', 'checked-outline',
          'a document that lacks or misorders a section that a `<!-- ubiq:check as=outline -->` marker requires, or a marker that cannot be read'),
+    Code('W028', 'duplicate-key',
+         'a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks'),
 
 )
 

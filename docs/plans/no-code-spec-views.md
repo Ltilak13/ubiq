@@ -198,6 +198,18 @@ steps:
       - tests/test_dogfood_diagrams.py::test_a_required_preset_reports_a_view_without_a_block_as_missing
       - tests/test_dogfood_diagrams.py::test_without_required_a_view_without_a_block_stays_prospective
       - tests/test_dogfood_diagrams.py::test_a_required_setting_that_is_not_a_boolean_is_e008
+  table-keys:
+    requires: []
+    branch: claude/table-keys
+    base: claude/table-keys-decision
+    checks:
+      - tests/test_table_keys.py::test_a_repeated_first_column_is_reported_at_the_later_row
+      - tests/test_table_keys.py::test_a_declared_key_of_several_columns_allows_a_repeated_first_column
+      - tests/test_table_keys.py::test_generated_blocks_pairs_and_the_support_table_use_their_own_key
+      - tests/test_table_keys.py::test_lists_unmarked_tables_fenced_markers_and_unclosed_blocks_are_not_checked
+      - tests/test_table_keys.py::test_check_reports_w028_in_a_repository
+      - tests/test_table_keys.py::test_no_marked_table_in_this_repository_repeats_a_key
+    pr: 768
 ---
 
 # Checked views of repository facts
@@ -278,6 +290,11 @@ cites the tests that prove it in the pull request that starts it.
   from frontmatter". The rows are in path order, where the hand-written table had no order that
   any prose relied on. Without goal records, or in a README without the markers, nothing is
   generated.
+- `table-keys`: the spec's diagnostics table from `diagnostic-table` had two `W021` rows, and only
+  a test on the registry kept a third one out. [Decision 0029](../decisions/0029-table-keys.md)
+  gives every generated or checked table a key, the first column unless a checked table's `key=`
+  or the generating code names others, and `ubiq check` reports a row that repeats one as W028
+  ([spec](../spec.md#table-keys)). Tables outside any marker are not checked.
 
 ## Structure types
 
@@ -368,21 +385,21 @@ left unread.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=5cbf096a9103 -->
+<!-- ubiq:map preset=plan-prerequisites base=80b34439a42e -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-spec-views steps wait on which?
   accDescr {
-    no-code-spec-views has 19 steps.
-    No prerequisites: check-authored-diagrams, check-authored-tables, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables, structure-types-decision and sync-action-table.
+    no-code-spec-views has 20 steps.
+    No prerequisites: check-authored-diagrams, check-authored-tables, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables, structure-types-decision, sync-action-table and table-keys.
     agents-routes-table waits on check-authored-tables.
     check-callouts waits on structure-types-decision.
     check-footnotes waits on structure-types-decision.
     check-ordered-lists waits on structure-types-decision.
     check-outlines waits on structure-types-decision.
     check-task-lists waits on structure-types-decision.
-    Nothing waits on agents-routes-table, check-authored-diagrams, check-callouts, check-footnotes, check-ordered-lists, check-outlines, check-task-lists, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables and sync-action-table.
-    Implemented by pull requests: agents-routes-table (#711), check-authored-diagrams (#384), check-authored-tables (#694), check-callouts (#738), check-footnotes (#737), check-ordered-lists (#719), check-outlines (#725), check-task-lists (#720), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), goals-index (#712), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696) and sync-action-table (#698).
+    Nothing waits on agents-routes-table, check-authored-diagrams, check-callouts, check-footnotes, check-ordered-lists, check-outlines, check-task-lists, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables, sync-action-table and table-keys.
+    Implemented by pull requests: agents-routes-table (#711), check-authored-diagrams (#384), check-authored-tables (#694), check-callouts (#738), check-footnotes (#737), check-ordered-lists (#719), check-outlines (#725), check-task-lists (#720), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), goals-index (#712), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696), sync-action-table (#698) and table-keys (#768).
   }
   step_1["agents-routes-table"]
   step_2["check-authored-diagrams (#35;128)"]
@@ -403,6 +420,7 @@ flowchart LR
   step_17["schema-field-tables"]
   step_18["structure-types-decision"]
   step_19["sync-action-table"]
+  step_20["table-keys"]
   pr_711["Pull request #35;711"]
   pr_384["Pull request #35;384"]
   pr_694["Pull request #35;694"]
@@ -422,6 +440,7 @@ flowchart LR
   pr_700["Pull request #35;700"]
   pr_696["Pull request #35;696"]
   pr_698["Pull request #35;698"]
+  pr_768["Pull request #35;768"]
   step_3 --> step_1
   step_18 --> step_4
   step_18 --> step_5
@@ -447,6 +466,7 @@ flowchart LR
   step_17 -->|implemented by| pr_700
   step_18 -->|implemented by| pr_696
   step_19 -->|implemented by| pr_698
+  step_20 -->|implemented by| pr_768
   click step_2 "https://github.com/Ltilak13/ubiq/issues/128"
   click step_9 "https://github.com/Ltilak13/ubiq/issues/144"
   click step_10 "https://github.com/Ltilak13/ubiq/issues/224"
@@ -473,6 +493,7 @@ flowchart LR
   click pr_700 "https://github.com/Ltilak13/ubiq/pull/700"
   click pr_696 "https://github.com/Ltilak13/ubiq/pull/696"
   click pr_698 "https://github.com/Ltilak13/ubiq/pull/698"
+  click pr_768 "https://github.com/Ltilak13/ubiq/pull/768"
 ```
 
 **Open the records**
@@ -503,6 +524,7 @@ flowchart LR
 - [Pull request #700](https://github.com/Ltilak13/ubiq/pull/700)
 - [Pull request #696](https://github.com/Ltilak13/ubiq/pull/696)
 - [Pull request #698](https://github.com/Ltilak13/ubiq/pull/698)
+- [Pull request #768](https://github.com/Ltilak13/ubiq/pull/768)
 <!-- /ubiq:map -->
 
 </details>
