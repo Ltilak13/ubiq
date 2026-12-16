@@ -4,6 +4,7 @@ question: 139
 status: accepted
 decided: 2026-11-27
 by: research (AFK), recorded by the coordinator
+built: true
 options: [pytest-bdd, behave, Cucumber]
 outcome:
   - Scenarios run with pytest-bdd inside pytest, so existing CI jobs and fixtures keep working.

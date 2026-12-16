@@ -1,6 +1,7 @@
 ---
 name: no-code-spec-goal
 status: proposed
+summary: Records that are the spec, docs, and tests, checked with no agent
 criteria:
   AC1:
     assessment: partial
@@ -53,7 +54,7 @@ criteria:
       check:
         path: tests/test_field_values.py
         anchor: def test_stale_null_and_non_text_fields_fail(
-    gap: Restated-value warnings (PR #60) and checked field links that fail when stale (PR #61) are merged. A field link cannot yet declare its own field (#63 is open), which the criterion requires.
+    gap: "Restated-value warnings (PR #60) and checked field links that fail when stale (PR #61) are merged. A field link cannot yet declare its own field (#63 is open), which the criterion requires."
     issues: [63, 65]
   AC4:
     support:
@@ -108,7 +109,7 @@ criteria:
   AC7:
     assessment: unassessed
     support: []
-    gap: The checks sample and inventory application run scenarios from separate .feature files. The worked example in #69 still needs to execute a scenario from its Markdown record in CI.
+    gap: "The checks sample and inventory application run scenarios from separate .feature files. The worked example in #69 still needs to execute a scenario from its Markdown record in CI."
     issues: [69]
   AC8:
     assessment: unassessed
@@ -144,15 +145,9 @@ Let a repository use each Markdown record as its spec, its docs, and its tests
 at once. Every check runs in CI with no agent. The rule underneath: each fact has
 one home.
 
-| Fact | Home | Checked by |
-| --- | --- | --- |
-| Values and contracts | Frontmatter | `ubiq check` (JSON Schema bindings), CUE for cross-field rules |
-| Behavior | Gherkin scenarios in the record (`.feature.md`) | Cucumber, with generic steps |
-| Rationale | Prose | Vale for writing rules, plus Ubiq's own checks |
-| Diagrams | Generated from records, or checked against them | Ubiq (#59) |
-
-The [fact homes policy](../policies/fact-homes.md) states where each fact
-lives, when it gets its own file, and how derived files and diagrams stay current.
+The [fact homes policy](../policies/fact-homes.md) lists each kind of fact,
+its home, and the check that reads it there. It also states when a fact gets its
+own file and how derived files and diagrams stay current.
 
 ### Editing software through Markdown
 
@@ -361,7 +356,7 @@ flowchart TD
   click issue_66 "https://github.com/Ltilak13/ubiq/issues/66"
   click issue_67 "https://github.com/Ltilak13/ubiq/issues/67"
   click feature_1 "../../src/ubiq/features/criterion-scenarios.md"
-  click check_1 "../../tests/test_criterion_scenarios.py#L237"
+  click check_1 "../../tests/test_criterion_scenarios.py#L238"
   click feature_2 "../../src/ubiq/features/field-links.md"
   click check_2 "../../tests/test_fences.py#L25"
 ```
@@ -371,7 +366,7 @@ flowchart TD
 - [Tracking issue #66](https://github.com/Ltilak13/ubiq/issues/66)
 - [Tracking issue #67](https://github.com/Ltilak13/ubiq/issues/67)
 - [criterion-scenarios](../../src/ubiq/features/criterion-scenarios.md)
-- [tests/test_criterion_scenarios.py#def test_a_passing_scenario_closes_the_criterion_issue(](../../tests/test_criterion_scenarios.py#L237)
+- [tests/test_criterion_scenarios.py#def test_a_passing_scenario_closes_the_criterion_issue(](../../tests/test_criterion_scenarios.py#L238)
 - [field-links](../../src/ubiq/features/field-links.md)
 - [tests/test_fences.py#def test_configured_fences_check_field_names_and_count_term_uses(](../../tests/test_fences.py#L25)
 <!-- /ubiq:map -->
