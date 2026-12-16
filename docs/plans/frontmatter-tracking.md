@@ -334,6 +334,7 @@ steps:
     issue: 133
     priority: P2
     requires: [workflow-records]
+    scenario: true
   landed-step-prs:
     priority: P1
     requires: [ready-work-report, contested-step]
@@ -441,9 +442,9 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   worktree's `.venv/bin/pre-commit`, so agents and CI lint with one version.
 - `view-sync` (#134) moved to its own plan, [view sync](view-sync.md), on 2026-12-11.
 - `workflow-records-rest` (#133) finishes what `workflow-records` left out: a pinned,
-  vendored GitHub workflow schema in place of the hand-written `github-config.json`, the
+  vendored GitHub workflow schema in place of the hand-written `github-config.yaml`, the
   checked diagram of features, workflows, and records, the `reads` field (records a workflow
-  reads, across namespaces), and the `@workflow-records` scenarios.
+  reads, across namespaces), and the `@workflow-records-rest` scenarios.
 
 <details>
 <summary>Dependency diagram</summary>
