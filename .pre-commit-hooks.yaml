@@ -2,7 +2,7 @@
 #
 #   repos:
 #     - repo: https://github.com/Ltilak13/ubiq
-#       rev: v0.16.1
+#       rev: v0.17.0
 #       hooks:
 #         - id: ubiq-check
 #         - id: ubiq-maps   # rewrites the generated blocks: record maps, lists, tables

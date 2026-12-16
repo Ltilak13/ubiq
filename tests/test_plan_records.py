@@ -65,7 +65,7 @@ def test_repository_plans_are_in_the_glossary_namespace_and_sync_records():
     assert any(r.kind == "plan" for r in cfg.sync.records)
     mirrored = {d.ident["plan"] for d in desired_from_config(cfg) if d.kind == "plan-step"}
     active = {"frontmatter-tracking", "init-apply", "code-records-decisions", "simplification", "simplification-2", "view-sync",
-              "feature-interactions", "no-code-dogfood", "no-code-spec-views", "fewer-commands", "decision-queue"}
+              "feature-interactions", "no-code-dogfood", "no-code-spec-views", "fewer-commands", "decision-queue", "trials"}
     assert active <= mirrored and not any(
         d.creates for d in desired_from_config(cfg) if d.kind == "plan-step" and d.ident["plan"] not in active)
 
@@ -522,31 +522,39 @@ def test_load_plan_reads_frontmatter_and_rejects_unreadable(tmp_path):
         load_plan(RecordFile.read("plan", tmp_path / "bad.md", tmp_path, Index(load_config(tmp_path))))
 
 
-# -- a plan without its required issue ---------------------------------------------
+# -- a plan without an issue -------------------------------------------------------
 
 
-def test_plan_without_issue_is_a_schema_diagnostic_not_a_crash(tmp_path, capsys):
+def test_a_plan_may_omit_its_issue(tmp_path, capsys):
     repo(tmp_path, PLAN.replace("issue: 10\n", ""))
+    status, found = check(tmp_path, capsys)
+    assert status == 0 and [d for d in found if d["severity"] == "error"] == [], found
+
+
+def test_the_sync_reads_a_plan_without_an_issue(tmp_path, capsys):
+    cfg = sync_repo(tmp_path, ("demo", plan_text("demo", 10, "  first:\n    requires: []\n")
+                               .replace("issue: 10\n", "")))
+    loaded = load_plan(RecordFile.read("plan", tmp_path / "plans/demo.md", tmp_path, Index(cfg)))
+    assert loaded["issue"] == 0
+    assert cmd_sync(flags(cfg.root), Fake({READ: []}), 0) == 0
+    [create] = [a for a in json.loads(capsys.readouterr().out) if a["action"] == "create" and "step" in a]
+    assert create["step"] == "first" and "parent_issue" not in create
+    assert "- Plan: `plans/demo.md`\n" in create["body"]
+
+
+def test_plan_without_status_is_a_schema_diagnostic_not_a_crash(tmp_path, capsys):
+    repo(tmp_path, PLAN.replace("status: active\n", ""))
     status, found = check(tmp_path, capsys)
     [error] = [d for d in found if d["severity"] == "error"]
-    assert status == 1 and error["code"] == "E009" and "'issue'" in error["message"]
+    assert status == 1 and error["code"] == "E009" and "'status'" in error["message"]
 
 
-def test_plan_without_issue_under_sync_config_is_a_schema_diagnostic_not_a_crash(tmp_path, capsys):
-    repo(tmp_path, PLAN.replace("issue: 10\n", ""))
-    config = (tmp_path / "ubiq.yaml").read_text()
-    (tmp_path / "ubiq.yaml").write_text(config + 'sync:\n  repo: o/r\n  records:\n    - {glob: "plans/*.md", kind: plan}\n'
-                                        "adoption:\n  readme: README.md\n")
-    status, found = check(tmp_path, capsys)
-    assert status == 1 and any(d["code"] == "E009" and "'issue'" in d["message"] for d in found)
-
-
-def test_sync_names_the_file_and_missing_field_of_a_plan_without_issue(tmp_path, capsys):
+def test_sync_names_the_file_and_missing_field_of_a_plan_without_status(tmp_path, capsys):
     cfg = sync_repo(tmp_path, ("demo", plan_text("demo", 10, "  first:\n    issue: 11\n    requires: []\n")
-                               .replace("issue: 10\n", "")))
+                               .replace("status: active\n", "")))
     assert cmd_sync(flags(cfg.root), Fake({}), 0) == 2
     [line] = capsys.readouterr().err.splitlines()
-    assert line.endswith("plans/demo.md: not a readable plan (missing field 'issue')")
+    assert line.endswith("plans/demo.md: not a readable plan (missing field 'status')")
 
 
 def front(path):
@@ -555,9 +563,7 @@ def front(path):
 
 # schema-authoring is fully proved but stays proposed: its `issue` is the open AC2 criterion issue of the
 # domain model goal, which a done plan would close. The owner decides whether it gets its own issue.
-# trials stays proposed on purpose: its `issue` is also the open AC4 criterion issue of the contracts and
-# evidence goal, and an active plan would make the sync act on it. The owner decides when it gets its own issue.
-PROVED_BUT_PROPOSED = {"schema-authoring", "trials"}
+PROVED_BUT_PROPOSED = {"schema-authoring"}
 
 
 def test_a_proposed_plan_has_no_step_with_proof():
