@@ -37,6 +37,7 @@ from .build import (
     UnknownEdgeKind,
     build,
     check,
+    load_check_results,
 )
 from .candidates import find_candidates
 from .check import render_grouped
@@ -248,7 +249,12 @@ def _scan_text(scanned: int, total: int) -> str:
 
 def cmd_check(args) -> int:
     root = _root(args)
-    result = check(root)
+    try:
+        results = load_check_results(Path(args.results), root) if getattr(args, "results", None) else None
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"error: --results not read: {exc}", file=sys.stderr)
+        return 2
+    result = check(root, results=results)
     if getattr(args, "results", None) or getattr(args, "github", False):
         try:
             result.diagnostics.extend(unrecorded_pr_diagnostics(root, args.results, args.github))
@@ -1181,7 +1187,7 @@ def parser() -> argparse.ArgumentParser:
                    help="print each diagnostic on its own line instead of folding repeats")
     c.add_argument("--results", metavar="FILE",
                    help="outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`: W019 reports each plan "
-                        "step they prove that names no pr")
+                        "step they prove that names no pr, and W026 checks the boxes of `done=proved` task lists")
     c.add_argument("--github", action="store_true",
                    help="read the issues of plan steps without a pr (GITHUB_TOKEN, sync.repo): W019 reports each "
                         "step whose issue is closed")
