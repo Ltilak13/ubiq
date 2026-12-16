@@ -4,6 +4,7 @@ question: 143
 status: accepted
 decided: 2026-12-05
 by: Lucas accepted it in the 2026-12-05 design review
+built: true
 options: [migrate every test module, migrate record-level behavior first, keep the existing pytest suite]
 outcome:
   - Migrate record-level and workflow behavior first, in this order, starting with record scenarios, plan records and lifecycle, criterion scenarios, then the no-code dogfood scenarios.

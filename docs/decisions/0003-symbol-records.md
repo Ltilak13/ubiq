@@ -4,6 +4,7 @@ question: 140
 status: accepted
 decided: 2026-11-27
 by: Ltilak13
+built: true
 options: [extract symbol facts from code, declare contracts in frontmatter]
 outcome:
   - Everything is a schema or data.
