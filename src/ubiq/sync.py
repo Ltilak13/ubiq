@@ -2160,12 +2160,12 @@ def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed
     carries its marker. Prints what it wrote as JSON.
     """
     recorded, unmatched = [], []
-    for plan_record, opened in plan_issues:
-        entry = {'plan': plan_record['name'], 'path': plan_record['path'], 'issue': opened,
+    for plan_record, plan_issue in plan_issues:
+        entry = {'plan': plan_record['name'], 'path': plan_record['path'], 'issue': plan_issue,
                  'why': "the sync opened the plan's issue"}
         path = root / plan_record['path']
         try:
-            path.write_text(landed.set_plan_issue(path.read_text(encoding='utf-8'), opened), encoding='utf-8')
+            path.write_text(landed.set_plan_issue(path.read_text(encoding='utf-8'), plan_issue), encoding='utf-8')
         except (OSError, ValueError) as exc:
             unmatched.append({**entry, 'reason': str(exc)})
             continue
