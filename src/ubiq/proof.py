@@ -32,6 +32,8 @@ from .schemas import RecordFile, record_files
 CHECK_RE = re.compile(r"^(?P<path>[^\s:]+\.py)(?P<names>(?:::[A-Za-z_][A-Za-z0-9_]*){1,2})$")
 # Results key namespace for cited tests: (CHECKS, node id) -> outcome.
 CHECKS = "::checks"
+# Results key namespace for trials: (TRIALS, trial name) -> outcome. Nothing fills it yet.
+TRIALS = "::trials"
 
 
 def cited(spec: Any) -> tuple[str, ...]:
@@ -45,8 +47,9 @@ def cited(spec: Any) -> tuple[str, ...]:
 
 
 def executable(spec: Any) -> bool:
-    """Whether a record declares a proof that a run decides: tagged scenarios or cited tests."""
-    return isinstance(spec, Mapping) and (spec.get("scenario") is True or bool(cited(spec)))
+    """Whether a record declares a proof that a run decides: tagged scenarios, cited tests, or a trial."""
+    return isinstance(spec, Mapping) and (spec.get("scenario") is True or bool(cited(spec))
+                                          or isinstance(spec.get("trial"), str))
 
 
 def outcome(results: Mapping[tuple[str, str], str] | None, ids: Sequence[str]) -> str | None:
@@ -124,6 +127,9 @@ def judge(spec: Mapping[str, Any], tag: str, feature: str,
         if cited(spec):
             outcomes.append(outcome(results, cited(spec)))
             parts.append(describe(cited(spec), sha))
+        if isinstance(spec.get("trial"), str):
+            outcomes.append((results or {}).get((TRIALS, spec["trial"])))
+            parts.append(f"The recorded result of trial `{spec['trial']}` is fresh and passes at {sha or 'the merged commit'}.")
         if "failed" in outcomes:
             return Judgment("failed")
         return Judgment("passed", " ".join(parts)) if all(o == "passed" for o in outcomes) else Judgment(None)

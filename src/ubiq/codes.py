@@ -68,6 +68,8 @@ CODES: tuple[Code, ...] = (
          'a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository'),
     Code('E021', 'field-reader',
          'a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record'),
+    Code('E022', 'trial-record',
+         'a trial or persona record names a fixture, answer key, or file that is missing, a trial needs more passing runs than it makes, or a criterion names a trial that proves another criterion'),
     Code('W001', 'orphan-term',
          'defined but never referenced or mentioned outside its own record'),
     Code('W002', 'unlinked-mention',

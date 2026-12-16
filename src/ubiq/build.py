@@ -93,6 +93,7 @@ from .step_refs import step_cycle_diagnostics, within_diagnostics
 from .support_check import check_support
 from .symbols import load_symbols
 from .sync import SyncError
+from .trials import diagnostics as trial_diagnostics
 
 if TYPE_CHECKING:
     from .symbols import SymbolRegistry
@@ -364,6 +365,8 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         refs.extend(xref_refs(index))
         extra.extend(within_diagnostics(index))
         extra.extend(advances_diagnostics(index))
+        if _namespace is None:
+            extra.extend(trial_diagnostics(index))
         extra.extend(step_cycle_diagnostics(index))
         extra.extend(decision_diagnostics(index))
         extra.extend(cited_proposed_diagnostics(index, doc_files))

@@ -223,6 +223,7 @@ give the detail of each code.
 | `E019` | plan-unproved-step | error | a `done` plan has a step with no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review` |
 | `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository |
 | `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
+| `E022` | trial-record | error | a trial or persona record names a fixture, answer key, or file that is missing, a trial needs more passing runs than it makes, or a criterion names a trial that proves another criterion |
 | `W001` | orphan-term | warning | defined but never referenced or mentioned outside its own record |
 | `W002` | unlinked-mention | warning | a section mentions a term but never links it (once per term per section; `unlinked_mentions: warn` enables it) |
 | `W003` | blocked-invoke | warning | an invoke edge the model cannot follow |
@@ -297,6 +298,10 @@ give the detail of each code.
   `checks:` that names no test function or method in the repository: the file is missing,
   the name is not defined there, or the value is not a `path.py::test` node id. Reported at
   the line that cites it. See [cited tests](github-sync.md#cited-tests).
+- `E022` trial record — a [trial](trials/README.md) names a fixture directory or an answer key that
+  the repository lacks, or needs more passing runs than it makes; a persona reads a path pattern that
+  matches no file; or a goal criterion names a trial that proves another criterion. A trial that names
+  a missing goal, criterion, persona, or skill, and a criterion that names a missing trial, are E006.
 - `W001` orphan term — a [term](../glossary/term.md) defined but never used outside its own record. Warning,
   not error: new terms are born orphaned.
 - `W002` unlinked mention — a section mentions a [term](../glossary/term.md) but no wiki-link, delimiter,

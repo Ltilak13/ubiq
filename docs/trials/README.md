@@ -1,0 +1,47 @@
+# Trials
+
+A trial is evidence that an agent produces. An agent with a persona uses one of
+ubiq's skills on a fixture repository it has not seen, and a deterministic grader
+decides each run from what the agent produced. It runs outside CI, as
+[decision 0023](../decisions/0023-trials-outside-ci.md) says, and CI reads only its
+recorded result. The [trials plan](../plans/trials.md) sequences the work.
+
+A trial is one record in this folder. It names the goal criterion it proves, the
+persona, the skill, the fixture, the tasks, the grader, the number of runs, and how
+many must pass. The criterion names the trial back in its `trial` field, next to
+`scenario: true` and `checks:`, and stores no `assessment`, `support`, `gap`, or
+`review`. A persona is one record in `docs/personas/` that states what the agent may
+read and run; the body of the record is the role that the runner gives the agent.
+
+`ubiq check` reports E006 for a trial that names a missing criterion, persona, skill,
+or goal, and for a criterion that names a missing trial. It reports E022 for a trial
+that names a fixture or answer key the repository lacks, a persona that reads a file
+the repository lacks, a trial that needs more passing runs than it makes, and a
+criterion whose trial proves another criterion
+([diagnostics](../spec.md#diagnostics)).
+
+## Trial fields
+
+<!-- ubiq:schema-table schema=.ubiq/schemas/trial.yaml -->
+| Field | Type | Required | Expected values | Description | Links to |
+| --- | --- | --- | --- | --- | --- |
+| `fixture` | string | yes | pattern `\S` | The repository path of the directory that the runner copies for each run. The agent has not seen it. | |
+| `grader` | object | yes | | Deterministic code that decides one run from its output. `check` runs `ubiq check` on the files the agent wrote and passes a run with no schema error. `key` compares the agent's answers with the answer key at `key` and passes a run whose answers match at a rate of at least `rate`. | |
+| `name` | string | yes | pattern `^[a-z0-9]+(-[a-z0-9]+)*$` | Stable identifier, matching the file name. | |
+| `pass` | integer | yes | | How many of the runs of each task must pass for the trial to pass. | |
+| `persona` | string | yes | pattern `^[a-z0-9]+(-[a-z0-9]+)*$` | The persona record whose limits the agent works under. | `persona` to persona |
+| `proves` | object | yes | | The goal criterion that the trial proves. The criterion names the trial back in its own `trial` field. | `proves` to goal |
+| `runs` | integer | yes | | How many times the runner runs each task. | |
+| `skill` | string | yes | pattern `^[a-z0-9]+(-[a-z0-9]+)*$` | The ubiq skill that the agent uses. | `exercises` to skill |
+| `tasks` | array of object | yes | | What the agent is asked to do, one task per entry, each in its own run. | |
+<!-- /ubiq:schema-table -->
+
+## Persona fields
+
+<!-- ubiq:schema-table schema=.ubiq/schemas/persona.yaml -->
+| Field | Type | Required | Expected values | Description | Links to |
+| --- | --- | --- | --- | --- | --- |
+| `commands` | array of string | yes | items: pattern `\S` | The commands the agent may run, by name. The runner offers nothing else. | |
+| `name` | string | yes | pattern `^[a-z0-9]+(-[a-z0-9]+)*$` | Stable identifier, matching the file name. | |
+| `reads` | array of string | yes | items: pattern `\S` | Repository path patterns of the docs the agent may read. A result goes stale when one of these files changes. Each pattern must match a file. | |
+<!-- /ubiq:schema-table -->

@@ -555,7 +555,9 @@ def front(path):
 
 # schema-authoring is fully proved but stays proposed: its `issue` is the open AC2 criterion issue of the
 # domain model goal, which a done plan would close. The owner decides whether it gets its own issue.
-PROVED_BUT_PROPOSED = {"schema-authoring"}
+# trials stays proposed on purpose: its `issue` is also the open AC4 criterion issue of the contracts and
+# evidence goal, and an active plan would make the sync act on it. The owner decides when it gets its own issue.
+PROVED_BUT_PROPOSED = {"schema-authoring", "trials"}
 
 
 def test_a_proposed_plan_has_no_step_with_proof():
