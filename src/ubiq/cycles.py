@@ -17,9 +17,10 @@ from typing import TYPE_CHECKING
 
 from . import xref
 from .base import Diagnostic
+from .kinds import IN_NAMESPACE
 from .records import Glossary, normalize
 from .scan import Ref
-from .schemas import in_namespace, schema_files
+from .schemas import schema_files
 
 if TYPE_CHECKING:
     from .index import Index
@@ -37,7 +38,7 @@ class _Graphs:
         self.edges: dict[tuple[str, str], dict[str, list[str]]] = {}
         self.where: dict[tuple[str, str], dict[str, tuple[Path, int, str]]] = {}
         self.shown: dict[str, str] = {}
-        policy = replace(index.config.policies["field"], resolve=in_namespace)
+        policy = replace(index.config.policies["field"], resolvers=IN_NAMESPACE)
         for file in schema_files(index, lambda a: select(a) and _top_level(a)):
             name = file.data.get("name")
             if not isinstance(name, str) or not name.strip():

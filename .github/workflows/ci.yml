@@ -220,7 +220,8 @@ jobs:
   # Compare GitHub's issues with the base revision and with the pull request. Only
   # a difference that the pull request adds and a sync cannot fix fails. The job summary
   # lists what merging will change. The base's scenario results depend only on the base commit,
-  # so they are cached by it, and the github-sync run on `main` has usually saved them already.
+  # so they are cached by it, and the github-sync `apply` run on `main` has usually saved them
+  # already: it saves them before its sync, which can exit 1 with findings.
   # The base's drift also depends on GitHub, so it is not cached: the base and head checks
   # share one read of GitHub instead (UBIQ_GITHUB_READS).
   sync-check:
