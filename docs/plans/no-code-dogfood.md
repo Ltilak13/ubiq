@@ -125,6 +125,8 @@ steps:
     requires: [release-adoption-smoke-test, scoped-record-maps, candidate-scope-review]
   cli-spec-slice:
     requires: [readme-membership]
+    checks:
+      - tests/test_markdown_specs.py::test_every_scenario_of_the_readme_membership_spec_passes
   no-code-authoring-proof:
     requires: [cli-spec-slice]
   inventory-change-decision:

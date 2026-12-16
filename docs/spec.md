@@ -212,6 +212,9 @@ A link to a goal record whose fragment names one of its criteria (`goals/a.md#AC
 criterion and is not a field link. A fragment that names neither a heading, a field, nor a
 criterion is still E013.
 
+What `ubiq check` reports about membership, and where, is also stated as a
+[spec with runnable scenarios](specs/readme-membership.md).
+
 ## Diagnostics
 
 Every code is defined once, in [codes.py](../src/ubiq/codes.py), and `ubiq check --help` lists them.
