@@ -49,7 +49,8 @@ that exists in the history. They do not show that an agent ran: a digest is some
 person can write, and no transcript is kept beside it. A reviewer who wants more reads the
 agent command and model the result names, and runs the trial again. Squash and rebase
 merges rewrite the commit a result names, so merge the layers of a stack with merge
-commits ([stacks](../agents/stacks.md#merge-a-stack)).
+commits ([stacks](../agents/stacks.md#merge-a-stack)). A result left naming a commit that a
+squash or rebase merge removed fails E023 on `main`, and an agent session runs the trial again.
 
 A task passes when at least `pass` of its runs pass, and a trial passes when every
 task passes. A task can `seed` files that the runner writes into the copy before the
