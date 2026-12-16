@@ -151,6 +151,8 @@ steps:
     branch: claude/sharp-bohr-i5561b-resolvers
     base: claude/sharp-bohr-i5561b-resolvers-decision
     pr: 761
+    checks:
+      - tests/test_kinds.py::test_every_policy_names_its_lookups_from_the_closed_set
   vale-vocabulary-export:
     requires: []
   maps-pre-commit:

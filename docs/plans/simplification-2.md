@@ -226,6 +226,11 @@ steps:
       - tests/test_module_jobs.py::test_only_revision_starts_git
       - tests/test_module_jobs.py::test_no_module_writes_the_relative_path_display_again
       - tests/test_module_jobs.py::test_the_names_other_modules_import_are_public
+    review:
+      by: Ltilak13
+      note: Pull request 761 changed the cited test test_the_names_other_modules_import_are_public, because in_namespace became the constant IN_NAMESPACE in kinds. The assertion that callable(schemas.in_namespace) went, and the test now checks that cycles.IN_NAMESPACE is schemas.IN_NAMESPACE. It still proves that the name cycles imports is public and shared.
+      at: 6d117e1a5018a1436abf31f6609c266403a83d5e
+      date: 2026-12-16
   proof-judgment:
     issue: 548
     requires: []
