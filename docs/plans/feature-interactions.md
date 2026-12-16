@@ -48,6 +48,7 @@ steps:
       - tests/test_breaking_changes.py::test_each_change_that_breaks_a_caller_is_named_and_a_compatible_one_is_not
       - tests/test_breaking_changes.py::test_a_failing_scenario_is_reported_under_the_feature_that_owns_it
       - tests/test_breaking_changes.py::test_a_failing_cited_test_is_reported_and_passing_results_report_nothing
+      - tests/test_breaking_changes.py::test_a_feature_that_only_interacts_with_the_owner_is_not_its_dependent
   declare-feature-conflicts:
     issue: 161
     requires: []
