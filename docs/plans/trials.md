@@ -29,6 +29,15 @@ steps:
       - tests/test_trials.py::test_a_criterion_with_a_trial_stores_no_assessment
   trial-results:
     requires: [trial-records]
+    branch: claude/brave-fermi-w3v31i-trials-trial-results
+    pr: 794
+    base: claude/brave-fermi-w3v31i-trials-trial-records
+    checks:
+      - tests/test_trial_results.py::test_a_criterion_whose_trial_has_no_result_is_e023
+      - tests/test_trial_results.py::test_a_fresh_result_with_matching_verdicts_reports_nothing
+      - tests/test_trial_results.py::test_a_recorded_verdict_that_grading_does_not_give_is_e023
+      - tests/test_trial_results.py::test_a_changed_input_makes_the_result_stale_and_decides_nothing
+      - tests/test_trial_results.py::test_every_kind_of_input_changes_a_digest
     advances:
       - goal: checkable-contracts-evidence-goal
         criterion: AC3
@@ -161,7 +170,7 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=ced723451fb2 -->
+<!-- ubiq:map preset=plan-prerequisites base=f0626bd557e7 -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
@@ -175,7 +184,7 @@ flowchart LR
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
     Nothing waits on frontmatter-query-trial and schema-form-trial.
-    Implemented by pull requests: trial-records (#795) and trials-decision (#796).
+    Implemented by pull requests: trial-records (#795), trial-results (#794) and trials-decision (#796).
   }
   step_1["frontmatter-query-trial"]
   step_2["schema-form-trial"]
@@ -185,6 +194,7 @@ flowchart LR
   step_6["trial-sync"]
   step_7["trials-decision"]
   pr_795["Pull request #35;795"]
+  pr_794["Pull request #35;794"]
   pr_796["Pull request #35;796"]
   step_5 --> step_1
   step_6 --> step_1
@@ -195,14 +205,17 @@ flowchart LR
   step_4 --> step_5
   step_4 --> step_6
   step_3 -->|implemented by| pr_795
+  step_4 -->|implemented by| pr_794
   step_7 -->|implemented by| pr_796
   click pr_795 "https://github.com/Ltilak13/ubiq/pull/795"
+  click pr_794 "https://github.com/Ltilak13/ubiq/pull/794"
   click pr_796 "https://github.com/Ltilak13/ubiq/pull/796"
 ```
 
 **Open the records**
 
 - [Pull request #795](https://github.com/Ltilak13/ubiq/pull/795)
+- [Pull request #794](https://github.com/Ltilak13/ubiq/pull/794)
 - [Pull request #796](https://github.com/Ltilak13/ubiq/pull/796)
 <!-- /ubiq:map -->
 

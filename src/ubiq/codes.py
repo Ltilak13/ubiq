@@ -70,6 +70,8 @@ CODES: tuple[Code, ...] = (
          'a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record'),
     Code('E022', 'trial-record',
          'a trial or persona record names a fixture, answer key, or file that is missing, a trial needs more passing runs than it makes, or a criterion names a trial that proves another criterion'),
+    Code('E023', 'trial-result',
+         "a goal criterion's trial has no result file, a result cannot be read, or a fresh result records a verdict that grading its output again does not give"),
     Code('W001', 'orphan-term',
          'defined but never referenced or mentioned outside its own record'),
     Code('W002', 'unlinked-mention',
@@ -126,7 +128,8 @@ CODES: tuple[Code, ...] = (
          'a document that lacks or misorders a section that a `<!-- ubiq:check as=outline -->` marker requires, or a marker that cannot be read'),
     Code('W028', 'duplicate-key',
          'a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks'),
-
+    Code('W029', 'stale-trial-result',
+         'a trial result that recorded a digest for an input of the trial that has changed since'),
 )
 
 def help_lines() -> list[str]:

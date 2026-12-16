@@ -224,6 +224,7 @@ give the detail of each code.
 | `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository |
 | `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
 | `E022` | trial-record | error | a trial or persona record names a fixture, answer key, or file that is missing, a trial needs more passing runs than it makes, or a criterion names a trial that proves another criterion |
+| `E023` | trial-result | error | a goal criterion's trial has no result file, a result cannot be read, or a fresh result records a verdict that grading its output again does not give |
 | `W001` | orphan-term | warning | defined but never referenced or mentioned outside its own record |
 | `W002` | unlinked-mention | warning | a section mentions a term but never links it (once per term per section; `unlinked_mentions: warn` enables it) |
 | `W003` | blocked-invoke | warning | an invoke edge the model cannot follow |
@@ -252,6 +253,7 @@ give the detail of each code.
 | `W026` | checked-task-list | warning | a `<!-- ubiq:check as=tasks -->` list with a box that disagrees with its record, or that cannot be read |
 | `W027` | checked-outline | warning | a document that lacks or misorders a section that a `<!-- ubiq:check as=outline -->` marker requires, or a marker that cannot be read |
 | `W028` | duplicate-key | warning | a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks |
+| `W029` | stale-trial-result | warning | a trial result that recorded a digest for an input of the trial that has changed since |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -302,6 +304,11 @@ give the detail of each code.
   the repository lacks, or needs more passing runs than it makes; a persona reads a path pattern that
   matches no file; or a goal criterion names a trial that proves another criterion. A trial that names
   a missing goal, criterion, persona, or skill, and a criterion that names a missing trial, are E006.
+- `E023` trial result — a goal criterion names a [trial](trials/README.md#results) that has no
+  result file, a result file cannot be read, or a fresh result records a verdict that grading its
+  output again does not give, or does not record each task as many times as the trial runs it.
+- `W029` stale trial result — a trial result records a digest for an input of the trial that has
+  since changed. The report names the inputs.
 - `W001` orphan term — a [term](../glossary/term.md) defined but never used outside its own record. Warning,
   not error: new terms are born orphaned.
 - `W002` unlinked mention — a section mentions a [term](../glossary/term.md) but no wiki-link, delimiter,
