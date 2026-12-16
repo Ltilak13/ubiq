@@ -23,15 +23,23 @@ export function parseExamples(file: string, markdown: string): { examples: Examp
   const header = lines.findIndex((row) => row.startsWith('|') && cells(row).join('|') === COLUMNS.join('|'));
   if (header < 0) return { examples, problems: [{ file, line: 1, message: `no table with the columns ${COLUMNS.join(', ')}` }] };
   for (let at = header + 2; at < lines.length && lines[at]!.startsWith('|'); at++) {
-    const [name, stock, steps, result, units] = cells(lines[at]!) as [string, string, string, string, string];
-    const [stockItem, stockUnits] = stock.split(/\s+/);
-    if (!name || !stockItem || !/^\d+$/.test(stockUnits ?? '') || !steps || !result || !/^\d+$/.test(units)) {
-      problems.push({ file, line: at + 1, message: `the row must have an example, a stock of "item units", steps, a result, and a number of units left` });
+    const row = cells(lines[at]!);
+    const [name = '', stock = '', steps = '', result = '', units = ''] = row;
+    const [stockItem, stockUnits, ...extra] = stock.split(/\s+/);
+    const parts = steps.split(';').map((step) => step.trim().split(/\s+/).filter(Boolean));
+    const bad = row.length !== COLUMNS.length || !name || !stockItem || !/^\d+$/.test(stockUnits ?? '') || extra.length > 0
+      || !steps || parts.some((part) => part.length === 0) || !result || !/^\d+$/.test(units);
+    if (bad) {
+      problems.push({ file, line: at + 1, message: `the row must have an example, a stock of "item units", steps with no empty step, a result, and a number of units left` });
+      continue;
+    }
+    if (examples.some((example) => example.name === name)) {
+      problems.push({ file, line: at + 1, message: `the example name "${name}" is used twice` });
       continue;
     }
     examples.push({
-      name, line: at + 1, stockItem, stockUnits: Number(stockUnits), result, unitsLeft: Number(units),
-      steps: steps.split(';').map((step) => step.trim().split(/\s+/)).map(([operation, ...args]) => ({ operation: operation!, args })),
+      name, line: at + 1, stockItem: stockItem!, stockUnits: Number(stockUnits), result, unitsLeft: Number(units),
+      steps: parts.map(([operation, ...args]) => ({ operation: operation!, args })),
     });
   }
   return { examples, problems };
@@ -40,9 +48,10 @@ export function parseExamples(file: string, markdown: string): { examples: Examp
 /** Name every operation that no binding registers, at the row that needs it, before any step runs. */
 export function missingBindings(file: string, examples: Example[], bindings: Record<string, Binding>): Problem[] {
   return examples.flatMap((example) => example.steps
-    .filter((step) => !(step.operation in bindings))
-    .map((step) => ({ file, line: example.line,
-      message: `example "${example.name}" needs the operation "${step.operation}", which has no binding. Register it in scripts/bindings.ts` })));
+    .map((step) => step.operation)
+    .filter((operation, index, all) => all.indexOf(operation) === index && !Object.hasOwn(bindings, operation))
+    .map((operation) => ({ file, line: example.line,
+      message: `example "${example.name}" needs the operation "${operation}", which has no binding. Register it in scripts/bindings.ts` })));
 }
 
 /** Run one example on a fresh service. Returns the problems, and none when it holds. */
