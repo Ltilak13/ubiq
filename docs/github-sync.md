@@ -471,7 +471,8 @@ Scenario: A part registered by configuration alone is a checked reference
   test suites never see it; scenarios run with pytest-bdd
   ([decision 0002](decisions/0002-gherkin-binding.md)). Results identify the feature,
   declaration line, and outline example values and index. Regenerate reports written
-  by older plugin versions before using them as evidence.
+  by older plugin versions before using them as evidence. The plugin collects the
+  workers' reports under pytest-xdist, so `run_sync_scenarios.py` runs with `-n auto`.
 - `ubiq sync github --results FILE` treats the criterion as met exactly when every
   declared case tagged with it, including each outline row, passed, and closes its
   issues with a comment naming the commit. Without `--results`, or when a case did not

@@ -2,6 +2,7 @@
 
 Records prove themselves with tagged scenarios (tests/scenarios) and with the tests they cite in
 `checks:` (ubiq.proof). Both run in one pytest session so one results file holds every proof.
+The session runs on every core with pytest-xdist; the plugin collects the workers' reports.
 """
 from __future__ import annotations
 
@@ -45,8 +46,8 @@ def main() -> int:
     results.unlink(missing_ok=True)
     junit.unlink(missing_ok=True)
     status = subprocess.run(
-        [sys.executable, '-m', 'pytest', 'tests/scenarios', *checks, '-q', '-p', 'ubiq.pytest_plugin',
-         '--ubiq-results', str(results), '--junitxml', str(junit)], check=False,
+        [sys.executable, '-m', 'pytest', 'tests/scenarios', *checks, '-q', '-n', 'auto', '--dist', 'worksteal',
+         '-p', 'ubiq.pytest_plugin', '--ubiq-results', str(results), '--junitxml', str(junit)], check=False,
     ).returncode
     try:
         report = json.loads(results.read_text(encoding='utf-8'))

@@ -356,7 +356,7 @@ flowchart TD
   click issue_66 "https://github.com/Ltilak13/ubiq/issues/66"
   click issue_67 "https://github.com/Ltilak13/ubiq/issues/67"
   click feature_1 "../../src/ubiq/features/criterion-scenarios.md"
-  click check_1 "../../tests/test_criterion_scenarios.py#L237"
+  click check_1 "../../tests/test_criterion_scenarios.py#L238"
   click feature_2 "../../src/ubiq/features/field-links.md"
   click check_2 "../../tests/test_fences.py#L25"
 ```
@@ -366,7 +366,7 @@ flowchart TD
 - [Tracking issue #66](https://github.com/Ltilak13/ubiq/issues/66)
 - [Tracking issue #67](https://github.com/Ltilak13/ubiq/issues/67)
 - [criterion-scenarios](../../src/ubiq/features/criterion-scenarios.md)
-- [tests/test_criterion_scenarios.py#def test_a_passing_scenario_closes_the_criterion_issue(](../../tests/test_criterion_scenarios.py#L237)
+- [tests/test_criterion_scenarios.py#def test_a_passing_scenario_closes_the_criterion_issue(](../../tests/test_criterion_scenarios.py#L238)
 - [field-links](../../src/ubiq/features/field-links.md)
 - [tests/test_fences.py#def test_configured_fences_check_field_names_and_count_term_uses(](../../tests/test_fences.py#L25)
 <!-- /ubiq:map -->
