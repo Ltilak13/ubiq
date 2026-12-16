@@ -121,7 +121,7 @@ def test_a_marker_for_another_structure_is_not_a_list_and_an_unknown_one_is_repo
     (tmp_path / "f/demo.md").write_text(HOST + lst(["1. alpha"], "<!-- ubiq:check as=nothing -->"))
     _, report = run(tmp_path, capsys, "check")
     [found] = errors(report, "W023")
-    assert found["line"] == 5 and "unknown structure as=nothing (use as=table, as=ordered)" in found["message"]
+    assert found["line"] == 5 and "unknown structure as=nothing (use as=table, as=ordered" in found["message"]
 
 
 def w025(root):

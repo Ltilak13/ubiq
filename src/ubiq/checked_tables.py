@@ -29,12 +29,12 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .authored import Names, Resolve, Structure, edge_targets, plain
+from .authored import Names, Resolve, Structure, edge_targets, plain, texts
 from .base import Diagnostic
 from .blocks import Block
 from .graph import Edge
 from .markdown import MD_LINK_RE
-from .records import Glossary, InvalidRecord, Term, shared_fields
+from .records import Glossary, Term
 
 if TYPE_CHECKING:
     from .index import Index
@@ -78,21 +78,10 @@ def _cells(line: str) -> list[str]:
     return [cell.strip().replace("\\|", "|") for cell in _CELL.split(text)]
 
 
-def _value(value: object) -> list[str] | None:
-    """A frontmatter value as the texts a cell holds: one for a scalar, one for each list item."""
-    def text(item: object) -> str | None:
-        if isinstance(item, bool):
-            return str(item).lower()
-        return None if isinstance(item, dict | list) else " ".join(str(item).split())
-    items = [text(item) for item in (value if isinstance(value, list) else [value]) if item is not None]
-    return None if None in items else [item for item in items if item]
-
-
 class _Table(Names):
     def __init__(self, path: Path, resolve: Resolve, glossary: Glossary, lenient: bool,
                  targets: dict[tuple[str, str], set[str]]):
-        super().__init__(path, resolve, glossary)
-        self.lenient = lenient
+        super().__init__(path, resolve, glossary, lenient)
         self.targets = targets
 
     def check(self, block: Block) -> Iterator[tuple[str, int]]:
@@ -157,11 +146,11 @@ class _Table(Names):
             complete: bool) -> Iterator[str]:
         for header, name in columns["fields"]:
             try:
-                raw = shared_fields(record.file, self.glossary.index, self.glossary, self.lenient).get(name)
-            except InvalidRecord as exc:
-                yield f"cannot read {name} of {record.qualified} ({exc})"
+                raw = self.field(record, name)
+            except LookupError as exc:
+                yield str(exc)
                 continue
-            value = _value(raw)
+            value = texts(raw)
             if value is None:
                 yield f"{name} of {record.qualified} is not text or a list of text"
                 continue

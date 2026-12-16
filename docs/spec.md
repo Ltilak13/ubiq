@@ -248,6 +248,7 @@ give the detail of each code.
 | `W023` | checked-table | warning | a `<!-- ubiq:check -->` table with a row that the records do not support, or that cannot be read |
 | `W024` | proposed-goal | warning | a `proposed` goal that a step of an `active` plan advances |
 | `W025` | checked-list | warning | a `<!-- ubiq:check as=ordered -->` list with an item that the records do not support, or that cannot be read |
+| `W026` | checked-task-list | warning | a `<!-- ubiq:check as=tasks -->` list with a box that disagrees with its record, or that cannot be read |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -345,6 +346,9 @@ give the detail of each code.
 - `W025` checked list — an item of a `<!-- ubiq:check as=ordered -->` list names no single record,
   comes before a record that it requires, or the list omits a record that `complete=true` asks for,
   or the list cannot be read. See [Checked lists](#checked-lists).
+- `W026` checked task list — a box of a `<!-- ubiq:check as=tasks -->` list is checked on a record
+  whose field is not done, is empty on one whose field is done, or sits on an item that names no
+  single record, or the list cannot be read. See [Checked task lists](#checked-task-lists).
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
@@ -705,7 +709,8 @@ Unmarked Mermaid diagrams keep their existing behavior.
 
 `<!-- ubiq:check -->` is the one marker for an author-written structure that ubiq checks
 against the records. An `as` attribute names the structure, and a marker without it holds a
-table. [Checked lists](#checked-lists) takes `as=ordered`. Each structure has its own
+table. [Checked lists](#checked-lists) takes `as=ordered`, and
+[checked task lists](#checked-task-lists) takes `as=tasks`. Each structure has its own
 attributes and its own diagnostic code, and none is ever rewritten.
 
 Put a hand-written table between `<!-- ubiq:check -->` markers, each on its own line, to
@@ -771,6 +776,7 @@ This table is checked in this document:
 | --- | --- | --- |
 | [graph-blocks](../src/ubiq/features/graph-blocks.md) | W009, W015, W016, W021 | [composition-edges](../src/ubiq/features/composition-edges.md) |
 | [checked-tables](../src/ubiq/features/checked-tables.md) | W023 | [composition-edges](../src/ubiq/features/composition-edges.md) |
+| [checked-task-lists](../src/ubiq/features/checked-task-lists.md) | W026 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
 | [checked-lists](../src/ubiq/features/checked-lists.md) | W025 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
 <!-- /ubiq:check -->
 
@@ -795,8 +801,8 @@ claims for records:
 
 `edge` is required. Each item names one record, by its first link, or else its first code or bold
 text, or else its whole first line, and ubiq resolves it as a table cell is resolved. The rest of
-the item is prose. An item may continue on indented or lazy lines, and a nested list belongs to
-its item. A record named twice is reported at its second item.
+the item is prose. An item starts at the left margin. It may continue on indented or lazy lines, and a nested list
+belongs to its item. A record named twice is reported at its second item.
 
 An item must come after every record that a path of `edge` edges leads to from it, so the path may
 pass through records that the list omits. Records that no path joins may stand in any order.
@@ -819,6 +825,43 @@ behavior.
 This repository's [fewer-commands plan](plans/fewer-commands.md#steps) marks its list of steps this
 way, with `within=steps`, so that a step listed before one it requires, or left out, fails
 `ubiq check`.
+
+### Checked task lists
+
+Put a task list between `<!-- ubiq:check as=tasks -->` markers to check each box against a
+record:
+
+~~~markdown
+<!-- ubiq:check as=tasks field=status done="shipped,accepted" -->
+- [x] [sessions](features/sessions.md)
+- [ ] [login](features/login.md)
+<!-- /ubiq:check -->
+~~~
+
+| Attribute | Value | A box claims |
+| --- | --- | --- |
+| `field` | A frontmatter field | That the field of the item's record is done: it holds one of the `done` values, or, without `done`, it is set |
+| `done` | Values separated by commas | The values of `field` that count as done; a field that holds a list is done when any item is one of them |
+| `within` | A frontmatter field of the file that holds the list | Entries of that mapping, such as a plan's `steps`, in place of records |
+
+`field` is required. Each item starts at the left margin with `-`, `*`, `+` or a number, then a box
+`[ ]`, `[x]` or `[X]`, and names one record as an item of a [checked list](#checked-lists) does.
+Indented lines belong to their item, nested boxes included. A boolean field is written as YAML
+writes it, `true` or `false`. With `within=steps`, the field is read from the step's own entry, so
+`field=pr` makes a step done when it has a pull request.
+
+Only values in frontmatter can decide a box. The state of a plan step or criterion that its proof
+decides, by tests that pass on `main`, is not in the frontmatter, and a list cannot check it.
+
+W026 points to the box that the records do not support, and to the opening marker when the list
+cannot be read: an unknown or repeated attribute, a missing `field`, an attribute that another
+structure takes, a `within` that the file's frontmatter does not hold as a mapping, a missing
+closing marker, or anything other than one list between the markers. An item without a box is
+reported at the item. Ubiq never rewrites the list. Markers inside fenced code blocks are examples,
+and unmarked task lists keep their existing behavior.
+
+This repository's [no-code-spec-views plan](plans/no-code-spec-views.md#structure-types) marks the
+list of its five structure steps this way, with `within=steps` and `field=pr`.
 
 ### Related views
 

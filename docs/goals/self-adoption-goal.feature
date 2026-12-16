@@ -131,3 +131,7 @@ Feature: Proven self-adoption
   @AC33
   Scenario: checked-lists
     Then a checked list is checked in a scanned document
+
+  @AC34
+  Scenario: checked-task-lists
+    Then a checked task list is checked in a scanned document

@@ -97,7 +97,8 @@ these parts of the rules above:
   differs from its command's output. W015 reports a checked diagram that
   disagrees with its records.
 - W023 reports a row of a [checked table](../spec.md#checked-tables) that the
-  records do not support, and W025 an item of a [checked list](../spec.md#checked-lists).
+  records do not support, W025 an item of a [checked list](../spec.md#checked-lists), and W026 a box of a
+  [checked task list](../spec.md#checked-task-lists).
 - W007 reports a relative link to a missing file.
 - W008 reports prose that repeats the value of a field the record declares in
   `restated_values`.

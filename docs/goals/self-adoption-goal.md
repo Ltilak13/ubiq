@@ -104,6 +104,9 @@ criteria:
   AC33:
     scenario: true
     adopts: checked-lists
+  AC34:
+    scenario: true
+    adopts: checked-task-lists
 ---
 
 # Goal: proven self-adoption
