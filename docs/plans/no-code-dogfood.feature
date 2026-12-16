@@ -42,3 +42,26 @@ Feature: No-code dogfood
     Then the Mermaid click target and the Markdown link both change
     And two paths to the same record produce one node
     And a repeat generation is byte-for-byte identical
+
+  @candidate-scope-review
+  Scenario: The report carries evidence with locations
+    When I run the scope review on the fixture repository
+    Then each candidate lists its occurrences, owners, resolved meaning, and overlapping text with file and line
+    And evidence that isn't available is marked as unavailable
+
+  @candidate-scope-review
+  Scenario: The report is deterministic and agentless
+    Given model credentials are unset
+    When I run the scope review twice
+    Then both reports are identical
+
+  @candidate-scope-review
+  Scenario: Discovery advises, declarations enforce
+    Given the review finds new candidates and a declared reference is broken
+    When I run "ubiq check --json"
+    Then it fails only on the broken declared reference
+
+  @candidate-scope-review
+  Scenario: The scorecard shows the review
+    When I generate the adoption scorecard
+    Then it links to the review or says whether it ran

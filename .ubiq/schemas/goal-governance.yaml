@@ -265,4 +265,6 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: src/ubiq/features/table-keys.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: src/ubiq/features/scope-review.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
   evidence: true
