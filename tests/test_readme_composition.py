@@ -92,6 +92,21 @@ def test_overlay_membership_uses_source_location_and_overlay_line(tmp_path, caps
 
 
 
+def test_a_readme_with_no_managed_section_is_reported_as_missing_the_section(tmp_path, capsys):
+    make_repo(tmp_path, {"feature.md": "---\nterm: feature\nreadme: root\nsummary: A feature.\n---\n"},
+              {"README.md": "# Feature list\n"}, "")
+    status, diags = check(tmp_path, capsys)
+    assert status == 1
+    [diag] = membership(diags)
+    assert "README.md has no managed section" in diag["message"]
+
+    (tmp_path / "README.md").write_text(START + END)
+    status, diags = check(tmp_path, capsys)
+    assert status == 1
+    [diag] = membership(diags)
+    assert "has no field link to this record in a managed section" in diag["message"]
+
+
 def test_historical_readmes_are_exempt_from_membership(tmp_path, capsys):
     make_repo(tmp_path, {"feature.md": "---\nterm: feature\nreadme: root\n---\n"},
               {"README.md": "# Archived feature list\n"},
