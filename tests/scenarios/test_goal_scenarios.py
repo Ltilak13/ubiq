@@ -15,6 +15,7 @@ pytest.importorskip("pytest_bdd")  # the minimum-dependency and wheel jobs insta
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from ubiq.checked_lists import LIST
+from ubiq.checked_outlines import OUTLINE
 from ubiq.checked_tables import TABLE
 from ubiq.checked_task_lists import TASKS
 from ubiq.cli import main
@@ -285,6 +286,13 @@ def adoption_task_list(adoption_build, repo_check):
     path = adoption_build.config.root / "docs/plans/no-code-spec-views.md"
     assert path in adoption_build.docs and [b for b in TASKS.parse(path.read_text()) if not b.problem]
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W026"]
+
+
+@then("a checked outline is checked in a scanned document")
+def adoption_outline(adoption_build, repo_check):
+    path = adoption_build.config.root / "docs/goals/README.md"
+    assert path in adoption_build.docs and [b for b in OUTLINE.parse(path.read_text()) if not b.problem]
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W027"]
 
 
 @then("the summary field is checked for restatement")

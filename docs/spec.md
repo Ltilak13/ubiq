@@ -249,6 +249,7 @@ give the detail of each code.
 | `W024` | proposed-goal | warning | a `proposed` goal that a step of an `active` plan advances |
 | `W025` | checked-list | warning | a `<!-- ubiq:check as=ordered -->` list with an item that the records do not support, or that cannot be read |
 | `W026` | checked-task-list | warning | a `<!-- ubiq:check as=tasks -->` list with a box that disagrees with its record, or that cannot be read |
+| `W027` | checked-outline | warning | a document that lacks or misorders a section that a `<!-- ubiq:check as=outline -->` marker requires, or a marker that cannot be read |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -349,6 +350,9 @@ give the detail of each code.
 - `W026` checked task list — a box of a `<!-- ubiq:check as=tasks -->` list is checked on a record
   whose field is not done, is empty on one whose field is done, or sits on an item that names no
   single record, or the list cannot be read. See [Checked task lists](#checked-task-lists).
+- `W027` checked outline — a document that a `<!-- ubiq:check as=outline -->` marker selects lacks
+  one of its required sections or has two in the wrong order, or the marker cannot be read or
+  selects no document. See [Checked outlines](#checked-outlines).
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
@@ -710,7 +714,8 @@ Unmarked Mermaid diagrams keep their existing behavior.
 `<!-- ubiq:check -->` is the one marker for an author-written structure that ubiq checks
 against the records. An `as` attribute names the structure, and a marker without it holds a
 table. [Checked lists](#checked-lists) takes `as=ordered`, and
-[checked task lists](#checked-task-lists) takes `as=tasks`. Each structure has its own
+[checked task lists](#checked-task-lists) takes `as=tasks`, and
+[checked outlines](#checked-outlines) takes `as=outline`. Each structure has its own
 attributes and its own diagnostic code, and none is ever rewritten.
 
 Put a hand-written table between `<!-- ubiq:check -->` markers, each on its own line, to
@@ -776,6 +781,7 @@ This table is checked in this document:
 | --- | --- | --- |
 | [graph-blocks](../src/ubiq/features/graph-blocks.md) | W009, W015, W016, W021 | [composition-edges](../src/ubiq/features/composition-edges.md) |
 | [checked-tables](../src/ubiq/features/checked-tables.md) | W023 | [composition-edges](../src/ubiq/features/composition-edges.md) |
+| [checked-outlines](../src/ubiq/features/checked-outlines.md) | W027 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
 | [checked-task-lists](../src/ubiq/features/checked-task-lists.md) | W026 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
 | [checked-lists](../src/ubiq/features/checked-lists.md) | W025 | [composition-edges](../src/ubiq/features/composition-edges.md), [checked-tables](../src/ubiq/features/checked-tables.md) |
 <!-- /ubiq:check -->
@@ -862,6 +868,40 @@ and unmarked task lists keep their existing behavior.
 
 This repository's [no-code-spec-views plan](plans/no-code-spec-views.md#structure-types) marks the
 list of its five structure steps this way, with `within=steps` and `field=pr`.
+
+### Checked outlines
+
+Put the rule that a kind of document has certain sections between `<!-- ubiq:check as=outline -->`
+markers, in the document that states the rule:
+
+~~~markdown
+<!-- ubiq:check as=outline files="docs/goals/*-goal.md" sections="Objective,Acceptance evidence" -->
+A goal has an Objective section, then an Acceptance evidence section.
+<!-- /ubiq:check -->
+~~~
+
+| Attribute | Value | The marker requires |
+| --- | --- | --- |
+| `sections` | Heading texts separated by commas | That each document has a heading for each of them, in this order |
+| `files` | A path pattern, relative to the repository root | The documents to check; without it, the marked document itself |
+| `level` | A heading level from 1 to 6, `2` when absent | The level of the headings that count |
+
+`sections` is required. A heading is an ATX heading (`## Text`) outside frontmatter and fenced code.
+Its text is compared as rendered, without code marks and without a leading number such as `1.`, and
+ignoring case. Headings of other levels and other headings of this level may stand anywhere. The text
+between the markers is free prose, and the marker is placed where a person reads the rule.
+
+W027 points to line 1 of a document that lacks a section, and to the heading of a section that comes
+after one it should precede. Both messages name the marker's file and line. It points to the opening
+marker when the marker cannot be read: an unknown or repeated attribute, a missing `sections`, a
+`level` that is not 1 to 6, an attribute that another structure takes, a `files` pattern that matches no
+document, or a missing closing marker. Ubiq never rewrites a heading. Markers inside fenced code
+blocks are examples, and a document that no marker selects keeps its existing behavior.
+
+The marker is the opt-in, as for the other structures; the sections that it names belong to the kind of
+document and not to each file, so one marker in the document that states the rule covers every file of
+the kind, and each document that it selects is checked without carrying a marker. This repository's
+[goals README](goals/README.md#assessment-and-evidence) marks the rule for its goals.
 
 ### Related views
 

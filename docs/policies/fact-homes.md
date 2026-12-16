@@ -98,7 +98,8 @@ these parts of the rules above:
   disagrees with its records.
 - W023 reports a row of a [checked table](../spec.md#checked-tables) that the
   records do not support, W025 an item of a [checked list](../spec.md#checked-lists), and W026 a box of a
-  [checked task list](../spec.md#checked-task-lists).
+  [checked task list](../spec.md#checked-task-lists), and W027 a document that lacks a section that
+  a [checked outline](../spec.md#checked-outlines) requires.
 - W007 reports a relative link to a missing file.
 - W008 reports prose that repeats the value of a field the record declares in
   `restated_values`.

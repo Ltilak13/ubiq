@@ -81,6 +81,12 @@ connects acceptance criteria to supporting features and evidence. The body
 explains the objective and defines each criterion with a stable `AC` label.
 Preserve those labels when reordering criteria.
 
+<!-- ubiq:check as=outline files="docs/goals/*-goal.md" sections="Objective,Acceptance evidence" -->
+A goal's body has an Objective section and then an Acceptance evidence section, with any
+other sections between them or after them, and `ubiq check` reports a goal that lacks one
+or puts them the other way round.
+<!-- /ubiq:check -->
+
 A criterion that sets `scenario: true` is accepted by the scenarios tagged with
 its label in the goal's feature file (`<goal>.feature`). Its frontmatter stores no
 assessment: the [sync](../github-sync.md#criterion-scenarios) treats it as met exactly

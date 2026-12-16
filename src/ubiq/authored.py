@@ -38,6 +38,7 @@ ATTRIBUTES: dict[str, tuple[str, ...]] = {
     "table": ("record", "source", "fields", "edges", "complete"),
     "ordered": ("edge", "within", "of", "complete"),
     "tasks": ("field", "done", "within"),
+    "outline": ("sections", "files", "level"),
 }
 FLAGS = ("complete",)  # attributes whose only value is `true`
 _EMPHASIS = re.compile(r"^(\*\*|__|`+|\*|_)(.+)\1$")

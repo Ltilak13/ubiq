@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from . import (
     authored_mermaid,
     checked_lists,
+    checked_outlines,
     checked_tables,
     checked_task_lists,
     coverage,
@@ -553,6 +554,7 @@ def check(root: Path, cfg: Config | None = None,
                                      result.index, result.config.lenient))
     diags.extend(checked_task_lists.check(_live_docs(result), result.resolve, result.glossary, result.index,
                                           result.config.lenient))
+    diags.extend(checked_outlines.check(_live_docs(result), result.config.root, result.index))
     if result.config.spec_kit:
         diags.extend(spec_kit.check(result.config.root, result.glossary.by_file, result.index))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}
