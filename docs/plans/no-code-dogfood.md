@@ -113,6 +113,8 @@ steps:
   inventory-change-from-markdown:
     issue: 213
     requires: [inventory-change-decision]
+    branch: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-prototype
+    base: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-decision
   tracking-proof:
     requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]
   reusable-issue-sync:
