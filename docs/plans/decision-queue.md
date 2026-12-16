@@ -1,6 +1,7 @@
 ---
 name: decision-queue
 status: active
+issue: 775
 steps:
   decision-first-stack:
     requires: []

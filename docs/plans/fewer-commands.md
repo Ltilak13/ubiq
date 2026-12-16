@@ -1,6 +1,7 @@
 ---
 name: fewer-commands
 status: active
+issue: 776
 priority: P2
 steps:
   command-surface-decision:
