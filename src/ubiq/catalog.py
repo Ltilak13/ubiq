@@ -86,6 +86,28 @@ def _items(spec: CatalogSpec, index: Index) -> tuple[list, bool]:
     return nodes, True
 
 
+def entries(spec: CatalogSpec, index: Index) -> list[dict]:
+    """The objects that `items` selects a value from: `workflows[*].file` gives each element of
+    `workflows` that is an object. The catalog is read through `index`."""
+    segments = parse_items(spec.items)
+    if not segments or segments[-1][1]:
+        raise CatalogError(f"catalog '{spec.items}' does not select a member of each entry")
+    nodes = [_load(spec.file, index)]
+    for key, wild in segments[:-1]:
+        picked: list = []
+        for node in nodes:
+            value = node.get(key) if isinstance(node, dict) else None
+            if not wild:
+                picked.append(value)
+            elif isinstance(value, list):
+                picked.extend(value)
+        nodes = picked
+    found = [node for node in nodes if isinstance(node, dict)]
+    if not found:
+        raise CatalogError(f"{spec.items} selected no entries")
+    return found
+
+
 def catalog_refs(spec: CatalogSpec, policy: Policy, index: Index,
                  errors: list[str] | None = None) -> list[Ref]:
     """Each inventory value is a catalog ref that must resolve (E006).
