@@ -124,3 +124,11 @@ def test_the_text_and_markdown_reports_name_the_breakage_and_a_bad_results_file_
     assert "--results" in capsys.readouterr().err
     assert main(["impact", "--since", "main", "--root", str(repository), "--results", str(path)]) == 2
     assert "--features" in capsys.readouterr().err
+
+
+def test_a_symbol_removed_with_its_feature_is_still_a_removed_symbol(repository, capsys):  # noqa: F811
+    (repository / "src/demo/base.py").unlink()
+    (repository / "src/demo/base.md").unlink()
+    (repository / "features/core.md").unlink()
+    found = [b for b in report(repository, capsys)["breaking"] if b["symbol"] == "demo.base.count"]
+    assert [(b["feature"], b["change"], b["dependents"]) for b in found] == [("feature:core", "removed-symbol", [])]

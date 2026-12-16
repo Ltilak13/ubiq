@@ -18,7 +18,7 @@ from . import proof
 from . import scenarios as gherkin
 from .base import LoadError
 from .feature_impact import Hop
-from .interactions import FeatureFacts
+from .interactions import FEATURE_NS, FeatureFacts
 from .records import normalize
 from .schemas import read_frontmatter
 from .symbols import SymbolRegistry
@@ -121,7 +121,8 @@ def breaking(baseline: Mapping[str, Contract], head: Mapping[str, Contract],
              facts: Mapping[str, FeatureFacts], dependents: Dependents) -> list[Breaking]:
     """The breaking changes between two registries, under the owning feature, sorted by feature and symbol.
 
-    A symbol that the head no longer registers is `removed-symbol`, under its baseline feature."""
+    A symbol that the head no longer registers is `removed-symbol`, under its baseline feature, which is
+    still named when the head has no record for it (a feature removed together with its symbol)."""
     found: list[Breaking] = []
     for symbol in sorted(baseline):
         feature, old = baseline[symbol]
@@ -131,10 +132,10 @@ def breaking(baseline: Mapping[str, Contract], head: Mapping[str, Contract],
         else:
             pairs = [("removed-symbol", "")]
         owner = facts.get(normalize(feature))
-        if owner is None:
-            continue
-        reach = tuple((f, tuple(path)) for f, path in dependents(feature))
-        found += [Breaking(owner.term.qualified, symbol, change, detail, reach) for change, detail in pairs]
+        # A feature removed together with its symbol has no head record: name it as the baseline wrote it.
+        qualified = owner.term.qualified if owner else f"{FEATURE_NS}:{feature}"
+        reach = tuple((f, tuple(path)) for f, path in dependents(feature)) if owner else ()
+        found += [Breaking(qualified, symbol, change, detail, reach) for change, detail in pairs]
     return sorted(found, key=lambda b: (b.feature, b.symbol, b.change, b.detail))
 
 
