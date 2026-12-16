@@ -335,6 +335,9 @@ steps:
     priority: P2
     requires: [workflow-records]
     scenario: true
+    branch: claude/brave-fermi-w3v31i-fmt-scenarios
+    base: claude/brave-fermi-w3v31i-fmt-diagram
+    pr: [786, 787, 788, 789]
   landed-step-prs:
     priority: P1
     requires: [ready-work-report, contested-step]
@@ -453,7 +456,7 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=db81275ed054 -->
+<!-- ubiq:map preset=plan-prerequisites base=dee615783e68 -->
 ```mermaid
 flowchart LR
   accTitle: Which frontmatter-tracking steps wait on which?
@@ -485,7 +488,7 @@ flowchart LR
     workflow-records waits on schema-edge-diagrams and tracking-fields.
     workflow-records-rest waits on workflow-records.
     Nothing waits on backfill, cited-checks-fail-on-base, cited-test-edit-guard, cited-tests, closed-without-proof, environment-doctor, landed-base-check, landed-step-prs, pinned-markdownlint, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, stacked-closing-drift, sync-check-pending, unbacked-drift, unrouted-steps and workflow-records-rest.
-    Implemented by pull requests: backfill (#196), base-revision-drift-check (#283), cited-checks-fail-on-base (#502), cited-test-edit-guard (#502), cited-tests (#301), closed-without-proof (#257), contested-step (#502), detect-plan-step-cycles (#165), environment-doctor (#502), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), landed-step-prs (#530), mermaid-blocks (#117), part-of-sub-issues (#148), pinned-markdownlint (#502), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), proposed-plan-mirroring (#259), rate-limit-errors (#452), ready-work-report (#502), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-check-pending (#502), sync-github (#132), tracking-fields (#135), unbacked-drift (#261), unreachable-criteria (#261), unrouted-steps (#451) and workflow-records (#502).
+    Implemented by pull requests: backfill (#196), base-revision-drift-check (#283), cited-checks-fail-on-base (#502), cited-test-edit-guard (#502), cited-tests (#301), closed-without-proof (#257), contested-step (#502), detect-plan-step-cycles (#165), environment-doctor (#502), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), landed-step-prs (#530), mermaid-blocks (#117), part-of-sub-issues (#148), pinned-markdownlint (#502), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), proposed-plan-mirroring (#259), rate-limit-errors (#452), ready-work-report (#502), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-check-pending (#502), sync-github (#132), tracking-fields (#135), unbacked-drift (#261), unreachable-criteria (#261), unrouted-steps (#451), workflow-records (#502), workflow-records-rest (#786), workflow-records-rest (#787), workflow-records-rest (#788) and workflow-records-rest (#789).
   }
   step_1["backfill (#35;127)"]
   step_2["base-revision-drift-check (#35;171)"]
@@ -552,6 +555,10 @@ flowchart LR
   pr_135["Pull request #35;135"]
   pr_261["Pull request #35;261"]
   pr_451["Pull request #35;451"]
+  pr_786["Pull request #35;786"]
+  pr_787["Pull request #35;787"]
+  pr_788["Pull request #35;788"]
+  pr_789["Pull request #35;789"]
   step_8 --> step_1
   step_10 --> step_1
   step_16 --> step_1
@@ -626,6 +633,10 @@ flowchart LR
   step_34 -->|implemented by| pr_261
   step_35 -->|implemented by| pr_451
   step_36 -->|implemented by| pr_502
+  step_37 -->|implemented by| pr_786
+  step_37 -->|implemented by| pr_787
+  step_37 -->|implemented by| pr_788
+  step_37 -->|implemented by| pr_789
   click step_1 "https://github.com/Ltilak13/ubiq/issues/127"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/171"
   click step_3 "https://github.com/Ltilak13/ubiq/issues/490"
@@ -685,6 +696,10 @@ flowchart LR
   click pr_135 "https://github.com/Ltilak13/ubiq/pull/135"
   click pr_261 "https://github.com/Ltilak13/ubiq/pull/261"
   click pr_451 "https://github.com/Ltilak13/ubiq/pull/451"
+  click pr_786 "https://github.com/Ltilak13/ubiq/pull/786"
+  click pr_787 "https://github.com/Ltilak13/ubiq/pull/787"
+  click pr_788 "https://github.com/Ltilak13/ubiq/pull/788"
+  click pr_789 "https://github.com/Ltilak13/ubiq/pull/789"
 ```
 
 **Open the records**
@@ -748,6 +763,10 @@ flowchart LR
 - [Pull request #135](https://github.com/Ltilak13/ubiq/pull/135)
 - [Pull request #261](https://github.com/Ltilak13/ubiq/pull/261)
 - [Pull request #451](https://github.com/Ltilak13/ubiq/pull/451)
+- [Pull request #786](https://github.com/Ltilak13/ubiq/pull/786)
+- [Pull request #787](https://github.com/Ltilak13/ubiq/pull/787)
+- [Pull request #788](https://github.com/Ltilak13/ubiq/pull/788)
+- [Pull request #789](https://github.com/Ltilak13/ubiq/pull/789)
 <!-- /ubiq:map -->
 
 </details>
