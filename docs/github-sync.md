@@ -707,9 +707,10 @@ The steps are subcommands of [sync_check.sh](../scripts/sync_check.sh), which th
 The `compare` step also prints the pending list as "Pending on merge" in the job summary,
 using the scenarios run at the merge commit. CI caches the base's scenario results by base
 commit, so a rerun, or a pull request whose base the apply run on `main` has synced, runs
-the scenarios once less. The apply run saves them as soon as they run, before its sync, because
-a sync with findings fails the job and a job that fails saves no cache at its end. The `record-prs`
-job and the nightly drift check restore the same results instead of running the scenarios again.
+the scenarios once less. The workflow's `scenarios` job saves them as soon as they run, and
+`apply` saves them before its sync when it has to run them itself, because a sync with findings
+fails the job and a job that fails saves no cache at its end. The `record-prs` job and the
+nightly drift check restore the same results instead of running the scenarios again.
 [run_sync_scenarios.py](../scripts/run_sync_scenarios.py) writes each
 feature path relative to the checkout, so a job that checks the commit out elsewhere reads them.
 
@@ -727,7 +728,9 @@ so two never write at once. A pull request run that finds a newer run of the wor
 still waiting for its own `apply` job ends without syncing
 ([sync_queue.py](../scripts/sync_queue.py)), because every run syncs every record as
 GitHub is when it starts; pushes and dispatches never end this way. The scenario results
-are cached by the commit of `main`, so runs on one commit run the scenarios once. The workflow has no `paths:` filter, because GitHub path
+are cached by the commit of `main`, so runs on one commit run the scenarios once. A
+`scenarios` job runs them before `apply` joins the queue, so the queue holds only the sync;
+`apply` runs them itself only when `main` moved while it waited. The workflow has no `paths:` filter, because GitHub path
 filters cannot read `sync.records` from `ubiq.yaml`, and a plan with nothing to do is cheap. A
 daily schedule runs `--check --ignore-derived` against `main`, reports edits made on GitHub in
 the step summary, and may fail the run; it never applies. The apply and scheduled
