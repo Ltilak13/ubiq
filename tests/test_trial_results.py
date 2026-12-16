@@ -175,3 +175,11 @@ def test_this_repository_has_no_trial_result_problem():
     from ubiq.build import check as run_check
 
     assert [d for d in run_check(ROOT).diagnostics if d.code in ("E023", "W029")] == []
+
+
+def test_the_spec_table_row_and_bullet_for_e023_state_the_same_causes():
+    spec = (ROOT / "docs/spec.md").read_text()
+    row = next(line for line in spec.splitlines() if line.startswith("| `E023`"))
+    bullet = spec[spec.index("- `E023`"):].split("\n- `", 2)[0]
+    for clause in ("no result file", "cannot be read", "grading its output again", "as many times as the trial runs it"):
+        assert clause in row and clause in " ".join(bullet.split()), clause
