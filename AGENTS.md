@@ -79,6 +79,11 @@ change one. `pyproject.toml` sets the test path and turns an unregistered
 marker into an error, so the bare `pytest` command matches CI, which splits the
 suite with `-m 'not repo'` and `-m repo`.
 
+CI runs [cited_checks_fail_on_base.py](scripts/cited_checks_fail_on_base.py) and
+[cited_test_edits.py](scripts/cited_test_edits.py) against `HEAD^1`, the pull request's
+base. Locally, pass the base branch instead: `origin/main`, or the head branch of the
+stack layer below ([stacks](docs/agents/stacks.md)).
+
 Pass the Markdown files you changed as `<paths>`. To lint every Markdown file,
 as CI does, use `--all-files` instead of `--files <paths>`. Don't lint with
 npx: pre-commit pins the version, installs it once, and serializes parallel
