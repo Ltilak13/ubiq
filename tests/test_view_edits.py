@@ -7,9 +7,12 @@ from pathlib import Path
 import pytest
 import yaml
 
+from ubiq.blocks import Block
 from ubiq.cli import main
+from ubiq.config import SELECTORS
 from ubiq.field_edits import Cannot, Edits, Rewritten
-from ubiq.view_edits import plan_sync, set_requires
+from ubiq.record_maps import ARROWS, Edge, Node, View, diagram
+from ubiq.view_edits import plan_sync, read_arrows, set_requires
 
 ROOT = Path(__file__).resolve().parents[1]
 FORK = "  a: {requires: []}\n  b: {requires: [a]}\n  c: {requires: [a]}\n"
@@ -162,3 +165,19 @@ def test_every_map_in_this_repository_reads_back_as_its_records():
     changes, problems = plan_sync(ROOT)
     assert [p.render(ROOT) for p in problems] == []
     assert [c.path for c in changes if c.old != c.new] == []
+
+
+@pytest.mark.parametrize("kind", sorted(ARROWS))
+def test_each_edge_kind_reads_back_as_the_fact_it_was_drawn_from(kind):
+    nodes = (Node("p:one", "step", "one", "one", "n1"), Node("p:two", "step", "two", "two", "n2"))
+    view = View("p", "plan", nodes, (Edge("p:one", "p:two", kind, "p"),))
+    block = Block(1, {}, body=["```mermaid", *diagram(view), "```"])
+    facts, problems = read_arrows(block, Path("p.md"), {node.label: node.key for node in nodes})
+    assert not problems
+    assert facts == {(kind, "one", "two")}
+
+
+def test_a_map_is_drawn_in_its_selectors_direction():
+    for selector in SELECTORS.values():
+        view = View("p", selector.kind, (Node("p:one", "criterion", "one", "one", "n1", detail="met"),), ())
+        assert diagram(view)[0] == f"flowchart {selector.direction}"

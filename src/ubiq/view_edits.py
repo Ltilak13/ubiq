@@ -39,12 +39,10 @@ from .markdown import fence_lines
 from .schemas import load_data
 from .writes import Change, OutsideRoot, finish, inside, relative
 
-# How each labeled arrow of a map reads back: the label, the edge kind, and whether the
-# arrow points from the edge's target to its source (as `requires` and `part_of` do).
-RELATIONS = {"": ("requires", True), "criterion": ("part_of", True), "implemented by": ("implemented_by", False),
-             "tracked by": ("tracked_by", False), "supported by": ("supported_by", False), "cites": ("cites", False)}
+# How each labeled arrow of a map reads back: the inverse of record_maps.ARROWS.
+RELATIONS = {arrow.label: (kind, arrow.backwards) for kind, arrow in record_maps.ARROWS.items()}
 # The record field that holds each edge kind a reader may add or remove.
-CARRIED = {"requires": "requires"}
+CARRIED = {kind: arrow.field for kind, arrow in record_maps.ARROWS.items() if arrow.field}
 SKIPPED = re.compile(r"(flowchart\s|accTitle:|accDescr:|click\s|classDef\s|class\s|%%|style\s)")
 ENTITY = re.compile(r"#(\d+);")
 ISSUE = re.compile(r" \(#\d+\)$")
