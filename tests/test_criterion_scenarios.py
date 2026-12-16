@@ -106,7 +106,7 @@ SCHEMA = load_schema(ROOT, ROOT / ".ubiq/schemas/goal.yaml", index=Index(load_co
 
 
 def criterion(**fields):
-    return {"name": "g", "status": "active", "criteria": {"AC1": fields}}
+    return {"name": "g", "status": "active", "summary": "s", "criteria": {"AC1": fields}}
 
 
 def test_a_bound_criterion_stores_no_assessment():

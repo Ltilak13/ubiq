@@ -10,7 +10,7 @@ from conftest import git
 
 from ubiq.cli import main
 from ubiq.config import load_config
-from ubiq.field_edits import assign
+from ubiq.field_edits import Cannot, Rewritten, assign
 from ubiq.index import Index
 
 SCHEMA = {"type": "object", "properties": {
@@ -133,4 +133,12 @@ def test_without_a_commit_the_field_wins(tmp_path):
 def test_a_field_is_assigned_in_place_or_not_at_all(tmp_path, text, label, expected):
     repository(tmp_path, commit=False)
     name = "tags" if "tags" in text else "pct"
-    assert assign(Index(load_config(tmp_path)), tmp_path / "record.md", name, label)(text) == expected
+    got = assign(Index(load_config(tmp_path)), tmp_path / "record.md", name, label)(text)
+    assert (got.text if isinstance(got, Rewritten) else None) == expected
+
+
+def test_a_field_that_cannot_be_rewritten_says_why(tmp_path):
+    repository(tmp_path, commit=False)
+    edit = assign(Index(load_config(tmp_path)), tmp_path / "record.md", "pct", "5")
+    assert edit("no frontmatter") == Cannot("no frontmatter")
+    assert edit("---\ntags: [a]\n---\n") == Cannot("pct is not a top-level field")

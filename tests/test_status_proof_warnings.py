@@ -1,4 +1,4 @@
-"""A record whose `status` contradicts its proof is a warning: W021, W022, and the proposed-plan note."""
+"""A record whose `status` contradicts its proof is a warning: W022, W024, and the proposed-plan note."""
 import json
 from pathlib import Path
 
@@ -24,16 +24,16 @@ def goal_repo(root, goal_status, plan_status, step_extra="    advances:\n      -
     return root
 
 
-def test_a_proposed_goal_that_an_active_plan_advances_is_w021(tmp_path, capsys):
+def test_a_proposed_goal_that_an_active_plan_advances_is_w024(tmp_path, capsys):
     goal_repo(tmp_path, "proposed", "active")
-    [(name, message)] = codes(tmp_path, capsys, "W021")
+    [(name, message)] = codes(tmp_path, capsys, "W024")
     assert name == "demo-goal.md" and "plan demo is active" in message
 
 
-def test_w021_is_silent_for_an_active_goal_or_a_proposed_plan(tmp_path, capsys):
+def test_w024_is_silent_for_an_active_goal_or_a_proposed_plan(tmp_path, capsys):
     goal_repo(tmp_path / "a", "active", "active") if (tmp_path / "a").mkdir() is None else None
     goal_repo(tmp_path / "b", "proposed", "proposed") if (tmp_path / "b").mkdir() is None else None
-    assert codes(tmp_path / "a", capsys, "W021") == [] and codes(tmp_path / "b", capsys, "W021") == []
+    assert codes(tmp_path / "a", capsys, "W024") == [] and codes(tmp_path / "b", capsys, "W024") == []
 
 
 def decision_repo(root, status, linked_from):

@@ -13,6 +13,10 @@ import yaml
 
 from . import coverage, readmes
 from .blocks import Pair, replace
+from .checked_lists import LIST
+from .checked_outlines import OUTLINE
+from .checked_tables import TABLE
+from .checked_task_lists import TASKS
 from .config import AdoptionSpec
 from .mermaid import GRAPH
 from .plan import load_features
@@ -22,6 +26,7 @@ from .revision import run_git
 from .scenarios import load_results, parse
 from .schemas import read_frontmatter
 from .sync import desired_from_config, tracked_kinds_and_records
+from .table_keys import keyed
 
 if TYPE_CHECKING:
     from .build import Build
@@ -34,6 +39,9 @@ UNITS = {
     "criterion-scenarios": "scenario files", "cited-tests": "cited tests", "github-sync": "synced records",
     "decision-records": "decision records", "plan-records": "plan records", "tracking-fields": "tracked records",
     "query": "records", "record-graphs": "records", "graph-blocks": "files with graph blocks",
+    "checked-tables": "files with checked tables", "checked-lists": "files with checked lists",
+    "checked-task-lists": "files with checked task lists", "checked-outlines": "files with checked outlines",
+    "table-keys": "files with keyed tables",
     "cross-repository-composition": "external references and dependencies", "change-review": "CI compare steps",
     "glossary": "terms", "catalogs": "catalog references", "field-refs": "field references",
     "id-references": "ID references", "markdown-references": "Markdown references",
@@ -165,6 +173,11 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     # One count per Markdown file that holds a graph block, as before; GRAPH skips fenced examples.
     graph_files = {path for path, _ in GRAPH.find((p for p in built.docs
                                                    if p.is_file() and p.suffix == ".md"), built.index)}
+    table_files = {path for path, _ in TABLE.find(built.docs, built.index)}
+    keyed_files = keyed(built.docs, built.index)
+    list_files = {path for path, _ in LIST.find(built.docs, built.index)}
+    task_files = {path for path, _ in TASKS.find(built.docs, built.index)}
+    outline_files = {path for path, _ in OUTLINE.find(built.docs, built.index)}
     workflow = root / ".github/workflows"
     compare = 0
     if workflow.is_dir():
@@ -205,6 +218,9 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
         "tracking-fields": sum(bool(record.listed) for record in sync_records),
         "adoption-scorecard": int(bool(marker_range)),
         "query": corpus_count, "record-graphs": corpus_count, "graph-blocks": len(graph_files),
+        "checked-tables": len(table_files), "checked-lists": len(list_files),
+        "checked-task-lists": len(task_files), "checked-outlines": len(outline_files),
+        "table-keys": len(keyed_files),
         "cross-repository-composition": external_refs + len(built.dependencies), "change-review": compare,
         "glossary": len(glossary.terms), "catalogs": kinds["catalog"],
         "field-refs": kinds["field"], "id-references": kinds["id"],
