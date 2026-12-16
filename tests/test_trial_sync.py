@@ -129,6 +129,7 @@ def test_w019_counts_a_step_that_a_fresh_passing_trial_proves_as_landed(tmp_path
 
 
 def test_w019_ignores_a_trial_whose_result_is_stale_failing_or_unread(tmp_path):
+    """A negative control for the test above: without a fresh passing result the step is not proved."""
     root = plan_repo(tmp_path, runs("pass", "pass"))
     assert unrecorded_pr_diagnostics(root, None, False) == []  # no results file: a trial is undecided
     write_result(root, runs("fail", "fail", output={"files": {"records/new.md": "---\nnick: x\n---\n"}}))
