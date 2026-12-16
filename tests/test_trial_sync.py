@@ -5,6 +5,7 @@ import pytest
 from test_sync import READ, Fake, flags
 from test_trial_results import index, runs, trial_repo, write_result
 
+from ubiq.build import load_check_results
 from ubiq.cli import main
 from ubiq.proof import TRIALS
 from ubiq.sync import cmd_sync
@@ -73,6 +74,13 @@ def test_without_a_results_file_the_trial_stays_undecided(tmp_path, token, capsy
     assert with_trials({}, index(root)) == {(TRIALS, "demo"): "passed"}
 
 
+def test_the_check_command_reads_a_fresh_trial_outcome_with_the_results_file(tmp_path):
+    root = repo(tmp_path, runs("pass", "pass"))
+    assert load_check_results(root / "results.json", root) == {(TRIALS, "demo"): "passed"}
+    write_result(root, runs("fail", "fail", output={"files": {"records/new.md": "---\nnick: x\n---\n"}}))
+    assert load_check_results(root / "results.json", root) == {(TRIALS, "demo"): "failed"}
+
+
 def test_ubiq_next_says_which_criterion_needs_a_run_of_its_trial(tmp_path, capsys, monkeypatch):
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     root = repo(tmp_path)
@@ -85,3 +93,15 @@ def test_ubiq_next_says_which_criterion_needs_a_run_of_its_trial(tmp_path, capsy
     write_result(root, runs("pass", "pass"))
     assert main(["next", "--root", str(root)]) == 0
     assert "needs a run" not in capsys.readouterr().err
+
+
+def test_a_trial_with_a_missing_input_is_still_reported_by_ubiq_next(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    root = repo(tmp_path, runs("pass", "pass"))
+    (root / "plans").mkdir()
+    (root / "ubiq.yaml").write_text((root / "ubiq.yaml").read_text() + '    - {glob: "plans/*.md", kind: plan}\n')
+    (root / "plans/p.md").write_text("---\nname: p\nstatus: active\nissue: 1\ntrunk: main\nsteps:\n"
+                                     "  a: {issue: 2, requires: []}\n---\n")
+    (root / "personas/reader.md").unlink()
+    assert main(["next", "--root", str(root)]) == 0
+    assert "note: trial demo has an input that is missing" in capsys.readouterr().err
