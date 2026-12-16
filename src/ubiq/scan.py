@@ -246,6 +246,9 @@ def field_fragment(file: Path, fragment: str, index: Index, glossary: Glossary |
         fields = shared_fields(file, index, glossary, lenient)
     except InvalidRecord:
         return False
+    criteria = fields.get("criteria")
+    if isinstance(criteria, dict) and fragment in criteria:
+        return False  # `#AC6` in a goal record names a criterion, which is not a field to show
     return bool(fields) and fragment.lower() not in anchors(file, index)
 
 

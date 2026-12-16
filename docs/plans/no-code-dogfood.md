@@ -45,6 +45,14 @@ steps:
   readme-generation:
     issue: 173
     requires: [readme-membership]
+    scenario: true
+    checks:
+      - tests/test_readme_generation.py::test_maps_previews_then_writes_only_the_managed_section
+      - tests/test_readme_generation.py::test_generation_is_idempotent
+      - tests/test_readme_generation.py::test_a_collapsed_section_reports_a_missing_member_and_a_stale_value
+      - tests/test_readme_generation.py::test_a_stale_field_link_outside_the_markers_is_reported
+      - tests/test_readme_generation.py::test_a_claim_links_to_a_goal_criterion
+      - tests/test_readme_generation.py::test_criteria_that_assess_each_other_are_one_reported_cycle
   relationship-navigation:
     issue: 174
     requires: [frontmatter-tracking/feature-records]

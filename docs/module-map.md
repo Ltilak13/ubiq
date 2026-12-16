@@ -167,7 +167,6 @@ flowchart TD
   m_decisions --> m_index
   m_dependencies --> m_glossary
   m_dependencies --> m_readmes
-  m_dependencies --> m_revision
   m_discovery --> m_globs
   m_discovery --> m_records
   m_feature_impact --> m_interactions
@@ -200,7 +199,7 @@ flowchart TD
   m_proof --> m_index
   m_pytest_plugin --> m_adoption
   m_query --> m_coverage
-  m_readmes --> m_config
+  m_readmes --> m_field_edits
   m_ready --> m_sync
   m_record_maps --> m_baseline
   m_record_maps --> m_mermaid
@@ -233,7 +232,6 @@ flowchart TD
   m_sync --> m_revision
   m_table_keys --> m_checked_tables
   m_view_edits --> m_build
-  m_view_edits --> m_field_edits
   m_view_edits --> m_writes
   m_workflow_diagram --> m_catalog
   m_workflow_diagram --> m_mermaid

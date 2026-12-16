@@ -26,6 +26,7 @@ from . import (
     new,
     plan_index,
     query,
+    readmes,
     record_maps,
     reference_blocks,
     related,
@@ -279,7 +280,7 @@ def _generated(built: Build, write: bool) -> tuple[list[tuple[Path, Callable[[st
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(cfg.root.resolve())]
     found: list[tuple[Path, Callable[[str], str | None]]] = [
         *decisions.generated(index), *plan_index.generated(index), *goal_index.generated(index), *reference_blocks.generated(live, index),
-        *generated_tables(live, index)]
+        *generated_tables(live, index), *readmes.generated(cfg, built.glossary, built.historical)]
     status, applies = 0, bool(found)
     if cfg.support is not None:
         applies = True
