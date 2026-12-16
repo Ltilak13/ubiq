@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from ubiq.cli import main
+from ubiq.field_edits import Cannot, Edits, Rewritten
 from ubiq.view_edits import plan_sync, set_requires
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -137,7 +138,23 @@ def test_a_layout_edit_is_not_adopted(tmp_path):
     ("---\nsteps:\n  b: {requires: [a]}\n---\n", "c", ["a"], None),
 ])
 def test_requires_is_rewritten_in_place_or_not_at_all(text, step, values, expected):
-    assert set_requires(text, step, values) == expected
+    got = set_requires(text, step, values)
+    assert (got.text if isinstance(got, Rewritten) else None) == expected
+
+
+@pytest.mark.parametrize("text, reason", [
+    ("no frontmatter", "no frontmatter"),
+    ("---\nsteps:\n  b: {requires: [a]}\n---\n", "no step c under steps"),
+    ("---\nsteps:\n  c: {pr: 3}\n---\n", "step c has no requires field"),
+])
+def test_a_requires_that_cannot_be_set_says_why(text, reason):
+    assert set_requires(text, "c", ["a"]) == Cannot(reason)
+
+
+def test_the_reason_a_field_edit_failed_reaches_the_caller():
+    edits = Edits(fields=[("set steps.c.requires to [a]", lambda text: set_requires(text, "c", ["a"]))])
+    _, failed = edits.apply("---\nsteps:\n  c: {pr: 3}\n---\n")
+    assert failed == [("set steps.c.requires to [a]", "step c has no requires field")]
 
 
 @pytest.mark.repo
