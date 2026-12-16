@@ -766,14 +766,14 @@ steps:
     base: pi/plan-issue-write-back
     pr: 678
     checks:
-      - tests/test_plan_issue.py::test_plan_fewer_commands_opens_its_own_issue_instead_of_borrowing_460
+      - tests/test_plan_issue.py::test_plan_fewer_commands_never_borrows_issue_460
   decision-queue-own-issue:
     requires: []
     branch: pi/decision-queue-own-issue
     base: pi/accept-plan-issue-decision
     pr: 754
     checks:
-      - tests/test_plan_issue.py::test_plan_decision_queue_opens_its_own_issue_instead_of_borrowing_118
+      - tests/test_plan_issue.py::test_plan_decision_queue_never_borrows_issue_118
 ---
 
 # Simplify ubiq's internals, part 2
