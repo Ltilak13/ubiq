@@ -174,6 +174,7 @@ steps:
       - tests/test_inventory_examples.py::test_the_generated_feature_is_parsed_and_run_by_cucumber_with_every_step_passing
       - tests/test_inventory_examples.py::test_a_changed_requirement_sentence_and_a_faulty_rewrite_fail_the_examples
   tracking-proof:
+    issue: 649
     requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]
     branch: claude/brave-fermi-w3v31i-ncd-tracking-proof
     base: claude/brave-fermi-w3v31i-ncd-no-code-authoring-proof
@@ -437,7 +438,7 @@ flowchart LR
   step_19["reusable-issue-sync (#35;112)"]
   step_20["scoped-record-maps (#35;218)"]
   step_21["starter (#35;111)"]
-  step_22["tracking-proof"]
+  step_22["tracking-proof (#35;649)"]
   step_23["vale-vocabulary-export"]
   pr_803["Pull request #35;803"]
   pr_801["Pull request #35;801"]
@@ -528,6 +529,7 @@ flowchart LR
   click step_19 "https://github.com/Ltilak13/ubiq/issues/112"
   click step_20 "https://github.com/Ltilak13/ubiq/issues/218"
   click step_21 "https://github.com/Ltilak13/ubiq/issues/111"
+  click step_22 "https://github.com/Ltilak13/ubiq/issues/649"
   click pr_803 "https://github.com/Ltilak13/ubiq/pull/803"
   click pr_801 "https://github.com/Ltilak13/ubiq/pull/801"
   click pr_522 "https://github.com/Ltilak13/ubiq/pull/522"
@@ -572,6 +574,7 @@ flowchart LR
 - [reusable-issue-sync (#112)](https://github.com/Ltilak13/ubiq/issues/112)
 - [scoped-record-maps (#218)](https://github.com/Ltilak13/ubiq/issues/218)
 - [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)
+- [tracking-proof (#649)](https://github.com/Ltilak13/ubiq/issues/649)
 - [Pull request #803](https://github.com/Ltilak13/ubiq/pull/803)
 - [Pull request #801](https://github.com/Ltilak13/ubiq/pull/801)
 - [Pull request #522](https://github.com/Ltilak13/ubiq/pull/522)
