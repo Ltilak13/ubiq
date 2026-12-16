@@ -43,6 +43,7 @@ from .discovery import markdown_files
 from .files import ScanTrace, close_docs, expand, installed
 from .globs import GlobError
 from .glossary import glossary_sources, read_glossary
+from .goal_index import goal_index_diagnostics
 from .graph import (
     Edge,
     Layout,
@@ -354,6 +355,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             extra.append(Diagnostic("E005", str(e), spec.file))
 
     extra.extend(plan_index_diagnostics(index))
+    extra.extend(goal_index_diagnostics(index))
     if cfg.schemas:
         refs.extend(xref_refs(index))
         extra.extend(within_diagnostics(index))

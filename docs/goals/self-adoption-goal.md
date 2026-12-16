@@ -1,6 +1,7 @@
 ---
 name: self-adoption-goal
 status: done
+summary: Ubiq's own records checked by ubiq, with scenarios as the evidence
 criteria:
   AC1:
     scenario: true
