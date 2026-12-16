@@ -40,6 +40,9 @@ steps:
   map-breaking-changes:
     issue: 160
     requires: [report-change-impact, no-code-dogfood/criterion-scenarios]
+    branch: claude/brave-fermi-w3v31i-fi-map-breaking-changes
+    base: claude/brave-fermi-w3v31i-fi-detect-pr-collisions
+    pr: 782
     checks:
       - tests/test_breaking_changes.py::test_a_removed_required_parameter_is_breaking_under_its_feature_and_its_dependents
       - tests/test_breaking_changes.py::test_each_change_that_breaks_a_caller_is_named_and_a_compatible_one_is_not
@@ -77,7 +80,7 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=a16eb0b16b49 -->
+<!-- ubiq:map preset=plan-prerequisites base=78bcb1a3c96b -->
 ```mermaid
 flowchart LR
   accTitle: Which feature-interactions steps wait on which?
@@ -88,7 +91,7 @@ flowchart LR
     map-breaking-changes waits on no-code-dogfood/criterion-scenarios and report-change-impact.
     report-change-impact waits on derive-interactions.
     Nothing waits on declare-feature-conflicts, detect-pr-collisions and map-breaking-changes.
-    Implemented by pull requests: declare-feature-conflicts (#518), derive-interactions (#516), detect-pr-collisions (#783) and report-change-impact (#517).
+    Implemented by pull requests: declare-feature-conflicts (#518), derive-interactions (#516), detect-pr-collisions (#783), map-breaking-changes (#782) and report-change-impact (#517).
   }
   ext_1["frontmatter-tracking/pr-stacks"]
   ext_2["no-code-dogfood/criterion-scenarios"]
@@ -100,6 +103,7 @@ flowchart LR
   pr_518["Pull request #35;518"]
   pr_516["Pull request #35;516"]
   pr_783["Pull request #35;783"]
+  pr_782["Pull request #35;782"]
   pr_517["Pull request #35;517"]
   ext_1 --> step_3
   step_5 --> step_3
@@ -109,6 +113,7 @@ flowchart LR
   step_1 -->|implemented by| pr_518
   step_2 -->|implemented by| pr_516
   step_3 -->|implemented by| pr_783
+  step_4 -->|implemented by| pr_782
   step_5 -->|implemented by| pr_517
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "no-code-dogfood.md"
@@ -120,6 +125,7 @@ flowchart LR
   click pr_518 "https://github.com/Ltilak13/ubiq/pull/518"
   click pr_516 "https://github.com/Ltilak13/ubiq/pull/516"
   click pr_783 "https://github.com/Ltilak13/ubiq/pull/783"
+  click pr_782 "https://github.com/Ltilak13/ubiq/pull/782"
   click pr_517 "https://github.com/Ltilak13/ubiq/pull/517"
 ```
 
@@ -135,6 +141,7 @@ flowchart LR
 - [Pull request #518](https://github.com/Ltilak13/ubiq/pull/518)
 - [Pull request #516](https://github.com/Ltilak13/ubiq/pull/516)
 - [Pull request #783](https://github.com/Ltilak13/ubiq/pull/783)
+- [Pull request #782](https://github.com/Ltilak13/ubiq/pull/782)
 - [Pull request #517](https://github.com/Ltilak13/ubiq/pull/517)
 <!-- /ubiq:map -->
 
