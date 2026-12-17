@@ -36,7 +36,7 @@ steps:
   evidence-strength:
     requires: [cited-formal-exists]
     branch: claude/evidence-strength
-    base: claude/cited-formal-exists
+    base: main
     pr: 834
     checks:
       - tests/test_formal_citations.py::test_each_kind_of_citation_has_one_strength
