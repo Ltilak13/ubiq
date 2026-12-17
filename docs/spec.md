@@ -1272,7 +1272,10 @@ E013 compares them:
   bound to the record accept at that field. Without a schema it keeps the YAML type the
   value had. A list field takes the label's comma-separated items.
 - When only the field changed, or a label has no baseline, each label that differs is
-  rewritten. An enclosing emphasis or code span stays.
+  rewritten. An enclosing emphasis or code span stays. The run escapes a bracket, a
+  backslash, and a leading emphasis or code mark that would read as a wrapper, so the
+  new label reads as the value. A code span holds no escape: a value with a bracket, a
+  backslash, or a backtick loses the span.
 - When a label and its field both changed and disagree, or two labels of one field
   changed to different text, the run names them and writes nothing (exit 2).
 
