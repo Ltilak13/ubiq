@@ -12,14 +12,45 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC1}
   catalog-from-glob:
     requires: [decision-0031]
+    branch: claude/jolly-bell-2izsxv-catalog-from-glob
+    base: claude/jolly-bell-2izsxv-decision-0031
+    pr: 846
+    checks:
+      - tests/test_catalogs.py::test_catalog_items_derive_from_a_glob
+      - tests/test_catalogs.py::test_a_new_file_under_the_glob_needs_no_catalog_edit
+      - tests/test_catalogs.py::test_a_glob_that_matches_no_file_is_an_error
+      - tests/test_catalogs.py::test_a_hand_written_entry_adds_a_record_outside_the_glob
+      - tests/test_catalogs.py::test_a_hand_written_entry_with_no_record_is_still_e006
+      - tests/test_catalogs.py::test_a_matched_file_that_defines_no_record_is_e006
+      - tests/test_catalogs.py::test_a_path_catalog_lists_every_matched_file
+      - tests/test_catalogs.py::test_a_glob_catalog_takes_no_cover
+      - tests/test_catalogs.py::test_a_catalog_needs_a_file_or_a_glob
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
   coverage-exclusions-by-glob:
     requires: [decision-0031]
+    branch: claude/jolly-bell-2izsxv-coverage-exclusions-by-glob
+    base: claude/jolly-bell-2izsxv-catalog-from-glob
+    pr: 845
+    checks:
+      - tests/test_coverage.py::test_exclusion_globs_cover_new_files
+      - tests/test_coverage.py::test_an_exclusion_glob_that_matches_no_registered_file_is_stale
+      - tests/test_coverage.py::test_a_typed_record_under_an_exclusion_glob_is_still_covered
+      - tests/test_coverage.py::test_a_source_entry_naming_a_typed_record_stays_a_conflict
+      - tests/test_coverage.py::test_an_exclusion_entry_that_repeats_a_glob_is_reported
+      - tests/test_coverage.py::test_an_exclusion_entry_outside_every_glob_stays_an_exception
+      - tests/test_coverage.py::test_an_exclusion_entry_names_one_source_or_one_repository_relative_glob
+      - tests/test_coverage.py::test_an_exclusion_glob_may_appear_once
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
   derive-install-list:
     requires: [decision-0031]
+    branch: claude/jolly-bell-2izsxv-derive-install-list
+    base: claude/jolly-bell-2izsxv-coverage-exclusions-by-glob
+    pr: 844
+    checks:
+      - tests/test_skill_install.py::test_bundled_skills_follow_the_skill_glob
+      - tests/test_skill_install.py::test_upgrade_ubiq_is_folded_into_maintain_ubiq
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
   skill-overlay-optional:
@@ -98,7 +129,7 @@ planned `branch`, `base`, and `checks` into the step with the `pr`. Branches are
 
 ## Step map
 
-<!-- ubiq:map preset=plan-prerequisites base=8ced99d3b32b -->
+<!-- ubiq:map preset=plan-prerequisites base=2cbace01f8e9 -->
 ```mermaid
 flowchart LR
   accTitle: Which quick-adoption steps wait on which?
@@ -114,7 +145,7 @@ flowchart LR
     skill-add-budget waits on catalog-from-glob, coverage-exclusions-by-glob, derive-install-list and skill-overlay-optional.
     skill-overlay-optional waits on catalog-from-glob.
     Nothing waits on apply-green-before-domain, demo-in-ci, first-check-budget, maintain-short-upgrade, pypi-publish-job, readme-one-sentence and skill-add-budget.
-    Implemented by pull requests: decision-0031 (#839).
+    Implemented by pull requests: catalog-from-glob (#846), coverage-exclusions-by-glob (#845), decision-0031 (#839) and derive-install-list (#844).
   }
   step_1["apply-green-before-domain"]
   step_2["catalog-from-glob"]
@@ -131,7 +162,10 @@ flowchart LR
   step_13["readme-one-sentence"]
   step_14["skill-add-budget"]
   step_15["skill-overlay-optional"]
+  pr_846["Pull request #35;846"]
+  pr_845["Pull request #35;845"]
   pr_839["Pull request #35;839"]
+  pr_844["Pull request #35;844"]
   step_4 --> step_2
   step_4 --> step_3
   step_8 --> step_5
@@ -143,13 +177,22 @@ flowchart LR
   step_6 --> step_14
   step_15 --> step_14
   step_2 --> step_15
+  step_2 -->|implemented by| pr_846
+  step_3 -->|implemented by| pr_845
   step_4 -->|implemented by| pr_839
+  step_6 -->|implemented by| pr_844
+  click pr_846 "https://github.com/Ltilak13/ubiq/pull/846"
+  click pr_845 "https://github.com/Ltilak13/ubiq/pull/845"
   click pr_839 "https://github.com/Ltilak13/ubiq/pull/839"
+  click pr_844 "https://github.com/Ltilak13/ubiq/pull/844"
 ```
 
 **Open the records**
 
+- [Pull request #846](https://github.com/Ltilak13/ubiq/pull/846)
+- [Pull request #845](https://github.com/Ltilak13/ubiq/pull/845)
 - [Pull request #839](https://github.com/Ltilak13/ubiq/pull/839)
+- [Pull request #844](https://github.com/Ltilak13/ubiq/pull/844)
 <!-- /ubiq:map -->
 
 ## Planned branches
