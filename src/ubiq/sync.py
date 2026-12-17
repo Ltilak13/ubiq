@@ -486,7 +486,7 @@ def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAU
     """The plan's own `issue`: its priority label is mirrored, and a `done` plan closes it.
 
     The close comment lists each step and its proof. A plan that is not `done` while every
-    step is proved gets a `plan-complete` note, never drift. An active plan that names no `issue`
+    step is proved gets a `plan-complete` note, never drift, until `--record-prs` writes its `done`. An active plan that names no `issue`
     gets one, with the marker `ubiq-plan: <plan>`; a plan of any other status never does, and a
     plan that names its `issue` keeps it. `ubiq sync github --record-prs` writes the opened
     issue's number into the plan.
@@ -2166,9 +2166,23 @@ def _opened_plan_issues(plans: Sequence[Mapping[str, Any]], snapshot: Sequence[I
     return [(p, number) for p, number in found if number is not None]
 
 
+def _finished(plans: Sequence[Mapping[str, Any]], features: Sequence[Mapping[str, Any]], sha: str,
+              results: Mapping[tuple[str, str], str] | None) -> list[tuple[Mapping[str, Any], str, str]]:
+    """`(record, status, why)` for each active plan whose every step is proved, and each `planned`
+    feature whose executable proof passed: the status `--record-prs` writes. A proposed plan keeps
+    its `proposed-plan-proved` note, and a feature with no executable proof is shipped by a person
+    (`judge` proves it only by its review when it claims `shipped`)."""
+    found: list[tuple[Mapping[str, Any], str, str]] = [
+        (p, 'done', 'every step is proved') for p in plans
+        if p['status'] == 'active' and p['steps'] and all(proof.step_proof(p, s, results, sha) for s in p['steps'])]
+    return found + [(f, 'shipped', 'its proof passed') for f in features
+                    if f.get('status') == 'planned' and proof.judge(f, f['name'], _feature_path(f), results, sha).proved]
+
+
 def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed_pulls: Sequence[Pull],
                 plan_issues: Sequence[tuple[Mapping[str, Any], int]] = (),
-                unissued: Sequence[tuple[Mapping[str, Any], str, int]] = ()) -> int:
+                unissued: Sequence[tuple[Mapping[str, Any], str, int]] = (),
+                finished: Sequence[tuple[Mapping[str, Any], str, str]] = ()) -> int:
     """`ubiq sync github --record-prs`: write `pr:` into each step `landed.unrecorded` finds.
 
     A step's pull requests are the merged ones that reached the trunk and `landed.covers` it, read
@@ -2179,9 +2193,12 @@ def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed
     issue the sync opened carries also gets that `issue`, since a step with a `pr` and no `issue`
     tracks no issue. An active plan with no `issue` gets the issue the sync opened for it, which
     carries its marker. A step that already names a `pr` and no `issue`, which an earlier run recorded
-    before the sync opened its issue, gets that issue too (`unissued`). Prints what it wrote as JSON.
+    before the sync opened its issue, gets that issue too (`unissued`). An active plan whose every
+    step is proved gets `status: done`, and a planned feature whose proof passed `status: shipped`
+    (`finished`). Prints what it wrote as JSON: `recorded` (pull requests and issues), `finished`
+    (status), and `unmatched`.
     """
-    recorded, unmatched = [], []
+    recorded, unmatched, written = [], [], []
     for plan_record, step, number in unissued:
         entry = {'plan': plan_record['name'], 'step': step, 'path': plan_record['path'], 'issue': number,
                  'why': "the sync opened the step's issue"}
@@ -2222,9 +2239,19 @@ def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed
             unmatched.append({**entry, 'reason': str(exc)})
             continue
         recorded.append({**entry, 'pr': prs, **({'issue': opened} if opened else {})})
-    _dump({'recorded': recorded, 'unmatched': unmatched})
+    for record, status, why in finished:
+        kind = 'plan' if status == 'done' else 'feature'
+        entry = {kind: record['name'], 'path': record['path'], 'status': status, 'why': why}
+        path = root / record['path']
+        try:
+            path.write_text(landed.set_status(path.read_text(encoding='utf-8'), status), encoding='utf-8')
+        except (OSError, ValueError) as exc:
+            unmatched.append({**entry, 'reason': str(exc)})
+            continue
+        written.append(entry)
+    _dump({'recorded': recorded, 'finished': written, 'unmatched': unmatched})
     for entry in unmatched:
-        name = '/'.join(entry[k] for k in ('plan', 'step') if k in entry)
+        name = '/'.join(entry[k] for k in ('plan', 'step', 'feature') if k in entry)
         print(f"unmatched: {name} ({entry['why']}): {entry['reason']}", file=sys.stderr)
     return 0
 
@@ -2412,7 +2439,8 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
     if options.record_prs:
         return _record_prs(root, github, unrecorded, closed_pulls,
                            _opened_plan_issues(records.of(_Plans()), issues),
-                           _unissued_steps(records.of(_Plans()), issues))
+                           _unissued_steps(records.of(_Plans()), issues),
+                           _finished(records.of(_Plans()), records.of(_Features()), sha, results))
     snapshot = Snapshot(issues, pulls, record_stacks(tracked), tracked.values(),
                         backed_issue_numbers(cfg, index=index), github.branches(), records.markers(),
                         merged_pulls=merged, closed_pulls=closed_pulls)

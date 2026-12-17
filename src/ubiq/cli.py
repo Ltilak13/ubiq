@@ -1311,7 +1311,9 @@ def parser() -> argparse.ArgumentParser:
                       help="exit 1 when GitHub differs from the records; skips without GITHUB_TOKEN")
     mode.add_argument("--record-prs", action="store_true",
                       help="write `pr:` into each plan step that landed (proved, or its issue closed) with no pr, "
-                           "from the merged pull requests that cover it; edits the plan files, never GitHub")
+                           "from the merged pull requests that cover it, and the status the proof decides: `done` for an "
+                           "active plan whose every step is proved, `shipped` for a planned feature whose proof "
+                           "passed; edits the plan and feature files, never GitHub")
     gh.add_argument("--ref", metavar="REV",
                     help="read the records and ubiq.yaml as they are at REV (a pull request's base)")
     gh.add_argument("--ignore-derived", action="store_true",
