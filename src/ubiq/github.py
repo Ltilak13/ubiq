@@ -463,6 +463,12 @@ class GitHub:
         """The names of every branch in the repository."""
         return [b['name'] for b in self._paged('/branches')]
 
+    def open_heads(self) -> list[Pull]:
+        """Each open pull request's number, head commit, and base commit: one list call, nothing per pull request."""
+        return [{'number': pull['number'], 'head': pull['head'].get('sha', ''),
+                 'base': (pull.get('base') or {}).get('sha', '')}
+                for pull in self._paged('/pulls', 'state=open')]
+
     def pulls(self, plan_paths: Mapping[str, str] | None = None) -> list[Pull]:
         """Every open pull request, with separate closing and stacked-review references.
 
