@@ -96,7 +96,9 @@ when its pull request merges.
   `ubiq claim` can still open a second pull request; the sync check fails it, so the break is a
   red check, not a silent note.
 - Branch names of plan work change from free names to `claim/PLAN/STEP`. A cloud session whose
-  harness names its branch pushes the claim branch instead.
+  harness names its branch pushes the claim branch instead. The owner settled this on the
+  date in `decided`: a claimed step's work branch is always `claim/PLAN/STEP`, so the claim
+  needs no separate reference and no marker that ties a pull request to it.
 - The empty claim commit stays on the branch unless the holder rebases it away. It reaches the
   trunk in the merge, as an empty commit.
 - A session that dies holds its claim until the owner deletes the branch. `ubiq next` lists it
