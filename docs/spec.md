@@ -34,10 +34,16 @@ errors. The subset is valid RFC 9535; the library choice in
 [decision 0005](decisions/0005-jsonpath-selection.md) applies if full JSONPath is needed.
 With `term: path`, each entry is a repository-relative file path, not a record: an entry
 that names no file is E006 at its line, and a file matching `cover` that no entry lists is
-E007. This repository describes its GitHub workflows, `action.yml`, and
+E007. A catalog may name a `glob` instead of `cover`, alone or with a `file`: every file the
+glob matches is listed, by the records it defines (or by its path, with `term: path`), so
+there is no E007. A matched file that defines no record is E006, and a glob that matches
+no file is E005. A `file` beside a glob holds only the exceptions: entries for records
+outside the glob. A catalog with a glob takes no `cover`. This repository describes its GitHub workflows, `action.yml`, and
 `.pre-commit-hooks.yaml` this way in `.ubiq/catalogs/workflows.json`, because GitHub
 validates workflow YAML and the description cannot live inside it; each entry's
-`implements` names the feature records it implements, through [x-ubiq-ref](../glossary/x-ubiq-ref.md). Docs listed under `historical`
+`implements` names the feature records it implements, through [x-ubiq-ref](../glossary/x-ubiq-ref.md). Each of those files
+also validates against a SchemaStore schema vendored in `.ubiq/schemas/vendor/`; `pins.json` there names each file's
+source, retrieval date, and hash. Docs listed under `historical`
 are scanned for mentions and resolved refs. Unresolved vocabulary links,
 `[[old]]`, and `/old-name` do not fail the build.
 
@@ -221,7 +227,7 @@ give the detail of each code.
 | `E017` | support-drift | error | a view disagrees with the support records |
 | `E018` | adoption-scorecard | error | a configured scorecard is stale or its policy fails |
 | `E019` | plan-unproved-step | error | a `done` plan has a step with no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review` |
-| `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository |
+| `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file |
 | `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
 | `E022` | trial-record | error | a trial or persona record names a fixture, answer key, or file that is missing, a trial needs more passing runs than it makes, or a criterion names a trial that proves another criterion |
 | `E023` | trial-result | error | a goal criterion's trial has no result file, a result cannot be read, or a fresh result records a verdict that grading its output again does not give, or does not record each task as many times as the trial runs it |
@@ -298,8 +304,11 @@ give the detail of each code.
   [criterion scenarios](github-sync.md#criterion-scenarios).
 - `E020` missing check — a goal criterion, plan step, or feature record cites a test in
   `checks:` that names no test function or method in the repository: the file is missing,
-  the name is not defined there, or the value is not a `path.py::test` node id. Reported at
-  the line that cites it. See [cited tests](github-sync.md#cited-tests).
+  the name is not defined there, or the value is not a `path.py::test` node id. A formal
+  citation (`CHECKER:PATH#NAME`) is reported the same way when its checker is unknown, its
+  file is missing or outside the repository, or the file defines nothing of that name.
+  Reported at the line that cites it. See [cited tests](github-sync.md#cited-tests) and
+  [formal citations](github-sync.md#formal-citations).
 - `E022` trial record — a [trial](trials/README.md) names a fixture directory or an answer key that
   the repository lacks, or needs more passing runs than it makes; a persona reads a path pattern that
   matches no file; or a goal criterion names a trial that proves another criterion. A trial that names
