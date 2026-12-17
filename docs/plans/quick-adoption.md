@@ -86,6 +86,7 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC3}
   apply-green-before-domain:
     requires: []
+    issue: 856
     branch: claude/jolly-bell-2izsxv-apply-green-before-domain
     base: main
     pr: 866
@@ -96,6 +97,7 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC2}
   maintain-short-upgrade:
     requires: []
+    issue: 857
     branch: claude/jolly-bell-2izsxv-maintain-short-upgrade
     base: claude/jolly-bell-2izsxv-apply-green-before-domain
     pr: 865
@@ -169,7 +171,7 @@ flowchart LR
     Nothing waits on apply-green-before-domain, demo-in-ci, first-check-budget, maintain-short-upgrade, pypi-publish-job, readme-one-sentence and skill-add-budget.
     Implemented by pull requests: apply-green-before-domain (#866), catalog-from-glob (#846), coverage-exclusions-by-glob (#845), decision-0031 (#839), derive-install-list (#844), maintain-short-upgrade (#865), skill-add-budget (#842) and skill-overlay-optional (#843).
   }
-  step_1["apply-green-before-domain"]
+  step_1["apply-green-before-domain (#35;856)"]
   step_2["catalog-from-glob"]
   step_3["coverage-exclusions-by-glob"]
   step_4["decision-0031"]
@@ -179,7 +181,7 @@ flowchart LR
   step_8["first-finding-demo"]
   step_9["gherkin-extra-metadata"]
   step_10["gherkin-lazy-import"]
-  step_11["maintain-short-upgrade"]
+  step_11["maintain-short-upgrade (#35;857)"]
   step_12["pypi-publish-job"]
   step_13["readme-one-sentence"]
   step_14["skill-add-budget"]
@@ -211,6 +213,8 @@ flowchart LR
   step_11 -->|implemented by| pr_865
   step_14 -->|implemented by| pr_842
   step_15 -->|implemented by| pr_843
+  click step_1 "https://github.com/Ltilak13/ubiq/issues/856"
+  click step_11 "https://github.com/Ltilak13/ubiq/issues/857"
   click pr_866 "https://github.com/Ltilak13/ubiq/pull/866"
   click pr_846 "https://github.com/Ltilak13/ubiq/pull/846"
   click pr_845 "https://github.com/Ltilak13/ubiq/pull/845"
@@ -223,6 +227,8 @@ flowchart LR
 
 **Open the records**
 
+- [apply-green-before-domain (#856)](https://github.com/Ltilak13/ubiq/issues/856)
+- [maintain-short-upgrade (#857)](https://github.com/Ltilak13/ubiq/issues/857)
 - [Pull request #866](https://github.com/Ltilak13/ubiq/pull/866)
 - [Pull request #846](https://github.com/Ltilak13/ubiq/pull/846)
 - [Pull request #845](https://github.com/Ltilak13/ubiq/pull/845)
