@@ -623,8 +623,8 @@ def cmd_impact(args) -> int:
     if args.markdown and not (args.features or args.collisions):
         print("error: --markdown needs --features or --collisions", file=sys.stderr)
         return 2
-    if (args.repo or args.fetch) and not args.collisions:
-        print("error: --repo and --fetch need --collisions", file=sys.stderr)
+    if (args.repo or args.fetch or args.jobs != 1) and not args.collisions:
+        print("error: --repo, --fetch and --jobs need --collisions", file=sys.stderr)
         return 2
     if args.collisions:
         return cmd_collisions(args)
@@ -1362,6 +1362,8 @@ def parser() -> argparse.ArgumentParser:
     im.add_argument("--fetch", action="store_true",
                     help="with --collisions, first fetch from origin the commits of the open pull requests "
                          "that the repository lacks")
+    im.add_argument("--jobs", type=int, default=1, metavar="N",
+                    help="with --collisions, compare the pull requests of N merge bases at once (default: 1)")
     im.set_defaults(fn=cmd_impact)
 
     cp = sub.add_parser("compare", help="new, resolved, and unchanged findings since a baseline", parents=[root_option])
