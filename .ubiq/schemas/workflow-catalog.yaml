@@ -27,5 +27,68 @@ properties:
             ns: feature
             edge: implements
             inverse: implemented by
+        reads:
+          description: The records the file reads or enforces, by namespace. One list per namespace,
+            because an x-ubiq-ref names one namespace.
+          type: object
+          minProperties: 1
+          properties:
+            goal:
+              $ref: primitives.yaml#/$defs/uniqueTextList
+              minItems: 1
+              x-ubiq-ref:
+                ns: goal
+                edge: reads
+                inverse: read by
+            plan:
+              $ref: primitives.yaml#/$defs/uniqueTextList
+              minItems: 1
+              x-ubiq-ref:
+                ns: plan
+                edge: reads
+                inverse: read by
+            decision:
+              $ref: primitives.yaml#/$defs/uniqueTextList
+              minItems: 1
+              x-ubiq-ref:
+                ns: decision
+                edge: reads
+                inverse: read by
+            feature:
+              $ref: primitives.yaml#/$defs/uniqueTextList
+              minItems: 1
+              x-ubiq-ref:
+                ns: feature
+                edge: reads
+                inverse: read by
+            part:
+              $ref: primitives.yaml#/$defs/uniqueTextList
+              minItems: 1
+              x-ubiq-ref:
+                ns: part
+                edge: reads
+                inverse: read by
+            policy:
+              $ref: primitives.yaml#/$defs/uniqueTextList
+              minItems: 1
+              x-ubiq-ref:
+                ns: policy
+                edge: reads
+                inverse: read by
+            agents:
+              $ref: primitives.yaml#/$defs/uniqueTextList
+              minItems: 1
+              x-ubiq-ref:
+                ns: agents
+                edge: reads
+                inverse: read by
+            skill:
+              $ref: primitives.yaml#/$defs/uniqueTextList
+              minItems: 1
+              x-ubiq-ref:
+                ns: skill
+                edge: reads
+                inverse: read by
+          additionalProperties: false
       additionalProperties: false
 additionalProperties: false

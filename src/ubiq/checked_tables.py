@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -166,7 +166,7 @@ class _Table(Names):
                 yield f"missing {kind} edge from {record.qualified} to {target}"
 
 
-def check(docs: list[Path], resolve: Resolve, glossary: Glossary, edges: list[Edge],
+def check(docs: list[Path], resolve: Resolve, glossary: Glossary, edges: Sequence[Edge],
           index: Index, lenient: bool = False) -> list[Diagnostic]:
     """W023 for each marked table in `docs` that cannot be read, and for each row that
     disagrees with the records; the documents are read through `index`."""

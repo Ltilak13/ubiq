@@ -17,6 +17,21 @@ steps:
       untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   cited-formal-exists:
     requires: [evidence-citations]
+    branch: claude/cited-formal-exists
+    base: main
+    pr: 835
+    checks:
+      - tests/test_formal_citations.py::test_a_cited_invariant_that_the_model_does_not_define_is_e020
+      - tests/test_formal_citations.py::test_a_cited_model_file_that_does_not_exist_is_e020
+      - tests/test_formal_citations.py::test_a_cited_model_outside_the_repository_is_e020
+      - tests/test_formal_citations.py::test_an_unknown_checker_is_e020
+      - tests/test_formal_citations.py::test_each_checker_finds_a_definition_that_is_present
+      - tests/test_formal_citations.py::test_each_checker_misses_a_definition_that_is_absent
+      - tests/test_formal_citations.py::test_a_name_in_a_comment_or_inside_another_name_is_not_found
+      - tests/test_formal_citations.py::test_an_unprefixed_entry_is_still_judged_as_a_pytest_node_id
+      - tests/test_formal_citations.py::test_a_record_may_cite_a_test_and_a_model_together
+      - tests/test_formal_citations.py::test_a_formal_citation_is_judged_by_the_result_keyed_by_the_citation_as_written
+      - tests/test_formal_citations.py::test_the_runner_hands_pytest_the_cited_tests_and_no_formal_citation
   evidence-strength:
     requires: [cited-formal-exists]
   claim-model:
@@ -84,7 +99,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=53dc4ca726e2 -->
+<!-- ubiq:map preset=plan-prerequisites base=83ba35720844 -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -100,7 +115,7 @@ flowchart LR
     next-shows-claims waits on claim-command.
     unclaimed-step-check waits on claim-command.
     Nothing waits on claim-docs, claim-model and covered-drift.
-    Implemented by pull requests: atomic-claim (#837) and evidence-citations (#826).
+    Implemented by pull requests: atomic-claim (#837), cited-formal-exists (#835) and evidence-citations (#826).
   }
   step_1["atomic-claim"]
   step_2["cited-formal-exists"]
@@ -113,6 +128,7 @@ flowchart LR
   step_9["next-shows-claims"]
   step_10["unclaimed-step-check"]
   pr_837["Pull request #35;837"]
+  pr_835["Pull request #35;835"]
   pr_826["Pull request #35;826"]
   step_7 --> step_2
   step_1 --> step_3
@@ -124,13 +140,16 @@ flowchart LR
   step_3 --> step_9
   step_3 --> step_10
   step_1 -->|implemented by| pr_837
+  step_2 -->|implemented by| pr_835
   step_7 -->|implemented by| pr_826
   click pr_837 "https://github.com/Ltilak13/ubiq/pull/837"
+  click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
 ```
 
 **Open the records**
 
 - [Pull request #837](https://github.com/Ltilak13/ubiq/pull/837)
+- [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 <!-- /ubiq:map -->
