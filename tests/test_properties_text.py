@@ -273,16 +273,12 @@ VALUES = st.text(alphabet="ab1 *_`\\[]", min_size=1, max_size=5).map(lambda text
 RAW = st.sampled_from(["x", "*x*", "__x__", "`x`"])
 
 
-# Finding: an emphasis or code wrapper is kept around a value whose brackets are not escaped.
-@pytest.mark.xfail(strict=True, reason="relabel leaves ] unescaped inside a kept wrapper")
 @given(RAW, VALUES)
 @example("*x*", "]")
 def test_a_relabelled_link_is_still_one_link_label(raw, value):
     assert LINK.fullmatch(f"[{relabel(raw, value)}](#f)")
 
 
-# Finding: a value that looks like emphasis or code loses its marks when the label is read.
-@pytest.mark.xfail(strict=True, reason="relabel does not escape emphasis, code marks, or wrapped escapes")
 @given(RAW, VALUES)
 @example("x", "__init__")
 @example("*x*", "\\[")
