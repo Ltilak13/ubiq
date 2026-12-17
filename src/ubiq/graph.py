@@ -122,7 +122,7 @@ def build_edges(glossary: Glossary, refs: list[Ref], edges: EdgeConfig, root: Pa
     return list(found.values())
 
 
-def _include_cycles(edges: list[Edge]) -> list[Diagnostic]:
+def _include_cycles(edges: Sequence[Edge]) -> list[Diagnostic]:
     """E011: a part that includes itself, directly or through other parts."""
     out: dict[int, list[Edge]] = {}
     for e in edges:
@@ -533,14 +533,14 @@ def check_edges(glossary: Glossary, refs: list[Ref], cfg: EdgeConfig, root: Path
             + _drift(glossary, refs, edges, cfg, owner))
 
 
-def walk(edges: list[Edge], start: Term | None, callers: bool, depth: int | None) -> list[Edge]:
+def walk(edges: Sequence[Edge], start: Term | None, callers: bool, depth: int | None) -> list[Edge]:
     """Edges reachable from `start` (all edges when None), following callers when asked.
 
     Route and reference edges are shown but not followed. Neither declares
     a dependency on the target.
     """
     if start is None:
-        return edges
+        return list(edges)
     step = (lambda e: id(e.target)) if callers else (lambda e: id(e.source))
     nxt = (lambda e: e.source) if callers else (lambda e: e.target)
     frontier, seen, shown = [start], {id(start)}, []
