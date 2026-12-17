@@ -24,10 +24,19 @@ criteria:
     support: []
     gap: "The README opens with a broad claim and reaches a first finding only after its setup steps. No demo shows a finding on a fresh repository."
   AC5:
-    assessment: unassessed
+    assessment: partial
     priority: P2
-    support: []
-    gap: "No end-to-end check counts the commands to the first passing check or the files touched to add a skill, so ceremony can grow without a failing check."
+    support:
+      - feature: adoption-scorecard
+        implementation: {path: tests/fixtures/adoption-budget.json, anchor: first_passing_check_commands}
+        check: {path: tests/test_adoption_budget.py, anchor: def test_first_passing_check_within_two_commands}
+      - feature: adoption-scorecard
+        implementation: {path: tests/test_adoption_budget.py, anchor: def report(}
+        check: {path: tests/test_adoption_budget.py, anchor: def test_elapsed_time_is_reported_and_not_gated}
+      - feature: adoption-scorecard
+        implementation: {path: tests/fixtures/adoption-budget.json, anchor: files_per_added_skill}
+        check: {path: tests/test_adoption_budget.py, anchor: def test_adding_a_skill_touches_at_most_two_files}
+    gap: "Both counts have a budget that a test enforces in CI: two commands to the first passing check, and two files per added skill. The first test counts the commands of a scripted adopter, not a person's. The assessment stays partial until the owner records a review against the acceptance text, which an agent does not sign."
 ---
 
 # Goal: adoption in minutes
@@ -80,3 +89,42 @@ The goal is achieved when:
 5. AC5: End-to-end checks count the commands to the first passing check and the files
    touched to add a skill, and CI fails when a count exceeds its budget of two commands
    or two files per added skill. The time to the first passing check is reported, not gated.
+
+<details>
+<summary>AC5 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC5 base=a19076f67fca -->
+```mermaid
+flowchart TD
+  accTitle: Does quick-adoption-goal meet AC5, and what supports it?
+  accDescr {
+    AC5 is partial.
+    Supported by adoption-scorecard, which cites tests/test_adoption_budget.py test_first_passing_check_within_two_commands.
+    Supported by adoption-scorecard, which cites tests/test_adoption_budget.py test_elapsed_time_is_reported_and_not_gated.
+    Supported by adoption-scorecard, which cites tests/test_adoption_budget.py test_adding_a_skill_touches_at_most_two_files.
+  }
+  goal["quick-adoption-goal"]
+  criterion["AC5 (partial)"]
+  feature_1["adoption-scorecard"]
+  check_1["tests/test_adoption_budget.py#35;def test_first_passing_check_within_two_commands"]
+  check_2["tests/test_adoption_budget.py#35;def test_elapsed_time_is_reported_and_not_gated"]
+  check_3["tests/test_adoption_budget.py#35;def test_adding_a_skill_touches_at_most_two_files"]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
+  feature_1 -->|cites| check_3
+  click feature_1 "../../src/ubiq/features/adoption-scorecard.md"
+  click check_1 "../../tests/test_adoption_budget.py#L116"
+  click check_2 "../../tests/test_adoption_budget.py#L125"
+  click check_3 "../../tests/test_adoption_budget.py#L54"
+```
+
+**Open the records**
+
+- [adoption-scorecard](../../src/ubiq/features/adoption-scorecard.md)
+- [tests/test_adoption_budget.py#def test_first_passing_check_within_two_commands](../../tests/test_adoption_budget.py#L116)
+- [tests/test_adoption_budget.py#def test_elapsed_time_is_reported_and_not_gated](../../tests/test_adoption_budget.py#L125)
+- [tests/test_adoption_budget.py#def test_adding_a_skill_touches_at_most_two_files](../../tests/test_adoption_budget.py#L54)
+<!-- /ubiq:map -->
+</details>

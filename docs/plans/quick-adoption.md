@@ -106,6 +106,7 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC4}
   first-check-budget:
     requires: []
+    issue: 861
     branch: claude/jolly-bell-2izsxv-first-check-budget
     base: main
     pr: 870
@@ -169,7 +170,7 @@ flowchart LR
   step_4["decision-0031"]
   step_5["demo-in-ci"]
   step_6["derive-install-list"]
-  step_7["first-check-budget"]
+  step_7["first-check-budget (#35;861)"]
   step_8["first-finding-demo"]
   step_9["gherkin-extra-metadata"]
   step_10["gherkin-lazy-import"]
@@ -203,6 +204,7 @@ flowchart LR
   step_7 -->|implemented by| pr_870
   step_14 -->|implemented by| pr_842
   step_15 -->|implemented by| pr_843
+  click step_7 "https://github.com/Ltilak13/ubiq/issues/861"
   click pr_846 "https://github.com/Ltilak13/ubiq/pull/846"
   click pr_845 "https://github.com/Ltilak13/ubiq/pull/845"
   click pr_839 "https://github.com/Ltilak13/ubiq/pull/839"
@@ -214,6 +216,7 @@ flowchart LR
 
 **Open the records**
 
+- [first-check-budget (#861)](https://github.com/Ltilak13/ubiq/issues/861)
 - [Pull request #846](https://github.com/Ltilak13/ubiq/pull/846)
 - [Pull request #845](https://github.com/Ltilak13/ubiq/pull/845)
 - [Pull request #839](https://github.com/Ltilak13/ubiq/pull/839)
