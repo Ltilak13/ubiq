@@ -21,7 +21,10 @@ echo "$ ubiq init"
 "$UBIQ" init
 echo "$ ubiq check"
 status=0
-output="$(timeout "$LIMIT" "$UBIQ" check)" || status=$?
+# macOS has no `timeout`; the elapsed-time check below still enforces the limit there.
+run=("$UBIQ" check)
+if command -v timeout >/dev/null 2>&1; then run=(timeout "$LIMIT" "${run[@]}"); fi
+output="$("${run[@]}")" || status=$?
 echo "$output"
 
 elapsed=$((SECONDS - start))
