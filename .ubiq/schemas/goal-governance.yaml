@@ -23,256 +23,27 @@ x-ubiq:
   coverage:
     glossary: true
     exclude:
-      - source: skills/references/domain-review.md
+      # A glob excludes every registered file it matches, so a new file under it needs no entry.
+      # A typed record under a glob stays covered; add a `source` entry only for one file no glob describes.
+      - glob: skills/references/*.md
         reason: Shared skill procedure outside the policy/domain-schema-goal example.
-      - source: skills/references/fix-diagnostics.md
-        reason: Shared skill procedure outside the policy/domain-schema-goal example.
-      - source: skills/references/schema-workflow.md
-        reason: Shared skill procedure outside the policy/domain-schema-goal example.
-      - source: skills/references/validate-changes.md
-        reason: Shared skill procedure outside the policy/domain-schema-goal example.
-      - source: skills/references/unlinked-mentions.md
-        reason: Shared skill procedure outside the policy/domain-schema-goal example.
-      - source: .ubiq/glossary/domain-modeling.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: .ubiq/glossary/validate-change.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/goals/checkable-contracts-evidence-goal.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/goals/code-records-goal.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/goals/composable-knowledge-goal.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/goals/human-agent-readability-goal.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/goals/safe-adoption-evolution-goal.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/goals/self-adoption-goal.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/goals/work-tracking-goal.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/goals/quick-adoption-goal.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/goals/executable-prose-goal.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/goals/ubiquitous-meaning-goal.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/goals/checked-examples-goal.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/contract.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/registry.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/catalog.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/composition-edge.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/delimiter.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/diagnostic.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/domain-schema.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/glossary-record.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/namespace.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/overlay.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/reference.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/schema-promotion.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/schema-staging.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/shared-part.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/term.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/x-ubiq.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: skills/apply-ubiq/SKILL.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: AGENTS.md
+      - glob: AGENTS.md
         reason: Repository agent instructions; no domain classification claimed.
-      - source: docs/agents/add-work.md
+      - glob: docs/agents/*.md
         reason: Repository agent instructions; no domain classification claimed.
-      - source: docs/agents/stacks.md
-        reason: Repository agent instructions; no domain classification claimed.
-      - source: skills/compose-ubiq/SKILL.md
+      - glob: .ubiq/glossary/*.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: skills/maintain-ubiq/SKILL.md
+      - glob: glossary/**/*.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: skills/track-work/SKILL.md
+      - glob: skills/*/SKILL.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/catalogs.md
+      - glob: src/ubiq/features/*.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/change-review.md
+      - glob: docs/plans/*.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/composition-edges.md
+      - glob: docs/decisions/[0-9]*.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/cross-repository-composition.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/field-refs.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/frontmatter-schemas.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/github-sync.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/glossary.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/graph-blocks.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/id-references.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/markdown-references.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/overlays.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/query.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/record-graphs.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/support-matrix.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/adoption-scorecard.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/typed-coverage.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/tracking-field.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: glossary/x-ubiq-ref.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/tracking-fields.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/frontmatter-tracking.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/no-code-dogfood.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/code-records-decisions.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/feature-interactions.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/no-code-spec-views.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/init-apply.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/simplification.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/simplification-2.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/schema-authoring.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/view-sync.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/plan-records.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/restated-values.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/step-pr-drift.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/met-at-backfill.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/pr-body-check.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/mermaid-accessibility.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/field-links.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/overlap.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/no-code-checks.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/cited-tests.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/checked-lists.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/checked-outlines.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/checked-task-lists.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/checked-tables.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/criterion-scenarios.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0001-rule-language.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0002-gherkin-binding.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0003-symbol-records.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0004-feature-interactions.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0005-jsonpath-selection.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0006-record-map-placement.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0007-record-owned-phrases.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0013-pronoun-references.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0009-function-forms.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0014-identifier-vocabulary.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0010-total-procedures.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0008-english-source.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0012-grammar-modules.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0011-compiled-form.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0015-skill-procedures.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0016-gherkin-migration-order.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0017-one-record-index-per-run.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0018-schema-contract.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0019-linkml-source.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0020-record-map-coverage.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0021-view-baseline.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0022-github-adoption.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0023-trials-outside-ci.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0024-command-surface.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0025-decision-first-stack.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0026-sync-opens-plan-issues.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0027-markdown-structure-types.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0028-named-policy-lookups.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0029-table-keys.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0030-evidence-citations.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0035-command-catalog.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/checked-evidence.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/decision-queue.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/trials.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/fewer-commands.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/plans/restate-and-split.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/decision-records.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/feature-planning.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/symbol-records.md
-        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: src/ubiq/features/table-keys.md
+      # A typed record under a glob stays covered, so the two typed goals need no carve-out.
+      - glob: docs/goals/*-goal.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
   evidence: true

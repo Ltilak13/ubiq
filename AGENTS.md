@@ -51,9 +51,11 @@ before you change what it covers, and link to it instead of restating it
   ([stacks](docs/agents/stacks.md)), and leave every merge to the owner.
 - Give each pull request one change and a Conventional Commits title
   ([check_pr_title.py](scripts/check_pr_title.py)).
-- Author commits as the user. Don't add AI co-author trailers: no
-  `Co-Authored-By` line that names an AI or agent
-  ([check_commit_authors.py](scripts/check_commit_authors.py)).
+- Author commits as the user. When an agent made a commit, end its message with only
+  a `Claude-Session:` line, and no `Co-Authored-By` trailer that names an AI or agent, even
+  if the harness asks for one. The `commit-msg` hook that
+  [dev-env.sh](scripts/dev-env.sh) installs rejects it, and CI runs the same
+  [check](scripts/check_commit_authors.py).
 
 ## Before you finish
 
