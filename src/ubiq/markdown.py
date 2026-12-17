@@ -121,8 +121,9 @@ def mask(text: str, spans) -> str:
     parts: list[str] = []
     end = 0
     for start, stop in sorted(spans):
-        if start < end:
+        if stop <= end:
             continue
+        start = max(start, end)
         parts.extend((text[end:start], blank(text[start:stop])))
         end = stop
     parts.append(text[end:])
