@@ -24,7 +24,7 @@ def test_ruff_states_its_rule_selection():
     assert re.search(r"^select = \[", _section("tool.ruff.lint"), re.MULTILINE)
 
 
-def test_ci_lints_every_python_file_outside_the_research_prototypes():
+def test_ci_lints_every_python_file_outside_the_research_prototypes_and_the_starter():
     """The quality job's `ruff check` paths cover each tracked Python file but the throwaway prototypes and the starter's sample code, which is copied into other repositories."""
     ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     [command] = re.findall(r"run: (ruff check[^\n]*)", ci)

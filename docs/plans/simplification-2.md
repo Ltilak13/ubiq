@@ -475,7 +475,7 @@ steps:
     pr: 654
     checks:
       - tests/test_lint_type_scope.py::test_ruff_states_its_rule_selection
-      - tests/test_lint_type_scope.py::test_ci_lints_every_python_file_outside_the_research_prototypes
+      - tests/test_lint_type_scope.py::test_ci_lints_every_python_file_outside_the_research_prototypes_and_the_starter
       - tests/test_lint_type_scope.py::test_the_package_ships_the_typed_marker
   commit-author-check:
     issue: 566
