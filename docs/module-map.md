@@ -139,6 +139,7 @@ flowchart TD
   m_candidates --> m_records
   m_catalog --> m_check
   m_catalog --> m_config
+  m_catalog --> m_files
   m_check --> m_scan
   m_checked_lists --> m_authored
   m_checked_outlines --> m_authored
@@ -180,6 +181,7 @@ flowchart TD
   m_graph --> m_check
   m_graph --> m_config
   m_index --> m_schemas
+  m_integrity --> m_globs
   m_integrity --> m_records
   m_interactions --> m_graph
   m_interactions --> m_symbols

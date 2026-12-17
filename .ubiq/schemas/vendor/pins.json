@@ -1,0 +1,20 @@
+{
+  "about": "SchemaStore schemas vendored for the GitHub workflow, the composite action, and the pre-commit hooks. upstream_sha256 is the hash of the file as retrieved. Two edits make each file Draft 2020-12, the only dialect ubiq reads: the $schema value, and the keyword dependencies, which became dependentRequired. tests/test_vendored_schemas.py reverses the edits and compares the hash. To update, fetch the file again, apply the two edits, and replace the hash and the date.",
+  "files": {
+    "github-workflow.json": {
+      "source": "https://json.schemastore.org/github-workflow.json",
+      "retrieved": "2026-12-16",
+      "upstream_sha256": "dc7058e3ec7d8bd25530d63120544f2b0b8331c0ca34db0ec0850fe8e8aa5560"
+    },
+    "github-action.json": {
+      "source": "https://json.schemastore.org/github-action.json",
+      "retrieved": "2026-12-16",
+      "upstream_sha256": "e090fca7c184d19acf5823b5e58a9a6c06f8eab447f8c754781dd00b0c8c6b6d"
+    },
+    "pre-commit-hooks.json": {
+      "source": "https://json.schemastore.org/pre-commit-hooks.json",
+      "retrieved": "2026-12-16",
+      "upstream_sha256": "9707b0f2342c2644e8d5b3097d042af0bd3ccbb7b2895ff49f61681b253eca4f"
+    }
+  }
+}
