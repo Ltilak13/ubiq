@@ -71,6 +71,13 @@ hand.
 - A `ubiq diagram commands` view of features and commands, next to
   the `diagram workflows` view that pull request
   [787](https://github.com/Ltilak13/ubiq/pull/787) adds. Not part of this decision.
+- Adoption tiers for features. A feature's tier is its depth in the `requires` edges:
+  0 when it requires nothing, else one more than the deepest feature it requires.
+  The [feature list](../features.md) and `ubiq adoption --plan` could show the
+  features under tier headings, derived and so never stale, where today the list is
+  alphabetical. The tiers stay apart from the command groups, which follow a user's
+  path and not a feature's kind. Not part of this decision. A hand-written `group`
+  field on feature records waits until the tiers prove too coarse.
 - Plan fewer-commands is still `active`. Its open questions could turn `discover`
   and `explain` into modes of `init` and `check`, which would shrink Get started.
   The steps that build this decision wait for the plan's last step, or join the
