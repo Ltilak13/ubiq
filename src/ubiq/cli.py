@@ -32,7 +32,7 @@ from . import (
     review,
     vale,
 )
-from .base import Diagnostic, display_path
+from .base import Diagnostic, GherkinMissing, display_path
 from .build import (
     Build,
     UnknownEdgeKind,
@@ -624,8 +624,8 @@ def cmd_impact(args) -> int:
     if args.markdown and not (args.features or args.collisions):
         print("error: --markdown needs --features or --collisions", file=sys.stderr)
         return 2
-    if (args.repo or args.fetch) and not args.collisions:
-        print("error: --repo and --fetch need --collisions", file=sys.stderr)
+    if (args.repo or args.fetch or args.jobs != 1) and not args.collisions:
+        print("error: --repo, --fetch and --jobs need --collisions", file=sys.stderr)
         return 2
     if args.collisions:
         return cmd_collisions(args)
@@ -1317,7 +1317,9 @@ def parser() -> argparse.ArgumentParser:
                       help="exit 1 when GitHub differs from the records; skips without GITHUB_TOKEN")
     mode.add_argument("--record-prs", action="store_true",
                       help="write `pr:` into each plan step that landed (proved, or its issue closed) with no pr, "
-                           "from the merged pull requests that cover it; edits the plan files, never GitHub")
+                           "from the merged pull requests that cover it, and the status the proof decides: `done` for an "
+                           "active plan whose every step is proved, `shipped` for a planned feature whose proof "
+                           "passed; edits the plan and feature files, never GitHub")
     gh.add_argument("--ref", metavar="REV",
                     help="read the records and ubiq.yaml as they are at REV (a pull request's base)")
     gh.add_argument("--ignore-derived", action="store_true",
@@ -1366,6 +1368,8 @@ def parser() -> argparse.ArgumentParser:
     im.add_argument("--fetch", action="store_true",
                     help="with --collisions, first fetch from origin the commits of the open pull requests "
                          "that the repository lacks")
+    im.add_argument("--jobs", type=int, default=1, metavar="N",
+                    help="with --collisions, compare the pull requests of N merge bases at once (default: 1)")
     im.set_defaults(fn=cmd_impact)
 
     cp = sub.add_parser("compare", help="new, resolved, and unchanged findings since a baseline", parents=[root_option])
@@ -1443,6 +1447,9 @@ def main(argv: list[str] | None = None) -> int:
         return _report([Diagnostic("E005", f"cannot scan directory: {exc}",
                                    Path(exc.filename) if exc.filename else root)],
                        root, getattr(args, "json", False))
+    except GherkinMissing as exc:
+        root = _root(args)
+        return _report([Diagnostic("E016", str(exc), root)], root, getattr(args, "json", False))
     except (InvalidConfig, ConflictingGlossary) as exc:
         root = _root(args)
         return _report([Diagnostic("E008", str(exc), root / "ubiq.yaml")],

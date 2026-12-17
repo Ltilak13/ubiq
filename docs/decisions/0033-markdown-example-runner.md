@@ -1,11 +1,11 @@
 ---
 name: markdown-example-runner
 question: 213
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-16
-by: proposed in a Claude Code session on 2026-12-16, for step inventory-change-decision of plan no-code-dogfood
+decided: 2026-12-17
+by: "Ltilak13 accepted it by merging pull request 809"
 built: false
 options: [add a command to ubiq, add a mode to ubiq maps and ubiq check, keep a pinned local runner in the example that registers its operations, compile the whole record into the service, interpret the examples and generate nothing]
 outcome:

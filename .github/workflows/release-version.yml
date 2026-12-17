@@ -36,6 +36,10 @@ jobs:
     timeout-minutes: 60
     env:
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      # True when this run published the GitHub release, whose wheel the next job uploads.
+      published: ${{ steps.version.outputs.release == 'true' && steps.published.outputs.exists != 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -166,3 +170,26 @@ jobs:
           else
             gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --generate-notes "$RELEASE_WHEEL"
           fi
+
+  # Inert until the owner reserves the `ubiq` name on PyPI, registers this workflow and the `pypi`
+  # environment as a trusted publisher, and sets the repository variable PYPI_PUBLISH to true.
+  # It uploads the wheel that the release job validated and attached to the GitHub release.
+  publish-pypi:
+    needs: release
+    if: needs.release.outputs.published == 'true' && vars.PYPI_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download the released wheel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+        run: gh release download "$RELEASE_TAG" --pattern '*.whl' --dir dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist
