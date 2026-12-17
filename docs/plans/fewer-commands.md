@@ -1,6 +1,6 @@
 ---
 name: fewer-commands
-status: done
+status: active
 issue: 776
 priority: P2
 steps:
