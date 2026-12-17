@@ -45,6 +45,7 @@ steps:
       - tests/test_formal_citations.py::test_strengths_are_listed_for_each_citation_and_never_merged_into_one
       - tests/test_formal_citations.py::test_judge_quotes_the_strengths_and_a_formal_citation_with_no_result_withholds_the_pass
       - tests/test_formal_citations.py::test_the_closing_comment_of_a_step_names_the_strength_of_each_citation
+    issue: 831
   claim-model:
     requires: [cited-formal-exists]
   covered-drift:
@@ -104,7 +105,7 @@ flowchart LR
   step_2["claim-model"]
   step_3["covered-drift"]
   step_4["evidence-citations"]
-  step_5["evidence-strength"]
+  step_5["evidence-strength (#35;831)"]
   pr_835["Pull request #35;835"]
   pr_826["Pull request #35;826"]
   pr_834["Pull request #35;834"]
@@ -116,6 +117,7 @@ flowchart LR
   step_4 -->|implemented by| pr_826
   step_5 -->|implemented by| pr_834
   click step_1 "https://github.com/Ltilak13/ubiq/issues/830"
+  click step_5 "https://github.com/Ltilak13/ubiq/issues/831"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
   click pr_834 "https://github.com/Ltilak13/ubiq/pull/834"
@@ -124,6 +126,7 @@ flowchart LR
 **Open the records**
 
 - [cited-formal-exists (#830)](https://github.com/Ltilak13/ubiq/issues/830)
+- [evidence-strength (#831)](https://github.com/Ltilak13/ubiq/issues/831)
 - [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 - [Pull request #834](https://github.com/Ltilak13/ubiq/pull/834)
