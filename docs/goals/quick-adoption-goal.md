@@ -17,7 +17,7 @@ criteria:
     assessment: unassessed
     priority: P2
     support: []
-    gap: "Ubiq installs only from a git tag, and the Gherkin parser is a core dependency, so the linker cannot install without it."
+    gap: "Ubiq installs only from a git tag, and the Gherkin parser is a core dependency, so the linker cannot install without it. The upload to PyPI waits on the owner, who reserves the name and sets up trusted publishing."
   AC4:
     assessment: unassessed
     priority: P3
@@ -27,7 +27,7 @@ criteria:
     assessment: unassessed
     priority: P2
     support: []
-    gap: "No end-to-end check measures the time to the first passing check or the files touched to add a skill, so ceremony can grow without a failing check."
+    gap: "No end-to-end check counts the commands to the first passing check or the files touched to add a skill, so ceremony can grow without a failing check."
 ---
 
 # Goal: adoption in minutes
@@ -52,9 +52,11 @@ path cannot carry, such as the kind of an edge or a blocked invocation.
 
 ## Measure the cost
 
-End-to-end checks measure two numbers on fresh fixture repositories: the time and
-commands to the first passing check, and the files touched to add one skill. Each
-number has a budget, and CI fails when a change exceeds it.
+End-to-end checks count two numbers: the commands to the first passing check on a fresh
+fixture repository, and the files touched to add one skill. Each count has a budget, and
+CI fails when a change exceeds it: two commands, and two files per added skill. The time to
+the first passing check is reported and gates nothing, because wall time varies on shared
+runners.
 
 ## Acceptance evidence
 
@@ -68,9 +70,13 @@ The goal is achieved when:
    domain modeling, and maintain-ubiq handles a patch or minor upgrade in a short
    path that keeps its full procedure for major upgrades.
 3. AC3: The core linker installs from PyPI with only its parsing dependencies, and
-   Gherkin scenario checks install as an extra.
+   Gherkin scenario checks install as the `ubiq[gherkin]` extra. A command that needs the
+   parser without it fails with a message that names the install command. The release
+   workflow is ready to publish, but the upload waits on the owner, who reserves the
+   `ubiq` name on PyPI and sets up trusted publishing; this criterion stays unmet until the
+   first release is published.
 4. AC4: The README states what Ubiq does in one sentence, and a demo on a fresh
    repository reaches a first finding in under a minute.
-5. AC5: End-to-end checks measure the time and commands to the first passing check
-   and the files touched to add a skill, and CI fails when a change exceeds the
-   recorded budget.
+5. AC5: End-to-end checks count the commands to the first passing check and the files
+   touched to add a skill, and CI fails when a count exceeds its budget of two commands
+   or two files per added skill. The time to the first passing check is reported, not gated.
