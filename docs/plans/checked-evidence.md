@@ -23,6 +23,18 @@ steps:
     requires: [cited-formal-exists]
   covered-drift:
     requires: [evidence-strength]
+  atomic-claim:
+    requires: []
+    branch: claude/atomic-claim-decision
+    base: main
+  claim-command:
+    requires: [atomic-claim]
+  next-shows-claims:
+    requires: [claim-command]
+  unclaimed-step-check:
+    requires: [claim-command]
+  claim-docs:
+    requires: [next-shows-claims, unclaimed-step-check]
 ---
 
 # Plan: checked evidence
@@ -52,6 +64,17 @@ restated here.
   before the model is written.
 - `covered-drift`: A second decision says how a citation names the code it covers and the
   commit it was confirmed at. `ubiq check` then reports covered code that changed later.
+- `atomic-claim`: The owner accepts or rejects
+  [decision 0034](../decisions/0034-atomic-step-claim.md), which says how an agent claims a
+  step atomically, by merging or closing its pull request.
+- `claim-command`: `ubiq claim PLAN STEP` creates the branch `claim/PLAN/STEP` and fails,
+  naming the holder, when another session holds it.
+- `next-shows-claims`: `ubiq next` lists a claimed step as held and a claim with no open pull
+  request for 24 hours as stale.
+- `unclaimed-step-check`: The sync check fails a pull request on a claimed step whose head is
+  not the step's claim branch.
+- `claim-docs`: Picking free work, the stacks guide, and AGENTS.md say to claim a step before
+  starting it.
 
 A step gets `checks:` in the pull request that starts its work.
 
@@ -60,31 +83,45 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=a2861ab310ea -->
+<!-- ubiq:map preset=plan-prerequisites base=f990cb8eb141 -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
   accDescr {
-    checked-evidence has 5 steps.
-    No prerequisites: evidence-citations.
+    checked-evidence has 10 steps.
+    No prerequisites: atomic-claim and evidence-citations.
     cited-formal-exists waits on evidence-citations.
+    claim-command waits on atomic-claim.
+    claim-docs waits on next-shows-claims and unclaimed-step-check.
     claim-model waits on cited-formal-exists.
     covered-drift waits on evidence-strength.
     evidence-strength waits on cited-formal-exists.
-    Nothing waits on claim-model and covered-drift.
+    next-shows-claims waits on claim-command.
+    unclaimed-step-check waits on claim-command.
+    Nothing waits on claim-docs, claim-model and covered-drift.
     Implemented by pull requests: evidence-citations (#826).
   }
-  step_1["cited-formal-exists"]
-  step_2["claim-model"]
-  step_3["covered-drift"]
-  step_4["evidence-citations"]
-  step_5["evidence-strength"]
+  step_1["atomic-claim"]
+  step_2["cited-formal-exists"]
+  step_3["claim-command"]
+  step_4["claim-docs"]
+  step_5["claim-model"]
+  step_6["covered-drift"]
+  step_7["evidence-citations"]
+  step_8["evidence-strength"]
+  step_9["next-shows-claims"]
+  step_10["unclaimed-step-check"]
   pr_826["Pull request #35;826"]
-  step_4 --> step_1
-  step_1 --> step_2
-  step_5 --> step_3
-  step_1 --> step_5
-  step_4 -->|implemented by| pr_826
+  step_7 --> step_2
+  step_1 --> step_3
+  step_9 --> step_4
+  step_10 --> step_4
+  step_2 --> step_5
+  step_8 --> step_6
+  step_2 --> step_8
+  step_3 --> step_9
+  step_3 --> step_10
+  step_7 -->|implemented by| pr_826
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
 ```
 
