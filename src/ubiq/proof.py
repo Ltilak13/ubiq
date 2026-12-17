@@ -344,7 +344,7 @@ def diagnostics(root: Path, kind: str, files: Iterable[RecordFile], index: Index
                 reason = defined(root, node, index)
                 if reason:
                     line = next((number for number, text in enumerate(lines, 1) if node in text), 1)
-                    found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}", path, line))
+                    found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}; update `checks:` in {file.relative}:{line}", path, line))
     return found
 
 
