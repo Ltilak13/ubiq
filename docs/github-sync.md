@@ -29,7 +29,7 @@ ubiq sync github --repo o/n  # override sync.repo
 ubiq sync github --check --ref origin/main  # read the records as they are at a revision
 ubiq sync github --check --ignore-derived   # do not count the derived status labels
 ubiq sync github --check --baseline base.json  # fail only on what is new since base.json
-ubiq sync github --record-prs --results FILE   # write `pr:` into plan steps that landed without one
+ubiq sync github --record-prs --results FILE   # write `pr:` into landed steps, and the status the proof decides
 ```
 
 A dry run needs only read access. It reads public repositories without a token.
@@ -630,10 +630,14 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   the issue, gets that `issue` on the next run. It adds
   `pr` as the step's last field. An active plan with no `issue` gets `issue: <n>` after its
   `status`, where `<n>` is the issue that carries the plan's marker. It prints what it wrote,
-  and what it could not match, as JSON. It edits only the plan files in the checkout.
+  and what it could not match, as JSON. It edits only the plan and feature files in the checkout.
   In this repository the `record-prs` job of the sync workflow runs it on `main` and commits the
   change once the required checks pass on it. `ubiq check --results FILE --github` reports each
   step it would fill as [W019](spec.md#diagnostics).
+- The same run writes the status that the proof decides ([AC14](goals/work-tracking-goal.md)).
+  An active plan whose every step is proved gets `status: done`, which closes the plan's issue on the
+  next sync, so no person marks it. A proposed plan keeps its `proposed-plan-proved` note. Until the
+  job runs, a finished plan that is not `done` gets the `plan-complete` note, which is never drift.
 - A proved step that lists `advances` entries ([plan records](spec.md#plan-records)) for a
   criterion that is neither met nor deferred gets a `needs-attention` action and a stderr line.
   A criterion proved by tests or scenarios that have no results yet is not reported.
@@ -692,7 +696,8 @@ one issue per feature, with the same actions as goals.
   `<record>.feature` beside the record (`src/ubiq/features/<name>.feature`), bound by
   `tests/scenarios/test_feature_scenarios.py`. With `--results`, the issue closes with a
   comment naming the commit and the proof exactly when all of it passed on `main`;
-  `status` does not decide it. Without
+  `status` does not decide it. The `record-prs` job then writes `status: shipped` into a
+  `planned` record whose proof passed, so the record agrees with its issue. Without
   results, or with one case failed, the issue stays open, and a failure after the issue
   closed opens a `Regression:` issue ([criterion scenarios](#criterion-scenarios)).
 - A feature that no test can prove keeps the hand route, `status: shipped`, and adds a

@@ -6,8 +6,8 @@ Usage: python scripts/check_release_docs.py [--update-pin] VERSION [ROOT]
 Every ubiq pin in PINNED_DOCS must equal the release tag: pip installs
 (`ubiq.git@TAG`, `Ltilak13/ubiq@TAG`), the GitHub Action (`uses: Ltilak13/ubiq@TAG`),
 and pre-commit revisions (`rev: TAG` under the ubiq repository). README.md must
-have one; the other files are checked when present. `--update-pin` first
-rewrites every pin to the tag, as the release workflow does for its version
+have one, and an install line that names the `ubiq[gherkin]` extra; the other files are checked
+when present. `--update-pin` first rewrites every pin to the tag, as the release workflow does for its version
 commit. The checked guides must not call a feature unreleased, because
 everything on the release commit ships with the tag. Remove or reword such
 claims before releasing.
@@ -40,6 +40,14 @@ PINNED_DOCS = (
 )
 STALE_CLAIM = re.compile(r"\bunreleased\b|\bon ubiq main\b", re.IGNORECASE)
 CHECKED_DOCS = ("README.md", "docs/query.md", "examples/inventory/README.md")
+
+
+def check_install_docs(root: Path) -> list[str]:
+    """README.md must show the install line with the `gherkin` extra, for scenario checks."""
+    path = root / "README.md"
+    if path.is_file() and re.search(r"ubiq\[gherkin\]\s*@\s*git\+\S*ubiq\.git@", path.read_text()):
+        return []
+    return ["README.md: no install line names the extra: pip install 'ubiq[gherkin] @ git+...ubiq.git@TAG'"]
 
 
 def check(version: str, root: Path) -> list[str]:
@@ -137,7 +145,7 @@ def main(argv: list[str]) -> int:
     root = Path(args[1]) if len(args) == 2 else Path(".")
     if update:
         update_pin(args[0], root)
-    problems = check(args[0], root)
+    problems = check(args[0], root) + check_install_docs(root)
     for problem in problems:
         print(problem, file=sys.stderr)
     return 1 if problems else 0
