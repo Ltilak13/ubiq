@@ -32,6 +32,7 @@ steps:
       - tests/test_formal_citations.py::test_a_record_may_cite_a_test_and_a_model_together
       - tests/test_formal_citations.py::test_a_formal_citation_is_judged_by_the_result_keyed_by_the_citation_as_written
       - tests/test_formal_citations.py::test_the_runner_hands_pytest_the_cited_tests_and_no_formal_citation
+    issue: 830
   evidence-strength:
     requires: [cited-formal-exists]
   claim-model:
@@ -89,7 +90,7 @@ flowchart LR
     Nothing waits on claim-model and covered-drift.
     Implemented by pull requests: cited-formal-exists (#835) and evidence-citations (#826).
   }
-  step_1["cited-formal-exists"]
+  step_1["cited-formal-exists (#35;830)"]
   step_2["claim-model"]
   step_3["covered-drift"]
   step_4["evidence-citations"]
@@ -102,12 +103,14 @@ flowchart LR
   step_1 --> step_5
   step_1 -->|implemented by| pr_835
   step_4 -->|implemented by| pr_826
+  click step_1 "https://github.com/Ltilak13/ubiq/issues/830"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
 ```
 
 **Open the records**
 
+- [cited-formal-exists (#830)](https://github.com/Ltilak13/ubiq/issues/830)
 - [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 <!-- /ubiq:map -->

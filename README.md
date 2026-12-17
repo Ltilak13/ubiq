@@ -1,6 +1,6 @@
 # ubiq
 
-**Make your repo's rules checkable.**
+Ubiq checks the definitions, record fields, and links that a repository's prose depends on, so a command catches a break instead of a reader.
 
 “This word has one meaning.” “This record needs an owner.” “This skill uses
 those instructions.” Your project depends on rules like these.
@@ -152,6 +152,11 @@ Change the link's destination from `session.md` to `sesion.md`. Run `ubiq check`
 again. It reports `E002` at the broken reference. Fix the spelling and check again.
 
 That's the same check you can run on every pull request.
+
+To watch it happen on a fresh repository, run the
+[first-finding demo](scripts/demo_first_finding.sh). It makes a temporary repository with
+one misspelled link, runs `ubiq init` and `ubiq check`, and fails unless the finding
+prints within 60 seconds.
 
 ## Keep your docs connected
 

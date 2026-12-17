@@ -126,11 +126,11 @@ schemas:
     format: frontmatter
   - schema: ".ubiq/schemas/workflow-catalog.yaml"
     files: [".ubiq/catalogs/workflows.json"]
-  - schema: ".ubiq/schemas/github-config.yaml#/$defs/workflow"
+  - schema: ".ubiq/schemas/vendor/github-workflow.json"
     files: [".github/workflows/*.yml"]
-  - schema: ".ubiq/schemas/github-config.yaml#/$defs/action"
+  - schema: ".ubiq/schemas/vendor/github-action.json"
     files: ["action.yml"]
-  - schema: ".ubiq/schemas/github-config.yaml#/$defs/hooks"
+  - schema: ".ubiq/schemas/vendor/pre-commit-hooks.json"
     files: [".pre-commit-hooks.yaml"]
   - schema: ".ubiq/schemas/agent-interface.yaml"
     files: ["skills/*/agents/*.yaml"]
