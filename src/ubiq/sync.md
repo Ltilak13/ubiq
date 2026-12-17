@@ -34,6 +34,7 @@ symbols:
         requires_markers: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "tuple[str, ...]", "x-python-default": "()"}
         parent_issue: {"x-python-kind": "positional-or-keyword", "type": "integer", "x-python-type": "int", "x-python-default": "0"}
         parent: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        parent_marker: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
         creates: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "True"}
         deferred: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
         regression: {"x-python-kind": "positional-or-keyword", "type": "boolean", "x-python-type": "bool", "x-python-default": "False"}
@@ -197,7 +198,7 @@ symbols:
     id: symbol:ubiq.sync.plan_issue_desired
     feature: plan-records
     term: plan issue desired
-    scenarios: [tests/test_status_labels.py::test_a_plans_own_issue_follows_the_plans_priority_even_when_proposed, tests/test_plan_closes_issue.py::test_a_done_plan_closes_its_issue_with_each_step_and_its_proof]
+    scenarios: [tests/test_status_labels.py::test_a_plans_own_issue_follows_the_plans_priority_even_when_proposed, tests/test_plan_closes_issue.py::test_a_done_plan_closes_its_issue_with_each_step_and_its_proof, tests/test_plan_issue.py::test_an_active_plan_without_an_issue_opens_one_with_its_marker]
     params:
       type: object
       additionalProperties: false
@@ -277,6 +278,22 @@ symbols:
       required: ["desired", "snapshot"]
     result: {"type": "array", "x-python-type": "list[int]"}
     errors: false
+  reachable_used:
+    id: symbol:ubiq.sync.reachable_used
+    feature: github-sync
+    term: reachable used
+    scenarios: [tests/test_pr_evidence.py::test_no_plan_changes_with_the_reachability_that_reachable_used_leaves_out]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        desired: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Desired]"}
+        issues: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Issue]"}
+        pulls: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Pull]"}
+        closed: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Pull]"}
+      required: ["desired", "issues", "pulls", "closed"]
+    result: {"type": "array", "x-python-type": "set[int]"}
+    errors: false
   BLOCKED_BEGIN:
     id: symbol:ubiq.sync.BLOCKED_BEGIN
     feature: tracking-fields
@@ -293,6 +310,39 @@ symbols:
     feature: tracking-fields
     term: BLOCKED END
     scenarios: [tests/test_requires_links.py::test_removing_the_requires_field_clears_its_generated_section]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {}
+    errors: false
+  ACTIONS:
+    id: symbol:ubiq.sync.ACTIONS
+    feature: github-sync
+    term: ACTIONS
+    scenarios: [tests/test_sync_action_table.py::test_table_classes_are_the_classes_of_the_code]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {}
+    errors: false
+  DRIFT:
+    id: symbol:ubiq.sync.DRIFT
+    feature: github-sync
+    term: DRIFT
+    scenarios: [tests/test_sync_action_table.py::test_table_classes_are_the_classes_of_the_code]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {}
+    errors: false
+  REPORT:
+    id: symbol:ubiq.sync.REPORT
+    feature: github-sync
+    term: REPORT
+    scenarios: [tests/test_sync_action_table.py::test_table_classes_are_the_classes_of_the_code]
     params:
       type: object
       additionalProperties: false
@@ -415,6 +465,10 @@ symbols:
         default_repo: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
         head_sha: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
         base_ref: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        shared_reads: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        etags: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        workers: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str", "x-python-default": "''"}
+        pull_number: {"x-python-kind": "positional-or-keyword", "type": "integer", "x-python-type": "int", "x-python-default": "0"}
       required: []
     result: {}
     errors: false
@@ -575,6 +629,10 @@ One desired issue for a feature record: open while planned, closed once shipped.
 ## `confirmable`
 
 Closed issues whose bot comments must be read to confirm a "met at" comment.
+
+## `reachable_used`
+
+The closed pull requests whose reachability from the trunk can change the plan, so that only those cost a compare read.
 
 ## `BLOCKED_BEGIN`
 

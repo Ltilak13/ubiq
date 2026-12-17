@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import yaml
 from test_sync import Fake, issue
 from test_unrouted_steps import untracked_diagnostics
 
@@ -335,6 +336,18 @@ def test_closes_false_posts_the_comment_but_leaves_the_question_open():
     assert default.state == "closed"
 
 
+def test_a_decision_that_does_not_close_has_no_say_over_the_state_of_its_question():
+    # A proposed decision mirrors nothing and `closes: false` leaves the issue alone, so neither holds
+    # the question open against a record that closes it, and neither reports a closed question as drift.
+    for silent in (rec("draft", 5, "proposed"), rec("kept", 5, closes=False)):
+        [item] = decision_desired([silent])
+        closed = plan([item], Snapshot([with_comments(5, [comment(1, item.comment)], "closed")]))
+        assert drift(closed) == []
+        both = decision_desired([rec(), silent])
+        found = plan(both, Snapshot([with_comments(5, [comment(2, c.comment) for c in both if c.comment])]))
+        assert [a["action"] for a in drift(found)] == ["close"]
+
+
 def test_closes_must_be_a_boolean(tmp_path, capsys):
     repo(tmp_path, {"0001-alpha.md": text("alpha", extra="closes: no way\n")})
     status, found = check(tmp_path, capsys)
@@ -351,10 +364,88 @@ def test_index_shows_whether_an_accepted_decision_is_built():
     rows = index_rows([{"name": "a", "question": 1, "status": "accepted", "decided": "2026-01-01",
                         "supersedes": "", "built": False, "file": DECISIONS / "0001-a.md"},
                        {"name": "b", "question": 2, "status": "accepted", "decided": "2026-01-01",
-                        "supersedes": "", "file": DECISIONS / "0002-b.md"},
+                        "supersedes": "", "built": True, "file": DECISIONS / "0002-b.md"},
                        {"name": "c", "question": 3, "status": "proposed", "decided": "2026-01-01",
                         "supersedes": "", "built": False, "file": DECISIONS / "0003-c.md"},
                        {"name": "d", "question": 4, "status": "rejected", "decided": "2026-01-01",
                         "supersedes": "", "file": DECISIONS / "0004-d.md"}], DECISIONS)
     assert [r.rsplit("|", 2)[-2].strip() for r in rows[4:]] == ["no", "yes", "no", "-"]
     assert "| Built |" in rows[2]
+
+
+def test_a_decision_without_built_is_not_listed_as_built(tmp_path):
+    repo(tmp_path, {"0001-alpha.md": text("alpha"), "0002-beta.md": text("beta", extra="built: true\n")})
+    rows = (tmp_path / "d/README.md").read_text().splitlines()
+    assert [r.rsplit("|", 2)[-2].strip() for r in rows if r.startswith("| [")] == ["no", "yes"]
+
+
+# -- the decision-first stack rule -----------------------------------------------------
+
+RULE = "decisions/README.md#propose-and-accept-a-decision"
+
+
+def test_the_decision_first_stack_rule_has_one_home_that_the_guides_link_to():
+    home = (ROOT / "docs/decisions/README.md").read_text()
+    section = home.split("## Propose and accept a decision", 1)[1].split("\n## ", 1)[0]
+    for fact in ("accept_on_merge: true", "decision-gate", "accept-decisions", "never merges a pull request",
+                 "0025-decision-first-stack.md"):
+        assert fact in section, f"the rule's home does not say {fact!r}"
+    for guide in ("AGENTS.md", "docs/agents/add-work.md", "docs/agents/stacks.md"):
+        assert RULE in (ROOT / guide).read_text(), f"{guide} does not link to the rule"
+    skill = (ROOT / "skills/track-work/SKILL.md").read_text()
+    assert "propose the decision in its own\npull request and stack the work on it" in skill
+    stale = ("Merging the proposal does not accept it", "accept it in separate pull requests")
+    for path in (*map(ROOT.joinpath, ("AGENTS.md", "docs/agents/add-work.md", "docs/agents/stacks.md")),
+                 ROOT / "docs/decisions/README.md", ROOT / "skills/track-work/SKILL.md"):
+        assert not any(old in path.read_text() for old in stale), f"{path} still states the two-pull-request rule"
+
+
+def test_the_decision_first_stack_record_holds_the_owners_answers():
+    record = yaml.safe_load((ROOT / "docs/decisions/0025-decision-first-stack.md").read_text().split("---")[1])
+    outcome = " ".join(record["outcome"])
+    for answer in ("prototype of the decision", "the only act of acceptance", "in one action",
+                   "Green stacks are a duty of the agents", "generated section that lists its prototype",
+                   "Closing the decision's pull request rejects it", "Each decision has its own stack",
+                   "never puts its own name in a review's `by`", "`ubiq next --owner`"):
+        assert answer in outcome, f"decision 0025 does not record {answer!r}"
+    assert record["status"] == "accepted" and record["accept_on_merge"] is True  # amended in place after 663 accepted it
+
+
+def test_the_rule_makes_the_stack_a_prototype_that_agents_keep_green_and_build_top_down():
+    home = (ROOT / "docs/decisions/README.md").read_text()
+    section = home.split("## Propose and accept a decision", 1)[1].split("\n## ", 1)[0]
+    for fact in ("prototype of the decision", "only act of", "prototype_section.py", "Green stacks are a duty",
+                 "Nothing blocks the owner", "one action", "`edited`", "no longer fails",
+                 "comments on its pull request", "rejects the\ndecision"):
+        assert fact in section, f"the rule's home does not say {fact!r}"
+    stacks = (ROOT / "docs/agents/stacks.md").read_text()
+    policy = stacks.split("## Stack policy", 1)[1].split("\n## ", 1)[0]
+    assert "keeps one linear stack" not in policy
+    for fact in ("Each decision has its own linear stack", "Independent stacks may be open together",
+                 "the stack order is the merge order", "### Build a stack", "one atomic push",
+                 "from the top down"):
+        assert fact in policy, f"the stack policy does not say {fact!r}"
+
+
+def test_the_decision_queue_shows_the_queue_through_next_owner_and_adds_no_decide_command():
+    plan = (ROOT / "docs/plans/decision-queue.md").read_text()
+    body = plan.split("\n---\n", 1)[1]
+    assert "ubiq decide NAME --pick" not in body and "runs `ubiq decide`" not in body
+    assert "`ubiq decide` is not added" in body and "`ubiq next --owner`" in body
+    steps = body.split("## How to read the steps", 1)[1]
+    decide = steps.split("- `decide-command`", 1)[1].split("\n- `", 1)[0]
+    assert "only acceptance" not in decide and "is the acceptance" in decide
+
+
+def test_the_schema_default_for_closes_is_what_the_sync_does_without_it(tmp_path):
+    schema = yaml.safe_load((ROOT / ".ubiq/schemas/decision.yaml").read_text(encoding="utf-8"))["properties"]["closes"]
+    repo(tmp_path, {"0001-alpha.md": text("alpha")})
+    [loaded] = load_decisions(Index(load_config(tmp_path)))
+    assert "closes" not in (tmp_path / "d/0001-alpha.md").read_text(encoding="utf-8")
+    [item] = decision_desired([loaded])
+    assert schema["default"] is (item.state == "closed")
+    assert "`true` when absent" in schema["description"]
+    assert f"`{str(schema['default']).lower()}` when absent" in schema["description"]
+    readme = (DECISIONS / "README.md").read_text(encoding="utf-8")
+    assert [row for row in readme.splitlines() if row.startswith("| `closes` |")] == [
+        f"| `closes` | boolean | no | | {schema['description']} | |"]

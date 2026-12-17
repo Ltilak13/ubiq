@@ -1,10 +1,15 @@
-"""A Mermaid class diagram, or Markdown field tables, of the repository's bound schemas."""
+"""A Mermaid class diagram, or Markdown field tables, of the repository's bound schemas.
+
+A document keeps one schema's field table between `<!-- ubiq:schema-table schema=LOCATION -->` markers,
+and `ubiq maps --write` rewrites it (W021).
+"""
 
 from __future__ import annotations
 
+import functools
 import json
 from collections import Counter, defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -16,6 +21,8 @@ from referencing.exceptions import Unresolvable
 from referencing.jsonschema import DRAFT202012
 
 from . import xref
+from .base import Diagnostic
+from .blocks import Block, Marker, replace
 from .config import InvalidConfig
 from .schemas import bound_schema
 
@@ -186,25 +193,81 @@ def _rows(selected: Any, resolver) -> list[list[str]]:
     return rows
 
 
+_COLUMNS = ["Field", "Type", "Required", "Expected values", "Description", "Links to"]
+
+
+def _row(cells: list[str]) -> str:
+    # An empty cell is one space, the compact table style that markdownlint accepts.
+    return "|" + "".join(f" {text} |" if text else " |" for text in map(_cell, cells))
+
+
+def _table(rows: list[list[str]]) -> list[str]:
+    if not rows:
+        return ["No top-level fields."]
+    return [_row(_COLUMNS), _row(["---"] * len(_COLUMNS)), *map(_row, rows)]
+
+
 def render_tables(index: Index) -> list[str]:
     """Render one Markdown table of top-level fields per distinct schema binding of `index.config`."""
     cfg = index.config
     locations = sorted({s.schema for s in cfg.schemas})
     labels = _labels(locations)
-    tables: dict[str, list[list[str]]] = {}
+    tables: dict[str, list[str]] = {}
     for location in locations:
         with _reading(location):
             selected, resolver, _ = bound_schema(location, index)
-            tables[location] = _rows(selected, resolver)
+            tables[location] = _table(_rows(selected, resolver))
     lines: list[str] = []
     for location in locations:
         if lines:
             lines.append("")
-        lines += [f"## {labels[location]}", "", f"Schema: {_code(location)}", ""]
-        if not tables[location]:
-            lines.append("No top-level fields.")
-            continue
-        lines += ["| Field | Type | Required | Expected values | Description | Links to |",
-                  "| --- | --- | --- | --- | --- | --- |"]
-        lines += ["| " + " | ".join(_cell(cell) for cell in row) + " |" for row in tables[location]]
+        lines += [f"## {labels[location]}", "", f"Schema: {_code(location)}", "", *tables[location]]
     return lines
+
+
+SCHEMA_TABLE = Marker("schema-table", "W021", "schema table", ("schema",), required=("schema",))
+
+
+def generate_table(location: str, index: Index) -> list[str]:
+    """The lines of the field table of the schema bound at `location`, as `ubiq.yaml` writes it.
+    Raises LookupError when no binding names it or it cannot be read."""
+    cfg = index.config
+    if location not in {s.schema for s in cfg.schemas}:
+        raise LookupError(f"no bound schema {location}; use a `schema:` location from ubiq.yaml")
+    try:
+        with _reading(location):
+            selected, resolver, _ = bound_schema(location, index)
+            return _table(_rows(selected, resolver))
+    except InvalidConfig as exc:
+        raise LookupError(str(exc)) from exc
+
+
+def check_tables(docs: Iterable[Path], index: Index) -> list[Diagnostic]:
+    """W021 for each schema table block in `docs` that cannot be read or differs from its schema."""
+    def stale(block: Block) -> tuple[str, int] | None:
+        location = block.attrs["schema"]
+        if block.body == generate_table(location, index):
+            return None
+        return f"schema table {location} is out of date; run `ubiq maps --write`", block.line
+
+    return SCHEMA_TABLE.check(docs, stale, index)
+
+
+def rewrite_tables(text: str, index: Index) -> str:
+    """`text` with every readable schema table block rewritten. Raises ValueError for a block that
+    names no readable bound schema."""
+    for block in reversed(SCHEMA_TABLE.parse(text)):
+        if block.problem:
+            continue
+        try:
+            lines = generate_table(block.attrs["schema"], index)
+        except LookupError as exc:
+            raise ValueError(f"schema table at line {block.line}: {exc}") from exc
+        text = replace(text, block, lines)
+    return text
+
+
+def generated_tables(docs: Iterable[Path], index: Index) -> list[tuple[Path, Callable[[str], str]]]:
+    """Each document among `docs` that holds a schema table block, and how `ubiq maps` rewrites it."""
+    paths = dict.fromkeys(path for path, _ in SCHEMA_TABLE.find(docs, index))
+    return [(path, functools.partial(rewrite_tables, index=index)) for path in paths]

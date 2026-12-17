@@ -3,7 +3,8 @@
 A step is ready when it is open and every step it `requires` is proved, with the
 proof that `proof.step_proof` judges as the sync does. With `GITHUB_TOKEN` and a
 repository, the open and recently closed pull requests are read through
-`github.GitHub` to show what covers a ready step and what already landed.
+`github.GitHub` to show what covers a ready step and what already landed. Without that read,
+no step is free: each ready step has `status` `unverified`, and only a read leaves it `ready`.
 """
 from __future__ import annotations
 
@@ -40,8 +41,10 @@ def ready_work(plans: Sequence[Mapping[str, Any]], open_pulls: Sequence[Pull] | 
     proof that no `results` decide. `no_issue` lists a proposed plan's steps without an issue.
     With `closed_pulls`, a step that would be ready but whose work already merged goes in `landed`
     instead, with those pull requests: one it lists in `pr`, or one that `landed.covers` it. A missing
-    `pr` is not evidence that a step is free.
+    `pr` is not evidence that a step is free: unless both pull request lists were read, each ready step
+    has `status` `unverified`, and with both read it has `ready`.
     """
+    status = 'ready' if open_pulls is not None and closed_pulls is not None else 'unverified'
     proved = proof.proved_steps(plans, results)
     open_numbers = None if open_pulls is None else {pull['number'] for pull in open_pulls}
     report = []
@@ -67,7 +70,7 @@ def ready_work(plans: Sequence[Mapping[str, Any]], open_pulls: Sequence[Pull] | 
             covered += [pull['number'] for pull in open_pulls or () if branch and pull['head'] == branch
                         and pull['number'] not in covered]
             ready.append({'step': step, 'issue': spec.get('issue'), 'priority': resolve_priority(spec, p),
-                          'covered_by': covered})
+                          'status': status, 'covered_by': covered})
         report.append({'plan': p['name'], 'status': p['status'], 'ready': ready, 'undecided': undecided,
                        'landed': merged,
                        'no_issue': [s for s, spec in p['steps'].items()
@@ -83,6 +86,11 @@ def _ready_text(report: Sequence[Mapping[str, Any]]) -> str:
             issue = f" #{s['issue']}" if s['issue'] else ''
             priority = f" [{s['priority']}]" if s['priority'] else ''
             covered = ', '.join(f'#{n}' for n in s['covered_by'])
+            if s['status'] == 'unverified':
+                listed = f'; pr {covered} listed' if covered else ''
+                lines.append(f"  {s['step']}{issue}{priority}: unverified, not known free{listed}; "
+                             'pull requests not read')
+                continue
             lines.append(f"  {s['step']}{issue}{priority}: {f'pr {covered}' if covered else 'ready'}")
         for s in p['landed']:
             issue = f" #{s['issue']}" if s['issue'] else ''
@@ -96,7 +104,11 @@ def _ready_text(report: Sequence[Mapping[str, Any]]) -> str:
 
 
 def cmd_next(args, transport: Transport = urllib_transport) -> int:
-    """`ubiq next`: print `ready_work`. A report: it always exits 0 and names what it could not read."""
+    """`ubiq next`: print `ready_work`. A report: it always exits 0 and names what it could not read.
+
+Exit 0 holds when the pull requests were not read, because the output carries it: each ready step is
+`unverified` in text and in JSON, and stderr says why. Exit 2 stays for a run that could not report.
+"""
     root = Path(args.root).resolve()
     try:
         cfg = load_config(root)
@@ -125,9 +137,10 @@ def cmd_next(args, transport: Transport = urllib_transport) -> int:
         except (OSError, SyncError) as exc:
             print(f'note: cannot read the pull requests of {repo}: {exc}', file=sys.stderr)
     if pulls is None:
-        print("note: pull requests not read (that needs GITHUB_TOKEN and a repository); a step's `pr` "
-              "counts as covering it, open or not, and merged work that no `pr` names is not seen, so "
-              "check the merged pull requests before calling a step free", file=sys.stderr)
+        print("note: pull requests not read (that needs GITHUB_TOKEN and a repository); every ready step "
+              "is marked unverified, not free: a step's `pr` counts as covering it, open or not, and "
+              "merged work that no `pr` names is not seen, so search the open and merged pull requests "
+              "before calling a step free", file=sys.stderr)
     try:
         report = ready_work(plans, pulls, results, closed)
     except (KeyError, TypeError, AttributeError) as exc:

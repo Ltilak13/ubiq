@@ -14,8 +14,13 @@ pytest.importorskip("pytest_bdd")  # the minimum-dependency and wheel jobs insta
 
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from ubiq.checked_lists import LIST
+from ubiq.checked_outlines import OUTLINE
+from ubiq.checked_tables import TABLE
+from ubiq.checked_task_lists import TASKS
 from ubiq.cli import main
 from ubiq.index import Index
+from ubiq.table_keys import table_blocks
 
 GOALS = Path(__file__).resolve().parents[2] / "docs" / "goals"
 scenarios(*sorted(str(p) for p in GOALS.glob("*.feature")))
@@ -261,6 +266,41 @@ def adoption_graph(adoption_build, repo_check):
     path = adoption_build.config.root / "docs/guide.md"
     assert path in adoption_build.docs and "<!-- ubiq:graph" in path.read_text()
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W009"]
+
+
+@then("a checked table is checked in a scanned document")
+def adoption_table(adoption_build, repo_check):
+    path = adoption_build.config.root / "docs/spec.md"
+    assert path in adoption_build.docs and [b for b in TABLE.parse(path.read_text()) if not b.problem]
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W023"]
+
+
+@then("a checked list is checked in a scanned document")
+def adoption_list(adoption_build, repo_check):
+    path = adoption_build.config.root / "docs/plans/fewer-commands.md"
+    assert path in adoption_build.docs and [b for b in LIST.parse(path.read_text()) if not b.problem]
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W025"]
+
+
+@then("a checked task list is checked in a scanned document")
+def adoption_task_list(adoption_build, repo_check):
+    path = adoption_build.config.root / "docs/plans/no-code-spec-views.md"
+    assert path in adoption_build.docs and [b for b in TASKS.parse(path.read_text()) if not b.problem]
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W026"]
+
+
+@then("a checked outline is checked in a scanned document")
+def adoption_outline(adoption_build, repo_check):
+    path = adoption_build.config.root / "docs/goals/README.md"
+    assert path in adoption_build.docs and [b for b in OUTLINE.parse(path.read_text()) if not b.problem]
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W027"]
+
+
+@then("a keyed table is checked in a scanned document")
+def adoption_table_keys(adoption_build, repo_check):
+    path = adoption_build.config.root / "docs/spec.md"
+    assert path in adoption_build.docs and [b for b, _ in table_blocks(path.read_text())]
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W028"]
 
 
 @then("the summary field is checked for restatement")
@@ -559,7 +599,7 @@ def adoption_met_at(adoption_build):
 def adoption_cited_tests(adoption_build):
     import importlib.util
 
-    from ubiq.proof import all_cited, defined
+    from ubiq.proof import all_cited, defined, is_test
     from ubiq.sync import tracked_kinds_and_records
     root = adoption_build.config.root
     cited = all_cited(tracked_kinds_and_records(Index(adoption_build.config)))
@@ -567,4 +607,4 @@ def adoption_cited_tests(adoption_build):
     spec = importlib.util.spec_from_file_location("run_sync_scenarios", root / "scripts/run_sync_scenarios.py")
     runner = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(runner)
-    assert runner.cited_checks(root) == cited
+    assert runner.cited_checks(root) == [node for node in cited if is_test(node)]

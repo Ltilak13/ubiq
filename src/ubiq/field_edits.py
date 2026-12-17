@@ -22,6 +22,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NoReturn
 from urllib.parse import unquote
 
 import yaml
@@ -34,8 +35,31 @@ from .revision import run_git
 from .scan import label_text as plain
 from .schemas import bound_schema
 
-LINK = re.compile(r"(?<!!)\[(?P<label>(?:[^\[\]\\\n]|\\.)*)\]\((?P<dest>[^()\s#]*)#(?P<field>[^()\s#]+)\)")
+LABEL = re.compile(r"(?:[^\[\]\\\n]|\\.)*")
+LINK = re.compile(rf"(?<!!)\[(?P<label>{LABEL.pattern})\]\((?P<dest>[^()\s#]*)#(?P<field>[^()\s#]+)\)")
 WRAP = re.compile(r"(?P<open>\*{1,3}|_{1,3}|`+)(?P<inner>.+?)(?P=open)", re.DOTALL)
+
+
+@dataclass(frozen=True)
+class Rewritten:
+    """A field edit made: `text` is the file as it now reads."""
+
+    text: str
+
+
+@dataclass(frozen=True)
+class Cannot:
+    """A field edit that cannot be made in place, and why."""
+
+    reason: str
+
+
+Edited = Rewritten | Cannot
+
+
+def never(value: NoReturn) -> NoReturn:
+    """Ends a `match` over `Edited` that names every case; mypy fails the call when one is missing."""
+    raise AssertionError(f"unhandled {value!r}")
 
 
 @dataclass
@@ -43,19 +67,21 @@ class Edits:
     """What a run changes in one file: label spans of the text as it is, then fields by name."""
 
     labels: list[tuple[int, int, str]] = field(default_factory=list)
-    fields: list[tuple[str, Callable[[str], str | None]]] = field(default_factory=list)
+    fields: list[tuple[str, Callable[[str], Edited]]] = field(default_factory=list)
 
-    def apply(self, text: str) -> tuple[str, list[str]]:
-        """The edited text, and the description of each field edit that could not be made."""
+    def apply(self, text: str) -> tuple[str, list[tuple[str, str]]]:
+        """The edited text, and the description and reason of each field edit that could not be made."""
         for start, end, label in sorted(set(self.labels), reverse=True):
             text = text[:start] + label + text[end:]
         failed = []
         for description, edit in self.fields:
-            new = edit(text)
-            if new is None:
-                failed.append(description)
-            else:
-                text = new
+            match edit(text):
+                case Rewritten(new):
+                    text = new
+                case Cannot(reason):
+                    failed.append((description, reason))
+                case other:
+                    never(other)
         return text, failed
 
 
@@ -72,11 +98,20 @@ class Link:
 
 
 def relabel(raw: str, value: str) -> str:
-    """`raw` showing `value`, keeping an enclosing emphasis or code span."""
+    """A label that reads as `value`, keeping the emphasis or code span around `raw` when it can.
+
+    Brackets and backslashes are escaped. A leading emphasis or code mark is escaped
+    when the reader would take it for a wrapper. A code span cannot hold an escape, so
+    a value it cannot show as written loses the span.
+    """
+    text = re.sub(r"([\\\[\]])", r"\\\1", value)
+    forms = [text, "\\" + text]
     wrapped = WRAP.fullmatch(raw.strip())
     if wrapped:
-        return f"{wrapped['open']}{value}{wrapped['open']}"
-    return re.sub(r"([\\\[\]])", r"\\\1", value)
+        mark = wrapped["open"]
+        inner = forms if "`" not in mark else [] if "`" in value else [value]
+        forms = [f"{mark}{form}{mark}" for form in inner] + forms
+    return next((form for form in forms if LABEL.fullmatch(form) and plain(form) == value), text)
 
 
 def links(text: str, path: Path) -> list[Link]:
@@ -159,30 +194,30 @@ def _validators(index: Index, path: Path) -> list:
     return found
 
 
-def assign(index: Index, path: Path, name: str, label: str) -> Callable[[str], str | None]:
+def assign(index: Index, path: Path, name: str, label: str) -> Callable[[str], Edited]:
     """An edit that sets top-level field `name` of the record at `path` to read as `label`.
 
     The value takes the first form, plain or quoted, that the record's schemas accept at
     that field, or without a schema, the form that keeps the value's YAML type. The edit
-    returns None when the field is not a top-level field it can rewrite. The schemas are
+    returns Cannot when the field is not a top-level field it can rewrite. The schemas are
     read through `index`.
     """
     validators = _validators(index, path)
 
-    def edit(text: str) -> str | None:
+    def edit(text: str) -> Edited:
         match = FRONTMATTER_RE.match(text)
         if not match:
-            return None
+            return Cannot("no frontmatter")
         lines = text.splitlines(keepends=True)
         end = match.group(0).count("\n")
         at = next((i for i in range(1, end) if re.match(rf"{re.escape(name)}:(\s|$)", lines[i])), None)
         if at is None:
-            return None
+            return Cannot(f"{name} is not a top-level field")
         stop = next((i for i in range(at + 1, end) if lines[i].strip() and not lines[i][0].isspace()), end - 1)
         try:
             old = yaml.safe_load(match.group(1)).get(name)
         except (yaml.YAMLError, AttributeError):
-            return None
+            return Cannot("the frontmatter does not parse")
         for form in _forms(label, old):
             new = "".join([*lines[:at], f"{name}: {form}\n", *lines[stop:]])
             if field_text(new, name) != " ".join(label.split()):
@@ -191,10 +226,10 @@ def assign(index: Index, path: Path, name: str, label: str) -> Callable[[str], s
             if validators:
                 if all(not any(e.absolute_path and e.absolute_path[0] == name for e in v.iter_errors(typed))
                        for v in validators):
-                    return new
+                    return Rewritten(new)
             elif old is None or type(typed.get(name)) is type(old):
-                return new
-        return None
+                return Rewritten(new)
+        return Cannot(f"no form of {label!r} fits {name}")
 
     return edit
 

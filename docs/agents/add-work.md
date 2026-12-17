@@ -17,8 +17,12 @@ that prove it before the work starts, and let the sync close the issue when they
 - Prove a record with `checks:` or tagged scenarios. A `review` stands in only where no test
   can decide the criterion, and its `untestable` says why
   ([cited tests](../github-sync.md#cited-tests)).
+- Renaming a cited test means editing the record that cites it, even in a `done` plan: change
+  the id in its `checks:` and don't keep a stale name. `ubiq check` reports E020 with the
+  record file and line to edit.
 - Each record kind's schema in `.ubiq/schemas/` names its fields.
-- Propose a decision and accept it in separate pull requests when it needs review
+- Propose a decision that needs the owner's judgment in its own pull request, and stack
+  the steps that build it on that pull request. The owner's merge accepts it
   ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
 
 ## Integration pull request

@@ -7,7 +7,8 @@ between that merge base and the checkout. A changed or deleted test is reported 
 the record part that cites it (the plan step, goal criterion, or feature), which puts the
 edit in front of that record's reviewer.
 
-The unit is the test function: helpers and fixtures it calls are not compared.
+The unit is the test function: helpers and fixtures it calls are not compared. A formal
+citation (`CHECKER:PATH#NAME`) names no test function, so the file it cites is not compared.
 """
 
 from __future__ import annotations

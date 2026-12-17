@@ -1,10 +1,13 @@
 """Plan and apply the GitHub issue mirror without touching GitHub (`ubiq sync github`)."""
+import gzip
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -13,7 +16,7 @@ import yaml
 
 from ubiq.cli import main
 from ubiq.config import InvalidConfig, load_config
-from ubiq.github import GitHub
+from ubiq.github import ETagReads, GitHub, SharedReads, urllib_fetch
 from ubiq.index import Index
 from ubiq.schemas import RecordFile, record_files
 from ubiq.sync import (
@@ -553,7 +556,8 @@ def test_pull_request_workflow_checks_base_code_and_previews_head_code(tmp_path)
     workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
     assert 'sync-preview' not in workflow
     script = ROOT / 'scripts/sync_check.sh'
-    assert [step['run'] for step in workflow['sync-check']['steps'][-5:]] == [
+    assert [step['run'] for step in workflow['sync-check']['steps']
+            if step.get('run', '').startswith('scripts/sync_check.sh ')] == [
         f'scripts/sync_check.sh {name}'
         for name in ('prepare', 'base-scenarios', 'base-drift', 'head-scenarios', 'compare')]
     assert workflow['sync-check']['timeout-minutes'] >= 20
@@ -809,6 +813,309 @@ def test_baseline_matches_pr_landed_after_a_record_names_its_issue(tmp_path, mon
     assert json.loads(capsys.readouterr().out) == []
 
 
+def test_the_base_and_head_checks_of_one_job_read_github_once(tmp_path, monkeypatch, capsys):
+    """`sync-check` checks the base, then the head, against GitHub. With UBIQ_GITHUB_READS they
+    share the first check's reads, so the second spends no API quota and sees the same issues."""
+    (tmp_path / 'repo').mkdir()
+    root = write_repo(tmp_path / 'repo')
+    reads = tmp_path / 'github-reads.json'
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    monkeypatch.setenv('UBIQ_GITHUB_READS', str(reads))
+    base = Fake({READ: []})
+    assert cmd_sync(flags(root, check=True), base, 0) == 1
+    first = json.loads(capsys.readouterr().out)
+    assert first and base.calls and {c[0] for c in base.calls} == {'GET'}
+    assert reads.exists()
+    # GitHub changed since: the head check still compares against what the base check read.
+    head = Fake({READ: [issue(5, marker='AC1')]})
+    baseline = tmp_path / 'base.json'
+    baseline.write_text(json.dumps(first))
+    assert cmd_sync(flags(root, check=True, baseline=str(baseline)), head, 0) == 0
+    assert json.loads(capsys.readouterr().out) == []
+    assert cmd_sync(flags(root, check=True), head, 0) == 1
+    assert json.loads(capsys.readouterr().out) == first
+    assert head.calls == []
+    # An apply acts on GitHub as it is now, so it neither reads nor writes the shared file.
+    live = Fake({READ: [issue(5, marker='AC1')]})
+    assert cmd_sync(flags(root), live, 0) == 0
+    assert live.calls
+    capsys.readouterr()
+    # Without the variable every check reads GitHub.
+    monkeypatch.delenv('UBIQ_GITHUB_READS')
+    again = Fake({READ: []})
+    assert cmd_sync(flags(root, check=True), again, 0) == 1
+    assert again.calls
+
+
+@pytest.mark.repo
+def test_sync_check_shares_its_reads_and_caches_only_what_the_base_commit_decides():
+    """The base drift depends on GitHub as well as the base commit, so no cache keeps it; the two
+    checks share one read of GitHub instead."""
+    steps = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']['sync-check']['steps']
+    [cache] = [step for step in steps if str(step.get('uses', '')).startswith('actions/cache@')]
+    assert 'base-drift.json' not in cache['with']['path']
+    assert 'steps.base.outputs.sha' in cache['with']['key']
+    shared = {step['run']: step.get('env', {}).get('UBIQ_GITHUB_READS') for step in steps
+              if 'GITHUB_TOKEN' in step.get('env', {})}
+    assert set(shared) == {'scripts/sync_check.sh base-drift', 'scripts/sync_check.sh compare'}
+    assert len(set(shared.values())) == 1 and None not in shared.values()
+
+
+class Conditional:
+    """A `Fetch` for the tests: GitHub as a dict of URL -> (ETag, body) that answers `If-None-Match`."""
+
+    def __init__(self, pages):
+        self.pages, self.calls = dict(pages), []
+
+    def __call__(self, url, token, etag=None):
+        self.calls.append((url, token, etag))
+        current, body = self.pages.get(url, ('"other"', []))
+        if etag == current:
+            return False, None, etag
+        return True, body, current
+
+
+def etag_reads(tmp_path, pages, writes=None):
+    fetch = Conditional(pages)
+    return ETagReads(tmp_path / 'etags.gz', writes or Fake(), fetch), fetch
+
+
+def test_a_read_sends_the_stored_etag_and_a_304_answers_from_the_stored_body(tmp_path):
+    reads, fetch = etag_reads(tmp_path, {'https://x/a': ('"1"', [{'n': 1}])})
+    first = reads('GET', 'https://x/a', 'tok')
+    first[0]['n'] = 99  # a caller that edits a reply must not change what is kept
+    assert reads('GET', 'https://x/a', 'tok') == [{'n': 1}]
+    assert [c[2] for c in fetch.calls] == [None, '"1"']
+    assert (reads.requests, reads.not_modified) == (2, 1)
+
+
+def test_a_stored_body_is_never_served_without_a_304_for_it(tmp_path):
+    reads, fetch = etag_reads(tmp_path, {'https://x/a': ('"1"', ['old'])})
+    assert reads('GET', 'https://x/a', 't') == ['old']
+    fetch.pages['https://x/a'] = ('"2"', ['new'])
+    assert reads('GET', 'https://x/a', 't') == ['new']  # a 200 replaces it
+    assert reads('GET', 'https://x/a', 't') == ['new']
+    assert [c[2] for c in fetch.calls] == [None, '"1"', '"2"']
+
+    def refuse(url, token, etag=None):
+        raise urllib.error.HTTPError(url, 500, 'Server Error', None, None)  # type: ignore[arg-type]
+    failing = ETagReads(tmp_path / 'etags.gz', Fake(), refuse)
+    failing.kept = dict(reads.kept)
+    with pytest.raises(urllib.error.HTTPError):
+        failing('GET', 'https://x/a', 't')  # a failed read answers nothing from the store
+
+    def no_etag(url, token, etag=None):
+        return True, ['unlabelled'], None
+    bare = ETagReads(tmp_path / 'etags.gz', Fake(), no_etag)
+    bare.kept = dict(reads.kept)
+    assert bare('GET', 'https://x/a', 't') == ['unlabelled'] and 'https://x/a' not in bare.kept
+
+
+def test_a_write_goes_to_the_transport_and_never_uses_the_store(tmp_path):
+    writes = Fake()
+    reads, fetch = etag_reads(tmp_path, {}, writes)
+    for method in ('POST', 'PATCH', 'DELETE'):
+        reads(method, 'https://api.github.com/repos/o/r/issues/1/comments', 'tok', {'body': 'x'})
+    assert fetch.calls == [] and reads.kept == {}
+    assert [c[0] for c in writes.calls] == ['POST', 'PATCH', 'DELETE']
+
+
+def test_the_store_survives_a_run_holds_no_token_and_keeps_only_what_a_complete_run_read(tmp_path):
+    pages = {'https://x/a': ('"1"', ['a']), 'https://x/b': ('"2"', ['b'])}
+    reads, _ = etag_reads(tmp_path, pages)
+    reads('GET', 'https://x/a', 'secret-token')
+    reads('GET', 'https://x/b', 'secret-token')
+    reads.save()
+    assert b'secret-token' not in gzip.decompress((tmp_path / 'etags.gz').read_bytes())
+    again, fetch = etag_reads(tmp_path, pages)
+    assert again('GET', 'https://x/a', 't') == ['a']
+    assert fetch.calls[0][2] == '"1"'
+    again.save(complete=False)  # a run that stopped early keeps what it did not reach
+    assert set(json.loads(gzip.decompress((tmp_path / 'etags.gz').read_bytes()))) == {'https://x/a', 'https://x/b'}
+    again.save()  # a complete one drops what it did not read
+    assert set(json.loads(gzip.decompress((tmp_path / 'etags.gz').read_bytes()))) == {'https://x/a'}
+    before = (tmp_path / 'etags.gz').read_bytes()
+    unchanged, _ = etag_reads(tmp_path, pages)
+    unchanged('GET', 'https://x/a', 't')
+    unchanged.save()
+    assert (tmp_path / 'etags.gz').read_bytes() == before  # an unchanged store is not rewritten
+
+
+def gzipped(data):
+    """`data` gzipped with no timestamp. A parameter's bytes are its test id, and pytest-xdist stops when
+    two workers collect different ids, which the time in a gzip header gives them a second apart."""
+    return gzip.compress(data, mtime=0)
+
+
+@pytest.mark.parametrize('content', [
+    b'', b'not gzip', gzipped(b'not json'), gzipped(b'[1, 2]'), gzipped(b'{"u": 5}'),
+    gzipped(b'{"u": {"etag": 5, "body": []}}'), gzipped(b'{"u": {"etag": "1"}}'),
+    gzipped(b'{"https://x/a": {"etag": "1", "body": ["a"]}}')[:-9]])
+def test_a_corrupt_store_means_plain_requests(tmp_path, content):
+    (tmp_path / 'etags.gz').write_bytes(content)
+    reads, fetch = etag_reads(tmp_path, {'https://x/a': ('"1"', ['a'])})
+    assert reads('GET', 'https://x/a', 't') == ['a']
+    assert fetch.calls == [('https://x/a', 't', None)]
+    reads.save()
+    assert set(json.loads(gzip.decompress((tmp_path / 'etags.gz').read_bytes()))) == {'https://x/a'}
+    assert ETagReads(tmp_path / 'missing' / 'etags.gz', Fake()).kept == {}
+
+
+def test_each_page_of_a_paginated_read_has_its_own_etag(tmp_path):
+    prefix = 'https://api.github.com/repos/o/r/issues?state=all&per_page=100'
+    first = [{'number': n} for n in range(100)]
+    pages = {f'{prefix}&page=1': ('"p1"', first), f'{prefix}&page=2': ('"p2"', [{'number': 100}])}
+    reads, fetch = etag_reads(tmp_path, pages)
+    assert len(GitHub('o/r', 't', reads, 0).snapshot()) == 101
+    reads.save()
+    pages[f'{prefix}&page=2'] = ('"p2b"', [{'number': 100}, {'number': 101}])  # only page 2 changed
+    again, fetch = etag_reads(tmp_path, pages)
+    assert [i['number'] for i in GitHub('o/r', 't', again, 0).snapshot()][-2:] == [100, 101]
+    assert [c[2] for c in fetch.calls] == ['"p1"', '"p2"']
+    assert (again.requests, again.not_modified) == (2, 1)
+
+
+def test_conditional_reads_compose_with_shared_reads(tmp_path):
+    reads, fetch = etag_reads(tmp_path, {'https://x/a': ('"1"', ['a'])})
+    shared = SharedReads(tmp_path / 'shared.json', reads)
+    assert shared('GET', 'https://x/a', 't') == ['a'] and shared('GET', 'https://x/a', 't') == ['a']
+    assert len(fetch.calls) == 1  # the second read is the shared file's: no request, conditional or not
+    shared.save()
+    reads.save()
+    second, fetch2 = etag_reads(tmp_path, {'https://x/a': ('"1"', ['a'])})
+    assert SharedReads(tmp_path / 'shared.json', second)('GET', 'https://x/a', 't') == ['a']
+    assert fetch2.calls == []  # a later job reads its own file first
+
+
+def test_ubiq_github_etags_makes_a_check_send_conditional_reads_and_a_second_one_costs_304s(
+        tmp_path, monkeypatch, capsys):
+    (tmp_path / 'repo').mkdir()
+    root = write_repo(tmp_path / 'repo')
+    store = tmp_path / 'etags.gz'
+    monkeypatch.setenv('GITHUB_TOKEN', 'secret-token')
+    monkeypatch.setenv('UBIQ_GITHUB_ETAGS', str(store))
+    fetch = Conditional({'https://api.github.com/repos/o/r/issues?state=all&per_page=100&page=1': ('"i"', [])})
+    monkeypatch.setattr('ubiq.sync.urllib_fetch', fetch)
+    plain = Fake()
+    assert cmd_sync(flags(root, check=True), plain, 0) == 1
+    first = json.loads(capsys.readouterr().out)
+    reads = len(fetch.calls)
+    assert first and plain.calls == [] and {c[2] for c in fetch.calls} == {None}  # reads left the transport
+    assert cmd_sync(flags(root, check=True), plain, 0) == 1
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == first and len(fetch.calls) == 2 * reads
+    assert all(c[2] for c in fetch.calls[reads:])  # each read of the second run sent an ETag
+    assert f'{reads} requests, {reads} answered 304' in captured.err
+    assert b'secret-token' not in gzip.decompress(store.read_bytes())
+    # An apply writes through the transport, and without the variable nothing reads the store.
+    monkeypatch.delenv('UBIQ_GITHUB_ETAGS')
+    fetch.calls.clear()
+    live = Fake({READ: []})
+    assert cmd_sync(flags(root, check=True), live, 0) == 1 and live.calls and fetch.calls == []
+
+
+def test_urllib_fetch_sends_if_none_match_and_reads_a_304_as_unmodified(monkeypatch):
+    sent = []
+
+    class Reply:
+        headers = {'ETag': '"new"'}  # noqa: RUF012
+        def __enter__(self): return self
+        def __exit__(self, *exc): return False
+        def read(self): return b'[1]'
+
+    def urlopen(request, timeout):
+        sent.append(request.get_header('If-none-match'))
+        if request.get_header('If-none-match') == '"old"':
+            raise urllib.error.HTTPError(request.full_url, 304, 'Not Modified', None, None)  # type: ignore[arg-type]
+        if request.get_header('If-none-match') == '"limit"':
+            raise urllib.error.HTTPError(request.full_url, 403, 'Forbidden', {'x-ratelimit-remaining': '0'},  # type: ignore[arg-type]
+                                         None)
+        return Reply()
+    monkeypatch.setattr(urllib.request, 'urlopen', urlopen)
+    assert urllib_fetch('https://x/a', 't', '"old"') == (False, None, '"old"')
+    assert urllib_fetch('https://x/a', 't') == (True, [1], '"new"')
+    with pytest.raises(urllib.error.HTTPError, match='rate limit'):
+        urllib_fetch('https://x/a', 't', '"limit"')
+    assert sent == ['"old"', None, '"limit"']
+
+
+@pytest.mark.repo
+def test_the_sync_workflows_keep_the_github_etags_in_a_cache_that_main_saves_and_pull_requests_restore():
+    """A cache is restored only from the run's own ref or the default branch, so only a run on `main`
+    saves the store, and every job that reads GitHub restores it and names the file."""
+    flows = {name: yaml.safe_load((ROOT / f'.github/workflows/{name}.yml').read_text())['jobs']
+             for name in ('ci', 'github-sync')}
+    for jobs, job in ((flows['ci'], 'sync-check'), (flows['github-sync'], 'apply'), (flows['github-sync'], 'drift')):
+        steps = [s for s in jobs[job]['steps'] if 'github-etags' in json.dumps(s)]
+        [restore] = [s for s in steps if str(s.get('uses', '')).startswith('actions/cache/restore@')]
+        assert restore['with']['restore-keys'] == 'github-etags-'
+        assert restore['with']['key'].startswith('github-etags-') and 'run_id' in restore['with']['key']
+        reading = [s for s in jobs[job]['steps'] if s.get('env', {}).get('UBIQ_GITHUB_ETAGS')]
+        assert reading and {s['env']['UBIQ_GITHUB_ETAGS'] for s in reading} == {restore['with']['path']}
+        saves = [s for s in steps if str(s.get('uses', '')).startswith('actions/cache/save@')]
+        assert len(saves) == (0 if job == 'sync-check' else 1)  # a pull request's own cache helps no other ref
+        for save in saves:
+            assert save['with']['path'] == restore['with']['path']
+            assert 'always()' in save['if'] and (job == 'drift' or "github.event_name != 'pull_request'" in save['if'])
+    assert 'UBIQ_GITHUB_ETAGS' not in json.dumps(flows['github-sync']['record-prs'])
+
+
+def test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own():
+    """The closed list says whether a pull request merged and into which base, the same as a read of it."""
+    state = {5: ('trunk', True), 6: ('trunk', False), 7: ('lower', True), 8: ('main', True), 9: ('old', True)}
+    api = 'https://api.github.com/repos/o/r/pulls'
+    answers = {f'{api}/{n}': {'number': n, 'base': {'ref': base}, 'merged': merged}
+               for n, (base, merged) in state.items()}
+
+    def reader(calls):
+        def read(method, url, token, payload=None):
+            calls.append(url.removeprefix(api))
+            if url not in answers:
+                raise urllib.error.HTTPError(url, 404, 'Not Found', None, None)  # type: ignore[arg-type]
+            return answers[url]
+        return read
+
+    closed = [{'number': n, 'base': state[n][0], 'merged': state[n][1]} for n in (5, 6, 7)]
+    numbers = [5, 6, 7, 8, 9, 10, 5]
+    calls: list[str] = []
+    assert GitHub('o/r', 't', reader(calls), 0).merged_pulls(numbers, closed) == {
+        5: 'trunk', 7: 'lower', 8: 'main', 9: 'old'}
+    assert calls == ['/8', '/9', '/10']  # only the numbers outside the list are read
+    plain: list[str] = []
+    assert GitHub('o/r', 't', reader(plain), 0).merged_pulls(numbers) == {
+        5: 'trunk', 7: 'lower', 8: 'main', 9: 'old'}  # the same answer from a read of each number
+    assert plain == ['/5', '/6', '/7', '/8', '/9', '/10']
+
+
+OPEN_PULLS = ('GET', 'https://api.github.com/repos/o/r/pulls?state=open&per_page=100&page=1')
+
+
+@pytest.mark.parametrize('ref, fails', [
+    ('refs/pull/9/merge', True),  # the pull request the finding names
+    ('refs/pull/10/merge', True),  # the top of the stack that holds it
+    ('refs/pull/11/merge', False),  # another pull request on main
+    ('refs/heads/main', False),  # no pull request
+])
+def test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names(tmp_path, monkeypatch, capsys,
+                                                                                ref, fails):
+    """A finding that names an open pull request fails that pull request's check (at the top of its
+    stack) even when the base already shows it: the base shows it because the pull request is open."""
+    restarted = {'action': 'restarted-step', 'plan': 'p', 'step': 's', 'prs': [9], 'landed': [3], 'listed': []}
+    stacked = {'action': 'stack', 'plan': 'p', 'step': 't', 'pr': 9, 'base': 'main', 'expected': ['x']}
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    monkeypatch.setenv('GITHUB_REF', ref)
+    monkeypatch.setattr('ubiq.sync.plan', lambda *args, **kwargs: [restarted, stacked])
+    baseline = tmp_path / 'base.json'
+    baseline.write_text(json.dumps([restarted, stacked]))
+    pulls = [{'number': n, 'head': {'ref': head, 'repo': {'full_name': 'o/r'}},
+              'base': {'ref': base, 'repo': {'default_branch': 'main'}}, 'body': ''}
+             for n, head, base in ((9, 'lower', 'main'), (10, 'top', 'lower'), (11, 'other', 'main'))]
+    root = write_repo(tmp_path)
+    assert cmd_sync(flags(root, check=True, baseline=str(baseline)), Fake({READ: [], OPEN_PULLS: pulls}), 0) == fails
+    found = json.loads(capsys.readouterr().out)
+    assert found == ([restarted, stacked] if fails else [])
+
+
 def test_ignore_derived_drops_only_the_derived_status_labels():
     from ubiq.sync import drift
     review = {'action': 'label', 'issue': 1, 'add': ['status: in review'], 'remove': ['status: in progress']}
@@ -842,6 +1149,36 @@ def test_check_ignore_derived_passes_when_only_in_review_labels_lag(tmp_path, mo
     assert cmd_sync(flags(root, check=True), transport, pause=0) == 1
     capsys.readouterr()
     assert cmd_sync(flags(root, check=True, ignore_derived=True), transport, pause=0) == 0
+
+
+def test_a_check_that_ignores_derived_facts_does_not_read_the_comments_of_closed_issues(tmp_path, monkeypatch,
+                                                                                       capsys):
+    """`drift` drops a proof comment that a closed issue lacks from `--check --ignore-derived`, so that
+    check does not read the comments it would compare: one read for each closed issue of a proved record."""
+    root = write_repo(tmp_path)
+    (root / 'goals/demo-goal.md').write_text(
+        '---\nname: demo-goal\nstatus: proposed\ncriteria:\n  AC1:\n    assessment: met\n'
+        '    support: []\n    gap: g\n    issues: [5]\n    review: {by: Lucas, note: checked}\n'
+        '---\n\n1. AC1: First.\n')
+    monkeypatch.setenv('GITHUB_TOKEN', 't')
+    comments = ('GET', '/5/comments?per_page=100&page=1')
+
+    def reads(**given):
+        fake = Fake({READ: [issue(5, state='closed')], comments: []})
+        status = cmd_sync(flags(root, **given), fake, 0)
+        return status, json.loads(capsys.readouterr().out), [call[:2] for call in fake.calls]
+
+    # A check that counts the comment reads the issue's comments and reports the one it lacks.
+    status, found, calls = reads(check=True)
+    assert status == 1 and [(a['action'], a['issue']) for a in found] == [('comment', 5)]
+    assert comments in calls
+    # The check that ignores it reports the same without that read, and makes every other read.
+    status, found, ignoring = reads(check=True, ignore_derived=True)
+    assert status == 0 and found == []
+    assert ignoring == [call for call in calls if call != comments]
+    # A dry run prints the comment whatever the flag, so it still reads.
+    status, found, calls = reads(ignore_derived=True)
+    assert [(a['action'], a['issue']) for a in found] == [('comment', 5)] and comments in calls
 
 
 
@@ -980,9 +1317,13 @@ def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(tmp_path)
 @pytest.mark.parametrize('event, status, expected', [
     ('push', '1', 1), ('workflow_dispatch', '1', 1), ('pull_request', '1', 0),
     ('push', '0', 0), ('pull_request', '0', 0),
+    ('push', '2', 2), ('pull_request', '2', 0), ('pull_request', '137', 0),
 ])
 def test_pull_request_apply_reports_main_findings_without_failing(tmp_path, event, status, expected):
-    """A pull request run syncs `main`'s records, so drift on `main` must not fail the pull request."""
+    """A pull request run syncs `main`'s records, so drift on `main` must not fail the pull request.
+    Exit 1 is a finding and gets a notice. Any other nonzero status is an error that left the sync
+    incomplete: it does not fail the pull request either, but it gets an `::error` annotation that
+    names the real status and says the sync did not complete."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
     script = next(s['run'] for s in jobs['apply']['steps'] if s.get('name') == 'Create and close issues')
     ubiq = tmp_path / 'ubiq'
@@ -997,8 +1338,14 @@ def test_pull_request_apply_reports_main_findings_without_failing(tmp_path, even
     assert done.returncode == expected, done.stderr
     assert '"action": "orphan"' in summary.read_text()
     reported = event == 'pull_request' and status != '0'
-    assert ('::notice' in done.stdout) is reported
-    assert ('sync-check judges' in summary.read_text()) is reported
+    finding = reported and status == '1'
+    error = reported and status != '1'
+    assert ('::notice' in done.stdout) is finding
+    assert ('sync-check judges' in summary.read_text()) is finding
+    assert ('::error' in done.stdout) is error
+    if error:
+        assert f'exited {status}' in done.stdout and 'did not complete' in done.stdout
+        assert 'sync-check judges' not in done.stdout
 
 
 @pytest.mark.repo
@@ -1008,13 +1355,28 @@ def test_apply_runs_queue_in_one_group():
     assert jobs['apply']['concurrency'] == {'group': 'goal-issues', 'queue': 'max'}
 
 
-def _pr_event(action, merged=False, base='main', stack_base=None):
+def _pr_event(action, merged=False, base='main', stack_base=None, changes=None):
     stack = {'base': {'ref': stack_base}} if stack_base else None
     return {'event_name': 'pull_request', 'repository': 'o/r',
             'ref': f'refs/heads/{base}' if merged else 'refs/pull/1/merge',
-            'event': {'action': action, 'repository': {'default_branch': 'main'},
+            'event': {'action': action, 'repository': {'default_branch': 'main'}, 'changes': changes,
                       'pull_request': {'merged': merged, 'base': {'ref': base}, 'stack': stack,
                                        'head': {'repo': {'full_name': 'o/r'}}}}}
+
+
+def _runs(condition, github):
+    """Whether a job `if:` holds for the `github` context, translated to Python."""
+    def read(match):
+        value = github
+        for key in match[1].split('.'):
+            value = value.get(key) if isinstance(value, dict) else None
+        return repr(value)
+
+    # The expression uses only operators that map onto Python's.
+    expression = condition.replace('&&', ' and ').replace('||', ' or ').replace('!(', ' not (')
+    expression = expression.replace('needs.stack.outputs.top', repr(github.get('top', 'true')))
+    expression = re.sub(r'github\.([a-z_.]+)', read, ' '.join(expression.split()))
+    return bool(eval(expression))
 
 
 @pytest.mark.repo
@@ -1028,7 +1390,7 @@ def _pr_event(action, merged=False, base='main', stack_base=None):
     (_pr_event('closed', merged=True, base='trunk'), True),
     (_pr_event('closed', merged=True, base='lower', stack_base='trunk'), True),
     ({**_pr_event('opened'), 'top': 'false'}, False),
-    ({**_pr_event('edited'), 'top': 'false'}, False),
+    ({**_pr_event('edited', changes={'base': {'ref': {'from': 'lower'}}}), 'top': 'false'}, False),
     ({**_pr_event('closed'), 'top': 'false'}, True),
 ])
 def test_merge_into_main_applies_only_from_the_push(github, runs):
@@ -1036,20 +1398,30 @@ def test_merge_into_main_applies_only_from_the_push(github, runs):
     A pull request below the top of a stack skips the apply, because the top's run syncs the same
     `main`, unless it closes: closing it changes its label and no push to main follows."""
     jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
-    assert jobs['apply']['needs'] == 'stack'
+    assert jobs['apply']['needs'] == ['stack', 'scenarios']
     assert jobs['stack']['uses'] == './.github/workflows/stack-top.yml'
+    assert _runs(jobs['apply']['if'], github) is runs
+    # `apply` needs `scenarios`, so `scenarios` must run wherever `apply` does.
+    assert _runs(jobs['scenarios']['if'], github) is (runs or github['event_name'] == 'schedule')
 
-    def read(match):
-        value = github
-        for key in match[1].split('.'):
-            value = value.get(key) if isinstance(value, dict) else None
-        return repr(value)
 
-    # The expression uses only operators that map onto Python's.
-    expression = jobs['apply']['if'].replace('&&', ' and ').replace('||', ' or ').replace('!(', ' not (')
-    expression = expression.replace('needs.stack.outputs.top', repr(github.get('top', 'true')))
-    expression = re.sub(r'github\.([a-z_.]+)', read, ' '.join(expression.split()))
-    assert bool(eval(expression)) is runs, expression
+@pytest.mark.repo
+@pytest.mark.parametrize('changes, runs', [
+    ({'title': {'from': 'old title'}}, False),
+    ({'body': {'from': 'old body'}}, False),
+    ({'base': {'ref': {'from': 'lower'}, 'sha': {'from': 'abc'}}}, True),
+])
+def test_an_edited_pull_request_syncs_only_when_its_base_changes(changes, runs):
+    """A title or body edit changes no record, so it spends no API quota on a sync of `main`.
+    A new base changes what the pull request closes and its stack, so it still syncs."""
+    jobs = yaml.safe_load((ROOT / '.github/workflows/github-sync.yml').read_text())['jobs']
+    edited = _pr_event('edited', changes=changes)
+    # The stack gate skips too, and `apply` and `record-prs` wait on it.
+    assert _runs(jobs['stack']['if'], edited) is runs
+    assert _runs(jobs['apply']['if'], edited) is runs
+    for event in (_pr_event('opened'), _pr_event('synchronize'), _pr_event('closed'),
+                  {'event_name': 'push', 'ref': 'refs/heads/main', 'event': {}}):
+        assert _runs(jobs['stack']['if'], event)
 
 
 @pytest.mark.repo

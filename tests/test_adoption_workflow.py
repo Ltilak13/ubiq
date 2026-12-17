@@ -38,4 +38,32 @@ def test_adoption_check_is_unfiltered_and_required():
     contexts = [check["context"] for check in required["parameters"]["required_status_checks"]]
     assert contexts.count("self-adoption-proof") == 1
     assert {"action", "inventory", "coverage", "package", "quality", "test (macos-15-intel, 3.14)",
-            "minimum-dependencies", "pr-title"} <= set(contexts)
+            "minimum-dependencies", "pr-title", "markdownlint", "cited-test-edits",
+            "cited-checks-fail-on-base"} <= set(contexts)
+    assert len(contexts) == len(set(contexts))
+    # The owner decided these stay advisory: a failure shows on the pull request but does not block a merge.
+    assert not {"sync-check", "decision-gate"} & set(contexts)
+
+
+@pytest.mark.repo
+def test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top():
+    """A required check that is absent blocks a merge; one that is skipped does not."""
+    workflow = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
+    assert workflow["on"]["pull_request"] == ""  # no branch or path filter
+    for name in ("markdownlint", "cited-test-edits", "cited-checks-fail-on-base"):
+        job = workflow["jobs"][name]
+        assert "name" not in job, f"{name} would report under another name than its context"
+        assert job["needs"] == "stack"
+        assert job["if"].startswith("needs.stack.outputs.top == 'true'")
+
+
+@pytest.mark.repo
+def test_ci_runs_the_first_finding_demo():
+    workflow = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
+    job = workflow["jobs"]["first-finding-demo"]
+    assert job["needs"] == "stack" and job["if"] == "needs.stack.outputs.top == 'true'"
+    assert "continue-on-error" not in job
+    commands = [step.get("run", "") for step in job["steps"]]
+    assert any("pip install" in command for command in commands)
+    assert any("scripts/demo_first_finding.sh" in command for command in commands)
+    assert all("continue-on-error" not in step and "if" not in step for step in job["steps"])

@@ -15,9 +15,10 @@ A glossary record is a markdown file with YAML frontmatter defining exactly one 
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
@@ -70,8 +71,8 @@ def normalize(name: str) -> str:
     is normalized."""
     head, colon, tail = name.strip().lower().rpartition(":")
     if "/" in tail:
-        return re.sub(r"[\s_-]+", " ", head) + colon + re.sub(r"\s+", " ", tail)
-    return re.sub(r"[\s_-]+", " ", name.strip().lower())
+        return re.sub(r"[\s_-]+", " ", head).strip() + colon + re.sub(r"\s+", " ", tail).strip()
+    return re.sub(r"[\s_-]+", " ", name.lower()).strip()
 
 
 def _parse_lenient(raw: str) -> dict:
@@ -145,7 +146,7 @@ def _aliases(meta: dict, label: str = "aliases") -> list[str]:
     return [_name(a, label) for a in aliases]
 
 
-def _tracking_priority(meta: dict, fallback: str = "") -> str:
+def _tracking_priority(meta: Mapping[str, Any], fallback: str = "") -> str:
     value = meta.get("priority")
     if value is None:
         return fallback
@@ -207,8 +208,8 @@ def overlay_onto(term: Term, meta: dict) -> Term:
                 priority=_tracking_priority(meta, term.priority), anchor=term.anchor)
 
 
-def shared_fields(path: Path, index: Index, glossary: Glossary | None = None) -> dict:
-    """The frontmatter of the file at `path`, as written, which callers must not change.
+def shared_fields(path: Path, index: Index, glossary: Glossary | None = None) -> Mapping[str, Any]:
+    """The frontmatter of the file at `path`, as written.
 
     Non-null overlay sidecar fields win over the record's own; `aliases` union, as in
     `overlay_onto`. Raises InvalidRecord when the frontmatter cannot be read. Read through

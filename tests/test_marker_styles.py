@@ -100,7 +100,8 @@ def index_block(decisions):
 
 def test_decision_index_bytes_are_replaced_between_its_markers():
     decisions = [{"name": "use-blocks", "question": "marks", "status": "accepted",
-                  "decided": "2026-01-02", "supersedes": "", "file": Path("d/0001-use-blocks.md")}]
+                  "decided": "2026-01-02", "supersedes": "", "built": True,
+                  "file": Path("d/0001-use-blocks.md")}]
     text = "# D\n\nintro\n<!-- ubiq-decisions:start -->\nold\n<!-- ubiq-decisions:end -->\n\ntail\n"
     assert render_index(text, decisions, Path("d")) == (
         "# D\n\nintro\n" + index_block(decisions) + "\n\ntail\n")

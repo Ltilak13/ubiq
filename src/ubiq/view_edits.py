@@ -34,13 +34,12 @@ from .base import FRONTMATTER_RE
 from .baseline import Problem, Verdict, digest, verdict
 from .blocks import Block
 from .build import build
-from .field_edits import Edits, plan_field_links
+from .field_edits import Cannot, Edited, Edits, Rewritten, plan_field_links
 from .markdown import fence_lines
 from .writes import Change, OutsideRoot, finish, inside, relative
 
-# How each labeled arrow of a map reads back: the edge kind, and whether the arrow points
-# from the edge's target to its source.
-RELATIONS = {label: (kind, backwards) for kind, (label, backwards) in record_maps.ARROWS.items()}
+# How each labeled arrow of a map reads back: the inverse of record_maps.ARROWS.
+RELATIONS = {arrow.label: (kind, arrow.backwards) for kind, arrow in record_maps.ARROWS.items()}
 SKIPPED = re.compile(r"(flowchart\s|accTitle:|accDescr:|click\s|classDef\s|class\s|%%|style\s)")
 ENTITY = re.compile(r"#(\d+);")
 ISSUE = re.compile(r" \(#\d+\)$")
@@ -90,16 +89,17 @@ def read_arrows(block: Block, path: Path, labels: dict[str, str]) -> tuple[set[F
     return facts, problems
 
 
-def set_requires(text: str, step: str, values: list[str]) -> str | None:
+def set_requires(text: str, step: str, values: list[str]) -> Edited:
     """`text`, a record file, with step `step`'s `requires` set to `values`, its layout kept.
 
     Handles a flow list on the step's own line (`a: {requires: [b]}`) or on a `requires:`
-    line, and a block list. Returns None when it cannot find the field, or when the result
-    does not parse to `values`, so the caller reports the step instead of guessing.
+    line, and a block list. Returns Cannot, with the reason, when it cannot find the field or
+    its layout, or when the result does not parse to `values`, so the caller reports the
+    step instead of guessing.
     """
     match = FRONTMATTER_RE.match(text)
     if not match:
-        return None
+        return Cannot("no frontmatter")
     lines = text.splitlines(keepends=True)
     flow = f"[{', '.join(values)}]"
     end = match.group(0).count("\n")
@@ -107,7 +107,7 @@ def set_requires(text: str, step: str, values: list[str]) -> str | None:
         steps = next(i for i in range(end) if re.match(r"steps:\s*$", lines[i]))
         own = next(i for i in range(steps + 1, end) if re.match(rf"\s+{re.escape(step)}:(\s|$)", lines[i]))
     except StopIteration:
-        return None
+        return Cannot(f"no step {step} under steps")
     indent = len(lines[own]) - len(lines[own].lstrip())
     if re.search(r"requires:\s*\[[^\]]*\]", lines[own]):
         lines[own] = re.sub(r"requires:\s*\[[^\]]*\]", f"requires: {flow}", lines[own], count=1)
@@ -117,7 +117,7 @@ def set_requires(text: str, step: str, values: list[str]) -> str | None:
         body = body[:next((n for n, i in enumerate(body) if i != body[0] + n), len(body))]
         at = next((i for i in body if re.match(r"\s+requires:", lines[i])), None)
         if at is None:
-            return None
+            return Cannot(f"step {step} has no requires field")
         if re.match(r"\s+requires:\s*\[[^\]]*\]\s*$", lines[at]):
             lines[at] = re.sub(r"\[[^\]]*\]", flow, lines[at], count=1)
         elif re.match(r"\s+requires:\s*$", lines[at]):
@@ -128,14 +128,14 @@ def set_requires(text: str, step: str, values: list[str]) -> str | None:
                 lines[at] = lines[at].rstrip("\r\n") + " []\n"
             lines[at + 1:at + 1 + len(items)] = [f"{prefix}- {value}\n" for value in values]
         else:
-            return None
+            return Cannot(f"the requires of step {step} is neither a flow nor a block list")
     new = "".join(lines)
     try:
         front = yaml.safe_load(FRONTMATTER_RE.match(new).group(1))  # type: ignore[union-attr]
         written = front["steps"][step].get("requires", [])
     except (yaml.YAMLError, AttributeError, KeyError, TypeError):
-        return None
-    return new if written == values else None
+        return Cannot(f"the frontmatter does not parse after the edit of step {step}")
+    return Rewritten(new) if written == values else Cannot(f"the edit of step {step} does not read back as {values}")
 
 
 def _adopt(candidate, block: Block, written: set[Fact], generated: set[Fact],
@@ -147,8 +147,7 @@ def _adopt(candidate, block: Block, written: set[Fact], generated: set[Fact],
     for kind, source, target in sorted(written ^ generated):
         added = (kind, source, target) in written
         verb = "added" if added else "removed"
-        # `requires` is the one edge kind a record field holds and a reader may add or remove.
-        if kind != "requires" or candidate.preset.select != "plan-steps":
+        if not record_maps.ARROWS[kind].field or candidate.preset.select != "plan-steps":
             problems.append(Problem(path, block.line, (
                 f"the map for {candidate.name} {verb} a {kind} arrow from {source} to {target}, "
                 f"and no field of the record holds it; change the record or restore the arrow")))
@@ -209,7 +208,8 @@ def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
     texts: dict[Path, str] = {}
     for path, edit in sorted(edits.items()):
         texts[path], failed = edit.apply(path.read_text(encoding="utf-8"))
-        problems.extend(Problem(path, 1, f"cannot {description} in place; do it by hand") for description in failed)
+        problems.extend(Problem(path, 1, f"cannot {description} in place ({reason}); do it by hand")
+                        for description, reason in failed)
     if problems:
         return [], problems
     if not texts:

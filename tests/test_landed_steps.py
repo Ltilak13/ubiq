@@ -7,7 +7,7 @@ import pytest
 from test_plan_records import plan_text, sync_repo
 from test_sync import Fake
 
-from ubiq.landed import covers, set_step_pr, step_line
+from ubiq.landed import covers, set_plan_issue, set_step_pr, step_line
 from ubiq.ready import cmd_next
 from ubiq.sync import (
     Desired,
@@ -101,6 +101,54 @@ def test_record_prs_falls_back_to_the_pull_request_that_cited_the_steps_tests(tm
     assert "    pr: 41\n---" in (root / "plans/p.md").read_text()
 
 
+def test_a_sync_reads_whether_a_stacked_pull_request_reached_the_trunk_only_when_that_decides_something(
+        tmp_path, capsys, monkeypatch):
+    """Each compare read answers whether one merged stacked pull request reached the trunk. A sync makes it for
+    a pull request that closes an open issue, one whose base landed, and one that covers a landed step which an
+    open pull request works on; `--record-prs` makes it for those that cover an unrecorded step."""
+    monkeypatch.delenv("GITHUB_SHA", raising=False)
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    root = sync_repo(tmp_path, ("p", plan_text("p", 1, STEPS))).root
+    compare = "https://api.github.com/repos/o/r/compare/main..."
+
+    def stacked(number, body, base="stack"):
+        pull = merged(number, body, head=f"h{number}", base=base)
+        return {**pull, "head": {**pull["head"], "sha": f"sha{number}"}}
+
+    def sync(opened=(), **given):
+        fake = Fake({("GET", "?state=all&per_page=100&page=1"): [
+            {"number": 1, "state": "open", "body": ""}, {"number": 12, "state": "closed", "body": ""},
+            {"number": 13, "state": "closed", "body": ""}, {"number": 14, "state": "open", "body": ""}],
+            ("GET", OPEN): list(opened),
+            ("GET", CLOSED): [merged(30, head="landed"), stacked(31, "Closes #12"), stacked(32, "Closes #14"),
+                              stacked(33, "", base="landed"), stacked(34, "Closes #13")],
+            **{("GET", f"{compare}sha{n}"): {"status": "behind"} for n in (31, 32, 34)},
+            ("GET", f"{compare}sha33"): {"status": "diverged"}})
+        args = SimpleNamespace(root=str(root), repo=None, apply=False, check=False, record_prs=False, results=None)
+        status = cmd_sync(SimpleNamespace(**{**vars(args), **given}), fake, 0)
+        return status, json.loads(capsys.readouterr().out), [
+            int(url.removeprefix(f"{compare}sha")) for _, url, *_ in fake.calls if url.startswith(compare)]
+
+    def findings(found):
+        return [(a["action"], a["pr"]) for a in found if a["action"] in ("pr-landed", "stranded")]
+
+    # #31 and #34 closed issues that are closed, on a base that did not land: nothing reads their answer.
+    for given in ({"check": True}, {}):
+        _, found, compared = sync(**given)
+        assert findings(found) == [("pr-landed", 32), ("stranded", 33)]
+        assert compared == [32, 33]
+    # An open pull request that works on the landed step `closed` makes #31, which covers it, decide a finding.
+    again = {"number": 50, "head": {"ref": "issue-12-again", "sha": "s", "repo": REPO}, "base": {"ref": "main", "repo": REPO},
+             "body": ""}
+    _, found, compared = sync([again], check=True)
+    assert [(a["prs"], a["landed"]) for a in found if a["action"] == "restarted-step"] == [([50], [31])]
+    assert compared == [31, 32, 33]
+    # `--record-prs` reads the answer for what covers a step it would fill (`closed`, issue 12), and no other.
+    status, out, compared = sync(record_prs=True)
+    assert status == 0 and [(e["step"], e["pr"]) for e in out["recorded"]] == [("closed", [31])]
+    assert compared == [31]
+
+
 def step(prs=(), branch=""):
     return Desired(kind="plan-step", ident={"plan": "p", "step": "s"}, marker="ubiq-plan: p s", title="t", body="b",
                    state="open", listed=(21,), prs=tuple(prs), branch=branch)
@@ -181,3 +229,56 @@ def test_record_prs_also_writes_the_issue_the_sync_opened_for_the_step(tmp_path,
     assert cmd_sync(args, fake, 0) == 0
     assert json.loads(capsys.readouterr().out)["recorded"][0]["issue"] == 90
     assert "    issue: 90\n    pr: 31\n---" in (root / "plans/p.md").read_text()
+
+
+def test_set_plan_issue_adds_the_field_after_the_status():
+    text = plan_text("p", 1, "  a:\n    issue: 14\n    requires: []\n").replace("issue: 1\n", "")
+    assert set_plan_issue(text, 90).startswith("---\nname: p\nstatus: active\nissue: 90\ntrunk: main\n")
+    with pytest.raises(ValueError):
+        set_plan_issue(set_plan_issue(text, 90), 91)  # already has an issue
+
+
+def test_record_prs_writes_the_issue_the_sync_opened_for_an_active_plan(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("GITHUB_SHA", raising=False)
+    steps = "  a:\n    issue: 14\n    requires: []\n"
+    root = sync_repo(tmp_path, ("p", plan_text("p", 1, steps).replace("issue: 1\n", "")),
+                     ("q", plan_text("q", 1, steps).replace("issue: 1\n", "").replace("active", "proposed"))).root
+    bot = {"login": "github-actions[bot]"}
+    fake = Fake({("GET", "?state=all&per_page=100&page=1"): [
+        {"number": 90, "state": "open", "body": "Plan p.\n\n<!-- ubiq-plan: p -->", "user": bot},
+        {"number": 91, "state": "open", "body": "Plan q.\n\n<!-- ubiq-plan: q -->", "user": bot},
+        {"number": 14, "state": "open", "body": ""}]})
+    args = SimpleNamespace(root=str(root), repo=None, apply=False, check=False, record_prs=True, results=None)
+    assert cmd_sync(args, fake, 0) == 0
+    assert json.loads(capsys.readouterr().out)["recorded"] == [
+        {"plan": "p", "path": "plans/p.md", "issue": 90, "why": "the sync opened the plan's issue"}]
+    assert (root / "plans/p.md").read_text().startswith("---\nname: p\nstatus: active\nissue: 90\n")
+    assert "\nissue:" not in (root / "plans/q.md").read_text().split("steps:")[0]  # a proposed plan gets none
+
+
+def test_record_prs_backfills_the_issue_for_a_step_that_already_names_its_pr(tmp_path, capsys, monkeypatch):
+    # The pr was recorded before the sync opened the step's issue, so `unrecorded` no longer finds the step.
+    monkeypatch.delenv("GITHUB_SHA", raising=False)
+    steps = "  a:\n    requires: []\n    pr: 31\n  b:\n    requires: []\n    pr: 32\n    issue: 7\n"
+    root = sync_repo(tmp_path, ("p", plan_text("p", 1, steps))).root
+    bot = {"login": "github-actions[bot]"}
+    fake = Fake({("GET", "?state=all&per_page=100&page=1"): [
+        {"number": 90, "state": "open", "body": "Step a.\n\n<!-- ubiq-plan: p a -->", "user": bot},
+        {"number": 91, "state": "open", "body": "Step b.\n\n<!-- ubiq-plan: p b -->", "user": bot},
+        {"number": 7, "state": "open", "body": ""}],
+        ("GET", CLOSED): []})
+    args = SimpleNamespace(root=str(root), repo=None, apply=False, check=False, record_prs=True, results=None)
+    assert cmd_sync(args, fake, 0) == 0
+    assert json.loads(capsys.readouterr().out)["recorded"] == [
+        {"plan": "p", "step": "a", "path": "plans/p.md", "issue": 90, "why": "the sync opened the step's issue"}]
+    text = (root / "plans/p.md").read_text()
+    assert "  a:\n    requires: []\n    pr: 31\n    issue: 90\n" in text
+    assert "issue: 91" not in text  # a step that names its issue keeps it
+
+
+def test_set_step_issue_adds_the_field_last_and_refuses_a_second():
+    from ubiq.landed import set_step_issue
+    text = plan_text("p", 1, "  a:\n    requires: []\n    pr: 31\n")
+    assert "    pr: 31\n    issue: 90\n---" in set_step_issue(text, "a", 90)
+    with pytest.raises(ValueError):
+        set_step_issue(set_step_issue(text, "a", 90), "a", 91)

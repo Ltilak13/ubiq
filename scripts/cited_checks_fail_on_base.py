@@ -5,6 +5,7 @@ it failed before the work. For each node id that the working tree adds to a reco
 `checks:` list, compared with the same record at `git merge-base <base> HEAD`, this script
 runs the test in the merge-base tree. It exits 1 when the test exists there and passes.
 A cited test that does not exist at the merge base is new and passes this check.
+A formal citation (`CHECKER:PATH#NAME`) is not a test: ubiq runs no checker, so it is skipped.
 
 Records are matched by file and label (`step <name>`), so renaming a step or moving a
 record makes its cited tests count as new.
@@ -21,7 +22,7 @@ from pathlib import Path
 
 from ubiq.config import load_config
 from ubiq.index import Index
-from ubiq.proof import cited, defined, record_parts
+from ubiq.proof import cited, defined, is_test, record_parts
 from ubiq.revision import checkout, resolve_baseline
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,8 +52,8 @@ def passing_at_base(root: Path, base: str, run: Callable[[Path, str], bool] = ru
         base_index = Index(load_config(base_root))
         for item in _new(root, base_index):
             node = item[2]
-            if defined(node, base_index):
-                continue  # absent at the base: a new test
+            if not is_test(node) or defined(node, base_index):
+                continue  # a formal citation, which pytest cannot run, or absent at the base: a new test
             if node not in verdicts:
                 verdicts[node] = run(base_root, node)
             if verdicts[node]:

@@ -8,6 +8,9 @@ steps:
   record-index:
     issue: 437
     requires: []
+    pr: [461, 508, 509, 511, 512]
+    checks:
+      - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
     moved_from:
       plan: simplification
       step: record-index
@@ -223,6 +226,11 @@ steps:
       - tests/test_module_jobs.py::test_only_revision_starts_git
       - tests/test_module_jobs.py::test_no_module_writes_the_relative_path_display_again
       - tests/test_module_jobs.py::test_the_names_other_modules_import_are_public
+    review:
+      by: Ltilak13
+      note: Pull request 761 changed the cited test test_the_names_other_modules_import_are_public, because in_namespace became the constant IN_NAMESPACE in kinds. The assertion that callable(schemas.in_namespace) went, and the test now checks that cycles.IN_NAMESPACE is schemas.IN_NAMESPACE. It still proves that the name cycles imports is public and shared.
+      at: 6d117e1a5018a1436abf31f6609c266403a83d5e
+      date: 2026-12-16
   proof-judgment:
     issue: 548
     requires: []
@@ -302,9 +310,6 @@ steps:
     checks:
       - tests/test_git_isolation.py::test_global_and_system_configuration_are_not_read
       - tests/test_git_isolation.py::test_commit_uses_the_fixed_identity
-  shared-test-helpers:
-    priority: P3
-    requires: []
   repo-tests-marker:
     issue: 556
     requires: []
@@ -324,9 +329,6 @@ steps:
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
       - tests/test_release_version.py::test_release_workflow_runs_its_logic_from_the_script
       - tests/test_release_version.py::test_release_version_update
-  scripts-into-cli:
-    priority: P3
-    requires: []
   cancel-superseded-runs:
     issue: 559
     requires: []
@@ -352,7 +354,97 @@ steps:
     checks:
       - tests/test_sync_queue.py::test_only_a_pull_request_run_gives_way_to_a_newer_run_that_will_apply
       - tests/test_sync_queue.py::test_the_apply_job_skips_a_superseded_run_and_caches_scenarios_by_commit_of_main
+  edited-skips-sync:
+    requires: []
+    branch: quota/edited-trigger
+    base: main
+    pr: 706
+    checks:
+      - tests/test_sync.py::test_an_edited_pull_request_syncs_only_when_its_base_changes
+  sync-check-shared-reads:
+    requires: []
+    branch: quota/shared-reads
+    base: quota/edited-trigger
+    pr: 707
+    checks:
+      - tests/test_sync.py::test_the_base_and_head_checks_of_one_job_read_github_once
+      - tests/test_sync.py::test_sync_check_shares_its_reads_and_caches_only_what_the_base_commit_decides
+  check-skips-proof-comments:
+    requires: []
+    branch: perf/sync-github-reads
+    base: perf/schema-validation
+    pr: 749
+    checks:
+      - tests/test_sync.py::test_a_check_that_ignores_derived_facts_does_not_read_the_comments_of_closed_issues
+  snapshot-skips-closed-links:
+    requires: []
+    branch: perf/skip-closed-blocked-by
+    base: perf/sync-github-reads
+    pr: 750
+    checks:
+      - tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
+  sync-check-named-pr:
+    requires: []
+    branch: quota/charge-named-pr
+    base: quota/shared-reads
+    pr: 708
+    checks:
+      - tests/test_sync.py::test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names
+  apply-reports-errors:
+    requires: []
+    branch: quota/apply-errors
+    base: main
+    pr: 721
+    checks:
+      - tests/test_sync.py::test_pull_request_apply_reports_main_findings_without_failing
+  github-etags:
+    requires: []
+    branch: quota/etag-reads
+    base: quota/apply-errors
+    pr: 722
+    checks:
+      - tests/test_sync.py::test_a_read_sends_the_stored_etag_and_a_304_answers_from_the_stored_body
+      - tests/test_sync.py::test_a_stored_body_is_never_served_without_a_304_for_it
+      - tests/test_sync.py::test_each_page_of_a_paginated_read_has_its_own_etag
+      - tests/test_sync.py::test_the_sync_workflows_keep_the_github_etags_in_a_cache_that_main_saves_and_pull_requests_restore
+  merged-from-closed-list:
+    requires: []
+    branch: quota/fewer-reads
+    base: quota/etag-reads
+    pr: 723
+    checks:
+      - tests/test_sync.py::test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own
+  compare-reads-used:
+    requires: []
+    branch: perf/fewer-compare-reads
+    base: quota/fewer-reads
+    pr: 752
+    checks:
+      - tests/test_landed_steps.py::test_a_sync_reads_whether_a_stacked_pull_request_reached_the_trunk_only_when_that_decides_something
+      - tests/test_pr_evidence.py::test_no_plan_changes_with_the_reachability_that_reachable_used_leaves_out
+  concurrent-reads:
+    requires: []
+    branch: perf/concurrent-reads
+    base: perf/fewer-compare-reads
+    pr: 753
+    checks:
+      - tests/test_concurrent_reads.py::test_reads_through_the_pool_give_the_same_result_and_requests_for_every_allowed_size
+      - tests/test_concurrent_reads.py::test_a_sync_prints_the_same_with_the_pool_as_without_it
+      - tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting
+      - tests/test_concurrent_reads.py::test_writes_stay_one_at_a_time_and_in_order_with_the_pool
+      - tests/test_concurrent_reads.py::test_a_rate_limit_refusal_in_the_pool_is_final_and_reported_once
+      - tests/test_concurrent_reads.py::test_the_pool_raises_the_error_of_the_first_item_that_failed_and_stops_the_items_after_it
+      - tests/test_concurrent_reads.py::test_two_threads_that_share_reads_ask_github_once_for_one_url
+      - tests/test_concurrent_reads.py::test_conditional_reads_keep_their_replies_and_counts_right_under_threads
   required-checks-review:
+    issue: 562
+    requires: []
+    branch: ci/require-three-checks
+    base: main
+    pr: 714
+    checks:
+      - tests/test_adoption_workflow.py::test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
+  macos-test-timeout:
     requires: []
   toolchain-deadlines:
     issue: 563
@@ -425,10 +517,10 @@ steps:
     pr: 602
     status: done
     review:
-      by: Claude Code
+      by: Ltilak13
       note: The README has no "Acceptance continuity" section, no "last three goals" sentence and no rule of one active plan per goal. Its index lists self-adoption-goal, its assessment section names `checks:`, and "Criterion issues" is a pointer to github-sync.md. The architecture, organization and assessment sections stay, because other records link to them.
-      at: c93757f7d00465980a571e125f2b7105cffd15b8
-      date: 2026-12-13
+      at: 5b4891cf777a891fbab7d950ce6d7f0cae6c6843
+      date: 2026-12-14
       untestable: The step trims prose; no executable test can decide that a README says enough.
   fact-homes-refresh:
     issue: 570
@@ -450,9 +542,6 @@ steps:
     checks:
       - tests/test_one_home.py::test_features_page_keeps_no_hand_list_of_records
       - tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
-  split-spec-and-sync-docs:
-    priority: P3
-    requires: []
   stability-page:
     issue: 573
     priority: P1
@@ -476,7 +565,11 @@ steps:
       - tests/test_reachable_indexes.py::test_a_stale_plan_list_fails_the_check_and_maps_write_fixes_it
       - tests/test_reachable_indexes.py::test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links
   record-index-proof:
+    issue: 575
     requires: []
+    checks:
+      - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
+    pr: 703
   status-follows-proof:
     issue: 576
     priority: P1
@@ -496,9 +589,7 @@ steps:
     pr: 597
     checks:
       - tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
-  criteria-without-route:
-    priority: P1
-    requires: []
+      - tests/test_decision_records.py::test_a_decision_without_built_is_not_listed_as_built
   gap-fields:
     priority: P3
     requires: []
@@ -599,7 +690,7 @@ steps:
     base: s2/status-follows-proof
     pr: 596
     checks:
-      - tests/test_status_proof_warnings.py::test_a_proposed_goal_that_an_active_plan_advances_is_w021
+      - tests/test_status_proof_warnings.py::test_a_proposed_goal_that_an_active_plan_advances_is_w024
       - tests/test_status_proof_warnings.py::test_a_proposed_decision_that_a_document_cites_is_w022
       - tests/test_status_proof_warnings.py::test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved
   ci-health-flag:
@@ -744,6 +835,60 @@ steps:
   kind-table:
     priority: P3
     requires: [typed-work-records]
+  plan-issue-decision:
+    requires: []
+    branch: pi/plan-issue-decision
+    base: main
+    pr: [682, 677]
+    status: done
+    review:
+      by: Ltilak13
+      note: Ltilak13 accepted decision 0026 by merging pull request 677, the top layer of its stack.
+      at: b6859eb394afd09f6764e24ef6979156b9eaab63
+      date: 2026-12-14
+      untestable: A decision is a judgment; no test can decide whether the sync should open a plan's issue.
+  plan-issue-optional:
+    requires: []
+    branch: pi/plan-issue-optional
+    base: pi/plan-issue-decision
+    pr: 681
+    checks:
+      - tests/test_plan_records.py::test_a_plan_may_omit_its_issue
+      - tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
+  plan-issue-opened:
+    requires: []
+    branch: pi/plan-issue-opened
+    base: pi/plan-issue-optional
+    pr: 680
+    checks:
+      - tests/test_plan_issue.py::test_an_active_plan_without_an_issue_opens_one_with_its_marker
+      - tests/test_plan_issue.py::test_a_step_becomes_a_sub_issue_of_the_issue_that_carries_the_plan_marker
+      - tests/test_plan_issue.py::test_the_step_links_wait_as_pending_while_the_same_run_opens_the_plan_issue
+      - tests/test_plan_issue.py::test_the_plan_issue_is_created_before_the_steps_that_wait_on_it
+      - tests/test_plan_issue.py::test_the_sync_reads_the_sub_issues_of_the_plan_issue_it_found_by_its_marker
+      - tests/test_plan_issue.py::test_the_marker_of_a_plan_that_mirrors_no_issue_is_no_orphan
+  plan-issue-write-back:
+    requires: []
+    branch: pi/plan-issue-write-back
+    base: pi/plan-issue-opened
+    pr: 679
+    checks:
+      - tests/test_landed_steps.py::test_set_plan_issue_adds_the_field_after_the_status
+      - tests/test_landed_steps.py::test_record_prs_writes_the_issue_the_sync_opened_for_an_active_plan
+  fewer-commands-own-issue:
+    requires: []
+    branch: pi/fewer-commands-own-issue
+    base: pi/plan-issue-write-back
+    pr: 678
+    checks:
+      - tests/test_plan_issue.py::test_plan_fewer_commands_never_borrows_issue_460
+  decision-queue-own-issue:
+    requires: []
+    branch: pi/decision-queue-own-issue
+    base: pi/accept-plan-issue-decision
+    pr: 754
+    checks:
+      - tests/test_plan_issue.py::test_plan_decision_queue_never_borrows_issue_118
 ---
 
 # Simplify ubiq's internals, part 2
@@ -774,6 +919,8 @@ Each step keeps the suite green and cites a test that fails on `main`. The count
 - `index-query`: `ubiq query`, `load_dependency`, and its `loads` mapping keep an index per checkout, and `query.Corpus` holds it. Check: `test_query_of_all_repositories_reads_each_file_once`.
 
 ## Audit steps
+
+The audit steps `shared-test-helpers`, `scripts-into-cli`, `split-spec-and-sync-docs`, and `criteria-without-route` moved to plan [restate-and-split](restate-and-split.md) with their issues.
 
 An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows, and the docs, ran the tools, and read the public Actions history. Each finding is a step below. Counts, timings, and line numbers describe that commit, so check them again before you start a step. Like the steps above, a step gets `checks:` in the pull request that starts its work, which cites the tests that prove it. The steps need no order unless a step says so, and their `requires` stay empty until the sync opens their issues. Eight steps carry `priority: P1`: `release-recipe-tag`, the two under Release and first run, `stability-page`, and the four under Records that make a record say what its proof shows (`criteria-without-route`, `status-follows-proof`, `decisions-log-state` and `adoption-board`).
 
@@ -813,17 +960,26 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 ### Tests and scripts
 
 - `test-git-isolation`: The tests read the developer's git configuration. With a global `commit.gpgsign = true`, 102 tests fail across the 23 modules that use git; a rerun of [test_review_freshness.py](../../tests/test_review_freshness.py) and [test_query_repositories.py](../../tests/test_query_repositories.py) with that setting failed 28 of 45. The suite has nine `git()` helpers in five variants, and three of them pass `-c commit.gpgsign=false`. Add one autouse fixture in [conftest.py](../../tests/conftest.py) that sets `GIT_CONFIG_GLOBAL` to the null device, `GIT_CONFIG_NOSYSTEM=1`, and the author and committer variables, and one shared `git` helper.
-- `shared-test-helpers`: Test helpers are copied between modules. `run(*argv)` has five identical copies and `check_json` has five; `check(root, capsys)` has ten definitions; the literal `main(["check", "--root", str(x), "--json"])` appears 71 times in 41 modules. 47 modules import helpers from sibling test modules, such as `from test_ubiq import make_repo` (17 times), which depends on pytest's prepend import mode, and scripts are loaded in three ways. Move `cli`, `check_json`, `git`, `make_repo` and the fake transport to `conftest.py` fixtures or one helper module.
 - `repo-tests-marker`: Tests of the library and tests of this repository's own files are mixed, and some pin text. About 280 tests in 55 of 121 modules read the live checkout, and one module name says so. About 42 tests read this repository's workflows, rulesets, hook configuration or [AGENTS.md](../../AGENTS.md). Examples: [test_markdownlint_config.py](../../tests/test_markdownlint_config.py) asserts three literal lines of bash from `stack-top.yml`, [test_apply_ubiq_skill.py](../../tests/test_apply_ubiq_skill.py) requires "38" and "1,731" in a skill paragraph, `test_plan_records.py` lists the six active plan names, [test_skill_install.py](../../tests/test_skill_install.py) lists the four skill names, and [test_dogfood_diagrams.py](../../tests/test_dogfood_diagrams.py) and [test_pre_commit_config.py](../../tests/test_pre_commit_config.py) change a copied plan with a `.replace(...)` of one exact line, which does nothing without failing when that line changes. CI runs the whole suite in eight jobs (six matrix cells, `minimum-dependencies` and `package`). Mark the tests of this repository, run them in one CI job, and make the `.replace` mutations assert that they changed the text.
 - `workflow-code-to-scripts`: Logic lives inside workflow YAML, where ruff and mypy do not read it. The `sync-check` job in [ci.yml](../../.github/workflows/ci.yml) has 118 lines, about 70 of them bash, and [release-version.yml](../../.github/workflows/release-version.yml) has two Python heredocs of 87 and 45 lines. The tests reach that code by pulling `run:` strings out of the YAML: [test_sync.py](../../tests/test_sync.py) slices the steps by position and evaluates an `if:` expression translated to Python, and [test_release_version.py](../../tests/test_release_version.py) rewrites the script text before running it. `sync-check` and [run_sync_scenarios.py](../../scripts/run_sync_scenarios.py) also carry shims for base revisions that lack `sync.py`, `--results`, `--ignore-derived` or the runner, which no pull request onto the current `main` can have, and one test pins such a shim. Move the logic to `scripts/sync_check.sh` and `scripts/release_version.py`, run those from the tests, and delete the shims.
-- `scripts-into-cli`: The runner and the proof gates that the docs describe are scripts, so a wheel install does not have them. `cited_checks` in `run_sync_scenarios.py` is the only way to list the tests that records cite, and [github-sync.md](../github-sync.md) and [add-work.md](../agents/add-work.md) make it part of the flow. [cited_test_edits.py](../../scripts/cited_test_edits.py) and [cited_checks_fail_on_base.py](../../scripts/cited_checks_fail_on_base.py) back guarantees that `github-sync.md` states. [review_freshness.py](../../scripts/review_freshness.py) hard-codes `docs/goals/*-goal.md` and has its own git helper, [check_self_adoption.py](../../scripts/check_self_adoption.py) overlaps `ubiq adoption --results --json`, [module_map.py](../../scripts/module_map.py) writes and checks a marked block as `ubiq maps` does, and the `PINNED_DOCS` list in [check_release_docs.py](../../scripts/check_release_docs.py) is copied by hand into `release-version.yml`. This is related to step `reusable-issue-sync` of plan [no-code-dogfood](no-code-dogfood.md). Add a `ubiq` subcommand or flag for the cited list and the two gates, and read the goal glob from the configuration.
 
 ### Continuous integration
 
 - `cancel-superseded-runs`: `ci.yml`, [no-code-checks.yml](../../.github/workflows/no-code-checks.yml) and [inventory-example.yml](../../.github/workflows/inventory-example.yml) in `.github/workflows/` have no `concurrency:` key, so a push to a pull request does not cancel the run of the previous push. Of the last 100 pull request `ci` runs on 2026-12-12 (31 branches in 18.6 hours), 35 were superseded while still running, and they ran for 201 more minutes of wall time, each with about 17 jobs. Each wasted run also spends GitHub API quota (see `sync-check-quota`). Add a concurrency group per workflow and pull request, with `cancel-in-progress` for `pull_request` events only.
 - `sync-check-quota`: `sync-check` is the main source of failed CI, and most of it is the API rate limit. Of the last 100 `ci.yml` runs on 2026-12-12, 30 failed or were cancelled; `sync-check` failed in 26 and hit its 10-minute timeout in 2, and in 24 it was the only bad job. 22 of 38 saved failure logs say `HTTP Error 403: GitHub API rate limit: 0 of 5000 requests left`. Each push makes four to six full read passes over GitHub (57 to 92 s each) and runs `run_sync_scenarios.py` three times in `ci.yml` (112 to 181 s each) and once more in the `github-sync` apply job. `sync-preview` takes 195 to 293 s and one read pass, and it can never fail (`continue-on-error` and `|| true`), while `sync-check` prints the same pending list. The retry at the end of `sync-check` reads the base again after any failure, so a rate-limit failure adds two passes. Fold the preview into `sync-check`, cache the base results and the base drift by base commit, do not retry after a rate-limit error, and raise the timeout (a normal run takes 385 to 486 s).
 - `sync-apply-queue`: The `apply` job of [github-sync.yml](../../.github/workflows/github-sync.yml) runs on every pull request event and every push to `main`, in one concurrency group with `queue: max`, and each run runs the goal scenarios again (626 tests, about 100 s). On 2026-12-12 the last 100 completed runs took a median of 4.9 minutes and a 90th percentile of 36.9 minutes from start to finish, the longest took 55.7 minutes, and 16 runs were waiting at one time. A burst of pull request events needs one sync of the records on `main`, not one per event. Reuse the scenario results for an unchanged `main` commit, and collapse the waiting runs that pull request events queued for the same `main` commit.
-- `required-checks-review`: [main-required-checks.json](../../.github/rulesets/main-required-checks.json) requires 14 checks and omits `markdownlint`, `sync-check`, `cited-test-edits` and `cited-checks-fail-on-base`, so a failure of one of them does not block a merge; `test_markdownlint_config.py` asserts that a lint finding fails its job. The required `test (macos-15-intel, 3.14)` cell was cancelled at its 10-minute timeout in 2 of the last 100 runs; its pytest step takes 204 to 404 s in a normal run. Decide for each of the four jobs whether it is required or advisory (`sync-check` after `sync-check-quota`), and raise the macOS timeout or run that cell without the tests of this repository.
+- `edited-skips-sync`: [github-sync.yml](../../.github/workflows/github-sync.yml) runs on the `edited` event of a pull request, so a change of its title or body runs the stack gate and, at the top of a stack, a full `apply` of `main`, 100 to 300 reads of the hourly quota that `sync-check` shares. Of the 500 pull request runs of that workflow from 2026-12-12 03:06 to 2026-12-14 03:06 UTC, about 30 were `edited` events, and 10 of the 16 that could be matched to their run synced `main`. `ci.yml` does not run on `edited`, and `pr-title.yml` must, because it checks the title. A title or body changes no record; a new base is also an `edited` event and can change what the pull request closes, so it still syncs. The `in review` labels that a body's closing keywords set are derived and wait for the next sync. Skip the stack gate and `apply` on `edited` unless the base changed.
+- `sync-check-shared-reads`: `sync-check` reads GitHub in full twice per run, once for the base's drift and once for the head's, and twice more when the head check fails. One `--check` of this repository on 2026-12-14 made 326 GET requests and took 88 s. The base drift is cached by base commit, but in 6 of 6 sampled successful runs the base scenarios ran again (157 to 252 s), so the cache did not hit: `actions/cache` restores only what the pull request's own ref or its base branch saved, and no run on `main` saves that key. A cached drift would also go stale, because it depends on GitHub as well as the commit. Let the two checks of one job share their reads through a file (`UBIQ_GITHUB_READS`), so the head's check and the re-read read nothing again and both compare against one state of GitHub, and cache only the base's scenario results.
+- `check-skips-proof-comments`: with the scenario results that `sync-check` passes, most records are proved, and the sync reads the comments of each of their closed issues to see whether the proof comment is there (`confirmable`). One `--check --ref HEAD --ignore-derived --results` of this repository on 2026-12-14 made 374 GET requests in 111 s, one after another with no pause, and 184 of them were `GET issues/<n>/comments` (42 s); 169 of those were for such issues. A missing proof comment is a `comment` action, and `drift` drops that action from a check with `--ignore-derived`, which is the check that `sync-check` and the scheduled drift job run, so the reads decide nothing there. Skip them in that check. Replaying the recorded reads through the check before and after gives the same output, byte for byte, with 205 requests instead of 374.
+- `snapshot-skips-closed-links`: the snapshot reads the blocked-by links of every issue whose summary counts any (`_with_links`), open or closed. In the same check of this repository on 2026-12-14, 50 of the 374 GET requests were `GET issues/<n>/dependencies/blocked_by` (17.9 s), and 32 of those (about 11 s) were for closed issues. `_fact_requires` is the only reader of the links, it compares the links of open issues only, and the sync never reopens an issue, so the links of a closed issue decide nothing in a check, a dry run, an apply or `--record-prs`. Skip that read for a closed issue. Replaying the recorded reads through the check before and after gives the same output, byte for byte, with 173 requests instead of 205, and with 342 instead of 374 for a check without `--ignore-derived`.
+- `sync-check-named-pr`: `sync-check` fails only on a finding that the head has and the base lacks. A finding that names an open pull request in `pr` or `prs`, such as `restarted-step`, `stack` or `step-pr`, already shows on the base while that pull request is open, so the pull request that causes it or has to fix it passes, and only the scheduled drift job and the push runs on `main` report it. Fail a pull request's check on such a finding when it names that pull request or a layer below it in its stack, even when the base has it too.
+- `apply-reports-errors`: on a pull request run, the "Create and close issues" step of [github-sync.yml](../../.github/workflows/github-sync.yml) turns every nonzero exit of `ubiq sync github --apply` into exit 0 with the notice that findings come from `main`. That is true for status 1, but status 2 (a read or write error such as a rate-limit 403, or "apply stopped after N actions") and a crash are not findings, so the run reported success and a notice that blamed `main`'s drift. Keep the exit 0 for the pull request, but give any status other than 1 an `::error` annotation that names the status and says the sync did not complete. Runs on `main` still fail.
+- `github-etags`: a GET with `If-None-Match` that GitHub answers with 304 does not count against the rate limit, and most of the 326 reads of one `--check` return what they returned on the previous pass. With `UBIQ_GITHUB_ETAGS` set, `ubiq sync github` keeps each reply and its ETag in a gzipped file (about 1.2 MB for the 16.9 MB of one pass) and sends the ETag back on the next read of the URL; the `apply`, `drift` and `sync-check` jobs keep the file in `actions/cache`. A cache is restored only from the run's own ref or the default branch, so the `apply` run on `main` and the nightly `drift` run save it, named by its content, and pull request runs only restore it. A kept body is never used without a 304, a write never uses it, and a corrupt or missing file means plain requests.
+- `merged-from-closed-list`: a `--check` of this repository makes 342 reads on 2026-12-14, and 149 of them are `GET pulls/<n>`: `GitHub.merged_pulls` reads each pull request that an open plan step lists in `pr` to see whether it merged, and into what base. The sync reads the 300 most recently updated closed pull requests in the same pass (`closed_pulls`), and they carry the same two facts. 136 of the 149 numbers are in that list, so read the list first and use it for them: 206 reads remain, and the output of `--check` on the same recorded reads is byte for byte the same. The 37 reads of a pull request's commits and the 69 `compare` reads stay: the commits answer 304 under `github-etags` while the pull request is unchanged, and a `compare` answer changes whenever `main` moves.
+- `compare-reads-used`: `GitHub.closed_pulls` reads `GET compare/<default>...<sha>` for each merged stacked pull request that names an issue or whose base landed, to learn whether its head is on the trunk (`reachable`). One `--check --ref HEAD --ignore-derived --results` of this repository on 2026-12-14 made 71 of them among its 372 reads (20.5 s of 110 s). The reply names the trunk's newest commit, so `github-etags` saves them only until the next push to `main`. The plan reads `reachable` in two places: `_landing_findings`, for a pull request that closes an issue still open (`pr-landed`) or whose base landed and that nothing re-lands (`stranded`), and `landed.landed` in `_restarted_steps`, for one that covers a landed step which an open pull request works on and whose `pr` does not list it. Of the 71, 47 closed only issues that are closed, on a base that did not land, and one was re-landed; none of those covered such a step, so their answer changed nothing. Read only what one of those two uses (`reachable_used`), and in `--record-prs` only what covers a step it would fill. Replaying the recorded reads through a check, with and without `--ignore-derived`, and through a dry run gives the same stdout and stderr, byte for byte, with 324 requests instead of 372 and 23 `compare` reads instead of 71; by the recorded time of each request that is 96 s instead of 110 s. `ubiq next` still reads all of them.
+- `concurrent-reads`: the sync makes its GET requests one after another, each on a new connection, with no pause between them (`GitHub.pause` spaces only the writes). One `--check --ref HEAD --ignore-derived --results` of this repository on 2026-12-14, after `compare-reads-used`, made 327 requests in 99.0 s, about 0.3 s each, and 314 of them cost one request per issue or pull request: 183 `issues/<n>/comments`, 50 `blocked_by`, 49 `pulls/<n>/commits`, 23 `compare` and 9 `sub_issues`. Run those through a pool of threads (`GitHub._each`), 4 at a time by default: the same run then made the same 327 requests in 32.5 s and printed the same stdout and stderr. GitHub asks clients to make requests one after another and answers a burst with a secondary rate limit, so the pool is small, `UBIQ_GITHUB_WORKERS` sets its size from 1 to 8, and 1 reads serially as before. The results keep the order of the items, whatever order the replies arrive in: replaying the recorded reads with a random delay on each gives the same output at 1, 2, 4 and 8 workers. Lists and writes still go one at a time. `SharedReads` reads a URL that two threads ask for once, and `ETagReads` changes its state under a lock. A read that fails stops the items after it, and the error raised is that of the first item that failed, so a rate-limit refusal is still final and printed once; up to 3 reads that were under way may finish after it. The tests read serially unless they set the size.
+- `required-checks-review`: [main-required-checks.json](../../.github/rulesets/main-required-checks.json) required 14 checks and omitted `markdownlint`, `cited-test-edits` and `cited-checks-fail-on-base`, so a failure of one of them did not block a merge. It requires all three, 17 checks in all. The owner decided that `sync-check` and `decision-gate` stay advisory: a failure shows on the pull request and blocks nothing. `test_adoption_workflow.py` asserts the required list, that the three jobs report on every pull request, and that the two advisory checks are not required; `test_markdownlint_config.py` asserts that a lint finding fails the `markdownlint` job.
+- `macos-test-timeout`: The required `test (macos-15-intel, 3.14)` cell was cancelled at its 10-minute timeout in 2 of the last 100 runs; its pytest step takes 204 to 404 s in a normal run. Raise the timeout or run that cell without the tests of this repository. This was the second half of `required-checks-review`, which pull request 714 did not touch.
 - `toolchain-deadlines`: CI logs show two deadlines. setuptools warns that `project.license` as a table is deprecated and that builds stop being supported after 2027-02-18; [pyproject.toml](../../pyproject.toml) has `license = { text = "MIT" }` and `setuptools>=68`. Every job warns that Node.js 20 actions are forced onto Node.js 24 (`actions/checkout@v4`, `actions/setup-node@v4`, `actions/setup-python@v5`). Actions are pinned by major tag in 42 places, while downloaded binaries are pinned by checksum, and no updater is configured. Write `license = "MIT"` with the setuptools version that reads it, move to the current action versions, and pin them by commit with an updater.
 - `local-checks-match-ci`: The commands in `AGENTS.md` differ from CI. The "Before you finish" list omits `python scripts/module_map.py --check`, `ubiq maps`, and actionlint, which `ci.yml` runs. No `[tool.pytest.ini_options]` exists, so CI passes `tests/` and `-W error::pytest.PytestUnknownMarkWarning` by hand and the `AGENTS.md` command has neither. `pyproject.toml` pins `pre-commit==4.6.0` and [check_no_code_recipe.sh](../../scripts/check_no_code_recipe.sh) pins `4.7.0`; that script also runs `pip install "$root"` into the ambient interpreter, which replaces the editable install, and `ci.yml` reinstalls afterwards. [.pre-commit-config.yaml](../../.pre-commit-config.yaml) has no ruff, mypy, vulture or module-map hook. Put the pytest options in `pyproject.toml`, make the `AGENTS.md` list match the `quality` job, and make the recipe script install into its own environment.
 - `lint-type-scope`: The lint and type settings are implicit. `pyproject.toml` has no `[tool.ruff]` section, so the rule set is whatever the pinned ruff version enables by default, and `ruff check src tests` skips `scripts/`, `.codex/hooks/` and `vulture_whitelist.py`. mypy checks `src/ubiq` only, with `check_untyped_defs`; `--disallow-untyped-defs` reports 127 errors in 29 files. The package ships no `py.typed`. `ruff format --check` would reformat 188 of 304 files, so formatting is not enforced. State the ruff rule selection, add the scripts and hooks to the lint paths, add `py.typed`, and decide whether to adopt the formatter. The cited tests prove the first three; the formatter is the owner's decision, and adopting it is a step of its own.
@@ -836,7 +992,6 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 - `goals-readme-trim`: `docs/goals/README.md` is a second, partly stale home for the sync and assessment rules. Its "Criterion issues" section restates the goal behavior section of `github-sync.md` and omits `closed-unproved` drift. Its assessment section never mentions `checks:`, which 11 criteria use. Its table omits `self-adoption-goal`. It says "The last three goals set the direction", and one of those is `done`. Its "Acceptance continuity" section only describes a past rename, and [github-preview.md](../goals/github-preview.md) still says "the five goals". Its rule "at most one plan `active` per goal" cannot be checked, because a plan has no `goal` field and 15 of 147 steps set `advances`. Cut the README to the index and the work-in-progress rule, link to `docs/github-sync.md`, and remove or move the two historical passages.
 - `fact-homes-refresh`: [fact-homes.md](../policies/fact-homes.md) is stale in three places. It cites "the define, connect, check flow in the README" as the acceptable hand-drawn diagram, and `README.md` has no diagram. It says "Until #59 adds generated Mermaid"; that issue is closed, and W009, W015 and W016 check diagrams. Its "What is checked today" section predates those checks. It opens with an amendment for decision 0008, which is not built. The glossary has the same kind of statement: [registry.md](../../glossary/registry.md) describes a `ubiq export schema` command that does not exist. Rewrite those passages to what is checked today, move the amendment to a closing note, and reword the glossary definitions that describe unbuilt commands.
 - `one-home-for-repeated-facts`: Several facts have more than one home. The proof routes (cited tests, scenarios, and a review with `untestable`) are explained in `github-sync.md` (three places), [features.md](../features.md), [docs/decisions/README.md](../decisions/README.md), `docs/goals/README.md` and `add-work.md`. The decision fields are in [decision.yaml](../../.ubiq/schemas/decision.yaml), `spec.md` and `docs/decisions/README.md`, and the plan fields are in [plan.yaml](../../.ubiq/schemas/plan.yaml) and `spec.md`. The `review` object is defined in [tracking.yaml](../../.ubiq/schemas/tracking.yaml), which calls itself the one home, and again in `plan.yaml` and `goal.yaml`. The diagnostics are listed in `spec.md`, the docstring of `check.py`, [schema-validation.md](../../skills/apply-ubiq/references/schema-validation.md), and the feature records' `codes`. `features.md` keeps a list of features by hand that names 26 of 32. Keep each fact in the home that a check reads, generate the field tables with `ubiq diagram schema --format table`, reference `tracking.yaml` for `review`, and replace the other copies with links.
-- `split-spec-and-sync-docs`: `spec.md` (1,461 lines) and `github-sync.md` (647 lines) mix audiences. In the spec, diagrams, maps and related views sit under "Composition edges", "Invariants" is one paragraph of 52 lines, and "Plan records" and "Decision records" describe this repository's own paths. `github-sync.md` interleaves the reference for an adopter with internals (`_fact_priority`, `FACTS`, `STATUS_PREFIX`), this repository's CI, and history; its stack example names records `sync-github.md` and `requires-links.md` that are not files. [frontmatter-tracking.md](frontmatter-tracking.md) carries about 70 lines of per-step narrative with dates and pull request numbers. Split the spec into the core (model, kinds, invariants, diagnostics, output), views, and change review; move the work-tracking record kinds to `github-sync.md`; and keep internals and history out of the adopter reference.
 - `stability-page`: No page says what is stable. Nothing separates the core linker from schema validation, the GitHub sync, and the compiler design that decisions 0007 to 0014 accept and no code builds. `ubiq --help` lists 25 commands in one flat list, including ones that serve this repository (`doctor`, `decisions`, `adoption`, `support`). [checkable-prose.md](../checkable-prose.md) has a State column that does the job, and it is marked as a draft the owner has not reviewed and is linked only from `AGENTS.md`. The first section of `guide.md` sends a reader to an internal plan and a decision, and three of the five directories under `examples/` are throwaway prototypes beside two examples for users. Review `checkable-prose.md` and link it from `README.md`, group the commands in `--help`, and move the prototypes under `docs/research/`.
 - `reachable-indexes`: Some records cannot be reached from `README.md` by relative links. The generated list in `docs/decisions/README.md` uses `[[decision:...]]`, which GitHub does not open, as `AGENTS.md` says. No relative-link path reaches decision 0017 or the plans no-code-spec-views, simplification and simplification-2, and `checkable-prose.md` and `module-map.md` are reachable only from `AGENTS.md`. The tree in `README.md` lists three of the five files in `skills/references/`. Make `ubiq decisions` write relative links, and add a generated index of plans.
 
@@ -845,7 +1000,6 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 - `record-index-proof`: Step `record-index` of this plan (#437) has no `requires` and no `checks`, so no run can close its issue. The plan says it is proved when its seven steps are, all seven are proved, and `unreferenced-symbols`, which requires it, has landed. Give `record-index` a route to proof, either `requires` on its seven steps with a test that the sync treats such a step as proved, or `status: done` with a review.
 - `status-follows-proof`: The `status` of several records contradicts their proof. A proof run on b3d54af (`run_sync_scenarios.py`, then `ubiq next --results`) shows plan schema-authoring `proposed` with 3 of 3 steps proved, no-code-spec-views `proposed` with 7 of 8, no-code-dogfood `proposed` with 11 of 21, and feature-interactions `proposed` with 3 of 5; two of those plans say in prose that a proposed plan mirrors nothing. [work-tracking-goal.md](../goals/work-tracking-goal.md) is `proposed` while its P1 plan is active with 35 of 36 steps proved. [human-agent-readability-goal.md](../goals/human-agent-readability-goal.md) says seven times that the goal is proposed and no work on it is scheduled, while AC8 to AC11 carry a priority and open issues. Set each status to what the proof shows, say what `proposed` means for a goal, and consider a warning for a proposed plan whose steps are proved.
 - `decisions-log-state`: The decision log misstates its state. Decision 0021 is `proposed`, and it shipped in merged pull request 514 and `spec.md` cites it as the rule in three places. `docs/decisions/README.md` says decisions are numbered in the order they were accepted; 0020 was accepted before 0018 and 0019. Decisions 0007 to 0014 are `accepted`, and no goal criterion or plan step builds them; only the draft `checkable-prose.md` says "not built", for two of them. Accept or revert 0021 in its own pull request, fix the numbering sentence, and show in the generated list whether a decision is built.
-- `criteria-without-route`: Most open criterion issues cannot be closed by a run. Of the 61 open issues on 2026-12-12, 36 track goal criteria that are `unassessed` (30) or `partial` (6) with no `checks:` and no `scenario: true`. The route that remains is a `met` review, and no criterion has one: 0 of 119 criteria are `met`, and `review_freshness.py` prints "no met criteria". W012 names 18 of the 36. Each sync run on `main` also prints five `needs attention` notes for proved steps whose criterion nobody reassessed (work-tracking AC6 twice, human-agent-readability AC8, domain-schema AC2 and AC4). Nine gaps read "Criterion needs a recorded review against its acceptance text". Decide for each goal whether to defer its criteria, restate them as tests (step `restate-criteria` of plan [no-code-dogfood](no-code-dogfood.md), #186), or review them, and reassess the five criteria that the notes name.
 - `gap-fields`: Many `gap:` values are a changelog, boilerplate, or stale. The gap of AC6 in `work-tracking-goal.md` has 1,303 characters with dates and pull request numbers, and one in `human-agent-readability-goal.md` has 1,007. Twelve deferred gaps are identical except for the issue number. The gap of AC1 in [quick-adoption-goal.md](../goals/quick-adoption-goal.md) says glossary rules cannot take a term from a file name, and `spec.md` documents `term_from: stem`. All 47 unassessed criteria carry an empty `support: []`. Keep a gap to one sentence about what is missing, move history to the pull request, derive the text of a deferred gap, and make `support` optional when it is empty.
 - `governance-example`: The goal-governance example is a second model that costs an edit for every new record. [goal-governance.yaml](../../.ubiq/knowledge/goal-governance.yaml) models 2 goals and 2 policies by hand, and its schema [goal-governance.yaml](../../.ubiq/schemas/goal-governance.yaml) (242 lines) carries more than 100 `exclude` entries, one for each other record, so each new goal, plan or decision adds lines there. That is why `ubiq query --kind goal` returns 2 of the 13 goals and nothing for plans, features or decisions, and [query.md](../query.md) calls the example removable. [query-baseline.md](../research/query-baseline.md) is a note about v0.10.0. Let `ubiq query` read schema-bound frontmatter, or move the example under `examples/`, and move the baseline note to `docs/research/`.
 - `warning-noise`: Of the 37 warnings of a check of b3d54af, 19 come from two rules that mostly report structure, not a defect. W017 fires 12 times, each for a step that has not started: the plans say a step gets `checks:` in the pull request that starts it, and E020 forbids citing a test that does not exist, so a planned step always warns, and [test_unrouted_steps.py](../../tests/test_unrouted_steps.py) pins the list (this section adds to it). W018 fires 7 times: `trunk: main` is required and the same in all 11 plans, `symbols.*.form: bound` is the same in all 54 symbols, and the other five are opt-out flags or coincidences. Make `trunk` and `form` optional with defaults, and exempt a step that has not started and a boolean that holds its default from the two warnings.
@@ -902,3 +1056,14 @@ A second audit read every module of `src/ubiq` and the scripts on commit 86d176f
 - `scan-errors-always-kept`: `assess_schemas` in [schemas.py](../../src/ubiq/schemas.py) takes `retain_scan_errors`. Four callers pass `True`. Only the check passes `False`, and then one pattern that cannot be scanned ends the command with one E005, although `binding_diagnostics` reports a scan error as E005 too. Always keep the errors, and remove the flag and the mapping of assessments by flag on `Index`. This step changes behavior: a check of a repository with a schema pattern that cannot be scanned reports that E005 beside the other diagnostics. Cite a test that states the new output.
 - `lenient-vocabulary`: `lenient` passes through eight signatures in [records.py](../../src/ubiq/records.py), `scan.py` and `check.py`, and the callers disagree: the scan passes `cfg.lenient`, and [graph.py](../../src/ubiq/graph.py) uses the strict default in two places and forces `True` in a third. Add one accessor on the index that chooses by `cfg.lenient`. `discovery.py` reads strictly on purpose, so keep that. This step changes behavior: a graph in a lenient repository reads the vocabulary as the scan does. Cite a test that states it.
 - `index-carries-config`: About 30 functions take `cfg` or `root` beside an `Index` that holds the same configuration, in `support_check.py`, `symbols.py`, `schemas.py`, [coverage.py](../../src/ubiq/coverage.py), `query.py`, `record_maps.py` and others. `bound_schema` takes a `root` that it never reads. `index or Index(cfg)` is still in `sync.py`, `coverage.py`, `query.py` and [build.py](../../src/ubiq/build.py), and in `coverage.measure` and `query.select` only tests use the fallback. Take the index alone. About 40 test calls change. Do this step last, because it changes signatures in most modules.
+
+## Plan issue steps
+
+A plan must name its `issue`, and the sync never opens one, so new plans borrow the issue of another record: `fewer-commands` names #460, this plan's issue, and `decision-queue` names #118, the issue of the work tracking goal. [Decision 0026](../decisions/0026-sync-opens-plan-issues.md) proposes that the sync opens the issue of an active plan that names none. No other active plan owns the sync's record behavior, so the steps are here. They land as one stack: the proposal at the bottom, a layer for each step, and the acceptance on top. As in the [record index steps](#record-index-steps), their `requires` stay empty and the order is stated here: `plan-issue-optional`, then `plan-issue-opened`, then `plan-issue-write-back`, then `fewer-commands-own-issue`, then `decision-queue-own-issue`, and `plan-issue-decision` is done when the stack's top layer merges. Each step but the decision cites a test that fails on `main`.
+
+- `plan-issue-decision`: Accept or reject [decision 0026](../decisions/0026-sync-opens-plan-issues.md). A decision is a judgment, so the step is done with a `review` when the owner accepts it.
+- `plan-issue-optional`: `issue` becomes optional on a plan, in [plan.yaml](../../.ubiq/schemas/plan.yaml) and in `load_plan` in [sync.py](../../src/ubiq/sync.py). A plan without it passes `ubiq check`, and the sync reads it. The plan field table in [spec.md](../spec.md#plan-records) says when the sync opens the issue.
+- `plan-issue-opened`: `plan_issue_desired` gives an active plan with no `issue` the marker `ubiq-plan: <plan>`, a title, and a body, and opens its issue. A step of that plan finds its parent issue by the marker; until the issue exists, the step's sub-issue link waits with a pending warning. The plan marker stays apart from the two-word step marker. [Plan behavior](../github-sync.md#plan-behavior) describes it.
+- `plan-issue-write-back`: `ubiq sync github --record-prs` writes the number of the issue that carries a plan's marker into that plan as `issue`, so the `record-prs` job of the [sync workflow](../../.github/workflows/github-sync.yml) commits it as it commits a step's `pr`.
+- `fewer-commands-own-issue`: Plan [fewer-commands](fewer-commands.md) is active and names #460, this plan's issue, so its step issues are sub-issues of #460. It drops `issue`, so the sync opens its own issue and moves the step issues under it.
+- `decision-queue-own-issue`: Plan [decision-queue](decision-queue.md) is active and names #118, the issue of the work tracking goal, so its step issues are sub-issues of #118. It drops `issue`, so the sync opens its own issue and moves the step issues under it. It lands after `plan-issue-decision` in the stack, because `main` gained the plan after the stack was built.

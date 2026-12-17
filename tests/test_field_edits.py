@@ -10,8 +10,9 @@ from conftest import git
 
 from ubiq.cli import main
 from ubiq.config import load_config
-from ubiq.field_edits import assign
+from ubiq.field_edits import LINK, Cannot, Rewritten, assign, relabel
 from ubiq.index import Index
+from ubiq.scan import label_text
 
 SCHEMA = {"type": "object", "properties": {
     "pct": {"type": "integer"}, "code": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}}}
@@ -93,6 +94,35 @@ def test_a_changed_value_rewrites_every_label_and_keeps_its_emphasis(tmp_path):
     assert front(record)["code"] == "20"
 
 
+@pytest.mark.parametrize("raw, value, label", [
+    ("*x*", "]", "*\\]*"),                # a bracket is escaped inside kept emphasis
+    ("*x*", "\\[", "*\\\\\\[*"),          # and so is a backslash
+    ("x", "__init__", "\\__init__"),      # a leading mark would read as emphasis
+    ("x", "`a`", "\\`a`"),                # or as a code span
+    ("*x*", "*a*", "*\\*a**"),
+    ("`x`", "*a*", "`*a*`"),              # a code span shows marks as written
+    ("`x`", "a]", "a\\]"),                # but cannot hold an escape, so the span goes
+    ("x", "snake_case", "snake_case"),    # a mark the reader keeps is left alone
+])
+def test_a_rewritten_label_is_one_link_label_that_reads_as_the_value(raw, value, label):
+    assert relabel(raw, value) == label
+    assert LINK.fullmatch(f"[{label}](#f)")
+    assert label_text(label) == value
+
+
+def test_a_value_that_looks_like_emphasis_is_escaped_and_the_next_run_changes_nothing(tmp_path):
+    record, other = repository(tmp_path)
+    edit(other, "[*10*](record.md#code)", "[10](record.md#code) or [*10*](record.md#code)")
+    git(tmp_path, "commit", "-q", "-am", "plain label")
+    edit(record, "code: '10'", "code: '__init__'")
+    assert run("sync", "--root", str(tmp_path), "--write")[0] == 0
+    assert "code [\\__init__](record.md#code) or [*__init__*](record.md#code)" in other.read_text()
+    assert run("check", "--root", str(tmp_path))[0] == 0
+    before = other.read_text()
+    status, out, _ = run("sync", "--root", str(tmp_path), "--write")
+    assert (status, out, other.read_text()) == (0, "", before)
+
+
 def test_a_label_and_a_value_that_both_changed_conflict_and_nothing_is_written(tmp_path):
     record, other = repository(tmp_path)
     edit(record, "[10](#pct)", "[15](#pct)")
@@ -133,4 +163,12 @@ def test_without_a_commit_the_field_wins(tmp_path):
 def test_a_field_is_assigned_in_place_or_not_at_all(tmp_path, text, label, expected):
     repository(tmp_path, commit=False)
     name = "tags" if "tags" in text else "pct"
-    assert assign(Index(load_config(tmp_path)), tmp_path / "record.md", name, label)(text) == expected
+    got = assign(Index(load_config(tmp_path)), tmp_path / "record.md", name, label)(text)
+    assert (got.text if isinstance(got, Rewritten) else None) == expected
+
+
+def test_a_field_that_cannot_be_rewritten_says_why(tmp_path):
+    repository(tmp_path, commit=False)
+    edit = assign(Index(load_config(tmp_path)), tmp_path / "record.md", "pct", "5")
+    assert edit("no frontmatter") == Cannot("no frontmatter")
+    assert edit("---\ntags: [a]\n---\n") == Cannot("pct is not a top-level field")

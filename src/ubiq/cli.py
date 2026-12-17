@@ -18,8 +18,10 @@ import yaml
 
 from . import (
     __version__,
+    codes,
     coverage,
     decisions,
+    goal_index,
     mermaid,
     new,
     plan_index,
@@ -35,9 +37,11 @@ from .build import (
     UnknownEdgeKind,
     build,
     check,
+    load_check_results,
 )
 from .candidates import find_candidates
 from .check import render_grouped
+from .collisions import cmd_collisions
 from .config import Config, InvalidConfig, load_config
 from .dependencies import (
     Snapshots,
@@ -55,8 +59,8 @@ from .plan import cmd_plan
 from .ready import cmd_next
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
+from .schema_diagram import generated_tables, render_tables
 from .schema_diagram import render as render_schema
-from .schema_diagram import render_tables
 from .schemas import edge_inverses
 from .state_diagram import Problem, facts
 from .state_diagram import render as render_states
@@ -64,6 +68,7 @@ from .support_check import load_entries, render_table, rewrite_table
 from .symbols import load_symbols
 from .sync import SyncError, cmd_sync, unrecorded_pr_diagnostics
 from .view_edits import cmd_view_sync
+from .workflow_diagram import render as render_workflows
 from .writes import Change, OutsideRoot, finish, inside
 
 INIT_CONFIG = """\
@@ -86,6 +91,7 @@ overlays:
 #     term: basename
 #     cover:
 #       - "skills/engineering/**/SKILL.md"
+#   - glob: "skills/*/SKILL.md"   # lists every matched record, so it needs no file or cover
 # delimiters:
 #   - pattern: "/"
 #     only_known: true
@@ -242,7 +248,12 @@ def _scan_text(scanned: int, total: int) -> str:
 
 def cmd_check(args) -> int:
     root = _root(args)
-    result = check(root)
+    try:
+        results = load_check_results(Path(args.results), root) if getattr(args, "results", None) else None
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"error: --results not read: {exc}", file=sys.stderr)
+        return 2
+    result = check(root, results=results)
     if getattr(args, "results", None) or getattr(args, "github", False):
         try:
             result.diagnostics.extend(unrecorded_pr_diagnostics(root, args.results, args.github))
@@ -256,13 +267,14 @@ def cmd_check(args) -> int:
 
 
 def _generated(built: Build, write: bool) -> tuple[list[tuple[Path, Callable[[str], str | None]]], int, bool]:
-    """The generated blocks besides the record maps: the decision and plan lists, the support table,
-    and the reference blocks. Returns (file, rewrite of its text) for each, the exit status of what
-    cannot be generated, and whether anything applies to this repository."""
+    """The generated blocks besides the record maps: the decision, plan and goal lists, the support table,
+    the reference blocks, and the schema tables. Returns (file, rewrite of its text) for each, the exit
+    status of what cannot be generated, and whether anything applies to this repository."""
     cfg, index = built.config, built.index
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(cfg.root.resolve())]
     found: list[tuple[Path, Callable[[str], str | None]]] = [
-        *decisions.generated(index), *plan_index.generated(index), *reference_blocks.generated(live, index)]
+        *decisions.generated(index), *plan_index.generated(index), *goal_index.generated(index), *reference_blocks.generated(live, index),
+        *generated_tables(live, index)]
     status, applies = 0, bool(found)
     if cfg.support is not None:
         applies = True
@@ -387,6 +399,14 @@ def _related(args) -> int:
 def cmd_schema_diagram(args) -> int:
     index = Index(load_config(_root(args)))
     print("\n".join(render_tables(index) if args.format == "table" else render_schema(index)))
+    return 0
+
+
+def cmd_workflow_diagram(args) -> int:
+    try:
+        print("\n".join(render_workflows(Index(load_config(_root(args))))))
+    except InvalidConfig as exc:
+        return fail(str(exc))
     return 0
 
 
@@ -531,35 +551,54 @@ def _baseline(root: Path, rev: str) -> Iterator[_Base]:
 def _feature_impact(args, root: Path) -> int:
     """`ubiq impact --features`: the features a change involves, and what to run."""
     # scenarios loads gherkin (about 80 ms), which most commands do not need
-    from . import feature_impact
+    from . import breakage, feature_impact
+    from .scenarios import load_results
+    try:
+        results = load_results(Path(args.results), root, plan_tags=True) if args.results else None
+    except (OSError, ValueError) as exc:
+        return fail(f"--results: {exc}", args.json, 2)
     try:
         with _baseline(root, args.since) as base:
             baseline, base_root = base.baseline, base.root
             lines = review.changed_lines(baseline)
             with _unbuildable("baseline", "built"):
                 base_config = _baseline_config(base_root, root)
-                base_symbols = load_symbols(Index(base_config))
+                base_index = Index(base_config)
+                base_symbols = load_symbols(base_index)
+                base_contracts = breakage.contracts(base_symbols, base_index)
             with _unbuildable("head", "built"):
                 head = build(root)
             facts = feature_facts(head.glossary, head.index)
             symbols = head.symbols()
+            interactions = derive(facts, symbols)
             items = feature_impact.involved(
-                facts, derive(facts, symbols), symbols, base_symbols, lines.head, lines.baseline,
+                facts, interactions, symbols, base_symbols, lines.head, lines.baseline,
                 lambda p: display_path(p, root), lambda p: display_path(p, base_root), args.depth)
             rel = (lambda p: display_path(p, root))
             clashes = feature_impact.conflicts(items, rel)
+            reach = feature_impact.dependents(facts)
+            broken = breakage.breaking(base_contracts, breakage.contracts(symbols, head.index), facts, reach)
+            failed = breakage.failing(results, facts, symbols, reach, root, rel) if results is not None else []
     except RevisionError as exc:
         return fail(str(exc), args.json, 2)
     if args.json:
         print(json.dumps({"baseline": baseline.as_json(),
                           "features": [item.as_json(rel) for item in items],
-                          "conflicts": [c.as_json() for c in clashes]}, indent=2))
+                          "conflicts": [c.as_json() for c in clashes],
+                          "breaking": [b.as_json() for b in broken],
+                          "failing": [f.as_json() for f in failed]}, indent=2))
     elif args.markdown:
-        print("\n".join(feature_impact.markdown(items, args.since, clashes)))
+        print("\n".join([*feature_impact.markdown(items, args.since, clashes), "",
+                         *breakage.markdown(broken, failed)]).rstrip("\n"))
     else:
         print(f"baseline {args.since} ({baseline.commit[:12]})")
         for c in clashes:
             print(f"conflict {c.first} {c.second}  {c.file}:{c.line}")
+        for b in broken:
+            print(f"breaking {b.feature} {b.symbol} {b.change}{' ' + b.detail if b.detail else ''}"
+                  f"  dependents: {', '.join(f for f, _ in b.dependents) or 'none'}")
+        for f in failed:
+            print(f"failing {f.feature} {f.kind} {f.item}  dependents: {', '.join(d for d, _ in f.dependents) or 'none'}")
         for item in items:
             print(f"{'direct' if item.direct else 'indirect'} {item.record}  {feature_impact.describe(item)}")
         for test in sorted({t for item in items for t in item.tests}):
@@ -573,8 +612,19 @@ def _feature_impact(args, root: Path) -> int:
 
 def cmd_impact(args) -> int:
     root = _root(args)
-    if args.markdown and not args.features:
-        print("error: --markdown needs --features", file=sys.stderr)
+    if args.markdown and not (args.features or args.collisions):
+        print("error: --markdown needs --features or --collisions", file=sys.stderr)
+        return 2
+    if (args.repo or args.fetch) and not args.collisions:
+        print("error: --repo and --fetch need --collisions", file=sys.stderr)
+        return 2
+    if args.collisions:
+        return cmd_collisions(args)
+    if args.results and not args.features:
+        print("error: --results needs --features", file=sys.stderr)
+        return 2
+    if args.since is None:
+        print("error: --since is required", file=sys.stderr)
         return 2
     if args.features:
         return _feature_impact(args, root)
@@ -1095,12 +1145,14 @@ def parser() -> argparse.ArgumentParser:
     d = sub.add_parser("discover", help="group assets and propose contexts from repository structure", parents=[root_option, json_option])
     d.set_defaults(fn=cmd_discover)
 
-    c = sub.add_parser("check", help="lint the vocabulary", parents=[root_option, json_option])
+    c = sub.add_parser("check", help="lint the vocabulary", parents=[root_option, json_option],
+                       formatter_class=argparse.RawDescriptionHelpFormatter,
+                       epilog="\n".join(["diagnostics:", *codes.help_lines()]))
     c.add_argument("--no-group", action="store_true",
                    help="print each diagnostic on its own line instead of folding repeats")
     c.add_argument("--results", metavar="FILE",
                    help="outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`: W019 reports each plan "
-                        "step they prove that names no pr")
+                        "step they prove that names no pr, and W026 checks the boxes of `done=proved` task lists")
     c.add_argument("--github", action="store_true",
                    help="read the issues of plan steps without a pr (GITHUB_TOKEN, sync.repo): W019 reports each "
                         "step whose issue is closed")
@@ -1122,7 +1174,7 @@ def parser() -> argparse.ArgumentParser:
     e = sub.add_parser("explain", help="explain discovered files and their inclusion rules", parents=[root_option, json_option])
     e.set_defaults(fn=cmd_explain)
 
-    dg = sub.add_parser("diagram", help="print a Mermaid diagram: one record's states, or the bound schemas")
+    dg = sub.add_parser("diagram", help="print a Mermaid diagram: one record's states, the bound schemas, or the workflows")
     diagrams = dg.add_subparsers(dest="view", required=True, metavar="view")
     st = diagrams.add_parser("state", help="print a Mermaid state diagram of one record's states and transitions",
                              parents=[root_option])
@@ -1132,6 +1184,9 @@ def parser() -> argparse.ArgumentParser:
     sd.add_argument("--format", choices=["mermaid", "table"], default="mermaid",
                     help="table prints one Markdown table of fields per bound schema")
     sd.set_defaults(fn=cmd_schema_diagram)
+    wd = diagrams.add_parser("workflows", help="print a Mermaid flowchart of the features, workflow files, and records "
+                                               "in the path catalog", parents=[root_option])
+    wd.set_defaults(fn=cmd_workflow_diagram)
 
     g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference, "
                                      "derived feature interactions with --kind interacts, "
@@ -1197,7 +1252,7 @@ def parser() -> argparse.ArgumentParser:
                          "`scenario: true` is met when its tagged scenarios passed")
     gh.set_defaults(fn=cmd_sync)
 
-    nx = sub.add_parser("next", help="report the plan steps that can start; never fails", parents=[root_option, json_option])
+    nx = sub.add_parser("next", help="report the plan steps that can start, unverified without pull requests; never fails", parents=[root_option, json_option])
     nx.add_argument("--repo", metavar="OWNER/NAME",
                     help="repository whose open pull requests cover steps (default: sync.repo, then $GITHUB_REPOSITORY)")
     nx.add_argument("--results", metavar="FILE",
@@ -1208,15 +1263,27 @@ def parser() -> argparse.ArgumentParser:
 
 
     im = sub.add_parser("impact", help="records a change touches and the callers it affects", parents=[root_option, json_option])
-    im.add_argument("--since", required=True, metavar="REV",
-                    help="baseline: the merge base of REV and HEAD")
+    im.add_argument("--since", metavar="REV",
+                    help="baseline: the merge base of REV and HEAD (required unless --collisions)")
     im.add_argument("--depth", type=_positive, default=None,
                     help="stop after this many caller hops, or feature hops with --features (default: no limit)")
     im.add_argument("--features", action="store_true",
                     help="report the features the change involves, directly and through requires and "
                          "interactions, with the tests and scenarios to run")
     im.add_argument("--markdown", action="store_true",
-                    help="with --features, print a Markdown section for a CI step summary")
+                    help="with --features or --collisions, print a Markdown section for a CI step summary")
+    im.add_argument("--results", metavar="FILE",
+                    help="with --features, outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`; "
+                         "the failing scenarios and cited tests are reported under their features")
+    im.add_argument("--collisions", action="store_true",
+                    help="instead of a change, report the open pull requests that touch the same feature, symbol, "
+                         "or diagnostic code; reads GitHub, never fails")
+    im.add_argument("--repo", metavar="OWNER/NAME",
+                    help="with --collisions, the repository whose open pull requests are compared "
+                         "(default: sync.repo, then $GITHUB_REPOSITORY)")
+    im.add_argument("--fetch", action="store_true",
+                    help="with --collisions, first fetch from origin the commits of the open pull requests "
+                         "that the repository lacks")
     im.set_defaults(fn=cmd_impact)
 
     cp = sub.add_parser("compare", help="new, resolved, and unchanged findings since a baseline", parents=[root_option])
@@ -1228,7 +1295,7 @@ def parser() -> argparse.ArgumentParser:
     cp.set_defaults(fn=cmd_compare)
 
     mp = sub.add_parser("maps", help="preview or write the generated blocks: the record maps that the maps: presets "
-                                     "select, the decision and plan lists, the support table, and the "
+                                     "select, the decision, plan and goal lists, the support table, and the "
                                      "reference blocks", parents=[root_option])
     mp.add_argument("--write", action="store_true",
                     help="rewrite the stale generated blocks (default: print the diff it would make)")

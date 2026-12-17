@@ -99,4 +99,4 @@ def test_the_record_prs_mode_lives_in_landed_and_reads_github_through_public_met
     for module in ("sync", "landed"):
         assert "github._" not in _source(module), module
     plan_run = next(n for n in ast.parse(_source("sync")).body if isinstance(n, ast.FunctionDef) and n.name == "_plan_run")
-    assert ast.unparse(plan_run.returns) == "list[Action]"
+    assert ast.unparse(plan_run.returns) == "tuple[list[Action], list[Pull]]"

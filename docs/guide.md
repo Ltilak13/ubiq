@@ -333,14 +333,14 @@ Every subcommand, generated from the command parser by `ubiq maps --write`:
 | `ubiq check` | lint the vocabulary |
 | `ubiq terms` | list the glossary, every use of a term (--refs), or names marked as vocabulary with no record (--candidates) |
 | `ubiq explain` | explain discovered files and their inclusion rules |
-| `ubiq diagram` | print a Mermaid diagram: one record's states, or the bound schemas |
+| `ubiq diagram` | print a Mermaid diagram: one record's states, the bound schemas, or the workflows |
 | `ubiq graph` | show composition edges: invoke, include, route, and reference, derived feature interactions with --kind interacts, or with --edge the records one edge away |
 | `ubiq adoption` | derive a feature adoption scorecard, or with --plan list ubiq's features in adoption order |
 | `ubiq sync` | carry edited views back to frontmatter, or mirror records to a tracker |
-| `ubiq next` | report the plan steps that can start; never fails |
+| `ubiq next` | report the plan steps that can start, unverified without pull requests; never fails |
 | `ubiq impact` | records a change touches and the callers it affects |
 | `ubiq compare` | new, resolved, and unchanged findings since a baseline |
-| `ubiq maps` | preview or write the generated blocks: the record maps that the maps: presets select, the decision and plan lists, the support table, and the reference blocks |
+| `ubiq maps` | preview or write the generated blocks: the record maps that the maps: presets select, the decision, plan and goal lists, the support table, and the reference blocks |
 | `ubiq coverage` | how much selected repository content has typed metadata |
 | `ubiq query` | select complete records from declared metadata collections |
 | `ubiq overlap` | list near-duplicate prose shared across records |
@@ -373,7 +373,7 @@ the same docs as `check`, minus historical ones, and never writes. Deciding what
 becomes a record or an alias is left to the
 [maintenance skill](../skills/maintain-ubiq/SKILL.md).
 
-Use the bundled GitHub Action (`uses: Ltilak13/ubiq@v0.16.1`) or the
+Use the bundled GitHub Action (`uses: Ltilak13/ubiq@v0.17.0`) or the
 [pre-commit](https://pre-commit.com) hook in `.pre-commit-hooks.yaml`; Markdown, YAML, and JSON changes trigger it.
 The [integration skill](../skills/apply-ubiq/SKILL.md) covers setup in another repo.
 The [no-code checks recipe](no-code-checks.md) combines `ubiq check` with `cue vet`,
@@ -417,6 +417,13 @@ deletion or force-push. Nothing bypasses it, administrators and the release incl
 so a commit reaches `main` only after it passed every check. In practice that is a
 tested pull request. Keep its check names aligned with the workflows.
 
+Besides the test, build and `pr-title` checks, it requires `markdownlint`,
+`cited-test-edits` and `cited-checks-fail-on-base`. `sync-check` stays advisory, and
+`decision-gate` is not required: a failure shows on the pull request and blocks nothing. Lower layers of a
+[stack](agents/stacks.md) skip these jobs, and a skipped check satisfies a required check,
+so only the top pull request has to pass them. A required check that never reports would
+block the merge, so a required job in `ci.yml` has no path filter.
+
 The Release workflow satisfies the required checks the same way. It pushes its
 `chore(release): prepare vX.Y.Z` commit to a temporary `release/vX.Y.Z` branch,
 dispatches the workflows behind the required checks on it (pushes made with the
@@ -441,6 +448,71 @@ gh api --method POST repos/Ltilak13/ubiq/rulesets \
 
 Classic branch protection on `main` must stay off, and neither it nor the ruleset may
 require a pull request: the release pushes its checked commit directly.
+
+## Workflows
+
+[workflows.json](../.ubiq/catalogs/workflows.json) lists every GitHub workflow, the composite
+action, and the pre-commit hooks of this repository, because GitHub validates the workflow YAML
+and the description cannot live inside it. Each entry says what the file is for, which feature
+records it implements (`implements`), and which records it reads or enforces (`reads`, one list
+per namespace). A file with no entry, or an entry naming a record that does not exist, fails
+`ubiq check`, and the diagram below is checked against the catalog (W009). Run
+`ubiq diagram workflows` to print it again.
+
+<!-- ubiq:graph view=workflows -->
+```mermaid
+flowchart LR
+  accTitle: Features, the files that implement them, and the records they read
+  accDescr: 8 files, 12 features, and 6 records, joined by 21 arrows. 4 more files name neither.
+  _github_workflows_ci_yml[".github/workflows/ci.yml"]
+  _github_workflows_decision_gate_yml[".github/workflows/decision-gate.yml"]
+  _github_workflows_github_sync_yml[".github/workflows/github-sync.yml"]
+  _github_workflows_inventory_example_yml[".github/workflows/inventory-example.yml"]
+  _github_workflows_no_code_checks_yml[".github/workflows/no-code-checks.yml"]
+  _github_workflows_stack_top_yml[".github/workflows/stack-top.yml"]
+  _pre_commit_hooks_yaml[".pre-commit-hooks.yaml"]
+  action_yml["action.yml"]
+  decision_decision_first_stack["decision:decision first stack"]
+  feature_adoption_scorecard["feature:adoption-scorecard"]
+  feature_change_review["feature:change-review"]
+  feature_cited_tests["feature:cited-tests"]
+  feature_frontmatter_schemas["feature:frontmatter-schemas"]
+  feature_github_sync["feature:github-sync"]
+  feature_glossary["feature:glossary"]
+  feature_graph_blocks["feature:graph-blocks"]
+  feature_no_code_checks["feature:no-code-checks"]
+  feature_overlap["feature:overlap"]
+  feature_record_graphs["feature:record-graphs"]
+  feature_support_matrix["feature:support-matrix"]
+  feature_typed_coverage["feature:typed-coverage"]
+  goal_self_adoption_goal["goal:self adoption goal"]
+  goal_work_tracking_goal["goal:work tracking goal"]
+  part_cloud_stacks["part:cloud stacks"]
+  plan_frontmatter_tracking["plan:frontmatter tracking"]
+  plan_no_code_dogfood["plan:no code dogfood"]
+  _github_workflows_decision_gate_yml --> decision_decision_first_stack
+  _github_workflows_github_sync_yml --> goal_work_tracking_goal
+  _github_workflows_github_sync_yml --> plan_frontmatter_tracking
+  _github_workflows_no_code_checks_yml --> goal_self_adoption_goal
+  _github_workflows_no_code_checks_yml --> plan_no_code_dogfood
+  _github_workflows_stack_top_yml --> part_cloud_stacks
+  feature_adoption_scorecard --> _github_workflows_no_code_checks_yml
+  feature_change_review --> _github_workflows_ci_yml
+  feature_cited_tests --> _github_workflows_ci_yml
+  feature_frontmatter_schemas --> _pre_commit_hooks_yaml
+  feature_frontmatter_schemas --> action_yml
+  feature_github_sync --> _github_workflows_ci_yml
+  feature_github_sync --> _github_workflows_github_sync_yml
+  feature_glossary --> _pre_commit_hooks_yaml
+  feature_glossary --> action_yml
+  feature_graph_blocks --> _pre_commit_hooks_yaml
+  feature_no_code_checks --> _github_workflows_no_code_checks_yml
+  feature_overlap --> _github_workflows_ci_yml
+  feature_record_graphs --> _github_workflows_inventory_example_yml
+  feature_support_matrix --> _github_workflows_ci_yml
+  feature_typed_coverage --> _github_workflows_ci_yml
+```
+<!-- /ubiq:graph -->
 
 ## Supported runtimes
 

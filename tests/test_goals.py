@@ -57,7 +57,7 @@ MET = {'assessment': 'met', 'gap': 'None remaining.', 'review': REVIEW,
 
 
 def _criterion(**fields):
-    return {'name': 'g', 'status': 'proposed', 'criteria': {'AC1': fields}}
+    return {'name': 'g', 'status': 'proposed', 'summary': 's', 'criteria': {'AC1': fields}}
 
 
 def test_met_assessment_with_review_and_adopted_issues_is_valid():

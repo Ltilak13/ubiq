@@ -79,8 +79,8 @@ def test_the_arrow_of_each_edge_kind_is_written_in_one_table():
     """The map reader inverts the writer's table, and neither module spells an arrow label again."""
     from ubiq import record_maps, view_edits
 
-    assert view_edits.RELATIONS == {label: (kind, backwards)
-                                    for kind, (label, backwards) in record_maps.ARROWS.items()}
+    assert view_edits.RELATIONS == {arrow.label: (kind, arrow.backwards)
+                                    for kind, arrow in record_maps.ARROWS.items()}
     source = (ROOT / "src/ubiq/view_edits.py").read_text()
     assert '"supported by"' not in source and '"implemented by"' not in source
     assert "edge.kind ==" not in inspect.getsource(record_maps.diagram)

@@ -1,7 +1,7 @@
 name: github-sync
 # Mirrors records to GitHub issues (`ubiq sync github`). The apply and drift jobs
-# read records and write only to issues; only the record-prs job commits, and it
-# never opens pull requests. Pull requests are checked by the `sync-check` job in
+# read records and write only to issues; only the record-prs and accept-decisions jobs
+# commit, and they never open pull requests. Pull requests are checked by the `sync-check` job in
 # ci.yml, which compares them with the base.
 on:
   push:
@@ -18,10 +18,73 @@ permissions:
   contents: read
 
 jobs:
+  # An edit of a pull request's title or body changes no record, so it runs no job here. A new
+  # base is also an `edited` event, and it can change what the pull request closes or its stack,
+  # so it runs. The `in review` labels that a body's closing keywords set are derived: they wait
+  # for the next sync, which every push to `main` and every pull request push runs.
   stack:
+    if: github.event.action != 'edited' || github.event.changes.base
     uses: ./.github/workflows/stack-top.yml
     permissions:
       pull-requests: read
+
+  # Runs the scenarios of `main`'s commit and saves their results, outside the `goal-issues`
+  # queue that `apply` waits in, so the queue holds only the GitHub writes. It runs whenever
+  # `apply` or `record-prs` runs: the first clauses are `apply`'s condition, the last
+  # `record-prs`'s on a schedule. Both jobs restore the results by commit and run the scenarios
+  # themselves on a miss, as when `main` moves before `apply` leaves the queue.
+  scenarios:
+    needs: stack
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base) &&
+      (needs.stack.outputs.top == 'true' || github.event.action == 'closed') &&
+      !(github.event.action == 'closed' && github.event.pull_request.merged &&
+      (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) == github.event.repository.default_branch)) ||
+      (github.event_name != 'pull_request' && github.event_name != 'schedule' && github.ref == 'refs/heads/main') ||
+      (needs.stack.outputs.top == 'true' && github.event_name == 'schedule' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - id: main
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: scenarios
+        with:
+          path: ${{ runner.temp }}/results.json
+          key: sync-scenarios-${{ steps.main.outputs.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.scenarios.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+      # The no-code recipe (no-code-spec AC2) needs Node; the cited tests run it.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.scenarios.outputs.cache-hit != 'true'
+        with:
+          node-version: "22"
+      - if: steps.scenarios.outputs.cache-hit != 'true'
+        run: python -m pip install -e '.[dev]'
+      - name: Run goal scenarios
+        if: steps.scenarios.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          UBIQ_RUN_RECIPE: "1"
+        run: |
+          python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
+      # A pull request run saves too: the cache is then scoped to its ref, which this run's `apply`
+      # shares. A run on `main` saves for every ref.
+      - name: Save the scenario results
+        if: steps.scenarios.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/results.json
+          key: sync-scenarios-${{ steps.main.outputs.sha }}
 
   # No `paths:` filter: GitHub cannot read `sync.records` from ubiq.yaml, and
   # planning with nothing to do is cheap and idempotent.
@@ -31,10 +94,12 @@ jobs:
     # to the target branch for that event, so the second clause excludes pull requests.
     # A pull request run syncs `main`, so one run per stack is enough: only the top
     # pull request runs it. A closed pull request still runs, because closing a lower
-    # layer changes its labels and no push to `main` follows.
-    needs: stack
+    # layer changes its labels and no push to `main` follows. It waits for `scenarios`, which
+    # usually leaves this commit's results in the cache, so the queue below holds only the sync.
+    needs: [stack, scenarios]
     if: >-
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base) &&
       (needs.stack.outputs.top == 'true' || github.event.action == 'closed') &&
       !(github.event.action == 'closed' && github.event.pull_request.merged &&
       (github.event.pull_request.stack.base.ref || github.event.pull_request.base.ref) == github.event.repository.default_branch)) ||
@@ -80,7 +145,7 @@ jobs:
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       # The scenario results depend only on the commit of `main`, so a burst of runs on
       # one commit runs the scenarios once.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.queue.outputs.superseded != 'true'
         id: scenarios
         with:
@@ -106,15 +171,38 @@ jobs:
           UBIQ_RUN_RECIPE: "1"
         run: |
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
+      # On a miss (`main` moved while the job waited), saved here, before the sync: a sync with
+      # findings exits 1, and a cache that the job saves at its end is not saved when the job fails.
+      # A pull request run saves nothing: no other ref could restore what it saved.
+      - name: Save the scenario results
+        if: >-
+          steps.queue.outputs.superseded != 'true' && steps.scenarios.outputs.cache-hit != 'true' &&
+          github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/results.json
+          key: sync-scenarios-${{ steps.main.outputs.sha }}
+      # GitHub answers a read with 304, which costs no quota, when it gets the ETag of the reply that
+      # the run kept (`UBIQ_GITHUB_ETAGS`). A cache is restored only from the run's own ref or the default
+      # branch, so a run on `main` saves the store and every pull request run restores it.
+      - name: Restore the GitHub ETags
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.queue.outputs.superseded != 'true'
+        with:
+          path: ${{ runner.temp }}/github-etags.gz
+          key: github-etags-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: github-etags-
       # Every run syncs every record, so a later run covers a skipped one. A record
       # with no parent issue can still be created twice while GitHub's issue list lags.
-      # Findings in a pull request run come from `main`, so they do not fail the pull
+      # Findings (exit 1) in a pull request run come from `main`, so they do not fail the pull
       # request: the push run on `main` judges them, and `sync-check` judges the pull request.
+      # An error (any other status) does not fail the pull request either, but it is annotated.
       - name: Create and close issues
         if: steps.queue.outputs.superseded != 'true'
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          UBIQ_GITHUB_ETAGS: ${{ runner.temp }}/github-etags.gz
           FENCE: "```"
         run: |
           status=0
@@ -123,20 +211,48 @@ jobs:
           ubiq sync github --apply --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/plan.json" || status=$?
           { echo "${FENCE}json"; cat "$RUNNER_TEMP/plan.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ] && [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            note="Sync of main exited $status. The push run on main judges drift on main; sync-check judges this pull request's drift."
-            echo "::notice title=Sync findings come from main::$note"
+            if [ "$status" -eq 1 ]; then
+              note="Sync of main exited 1. The push run on main judges drift on main; sync-check judges this pull request's drift."
+              echo "::notice title=Sync findings come from main::$note"
+            else
+              # Status 2 is a read or write error (a rate limit, or an apply that stopped part
+              # way) and any other status is a crash. The sync of main did not complete, so say
+              # so, but a pull request cannot fix it and must not fail for it.
+              note="Sync of main exited $status, so it did not complete: an error, not a finding. Read the step log. The pull request does not fail, and the next run on main syncs again."
+              echo "::error title=Sync of main did not complete::$note"
+            fi
             echo "$note" >> "$GITHUB_STEP_SUMMARY"
             status=0
           fi
           exit "$status"
+      # Named by the file's content, so an unchanged store makes no new cache entry. Pull request runs
+      # only restore: a cache they saved is out of reach of every other ref.
+      - name: Name the GitHub ETags
+        id: etags
+        if: always() && steps.queue.outputs.superseded != 'true' && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/github-etags.gz" ]; then
+            echo "key=github-etags-$(sha256sum "$RUNNER_TEMP/github-etags.gz" | cut -c1-32)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save the GitHub ETags
+        if: always() && steps.queue.outputs.superseded != 'true' && github.event_name != 'pull_request' && steps.etags.outputs.key != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/github-etags.gz
+          key: ${{ steps.etags.outputs.key }}
 
   # Writes `pr:` into each plan step that landed (proved, or its issue closed) and names no pr, so
   # no person has to record it and the step stops looking free. It is the only job here that
   # commits: to main, after the required checks pass on its commit (push_after_checks.py).
   record-prs:
     # The stack gate counts every push and dispatch as the top; pull requests never run this job.
-    needs: stack
-    if: needs.stack.outputs.top == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # It waits for `scenarios`, whatever its result, to restore the scenario results saved for the
+    # same commit instead of running them a second time. It does not wait in `apply`'s queue.
+    needs: [stack, scenarios]
+    if: >-
+      !cancelled() && needs.stack.outputs.top == 'true' && github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     concurrency:
@@ -158,20 +274,29 @@ jobs:
           # `git blame` finds the pull request that cited a step's tests.
           fetch-depth: 0
           persist-credentials: false
+      - id: main
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: scenarios
+        with:
+          path: ${{ runner.temp }}/results.json
+          key: sync-scenarios-${{ steps.main.outputs.sha }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.scenarios.outputs.cache-hit != 'true'
         with:
           node-version: "22"
       - run: python -m pip install -e '.[dev]'
       - name: Run goal scenarios
+        if: steps.scenarios.outputs.cache-hit != 'true'
         shell: bash
         env:
           UBIQ_RUN_RECIPE: "1"
         run: |
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
-      - name: Record the pull requests of landed steps
+      - name: Record the pull requests of landed steps and the issues of plans
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -191,11 +316,66 @@ jobs:
         run: |
           mapfile -t files < <(git diff --name-only)
           if [ "${#files[@]}" -eq 0 ]; then
-            echo "Every landed step names its pull request."
+            echo "Every landed step names its pull request, and every active plan its issue."
             exit 0
           fi
           python scripts/push_after_checks.py --branch ubiq/record-prs \
-            --message "docs(plans): record the pull requests of landed steps" "${files[@]}"
+            --message "docs(plans): record landed pull requests and opened plan issues" "${files[@]}"
+
+  # Records the owner's acceptance of each decision whose pull request merged with
+  # `accept_on_merge: true` (docs/decisions/0025-decision-first-stack.md), and closes the plan
+  # step that tracked it. Like record-prs, it commits to main only after the required checks pass.
+  accept-decisions:
+    needs: stack
+    if: needs.stack.outputs.top == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: accept-decisions
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      # Start the required checks on the commit and read their results.
+      actions: write
+      checks: read
+      pull-requests: read
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          # The commit that added `accept_on_merge` names the pull request that merged it.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - name: Record the acceptance of merged decisions
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FENCE: "```"
+        run: |
+          python scripts/accept_merged_decisions.py > "$RUNNER_TEMP/accepted.json"
+          # The decision list shows each status and date, and a step's review is a map edge.
+          ubiq maps --write > /dev/null
+          { echo "${FENCE}json"; cat "$RUNNER_TEMP/accepted.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Push the acceptance to main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mapfile -t files < <(git diff --name-only)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No merged decision waits for its acceptance."
+            exit 0
+          fi
+          python scripts/push_after_checks.py --branch ubiq/accept-decisions \
+            --message "docs(decisions): record the owner's acceptance of merged decisions" "${files[@]}"
 
   # Reports edits made on GitHub (a closed or deleted issue, a stray number).
   # Read-only: it never applies. A difference fails the run.
@@ -211,24 +391,52 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          fetch-depth: 0  # collisions compares each open pull request with its merge base
+      - id: main
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      # The last push to `main` has usually saved this commit's results.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: scenarios
+        with:
+          path: ${{ runner.temp }}/results.json
+          key: sync-scenarios-${{ steps.main.outputs.sha }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       # The no-code recipe (no-code-spec AC2) needs Node; the cited tests run it.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.scenarios.outputs.cache-hit != 'true'
         with:
           node-version: "22"
       - run: python -m pip install -e '.[dev]'
       - name: Run goal scenarios
+        if: steps.scenarios.outputs.cache-hit != 'true'
         shell: bash
         env:
           UBIQ_RUN_RECIPE: "1"
         run: |
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
+      # GitHub answers a read with 304, which costs no quota, when it gets the ETag of the reply that
+      # the run kept (`UBIQ_GITHUB_ETAGS`). A cache is restored only from the run's own ref or the default
+      # branch, so a run on `main` saves the store and every pull request run restores it.
+      - name: Restore the GitHub ETags
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/github-etags.gz
+          key: github-etags-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: github-etags-
+      # Advisory: open pull requests that touch the same feature, symbol, or diagnostic code.
+      - name: Report open pull request collisions
+        continue-on-error: true
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ubiq impact --collisions --fetch --markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Report drift between main and GitHub
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          UBIQ_GITHUB_ETAGS: ${{ runner.temp }}/github-etags.gz
           FENCE: "```"
         run: |
           status=0
@@ -237,3 +445,19 @@ jobs:
           ubiq sync github --check --ignore-derived --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/drift.json" || status=$?
           { echo "Drift between \`main\` and GitHub issues:"; echo "${FENCE}json"; cat "$RUNNER_TEMP/drift.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$status"
+      # Named by the file's content, so an unchanged store makes no new cache entry. The nightly run
+      # is on `main`, so pull requests can restore what it saves.
+      - name: Name the GitHub ETags
+        id: etags
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/github-etags.gz" ]; then
+            echo "key=github-etags-$(sha256sum "$RUNNER_TEMP/github-etags.gz" | cut -c1-32)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save the GitHub ETags
+        if: always() && steps.etags.outputs.key != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/github-etags.gz
+          key: ${{ steps.etags.outputs.key }}

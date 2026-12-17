@@ -26,9 +26,14 @@ if TYPE_CHECKING:
 ISSUE_FIELDS = ('closes', 'keyword_closes', 'closing_intent', 'refs', 'mentions')
 
 
+def plan_marker(plan: str) -> str:
+    """The text of the marker that the sync puts in the issue it opens for a plan."""
+    return f'ubiq-plan: {plan}'
+
+
 def step_marker(plan: str, step: str) -> str:
     """The text of the marker that the sync puts in a step's issue body."""
-    return f'ubiq-plan: {plan} {step}'
+    return f'{plan_marker(plan)} {step}'
 
 
 def covers(pull: Mapping[str, Any], plan: str, step: str, branch: str = '', issues: Iterable[int] = ()) -> bool:
@@ -45,6 +50,11 @@ def covers(pull: Mapping[str, Any], plan: str, step: str, branch: str = '', issu
 def landed(pull: Mapping[str, Any]) -> bool:
     """Whether a closed pull request merged into the trunk, or into a base whose commits reached it."""
     return bool(pull.get('merged') and (pull.get('trunk') or pull.get('reachable')))
+
+
+def landed_numbers(pulls: Iterable[Mapping[str, Any]]) -> list[int]:
+    """The numbers of the `pulls` that `landed`, in order."""
+    return sorted(p['number'] for p in pulls if landed(p))
 
 
 def landed_pulls(closed: Iterable[Mapping[str, Any]], plan: str, step: str, branch: str = '',
@@ -140,8 +150,50 @@ def set_step_pr(text: str, step: str, prs: Sequence[int], issue: int | None = No
     return '\n'.join(lines)
 
 
-# A cited test (`tests/x.py::test_y`), `scenario: true`, or `status: done` line in a step: the work that proves it.
-PROOF_LINE_RE = re.compile(r'^\s+(?:-\s+\S+::\S+|scenario:\s*true|status:\s*done)\s*(?:#.*)?$')
+def set_step_issue(text: str, step: str, issue: int) -> str:
+    """`text` with `issue: <n>` added as the last field of a step.
+
+    Raises ValueError when the step is missing, is written in flow style, or already has an `issue`.
+    """
+    lines = text.split('\n')
+    span = step_span(lines, step)
+    if span is None:
+        raise ValueError(f'no block-style step {step} in the frontmatter')
+    start, stop = span
+    fields = [row for row in lines[start + 1:stop] if row.strip() and not row.lstrip().startswith('#')]
+    if not fields:
+        raise ValueError(f'step {step} is written on one line')
+    indent = fields[0][:len(fields[0]) - len(fields[0].lstrip())]
+    if any(re.match(rf'{indent}issue:', row) for row in fields):
+        raise ValueError(f'step {step} already has an issue')
+    lines[stop:stop] = [f'{indent}issue: {issue}']
+    return '\n'.join(lines)
+
+
+def set_plan_issue(text: str, issue: int) -> str:
+    """`text` with `issue: <n>` added to the plan's frontmatter after its `status`.
+
+    Raises ValueError when the frontmatter has no top-level `status` or already has an `issue`.
+    """
+    lines = text.split('\n')
+    try:
+        end = lines.index('---', 1)
+    except ValueError:
+        raise ValueError('no frontmatter') from None
+    top = lines[1:end]
+    if any(row.startswith('issue:') for row in top):
+        raise ValueError('the plan already has an issue')
+    status = next((n for n, row in enumerate(top, 1) if row.startswith('status:')), None)
+    if status is None:
+        raise ValueError('no top-level status in the frontmatter')
+    lines[status + 1:status + 1] = [f'issue: {issue}']
+    return '\n'.join(lines)
+
+
+# A cited test (`tests/x.py::test_y`), a formal citation (`tla:specs/x.tla#Name`), `scenario: true`, or
+# `status: done` line in a step: the work that proves it.
+PROOF_LINE_RE = re.compile(r'^\s+(?:-\s+(?:\S+::\S+|[\x22\x27]?[a-z][a-z0-9_]*:[^\s:#]+#\S+)|scenario:\s*true|status:\s*done)'
+                           r'\s*(?:#.*)?$')
 
 
 def _proof_commits(root: Path, path: str, step: str) -> dict[str, set[str]]:
@@ -207,27 +259,56 @@ def _stacked_source(github: GitHub, closed: Sequence[Mapping[str, Any]], number:
     return sorted(found)
 
 
-def record_prs(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], proved: Mapping[tuple[str, str], bool],
-               closed_issues: Iterable[int], marked: Mapping[str, Sequence[int]],
-               closed_pulls: Sequence[Mapping[str, Any]]) -> int:
-    """`ubiq sync github --record-prs`: write `pr:` into each step `unrecorded` finds, from the steps
-    `proved` and the `closed_issues`.
+# `(plan, step, why, opened, issues)`: a step `unrecorded` finds, the issue the sync opened for it, and the issues that track it.
+Unrecorded = tuple[Mapping[str, Any], str, str, 'int | None', list[int]]
+
+
+def covering(closed: Iterable[Mapping[str, Any]], found: Unrecorded) -> list[Mapping[str, Any]]:
+    """The closed pull requests that `covers` an unrecorded step."""
+    plan_record, step, _, _, issues = found
+    return [p for p in closed if covers(p, plan_record['name'], step, plan_record['steps'][step].get('branch', ''), issues)]
+
+
+def record_prs(root: Path, github: GitHub, steps: Sequence[Unrecorded], closed_pulls: Sequence[Mapping[str, Any]],
+               plan_issues: Sequence[tuple[Mapping[str, Any], int]] = (),
+               unissued: Sequence[tuple[Mapping[str, Any], str, int]] = ()) -> int:
+    """`ubiq sync github --record-prs`: write `pr:` into each of the `steps` that `unrecorded` finds.
 
     A step's pull requests are the merged ones that reached the trunk and `covers` it, read
     from the recent closed pull requests. When none does, they are the pull requests that brought
     the commits which last changed the step's cited tests, `scenario: true`, or `status: done` line on
     this checkout, or the layer of a stack merged into one of them that wrote those lines.
     A step with neither is printed as unmatched and left alone. A step with no `issue` whose marker an
-    issue the sync opened carries (`marked`: marker -> the issues that track it) also gets that
-    `issue`, since a step with a `pr` and no `issue` tracks no issue. Prints what it wrote as JSON.
+    issue the sync opened carries also gets that `issue`, since a step with a `pr` and no `issue`
+    tracks no issue. An active plan with no `issue` gets the issue the sync opened for it, which
+    carries its marker. A step that already names a `pr` and no `issue`, which an earlier run recorded
+    before the sync opened its issue, gets that issue too (`unissued`). Prints what it wrote as JSON.
     """
-    recorded, unmatched = [], []
-    for plan_record, step, why in unrecorded(plans, proved, closed_issues):
-        spec = plan_record['steps'][step]
-        # The issue the sync opened for a step with no `issue`: keep tracking it once the step has a pr.
-        opened = None if spec.get('issue') else next(iter(marked.get(step_marker(plan_record['name'], step), [])), None)
-        issues = [spec['issue']] if spec.get('issue') else [opened] if opened else []
-        prs = landed_pulls(closed_pulls, plan_record['name'], step, spec.get('branch', ''), issues)
+    recorded: list[dict[str, Any]] = []
+    unmatched: list[dict[str, Any]] = []
+    for plan_record, step, number in unissued:
+        entry = {'plan': plan_record['name'], 'step': step, 'path': plan_record['path'], 'issue': number,
+                 'why': "the sync opened the step's issue"}
+        path = root / plan_record['path']
+        try:
+            path.write_text(set_step_issue(path.read_text(encoding='utf-8'), step, number), encoding='utf-8')
+        except (OSError, ValueError) as exc:
+            unmatched.append({**entry, 'reason': str(exc)})
+            continue
+        recorded.append(entry)
+    for plan_record, plan_issue in plan_issues:
+        entry = {'plan': plan_record['name'], 'path': plan_record['path'], 'issue': plan_issue,
+                 'why': "the sync opened the plan's issue"}
+        path = root / plan_record['path']
+        try:
+            path.write_text(set_plan_issue(path.read_text(encoding='utf-8'), plan_issue), encoding='utf-8')
+        except (OSError, ValueError) as exc:
+            unmatched.append({**entry, 'reason': str(exc)})
+            continue
+        recorded.append(entry)
+    for unrecorded_step in steps:
+        plan_record, step, why, opened, _ = unrecorded_step
+        prs = landed_numbers(covering(closed_pulls, unrecorded_step))
         if not prs:
             found: set[int] = set()
             for commit, lines in _proof_commits(root, plan_record['path'], step).items():
@@ -247,7 +328,8 @@ def record_prs(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], p
         recorded.append({**entry, 'pr': prs, **({'issue': opened} if opened else {})})
     print(json.dumps({'recorded': recorded, 'unmatched': unmatched}, indent=2))
     for entry in unmatched:
-        print(f"unmatched: {entry['plan']}/{entry['step']} ({entry['why']}): {entry['reason']}", file=sys.stderr)
+        name = '/'.join(entry[k] for k in ('plan', 'step') if k in entry)
+        print(f"unmatched: {name} ({entry['why']}): {entry['reason']}", file=sys.stderr)
     return 0
 
 

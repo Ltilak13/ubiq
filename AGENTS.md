@@ -1,7 +1,8 @@
 ---
 name: agents
 description: How to work in the ubiq repository. Routes each kind of change to the reference that owns it and lists the checks to run before finishing.
-uses: [part:adding work, policy:fact homes policy, policy:goal evidence policy, skill:maintain-ubiq]
+uses: [policy:fact homes policy]
+routes: [part:adding work, part:cloud stacks, part:pin an action, policy:goal evidence policy, skill:maintain-ubiq]
 ---
 
 # Working in ubiq
@@ -16,10 +17,12 @@ before you change what it covers, and link to it instead of restating it
 
 ## Find your reference
 
+<!-- ubiq:check source=self edges="Read first=routes" complete=true -->
 | When you | Read first |
 | --- | --- |
 | Need the reason behind a design, or explain ubiq to someone | [What ubiq makes checkable](docs/checkable-prose.md) |
 | Add, schedule, or finish work: a criterion, plan step, feature, or decision | [Adding work](docs/agents/add-work.md) |
+| Propose a decision, or stack work on one | [Propose and accept a decision](docs/decisions/README.md#propose-and-accept-a-decision) |
 | Pick a plan step to work on | [Picking free work](docs/plans/README.md#picking-free-work) |
 | Assess a goal criterion or cite evidence for one | [Goal evidence policy](docs/policies/goal-evidence.md) |
 | Edit `docs/spec.md`, `src/ubiq/kinds.py`, or the survey pins | [Spec guarantees rule](.cursor/rules/ubiq-project.mdc) |
@@ -28,7 +31,9 @@ before you change what it covers, and link to it instead of restating it
 | Fix references, unlinked mentions, or glossary terms | [maintain-ubiq](skills/maintain-ubiq/SKILL.md) |
 | Touch GitHub issues, labels, or the sync | [GitHub sync](docs/github-sync.md) |
 | Open, stack, or merge pull requests | [Stacks](docs/agents/stacks.md) |
+| Add or change an action in a workflow | [Pin a new GitHub Action](docs/agents/pin-github-action.md) |
 | Add, remove, or change an import between modules in `src/ubiq` | [Module map](docs/module-map.md) |
+<!-- /ubiq:check -->
 
 ## Rules that live here
 
@@ -38,16 +43,23 @@ before you change what it covers, and link to it instead of restating it
   ([picking free work](docs/plans/README.md#picking-free-work)).
 - Never write a GitHub issue by hand. Change the record, and the sync acts on
   `main` ([hook](.codex/hooks/block-issue-writes.py)).
+- When a rule or check forces an awkward form, such as a dodge glob, a stale name kept for a
+  citation, an allowlist entry, or a hand-rolled replacement for a standard tool, the rule is the
+  defect. Fix it in its own commit, or stop and report it; don't write around it.
 - Link with relative Markdown links, and link a term to its record the same
   way: ubiq checks a link to a record as a reference. Don't write `[[term]]`
   in this repository; GitHub and Obsidian don't open it.
 - Don't change the version or the install pins. The release workflow sets them
   ([check_release_docs.py](scripts/check_release_docs.py)).
+- Never merge a pull request. Open it, stack the work that depends on it on top
+  ([stacks](docs/agents/stacks.md)), and leave every merge to the owner.
 - Give each pull request one change and a Conventional Commits title
   ([check_pr_title.py](scripts/check_pr_title.py)).
-- Author commits as the user. Don't add AI co-author trailers: no
-  `Co-Authored-By` line that names an AI or agent
-  ([check_commit_authors.py](scripts/check_commit_authors.py)).
+- Author commits as the user. When an agent made a commit, end its message with only
+  a `Claude-Session:` line, and no `Co-Authored-By` trailer that names an AI or agent, even
+  if the harness asks for one. The `commit-msg` hook that
+  [dev-env.sh](scripts/dev-env.sh) installs rejects it, and CI runs the same
+  [check](scripts/check_commit_authors.py).
 
 ## Before you finish
 
@@ -62,7 +74,7 @@ calls:
 .venv/bin/ruff check src tests scripts .codex/hooks vulture_whitelist.py && .venv/bin/python -m mypy
 .venv/bin/vulture
 .venv/bin/python scripts/module_map.py --check
-.venv/bin/python -m pytest -n auto
+.venv/bin/python -m pytest -n auto --dist worksteal
 .venv/bin/ubiq check
 .venv/bin/ubiq maps
 .venv/bin/pre-commit run markdownlint-cli2 --files <paths>

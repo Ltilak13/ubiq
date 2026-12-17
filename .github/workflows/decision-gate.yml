@@ -1,0 +1,49 @@
+name: decision-gate
+# Marks a pull request stacked above a decision that the owner has not accepted by merging
+# (docs/decisions/0025-decision-first-stack.md): each such layer is a prototype of the decision,
+# not accepted. The check passes and says so in a `::notice` annotation, the log, and the job
+# summary. It is not a required check: the owner merges a whole stack in one action while the top's
+# gate would still be failing, and a check that is red on every decision-first stack teaches people
+# to ignore red. A real error in the gate (unreadable records, a malformed decision, an API failure)
+# and work merged into a decision's branch still fail it. Every layer checks itself, so this workflow
+# does not wait for the stack-top gate: that gate skips the layers this one must mark.
+on:
+  pull_request:
+    # A changed base sends `edited` with `changes.base`, such as the retarget to main when the
+    # owner merges the pull request below on its own: the gate runs again on the new base. GitHub's
+    # one-action stack merge retargets nothing (docs/decisions/README.md#propose-and-accept-a-decision).
+    # A body or title edit runs it too; skipping those runs would report a passing check.
+    types: [opened, edited, synchronize, reopened]
+  # A commit pushed by push_after_checks.py has no pull request; the skipped job passes.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  decision-gate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The head, not the merge ref: right after a retarget GitHub may not have made the merge
+          # ref yet. The gate reads the records on the head, the base branch, and the trunk, and the
+          # branches of the plan steps, so it fetches every branch.
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TRUNK: ${{ github.event.repository.default_branch }}
+        run: python scripts/decision_gate.py

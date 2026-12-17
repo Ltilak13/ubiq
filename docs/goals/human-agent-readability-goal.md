@@ -1,6 +1,7 @@
 ---
 name: human-agent-readability-goal
 status: active
+summary: 'A shared interface for people and agents: finding, understanding, navigating, and correctly using information'
 criteria:
   AC1:
     assessment: deferred
@@ -41,7 +42,7 @@ criteria:
     assessment: unassessed
     priority: P2
     support: []
-    gap: "tests/test_markdownlint_config.py shows that CI runs markdownlint-cli2 on all Markdown on main and at the top of each pull request stack, that the Codex and Claude Code edit hooks lint changed Markdown and block on a finding, and that each relaxed rule and inline disable states its reason. Two parts are unproved. The markdownlint CI job is not a required check in .github/rulesets/main-required-checks.json, so Markdown that fails it can still merge. As of 2026-12-11 the edit hooks run the markdownlint-cli2 hook that .pre-commit-config.yaml pins, through the worktree's .venv/bin/pre-commit, so agents and CI lint with one version. Where that pre-commit is missing, or pre-commit itself fails (such as a failed linter install), the hook prints a notice on stderr and lets the edit stand. The hook exits 0 then, and Claude Code does not show the agent the stderr of a hook that exits 0, so the agent is not told that its Markdown went unlinted. No check makes agent environments set up the worktree venv."
+    gap: "tests/test_markdownlint_config.py shows that CI runs markdownlint-cli2 on all Markdown on main and at the top of each pull request stack, that the Codex and Claude Code edit hooks lint changed Markdown and block on a finding, and that each relaxed rule and inline disable states its reason. Two parts are unproved. The markdownlint CI job is not a required check in .github/rulesets/main-required-checks.json, so Markdown that fails it can still merge. The edit hooks run the markdownlint-cli2 hook that .pre-commit-config.yaml pins, through the worktree's .venv/bin/pre-commit, so agents and CI lint with one version. Where that pre-commit is missing, or pre-commit itself fails (such as a failed linter install), the hook prints a notice on stderr and lets the edit stand. The hook exits 0 then, and Claude Code does not show the agent the stderr of a hook that exits 0, so the agent is not told that its Markdown went unlinted. No check makes agent environments set up the worktree venv."
   AC9:
     assessment: unassessed
     priority: P2

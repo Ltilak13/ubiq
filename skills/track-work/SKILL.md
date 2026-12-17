@@ -58,6 +58,11 @@ criterion; renaming a test means updating its citation in the same change.
 
 ## 4. Open the pull request
 
+When the work waits on an answer only the owner can give, propose the decision in its own
+pull request and stack the work on it, one pull request per step, instead of waiting.
+Follow the repository's rule for how the owner accepts a decision and how its stack is
+held until then.
+
 Write `Refs #n` for each tracked issue. A closing keyword on an unmet criterion's own
 issue fails the sync check. The pull request's sync preview shows what merging will
 change; it never fails the check.

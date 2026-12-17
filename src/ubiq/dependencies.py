@@ -194,9 +194,10 @@ def validate_checkout(dependency: Dependency, index: Index,
             + git(root, "ls-files", "--others", "-z").split("\0"))
         patterns = (*cfg.docs, *cfg.historical, *cfg.overlays, *cfg.edges.install,
                     *(rule.glob for rule in cfg.glossary),
-                    *(pattern for spec in cfg.schemas for pattern in spec.files))
+                    *(pattern for spec in cfg.schemas for pattern in spec.files),
+                    *(glob for spec in cfg.catalogs for glob in spec.glob))
         # Retain lexical names so retargeted schema/catalog symlinks remain dirty inputs.
-        explicit = {root / "ubiq.yaml", *inputs, *(s.file for s in cfg.catalogs),
+        explicit = {root / "ubiq.yaml", *inputs, *(s.file for s in cfg.catalogs if s.file is not None),
                     *(root / s.schema.split("#", 1)[0] for s in cfg.schemas)}
         explicit.update(path for pattern in patterns for path in pattern.walk(cfg.ignore, index=index))
         if cfg.symbol_coverage:

@@ -12,9 +12,12 @@
 #   compare          fail on drift that the pull request adds, and add the pending list to
 #                    the job summary
 #
-# `results.json`, `results.xml` and `base-drift.json` in RUNNER_TEMP depend only on the base
-# commit and GitHub, so the job caches them by base commit. A rate-limit error is final:
-# another read would fail the same way and use more of the quota.
+# `results.json` in RUNNER_TEMP depends only on the base commit, so the job caches it by base
+# commit, under the key that the `apply` job of github-sync.yml saves on `main`. That job runs in
+# another directory, so a restored file is reused only when the base worktree can read its
+# feature paths. With UBIQ_GITHUB_READS set, the base and head checks share one read
+# of GitHub, so they compare against the same state and the second check reads nothing again.
+# A rate-limit error is final: another read would fail the same way and use more of the quota.
 set -euo pipefail
 
 temp="${RUNNER_TEMP:?RUNNER_TEMP is not set}"
@@ -25,6 +28,22 @@ read_base_drift() {
   local status=0
   bash "$temp/base-drift.sh" > "$temp/base-drift.json" || status=$?
   [[ $status -eq 0 || ($status -eq 1 && -s "$temp/base-drift.json") ]]
+}
+
+# `--results` drops a result whose feature path is outside its root, so a file with an absolute
+# path into another checkout would read as scenarios that never ran.
+readable_in_base() {
+  python - "$1" "$base_tree" <<'PY'
+import json, sys
+from pathlib import Path
+
+try:
+    features = [Path(item["feature"]) for item in json.loads(Path(sys.argv[1]).read_text())["results"]]
+except (OSError, ValueError, KeyError, TypeError):
+    sys.exit(1)
+base = Path(sys.argv[2]).resolve()
+sys.exit(any(f.is_absolute() and not f.resolve().is_relative_to(base) for f in features))
+PY
 }
 
 case "${1:-}" in
@@ -39,8 +58,11 @@ case "${1:-}" in
     ;;
   base-scenarios)
     if [[ -s "$temp/results.json" ]]; then
-      echo "reusing the cached scenario results of the base"
-      exit 0
+      if readable_in_base "$temp/results.json"; then
+        echo "reusing the cached scenario results of the base"
+        exit 0
+      fi
+      echo "not reusing the cached scenario results: their feature paths are in another checkout"
     fi
     cd "$base_tree"
     export UBIQ_RUN_RECIPE=1 PYTHONPATH="$PWD/src"

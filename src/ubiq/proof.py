@@ -1,16 +1,20 @@
-"""Executable proof for tracked records: the tests a record cites in `checks:`.
+"""Executable proof for tracked records: the checks a record cites in `checks:`.
 
-A goal criterion, a plan step, or a feature record can list `checks:`, pytest node ids
-such as `tests/test_sync.py::test_drift` or `tests/test_x.py::TestCase::test_y`. Like
-tagged scenarios (`scenario: true`), the cited tests prove the record: it is met,
-done, or shipped exactly when every proof it declares passed in the results of a run
-on `main`. A record that declares no executable proof falls back to a person's
-`review`, which says why it cannot be tested (`review.untestable`).
+A goal criterion, a plan step, or a feature record can list `checks:`. An entry is a pytest
+node id, such as `tests/test_sync.py::test_drift` or `tests/test_x.py::TestCase::test_y`, or
+a formal citation `CHECKER:PATH#NAME`, such as `tla:specs/claim.tla#NoDoubleClaim`
+(docs/decisions/0030-evidence-citations.md). Like tagged scenarios (`scenario: true`), the
+cited checks prove the record: it is met, done, or shipped exactly when every proof it
+declares passed in the results of a run on `main`. A record that declares no executable
+proof falls back to a person's `review`, which says why it cannot be tested
+(`review.untestable`).
 
 The pytest plugin (`ubiq.pytest_plugin`) records the outcome of every test it runs
 beside the scenario outcomes, and `scripts/run_sync_scenarios.py` runs the tests
-that records cite. `ubiq check` reports E020 for a cited test that does not exist,
-so a typo or a renamed test fails before it can withhold a proof.
+that records cite. Ubiq runs no formal checker: the result of a formal citation arrives in
+the same results, keyed by the citation as written. `ubiq check` reports E020 for a cited
+test or formal check that does not exist, so a typo, a renamed test, or a deleted law fails
+before it can withhold a proof. `CHECKERS` is the one table of formal checkers.
 
 `judge` is the one answer to "is this record proved": the sync closes issues by it,
 `ubiq next` and the needs-attention signal read it, and the proof-routing diagnostics
@@ -31,12 +35,74 @@ from .landed import step_marker
 from .schemas import RecordFile, record_files
 
 CHECK_RE = re.compile(r"^(?P<path>[^\s:]+\.py)(?P<names>(?:::[A-Za-z_][A-Za-z0-9_]*){1,2})$")
-# Results key namespace for cited tests: (CHECKS, node id) -> outcome.
+# A formal citation, CHECKER:PATH#NAME. Which checkers exist is `CHECKERS`, not this pattern.
+FORMAL_RE = re.compile(r"^(?P<checker>[a-z][a-z0-9_]*):(?P<path>[^\s:#]+)#(?P<name>[^\s:#]+)$")
+# Results key namespace for cited checks: (CHECKS, node id or formal citation) -> outcome.
 CHECKS = "::checks"
 
 
+@dataclass(frozen=True)
+class Checker:
+    """One formal checker that a record can cite. Ubiq reads its files as text and never runs it."""
+
+    suffix: str  # the suffix of the file that a citation names
+    strength: str  # what a pass establishes within its scope: a label, never a rank
+    what: str  # what NAME names, as E020 words it
+    definition: str  # a pattern that finds a definition, with {name} for the escaped NAME
+    line_comment: str  # the marker that starts a comment that ends with its line
+    block_comment: tuple[str, str] | None = None  # the markers around a comment that can nest
+
+    def defines(self, text: str, name: str) -> bool:
+        """Whether `text`, comments removed, defines `name`."""
+        pattern = self.definition.replace("{name}", re.escape(name))
+        return re.search(pattern, self._code(text), re.MULTILINE) is not None
+
+    def _code(self, text: str) -> str:
+        """`text` without its comments. Line breaks stay, so a line start stays one."""
+        opened, closed = self.block_comment or ("", "")
+        markers = [marker for marker in (self.line_comment, opened, closed) if marker]
+        kept, depth, in_line, position = [], 0, False, 0
+        for match in re.finditer("|".join(map(re.escape, markers)) + r"|\n", text):
+            token = match.group()
+            if not depth and not in_line:
+                kept.append(text[position:match.start()])
+            position = match.end()
+            if token == "\n":
+                kept.append(token)
+                in_line = False
+            elif in_line:
+                continue
+            elif token == opened:
+                depth += 1
+            elif token == closed:
+                if not depth:
+                    kept.append(token)
+                depth = max(depth - 1, 0)
+            elif not depth:
+                in_line = True
+        return "".join(kept) + ("" if depth or in_line else text[position:])
+
+
+# The formal checkers: the table of docs/decisions/0030-evidence-citations.md. A new checker is one entry.
+CHECKERS: Mapping[str, Checker] = {
+    "tla": Checker(".tla", "model", "operator", r"^{name}[ \t]*==", "\\*", ("(*", "*)")),
+    "kani": Checker(".rs", "bounded", "proof harness",
+                    r"#\[kani::proof(?:_for_contract\([^)]*\))?\]\s*(?:#\[[^\]]*\]\s*)*"
+                    r"(?:pub(?:\([^)]*\))?\s+)?(?:(?:const|async|unsafe)\s+)*fn\s+{name}(?!\w)",
+                    "//", ("/*", "*/")),
+    "lean": Checker(".lean", "proof", "theorem or lemma", r"(?<![\w.])(?:theorem|lemma)\s+{name}(?![\w.'!?])",
+                    "--", ("/-", "-/")),
+    "bend": Checker(".bend", "proof", "definition", r"^def[ \t]+{name}(?![\w./'-])", "#"),
+}
+
+
+def is_test(node: str) -> bool:
+    """Whether a `checks:` entry is a pytest node id, which pytest can run, and not a formal citation."""
+    return CHECK_RE.match(node) is not None
+
+
 def cited(spec: Any) -> tuple[str, ...]:
-    """The node ids a record cites, in order, or () when it cites none."""
+    """The checks a record cites, node ids and formal citations, in order, or () when it cites none."""
     if not isinstance(spec, Mapping):
         return ()
     value = spec.get("checks")
@@ -51,18 +117,20 @@ def executable(spec: Any) -> bool:
 
 
 def outcome(results: Mapping[tuple[str, str], str] | None, ids: Sequence[str]) -> str | None:
-    """`passed` when every cited test passed, `failed` when one failed, else None.
+    """`passed` when every cited check passed, `failed` when one failed, else None.
 
     A node id covers its parametrized cases (`test_x[a]`, `test_x[b]`): all of them must
-    pass. A test that was not run, was skipped, or errored withholds a pass without
-    counting as a failure.
+    pass. A formal citation has one result, keyed by the citation as written. A check that
+    has no result, was not run, was skipped, or errored withholds a pass without counting
+    as a failure.
     """
     if not ids or results is None:
         return None
     verdicts = []
     for node in ids:
+        cases = is_test(node)
         rows = [value for (space, test), value in results.items()
-                if space == CHECKS and (test == node or test.startswith(node + "["))]
+                if space == CHECKS and (test == node or (cases and test.startswith(node + "[")))]
         if "failed" in rows:
             return "failed"
         verdicts.append(bool(rows) and all(value == "passed" for value in rows))
@@ -159,10 +227,41 @@ def criterion_met(goal: Mapping[str, Any], ac: str, results: Mapping[tuple[str, 
 
 
 def defined(node: str, index: Index) -> str:
-    """Why a node id names no test under the root of `index.config`, or '' when it does. The
-    test file is read and parsed through `index`."""
-    found = _locate(node, index)
+    """Why a `checks:` entry names no test and no formal check under the root of `index.config`,
+    or '' when it names one. The cited file is read through `index`, and a test file is parsed
+    through it."""
+    formal = None if is_test(node) else FORMAL_RE.match(node)
+    found = _formal(formal, index) if formal else _locate(node, index)
     return found if isinstance(found, str) else ""
+
+
+def _file(root: Path, cited: str) -> Path | str:
+    """The file that a citation names as `cited` under `root`, or why it names none."""
+    path = (root / cited).resolve()
+    try:
+        path.relative_to(root.resolve())
+    except ValueError:
+        return "is outside the repository"
+    return path if path.is_file() else f"names {cited}, which does not exist"
+
+
+def _formal(citation: re.Match[str], index: Index) -> str:
+    """Why a formal citation names no definition under the root of `index.config`, or '' when it
+    names one."""
+    checker = CHECKERS.get(citation["checker"])
+    if checker is None:
+        return f"names checker {citation['checker']}, which is not one of {', '.join(CHECKERS)}"
+    if not citation["path"].endswith(checker.suffix):
+        return f"names {citation['path']}, which is not a {checker.suffix} file"
+    path = _file(index.config.root, citation["path"])
+    if isinstance(path, str):
+        return path
+    text = index.entry(path).text
+    if isinstance(text, Exception):
+        return f"names {citation['path']}, which cannot be read"
+    if checker.defines(text, citation["name"]):
+        return ""
+    return f"names no {checker.what} {citation['name']} in {citation['path']}"
 
 
 def _locate(node: str, index: Index) -> tuple[str, ast.FunctionDef | ast.AsyncFunctionDef] | str:
@@ -171,14 +270,11 @@ def _locate(node: str, index: Index) -> tuple[str, ast.FunctionDef | ast.AsyncFu
     root = index.config.root
     match = CHECK_RE.match(node)
     if not match:
-        return "is not a pytest node id (path.py::test or path.py::Class::test)"
-    path = (root / match["path"]).resolve()
-    try:
-        path.relative_to(root.resolve())
-    except ValueError:
-        return "is outside the repository"
-    if not path.is_file():
-        return f"names {match['path']}, which does not exist"
+        return ("is not a pytest node id (path.py::test or path.py::Class::test) "
+                "or a formal citation (CHECKER:PATH#NAME)")
+    path = _file(root, match["path"])
+    if isinstance(path, str):
+        return path
     item = index.entry(path)
     text, tree = item.text, item.syntax
     if isinstance(text, Exception):
@@ -205,8 +301,8 @@ def _definition(tree: ast.Module, names: Sequence[str]) -> ast.FunctionDef | ast
 
 
 def source(node: str, index: Index) -> str | None:
-    """The source of the test a node id names, decorators included, or None when it names none.
-    The test file is read through `index`, in its repository."""
+    """The source of the test a node id names, decorators included, or None when it names none,
+    as a formal citation does. The test file is read through `index`, in its repository."""
     found = _locate(node, index)
     if isinstance(found, str):
         return None
@@ -239,7 +335,8 @@ def record_parts(index: Index) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
 
 
 def diagnostics(kind: str, files: Iterable[RecordFile], index: Index) -> list[Diagnostic]:
-    """E020 for each cited test that names no test function in this repository; tests are read through `index`."""
+    """E020 for each cited test that names no test function in this repository, and each formal
+    citation that names no definition in it; the cited files are read through `index`."""
     found: list[Diagnostic] = []
     for file in files:
         path, lines = file.path, file.text.splitlines()
@@ -248,12 +345,13 @@ def diagnostics(kind: str, files: Iterable[RecordFile], index: Index) -> list[Di
                 reason = defined(node, index)
                 if reason:
                     line = next((number for number, text in enumerate(lines, 1) if node in text), 1)
-                    found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}", path, line))
+                    found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}; update `checks:` in {file.relative}:{line}", path, line))
     return found
 
 
 def all_cited(files: Iterable[tuple[str, Mapping[str, Any]]]) -> list[str]:
-    """Every node id cited by (kind, record) pairs, once each, in order: what a run must include."""
+    """Every check cited by (kind, record) pairs, once each, in order. The node ids among them
+    (`is_test`) are what a pytest run must include."""
     seen: dict[str, None] = {}
     for kind, data in files:
         for _, spec in records(kind, data):

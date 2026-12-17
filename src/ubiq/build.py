@@ -14,7 +14,7 @@ rule there.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -22,6 +22,10 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from . import (
     authored_mermaid,
+    checked_lists,
+    checked_outlines,
+    checked_tables,
+    checked_task_lists,
     coverage,
     mermaid,
     readmes,
@@ -29,10 +33,19 @@ from . import (
     reference_blocks,
     related,
     spec_kit,
+    table_keys,
 )
 from .advances import advances_diagnostics
 from .base import Diagnostic, display_path
-from .catalog import CatalogError, catalog_cover_gaps, catalog_path_gaps, catalog_refs
+from .catalog import (
+    CatalogError,
+    catalog_cover_gaps,
+    catalog_glob_refs,
+    catalog_path_gaps,
+    catalog_refs,
+)
+from .catalog import anchor as catalog_anchor
+from .catalog import glob_matches as catalog_glob_matches
 from .check import at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
 from .cycles import check_cycles, check_symmetric
@@ -42,6 +55,7 @@ from .discovery import markdown_files
 from .files import ScanTrace, close_docs, expand, installed
 from .globs import GlobError
 from .glossary import glossary_sources, read_glossary
+from .goal_index import goal_index_diagnostics
 from .graph import (
     Edge,
     Layout,
@@ -68,6 +82,7 @@ from .proof import (
 )
 from .records import ConflictingGlossary, Glossary, Term, normalize
 from .scan import Ref, scan_docs
+from .schema_diagram import check_tables
 from .schema_diagram import render as render_schema
 from .schemas import (
     RecordFile,
@@ -86,6 +101,7 @@ from .step_refs import step_cycle_diagnostics, within_diagnostics
 from .support_check import check_support
 from .symbols import load_symbols
 from .sync import SyncError
+from .workflow_diagram import render as render_workflows
 
 if TYPE_CHECKING:
     from .symbols import SymbolRegistry
@@ -111,9 +127,7 @@ class Build:
     _symbols: SymbolRegistry | None = field(default=None, init=False, repr=False, compare=False)
 
     def symbols(self) -> SymbolRegistry:
-        """The symbol registry of this build, with W020 over its documents, analysed once.
-
-        Callers must not change it."""
+        """The symbol registry of this build, with W020 over its documents, analysed once."""
         if self._symbols is None:
             self._symbols = load_symbols(self.index, self.docs)
         return self._symbols
@@ -129,10 +143,10 @@ class Build:
                 pending.extend(reversed(item.dependencies))
         return list(found.values())
 
-    def edges(self) -> list[Edge]:
+    def edges(self) -> Sequence[Edge]:
         """The composition edges of this build and its dependencies, built once.
 
-        Read it after `build` returns; callers must not change the list.
+        Read it after `build` returns.
         """
         if self._edges is None:
             edges: list[Edge] = []
@@ -331,26 +345,34 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     extra.extend(readmes.check_membership(cfg, glossary, memberships, refs, hist_set))
     catalog = cfg.policies["catalog"]
     for spec in cfg.catalogs:
-        if trace is not None:
-            trace.record(spec.file, "catalog")
-        if not spec.file.is_file():
-            extra.append(Diagnostic("E005", f"catalog file not found: {spec.path}", spec.file))
-            continue
+        if spec.file is not None:
+            if trace is not None:
+                trace.record(spec.file, "catalog")
+            if not spec.file.is_file():
+                extra.append(Diagnostic("E005", f"catalog file not found: {spec.path}", spec.file))
+                continue
+        where = catalog_anchor(spec, cfg.root)
         try:
             entry_errors: list[str] = []
+            matched, unmatched = catalog_glob_matches(spec, cfg.ignore, trace, index)
+            extra.extend(unmatched)
             cover = expand(spec.cover, cfg.ignore, trace, "cover", index=index)
             if spec.term == "path":
-                extra.extend(catalog_path_gaps(spec, set(cover), catalog, entry_errors, index))
+                extra.extend(catalog_path_gaps(spec, set(cover), catalog, entry_errors, index, matched))
             else:
                 catalog_entries = catalog_refs(spec, catalog, index, entry_errors)
+                derived, no_record = catalog_glob_refs(spec, matched, cfg.root, glossary, catalog)
                 refs.extend(catalog_entries)
-                extra.extend(catalog_cover_gaps(catalog_entries, spec.file, glossary,
+                refs.extend(derived)
+                extra.extend(no_record)
+                extra.extend(catalog_cover_gaps(catalog_entries, where, glossary,
                                                 set(cover), catalog))
-            extra.extend(Diagnostic("E005", msg, spec.file) for msg in entry_errors)
+            extra.extend(Diagnostic("E005", msg, where) for msg in entry_errors)
         except CatalogError as e:
-            extra.append(Diagnostic("E005", str(e), spec.file))
+            extra.append(Diagnostic("E005", str(e), where))
 
     extra.extend(plan_index_diagnostics(index))
+    extra.extend(goal_index_diagnostics(index))
     if cfg.schemas:
         refs.extend(xref_refs(index))
         extra.extend(within_diagnostics(index))
@@ -493,6 +515,11 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
     def generate(attrs: dict[str, str]) -> list[str]:
         if attrs.get("view") == "schema":
             return schema_lines()
+        if attrs.get("view") == "workflows":
+            try:
+                return render_workflows(built.index)
+            except InvalidConfig as exc:
+                raise LookupError(str(exc)) from exc
         if attrs.get("view") == "states":
             term = built.resolve(attrs["target"])
             states, transitions, found = facts(term.file, built.index)
@@ -524,9 +551,18 @@ class Checked(NamedTuple):
     markdown: int = 0   # Markdown files under the root that `ignore` does not exclude
 
 
+def load_check_results(path: Path, root: Path) -> dict[tuple[str, str], str]:
+    """The outcomes in a results file, for the boxes of a `done=proved` task list."""
+    # scenarios loads gherkin (about 80 ms), which most commands do not need
+    from .scenarios import load_results
+    return load_results(path, root)
+
+
 def check(root: Path, cfg: Config | None = None,
-          configs: dict[Path, Config] | None = None, index: Index | None = None) -> Checked:
-    """Every check diagnostic, with the term and reference counts; `index` is a shared index of `root`."""
+          configs: dict[Path, Config] | None = None, index: Index | None = None,
+          results: Mapping[tuple[str, str], str] | None = None) -> Checked:
+    """Every check diagnostic, with the term and reference counts; `index` is a shared index of `root`.
+    `results`, the outcomes of a test run, decides the boxes of a `done=proved` task list."""
     result = build(root, cfg=cfg, configs=configs, index=index)
     composition = result.composition()
     diags = [diag for item in composition
@@ -537,8 +573,17 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(_graph_blocks(result))
     diags.extend(_related_views(result))
     diags.extend(reference_blocks.check(_live_docs(result), result.index))
+    diags.extend(check_tables(_live_docs(result), result.index))
     diags.extend(record_maps.check(result))
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges(), result.index))
+    diags.extend(checked_tables.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
+                                      result.index))
+    diags.extend(checked_lists.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
+                                     result.index))
+    diags.extend(checked_task_lists.check(_live_docs(result), result.resolve, result.glossary, result.index,
+                                          results))
+    diags.extend(checked_outlines.check(_live_docs(result), result.index))
+    diags.extend(table_keys.check(_live_docs(result), result.index))
     if result.config.spec_kit:
         diags.extend(spec_kit.check(result.glossary.by_file, result.index))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}

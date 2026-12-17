@@ -22,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-WORKFLOWS = ("ci.yml", "no-code-checks.yml", "inventory-example.yml", "pr-title.yml")
+WORKFLOWS = ("ci.yml", "no-code-checks.yml", "inventory-example.yml", "pr-title.yml", "decision-gate.yml")
 PASSING = {"success", "skipped", "neutral"}
 RULESET = Path(".github/rulesets/main-required-checks.json")
 
