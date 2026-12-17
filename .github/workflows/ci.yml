@@ -190,8 +190,12 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: ubiq compare --since "$BASE_SHA" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
       # Advisory: open pull requests that touch the same feature, symbol, or diagnostic code.
+      # Measuring two checkouts per open pull request can outlast the job. The
+      # other steps of this job take about 40 s, so 6 minutes leaves the job's
+      # 10-minute limit untouched and a timed-out report skips only itself.
       - name: Open pull request collisions
         continue-on-error: true
+        timeout-minutes: 6
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
