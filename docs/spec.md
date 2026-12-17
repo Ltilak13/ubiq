@@ -1285,7 +1285,10 @@ E013 compares them:
   bound to the record accept at that field. Without a schema it keeps the YAML type the
   value had. A list field takes the label's comma-separated items.
 - When only the field changed, or a label has no baseline, each label that differs is
-  rewritten. An enclosing emphasis or code span stays.
+  rewritten. An enclosing emphasis or code span stays. The run escapes a bracket, a
+  backslash, and a leading emphasis or code mark that would read as a wrapper, so the
+  new label reads as the value. A code span holds no escape: a value with a bracket, a
+  backslash, or a backtick loses the span.
 - When a label and its field both changed and disagree, or two labels of one field
   changed to different text, the run names them and writes nothing (exit 2).
 
@@ -1378,12 +1381,52 @@ key or code shows, and `ubiq check` requires it on both features (E009, as a
 `symmetric` [x-ubiq-ref](../glossary/x-ubiq-ref.md) field). Each conflict has `features`, the pair sorted by
 qualified name, and the `file` and `line` of the first one's field.
 
+**Feature breakage.** `impact --features` also maps breakage to features, whether or
+not the change involves them. A symbol record's sidecar entry declares its contract:
+`params`, `result`, and `errors` ([symbol records](decisions/0003-symbol-records.md)).
+Each symbol that the baseline registers is compared with the head. These changes are
+`breaking`: `removed-symbol`, `removed-parameter`, `added-required-parameter`,
+`parameter-now-required`, `changed-parameter` (a parameter's type or kind),
+`changed-result`, and `added-error`. A changed type or result is always reported, because
+the sidecar names a type but cannot say whether it narrowed. A default or a note does not
+change a contract. Each has `feature`, the symbol's owner, `symbol`, `change`, `detail`
+(the parameter or error), and `dependents`: the features that require the owner, or
+require another dependent, each with its `path`, nearest first. An interaction has no
+direction, so a feature that only interacts with the owner is not its dependent, and no
+walk for dependents follows an `interacts` edge.
+They are read from the head's records.
+
+With `--results FILE`, outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`,
+`failing` lists each scenario tag and each cited test that failed. A scenario tag is the
+feature's name in the `.feature` file beside a record that sets `scenario: true`; the
+cited tests are the feature's `checks` and its symbols' `scenarios`. Each has `feature`,
+`kind` (`scenario` or `test`), `item`, `file`, and `dependents`. Without `--results`,
+`failing` is empty. A results file that cannot be read fails the command (exit 2).
+
 `impact --features --json` returns `baseline`, `features`, direct features first,
-then indirect ones by path length, then by qualified name, and `conflicts`, sorted.
-The readable output lists each conflict, then each feature with its causes or path,
+then indirect ones by path length, then by qualified name, `conflicts`, sorted, and
+`breaking` and `failing`, sorted by feature, then symbol or kind, then item.
+The readable output lists each conflict, each breaking change and each failure with its
+dependents, then each feature with its causes or path,
 then every test and scenario to run. `--markdown` prints the same as a pull-request
-summary: the conflicts, a table of features, then the tests and scenarios. CI appends it to the step summary of every pull request and
+summary: the conflicts, a table of features, then the tests and scenarios, then the
+breaking changes and failures. CI appends it to the step summary of every pull request and
 never fails the job on it.
+
+**Pull request collisions.** `ubiq impact --collisions` reports open pull requests that change
+the same thing. It reads the open pull requests' head and base commits from GitHub (`--repo`,
+`GITHUB_TOKEN`), and `--fetch` first fetches from `origin` the commits the checkout lacks. Each
+pull request has a footprint against the merge base of its head and its base: the features it
+involves directly (as `impact --features` with `--depth 0`), the symbols whose definition or
+sidecar entry it changes, and the diagnostic codes it adds, either to a feature record's `codes`
+or as a `Code('X000', ...)` entry in the diff. Two pull requests collide on each item their
+footprints share, reported with the `kind` (`code`, `feature`, or `symbol`), the `item`, and both
+numbers. A pull request whose head contains the other's is stacked on it and does not collide with
+it. `--json` returns `compared`, `collisions` (each with `pulls`, `kind`, and `item`, sorted by
+the pair, then kind, then item), and `skipped`, the pull requests it could not compare, with
+the reason; `--markdown` prints the same as a step summary. It exits 0 without GitHub access,
+and whatever it finds: CI and the scheduled drift job append it to the step summary and never
+fail on it.
 
 **Finding comparison.** `compare` runs the checker on both sides. A finding's
 identity is its `code`, its `file`, and its `message`, not its line, so moved

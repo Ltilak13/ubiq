@@ -35,7 +35,8 @@ from .revision import run_git
 from .scan import label_text as plain
 from .schemas import bound_schema
 
-LINK = re.compile(r"(?<!!)\[(?P<label>(?:[^\[\]\\\n]|\\.)*)\]\((?P<dest>[^()\s#]*)#(?P<field>[^()\s#]+)\)")
+LABEL = re.compile(r"(?:[^\[\]\\\n]|\\.)*")
+LINK = re.compile(rf"(?<!!)\[(?P<label>{LABEL.pattern})\]\((?P<dest>[^()\s#]*)#(?P<field>[^()\s#]+)\)")
 WRAP = re.compile(r"(?P<open>\*{1,3}|_{1,3}|`+)(?P<inner>.+?)(?P=open)", re.DOTALL)
 
 
@@ -97,11 +98,20 @@ class Link:
 
 
 def relabel(raw: str, value: str) -> str:
-    """`raw` showing `value`, keeping an enclosing emphasis or code span."""
+    """A label that reads as `value`, keeping the emphasis or code span around `raw` when it can.
+
+    Brackets and backslashes are escaped. A leading emphasis or code mark is escaped
+    when the reader would take it for a wrapper. A code span cannot hold an escape, so
+    a value it cannot show as written loses the span.
+    """
+    text = re.sub(r"([\\\[\]])", r"\\\1", value)
+    forms = [text, "\\" + text]
     wrapped = WRAP.fullmatch(raw.strip())
     if wrapped:
-        return f"{wrapped['open']}{value}{wrapped['open']}"
-    return re.sub(r"([\\\[\]])", r"\\\1", value)
+        mark = wrapped["open"]
+        inner = forms if "`" not in mark else [] if "`" in value else [value]
+        forms = [f"{mark}{form}{mark}" for form in inner] + forms
+    return next((form for form in forms if LABEL.fullmatch(form) and plain(form) == value), text)
 
 
 def links(text: str, path: Path) -> list[Link]:
