@@ -12,24 +12,37 @@ scenario is tagged with a label that names no bound criterion of the goal.
 """
 from __future__ import annotations
 
+import importlib
 import json
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
-from gherkin.dialect import Dialect
-from gherkin.errors import CompositeParserException
-from gherkin.parser import Parser
-
-from .base import Diagnostic
+from .base import Diagnostic, GherkinMissing
 from .proof import CHECKS
 
 if TYPE_CHECKING:
     from .index import Index
     from .schemas import RecordFile
+
+GHERKIN_EXTRA = "pip install 'ubiq[gherkin]'"
+
+
+def _gherkin() -> Any:
+    """The `gherkin` parser package, loaded on first use.
+
+    Every use of the parser goes through here, so a missing extra fails with one message.
+    """
+    try:
+        modules = {name: importlib.import_module(f"gherkin.{name}") for name in ("dialect", "errors", "parser")}
+    except ImportError as exc:
+        raise GherkinMissing(f"reading Gherkin scenarios needs the gherkin parser: run {GHERKIN_EXTRA}") from exc
+    return SimpleNamespace(**modules)
+
 
 TAG_RE = re.compile(r"@(AC[1-9][0-9]*)(?![\w-])")
 PLAN_TAG_RE = re.compile(r"^@([a-z0-9]+(?:-[a-z0-9]+)*)$")
@@ -57,7 +70,7 @@ def parse(text: str, *, plan_tags: bool = False) -> list[Scenario]:
     """
     try:
         return _declarations(text, plan_tags=plan_tags)[1]
-    except CompositeParserException:
+    except _gherkin().errors.CompositeParserException:
         return _tolerant_declarations(text, plan_tags=plan_tags)
 
 
@@ -174,9 +187,10 @@ def _tolerant_declarations(text: str, plan_tags: bool = False) -> list[Scenario]
 def _declarations(text: str, *, plan_tags: bool = False) -> tuple[list[tuple[int, tuple[tuple[str, str], ...], tuple[str, ...]]],
                                       list[Scenario]]:
     """Use the Gherkin grammar for case identity and inherited tags."""
-    document = Parser().parse(text)
+    gherkin = _gherkin()
+    document = gherkin.parser.Parser().parse(text)
     feature = document.get("feature") or {}
-    dialect = Dialect.for_name(feature.get("language", "en"))
+    dialect = gherkin.dialect.Dialect.for_name(feature.get("language", "en"))
     outline_keywords = dialect.scenario_outline_keywords if dialect else []
     cases: list[tuple[int, tuple[tuple[str, str], ...], tuple[str, ...]]] = []
     scenarios: list[Scenario] = []
@@ -258,7 +272,7 @@ def load_results(path: Path, root: Path, declaration_root: Path | None = None, *
             continue
         try:
             cases, _ = _declarations(feature.read_text(encoding="utf-8"), plan_tags=plan_tags)
-        except CompositeParserException:
+        except _gherkin().errors.CompositeParserException:
             continue
         labels = {label for _, _, tags in cases for label in tags}
         declarations = [(line, example) for line, example, _ in cases]

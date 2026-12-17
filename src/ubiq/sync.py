@@ -469,7 +469,7 @@ def plan_issue_desired(plan_record: Mapping[str, Any],
     """The plan's own `issue`: its priority label is mirrored, and a `done` plan closes it.
 
     The close comment lists each step and its proof. A plan that is not `done` while every
-    step is proved gets a `plan-complete` note, never drift. An active plan that names no `issue`
+    step is proved gets a `plan-complete` note, never drift, until `--record-prs` writes its `done`. An active plan that names no `issue`
     gets one, with the marker `ubiq-plan: <plan>`; a plan of any other status never does, and a
     plan that names its `issue` keeps it. `ubiq sync github --record-prs` writes the opened
     issue's number into the plan.
@@ -2166,7 +2166,7 @@ def _read_and_act(cfg: Config, settings: PlanOptions, options: SyncOptions, root
                 return 2
         sha = _head(root, options)
         if options.record_prs:
-            return _record(root, github, records.of(_Plans()), sha, results)
+            return _record(root, github, records, sha, results)
         actions, pulls = _plan_run(settings, options, index, records, results, sha, github)
         if shared:
             shared.save()
@@ -2189,17 +2189,32 @@ def _read_and_act(cfg: Config, settings: PlanOptions, options: SyncOptions, root
     return _apply(actions, github)
 
 
-def _record(root: Path, github: GitHub, plans: Sequence[Mapping[str, Any]], sha: str,
-                results: Mapping[tuple[str, str], str] | None) -> int:
+def _finished(plans: Sequence[Mapping[str, Any]], features: Sequence[Mapping[str, Any]], sha: str,
+              results: Mapping[tuple[str, str], str] | None) -> list[tuple[Mapping[str, Any], str, str]]:
+    """`(record, status, why)` for each active plan whose every step is proved, and each `planned`
+    feature whose executable proof passed: the status `--record-prs` writes. A proposed plan keeps
+    its `proposed-plan-proved` note, and a feature with no executable proof is shipped by a person
+    (`judge` proves it only by its review when it claims `shipped`)."""
+    found: list[tuple[Mapping[str, Any], str, str]] = [
+        (p, 'done', 'every step is proved') for p in plans
+        if p['status'] == 'active' and p['steps'] and all(proof.step_proof(p, s, results, sha) for s in p['steps'])]
+    return found + [(f, 'shipped', 'its proof passed') for f in features
+                    if f.get('status') == 'planned'
+                    and proof.judge(f, f['name'], proof.feature_file(f['path']), results, sha).proved]
+
+
+def _record(root: Path, github: GitHub, records: _Records, sha: str,
+            results: Mapping[tuple[str, str], str] | None) -> int:
     """`--record-prs`: read the issues and the closed pull requests, then write what `landed.record_prs` finds."""
-    issues = github.snapshot()
+    plans, issues = records.of(_Plans()), github.snapshot()
     unrecorded = _unrecorded_steps(plans, sha, results, issues)
     # Whether a merged stacked pull request reached the trunk costs one compare read, so read it
     # only for those that cover an unrecorded step.
     closed_pulls = github.closed_pulls(used=lambda closed: {p['number'] for step in unrecorded
                                                             for p in landed.covering(closed, step)})
     return landed.record_prs(root, github, unrecorded, closed_pulls,
-                             _opened_plan_issues(plans, issues), _unissued_steps(plans, issues))
+                             _opened_plan_issues(plans, issues), _unissued_steps(plans, issues),
+                             _finished(plans, records.of(_Features()), sha, results))
 
 
 def _plan_run(settings: PlanOptions, options: SyncOptions, index: Index, records: _Records,

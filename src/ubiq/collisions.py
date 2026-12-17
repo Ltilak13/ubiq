@@ -12,19 +12,23 @@ import json
 import os
 import re
 import sys
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
+from multiprocessing import get_context
 from pathlib import Path
 
 from . import feature_impact, review
 from .base import display_path
-from .build import build
+from .build import Build, build
 from .config import InvalidConfig, load_config
 from .github import GitHub, Pull, Transport, urllib_transport
-from .globs import GlobError
+from .globs import GlobError, first_match
 from .interactions import derive, feature_facts
 from .records import ConflictingGlossary
 from .revision import Baseline, RevisionError, checkout, git, resolve_baseline
+from .symbols import SymbolRegistry, load_symbols
 from .sync import SyncError
 
 KINDS = ("code", "feature", "symbol")  # the order a report lists the shared items in
@@ -71,16 +75,76 @@ def collide(prints: Iterable[Footprint], stacked: Callable[[int, int], bool] = l
     return found
 
 
-def footprint(number: int, base: Baseline, head: str) -> Footprint:
-    """The footprint of `head` against `base`, each built from its own checkout of the commit."""
+class BaseSide:
+    """One merge base, checked out for every pull request that branches from it, and built once,
+    when the first pull request that needs it asks."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self.config = load_config(root)
+        self._built: Build | None = None
+
+    @property
+    def built(self) -> Build:
+        if self._built is None:
+            self._built = build(self.root, cfg=self.config)
+        return self._built
+
+    def scans(self, prefix: str, changed: Iterable[str]) -> bool:
+        """Whether a change to any of the repository's `changed` paths can alter a footprint.
+
+        A footprint comes from the feature records, the symbols with their sidecars (any Python or
+        Markdown file), and the configuration that finds them. A path none of those can read leaves
+        every footprint item unchanged. A path outside the root, or any path when the configuration
+        composes other repositories, counts as read."""
+        cfg = self.config
+        if cfg.edges.external:
+            return True
+        globs = (*(rule.glob for rule in cfg.glossary), *cfg.docs, *cfg.historical, *cfg.overlays,
+                 *cfg.symbol_coverage, *cfg.edges.install,
+                 *(g for schema in cfg.schemas for g in schema.files),
+                 *(g for catalog in cfg.catalogs for g in (*catalog.cover, *catalog.glob)))
+        for path in changed:
+            if prefix and not path.startswith(f"{prefix}/"):
+                return True
+            local = path[len(prefix) + 1:] if prefix else path
+            if (local.endswith((".py", ".md")) or local == "ubiq.yaml" or local.startswith(".ubiq/")
+                    or first_match(globs, self.root / local)):
+                return True
+        return False
+
+
+def _records(built: Build) -> SymbolRegistry:
+    """The symbol records of `built`: a footprint reads which symbols a change touches, not how
+    modules use each other, so the analysis of uses that `Build.symbols` adds is not run."""
+    return load_symbols(built.index, records_only=True)
+
+
+@contextmanager
+def base_side(base: Baseline) -> Iterator[BaseSide]:
+    with checkout(base) as root:
+        yield BaseSide(root)
+
+
+def footprint(number: int, base: Baseline, head: str, side: BaseSide | None = None) -> Footprint:
+    """The footprint of `head` against `base`, each built from its own checkout of the commit.
+
+    `side` is the checked-out base, when the caller shares it between pull requests. A pull request
+    that changes no file the build reads, and adds no `Code(...)` entry, has an empty footprint, and
+    nothing is built for it."""
     diff = review.diff_between(base, head)
     lines = review.parse_changed_lines(diff, base.prefix)
-    with checkout(base) as base_root, checkout(Baseline(head, head, base.toplevel, base.prefix)) as head_root:
-        before, after = build(base_root), build(head_root)
+    with ExitStack() as stack:
+        side = side or stack.enter_context(base_side(base))
+        changed = git(base.toplevel, "diff", "--no-renames", "--name-only", "-z", base.commit, head).split("\0")
+        if not _CODE_ENTRY.search(diff) and not side.scans(base.prefix, [c for c in changed if c]):
+            return Footprint(number)
+        head_root = stack.enter_context(checkout(Baseline(head, head, base.toplevel, base.prefix)))
+        before, after, base_root = side.built, build(head_root), side.root
         facts = feature_facts(after.glossary, after.index)
-        symbols = after.symbols()
+        symbols = _records(after)
         items = feature_impact.involved(
-            facts, derive(facts, symbols), symbols, before.symbols(), lines.head, lines.baseline,
+            facts, derive(facts, symbols), symbols, _records(before), lines.head, lines.baseline,
             lambda p: display_path(p, head_root), lambda p: display_path(p, base_root), 0)
         old = {c for f in feature_facts(before.glossary, before.index).values() for c in f.codes}
         new = {c for f in facts.values() for c in f.codes} | set(_CODE_ENTRY.findall(diff))
@@ -128,27 +192,59 @@ def fetch(top: Path, pulls: Sequence[Pull]) -> None:
             print(f"note: cannot fetch {commit}: {exc}", file=sys.stderr)
 
 
-def measure(root: Path, pulls: Sequence[Pull], fetching: bool = False
+def _measure_group(top: Baseline, merge_base: str, group: Sequence[tuple[int, str]]
+                   ) -> tuple[list[Footprint], dict[int, str], dict[int, str]]:
+    """`measure` of the pull requests `group`, as (number, head), that branch from `merge_base`."""
+    prints: list[Footprint] = []
+    heads: dict[int, str] = {}
+    skipped: dict[int, str] = {}
+    baseline = Baseline(merge_base, merge_base, top.toplevel, top.prefix)
+    try:
+        with base_side(baseline) as side:
+            for number, head in group:
+                try:
+                    prints.append(footprint(number, baseline, head, side))
+                    heads[number] = head
+                except _UNREADABLE as exc:
+                    skipped[number] = f"cannot be read: {exc}"
+    except _UNREADABLE as exc:
+        skipped.update({n: f"cannot be read: {exc}" for n, _ in group if n not in heads and n not in skipped})
+    return prints, heads, skipped
+
+
+def measure(root: Path, pulls: Sequence[Pull], fetching: bool = False, jobs: int = 1
             ) -> tuple[list[Footprint], dict[int, str], dict[int, str]]:
     """The footprint of each pull request whose commits are in the repository at `root`, the heads
-    of those, and why each other one was skipped."""
+    of those, and why each other one was skipped. `jobs` merge bases are measured at once."""
     top = resolve_baseline(root, "HEAD")  # only for the repository's top level and the root's place in it
     if fetching:
         fetch(top.toplevel, pulls)
     prints: list[Footprint] = []
     heads: dict[int, str] = {}
     skipped: dict[int, str] = {}
+    by_base: dict[str, list[tuple[int, str]]] = {}  # merge base -> its pull requests, in number order
     for pull in sorted(pulls, key=lambda p: p["number"]):
         number, head, base = pull["number"], pull.get("head", ""), pull.get("base", "")
         if not (_has(top.toplevel, head) and _has(top.toplevel, base)):
             skipped[number] = "its commits are not in the repository (run with --fetch)"
             continue
         try:
-            merge_base = git(top.toplevel, "merge-base", base, head).strip()
-            prints.append(footprint(number, Baseline(merge_base, merge_base, top.toplevel, top.prefix), head))
-            heads[number] = head
+            by_base.setdefault(git(top.toplevel, "merge-base", base, head).strip(), []).append((number, head))
         except _UNREADABLE as exc:
             skipped[number] = f"cannot be read: {exc}"
+    # Pull requests that share a merge base share one checkout and build of it; only one is held at a time.
+    # Each group is independent, so `jobs` of them run at once, each in its own process.
+    work = [(top, merge_base, group) for merge_base, group in by_base.items()]
+    if jobs > 1 and len(work) > 1:
+        with ProcessPoolExecutor(max_workers=min(jobs, len(work)), mp_context=get_context("spawn")) as pool:
+            results = list(pool.map(_measure_group, *zip(*work)))
+    else:
+        results = [_measure_group(*item) for item in work]
+    for found, group_heads, group_skipped in results:
+        prints += found
+        heads.update(group_heads)
+        skipped.update(group_skipped)
+    prints.sort(key=lambda p: p.number)
     return prints, heads, skipped
 
 
@@ -184,7 +280,7 @@ def cmd_collisions(args, transport: Transport = urllib_transport) -> int:
         print(f"note: cannot read the pull requests of {repo}: {exc}", file=sys.stderr)
         return 0
     try:
-        prints, heads, skipped = measure(root, pulls, args.fetch)
+        prints, heads, skipped = measure(root, pulls, args.fetch, max(1, getattr(args, 'jobs', 1)))
     except RevisionError as exc:
         print(f"note: {exc}", file=sys.stderr)
         return 0
