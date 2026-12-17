@@ -41,7 +41,8 @@ no file is E005. A `file` beside a glob holds only the exceptions: entries for r
 outside the glob. A catalog with a glob takes no `cover`. This repository describes its GitHub workflows, `action.yml`, and
 `.pre-commit-hooks.yaml` this way in `.ubiq/catalogs/workflows.json`, because GitHub
 validates workflow YAML and the description cannot live inside it; each entry's
-`implements` names the feature records it implements, through [x-ubiq-ref](../glossary/x-ubiq-ref.md). Each of those files
+`implements` names the feature records it implements, through [x-ubiq-ref](../glossary/x-ubiq-ref.md), and `reads` names, one list per namespace, the records it reads or
+enforces (an unknown record is E006 at its line). Each of those files
 also validates against a SchemaStore schema vendored in `.ubiq/schemas/vendor/`; `pins.json` there names each file's
 source, retrieval date, and hash. Docs listed under `historical`
 are scanned for mentions and resolved refs. Unresolved vocabulary links,
@@ -608,6 +609,12 @@ W021 at the opening marker when the lines differ, when `LOCATION` is bound to no
 schema cannot be read, or when the closing marker is missing, and `ubiq maps --write`
 rewrites the lines. A marker inside a fenced code block is an example. The table shows
 only plain text, so write a link that a field's meaning needs in the prose beside the block.
+
+To draw the path catalog (`term: path`), run `ubiq diagram workflows`. It prints a Mermaid `flowchart LR` with an
+arrow from each feature in a catalog entry's `implements` to its file, and from the file to each record in its
+`reads`; a file with neither is counted in `accDescr` and not drawn. To check a published copy, put the fence
+between `<!-- ubiq:graph view=workflows -->` and `<!-- /ubiq:graph -->`; `ubiq check` reports W009 when it differs
+from the catalog, and the command exits 1 when the repository has no path catalog or more than one.
 
 ### Record state diagrams
 
