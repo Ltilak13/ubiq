@@ -49,7 +49,7 @@ earlier record's `status` becomes `superseded`.
 | [table-keys](0029-table-keys.md) | #64 | accepted | 2026-12-15 | no |
 | [evidence-citations](0030-evidence-citations.md) | #73 | accepted | 2026-12-17 | no |
 | [glob-derived-registrations](0031-glob-derived-registrations.md) | #291 | proposed | 2026-12-17 | no |
-| [skill-requirements](0030-skill-requirements.md) | #151 | proposed | 2026-12-15 | no |
+| [skill-requirements](0037-skill-requirements.md) | #151 | proposed | 2026-12-15 | no |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and
