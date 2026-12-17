@@ -1,6 +1,7 @@
 ---
 name: quick-adoption
 status: active
+issue: 852
 priority: P2
 steps:
   decision-0031:
