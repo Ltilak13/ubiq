@@ -101,7 +101,9 @@ glob matches, so a new file under it needs no entry:
 ```
 
 An entry has a `source` or a `glob`, not both. Keep a `source` entry only for a file no glob
-describes; one that a glob already matches fails as redundant.
+describes; one that a glob already matches fails as redundant. A glob excludes only the
+registered files that no typed record represents: a typed record that matches stays covered,
+while a `source` entry that names a typed record's source still fails.
 
 Exclusions must identify registered sources. Stale exclusions, globs that match no registered
 source, and sources that are both represented and excluded fail. Upstream symlinks can be excluded without

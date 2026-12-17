@@ -130,10 +130,7 @@ def _excluded(spec, root: Path, registered: set[Path], sources: set[Path], error
         matched = {path for path in registered if glob.matches(path)}
         if not matched:
             error('coverage', 'stale', f'coverage: stale exclusion glob {pattern}')
-        for path in sorted(matched & sources):
-            error('coverage', 'conflict',
-                  f'coverage: represented source is also excluded by glob {pattern}: {path}')
-        excluded |= matched
+        excluded |= matched - sources  # a typed record wins over a glob
     for exclusion in spec['coverage']['exclude']:
         if 'source' not in exclusion:
             continue

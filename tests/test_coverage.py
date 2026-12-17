@@ -613,8 +613,17 @@ def test_an_exclusion_glob_that_matches_no_registered_file_is_stale(tmp_path):
     assert ("coverage", "stale") in _findings(tmp_path, data, spec, glossary)
 
 
-def test_an_exclusion_glob_may_not_match_a_represented_source(tmp_path):
+def test_a_typed_record_under_an_exclusion_glob_is_still_covered(tmp_path):
+    # s.md is a typed record, h.md is not: the glob excludes only h.md, and nothing conflicts.
     data, spec, glossary, _ = _exclusion_example(tmp_path, [{"glob": "*.md", "reason": "Owned"}])
+    assert _findings(tmp_path, data, spec, glossary) == []
+    # Without the glob, h.md is untyped; the typed s.md never needed excluding.
+    spec["coverage"]["exclude"] = []
+    assert _findings(tmp_path, data, spec, glossary) == [("coverage", "untyped")]
+
+
+def test_a_source_entry_naming_a_typed_record_stays_a_conflict(tmp_path):
+    data, spec, glossary, _ = _exclusion_example(tmp_path, [{"source": "s.md", "reason": "Owned"}])
     assert ("coverage", "conflict") in _findings(tmp_path, data, spec, glossary)
 
 

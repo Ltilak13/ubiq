@@ -24,7 +24,7 @@ x-ubiq:
     glossary: true
     exclude:
       # A glob excludes every registered file it matches, so a new file under it needs no entry.
-      # A typed record's source may not match a glob; add a `source` entry only for one file no glob describes.
+      # A typed record under a glob stays covered; add a `source` entry only for one file no glob describes.
       - glob: skills/references/*.md
         reason: Shared skill procedure outside the policy/domain-schema-goal example.
       - glob: AGENTS.md
@@ -43,7 +43,7 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - glob: docs/decisions/[0-9]*.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      # Every goal but domain-schema-goal and no-code-spec-goal, which the model types.
-      - glob: docs/goals/[!dn]*-goal.md
+      # A typed record under a glob stays covered, so the two typed goals need no carve-out.
+      - glob: docs/goals/*-goal.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
   evidence: true
