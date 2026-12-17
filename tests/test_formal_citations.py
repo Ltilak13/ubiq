@@ -380,8 +380,14 @@ def test_each_kind_of_citation_has_one_strength(citation, name):
     assert strength(citation) == name
 
 
+def test_a_record_that_cites_only_tests_keeps_the_proof_text_it_had_before_strengths():
+    assert describe([TEST], "abc") == f"Every cited test passed at abc: `{TEST}`."
+    assert describe([TEST, "tests/test_demo.py::test_other"]) == (
+        f"Every cited test passed at the merged commit: `{TEST}`, `tests/test_demo.py::test_other`.")
+
+
 def test_the_proof_text_names_the_strength_of_each_citation():
-    assert describe([TEST], "abc") == f"Every cited check passed at abc: `{TEST}` (example)."
+    assert describe([TEST, MODEL], "abc") == f"Every cited check passed at abc: `{TEST}` (example), `{MODEL}` (model)."
     assert describe([TEST, MODEL, KANI, LEAN, BEND], "abc") == (
         f"Every cited check passed at abc: `{TEST}` (example), `{MODEL}` (model), `{KANI}` (bounded), "
         f"`{LEAN}` (proof), `{BEND}` (proof).")

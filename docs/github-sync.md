@@ -552,10 +552,12 @@ steps:
   file, as a test's is, with the citation exactly as the record writes it as `test`. With
   no row the citation withholds the pass, and `failed` fails the record. Nothing in this
   repository writes such a row yet.
-- The proof text that a closing comment quotes names the strength of each citation after
-  it: ``Every cited check passed at <sha>: `tests/test_claims.py::test_a_step_has_one_owner`
+- When a record cites a formal check, the proof text that a closing comment quotes names
+  the strength of each citation after it: ``Every cited check passed at <sha>: `tests/test_claims.py::test_a_step_has_one_owner`
   (example), `tla:specs/claim.tla#NoDoubleClaim` (model).`` The strengths are a label for
-  each citation, which decision 0030 defines, and ubiq never merges them into one.
+  each citation, which decision 0030 defines, and ubiq never merges them into one. A
+  record that cites only tests keeps the text it had before: ``Every cited test passed at
+  <sha>: `tests/test_claims.py::test_a_step_has_one_owner`.``
 - `scripts/run_sync_scenarios.py` hands pytest the cited tests only. The two pull request
   checks above read cited tests only: neither compares nor runs a cited model or proof.
 - An issue body lists every citation and tells its reader to run pytest on the tests alone.

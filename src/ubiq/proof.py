@@ -145,10 +145,15 @@ def strength(node: str) -> str:
 
 
 def describe(ids: Sequence[str], sha: str = "") -> str:
-    """The proof text a closing comment quotes for cited checks. It names the strength of each
-    citation beside it, and never merges the strengths into one."""
+    """The proof text a closing comment quotes for cited checks. When a record cites another kind
+    of check than a test, it names the strength of each citation beside it, and never merges the
+    strengths into one. A record that cites only tests keeps the text it had before strengths."""
+    at = sha or "the merged commit"
+    if all(is_test(node) for node in ids):
+        names = ", ".join(f"`{node}`" for node in ids)
+        return f"Every cited test passed at {at}: {names}."
     names = ", ".join(f"`{node}` ({strength(node)})" for node in ids)
-    return f"Every cited check passed at {sha or 'the merged commit'}: {names}."
+    return f"Every cited check passed at {at}: {names}."
 
 
 def review_text(spec: Mapping[str, Any]) -> str:

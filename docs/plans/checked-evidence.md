@@ -40,6 +40,7 @@ steps:
     pr: 834
     checks:
       - tests/test_formal_citations.py::test_each_kind_of_citation_has_one_strength
+      - tests/test_formal_citations.py::test_a_record_that_cites_only_tests_keeps_the_proof_text_it_had_before_strengths
       - tests/test_formal_citations.py::test_the_proof_text_names_the_strength_of_each_citation
       - tests/test_formal_citations.py::test_strengths_are_listed_for_each_citation_and_never_merged_into_one
       - tests/test_formal_citations.py::test_judge_quotes_the_strengths_and_a_formal_citation_with_no_result_withholds_the_pass

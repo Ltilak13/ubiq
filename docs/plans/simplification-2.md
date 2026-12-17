@@ -238,7 +238,7 @@ steps:
     base: s2/module-jobs
     pr: 640
     checks:
-      - tests/test_proof_judgment.py::test_judge_returns_the_outcome_and_a_text_that_says_cited_check_and_example
+      - tests/test_proof_judgment.py::test_judge_returns_the_outcome_and_its_text
       - tests/test_proof_judgment.py::test_one_scenario_proof_reads_the_same_for_a_criterion_a_step_and_a_feature
       - tests/test_proof_judgment.py::test_e019_reports_a_done_step_whose_review_the_sync_does_not_accept
   sync-plan-shape:
