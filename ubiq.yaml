@@ -49,10 +49,8 @@ delimiters:
 # Short status values are ordinary prose; issue and question numbers recur in plans.
 restated_values: [description, decided, by, docs, summary]
 catalogs:
-  - file: ".ubiq/catalogs/skills.json"
-    items: skills
-    term: basename
-    cover: ["skills/**/SKILL.md"]
+  # Every skill is `skills/NAME/SKILL.md`, so the glob lists them; a hand-written entry is an exception.
+  - glob: "skills/*/SKILL.md"
   # GitHub validates workflow YAML, so each workflow, the action, and the hooks are described here.
   - file: ".ubiq/catalogs/workflows.json"
     items: "workflows[*].file"
@@ -126,8 +124,6 @@ schemas:
   - schema: ".ubiq/schemas/overlay.yaml"
     files: [".ubiq/overlays/*.md"]
     format: frontmatter
-  - schema: ".ubiq/schemas/skill-catalog.yaml"
-    files: [".ubiq/catalogs/skills.json"]
   - schema: ".ubiq/schemas/workflow-catalog.yaml"
     files: [".ubiq/catalogs/workflows.json"]
   - schema: ".ubiq/schemas/github-config.yaml#/$defs/workflow"

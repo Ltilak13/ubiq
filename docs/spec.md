@@ -34,7 +34,11 @@ errors. The subset is valid RFC 9535; the library choice in
 [decision 0005](decisions/0005-jsonpath-selection.md) applies if full JSONPath is needed.
 With `term: path`, each entry is a repository-relative file path, not a record: an entry
 that names no file is E006 at its line, and a file matching `cover` that no entry lists is
-E007. This repository describes its GitHub workflows, `action.yml`, and
+E007. A catalog may name a `glob` instead of `cover`, alone or with a `file`: every file the
+glob matches is listed, by the records it defines (or by its path, with `term: path`), so
+there is no E007. A matched file that defines no record is E006, and a glob that matches
+no file is E005. A `file` beside a glob holds only the exceptions: entries for records
+outside the glob. A catalog with a glob takes no `cover`. This repository describes its GitHub workflows, `action.yml`, and
 `.pre-commit-hooks.yaml` this way in `.ubiq/catalogs/workflows.json`, because GitHub
 validates workflow YAML and the description cannot live inside it; each entry's
 `implements` names the feature records it implements, through [x-ubiq-ref](../glossary/x-ubiq-ref.md). Docs listed under `historical`
