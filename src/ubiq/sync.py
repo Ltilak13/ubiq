@@ -197,15 +197,16 @@ def _scenario_body(goal: Mapping[str, Any], ac: str, feature: str, marker: str, 
 
 def _checks_body(goal: Mapping[str, Any], ac: str, criterion: Mapping[str, Any], marker: str,
                  failed: bool) -> str:
-    tests = proof.cited(criterion)
+    cited = proof.cited(criterion)
+    tests = [node for node in cited if proof.is_test(node)]  # pytest cannot run a formal citation
     state = "## Regression\n\nA cited test failed on `main`.\n\n" if failed else ''
-    listed = '\n'.join(f"- `{node}`" for node in tests)
+    listed = '\n'.join(f"- `{node}`" for node in cited)
     return (f"Criterion from `{goal['path']}`:\n\n"
             f"> {goal['text'].get(ac, ac)}\n\n{state}"
             f"## Acceptance\n\nThese tests accept this criterion:\n\n{listed}\n\n"
             "It is met when all of them pass on `main`; nobody marks it by hand.\n\n"
             "## Verify\n\n```sh\nubiq check\n"
-            f"python3 -m pytest {' '.join(tests)}\n```\n\n"
+            + (f"python3 -m pytest {' '.join(tests)}\n" if tests else '') + "```\n\n"
             "When the tests pass on `main`, the sync closes this issue.\n\n"
             f"<!-- {marker} -->\n")
 
@@ -2046,8 +2047,10 @@ def _report_stale(actions: Sequence[Action]) -> None:
         print('stale: ' + ', '.join(f"#{a['issue']} ({a['idle_days']}d)" for a in stale), file=sys.stderr)
 
 
-# A cited test (`tests/x.py::test_y`), `scenario: true`, or `status: done` line in a step: the work that proves it.
-PROOF_LINE_RE = re.compile(r'^\s+(?:-\s+\S+::\S+|scenario:\s*true|status:\s*done)\s*(?:#.*)?$')
+# A cited test (`tests/x.py::test_y`), a formal citation (`tla:specs/x.tla#Name`), `scenario: true`, or
+# `status: done` line in a step: the work that proves it.
+PROOF_LINE_RE = re.compile(r'^\s+(?:-\s+(?:\S+::\S+|[\x22\x27]?[a-z][a-z0-9_]*:[^\s:#]+#\S+)|scenario:\s*true|status:\s*done)'
+                           r'\s*(?:#.*)?$')
 
 
 def _proof_commits(root: Path, path: str, step: str) -> dict[str, set[str]]:
@@ -2139,6 +2142,23 @@ def _unrecorded_steps(plans: Sequence[Mapping[str, Any]], sha: str, results: Map
     return found
 
 
+def _unissued_steps(plans: Sequence[Mapping[str, Any]], snapshot: Sequence[Issue]) -> list[tuple[Mapping[str, Any], str, int]]:
+    """Each step of an active or done plan that names a `pr` and no `issue` while an issue the sync
+    opened carries its marker, with that issue's number. `unrecorded` never finds these: they have a `pr`."""
+    marked = _marked(snapshot)
+    found = []
+    for plan_record in plans:
+        if plan_record.get('status') not in ('active', 'done') or not isinstance(plan_record.get('steps'), Mapping):
+            continue
+        for step, spec in plan_record['steps'].items():
+            if not isinstance(spec, Mapping) or spec.get('issue') or not spec.get('pr'):
+                continue
+            opened = next(iter(_tracking_marked(marked.get(_record_marker('plan', plan_record['name'], step), []))), None)
+            if opened is not None:
+                found.append((plan_record, step, opened))
+    return found
+
+
 def _covering(closed: Iterable[Pull], unrecorded: _Unrecorded) -> list[Pull]:
     """The closed pull requests that `landed.covers` an unrecorded step."""
     plan_record, step, _, _, issues = unrecorded
@@ -2156,7 +2176,8 @@ def _opened_plan_issues(plans: Sequence[Mapping[str, Any]], snapshot: Sequence[I
 
 
 def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed_pulls: Sequence[Pull],
-                plan_issues: Sequence[tuple[Mapping[str, Any], int]] = ()) -> int:
+                plan_issues: Sequence[tuple[Mapping[str, Any], int]] = (),
+                unissued: Sequence[tuple[Mapping[str, Any], str, int]] = ()) -> int:
     """`ubiq sync github --record-prs`: write `pr:` into each step `landed.unrecorded` finds.
 
     A step's pull requests are the merged ones that reached the trunk and `landed.covers` it, read
@@ -2166,9 +2187,20 @@ def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed
     A step with neither is printed as unmatched and left alone. A step with no `issue` whose marker an
     issue the sync opened carries also gets that `issue`, since a step with a `pr` and no `issue`
     tracks no issue. An active plan with no `issue` gets the issue the sync opened for it, which
-    carries its marker. Prints what it wrote as JSON.
+    carries its marker. A step that already names a `pr` and no `issue`, which an earlier run recorded
+    before the sync opened its issue, gets that issue too (`unissued`). Prints what it wrote as JSON.
     """
     recorded, unmatched = [], []
+    for plan_record, step, number in unissued:
+        entry = {'plan': plan_record['name'], 'step': step, 'path': plan_record['path'], 'issue': number,
+                 'why': "the sync opened the step's issue"}
+        path = root / plan_record['path']
+        try:
+            path.write_text(landed.set_step_issue(path.read_text(encoding='utf-8'), step, number), encoding='utf-8')
+        except (OSError, ValueError) as exc:
+            unmatched.append({**entry, 'reason': str(exc)})
+            continue
+        recorded.append(entry)
     for plan_record, plan_issue in plan_issues:
         entry = {'plan': plan_record['name'], 'path': plan_record['path'], 'issue': plan_issue,
                  'why': "the sync opened the plan's issue"}
@@ -2388,7 +2420,8 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
                                   for n in item.prs if n not in open_numbers), closed_pulls)
     if options.record_prs:
         return _record_prs(root, github, unrecorded, closed_pulls,
-                           _opened_plan_issues(records.of(_Plans()), issues))
+                           _opened_plan_issues(records.of(_Plans()), issues),
+                           _unissued_steps(records.of(_Plans()), issues))
     snapshot = Snapshot(issues, pulls, record_stacks(tracked), tracked.values(),
                         backed_issue_numbers(cfg, index=index), github.branches(), records.markers(),
                         merged_pulls=merged, closed_pulls=closed_pulls)

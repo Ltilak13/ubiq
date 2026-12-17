@@ -113,6 +113,26 @@ def set_step_pr(text: str, step: str, prs: Sequence[int], issue: int | None = No
     return '\n'.join(lines)
 
 
+def set_step_issue(text: str, step: str, issue: int) -> str:
+    """`text` with `issue: <n>` added as the last field of a step.
+
+    Raises ValueError when the step is missing, is written in flow style, or already has an `issue`.
+    """
+    lines = text.split('\n')
+    span = step_span(lines, step)
+    if span is None:
+        raise ValueError(f'no block-style step {step} in the frontmatter')
+    start, stop = span
+    fields = [row for row in lines[start + 1:stop] if row.strip() and not row.lstrip().startswith('#')]
+    if not fields:
+        raise ValueError(f'step {step} is written on one line')
+    indent = fields[0][:len(fields[0]) - len(fields[0].lstrip())]
+    if any(re.match(rf'{indent}issue:', row) for row in fields):
+        raise ValueError(f'step {step} already has an issue')
+    lines[stop:stop] = [f'{indent}issue: {issue}']
+    return '\n'.join(lines)
+
+
 def set_plan_issue(text: str, issue: int) -> str:
     """`text` with `issue: <n>` added to the plan's frontmatter after its `status`.
 
