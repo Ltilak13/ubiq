@@ -576,3 +576,79 @@ def test_incomplete_head_makes_no_regression_unavailable_even_on_first_adoption(
     (root / "schemas" / "model.json").write_text("{not json")
     code, report = since(capsys, root)
     assert code == 2 and policy(report, "no_regression")["result"] == "unavailable"
+
+
+# --- schema coverage exclusions that name a glob (x-ubiq.coverage.exclude) -------------------------
+
+def _exclusion_example(root, exclude):
+    from test_integrity import example
+
+    from ubiq.records import Term
+
+    data, spec, glossary = example(root)
+    data["hooks"] = []
+    data["relationships"] = []
+    spec["coverage"]["exclude"] = exclude
+    return data, spec, glossary, Term
+
+
+def _findings(root, data, spec, glossary):
+    from ubiq.integrity import assess_integrity
+
+    return [(f.category, f.kind) for f in assess_integrity(data, spec, root, glossary)]
+
+
+def test_exclusion_globs_cover_new_files(tmp_path):
+    exclude = [{"glob": "h*.md", "reason": "Owned upstream"}]
+    data, spec, glossary, Term = _exclusion_example(tmp_path, exclude)
+    assert _findings(tmp_path, data, spec, glossary) == []
+    (tmp_path / "hh.md").write_text("another hook")
+    glossary.add(Term("another", "core", tmp_path / "hh.md"))
+    assert _findings(tmp_path, data, spec, glossary) == []
+    assert spec["coverage"]["exclude"] == exclude
+
+
+def test_an_exclusion_glob_that_matches_no_registered_file_is_stale(tmp_path):
+    data, spec, glossary, _ = _exclusion_example(tmp_path, [{"glob": "x*.md", "reason": "Owned"}])
+    assert ("coverage", "stale") in _findings(tmp_path, data, spec, glossary)
+
+
+def test_an_exclusion_glob_may_not_match_a_represented_source(tmp_path):
+    data, spec, glossary, _ = _exclusion_example(tmp_path, [{"glob": "*.md", "reason": "Owned"}])
+    assert ("coverage", "conflict") in _findings(tmp_path, data, spec, glossary)
+
+
+def test_an_exclusion_entry_that_repeats_a_glob_is_reported(tmp_path):
+    data, spec, glossary, _ = _exclusion_example(tmp_path, [
+        {"glob": "h*.md", "reason": "Owned upstream"},
+        {"source": "h.md", "reason": "Owned upstream"}])
+    assert _findings(tmp_path, data, spec, glossary) == [("coverage", "redundant")]
+
+
+def test_an_exclusion_entry_outside_every_glob_stays_an_exception(tmp_path):
+    data, spec, glossary, _ = _exclusion_example(tmp_path, [
+        {"glob": "x*.md", "reason": "Owned"}, {"source": "h.md", "reason": "Owned upstream"}])
+    assert _findings(tmp_path, data, spec, glossary) == [("coverage", "stale")]
+
+
+@pytest.mark.parametrize("entry", [
+    {"glob": "h*.md", "source": "h.md", "reason": "both"},
+    {"glob": "h*.md"},
+    {"glob": "/abs/*.md", "reason": "absolute"},
+    {"glob": "../up/*.md", "reason": "outside"},
+])
+def test_an_exclusion_entry_names_one_source_or_one_repository_relative_glob(tmp_path, entry):
+    from ubiq.integrity import validate_spec
+
+    _, spec, _, _ = _exclusion_example(tmp_path, [entry])
+    with pytest.raises(ValueError):
+        validate_spec(spec)
+
+
+def test_an_exclusion_glob_may_appear_once(tmp_path):
+    from ubiq.integrity import validate_spec
+
+    _, spec, _, _ = _exclusion_example(tmp_path, [{"glob": "h*.md", "reason": "a"},
+                                                  {"glob": "h*.md", "reason": "b"}])
+    with pytest.raises(ValueError, match="duplicate"):
+        validate_spec(spec)

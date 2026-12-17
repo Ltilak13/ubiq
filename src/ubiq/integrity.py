@@ -9,6 +9,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from .base import LoadError
+from .globs import Glob
 from .records import Glossary
 
 _TEXT = {'type': 'string', 'minLength': 1, 'pattern': r'\S'}
@@ -31,7 +32,8 @@ _SPEC = _object({
         'kind': _TEXT, 'field': _TEXT, 'target_kind': _TEXT, 'relationship': _TEXT})},
     'coverage': _object({'glossary': {'const': True}, 'exclude': {
         'type': 'array', 'uniqueItems': True,
-        'items': _object({'source': _TEXT, 'reason': _TEXT})}}),
+        'items': {'oneOf': [_object({'source': _TEXT, 'reason': _TEXT}),
+                            _object({'glob': _TEXT, 'reason': _TEXT})]}}}),
     'evidence': {'const': True},
 })
 _EVIDENCE = _object({'path': _TEXT, 'sha256': {'type': 'string', 'pattern': '^[a-f0-9]{64}$'},
@@ -80,7 +82,7 @@ def validate_spec(spec) -> None:
         role = spec['roles'].get(ref['relationship'])
         if role is None or ref['kind'] not in role['from'] or ref['target_kind'] not in role['to']:
             raise ValueError('x-ubiq.references: reference types must match the declared relationship role')
-    exclusions = [item['source'] for item in spec['coverage']['exclude']]
+    exclusions = [item.get('source', item.get('glob')) for item in spec['coverage']['exclude']]
     if len(set(exclusions)) != len(exclusions):
         raise ValueError('x-ubiq.coverage: duplicate exclusion source')
     for source in exclusions:
@@ -117,6 +119,40 @@ class Finding:
     kind: str
     message: str
     records: tuple[str, ...] = ()
+
+
+def _excluded(spec, root: Path, registered: set[Path], sources: set[Path], error) -> set[Path]:
+    """The registered files the coverage exclusions cover, with a finding for each bad entry."""
+    excluded = set()
+    globs = [(item['glob'], Glob.parse(item['glob'], root.resolve()))
+             for item in spec['coverage']['exclude'] if 'glob' in item]
+    for pattern, glob in globs:
+        matched = {path for path in registered if glob.matches(path)}
+        if not matched:
+            error('coverage', 'stale', f'coverage: stale exclusion glob {pattern}')
+        for path in sorted(matched & sources):
+            error('coverage', 'conflict',
+                  f'coverage: represented source is also excluded by glob {pattern}: {path}')
+        excluded |= matched
+    for exclusion in spec['coverage']['exclude']:
+        if 'source' not in exclusion:
+            continue
+        try:
+            path = (root / exclusion['source']).resolve()
+        except (OSError, ValueError, RuntimeError) as exc:
+            error('coverage', 'invalid', f"coverage: invalid exclusion {exclusion['source']}: {exc}")
+            continue
+        if path not in registered:
+            error('coverage', 'stale', f"coverage: stale exclusion {exclusion['source']}")
+        if path in sources:
+            error('coverage', 'conflict',
+                  f"coverage: represented source is also excluded: {exclusion['source']}")
+        repeated = next((pattern for pattern, glob in globs if glob.matches(path)), None)
+        if repeated is not None:
+            error('coverage', 'redundant',
+                  f"coverage: exclusion {exclusion['source']} repeats glob {repeated}")
+        excluded.add(path)
+    return excluded
 
 
 def assess_integrity(data, spec, root: Path, glossary: Glossary) -> list[Finding]:
@@ -227,19 +263,7 @@ def assess_integrity(data, spec, root: Path, glossary: Glossary) -> list[Finding
 
     # Imported records support link resolution, not local coverage obligations.
     registered = {term.file.resolve() for term in glossary.terms}
-    excluded = set()
-    for exclusion in spec['coverage']['exclude']:
-        try:
-            path = (root / exclusion['source']).resolve()
-        except (OSError, ValueError, RuntimeError) as exc:
-            error('coverage', 'invalid', f"coverage: invalid exclusion {exclusion['source']}: {exc}")
-            continue
-        if path not in registered:
-            error('coverage', 'stale', f"coverage: stale exclusion {exclusion['source']}")
-        if path in sources:
-            error('coverage', 'conflict',
-                  f"coverage: represented source is also excluded: {exclusion['source']}")
-        excluded.add(path)
+    excluded = _excluded(spec, root, registered, set(sources), error)
     for path in sorted(registered - excluded - set(sources)):
         error('coverage', 'untyped', f'coverage: registered source has no typed record: {path}')
 

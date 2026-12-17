@@ -93,8 +93,18 @@ Coverage exclusions have this form:
 {"source": "skills/upstream/SKILL.md", "reason": "This repository does not own the upstream skill."}
 ```
 
-Exclusions must identify registered sources. Stale exclusions and sources that
-are both represented and excluded fail. Upstream symlinks can be excluded without
+A `glob` entry replaces `source` when one reason holds for every registered file the
+glob matches, so a new file under it needs no entry:
+
+```json
+{"glob": "skills/upstream/*/SKILL.md", "reason": "This repository does not own the upstream skills."}
+```
+
+An entry has a `source` or a `glob`, not both. Keep a `source` entry only for a file no glob
+describes; one that a glob already matches fails as redundant.
+
+Exclusions must identify registered sources. Stale exclusions, globs that match no registered
+source, and sources that are both represented and excluded fail. Upstream symlinks can be excluded without
 copying their records into the owned corpus. Coverage concerns registered sources;
 it does not discover every unregistered file in a repository.
 

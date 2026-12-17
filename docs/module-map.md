@@ -175,6 +175,7 @@ flowchart TD
   m_graph --> m_check
   m_graph --> m_config
   m_index --> m_schemas
+  m_integrity --> m_globs
   m_integrity --> m_records
   m_interactions --> m_graph
   m_interactions --> m_symbols
