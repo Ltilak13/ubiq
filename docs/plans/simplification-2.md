@@ -290,7 +290,7 @@ steps:
     pr: 653
     checks:
       - tests/test_dead_code.py::test_each_vulture_whitelist_entry_names_a_name_vulture_reports
-      - tests/test_dead_code.py::test_every_scenario_step_definition_matches_a_feature_step
+      - tests/test_dead_code.py::test_every_scenario_step_definition_matches_a_feature_or_spec_step
       - tests/test_dead_code.py::test_the_check_docstring_names_every_diagnostic_code_the_code_emits
   long-check-functions:
     priority: P3

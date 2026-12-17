@@ -39,8 +39,8 @@ def _pattern(definition: ast.expr) -> re.Pattern[str] | None:
     return None
 
 
-def test_every_scenario_step_definition_matches_a_feature_step():
-    """A step definition that no feature file uses is dead code that still reads as coverage."""
+def test_every_scenario_step_definition_matches_a_feature_or_spec_step():
+    """A step definition that no feature file or Markdown spec uses is dead code that still reads as coverage."""
     # A Markdown spec keeps its scenarios in fenced `gherkin` blocks (docs/specs).
     texts = [feature.read_text(encoding="utf-8") for feature in ROOT.glob("**/*.feature")
              if ".venv" not in feature.parts]
