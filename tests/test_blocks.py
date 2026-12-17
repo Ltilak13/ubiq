@@ -105,6 +105,7 @@ def test_replace_rewrites_only_the_lines_between_the_markers():
 
 @pytest.mark.parametrize("attrs, problem", [
     ("view=schema callers=false", "view=schema must be the only selection"),
+    ("view=workflows depth=2", "view=workflows must be the only selection"),
     ("depth=0 callers=no", "depth must be a positive integer"),
 ])
 def test_graph_markers_report_the_selection_problem_before_the_callers_flag(attrs, problem):
