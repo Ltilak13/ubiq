@@ -1478,19 +1478,28 @@ def _fact_part_of(item: Desired, tracked: Sequence[int], view: _View) -> list[Ac
 
 
 def _keyword_warnings(items: Iterable[Desired], by_marker: Mapping[str, list[Issue]],
-                     pulls: Mapping[int, Pull]) -> list[Action]:
-    """A `warn` for an open pull request that closes an unmet goal criterion's own issue by keyword.
+                     issues: Mapping[int, Issue], pulls: Mapping[int, Pull]) -> list[Action]:
+    """A `warn` for an open pull request that closes, by keyword, an issue that only proof may close.
 
-    The criterion's own issue is the one the sync opened for it (it carries the marker).
-    GitHub would close it on merge whether or not the criterion holds; the sync closes it
-    when the criterion is met. Name it with `Refs #n` instead. Issues a criterion lists in
-    `issues:` are work items that their pull requests may close.
+    Those are the own issue of an unmet goal criterion (the one the sync opened for it, which
+    carries the marker) and every open issue of an unproved plan step (its `issue` and the one
+    carrying its marker). GitHub would close it on merge whether or not the record holds; the sync
+    closes it when the criterion is met or the step is proved. Name it with `Refs #n` instead.
+    Issues a criterion lists in `issues:` are work items that their pull requests may close.
     """
-    owned = {i['number']: item for item in items if item.confirm_closed and item.state == 'open'
-             for i in by_marker.get(item.marker, []) if i.get('state') == 'open'}
-    return [{'action': 'warn', **owned[n].ident, 'issue': n, 'pr': p,
+    owned: dict[int, tuple[Desired, str]] = {}
+    for item in items:
+        if item.state != 'open':
+            continue
+        marked = [i['number'] for i in by_marker.get(item.marker, []) if i.get('state') == 'open']
+        if item.kind == 'plan-step':
+            listed = [n for n in item.listed if issues.get(n, {}).get('state') == 'open']
+            owned.update(dict.fromkeys([*listed, *marked], (item, 'step is proved')))
+        elif item.confirm_closed:
+            owned.update(dict.fromkeys(marked, (item, 'criterion is met')))
+    return [{'action': 'warn', **owned[n][0].ident, 'issue': n, 'pr': p,
              'reason': f'pull request #{p} closes #{n} by keyword; the sync closes it when the '
-                       f'criterion is met, so write `Refs #{n}`'}
+                       f'{owned[n][1]}, so write `Refs #{n}`'}
             for p, pull in sorted(pulls.items()) for n in pull.get('keyword_closes', ()) if n in owned]
 
 
@@ -1739,7 +1748,7 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
             reason = ('deferred' if item.deferred else 'met') + '; no open issue' if item.state == 'closed' else 'tracked'
             actions.append({'action': 'noop', **item.ident, 'reason': reason, 'issues': tracked})
     actions += _landing_findings(view.closed_pulls, view.pulls, view.issues, tracker)
-    actions += _keyword_warnings((item for item, _ in items), by_marker, view.pulls)
+    actions += _keyword_warnings((item for item, _ in items), by_marker, view.issues, view.pulls)
     actions += _contested_steps(items, view.pulls)
     actions += _restarted_steps(items, view.pulls, view.closed_pulls, view.issues)
     current_markers = set(snapshot.known_markers) | {item.marker for item, _ in items if item.marker}
