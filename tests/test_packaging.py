@@ -86,6 +86,12 @@ def test_ci_jobs_that_run_ubiq_check_install_the_gherkin_extra():
                 raise AssertionError(f"{name}: installs the core package only: {line.strip()}")
 
 
+def test_action_installs_the_gherkin_extra():
+    """The action runs `ubiq check` on adopters' repositories, which may hold scenarios."""
+    install = [line for line in (ROOT / "action.yml").read_text().splitlines() if "pip install" in line]
+    assert install and all("[gherkin]" in line for line in install), install
+
+
 def test_package_job_installs_the_wheel_without_the_extra():
     text = (ROOT / ".github/workflows/ci.yml").read_text()
     package = text.split("\n  package:\n", 1)[1].split("\n  action:\n", 1)[0]
