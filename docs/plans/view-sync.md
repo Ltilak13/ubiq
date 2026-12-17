@@ -73,6 +73,7 @@ steps:
     requires: []
     branch: fix/decisions-index-conflicts
     base: main
+    pr: 880
   decision-list-decided-only:
     requires: [decision-list-conflicts]
     advances:
@@ -146,7 +147,7 @@ are the starting point for those tests.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=13b4debcc5f7 -->
+<!-- ubiq:map preset=plan-prerequisites base=1937a0ee09a0 -->
 ```mermaid
 flowchart LR
   accTitle: Which view-sync steps wait on which?
@@ -159,7 +160,7 @@ flowchart LR
     github-adoption waits on view-baseline and write-command-rule.
     readme-line-edits waits on view-baseline and write-command-rule.
     Nothing waits on decision-list-decided-only, diagram-edits, field-link-edits, github-adoption and readme-line-edits.
-    Implemented by pull requests: diagram-edits (#514), field-link-edits (#514), readme-line-edits (#514), view-baseline (#514) and write-command-rule (#514).
+    Implemented by pull requests: decision-list-conflicts (#880), diagram-edits (#514), field-link-edits (#514), readme-line-edits (#514), view-baseline (#514) and write-command-rule (#514).
   }
   step_1["decision-list-conflicts"]
   step_2["decision-list-decided-only"]
@@ -169,6 +170,7 @@ flowchart LR
   step_6["readme-line-edits"]
   step_7["view-baseline"]
   step_8["write-command-rule"]
+  pr_880["Pull request #35;880"]
   pr_514["Pull request #35;514"]
   step_1 --> step_2
   step_7 --> step_3
@@ -179,16 +181,19 @@ flowchart LR
   step_8 --> step_5
   step_7 --> step_6
   step_8 --> step_6
+  step_1 -->|implemented by| pr_880
   step_3 -->|implemented by| pr_514
   step_4 -->|implemented by| pr_514
   step_6 -->|implemented by| pr_514
   step_7 -->|implemented by| pr_514
   step_8 -->|implemented by| pr_514
+  click pr_880 "https://github.com/Ltilak13/ubiq/pull/880"
   click pr_514 "https://github.com/Ltilak13/ubiq/pull/514"
 ```
 
 **Open the records**
 
+- [Pull request #880](https://github.com/Ltilak13/ubiq/pull/880)
 - [Pull request #514](https://github.com/Ltilak13/ubiq/pull/514)
 <!-- /ubiq:map -->
 
