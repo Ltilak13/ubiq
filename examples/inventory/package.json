@@ -6,9 +6,10 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "check": "tsc --noEmit && eslint . && python3 -m ubiq.cli check --root . && node --import tsx scripts/check.ts",
+    "check": "tsc --noEmit && eslint . && python3 -m ubiq.cli check --root . && node --import tsx scripts/examples.ts && node --import tsx scripts/check.ts",
     "test": "node --import tsx --test tests/*.test.ts",
     "generate": "drizzle-kit generate",
+    "examples": "node --import tsx scripts/examples.ts",
     "evidence": "node --import tsx scripts/evidence.ts",
     "test:mutations": "node --import tsx scripts/mutations.ts"
   },
