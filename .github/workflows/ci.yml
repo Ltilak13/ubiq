@@ -116,7 +116,7 @@ jobs:
           python-version: "3.10"
       # Match the runtime dependency lower bounds in pyproject.toml.
       # pytest-xdist only runs the tests in parallel; it is not a runtime dependency.
-      - run: python -m pip install -e . 'pyyaml==6.0' 'jsonschema==4.18.0' 'gherkin-official==29.0.0' 'pytest>=7.0' 'pytest-xdist>=3.2'
+      - run: python -m pip install -e '.[gherkin]' 'pyyaml==6.0' 'jsonschema==4.18.0' 'gherkin-official==29.0.0' 'pytest>=7.0' 'pytest-xdist>=3.2'
       - run: python -m pip check
       - run: python -m pytest tests/ -q -n auto --dist worksteal -m 'not repo'
       - run: ubiq check
@@ -137,11 +137,28 @@ jobs:
       # Tests of this repository's own files (marker `repo`); the matrix runs the rest.
       - run: python -m pytest tests/ -q -n auto --dist worksteal -W error::pytest.PytestUnknownMarkWarning -m repo
 
+  first-finding-demo:
+    needs: stack
+    if: needs.stack.outputs.top == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e '.[gherkin]'
+      # The README's demo: a fresh repository reaches a finding within 60 seconds.
+      - run: scripts/demo_first_finding.sh
+
   coverage:
     needs: stack
     if: needs.stack.outputs.top == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -149,7 +166,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: python -m pip install -e .
+      - run: python -m pip install -e '.[gherkin]'
       # Visible, not blocking, until a release pins a tag that has the commands
       # the docs name (plan simplification-2, step pinned-docs-match-release).
       - name: Docs name only what the pinned release has
@@ -172,14 +189,23 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: ubiq compare --since "$BASE_SHA" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
-      # Advisory: the features a pull request involves, and the tests and scenarios to run.
-      - name: Feature impact
-        if: github.event_name == 'pull_request'
+      # Advisory: open pull requests that touch the same feature, symbol, or diagnostic code.
+      - name: Open pull request collisions
+        id: collisions
+        # Under the job's 10 minutes, so a slow comparison ends this step, not the job.
+        timeout-minutes: 5
         continue-on-error: true
         shell: bash
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: ubiq impact --since "$BASE_SHA" --features --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ubiq impact --collisions --fetch --jobs "$(nproc)" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Say that the collisions were not compared
+        if: steps.collisions.outcome != 'success'
+        shell: bash
+        run: |
+          message="The open pull request collisions were not compared: the step failed or ran past its 5 minute limit. The checks of this job are not affected."
+          echo "::warning title=Open pull request collisions::$message"
+          printf '### Open pull request collisions\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
       - name: Find overlapping records
         shell: bash
         run: ubiq overlap | tee -a "$GITHUB_STEP_SUMMARY"
@@ -267,6 +293,16 @@ jobs:
         run: scripts/sync_check.sh base-drift
       - name: Run pull request goal scenarios
         run: scripts/sync_check.sh head-scenarios
+      # Advisory: the features the pull request involves, with the scenarios and cited tests that
+      # failed under the feature that owns them. It reads the head results that the step above
+      # wrote, so it runs nothing again and calls no API (no GITHUB_TOKEN).
+      - name: Feature impact
+        if: ${{ !cancelled() }}  # a drift or scenario failure above must not hide the report
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: ubiq impact --since "$BASE_SHA" --features --results "$RUNNER_TEMP/head-results.json" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Fail on drift that the pull request adds
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -288,7 +324,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: python -m pip install -e .
+      - run: python -m pip install -e '.[gherkin]'
       - run: python scripts/cited_test_edits.py HEAD^1
 
   package:
@@ -309,10 +345,17 @@ jobs:
         shell: bash
         run: |
           python -m venv "$RUNNER_TEMP/package-venv"
-          "$RUNNER_TEMP/package-venv/bin/python" -m pip install dist/*.whl 'pytest>=7.0' 'pytest-xdist>=3.2'
-          "$RUNNER_TEMP/package-venv/bin/python" -m pip check
-          "$RUNNER_TEMP/package-venv/bin/python" -m pytest tests/ -q -n auto --dist worksteal -m 'not repo'
-          "$RUNNER_TEMP/package-venv/bin/ubiq" check
+          venv="$RUNNER_TEMP/package-venv/bin"
+          # The core wheel has no Gherkin parser: it installs, and a project without scenarios checks.
+          "$venv/python" -m pip install dist/*.whl
+          "$venv/python" -m pip check
+          if "$venv/python" -c 'import gherkin' 2>/dev/null; then echo 'the core wheel installed the Gherkin parser' >&2; exit 1; fi
+          mkdir "$RUNNER_TEMP/bare" && (cd "$RUNNER_TEMP/bare" && "$venv/ubiq" init && "$venv/ubiq" check)
+          # The tests and this repository's own scenarios need the extra.
+          "$venv/python" -m pip install "$(echo dist/*.whl)[gherkin]" 'pytest>=7.0' 'pytest-xdist>=3.2'
+          "$venv/python" -m pip check
+          "$venv/python" -m pytest tests/ -q -n auto --dist worksteal -m 'not repo'
+          "$venv/ubiq" check
 
   action:
     needs: stack

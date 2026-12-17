@@ -144,6 +144,12 @@ criteria:
     assessment: unassessed
     support: []
     gap: "`ubiq next` lists the plan steps an agent can start, but nothing lists what waits on the owner: decisions, pull requests to review, and judgments. The proposed decision-queue plan sequences the work."
+  AC14:
+    priority: P2
+    checks:
+      - tests/test_landed_steps.py::test_set_status_replaces_the_top_level_status_only
+      - tests/test_landed_steps.py::test_record_prs_marks_an_active_plan_done_when_every_step_is_proved
+      - tests/test_landed_steps.py::test_record_prs_ships_a_planned_feature_whose_proof_passed
 ---
 
 # Goal: work tracking from frontmatter
@@ -155,12 +161,13 @@ says it becomes a goal record so that it tracks itself. The
 GitHub issues are a checked mirror.
 
 This record is `active`; #127 asks for it. AC1–AC5 carry no `priority`, so the sync
-opens no issue for them; AC6 is scheduled, AC7, AC8, and AC10 are proved by the tests they cite, and AC9
+opens no issue for them; AC6 is scheduled, AC7, AC8, AC10, and AC14 are proved by the tests they cite, and AC9
 waits on the planned [pr-body-check](../../src/ubiq/features/pr-body-check.md) feature, whose issue the sync opens.
 See [GitHub sync](../github-sync.md) for the mirror. Step `sync-check-pr-drift` of the [init-apply plan](../plans/init-apply.md) built part of AC6; the
 criterion's `gap` names what remains.
 AC11–AC13 carry no `priority`; the proposed [decision-queue plan](../plans/decision-queue.md)
 sequences them.
+AC14 replaced AC10's rule that a person decides when a plan is finished.
 
 ## Objective
 
@@ -180,10 +187,11 @@ The goal is achieved when:
 7. AC7: Every record the sync closes is proved by tests or scenarios that CI runs, or by a review that says why no test can prove it, and `ubiq check` fails on a cited test that does not exist.
 8. AC8: A plan step can name the goal criteria it advances, and `ubiq check` rejects a goal or criterion that does not exist; when such a step is proved while a criterion it names is neither met nor deferred, the sync reports `needs-attention` with the step, the criterion, and the step's proof, and the report is never drift.
 9. AC9: The sync reports a pull request description that says it closes an issue its merge will not close, that omits an issue its merge closes through a record's `pr`, whose `Contains:` line disagrees with the open pull requests its head branch contains and its base branch does not, or that has a relative link that does not resolve on its head branch. The report never fails a check.
-10. AC10: When every step of a plan is proved and its status is not `done`, the sync names the plan so a person can decide whether it is finished, and the note is never drift: it does not fail the apply run on `main` or any pull request's check.
+10. AC10: When every step of a plan is proved and its status is not `done`, the sync names the plan until the `record-prs` job writes its `done` (AC14), and the note is never drift: it does not fail the apply run on `main` or any pull request's check.
 11. AC11: An agent files each open decision as a record with its options, the option it recommends, and the evidence for that pick, and the plan step or criterion that waits on it names it. `ubiq next --owner` presents the open decisions, most blocking first, and no `ubiq decide` command exists. The owner's merge of the pull request that proposes a decision records the pick as an accepted decision, after which `ubiq next` lists the steps that waited on it as ready. The owner writes no issue, comment, or record.
 12. AC12: `ubiq check` warns about a partial criterion that no open plan step advances, and about a stalled plan step, when neither names a filed decision.
 13. AC13: `ubiq next --owner` lists what waits on the owner, most blocking first: the decisions to make, the pull requests to review, and the judgments only the owner can make, each with the command an agent runs to act on the owner's answer.
+14. AC14: When every proof of a plan or a feature passes on `main`, a sync job writes `status: done` into the plan or `status: shipped` into the feature, as `record-prs` writes `pr`. It never writes a plan or feature again once it is `done` or `shipped`.
 
 Each evidence diagram shows what a criterion tracks and what evidence its
 record cites. The issue links track the work. The criterion's cited tests
@@ -269,7 +277,7 @@ flowchart TD
   click feature_1 "../../src/ubiq/features/github-sync.md"
   click check_1 "../../tests/test_sync.py#L188"
   click feature_2 "../../src/ubiq/features/plan-records.md"
-  click check_2 "../../tests/test_plan_records.py#L325"
+  click check_2 "../../tests/test_plan_records.py#L326"
 ```
 
 **Open the records**
@@ -283,7 +291,7 @@ flowchart TD
 - [github-sync](../../src/ubiq/features/github-sync.md)
 - [tests/test_sync.py#def test_planning_is_idempotent_after_its_own_actions(](../../tests/test_sync.py#L188)
 - [plan-records](../../src/ubiq/features/plan-records.md)
-- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L325)
+- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L326)
 <!-- /ubiq:map -->
 
 </details>
@@ -421,14 +429,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   feature_1 -->|cites| check_2
   click feature_1 "../../src/ubiq/features/github-sync.md"
-  click check_1 "../../tests/test_sync.py#L761"
+  click check_1 "../../tests/test_sync.py#L762"
   click check_2 "../../tests/test_sync.py#L555"
 ```
 
 **Open the records**
 
 - [github-sync](../../src/ubiq/features/github-sync.md)
-- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L761)
+- [tests/test_sync.py#def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix(](../../tests/test_sync.py#L762)
 - [tests/test_sync.py#def test_pull_request_workflow_checks_base_code_and_previews_head_code(](../../tests/test_sync.py#L555)
 <!-- /ubiq:map -->
 

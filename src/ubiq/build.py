@@ -36,8 +36,16 @@ from . import (
     table_keys,
 )
 from .advances import advances_diagnostics
-from .base import Diagnostic, display_path
-from .catalog import CatalogError, catalog_cover_gaps, catalog_path_gaps, catalog_refs
+from .base import Diagnostic, GherkinMissing, display_path
+from .catalog import (
+    CatalogError,
+    catalog_cover_gaps,
+    catalog_glob_refs,
+    catalog_path_gaps,
+    catalog_refs,
+)
+from .catalog import anchor as catalog_anchor
+from .catalog import glob_matches as catalog_glob_matches
 from .check import at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
 from .cycles import check_cycles, check_symmetric
@@ -93,6 +101,7 @@ from .step_refs import step_cycle_diagnostics, within_diagnostics
 from .support_check import check_support
 from .symbols import load_symbols
 from .sync import SyncError
+from .workflow_diagram import render as render_workflows
 
 if TYPE_CHECKING:
     from .symbols import SymbolRegistry
@@ -118,9 +127,7 @@ class Build:
     _symbols: SymbolRegistry | None = field(default=None, init=False, repr=False, compare=False)
 
     def symbols(self) -> SymbolRegistry:
-        """The symbol registry of this build, with W020 over its documents, analysed once.
-
-        Callers must not change it."""
+        """The symbol registry of this build, with W020 over its documents, analysed once."""
         if self._symbols is None:
             self._symbols = load_symbols(self.config, self.index, self.docs)
         return self._symbols
@@ -136,10 +143,10 @@ class Build:
                 pending.extend(reversed(item.dependencies))
         return list(found.values())
 
-    def edges(self) -> list[Edge]:
+    def edges(self) -> Sequence[Edge]:
         """The composition edges of this build and its dependencies, built once.
 
-        Read it after `build` returns; callers must not change the list.
+        Read it after `build` returns.
         """
         if self._edges is None:
             edges: list[Edge] = []
@@ -339,24 +346,32 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     extra.extend(readmes.check_membership(cfg, glossary, memberships, refs, hist_set))
     catalog = cfg.policies["catalog"]
     for spec in cfg.catalogs:
-        if trace is not None:
-            trace.record(spec.file, "catalog")
-        if not spec.file.is_file():
-            extra.append(Diagnostic("E005", f"catalog file not found: {spec.path}", spec.file))
-            continue
+        if spec.file is not None:
+            if trace is not None:
+                trace.record(spec.file, "catalog")
+            if not spec.file.is_file():
+                extra.append(Diagnostic("E005", f"catalog file not found: {spec.path}", spec.file))
+                continue
+        where = catalog_anchor(spec, cfg.root)
         try:
             entry_errors: list[str] = []
+            matched, unmatched = catalog_glob_matches(spec, cfg.root, cfg.ignore, trace, index)
+            extra.extend(unmatched)
             cover = expand(spec.cover, cfg.ignore, trace, "cover", index=index)
             if spec.term == "path":
-                extra.extend(catalog_path_gaps(spec, cfg.root, set(cover), catalog, entry_errors, index))
+                extra.extend(catalog_path_gaps(spec, cfg.root, set(cover), catalog, entry_errors,
+                                               index, matched))
             else:
-                catalog_entries = catalog_refs(spec, catalog, index, entry_errors)
+                catalog_entries = catalog_refs(spec, catalog, index, cfg.root, entry_errors)
+                derived, no_record = catalog_glob_refs(spec, matched, cfg.root, glossary, catalog)
                 refs.extend(catalog_entries)
-                extra.extend(catalog_cover_gaps(catalog_entries, spec.file, glossary,
+                refs.extend(derived)
+                extra.extend(no_record)
+                extra.extend(catalog_cover_gaps(catalog_entries, where, glossary,
                                                 set(cover), catalog))
-            extra.extend(Diagnostic("E005", msg, spec.file) for msg in entry_errors)
+            extra.extend(Diagnostic("E005", msg, where) for msg in entry_errors)
         except CatalogError as e:
-            extra.append(Diagnostic("E005", str(e), spec.file))
+            extra.append(Diagnostic("E005", str(e), where))
 
     extra.extend(plan_index_diagnostics(index))
     extra.extend(goal_index_diagnostics(index))
@@ -379,20 +394,31 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             # Unreadable records are skipped: their schema binding reports them (E009).
             return list(record_files(index, kind, skip_unreadable=True))
         goals = records_of("goal")
-        extra.extend(scenario_diagnostics(goals, index))
+        missing: list[Diagnostic] = []
+
+        def scenarios_of(find, *args):
+            # An install without the gherkin extra reports one error where it needs the parser.
+            try:
+                return find(*args)
+            except GherkinMissing as exc:
+                if not missing:
+                    missing.append(Diagnostic("E016", str(exc), cfg.root))
+                return []
+        extra.extend(scenarios_of(scenario_diagnostics, goals, index))
         from .scenarios import proposed_goal_diagnostics
-        extra.extend(proposed_goal_diagnostics(goals, records_of("plan")))
+        extra.extend(scenarios_of(proposed_goal_diagnostics, goals, records_of("plan")))
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         extra.extend(judged_diagnostics(goals))
         extra.extend(proof_diagnostics(cfg.root, "goal", goals, index))
         from .scenarios import record_diagnostics
         for kind in ("feature", "plan"):
             records = records_of(kind)
-            extra.extend(record_diagnostics(kind, records, index))
+            extra.extend(scenarios_of(record_diagnostics, kind, records, index))
             extra.extend(unproved_diagnostics(kind, records))
             extra.extend(proof_diagnostics(cfg.root, kind, records, index))
             if kind == "plan":
                 extra.extend(unrouted_step_diagnostics(records))
+        extra.extend(missing)
     result.refs.extend(refs)
     result.diagnostics.extend(extra)
     result.docs.extend(doc_files)
@@ -502,6 +528,11 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
     def generate(attrs: dict[str, str]) -> list[str]:
         if attrs.get("view") == "schema":
             return schema_lines()
+        if attrs.get("view") == "workflows":
+            try:
+                return render_workflows(built.index)
+            except InvalidConfig as exc:
+                raise LookupError(str(exc)) from exc
         if attrs.get("view") == "states":
             term = built.resolve(attrs["target"])
             found = facts(term.file, built.index)[2]

@@ -521,6 +521,101 @@ Feature: Frontmatter tracking
       | code | file                 |
       | W009 | skills/ship/notes.md |
 
+  @workflow-records-rest
+  Scenario: A workflow without a catalog entry fails naming it
+    Given a repository that catalogs its GitHub workflows
+    And the file ".github/workflows/extra.yml":
+      """
+      on: push
+      jobs:
+        test:
+          runs-on: ubuntu-latest
+          steps:
+            - run: echo extra
+      """
+    When I run "ubiq check --json"
+    Then it fails with:
+      | code | file                          |
+      | E007 | .ubiq/catalogs/workflows.json |
+    And a diagnostic names ".github/workflows/extra.yml"
+
+  @workflow-records-rest
+  Scenario: A catalog entry naming a missing feature fails at its line
+    Given a repository that catalogs its GitHub workflows
+    And the file ".ubiq/catalogs/workflows.json":
+      """
+      {
+        "workflows": [
+          {
+            "file": ".github/workflows/ci.yml",
+            "purpose": "Run the checks.",
+            "implements": ["no-such-feature"]
+          }
+        ]
+      }
+      """
+    When I run "ubiq check --json"
+    Then it fails with:
+      | code | file                          |
+      | E006 | .ubiq/catalogs/workflows.json |
+    And "E006" is reported at line 6 of ".ubiq/catalogs/workflows.json"
+
+  @workflow-records-rest
+  Scenario: A catalog entry reading a missing record fails at its line
+    Given a repository that catalogs its GitHub workflows
+    And the file ".ubiq/catalogs/workflows.json":
+      """
+      {
+        "workflows": [
+          {
+            "file": ".github/workflows/ci.yml",
+            "purpose": "Run the checks.",
+            "reads": {"plan": ["roadmap"], "decision": ["no-such-decision"]}
+          }
+        ]
+      }
+      """
+    When I run "ubiq check --json"
+    Then it fails with:
+      | code | file                          |
+      | E006 | .ubiq/catalogs/workflows.json |
+    And "E006" is reported at line 6 of ".ubiq/catalogs/workflows.json"
+    And a diagnostic names "no-such-decision"
+
+  @workflow-records-rest
+  Scenario: A workflow that breaks the pinned schema fails
+    Given a repository that catalogs its GitHub workflows
+    And the file ".github/workflows/ci.yml":
+      """
+      on: push
+      jobs:
+        test:
+          runs-onn: ubuntu-latest
+          steps:
+            - run: echo ci
+      """
+    When I run "ubiq check --json"
+    Then it fails with:
+      | code | file                     |
+      | E009 | .github/workflows/ci.yml |
+
+  @workflow-records-rest
+  Scenario: Every workflow, the action, and the hooks of this repository are typed and valid
+    Given the frontmatter tracking pilot repository
+    When I run "ubiq coverage --json"
+    Then each GitHub workflow, "action.yml", and ".pre-commit-hooks.yaml" is typed and valid
+
+  @workflow-records-rest
+  Scenario: The published diagram of features, workflows, and records is checked
+    Given a repository that catalogs its GitHub workflows
+    When I publish the workflow diagram in "docs/guide.md"
+    Then the checker accepts the published workflow diagram
+    When the catalog entry implements "other" instead of "sync"
+    And I run "ubiq check --json"
+    Then it warns with "ubiq diagram workflows" in:
+      | code | file          |
+      | W009 | docs/guide.md |
+
   @backfill
   Scenario: An open issue that no record names is listed as unbacked
     Given the file "plans/demo.md":
