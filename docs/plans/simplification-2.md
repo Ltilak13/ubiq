@@ -725,9 +725,14 @@ steps:
   release-wait-shared:
     priority: P3
     requires: []
+    checks:
+      - tests/test_command_shape.py::test_the_release_script_waits_for_checks_with_the_push_script_loop
+      - tests/test_command_shape.py::test_a_failed_check_names_the_failure_text_the_caller_gives
   adoption-measure-once:
     priority: P3
     requires: []
+    checks:
+      - tests/test_command_shape.py::test_adoption_with_results_measures_the_repository_once
   candidate-data:
     priority: P3
     requires: []
