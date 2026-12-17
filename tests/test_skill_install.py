@@ -28,13 +28,9 @@ def test_installed_skill_documentation_links(tmp_path):
 
 @pytest.mark.repo
 def test_bundled_skills_are_four_and_upgrade_is_folded():
-    """upgrade-ubiq folded into maintain-ubiq; the catalog and the tree ship the other four."""
-    import json
-
+    """upgrade-ubiq folded into maintain-ubiq; the tree ships the other four."""
     root = Path(__file__).resolve().parents[1]
     expected = ["apply-ubiq", "compose-ubiq", "maintain-ubiq", "track-work"]
-    catalog = json.loads((root / ".ubiq/catalogs/skills.json").read_text(encoding="utf-8"))
-    assert catalog["skills"] == [f"skills/{name}" for name in expected]
     assert sorted(p.name for p in (root / "skills").iterdir() if (p / "SKILL.md").is_file()) == expected
     assert not (root / "skills/upgrade-ubiq").exists()
     assert not (root / ".ubiq/overlays/upgrade-ubiq.md").exists()

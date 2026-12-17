@@ -136,6 +136,7 @@ flowchart TD
   m_candidates --> m_records
   m_catalog --> m_check
   m_catalog --> m_config
+  m_catalog --> m_files
   m_check --> m_scan
   m_checked_lists --> m_authored
   m_checked_outlines --> m_authored
