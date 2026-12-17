@@ -101,6 +101,13 @@ You need Python 3.10 or later and Git. Run these commands in a terminal.
 python -m pip install 'git+https://github.com/Ltilak13/ubiq.git@v0.17.0'
 ```
 
+To check Gherkin scenarios (`.feature` files bound to goal criteria), install the `gherkin` extra
+instead. Without it, a scenario check reports an error that names the extra.
+
+```bash
+python -m pip install 'ubiq[gherkin] @ git+https://github.com/Ltilak13/ubiq.git@v0.17.0'
+```
+
 ### 2. Open your project and start
 
 Replace `/path/to/your/project` with your project's folder.
