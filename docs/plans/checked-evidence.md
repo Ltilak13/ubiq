@@ -32,6 +32,7 @@ steps:
       - tests/test_formal_citations.py::test_a_record_may_cite_a_test_and_a_model_together
       - tests/test_formal_citations.py::test_a_formal_citation_is_judged_by_the_result_keyed_by_the_citation_as_written
       - tests/test_formal_citations.py::test_the_runner_hands_pytest_the_cited_tests_and_no_formal_citation
+    issue: 830
   evidence-strength:
     requires: [cited-formal-exists]
   claim-model:
@@ -118,7 +119,7 @@ flowchart LR
     Implemented by pull requests: atomic-claim (#837), cited-formal-exists (#835) and evidence-citations (#826).
   }
   step_1["atomic-claim"]
-  step_2["cited-formal-exists"]
+  step_2["cited-formal-exists (#35;830)"]
   step_3["claim-command"]
   step_4["claim-docs"]
   step_5["claim-model"]
@@ -142,6 +143,7 @@ flowchart LR
   step_1 -->|implemented by| pr_837
   step_2 -->|implemented by| pr_835
   step_7 -->|implemented by| pr_826
+  click step_2 "https://github.com/Ltilak13/ubiq/issues/830"
   click pr_837 "https://github.com/Ltilak13/ubiq/pull/837"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
@@ -149,6 +151,7 @@ flowchart LR
 
 **Open the records**
 
+- [cited-formal-exists (#830)](https://github.com/Ltilak13/ubiq/issues/830)
 - [Pull request #837](https://github.com/Ltilak13/ubiq/pull/837)
 - [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
