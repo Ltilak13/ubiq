@@ -4,7 +4,7 @@ requires: [criterion-scenarios]
 codes: [E020, W014]
 config: [sync]
 docs: docs/github-sync.md#cited-tests
-summary: Records proved by the tests they cite in checks, met or done when those tests pass on main.
+summary: Records proved by the tests and formal checks they cite in checks, met or done when those pass on main.
 checks:
   - tests/test_proof.py::test_every_cited_test_must_pass
   - tests/test_proof.py::test_a_criterion_is_met_when_its_cited_tests_pass_on_main
@@ -16,4 +16,12 @@ checks:
   - tests/test_proof_check.py::test_a_review_alone_must_say_why_no_test_can_prove_it
   - tests/test_proof_check.py::test_the_results_file_holds_every_test_outcome
   - tests/test_proof_check.py::test_the_runner_runs_the_tests_that_records_cite
+  - tests/test_formal_citations.py::test_a_cited_invariant_that_the_model_does_not_define_is_e020
+  - tests/test_formal_citations.py::test_a_record_may_cite_a_test_and_a_model_together
+  - tests/test_formal_citations.py::test_a_formal_citation_with_no_result_withholds_the_pass
 ---
+
+A record can also cite a model check or a proof as `CHECKER:PATH#NAME`.
+[Decision 0030](../../../docs/decisions/0030-evidence-citations.md) owns that form, and
+[formal citations](../../../docs/github-sync.md#formal-citations) says what the check and
+the sync do with one.

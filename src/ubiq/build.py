@@ -37,7 +37,15 @@ from . import (
 )
 from .advances import advances_diagnostics
 from .base import Diagnostic, display_path
-from .catalog import CatalogError, catalog_cover_gaps, catalog_path_gaps, catalog_refs
+from .catalog import (
+    CatalogError,
+    catalog_cover_gaps,
+    catalog_glob_refs,
+    catalog_path_gaps,
+    catalog_refs,
+)
+from .catalog import anchor as catalog_anchor
+from .catalog import glob_matches as catalog_glob_matches
 from .check import at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
 from .cycles import check_cycles, check_symmetric
@@ -118,9 +126,7 @@ class Build:
     _symbols: SymbolRegistry | None = field(default=None, init=False, repr=False, compare=False)
 
     def symbols(self) -> SymbolRegistry:
-        """The symbol registry of this build, with W020 over its documents, analysed once.
-
-        Callers must not change it."""
+        """The symbol registry of this build, with W020 over its documents, analysed once."""
         if self._symbols is None:
             self._symbols = load_symbols(self.config, self.index, self.docs)
         return self._symbols
@@ -136,10 +142,10 @@ class Build:
                 pending.extend(reversed(item.dependencies))
         return list(found.values())
 
-    def edges(self) -> list[Edge]:
+    def edges(self) -> Sequence[Edge]:
         """The composition edges of this build and its dependencies, built once.
 
-        Read it after `build` returns; callers must not change the list.
+        Read it after `build` returns.
         """
         if self._edges is None:
             edges: list[Edge] = []
@@ -339,24 +345,32 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     extra.extend(readmes.check_membership(cfg, glossary, memberships, refs, hist_set))
     catalog = cfg.policies["catalog"]
     for spec in cfg.catalogs:
-        if trace is not None:
-            trace.record(spec.file, "catalog")
-        if not spec.file.is_file():
-            extra.append(Diagnostic("E005", f"catalog file not found: {spec.path}", spec.file))
-            continue
+        if spec.file is not None:
+            if trace is not None:
+                trace.record(spec.file, "catalog")
+            if not spec.file.is_file():
+                extra.append(Diagnostic("E005", f"catalog file not found: {spec.path}", spec.file))
+                continue
+        where = catalog_anchor(spec, cfg.root)
         try:
             entry_errors: list[str] = []
+            matched, unmatched = catalog_glob_matches(spec, cfg.root, cfg.ignore, trace, index)
+            extra.extend(unmatched)
             cover = expand(spec.cover, cfg.ignore, trace, "cover", index=index)
             if spec.term == "path":
-                extra.extend(catalog_path_gaps(spec, cfg.root, set(cover), catalog, entry_errors, index))
+                extra.extend(catalog_path_gaps(spec, cfg.root, set(cover), catalog, entry_errors,
+                                               index, matched))
             else:
-                catalog_entries = catalog_refs(spec, catalog, index, entry_errors)
+                catalog_entries = catalog_refs(spec, catalog, index, cfg.root, entry_errors)
+                derived, no_record = catalog_glob_refs(spec, matched, cfg.root, glossary, catalog)
                 refs.extend(catalog_entries)
-                extra.extend(catalog_cover_gaps(catalog_entries, spec.file, glossary,
+                refs.extend(derived)
+                extra.extend(no_record)
+                extra.extend(catalog_cover_gaps(catalog_entries, where, glossary,
                                                 set(cover), catalog))
-            extra.extend(Diagnostic("E005", msg, spec.file) for msg in entry_errors)
+            extra.extend(Diagnostic("E005", msg, where) for msg in entry_errors)
         except CatalogError as e:
-            extra.append(Diagnostic("E005", str(e), spec.file))
+            extra.append(Diagnostic("E005", str(e), where))
 
     extra.extend(plan_index_diagnostics(index))
     extra.extend(goal_index_diagnostics(index))
