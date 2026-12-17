@@ -7,6 +7,7 @@ steps:
     requires: []
     branch: claude/jolly-bell-2izsxv-decision-0031
     base: claude/jolly-bell-2izsxv-plan
+    pr: 839
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
   catalog-from-glob:
@@ -97,7 +98,7 @@ planned `branch`, `base`, and `checks` into the step with the `pr`. Branches are
 
 ## Step map
 
-<!-- ubiq:map preset=plan-prerequisites base=8c4b6dad80c9 -->
+<!-- ubiq:map preset=plan-prerequisites base=8ced99d3b32b -->
 ```mermaid
 flowchart LR
   accTitle: Which quick-adoption steps wait on which?
@@ -113,6 +114,7 @@ flowchart LR
     skill-add-budget waits on catalog-from-glob, coverage-exclusions-by-glob, derive-install-list and skill-overlay-optional.
     skill-overlay-optional waits on catalog-from-glob.
     Nothing waits on apply-green-before-domain, demo-in-ci, first-check-budget, maintain-short-upgrade, pypi-publish-job, readme-one-sentence and skill-add-budget.
+    Implemented by pull requests: decision-0031 (#839).
   }
   step_1["apply-green-before-domain"]
   step_2["catalog-from-glob"]
@@ -129,6 +131,7 @@ flowchart LR
   step_13["readme-one-sentence"]
   step_14["skill-add-budget"]
   step_15["skill-overlay-optional"]
+  pr_839["Pull request #35;839"]
   step_4 --> step_2
   step_4 --> step_3
   step_8 --> step_5
@@ -140,7 +143,13 @@ flowchart LR
   step_6 --> step_14
   step_15 --> step_14
   step_2 --> step_15
+  step_4 -->|implemented by| pr_839
+  click pr_839 "https://github.com/Ltilak13/ubiq/pull/839"
 ```
+
+**Open the records**
+
+- [Pull request #839](https://github.com/Ltilak13/ubiq/pull/839)
 <!-- /ubiq:map -->
 
 ## Planned branches
