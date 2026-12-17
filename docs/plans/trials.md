@@ -176,7 +176,7 @@ declare more than one kind of proof, and then each must pass.
   to a schema and a task can seed a starting file; the step is proved when an
   agent session has run it with `scripts/run_trial.py` and committed the
   result, which needs an agent command that this plan does not name.
-- `frontmatter-query-decision`: propose [decision 0031](../decisions/0031-frontmatter-query-fixture.md),
+- `frontmatter-query-decision`: propose [decision 0036](../decisions/0036-frontmatter-query-fixture.md),
   which settles how `ubiq query` reads frontmatter, the answer key, and the rate for the step below. The owner accepts
   it by merging its pull request ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
 - `frontmatter-query-trial`: prove domain model AC6, that representative

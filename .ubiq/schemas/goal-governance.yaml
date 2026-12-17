@@ -255,7 +255,7 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/decisions/0030-evidence-citations.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - source: docs/decisions/0031-frontmatter-query-fixture.md
+      - source: docs/decisions/0036-frontmatter-query-fixture.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - source: docs/plans/checked-evidence.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
