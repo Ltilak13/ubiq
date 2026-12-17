@@ -136,10 +136,19 @@ def outcome(results: Mapping[tuple[str, str], str] | None, ids: Sequence[str]) -
     return "passed" if all(verdicts) else None
 
 
+def strength(node: str) -> str:
+    """What a pass of the cited check establishes within its scope: `example` for a pytest node
+    id, and the strength of its checker for a formal citation. A label, never a rank."""
+    formal = None if is_test(node) else FORMAL_RE.match(node)
+    checker = CHECKERS.get(formal["checker"]) if formal else None
+    return checker.strength if checker else "example"
+
+
 def describe(ids: Sequence[str], sha: str = "") -> str:
-    """The proof text a closing comment quotes for cited tests."""
-    names = ", ".join(f"`{node}`" for node in ids)
-    return f"Every cited test passed at {sha or 'the merged commit'}: {names}."
+    """The proof text a closing comment quotes for cited checks. It names the strength of each
+    citation beside it, and never merges the strengths into one."""
+    names = ", ".join(f"`{node}` ({strength(node)})" for node in ids)
+    return f"Every cited check passed at {sha or 'the merged commit'}: {names}."
 
 
 def review_text(spec: Mapping[str, Any]) -> str:

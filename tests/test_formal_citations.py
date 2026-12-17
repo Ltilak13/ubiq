@@ -18,8 +18,8 @@ from test_sync import Fake
 from ubiq import proof
 from ubiq.config import load_config
 from ubiq.index import Index
-from ubiq.proof import CHECKS, defined, outcome
-from ubiq.sync import cmd_sync, goal_desired
+from ubiq.proof import CHECKS, Judgment, defined, describe, judge, outcome, strength
+from ubiq.sync import cmd_sync, goal_desired, plan_desired
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -364,3 +364,58 @@ def test_the_edit_check_compares_cited_tests_and_skips_a_formal_citation(formal)
     (formal / "tests/test_demo.py").write_text("def test_demo():\n    assert True\n")
     git(formal, "commit", "-qam", "edit the test")
     assert cited_test_edits.findings(formal, base) == [("plans/p.md", "step a", TEST)]
+
+
+# -- strength: what a pass establishes, named for each citation in the proof text --------
+
+KANI, LEAN, BEND = "kani:proofs/claim.rs#check_claim", "lean:proofs/Claim.lean#claim_once", "bend:proofs/claim.bend#claim_law"
+SHA = "a" * 40
+
+
+@pytest.mark.parametrize("citation, name", [
+    (TEST, "example"), ("tests/test_demo.py::TestGroup::test_inside", "example"),
+    (MODEL, "model"), (KANI, "bounded"), (LEAN, "proof"), (BEND, "proof"),
+])
+def test_each_kind_of_citation_has_one_strength(citation, name):
+    assert strength(citation) == name
+
+
+def test_the_proof_text_names_the_strength_of_each_citation():
+    assert describe([TEST], "abc") == f"Every cited check passed at abc: `{TEST}` (example)."
+    assert describe([TEST, MODEL, KANI, LEAN, BEND], "abc") == (
+        f"Every cited check passed at abc: `{TEST}` (example), `{MODEL}` (model), `{KANI}` (bounded), "
+        f"`{LEAN}` (proof), `{BEND}` (proof).")
+    assert describe([MODEL]) == f"Every cited check passed at the merged commit: `{MODEL}` (model)."
+
+
+def test_strengths_are_listed_for_each_citation_and_never_merged_into_one():
+    text = describe([LEAN, TEST, BEND, "tests/test_demo.py::test_other"], "abc")
+    # One strength after each citation, in the order cited, repeated when two citations share it.
+    assert re.findall(r"`([^`]+)` \((\w+)\)", text) == [
+        (LEAN, "proof"), (TEST, "example"), (BEND, "proof"), ("tests/test_demo.py::test_other", "example")]
+    assert text.count("(") == 4 and "strongest" not in text and "score" not in text
+
+
+def test_judge_quotes_the_strengths_and_a_formal_citation_with_no_result_withholds_the_pass():
+    spec = {"checks": [TEST, MODEL]}
+    assert judge(spec, "a", "docs/x.feature", ran((TEST, "passed"), (MODEL, "passed")), SHA) == Judgment(
+        "passed", f"Every cited check passed at {SHA}: `{TEST}` (example), `{MODEL}` (model).")
+    assert judge(spec, "a", "docs/x.feature", ran((TEST, "passed")), SHA) == Judgment(None)
+    assert judge(spec, "a", "docs/x.feature", ran((TEST, "passed"), (MODEL, "failed")), SHA) == Judgment("failed")
+    # A review cannot stand in for a formal citation that has no result.
+    review = {"by": "L", "note": "n", "at": SHA, "date": "2026-12-17"}
+    assert judge({"checks": [MODEL], "status": "done", "review": review}, "a", "docs/x.feature", {}, SHA,
+                 claimed=True) == Judgment(None)
+
+
+def test_the_closing_comment_of_a_step_names_the_strength_of_each_citation():
+    record = {"name": "p", "path": "docs/p.md", "status": "active", "issue": 9, "trunk": "main",
+              "steps": {"a": {"issue": 6, "requires": [], "checks": [TEST, MODEL]}}}
+    [step] = [item for item in plan_desired(record, sha=SHA, results=ran((TEST, "passed"), (MODEL, "passed")))
+              if item.kind == "plan-step"]
+    assert step.state == "closed"
+    assert (f"Step `a` of plan `p` is done. Every cited check passed at {SHA}: `{TEST}` (example), "
+            f"`{MODEL}` (model).\n\n") in step.close_comment
+    [waiting] = [item for item in plan_desired(record, sha=SHA, results=ran((TEST, "passed")))
+                 if item.kind == "plan-step"]
+    assert waiting.state == "open" and waiting.close_comment == ""

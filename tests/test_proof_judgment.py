@@ -15,7 +15,7 @@ def test_judge_returns_the_outcome_and_its_text():
         "passed", f"Every scenario tagged `@a` in `{FEATURE}` passed at {SHA}.")
     assert judge({**scenario, **cited}, "a", FEATURE, passed, SHA).text == (
         f"Every scenario tagged `@a` in `{FEATURE}` passed at {SHA}. "
-        f"Every cited test passed at {SHA}: `tests/test_x.py::test_x`.")
+        f"Every cited check passed at {SHA}: `tests/test_x.py::test_x` (example).")
     assert judge(scenario, "a", FEATURE, {(FEATURE, "a"): "failed"}) == Judgment("failed")
     assert judge(scenario, "a", FEATURE, None) == Judgment(None)
     # A review cannot stand in for a declared executable proof.

@@ -51,7 +51,7 @@ def test_scenarios_and_cited_tests_are_executable_proof_and_a_review_is_not():
 
 
 def test_the_closing_text_names_the_commit_and_each_test():
-    assert describe([TEST], "abc") == f"Every cited test passed at abc: `{TEST}`."
+    assert describe([TEST], "abc") == f"Every cited check passed at abc: `{TEST}` (example)."
 
 
 # -- citations name real tests -----------------------------------------------------------

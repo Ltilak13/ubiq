@@ -34,6 +34,14 @@ steps:
       - tests/test_formal_citations.py::test_the_runner_hands_pytest_the_cited_tests_and_no_formal_citation
   evidence-strength:
     requires: [cited-formal-exists]
+    branch: claude/evidence-strength
+    base: claude/cited-formal-exists
+    checks:
+      - tests/test_formal_citations.py::test_each_kind_of_citation_has_one_strength
+      - tests/test_formal_citations.py::test_the_proof_text_names_the_strength_of_each_citation
+      - tests/test_formal_citations.py::test_strengths_are_listed_for_each_citation_and_never_merged_into_one
+      - tests/test_formal_citations.py::test_judge_quotes_the_strengths_and_a_formal_citation_with_no_result_withholds_the_pass
+      - tests/test_formal_citations.py::test_the_closing_comment_of_a_step_names_the_strength_of_each_citation
   claim-model:
     requires: [cited-formal-exists]
   covered-drift:
