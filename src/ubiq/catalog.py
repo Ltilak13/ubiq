@@ -8,6 +8,7 @@ E007 — a record in `cover` is missing from the catalog (with `term: path`, a f
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -16,6 +17,7 @@ import yaml
 from .base import Diagnostic, load_vocabulary_yaml
 from .check import reported
 from .config import parse_items
+from .files import expand
 from .kinds import Policy
 from .records import Glossary, normalize
 from .scan import Ref
@@ -60,6 +62,8 @@ def _term_of(item, mode: str) -> str:
 
 def _items(spec: CatalogSpec, index: Index) -> tuple[list, bool]:
     """The selected entries, and whether `items` was a JSONPath (strict strings)."""
+    if spec.file is None:
+        return [], False
     data = _load(spec.file, index)
     segments = parse_items(spec.items)
     if segments is None:
@@ -90,7 +94,7 @@ def entries(spec: CatalogSpec, index: Index) -> list[dict]:
     """The objects that `items` selects a value from: `workflows[*].file` gives each element of
     `workflows` that is an object. The catalog is read through `index`."""
     segments = parse_items(spec.items)
-    if not segments or segments[-1][1]:
+    if spec.file is None or not segments or segments[-1][1]:
         raise CatalogError(f"catalog '{spec.items}' does not select a member of each entry")
     nodes = [_load(spec.file, index)]
     for key, wild in segments[:-1]:
@@ -108,7 +112,7 @@ def entries(spec: CatalogSpec, index: Index) -> list[dict]:
     return found
 
 
-def catalog_refs(spec: CatalogSpec, policy: Policy, index: Index,
+def catalog_refs(spec: CatalogSpec, policy: Policy, index: Index, root: Path,
                  errors: list[str] | None = None) -> list[Ref]:
     """Each inventory value is a catalog ref that must resolve (E006).
     Entries that cannot name a term are appended to `errors` (E005). The catalog is read
@@ -128,9 +132,54 @@ def catalog_refs(spec: CatalogSpec, policy: Policy, index: Index,
             continue
         raw = str(item)
         name = _term_of(raw, spec.term)
-        refs.append(Ref(policy, raw, normalize(name), None, spec.file, i + 1,
+        refs.append(Ref(policy, raw, normalize(name), None, anchor(spec, root), i + 1,
                         target=name))
     return refs
+
+
+def anchor(spec: CatalogSpec, root: Path) -> Path:
+    """The file a catalog's diagnostics point at: its inventory, or the configuration."""
+    return spec.file or root / "ubiq.yaml"
+
+
+def glob_matches(spec: CatalogSpec, root: Path, ignore, trace, index: Index) -> tuple[list[Path], list[Diagnostic]]:
+    """The files the catalog's globs match, and E005 for each glob that matches none."""
+    matched: set[Path] = set()
+    diags: list[Diagnostic] = []
+    for glob in spec.glob:
+        found = expand((glob,), ignore, trace, "catalog", index=index)
+        if not found:
+            diags.append(Diagnostic("E005", f"catalog glob '{glob.pattern}' matches no file",
+                                    anchor(spec, root)))
+        matched.update(found)
+    return sorted(matched), diags
+
+
+def catalog_glob_refs(spec: CatalogSpec, matched: list[Path], root: Path, glossary: Glossary,
+                      policy: Policy) -> tuple[list[Ref], list[Diagnostic]]:
+    """Each matched file is listed by the records it defines. A file that defines none is E006:
+    the glob selects files, so a file with no record has nothing to list."""
+    defined: dict[Path, list] = {}
+    for term in glossary.terms:
+        defined.setdefault(term.file.resolve(), []).append(term)
+    where = anchor(spec, root)
+    refs: list[Ref] = []
+    diags: list[Diagnostic] = []
+    for path in matched:
+        terms = defined.get(path.resolve())
+        if not terms:
+            diags += reported(policy, "E006", f"catalog glob match '{_relative(path, root)}' "
+                              "defines no record", where)
+            continue
+        refs += [Ref(policy, term.qualified, normalize(term.qualified), None, where, 1,
+                     target=term.qualified) for term in terms]
+    return refs, diags
+
+
+def _relative(path: Path, root: Path) -> str:
+    resolved = root.resolve()
+    full = path.resolve()
+    return full.relative_to(resolved).as_posix() if full.is_relative_to(resolved) else str(path)
 
 
 def catalog_cover_gaps(refs: list[Ref], file: Path, glossary: Glossary,
@@ -153,17 +202,20 @@ def catalog_cover_gaps(refs: list[Ref], file: Path, glossary: Glossary,
 
 
 def catalog_path_gaps(spec: CatalogSpec, root: Path, cover_files: set[Path], policy: Policy,
-                      errors: list[str], index: Index) -> list[Diagnostic]:
+                      errors: list[str], index: Index, matched: Sequence[Path] = ()) -> list[Diagnostic]:
     """`term: path`: each entry names a repository file (E006 at the entry's line when it
     does not exist), and each file matching `cover` must be listed (E007).
     Entries that are not strings are appended to `errors` (E005). The catalog is read
     through `index`."""
     items, _ = _items(spec, index)
-    text = index.entry(spec.file).text
-    assert isinstance(text, str)  # `_items` has read it
-    lines = text.splitlines()
+    if spec.file is None:
+        lines: list[str] = []
+    else:
+        text = index.entry(spec.file).text
+        assert isinstance(text, str)  # `_items` has read it
+        lines = text.splitlines()
     root = root.resolve()
-    listed: set[Path] = set()
+    listed: set[Path] = {p.resolve() for p in matched}
     diags: list[Diagnostic] = []
     at = 0
     for i, item in enumerate(items):
@@ -176,9 +228,9 @@ def catalog_path_gaps(spec: CatalogSpec, root: Path, cover_files: set[Path], pol
         if path.is_relative_to(root) and path.is_file():
             listed.add(path)
         else:
-            diags += reported(policy, "E006", f"catalog entry '{item}' names no file", spec.file, at + 1)
+            diags += reported(policy, "E006", f"catalog entry '{item}' names no file", anchor(spec, root), at + 1)
     for path in sorted(p.resolve() for p in cover_files):
         if path not in listed:
             diags += reported(policy, "E007", f"'{path.relative_to(root).as_posix()}' not listed "
-                              f"in catalog {spec.file.name}", spec.file)
+                              f"in catalog {anchor(spec, root).name}", anchor(spec, root))
     return diags
