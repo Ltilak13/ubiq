@@ -45,6 +45,12 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC1}
   derive-install-list:
     requires: [decision-0031]
+    branch: claude/jolly-bell-2izsxv-derive-install-list
+    base: claude/jolly-bell-2izsxv-coverage-exclusions-by-glob
+    pr: 844
+    checks:
+      - tests/test_skill_install.py::test_bundled_skills_follow_the_skill_glob
+      - tests/test_skill_install.py::test_upgrade_ubiq_is_folded_into_maintain_ubiq
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
   skill-overlay-optional:
@@ -123,7 +129,7 @@ planned `branch`, `base`, and `checks` into the step with the `pr`. Branches are
 
 ## Step map
 
-<!-- ubiq:map preset=plan-prerequisites base=4a91267c4b57 -->
+<!-- ubiq:map preset=plan-prerequisites base=2cbace01f8e9 -->
 ```mermaid
 flowchart LR
   accTitle: Which quick-adoption steps wait on which?
@@ -139,7 +145,7 @@ flowchart LR
     skill-add-budget waits on catalog-from-glob, coverage-exclusions-by-glob, derive-install-list and skill-overlay-optional.
     skill-overlay-optional waits on catalog-from-glob.
     Nothing waits on apply-green-before-domain, demo-in-ci, first-check-budget, maintain-short-upgrade, pypi-publish-job, readme-one-sentence and skill-add-budget.
-    Implemented by pull requests: catalog-from-glob (#846), coverage-exclusions-by-glob (#845) and decision-0031 (#839).
+    Implemented by pull requests: catalog-from-glob (#846), coverage-exclusions-by-glob (#845), decision-0031 (#839) and derive-install-list (#844).
   }
   step_1["apply-green-before-domain"]
   step_2["catalog-from-glob"]
@@ -159,6 +165,7 @@ flowchart LR
   pr_846["Pull request #35;846"]
   pr_845["Pull request #35;845"]
   pr_839["Pull request #35;839"]
+  pr_844["Pull request #35;844"]
   step_4 --> step_2
   step_4 --> step_3
   step_8 --> step_5
@@ -173,9 +180,11 @@ flowchart LR
   step_2 -->|implemented by| pr_846
   step_3 -->|implemented by| pr_845
   step_4 -->|implemented by| pr_839
+  step_6 -->|implemented by| pr_844
   click pr_846 "https://github.com/Ltilak13/ubiq/pull/846"
   click pr_845 "https://github.com/Ltilak13/ubiq/pull/845"
   click pr_839 "https://github.com/Ltilak13/ubiq/pull/839"
+  click pr_844 "https://github.com/Ltilak13/ubiq/pull/844"
 ```
 
 **Open the records**
@@ -183,6 +192,7 @@ flowchart LR
 - [Pull request #846](https://github.com/Ltilak13/ubiq/pull/846)
 - [Pull request #845](https://github.com/Ltilak13/ubiq/pull/845)
 - [Pull request #839](https://github.com/Ltilak13/ubiq/pull/839)
+- [Pull request #844](https://github.com/Ltilak13/ubiq/pull/844)
 <!-- /ubiq:map -->
 
 ## Planned branches
