@@ -65,7 +65,7 @@ CODES: tuple[Code, ...] = (
     Code('E019', 'plan-unproved-step',
          'a `done` plan has a step with no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review`'),
     Code('E020', 'missing-check',
-         'a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository'),
+         'a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file'),
     Code('E021', 'field-reader',
          'a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record'),
     Code('E022', 'trial-record',
