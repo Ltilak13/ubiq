@@ -16,6 +16,7 @@ steps:
       date: 2026-12-14
       untestable: A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it.
   decision-gate:
+    issue: 726
     requires: [decision-first-stack]
     branch: dq/decision-gate
     base: dq/decision-first-stack
@@ -30,6 +31,7 @@ steps:
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   accept-on-merge:
+    issue: 727
     requires: [decision-first-stack]
     branch: dq/accept-on-merge
     base: dq/decision-gate
@@ -45,6 +47,7 @@ steps:
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   decision-first-docs:
+    issue: 728
     requires: [decision-gate, accept-on-merge]
     branch: dq/decision-first-docs
     base: dq/accept-on-merge
@@ -405,12 +408,12 @@ flowchart LR
     Nothing waits on backfill-questions, decision-first-docs, decision-pull-lookup, gate-notice, owner-signs-reviews, prototype-gate, prototype-proposal, prototype-rule, prototype-section, queue-without-decide, stack-merge-accept and track-work-filing.
     Implemented by pull requests: accept-on-merge (#670), decision-first-docs (#671), decision-first-stack (#663), decision-gate (#666), decision-pull-lookup (#716), gate-notice (#699), owner-signs-reviews (#684), prototype-gate (#688), prototype-proposal (#689), prototype-rule (#685), prototype-section (#686), queue-without-decide (#683) and stack-merge-accept (#687).
   }
-  step_1["accept-on-merge"]
+  step_1["accept-on-merge (#35;727)"]
   step_2["backfill-questions"]
   step_3["decide-command"]
-  step_4["decision-first-docs"]
+  step_4["decision-first-docs (#35;728)"]
   step_5["decision-first-stack"]
-  step_6["decision-gate"]
+  step_6["decision-gate (#35;726)"]
   step_7["decision-pull-lookup"]
   step_8["filed-decision-fields"]
   step_9["gate-notice"]
@@ -474,6 +477,9 @@ flowchart LR
   step_15 -->|implemented by| pr_686
   step_18 -->|implemented by| pr_683
   step_19 -->|implemented by| pr_687
+  click step_1 "https://github.com/Ltilak13/ubiq/issues/727"
+  click step_4 "https://github.com/Ltilak13/ubiq/issues/728"
+  click step_6 "https://github.com/Ltilak13/ubiq/issues/726"
   click pr_670 "https://github.com/Ltilak13/ubiq/pull/670"
   click pr_671 "https://github.com/Ltilak13/ubiq/pull/671"
   click pr_663 "https://github.com/Ltilak13/ubiq/pull/663"
@@ -491,6 +497,9 @@ flowchart LR
 
 **Open the records**
 
+- [accept-on-merge (#727)](https://github.com/Ltilak13/ubiq/issues/727)
+- [decision-first-docs (#728)](https://github.com/Ltilak13/ubiq/issues/728)
+- [decision-gate (#726)](https://github.com/Ltilak13/ubiq/issues/726)
 - [Pull request #670](https://github.com/Ltilak13/ubiq/pull/670)
 - [Pull request #671](https://github.com/Ltilak13/ubiq/pull/671)
 - [Pull request #663](https://github.com/Ltilak13/ubiq/pull/663)
