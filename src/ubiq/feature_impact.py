@@ -240,3 +240,32 @@ def markdown(items: list[Involved], since: str, clashes: Iterable[Conflict] = ()
         lines += [f"- `{t}`" for t in tests]
         lines += [f"- {name} (`{file}:{line}`)" for file, line, name in cases]
     return lines
+
+
+def dependents(facts: Mapping[str, FeatureFacts], interactions: Iterable[Edge]
+               ) -> Callable[[str], list[tuple[str, list[Hop]]]]:
+    """A lookup from a feature (any spelling of its name) to the features that depend on it.
+
+    A dependent requires the feature or interacts with it, or does so through another dependent.
+    Each comes with the shortest path from the feature, nearest first, then by qualified name."""
+    hops = _neighbours(facts, interactions)
+
+    def reach(name: str) -> list[tuple[str, list[Hop]]]:
+        start = normalize(name)
+        if start not in facts:
+            return []
+        paths: dict[str, list[Hop]] = {start: []}
+        frontier = [start]
+        while frontier:
+            nxt = []
+            for key in frontier:
+                for hop in hops[key]:
+                    if hop.target not in paths:
+                        paths[hop.target] = [*paths[key], hop]
+                        nxt.append(hop.target)
+            frontier = sorted(nxt)
+        found = [(facts[key].term.qualified,
+                  [Hop(h.kind, facts[h.source].term.qualified, facts[h.target].term.qualified, h.reason)
+                   for h in path]) for key, path in paths.items() if key != start]
+        return sorted(found, key=lambda item: (len(item[1]), item[0]))
+    return reach
