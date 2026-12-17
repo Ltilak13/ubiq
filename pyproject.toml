@@ -17,7 +17,9 @@ dev = [
     "pytest>=7.0",
     "pytest-bdd==9.0.1",
     "pytest-xdist==3.8.0",
-    "hypothesis==6.177.1",
+    # Hypothesis 6.169 dropped Python 3.10, so that version gets the last release that runs on it.
+    "hypothesis==6.168.5; python_version < '3.11'",
+    "hypothesis==6.177.1; python_version >= '3.11'",
     "ruff==0.17.6",
     "mypy==2.4.1",
     "types-PyYAML==6.0.12.20261122",
