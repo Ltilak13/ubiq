@@ -3,6 +3,34 @@ name: quick-adoption
 status: active
 priority: P2
 steps:
+  decision-0031:
+    requires: []
+    branch: claude/jolly-bell-2izsxv-decision-0031
+    base: claude/jolly-bell-2izsxv-plan
+    pr: 839
+    advances:
+      - {goal: quick-adoption-goal, criterion: AC1}
+  catalog-from-glob:
+    requires: [decision-0031]
+    advances:
+      - {goal: quick-adoption-goal, criterion: AC1}
+  coverage-exclusions-by-glob:
+    requires: [decision-0031]
+    advances:
+      - {goal: quick-adoption-goal, criterion: AC1}
+  derive-install-list:
+    requires: [decision-0031]
+    advances:
+      - {goal: quick-adoption-goal, criterion: AC1}
+  skill-overlay-optional:
+    requires: [catalog-from-glob]
+    advances:
+      - {goal: quick-adoption-goal, criterion: AC1}
+  skill-add-budget:
+    requires: [catalog-from-glob, coverage-exclusions-by-glob, derive-install-list, skill-overlay-optional]
+    advances:
+      - {goal: quick-adoption-goal, criterion: AC1}
+      - {goal: quick-adoption-goal, criterion: AC5}
   gherkin-lazy-import:
     requires: []
     advances:
@@ -48,12 +76,15 @@ Each step is one change that can merge on its own once the steps it requires hav
 
 ## Stacks
 
-No step here waits on a decision, so agents can build them in parallel. Every step that waits on
-no other step branches from `…-plan`, the branch that holds this record, until the plan merges. Three of them wait on one step each:
-`gherkin-extra-metadata` and then
-`pypi-publish-job` stack on `gherkin-lazy-import`, and `demo-in-ci` stacks on
-`first-finding-demo`. The steps toward AC1 wait on a
-decision and are added to this plan in that decision's pull request.
+- Stack A, on [decision 0031](../decisions/0031-glob-derived-registrations.md):
+  `decision-0031` at the bottom, then `catalog-from-glob`, `coverage-exclusions-by-glob`,
+  `derive-install-list`, `skill-overlay-optional`, and `skill-add-budget` on top, in that
+  order ([stack policy](../agents/stacks.md#stack-policy)). The owner's merge of the decision
+  accepts it. The stack builds on the plan's branch, `…-plan`, because the plan record lives there.
+- Stack B, no decision: every other step stacks on `…-plan` or on the one step it waits on, so
+  agents can build them in parallel. Three of them wait on one step each: `gherkin-extra-metadata`
+  and then `pypi-publish-job` stack on `gherkin-lazy-import`, and `demo-in-ci` stacks on
+  `first-finding-demo`.
 
 ## Proof
 
@@ -67,31 +98,58 @@ planned `branch`, `base`, and `checks` into the step with the `pr`. Branches are
 
 ## Step map
 
-<!-- ubiq:map preset=plan-prerequisites base=453c829c1b01 -->
+<!-- ubiq:map preset=plan-prerequisites base=8ced99d3b32b -->
 ```mermaid
 flowchart LR
   accTitle: Which quick-adoption steps wait on which?
   accDescr {
-    quick-adoption has 9 steps.
-    No prerequisites: apply-green-before-domain, first-check-budget, first-finding-demo, gherkin-lazy-import, maintain-short-upgrade and readme-one-sentence.
+    quick-adoption has 15 steps.
+    No prerequisites: apply-green-before-domain, decision-0031, first-check-budget, first-finding-demo, gherkin-lazy-import, maintain-short-upgrade and readme-one-sentence.
+    catalog-from-glob waits on decision-0031.
+    coverage-exclusions-by-glob waits on decision-0031.
     demo-in-ci waits on first-finding-demo.
+    derive-install-list waits on decision-0031.
     gherkin-extra-metadata waits on gherkin-lazy-import.
     pypi-publish-job waits on gherkin-extra-metadata.
-    Nothing waits on apply-green-before-domain, demo-in-ci, first-check-budget, maintain-short-upgrade, pypi-publish-job and readme-one-sentence.
+    skill-add-budget waits on catalog-from-glob, coverage-exclusions-by-glob, derive-install-list and skill-overlay-optional.
+    skill-overlay-optional waits on catalog-from-glob.
+    Nothing waits on apply-green-before-domain, demo-in-ci, first-check-budget, maintain-short-upgrade, pypi-publish-job, readme-one-sentence and skill-add-budget.
+    Implemented by pull requests: decision-0031 (#839).
   }
   step_1["apply-green-before-domain"]
-  step_2["demo-in-ci"]
-  step_3["first-check-budget"]
-  step_4["first-finding-demo"]
-  step_5["gherkin-extra-metadata"]
-  step_6["gherkin-lazy-import"]
-  step_7["maintain-short-upgrade"]
-  step_8["pypi-publish-job"]
-  step_9["readme-one-sentence"]
+  step_2["catalog-from-glob"]
+  step_3["coverage-exclusions-by-glob"]
+  step_4["decision-0031"]
+  step_5["demo-in-ci"]
+  step_6["derive-install-list"]
+  step_7["first-check-budget"]
+  step_8["first-finding-demo"]
+  step_9["gherkin-extra-metadata"]
+  step_10["gherkin-lazy-import"]
+  step_11["maintain-short-upgrade"]
+  step_12["pypi-publish-job"]
+  step_13["readme-one-sentence"]
+  step_14["skill-add-budget"]
+  step_15["skill-overlay-optional"]
+  pr_839["Pull request #35;839"]
   step_4 --> step_2
-  step_6 --> step_5
-  step_5 --> step_8
+  step_4 --> step_3
+  step_8 --> step_5
+  step_4 --> step_6
+  step_10 --> step_9
+  step_9 --> step_12
+  step_2 --> step_14
+  step_3 --> step_14
+  step_6 --> step_14
+  step_15 --> step_14
+  step_2 --> step_15
+  step_4 -->|implemented by| pr_839
+  click pr_839 "https://github.com/Ltilak13/ubiq/pull/839"
 ```
+
+**Open the records**
+
+- [Pull request #839](https://github.com/Ltilak13/ubiq/pull/839)
 <!-- /ubiq:map -->
 
 ## Planned branches
@@ -100,6 +158,12 @@ Each branch name starts with `claude/jolly-bell-2izsxv` (shown as `…`).
 
 | Step | Branch | Base |
 | --- | --- | --- |
+| `decision-0031` | `…-decision-0031` | `…-plan` |
+| `catalog-from-glob` | `…-catalog-from-glob` | `…-decision-0031` |
+| `coverage-exclusions-by-glob` | `…-coverage-exclusions-by-glob` | `…-catalog-from-glob` |
+| `derive-install-list` | `…-derive-install-list` | `…-coverage-exclusions-by-glob` |
+| `skill-overlay-optional` | `…-skill-overlay-optional` | `…-derive-install-list` |
+| `skill-add-budget` | `…-skill-add-budget` | `…-skill-overlay-optional` |
 | `gherkin-lazy-import` | `…-gherkin-lazy-import` | `…-plan` |
 | `gherkin-extra-metadata` | `…-gherkin-extra-metadata` | `…-gherkin-lazy-import` |
 | `pypi-publish-job` | `…-pypi-publish-job` | `…-gherkin-extra-metadata` |
@@ -111,6 +175,53 @@ Each branch name starts with `claude/jolly-bell-2izsxv` (shown as `…`).
 | `first-check-budget` | `…-first-check-budget` | `…-plan` |
 
 ## Steps
+
+### `decision-0031`
+
+Proposes decision 0031. The owner's merge accepts it.
+
+### `catalog-from-glob`
+
+A catalog names its items by a glob, keeps hand-written entries for exceptions, and reports a glob that matches nothing. This repository's skills catalog becomes one glob. A schema change: follow the schema workflow.
+
+Planned checks:
+
+- `tests/test_catalogs.py::test_catalog_items_derive_from_a_glob`
+- `tests/test_catalogs.py::test_a_new_file_under_the_glob_needs_no_catalog_edit`
+- `tests/test_catalogs.py::test_a_glob_that_matches_no_file_is_an_error`
+
+### `coverage-exclusions-by-glob`
+
+A coverage exclusion names a glob with one reason. The per-skill entries in goal-governance.yaml become one glob, and a hand-written entry that the glob repeats is reported.
+
+Planned checks:
+
+- `tests/test_coverage.py::test_exclusion_globs_cover_new_files`
+- `tests/test_coverage.py::test_an_exclusion_entry_that_repeats_a_glob_is_reported`
+
+### `derive-install-list`
+
+The install test reads the bundled skills from the skills glob, not from a typed list, and compares the glob with what the package ships.
+
+Planned checks:
+
+- `tests/test_skill_install.py::test_bundled_skills_follow_the_skill_glob`
+
+### `skill-overlay-optional`
+
+A skill with no overlay still appears in the README skill list and the routes that its frontmatter declares. Changes what `readme:` and `routes:` mean, so the owner reviews the skill text and the field before it merges.
+
+Planned checks:
+
+- `tests/test_overlays.py::test_a_skill_without_an_overlay_is_listed_in_the_readme`
+
+### `skill-add-budget`
+
+A repository-level test copies the tree, adds one skill, and counts the files changed to reach `ubiq check` green. It fails over 2.
+
+Planned checks:
+
+- `tests/test_adoption_budget.py::test_adding_a_skill_touches_at_most_two_files`
 
 ### `gherkin-lazy-import`
 
@@ -194,6 +305,7 @@ Planned checks:
 
 ## Waiting on the owner
 
+- `skill-overlay-optional` changes what `readme:` and `routes:` mean. The owner reviews it.
 - AC3, upload to PyPI. Only the owner can reserve the `ubiq` name on PyPI and set up trusted
   publishing for the release workflow. `pypi-publish-job` prepares the workflow and stops
   there. Switching the install docs and `scripts/check_release_docs.py` to `pip install ubiq==X`
