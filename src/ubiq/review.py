@@ -11,7 +11,7 @@ import os
 import re
 import shutil
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -38,7 +38,7 @@ class Side:
     root: Path
     terms: dict[str, Term]  # qualified name -> record, including named dependencies
     owner: Callable[[Path], Term | None]
-    edges: list[Edge]
+    edges: Sequence[Edge]
     invalid: dict[str, str]  # root-relative file -> E005 reason
     unread: list[tuple[Path, str]] = field(default_factory=list)
     dependencies: dict[str, str | None] = field(default_factory=dict)
