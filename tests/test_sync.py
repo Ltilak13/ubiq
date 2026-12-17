@@ -556,7 +556,8 @@ def test_pull_request_workflow_checks_base_code_and_previews_head_code(tmp_path)
     workflow = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
     assert 'sync-preview' not in workflow
     script = ROOT / 'scripts/sync_check.sh'
-    assert [step['run'] for step in workflow['sync-check']['steps'][-5:]] == [
+    assert [step['run'] for step in workflow['sync-check']['steps']
+            if step.get('run', '').startswith('scripts/sync_check.sh ')] == [
         f'scripts/sync_check.sh {name}'
         for name in ('prepare', 'base-scenarios', 'base-drift', 'head-scenarios', 'compare')]
     assert workflow['sync-check']['timeout-minutes'] >= 20

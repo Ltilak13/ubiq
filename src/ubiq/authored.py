@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict, deque
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -138,7 +138,7 @@ def list_items(block: Block, item: re.Pattern[str], other: re.Pattern[str] | Non
     return items or None
 
 
-def edge_targets(edges: list[Edge]) -> dict[tuple[str, str], set[str]]:
+def edge_targets(edges: Sequence[Edge]) -> dict[tuple[str, str], set[str]]:
     """The records that each record's edges lead to, by edge kind and by the field that declares it,
     as `ubiq graph --kind` accepts either."""
     targets: dict[tuple[str, str], set[str]] = defaultdict(set)
