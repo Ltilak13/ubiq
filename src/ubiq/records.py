@@ -70,8 +70,8 @@ def normalize(name: str) -> str:
     is normalized."""
     head, colon, tail = name.strip().lower().rpartition(":")
     if "/" in tail:
-        return re.sub(r"[\s_-]+", " ", head) + colon + re.sub(r"\s+", " ", tail)
-    return re.sub(r"[\s_-]+", " ", name.strip().lower())
+        return re.sub(r"[\s_-]+", " ", head).strip() + colon + re.sub(r"\s+", " ", tail).strip()
+    return re.sub(r"[\s_-]+", " ", name.lower()).strip()
 
 
 def _parse_lenient(raw: str) -> dict:
