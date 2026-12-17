@@ -599,7 +599,7 @@ def adoption_met_at(adoption_build):
 def adoption_cited_tests(adoption_build):
     import importlib.util
 
-    from ubiq.proof import all_cited, defined
+    from ubiq.proof import all_cited, defined, is_test
     from ubiq.sync import tracked_kinds_and_records
     root = adoption_build.config.root
     cited = all_cited(tracked_kinds_and_records(adoption_build.config))
@@ -607,4 +607,4 @@ def adoption_cited_tests(adoption_build):
     spec = importlib.util.spec_from_file_location("run_sync_scenarios", root / "scripts/run_sync_scenarios.py")
     runner = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(runner)
-    assert runner.cited_checks(root) == cited
+    assert runner.cited_checks(root) == [node for node in cited if is_test(node)]
