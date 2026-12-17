@@ -31,7 +31,7 @@ from . import (
     related,
     review,
 )
-from .base import Diagnostic, display_path
+from .base import Diagnostic, GherkinMissing, display_path
 from .build import (
     Build,
     UnknownEdgeKind,
@@ -1425,6 +1425,9 @@ def main(argv: list[str] | None = None) -> int:
         return _report([Diagnostic("E005", f"cannot scan directory: {exc}",
                                    Path(exc.filename) if exc.filename else root)],
                        root, getattr(args, "json", False))
+    except GherkinMissing as exc:
+        root = _root(args)
+        return _report([Diagnostic("E016", str(exc), root)], root, getattr(args, "json", False))
     except (InvalidConfig, ConflictingGlossary) as exc:
         root = _root(args)
         return _report([Diagnostic("E008", str(exc), root / "ubiq.yaml")],
