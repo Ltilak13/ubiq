@@ -48,8 +48,9 @@ Each step is one change that can merge on its own once the steps it requires hav
 
 ## Stacks
 
-No step here waits on a decision, so every step branches from `main` and agents can build them in
-parallel. Three of them wait on one step each: `gherkin-extra-metadata` and then
+No step here waits on a decision, so agents can build them in parallel. Every step that waits on
+no other step branches from `…-plan`, the branch that holds this record, until the plan merges. Three of them wait on one step each:
+`gherkin-extra-metadata` and then
 `pypi-publish-job` stack on `gherkin-lazy-import`, and `demo-in-ci` stacks on
 `first-finding-demo`. The steps toward AC1 wait on a
 decision and are added to this plan in that decision's pull request.
@@ -99,15 +100,15 @@ Each branch name starts with `claude/jolly-bell-2izsxv` (shown as `…`).
 
 | Step | Branch | Base |
 | --- | --- | --- |
-| `gherkin-lazy-import` | `…-gherkin-lazy-import` | `main` |
+| `gherkin-lazy-import` | `…-gherkin-lazy-import` | `…-plan` |
 | `gherkin-extra-metadata` | `…-gherkin-extra-metadata` | `…-gherkin-lazy-import` |
 | `pypi-publish-job` | `…-pypi-publish-job` | `…-gherkin-extra-metadata` |
-| `apply-green-before-domain` | `…-apply-green-before-domain` | `main` |
-| `maintain-short-upgrade` | `…-maintain-short-upgrade` | `main` |
-| `readme-one-sentence` | `…-readme-one-sentence` | `main` |
-| `first-finding-demo` | `…-first-finding-demo` | `main` |
+| `apply-green-before-domain` | `…-apply-green-before-domain` | `…-plan` |
+| `maintain-short-upgrade` | `…-maintain-short-upgrade` | `…-plan` |
+| `readme-one-sentence` | `…-readme-one-sentence` | `…-plan` |
+| `first-finding-demo` | `…-first-finding-demo` | `…-plan` |
 | `demo-in-ci` | `…-demo-in-ci` | `…-first-finding-demo` |
-| `first-check-budget` | `…-first-check-budget` | `main` |
+| `first-check-budget` | `…-first-check-budget` | `…-plan` |
 
 ## Steps
 
