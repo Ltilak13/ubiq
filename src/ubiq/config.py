@@ -149,11 +149,12 @@ class GlossaryRule:
 
 @dataclass(frozen=True)
 class CatalogSpec:
-    file: Path
+    file: Path | None  # the hand-written inventory; None for a catalog that is only a glob
     path: str  # as written, for messages
     items: str
     term: str  # basename | name | literal | path
     cover: tuple[Glob, ...]
+    glob: tuple[Glob, ...] = ()  # every file a glob matches is listed; `file` adds exceptions
 
 
 @dataclass(frozen=True)
@@ -734,8 +735,16 @@ def _catalogs(entries: list, root: Path) -> tuple[CatalogSpec, ...]:
         field = f"catalogs[{i}]"
         if not isinstance(spec, dict):
             raise InvalidConfig(f"{field}: expected a mapping")
-        _known(spec, field, ("file", "items", "term", "cover"))
-        file = _string(spec.get("file"), f"{field}.file")
+        _known(spec, field, ("file", "items", "term", "cover", "glob"))
+        file = spec.get("file")
+        patterns = _strings(spec.get("glob", []), f"{field}.glob", scalar=True)
+        if file is None and not patterns:
+            raise InvalidConfig(f"{field}: expected a file or a glob")
+        if patterns and spec.get("cover"):
+            raise InvalidConfig(f"{field}.cover: a catalog with a glob lists every matched file, "
+                                "so it takes no cover")
+        if file is not None:
+            file = _string(file, f"{field}.file")
         items = _string(spec.get("items") or "skills", f"{field}.items")
         try:
             parse_items(items)
@@ -747,7 +756,8 @@ def _catalogs(entries: list, root: Path) -> tuple[CatalogSpec, ...]:
         if term not in ("basename", "name", "literal", "path"):
             raise InvalidConfig(f"{field}.term: expected basename, name, literal, or path")
         cover = _strings(spec.get("cover", []), f"{field}.cover", scalar=True)
-        catalogs.append(CatalogSpec(root / file, file, items, term, _globs(cover, root)))
+        catalogs.append(CatalogSpec(None if file is None else root / file, file or "ubiq.yaml",
+                                    items, term, _globs(cover, root), _globs(patterns, root)))
     return tuple(catalogs)
 
 

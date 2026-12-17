@@ -13,16 +13,17 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from ubiq.config import load_config
-from ubiq.proof import all_cited
+from ubiq.proof import all_cited, is_test
 from ubiq.sync import tracked_kinds_and_records
 
 
 def cited_checks(root: Path) -> list[str]:
-    """Every test that the synced records cite, so the run includes it."""
+    """Every test that the synced records cite, so the run includes it. A formal citation
+    (`tla:specs/x.tla#Name`) is no pytest node id, so pytest never gets one."""
     cfg = load_config(root)
     if cfg.sync is None:
         return []
-    return all_cited(tracked_kinds_and_records(cfg))
+    return [node for node in all_cited(tracked_kinds_and_records(cfg)) if is_test(node)]
 
 
 def portable(report: dict, root: Path) -> dict:
