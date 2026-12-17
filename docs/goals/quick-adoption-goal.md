@@ -14,10 +14,19 @@ criteria:
     support: []
     gap: "apply-ubiq starts with domain review, contexts, and schemas before the first passing check, and maintain-ubiq runs its full upgrade procedure for every version change."
   AC3:
-    assessment: unassessed
+    assessment: partial
     priority: P2
-    support: []
-    gap: "Ubiq installs only from a git tag, and the Gherkin parser is a core dependency, so the linker cannot install without it. The upload to PyPI waits on the owner, who reserves the name and sets up trusted publishing."
+    support:
+      - feature: adoption-scorecard
+        implementation: {path: src/ubiq/scenarios.py, anchor: GHERKIN_EXTRA}
+        check: {path: tests/test_packaging.py, anchor: def test_scenario_commands_name_the_gherkin_extra_when_missing}
+      - feature: adoption-scorecard
+        implementation: {path: pyproject.toml, anchor: "gherkin-official>="}
+        check: {path: tests/test_packaging.py, anchor: def test_core_install_has_no_gherkin_dependency}
+      - feature: adoption-scorecard
+        implementation: {path: .github/workflows/release-version.yml, anchor: "pypa/gh-action-pypi-publish"}
+        check: {path: tests/test_release_workflow.py, anchor: def test_publish_job_uses_trusted_publishing_and_no_token}
+    gap: "The core install no longer needs the Gherkin parser, which is the extra `ubiq[gherkin]`, and the release workflow has an inert trusted-publishing job. No release is on PyPI, and `pip install ubiq` returns 404 today. The owner must reserve the `ubiq` name on PyPI and set up trusted publishing; until the first release is published this criterion is not met, and no agent can mark it met."
   AC4:
     assessment: unassessed
     priority: P3
@@ -80,3 +89,42 @@ The goal is achieved when:
 5. AC5: End-to-end checks count the commands to the first passing check and the files
    touched to add a skill, and CI fails when a count exceeds its budget of two commands
    or two files per added skill. The time to the first passing check is reported, not gated.
+
+<details>
+<summary>AC3 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC3 base=8cdae7e20a2a -->
+```mermaid
+flowchart TD
+  accTitle: Does quick-adoption-goal meet AC3, and what supports it?
+  accDescr {
+    AC3 is partial.
+    Supported by adoption-scorecard, which cites tests/test_packaging.py test_scenario_commands_name_the_gherkin_extra_when_missing.
+    Supported by adoption-scorecard, which cites tests/test_packaging.py test_core_install_has_no_gherkin_dependency.
+    Supported by adoption-scorecard, which cites tests/test_release_workflow.py test_publish_job_uses_trusted_publishing_and_no_token.
+  }
+  goal["quick-adoption-goal"]
+  criterion["AC3 (partial)"]
+  feature_1["adoption-scorecard"]
+  check_1["tests/test_packaging.py#35;def test_scenario_commands_name_the_gherkin_extra_when_missing"]
+  check_2["tests/test_packaging.py#35;def test_core_install_has_no_gherkin_dependency"]
+  check_3["tests/test_release_workflow.py#35;def test_publish_job_uses_trusted_publishing_and_no_token"]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
+  feature_1 -->|cites| check_3
+  click feature_1 "../../src/ubiq/features/adoption-scorecard.md"
+  click check_1 "../../tests/test_packaging.py#L44"
+  click check_2 "../../tests/test_packaging.py#L69"
+  click check_3 "../../tests/test_release_workflow.py#L30"
+```
+
+**Open the records**
+
+- [adoption-scorecard](../../src/ubiq/features/adoption-scorecard.md)
+- [tests/test_packaging.py#def test_scenario_commands_name_the_gherkin_extra_when_missing](../../tests/test_packaging.py#L44)
+- [tests/test_packaging.py#def test_core_install_has_no_gherkin_dependency](../../tests/test_packaging.py#L69)
+- [tests/test_release_workflow.py#def test_publish_job_uses_trusted_publishing_and_no_token](../../tests/test_release_workflow.py#L30)
+<!-- /ubiq:map -->
+</details>

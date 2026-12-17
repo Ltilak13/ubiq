@@ -74,6 +74,7 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC5}
   gherkin-lazy-import:
     requires: []
+    issue: 853
     branch: claude/jolly-bell-2izsxv-gherkin-lazy-import
     base: main
     pr: 864
@@ -84,6 +85,7 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC3}
   gherkin-extra-metadata:
     requires: [gherkin-lazy-import]
+    issue: 854
     branch: claude/jolly-bell-2izsxv-gherkin-extra-metadata
     base: claude/jolly-bell-2izsxv-gherkin-lazy-import
     pr: 863
@@ -99,6 +101,7 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC3}
   pypi-publish-job:
     requires: [gherkin-extra-metadata]
+    issue: 855
     branch: claude/jolly-bell-2izsxv-pypi-publish-job
     base: claude/jolly-bell-2izsxv-gherkin-extra-metadata
     pr: 862
@@ -188,10 +191,10 @@ flowchart LR
   step_6["derive-install-list"]
   step_7["first-check-budget"]
   step_8["first-finding-demo"]
-  step_9["gherkin-extra-metadata"]
-  step_10["gherkin-lazy-import"]
+  step_9["gherkin-extra-metadata (#35;854)"]
+  step_10["gherkin-lazy-import (#35;853)"]
   step_11["maintain-short-upgrade"]
-  step_12["pypi-publish-job"]
+  step_12["pypi-publish-job (#35;855)"]
   step_13["readme-one-sentence"]
   step_14["skill-add-budget"]
   step_15["skill-overlay-optional"]
@@ -224,6 +227,9 @@ flowchart LR
   step_12 -->|implemented by| pr_862
   step_14 -->|implemented by| pr_842
   step_15 -->|implemented by| pr_843
+  click step_9 "https://github.com/Ltilak13/ubiq/issues/854"
+  click step_10 "https://github.com/Ltilak13/ubiq/issues/853"
+  click step_12 "https://github.com/Ltilak13/ubiq/issues/855"
   click pr_846 "https://github.com/Ltilak13/ubiq/pull/846"
   click pr_845 "https://github.com/Ltilak13/ubiq/pull/845"
   click pr_839 "https://github.com/Ltilak13/ubiq/pull/839"
@@ -237,6 +243,9 @@ flowchart LR
 
 **Open the records**
 
+- [gherkin-extra-metadata (#854)](https://github.com/Ltilak13/ubiq/issues/854)
+- [gherkin-lazy-import (#853)](https://github.com/Ltilak13/ubiq/issues/853)
+- [pypi-publish-job (#855)](https://github.com/Ltilak13/ubiq/issues/855)
 - [Pull request #846](https://github.com/Ltilak13/ubiq/pull/846)
 - [Pull request #845](https://github.com/Ltilak13/ubiq/pull/845)
 - [Pull request #839](https://github.com/Ltilak13/ubiq/pull/839)
