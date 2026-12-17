@@ -19,10 +19,22 @@ criteria:
     support: []
     gap: "Ubiq installs only from a git tag, and the Gherkin parser is a core dependency, so the linker cannot install without it. The upload to PyPI waits on the owner, who reserves the name and sets up trusted publishing."
   AC4:
-    assessment: unassessed
+    assessment: partial
     priority: P3
-    support: []
-    gap: "The README opens with a broad claim and reaches a first finding only after its setup steps. No demo shows a finding on a fresh repository."
+    support:
+      - feature: adoption-scorecard
+        implementation: {path: README.md, anchor: "Ubiq checks the definitions, record fields, and links that a repository's prose depends on"}
+        check: {path: tests/test_readme.py, anchor: def test_readme_opens_with_a_single_sentence_statement}
+      - feature: adoption-scorecard
+        implementation: {path: scripts/demo_first_finding.sh, anchor: LIMIT=60}
+        check: {path: tests/test_first_finding_demo.py, anchor: def test_a_fresh_repository_reaches_a_finding}
+      - feature: adoption-scorecard
+        implementation: {path: scripts/demo_first_finding.sh, anchor: first finding took}
+        check: {path: tests/test_first_finding_demo.py, anchor: def test_the_demo_fails_when_no_finding_prints}
+      - feature: adoption-scorecard
+        implementation: {path: .github/workflows/ci.yml, anchor: first-finding-demo}
+        check: {path: tests/test_adoption_workflow.py, anchor: def test_ci_runs_the_first_finding_demo}
+    gap: "The README test checks that the opening is one sentence, not that the sentence says what ubiq does. CI runs the demo and fails when it takes over 60 seconds. The assessment stays partial until the owner records a review against the acceptance text, which an agent does not sign."
   AC5:
     assessment: partial
     priority: P2
@@ -89,6 +101,50 @@ The goal is achieved when:
 5. AC5: End-to-end checks count the commands to the first passing check and the files
    touched to add a skill, and CI fails when a count exceeds its budget of two commands
    or two files per added skill. The time to the first passing check is reported, not gated.
+
+<details>
+<summary>AC4 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC4 base=e1905dea255b -->
+```mermaid
+flowchart TD
+  accTitle: Does quick-adoption-goal meet AC4, and what supports it?
+  accDescr {
+    AC4 is partial.
+    Supported by adoption-scorecard, which cites tests/test_readme.py test_readme_opens_with_a_single_sentence_statement.
+    Supported by adoption-scorecard, which cites tests/test_first_finding_demo.py test_a_fresh_repository_reaches_a_finding.
+    Supported by adoption-scorecard, which cites tests/test_first_finding_demo.py test_the_demo_fails_when_no_finding_prints.
+    Supported by adoption-scorecard, which cites tests/test_adoption_workflow.py test_ci_runs_the_first_finding_demo.
+  }
+  goal["quick-adoption-goal"]
+  criterion["AC4 (partial)"]
+  feature_1["adoption-scorecard"]
+  check_1["tests/test_readme.py#35;def test_readme_opens_with_a_single_sentence_statement"]
+  check_2["tests/test_first_finding_demo.py#35;def test_a_fresh_repository_reaches_a_finding"]
+  check_3["tests/test_first_finding_demo.py#35;def test_the_demo_fails_when_no_finding_prints"]
+  check_4["tests/test_adoption_workflow.py#35;def test_ci_runs_the_first_finding_demo"]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
+  feature_1 -->|cites| check_3
+  feature_1 -->|cites| check_4
+  click feature_1 "../../src/ubiq/features/adoption-scorecard.md"
+  click check_1 "../../tests/test_readme.py#L8"
+  click check_2 "../../tests/test_first_finding_demo.py#L11"
+  click check_3 "../../tests/test_first_finding_demo.py#L22"
+  click check_4 "../../tests/test_adoption_workflow.py#L61"
+```
+
+**Open the records**
+
+- [adoption-scorecard](../../src/ubiq/features/adoption-scorecard.md)
+- [tests/test_readme.py#def test_readme_opens_with_a_single_sentence_statement](../../tests/test_readme.py#L8)
+- [tests/test_first_finding_demo.py#def test_a_fresh_repository_reaches_a_finding](../../tests/test_first_finding_demo.py#L11)
+- [tests/test_first_finding_demo.py#def test_the_demo_fails_when_no_finding_prints](../../tests/test_first_finding_demo.py#L22)
+- [tests/test_adoption_workflow.py#def test_ci_runs_the_first_finding_demo](../../tests/test_adoption_workflow.py#L61)
+<!-- /ubiq:map -->
+</details>
 
 <details>
 <summary>AC5 evidence diagram</summary>

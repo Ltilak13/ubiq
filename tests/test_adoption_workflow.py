@@ -55,3 +55,15 @@ def test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_
         assert "name" not in job, f"{name} would report under another name than its context"
         assert job["needs"] == "stack"
         assert job["if"].startswith("needs.stack.outputs.top == 'true'")
+
+
+@pytest.mark.repo
+def test_ci_runs_the_first_finding_demo():
+    workflow = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
+    job = workflow["jobs"]["first-finding-demo"]
+    assert job["needs"] == "stack" and job["if"] == "needs.stack.outputs.top == 'true'"
+    assert "continue-on-error" not in job
+    commands = [step.get("run", "") for step in job["steps"]]
+    assert any("pip install" in command for command in commands)
+    assert any("scripts/demo_first_finding.sh" in command for command in commands)
+    assert all("continue-on-error" not in step and "if" not in step for step in job["steps"])
