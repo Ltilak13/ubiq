@@ -113,6 +113,26 @@ def set_step_pr(text: str, step: str, prs: Sequence[int], issue: int | None = No
     return '\n'.join(lines)
 
 
+def set_step_issue(text: str, step: str, issue: int) -> str:
+    """`text` with `issue: <n>` added as the last field of a step.
+
+    Raises ValueError when the step is missing, is written in flow style, or already has an `issue`.
+    """
+    lines = text.split('\n')
+    span = step_span(lines, step)
+    if span is None:
+        raise ValueError(f'no block-style step {step} in the frontmatter')
+    start, stop = span
+    fields = [row for row in lines[start + 1:stop] if row.strip() and not row.lstrip().startswith('#')]
+    if not fields:
+        raise ValueError(f'step {step} is written on one line')
+    indent = fields[0][:len(fields[0]) - len(fields[0].lstrip())]
+    if any(re.match(rf'{indent}issue:', row) for row in fields):
+        raise ValueError(f'step {step} already has an issue')
+    lines[stop:stop] = [f'{indent}issue: {issue}']
+    return '\n'.join(lines)
+
+
 def set_plan_issue(text: str, issue: int) -> str:
     """`text` with `issue: <n>` added to the plan's frontmatter after its `status`.
 
@@ -130,6 +150,23 @@ def set_plan_issue(text: str, issue: int) -> str:
     if status is None:
         raise ValueError('no top-level status in the frontmatter')
     lines[status + 1:status + 1] = [f'issue: {issue}']
+    return '\n'.join(lines)
+
+
+def set_status(text: str, status: str) -> str:
+    """`text` with the record's top-level `status` set to `status`; a step's own `status` is left alone.
+
+    Raises ValueError when the frontmatter has no top-level `status`.
+    """
+    lines = text.split('\n')
+    end = _frontmatter_end(lines)
+    if end is None:
+        raise ValueError('no frontmatter')
+    row = next((n for n in range(1, end) if lines[n].startswith('status:')), None)
+    if row is None:
+        raise ValueError('no top-level status in the frontmatter')
+    comment = re.match(r'status:[^#]*?(\s+#.*)?$', lines[row])
+    lines[row] = f'status: {status}' + (comment.group(1) or '' if comment else '')
     return '\n'.join(lines)
 
 

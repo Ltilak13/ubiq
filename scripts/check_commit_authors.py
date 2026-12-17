@@ -1,8 +1,10 @@
 """Check that no commit of a pull request is authored by, or credits, an AI agent.
 
-Usage: check_commit_authors.py BASE HEAD. It reads the commits in BASE..HEAD,
-which are the commits of the pull request and not history on main. Exits 1 when
-a commit author or a Co-Authored-By trailer names an agent (AGENTS.md rule).
+Usage: check_commit_authors.py BASE HEAD, or check_commit_authors.py --message FILE.
+The second form is the pre-commit `commit-msg` hook: it reads only the message in FILE
+and fails on a Co-Authored-By trailer that names an agent. The first reads the commits in BASE..HEAD,
+which are the commits of the pull request and not history on main. Both exit 1 when
+a commit author (first form only) or a Co-Authored-By trailer names an agent (AGENTS.md rule).
 """
 
 import re
@@ -29,14 +31,35 @@ def violations(log: str) -> list[str]:
         short = sha[:9]
         if names_agent(name, email):
             found.append(f"{short}: author {name} <{email}> names an agent")
-        for line in body.splitlines():
-            match = TRAILER.match(line.strip())
-            if match and AGENT.search(match.group(1)):
-                found.append(f"{short}: trailer names an agent: {line.strip()}")
+        found += [f"{short}: {problem}" for problem in trailer_violations(body)]
     return found
 
 
+def trailer_violations(body: str) -> list[str]:
+    """One message per Co-Authored-By trailer in a commit message `body` that names an agent."""
+    found = []
+    for line in body.splitlines():
+        match = TRAILER.match(line.strip())
+        if match and AGENT.search(match.group(1)):
+            found.append(f"trailer names an agent: {line.strip()}")
+    return found
+
+
+def check_message(path: str) -> int:
+    """Exit status for the commit message in the file at `path`: 1 when a trailer names an agent."""
+    with open(path, encoding="utf-8") as message:
+        found = trailer_violations(message.read())
+    if not found:
+        return 0
+    print("\n".join(found), file=sys.stderr)
+    print("AGENTS.md: end an agent's commit with only a `Claude-Session:` line; no Co-Authored-By trailer.",
+          file=sys.stderr)
+    return 1
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) == 3 and argv[1] == "--message":
+        return check_message(argv[2])
     if len(argv) != 3:
         print("Usage: check_commit_authors.py BASE HEAD", file=sys.stderr)
         return 2

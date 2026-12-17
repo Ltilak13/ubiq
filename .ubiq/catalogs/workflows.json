@@ -11,12 +11,14 @@
     },
     {
       "file": ".github/workflows/decision-gate.yml",
-      "purpose": "Hold a pull request stacked above a decision that the owner has not accepted by merging."
+      "purpose": "Hold a pull request stacked above a decision that the owner has not accepted by merging.",
+      "reads": {"decision": ["decision first stack"]}
     },
     {
       "file": ".github/workflows/github-sync.yml",
       "purpose": "Mirror records to GitHub issues on main, record the pull requests of landed plan steps, and report drift on a schedule.",
-      "implements": ["github-sync"]
+      "implements": ["github-sync"],
+      "reads": {"goal": ["work tracking goal"], "plan": ["frontmatter tracking"]}
     },
     {
       "file": ".github/workflows/inventory-example.yml",
@@ -26,7 +28,8 @@
     {
       "file": ".github/workflows/no-code-checks.yml",
       "purpose": "Run the no-code checks recipe and the self-adoption scenarios.",
-      "implements": ["no-code-checks", "adoption-scorecard"]
+      "implements": ["no-code-checks", "adoption-scorecard"],
+      "reads": {"goal": ["self adoption goal"], "plan": ["no code dogfood"]}
     },
     {
       "file": ".github/workflows/pr-title.yml",
@@ -42,7 +45,8 @@
     },
     {
       "file": ".github/workflows/stack-top.yml",
-      "purpose": "Reusable gate that skips checks on pull requests below the top of a stack."
+      "purpose": "Reusable gate that skips checks on pull requests below the top of a stack.",
+      "reads": {"part": ["cloud stacks"]}
     },
     {
       "file": "action.yml",

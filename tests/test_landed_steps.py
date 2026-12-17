@@ -254,3 +254,106 @@ def test_record_prs_writes_the_issue_the_sync_opened_for_an_active_plan(tmp_path
         {"plan": "p", "path": "plans/p.md", "issue": 90, "why": "the sync opened the plan's issue"}]
     assert (root / "plans/p.md").read_text().startswith("---\nname: p\nstatus: active\nissue: 90\n")
     assert "\nissue:" not in (root / "plans/q.md").read_text().split("steps:")[0]  # a proposed plan gets none
+
+
+def test_record_prs_backfills_the_issue_for_a_step_that_already_names_its_pr(tmp_path, capsys, monkeypatch):
+    # The pr was recorded before the sync opened the step's issue, so `unrecorded` no longer finds the step.
+    monkeypatch.delenv("GITHUB_SHA", raising=False)
+    steps = "  a:\n    requires: []\n    pr: 31\n  b:\n    requires: []\n    pr: 32\n    issue: 7\n"
+    root = sync_repo(tmp_path, ("p", plan_text("p", 1, steps))).root
+    bot = {"login": "github-actions[bot]"}
+    fake = Fake({("GET", "?state=all&per_page=100&page=1"): [
+        {"number": 90, "state": "open", "body": "Step a.\n\n<!-- ubiq-plan: p a -->", "user": bot},
+        {"number": 91, "state": "open", "body": "Step b.\n\n<!-- ubiq-plan: p b -->", "user": bot},
+        {"number": 7, "state": "open", "body": ""}],
+        ("GET", CLOSED): []})
+    args = SimpleNamespace(root=str(root), repo=None, apply=False, check=False, record_prs=True, results=None)
+    assert cmd_sync(args, fake, 0) == 0
+    assert json.loads(capsys.readouterr().out)["recorded"] == [
+        {"plan": "p", "step": "a", "path": "plans/p.md", "issue": 90, "why": "the sync opened the step's issue"}]
+    text = (root / "plans/p.md").read_text()
+    assert "  a:\n    requires: []\n    pr: 31\n    issue: 90\n" in text
+    assert "issue: 91" not in text  # a step that names its issue keeps it
+
+
+def test_set_step_issue_adds_the_field_last_and_refuses_a_second():
+    from ubiq.landed import set_step_issue
+    text = plan_text("p", 1, "  a:\n    requires: []\n    pr: 31\n")
+    assert "    pr: 31\n    issue: 90\n---" in set_step_issue(text, "a", 90)
+    with pytest.raises(ValueError):
+        set_step_issue(set_step_issue(text, "a", 90), "a", 91)
+
+
+# -- AC14: record-prs writes the status that the proof decides ------------------------
+
+PASSING = "tests/test_x.py::test_passes"
+FAILING = "tests/test_x.py::test_fails"
+
+
+def results_with(root):
+    """A results file in which PASSING passed and FAILING failed."""
+    from ubiq.scenarios import RESULTS_VERSION
+    path = root / "results.json"
+    path.write_text(json.dumps({"version": RESULTS_VERSION, "execution_error": False, "results": [],
+                                "checks": [{"test": PASSING, "outcome": "passed"},
+                                           {"test": FAILING, "outcome": "failed"}]}))
+    return str(path)
+
+
+def test_set_status_replaces_the_top_level_status_only():
+    from ubiq.landed import set_status
+    text = plan_text("p", 1, "  a:\n    requires: []\n    status: done\n")
+    assert set_status(text, "done") == text.replace("status: active", "status: done", 1)
+    commented = text.replace("status: active", "status: active  # set by hand")
+    assert set_status(commented, "done").startswith("---\nname: p\nstatus: done  # set by hand\n")
+    assert "    status: done\n" in set_status(text, "done")  # the step's own status is left alone
+    with pytest.raises(ValueError):
+        set_status("---\nname: p\n---\n", "done")
+
+
+def test_record_prs_marks_an_active_plan_done_when_every_step_is_proved(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("GITHUB_SHA", raising=False)
+    proved = ("  a:\n    requires: []\n" + REVIEW + "    pr: 4\n"
+              + f"  b:\n    requires: []\n    checks: [{PASSING}]\n    pr: 5\n")
+    unproved = proved + f"  c:\n    requires: []\n    checks: [{FAILING}]\n    pr: 6\n"
+    root = sync_repo(tmp_path, ("p", plan_text("p", 1, proved)), ("q", plan_text("q", 2, unproved)),
+                     ("r", plan_text("r", 3, proved).replace("status: active", "status: proposed")),
+                     ("s", plan_text("s", 4, proved).replace("status: active", "status: done"))).root
+    fake = Fake({("GET", "?state=all&per_page=100&page=1"): [], ("GET", CLOSED): []})
+    args = SimpleNamespace(root=str(root), repo=None, apply=False, check=False, record_prs=True,
+                           results=results_with(root))
+    assert cmd_sync(args, fake, 0) == 0
+    assert json.loads(capsys.readouterr().out)["finished"] == [
+        {"plan": "p", "path": "plans/p.md", "status": "done", "why": "every step is proved"}]
+    assert (root / "plans/p.md").read_text().startswith("---\nname: p\nstatus: done\n")
+    assert "\nstatus: active\n" in (root / "plans/q.md").read_text()  # step c failed
+    assert "\nstatus: proposed\n" in (root / "plans/r.md").read_text()  # a proposed plan is left to its note
+    assert "\nstatus: done\n" in (root / "plans/s.md").read_text()  # already done: not written again
+
+
+def test_record_prs_ships_a_planned_feature_whose_proof_passed(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("GITHUB_SHA", raising=False)
+    root = sync_repo(tmp_path, ("p", plan_text("p", 1, "  a:\n    requires: []\n    pr: 4\n"))).root
+    (root / "ubiq.yaml").write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "plans/*.md", kind: plan}\n'
+                                    '    - {glob: "features/*.md", kind: feature}\n')
+    (root / "features").mkdir()
+
+    def feature(name, extra):
+        (root / f"features/{name}.md").write_text(
+            f"---\nname: {name}\nstatus: planned\nsummary: A {name}.\n{extra}---\n\nBody.\n")
+
+    feature("passing", f"checks: [{PASSING}]\n")
+    feature("failing", f"checks: [{PASSING}, {FAILING}]\n")
+    feature("manual", "")  # no executable proof: a person ships it
+    feature("shipped", f"checks: [{PASSING}]\n")
+    (root / "features/shipped.md").write_text(
+        (root / "features/shipped.md").read_text().replace("status: planned", "status: shipped"))
+    fake = Fake({("GET", "?state=all&per_page=100&page=1"): [], ("GET", CLOSED): []})
+    args = SimpleNamespace(root=str(root), repo=None, apply=False, check=False, record_prs=True,
+                           results=results_with(root))
+    assert cmd_sync(args, fake, 0) == 0
+    assert json.loads(capsys.readouterr().out)["finished"] == [
+        {"feature": "passing", "path": "features/passing.md", "status": "shipped", "why": "its proof passed"}]
+    assert "\nstatus: shipped\n" in (root / "features/passing.md").read_text()
+    assert "\nstatus: planned\n" in (root / "features/failing.md").read_text()
+    assert "\nstatus: planned\n" in (root / "features/manual.md").read_text()
