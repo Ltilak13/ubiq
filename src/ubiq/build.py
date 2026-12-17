@@ -36,7 +36,7 @@ from . import (
     table_keys,
 )
 from .advances import advances_diagnostics
-from .base import Diagnostic, display_path
+from .base import Diagnostic, GherkinMissing, display_path
 from .catalog import (
     CatalogError,
     catalog_cover_gaps,
@@ -394,20 +394,31 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             # Unreadable records are skipped: their schema binding reports them (E009).
             return list(record_files(index, kind, skip_unreadable=True))
         goals = records_of("goal")
-        extra.extend(scenario_diagnostics(goals, index))
+        missing: list[Diagnostic] = []
+
+        def scenarios_of(find, *args):
+            # An install without the gherkin extra reports one error where it needs the parser.
+            try:
+                return find(*args)
+            except GherkinMissing as exc:
+                if not missing:
+                    missing.append(Diagnostic("E016", str(exc), cfg.root))
+                return []
+        extra.extend(scenarios_of(scenario_diagnostics, goals, index))
         from .scenarios import proposed_goal_diagnostics
-        extra.extend(proposed_goal_diagnostics(goals, records_of("plan")))
+        extra.extend(scenarios_of(proposed_goal_diagnostics, goals, records_of("plan")))
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         extra.extend(judged_diagnostics(goals))
         extra.extend(proof_diagnostics(cfg.root, "goal", goals, index))
         from .scenarios import record_diagnostics
         for kind in ("feature", "plan"):
             records = records_of(kind)
-            extra.extend(record_diagnostics(kind, records, index))
+            extra.extend(scenarios_of(record_diagnostics, kind, records, index))
             extra.extend(unproved_diagnostics(kind, records))
             extra.extend(proof_diagnostics(cfg.root, kind, records, index))
             if kind == "plan":
                 extra.extend(unrouted_step_diagnostics(records))
+        extra.extend(missing)
     result.refs.extend(refs)
     result.diagnostics.extend(extra)
     result.docs.extend(doc_files)
