@@ -337,7 +337,7 @@ Every subcommand, generated from the command parser by `ubiq maps --write`:
 | `ubiq graph` | show composition edges: invoke, include, route, and reference, derived feature interactions with --kind interacts, or with --edge the records one edge away |
 | `ubiq adoption` | derive a feature adoption scorecard, or with --plan list ubiq's features in adoption order |
 | `ubiq sync` | carry edited views back to frontmatter, or mirror records to a tracker |
-| `ubiq next` | report the plan steps that can start; never fails |
+| `ubiq next` | report the plan steps that can start, unverified without pull requests; never fails |
 | `ubiq impact` | records a change touches and the callers it affects |
 | `ubiq compare` | new, resolved, and unchanged findings since a baseline |
 | `ubiq maps` | preview or write the generated blocks: the record maps that the maps: presets select, the decision, plan and goal lists, the support table, and the reference blocks |

@@ -1,0 +1,94 @@
+---
+name: checked-evidence
+status: active
+issue: 829
+steps:
+  evidence-citations:
+    requires: []
+    branch: claude/evidence-citations-decision
+    base: main
+    pr: 826
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision evidence-citations by merging pull request 826."
+      at: 8b21674df0bee77dffba2de200ddfdc426f8653a
+      date: 2026-12-17
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
+  cited-formal-exists:
+    requires: [evidence-citations]
+  evidence-strength:
+    requires: [cited-formal-exists]
+  claim-model:
+    requires: [cited-formal-exists]
+  covered-drift:
+    requires: [evidence-strength]
+---
+
+# Plan: checked evidence
+
+A record can cite the tests that prove it, and `ubiq check` fails when a cited test is gone.
+This plan gives a model check or a proof the same citation, so a record can say which formal
+check stands behind a promise, and `ubiq check` can say when that check no longer exists.
+
+[Decision 0030](../decisions/0030-evidence-citations.md) settles the citation form. It is
+`proposed`: the pull request that adds it and this plan is the proposal, and the steps
+stacked above it are its prototype
+([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
+The plan works toward the
+[checkable contracts and evidence goal](../goals/checkable-contracts-evidence-goal.md). No step
+lists that goal in `advances` yet, because its criteria are deferred and its record is not
+restated here.
+
+## Steps
+
+- `evidence-citations`: The owner accepts decision 0030 by merging its pull request.
+- `cited-formal-exists`: `checks:` accepts `CHECKER:PATH#NAME`, and `ubiq check` reports E020
+  for a citation whose file is missing or defines nothing of that name.
+- `evidence-strength`: The proof text names the strength of each citation, and a formal
+  citation with no result withholds the pass.
+- `claim-model`: A TLA+ model of how plan steps are claimed and closed lives in this
+  repository, and a record cites its rules. The owner agrees to each rule in plain words
+  before the model is written.
+- `covered-drift`: A second decision says how a citation names the code it covers and the
+  commit it was confirmed at. `ubiq check` then reports covered code that changed later.
+
+A step gets `checks:` in the pull request that starts its work.
+
+## Step order
+
+Arrows point from prerequisites to the steps they unlock. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites base=a2861ab310ea -->
+```mermaid
+flowchart LR
+  accTitle: Which checked-evidence steps wait on which?
+  accDescr {
+    checked-evidence has 5 steps.
+    No prerequisites: evidence-citations.
+    cited-formal-exists waits on evidence-citations.
+    claim-model waits on cited-formal-exists.
+    covered-drift waits on evidence-strength.
+    evidence-strength waits on cited-formal-exists.
+    Nothing waits on claim-model and covered-drift.
+    Implemented by pull requests: evidence-citations (#826).
+  }
+  step_1["cited-formal-exists"]
+  step_2["claim-model"]
+  step_3["covered-drift"]
+  step_4["evidence-citations"]
+  step_5["evidence-strength"]
+  pr_826["Pull request #35;826"]
+  step_4 --> step_1
+  step_1 --> step_2
+  step_5 --> step_3
+  step_1 --> step_5
+  step_4 -->|implemented by| pr_826
+  click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
+```
+
+**Open the records**
+
+- [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
+<!-- /ubiq:map -->
