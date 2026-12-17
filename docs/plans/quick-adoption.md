@@ -91,6 +91,7 @@ steps:
       - tests/test_packaging.py::test_core_install_has_no_gherkin_dependency
       - tests/test_packaging.py::test_dev_extra_includes_the_gherkin_extra
       - tests/test_packaging.py::test_ci_jobs_that_run_ubiq_check_install_the_gherkin_extra
+      - tests/test_packaging.py::test_action_installs_the_gherkin_extra
       - tests/test_packaging.py::test_package_job_installs_the_wheel_without_the_extra
       - tests/test_release_docs.py::test_install_docs_name_the_gherkin_extra
       - tests/test_release_docs.py::test_updating_the_pin_keeps_the_extra_in_the_install_line
