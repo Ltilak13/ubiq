@@ -610,6 +610,12 @@ schema cannot be read, or when the closing marker is missing, and `ubiq maps --w
 rewrites the lines. A marker inside a fenced code block is an example. The table shows
 only plain text, so write a link that a field's meaning needs in the prose beside the block.
 
+To draw the path catalog (`term: path`), run `ubiq diagram workflows`. It prints a Mermaid `flowchart LR` with an
+arrow from each feature in a catalog entry's `implements` to its file, and from the file to each record in its
+`reads`; a file with neither is counted in `accDescr` and not drawn. To check a published copy, put the fence
+between `<!-- ubiq:graph view=workflows -->` and `<!-- /ubiq:graph -->`; `ubiq check` reports W009 when it differs
+from the catalog, and the command exits 1 when the repository has no path catalog or more than one.
+
 ### Record state diagrams
 
 Run `ubiq diagram state <record>` to draw the state machine that one record
