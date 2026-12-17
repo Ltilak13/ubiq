@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -139,7 +139,7 @@ def _check_block(lines: list[str], start: int, path: Path, resolve: Callable[[st
     return diagnostics
 
 
-def check(paths: list[Path], resolve: Callable[[str], Term], edges: list[Edge],
+def check(paths: list[Path], resolve: Callable[[str], Term], edges: Sequence[Edge],
           index: Index) -> list[Diagnostic]:
     """W015 for each checked Mermaid diagram in `paths` that disagrees with the records;
     the documents are read through `index`."""

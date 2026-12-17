@@ -41,6 +41,7 @@ from .build import (
 )
 from .candidates import find_candidates
 from .check import render_grouped
+from .collisions import cmd_collisions
 from .config import Config, InvalidConfig, load_config
 from .dependencies import (
     LOAD_ERRORS,
@@ -557,35 +558,54 @@ def _baseline(root: Path, rev: str) -> Iterator[_Base]:
 def _feature_impact(args, root: Path) -> int:
     """`ubiq impact --features`: the features a change involves, and what to run."""
     # scenarios loads gherkin (about 80 ms), which most commands do not need
-    from . import feature_impact
+    from . import breakage, feature_impact
+    from .scenarios import load_results
+    try:
+        results = load_results(Path(args.results), root, plan_tags=True) if args.results else None
+    except (OSError, ValueError) as exc:
+        return fail(f"--results: {exc}", args.json, 2)
     try:
         with _baseline(root, args.since) as base:
             baseline, base_root = base.baseline, base.root
             lines = review.changed_lines(baseline)
             with _unbuildable("baseline", "built"):
                 base_config = _baseline_config(base_root, root)
-                base_symbols = load_symbols(base_config, Index(base_config))
+                base_index = Index(base_config)
+                base_symbols = load_symbols(base_config, base_index)
+                base_contracts = breakage.contracts(base_symbols, base_index)
             with _unbuildable("head", "built"):
                 head = build(root)
             facts = feature_facts(head.glossary, head.index)
             symbols = head.symbols()
+            interactions = derive(facts, symbols)
             items = feature_impact.involved(
-                facts, derive(facts, symbols), symbols, base_symbols, lines.head, lines.baseline,
+                facts, interactions, symbols, base_symbols, lines.head, lines.baseline,
                 lambda p: display_path(p, root), lambda p: display_path(p, base_root), args.depth)
             rel = (lambda p: display_path(p, root))
             clashes = feature_impact.conflicts(items, rel)
+            reach = feature_impact.dependents(facts)
+            broken = breakage.breaking(base_contracts, breakage.contracts(symbols, head.index), facts, reach)
+            failed = breakage.failing(results, facts, symbols, reach, root, rel) if results is not None else []
     except RevisionError as exc:
         return fail(str(exc), args.json, 2)
     if args.json:
         print(json.dumps({"baseline": baseline.as_json(),
                           "features": [item.as_json(rel) for item in items],
-                          "conflicts": [c.as_json() for c in clashes]}, indent=2))
+                          "conflicts": [c.as_json() for c in clashes],
+                          "breaking": [b.as_json() for b in broken],
+                          "failing": [f.as_json() for f in failed]}, indent=2))
     elif args.markdown:
-        print("\n".join(feature_impact.markdown(items, args.since, clashes)))
+        print("\n".join([*feature_impact.markdown(items, args.since, clashes), "",
+                         *breakage.markdown(broken, failed)]).rstrip("\n"))
     else:
         print(f"baseline {args.since} ({baseline.commit[:12]})")
         for c in clashes:
             print(f"conflict {c.first} {c.second}  {c.file}:{c.line}")
+        for b in broken:
+            print(f"breaking {b.feature} {b.symbol} {b.change}{' ' + b.detail if b.detail else ''}"
+                  f"  dependents: {', '.join(f for f, _ in b.dependents) or 'none'}")
+        for f in failed:
+            print(f"failing {f.feature} {f.kind} {f.item}  dependents: {', '.join(d for d, _ in f.dependents) or 'none'}")
         for item in items:
             print(f"{'direct' if item.direct else 'indirect'} {item.record}  {feature_impact.describe(item)}")
         for test in sorted({t for item in items for t in item.tests}):
@@ -599,8 +619,19 @@ def _feature_impact(args, root: Path) -> int:
 
 def cmd_impact(args) -> int:
     root = _root(args)
-    if args.markdown and not args.features:
-        print("error: --markdown needs --features", file=sys.stderr)
+    if args.markdown and not (args.features or args.collisions):
+        print("error: --markdown needs --features or --collisions", file=sys.stderr)
+        return 2
+    if (args.repo or args.fetch) and not args.collisions:
+        print("error: --repo and --fetch need --collisions", file=sys.stderr)
+        return 2
+    if args.collisions:
+        return cmd_collisions(args)
+    if args.results and not args.features:
+        print("error: --results needs --features", file=sys.stderr)
+        return 2
+    if args.since is None:
+        print("error: --since is required", file=sys.stderr)
         return 2
     if args.features:
         return _feature_impact(args, root)
@@ -1296,7 +1327,7 @@ def parser() -> argparse.ArgumentParser:
                          "`scenario: true` is met when its tagged scenarios passed")
     gh.set_defaults(fn=cmd_sync)
 
-    nx = sub.add_parser("next", help="report the plan steps that can start; never fails", parents=[root_option, json_option])
+    nx = sub.add_parser("next", help="report the plan steps that can start, unverified without pull requests; never fails", parents=[root_option, json_option])
     nx.add_argument("--repo", metavar="OWNER/NAME",
                     help="repository whose open pull requests cover steps (default: sync.repo, then $GITHUB_REPOSITORY)")
     nx.add_argument("--results", metavar="FILE",
@@ -1307,15 +1338,27 @@ def parser() -> argparse.ArgumentParser:
 
 
     im = sub.add_parser("impact", help="records a change touches and the callers it affects", parents=[root_option, json_option])
-    im.add_argument("--since", required=True, metavar="REV",
-                    help="baseline: the merge base of REV and HEAD")
+    im.add_argument("--since", metavar="REV",
+                    help="baseline: the merge base of REV and HEAD (required unless --collisions)")
     im.add_argument("--depth", type=_positive, default=None,
                     help="stop after this many caller hops, or feature hops with --features (default: no limit)")
     im.add_argument("--features", action="store_true",
                     help="report the features the change involves, directly and through requires and "
                          "interactions, with the tests and scenarios to run")
     im.add_argument("--markdown", action="store_true",
-                    help="with --features, print a Markdown section for a CI step summary")
+                    help="with --features or --collisions, print a Markdown section for a CI step summary")
+    im.add_argument("--results", metavar="FILE",
+                    help="with --features, outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`; "
+                         "the failing scenarios and cited tests are reported under their features")
+    im.add_argument("--collisions", action="store_true",
+                    help="instead of a change, report the open pull requests that touch the same feature, symbol, "
+                         "or diagnostic code; reads GitHub, never fails")
+    im.add_argument("--repo", metavar="OWNER/NAME",
+                    help="with --collisions, the repository whose open pull requests are compared "
+                         "(default: sync.repo, then $GITHUB_REPOSITORY)")
+    im.add_argument("--fetch", action="store_true",
+                    help="with --collisions, first fetch from origin the commits of the open pull requests "
+                         "that the repository lacks")
     im.set_defaults(fn=cmd_impact)
 
     cp = sub.add_parser("compare", help="new, resolved, and unchanged findings since a baseline", parents=[root_option])

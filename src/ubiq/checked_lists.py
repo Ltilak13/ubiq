@@ -21,7 +21,7 @@ under that field, such as a plan's `steps`, and each entry's `edge` list holds w
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -98,7 +98,7 @@ class _List(Names):
                 yield f"missing {name}: the list is complete for {root or within}, which {kind} reaches", block.line
 
 
-def check(docs: list[Path], resolve: Resolve, glossary: Glossary, edges: list[Edge],
+def check(docs: list[Path], resolve: Resolve, glossary: Glossary, edges: Sequence[Edge],
           index: Index, lenient: bool = False) -> list[Diagnostic]:
     """W025 for each marked ordered list in `docs` that cannot be read, and for each claim that the
     records do not support; the documents are read through `index`."""
