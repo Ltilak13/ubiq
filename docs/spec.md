@@ -1425,7 +1425,7 @@ sidecar entry it changes, and the diagnostic codes it adds, either to a feature 
 or as a `Code('X000', ...)` entry in the diff. Two pull requests collide on each item their
 footprints share, reported with the `kind` (`code`, `feature`, or `symbol`), the `item`, and both
 numbers. A pull request whose head contains the other's is stacked on it and does not collide with
-it. `--json` returns `compared`, `collisions` (each with `pulls`, `kind`, and `item`, sorted by
+it. `--jobs N` compares the pull requests of N merge bases at once, and gives the same report. `--json` returns `compared`, `collisions` (each with `pulls`, `kind`, and `item`, sorted by
 the pair, then kind, then item), and `skipped`, the pull requests it could not compare, with
 the reason; `--markdown` prints the same as a step summary. It exits 0 without GitHub access,
 and whatever it finds: CI and the scheduled drift job append it to the step summary and never

@@ -111,6 +111,13 @@ steps:
     branch: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-decision
     base: main
     pr: 809
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision markdown-example-runner by merging pull request 809."
+      at: 82830e95905d7a1ee12b8d915fb88f0221d037e4
+      date: 2026-12-17
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   inventory-change-from-markdown:
     issue: 213
     requires: [inventory-change-decision]

@@ -296,7 +296,7 @@ jobs:
           UBIQ_RUN_RECIPE: "1"
         run: |
           python scripts/run_sync_scenarios.py "$RUNNER_TEMP/results.json"
-      - name: Record the pull requests of landed steps and the issues of plans
+      - name: Record the pull requests of landed steps, the issues of plans, and proved status
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -305,7 +305,8 @@ jobs:
           GITHUB_SHA="$(git rev-parse HEAD)"
           export GITHUB_SHA
           ubiq sync github --record-prs --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/recorded.json"
-          # A step's pr is an edge of its plan's record map (W016), so regenerate the maps.
+          # A step's pr is an edge of its plan's record map (W016), and a plan's or feature's status
+          # appears in the maps, so regenerate them.
           ubiq maps --write > /dev/null
           { echo "${FENCE}json"; cat "$RUNNER_TEMP/recorded.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Push the record to main
@@ -316,11 +317,11 @@ jobs:
         run: |
           mapfile -t files < <(git diff --name-only)
           if [ "${#files[@]}" -eq 0 ]; then
-            echo "Every landed step names its pull request, and every active plan its issue."
+            echo "Every landed step names its pull request, every active plan its issue, and every proved record its status."
             exit 0
           fi
           python scripts/push_after_checks.py --branch ubiq/record-prs \
-            --message "docs(plans): record landed pull requests and opened plan issues" "${files[@]}"
+            --message "docs(plans): record landed pull requests, opened plan issues, and proved status" "${files[@]}"
 
   # Records the owner's acceptance of each decision whose pull request merged with
   # `accept_on_merge: true` (docs/decisions/0025-decision-first-stack.md), and closes the plan
@@ -351,7 +352,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: python -m pip install -e .
+      - run: python -m pip install -e '.[gherkin]'
       - name: Record the acceptance of merged decisions
         shell: bash
         env:
