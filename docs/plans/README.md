@@ -12,7 +12,7 @@ add or schedule a step.
 
 | Plan | Status | Issue |
 | --- | --- | --- |
-| [checked-evidence](checked-evidence.md) | active | - |
+| [checked-evidence](checked-evidence.md) | active | #829 |
 | [code-records-decisions](code-records-decisions.md) | done | #137 |
 | [decision-queue](decision-queue.md) | active | #775 |
 | [feature-interactions](feature-interactions.md) | active | #156 |
