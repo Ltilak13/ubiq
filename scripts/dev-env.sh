@@ -12,5 +12,8 @@ cd "$root"
 .venv/bin/python -m pip install -q --upgrade pip
 .venv/bin/python -m pip install -q -e '.[dev]'
 
+# Install the commit-msg hook, which rejects an AI Co-Authored-By trailer.
+.venv/bin/pre-commit install --hook-type commit-msg
+
 .venv/bin/python scripts/doctor.py --root "$root"
 echo "dev-env: ready. Use .venv/bin/python, .venv/bin/ubiq, and .venv/bin/pre-commit."
