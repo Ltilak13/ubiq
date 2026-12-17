@@ -90,8 +90,13 @@ def test_a_lenient_repository_graph_reads_a_linked_field_as_the_scan_does(tmp_pa
 
 
 def test_no_reader_takes_a_lenient_flag_beside_the_index_that_holds_it():
+    import ubiq.authored
+    import ubiq.checked_lists
+    import ubiq.checked_tables
+    import ubiq.checked_task_lists
     import ubiq.records
     readers = [ubiq.records.parse_frontmatter, ubiq.records.parse_record, ubiq.records.shared_fields,
                ubiq.records.assemble_glossary, ubiq.scan.field_fragment, ubiq.scan.value_of,
-               ubiq.check.restated_values, ubiq.check.run_checks]
+               ubiq.check.restated_values, ubiq.check.run_checks, ubiq.authored.Names,
+               ubiq.checked_lists.check, ubiq.checked_tables.check, ubiq.checked_task_lists.check]
     assert [r.__name__ for r in readers if "lenient" in inspect.signature(r).parameters] == []
