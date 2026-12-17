@@ -389,6 +389,93 @@ def _(repo):
     assert not [d for d in diagnostics if d["code"] == "W009" and d["file"] == str(plan.relative_to(repo["root"]))]
 
 
+# -- workflow records --------------------------------------------------------------
+
+WORKFLOW_CONFIG = """\
+glossary:
+  - {glob: "features/*.md", term_field: name, ns: feature}
+  - {glob: "plans/*.md", term_field: name, ns: plan}
+docs: ["features/*.md", "docs/*.md"]
+catalogs:
+  - file: .ubiq/catalogs/workflows.json
+    items: "workflows[*].file"
+    term: path
+    cover: [".github/workflows/*.yml"]
+schemas:
+  - schema: .ubiq/schemas/workflow-catalog.yaml
+    files: [".ubiq/catalogs/workflows.json"]
+  - schema: .ubiq/schemas/vendor/github-workflow.json
+    files: [".github/workflows/*.yml"]
+"""
+WORKFLOW = "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ci\n"
+CATALOG = """\
+{
+  "workflows": [
+    {
+      "file": ".github/workflows/ci.yml",
+      "purpose": "Run the checks.",
+      "implements": ["sync"]
+    }
+  ]
+}
+"""
+
+
+@given("a repository that catalogs its GitHub workflows")
+def _(repo):
+    write(repo, "ubiq.yaml", WORKFLOW_CONFIG)
+    for path in ("workflow-catalog.yaml", "primitives.yaml", "vendor/github-workflow.json"):
+        write(repo, f".ubiq/schemas/{path}", (SCHEMAS / path).read_text())
+    for name in ("sync", "other"):
+        write(repo, f"features/{name}.md", f"---\nname: {name}\n---\n\nThe {name} feature.\n")
+    write(repo, "plans/roadmap.md", "---\nname: roadmap\n---\n\nThe roadmap plan.\n")
+    write(repo, ".github/workflows/ci.yml", WORKFLOW)
+    write(repo, ".ubiq/catalogs/workflows.json", CATALOG)
+
+
+def diagnostics(repo):
+    return json.loads(repo["out"])["diagnostics"]
+
+
+@then(parsers.parse('a diagnostic names "{text}"'))
+def _(repo, text):
+    assert any(text in d["message"] for d in diagnostics(repo)), repo["out"]
+
+
+@then(parsers.parse('"{code}" is reported at line {line:d} of "{path}"'))
+def _(repo, code, line, path):
+    assert any(d["code"] == code and d["file"] == path and d["line"] == line for d in diagnostics(repo)), repo["out"]
+
+
+@then(parsers.parse('each GitHub workflow, "{action}", and "{hooks}" is typed and valid'))
+def _(repo, action, hooks):
+    files = {f["file"]: f for f in json.loads(repo["out"])["files"]}
+    names = [p.relative_to(repo["root"]).as_posix() for p in sorted(repo["root"].glob(".github/workflows/*.yml"))]
+    assert names
+    for name in [*names, action, hooks]:
+        assert files[name]["classification"] == "typed" and files[name]["conformance"] == "valid", name
+
+
+@when(parsers.parse('I publish the workflow diagram in "{path}"'))
+def _(repo, path):
+    run(repo, lambda: main(["diagram", "workflows", "--root", str(repo["root"])]))
+    assert repo["status"] == 0, repo["err"]
+    write(repo, path, f"<!-- ubiq:graph view=workflows -->\n```mermaid\n{repo['out']}```\n<!-- /ubiq:graph -->\n")
+
+
+@then("the checker accepts the published workflow diagram")
+def _(repo):
+    run(repo, lambda: main(["check", "--json", "--root", str(repo["root"])]))
+    assert repo["status"] == 0, repo["out"]
+    assert not [d for d in diagnostics(repo) if d["code"] == "W009"]
+
+
+@when(parsers.parse('the catalog entry implements "{new}" instead of "{old}"'))
+def _(repo, new, old):
+    path = repo["root"] / ".ubiq/catalogs/workflows.json"
+    path.write_text(path.read_text().replace(f'["{old}"]', f'["{new}"]'))
+
+
 # -- record maps (scoped-record-maps) --------------------------------------------------
 
 MAPS_CONFIG = """\
