@@ -37,8 +37,8 @@ symbols:
 
 ## `ready_work`
 
-The plan steps that can start now, with the pull requests that cover them and the steps whose work already landed.
+The plan steps that can start now, with the pull requests that cover them and the steps whose work already landed. A ready step is `ready` only when both the open and the closed pull requests were read, and `unverified` otherwise.
 
 ## `cmd_next`
 
-Print the ready work, as text or JSON, and name what it could not read.
+Print the ready work, as text or JSON, and name what it could not read. When the pull requests were not read, each ready step has `status` `unverified` instead of `ready`, in the JSON and as `unverified, not known free` in the text, so a reader of the output never takes it for a free step. The command still exits 0: a report that marks its own gap is a result, and exit 2 stays for a run that could not report.
