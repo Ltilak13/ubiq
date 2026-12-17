@@ -101,7 +101,7 @@ ubiq query --id grill-me --json
 
 Relationship queries do not follow a frontmatter record, and the entry's schema has no
 `x-ubiq` extension to check. An entry without `records` is not a query input, as before
-([decision 0031](decisions/0031-frontmatter-query-fixture.md)).
+([decision 0036](decisions/0036-frontmatter-query-fixture.md)).
 
 ## Declared relationships
 

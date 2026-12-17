@@ -1,5 +1,5 @@
 """Frontmatter records for `ubiq query`, and the answer key of the frontmatter-query trial
-([decision 0031](../docs/decisions/0031-frontmatter-query-fixture.md)). No test runs an agent."""
+([decision 0036](../docs/decisions/0036-frontmatter-query-fixture.md)). No test runs an agent."""
 
 import json
 from pathlib import Path

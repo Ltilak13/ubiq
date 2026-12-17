@@ -117,7 +117,7 @@ CONSTANT_FIELDS = {
 }
 # W022: decision 0021 shipped and spec.md cites it, so step decisions-log-state of plan
 # simplification-2 accepts it; it drops out of this set when that pull request lands.
-# W022: the frontmatter-query trial and docs/query.md cite decision 0031, which the prototype above it
+# W022: the frontmatter-query trial and docs/query.md cite decision 0036, which the prototype above it
 # builds; it drops out of this set when the owner accepts it.
 CITED_PROPOSED = {"view-baseline", "frontmatter-query-fixture"}
 CITED = re.compile(r"^decision (\S+) is proposed but ")

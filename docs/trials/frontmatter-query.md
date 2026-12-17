@@ -42,7 +42,7 @@ The [query adopter](../personas/query-adopter.md) uses
 [apply-ubiq](../../skills/apply-ubiq/SKILL.md) on the
 [skills fixture](../../tests/fixtures/mattpocock-skills/ubiq.yaml), whose skill records are bound to a schema
 with `records: skill`, so `ubiq query --kind skill` returns each skill file as one record
-([decision 0031](../decisions/0031-frontmatter-query-fixture.md)). One task asks ten questions. The
+([decision 0036](../decisions/0036-frontmatter-query-fixture.md)). One task asks ten questions. The
 [key](frontmatter-query.key.json) holds the agreed facts: a field of a named skill, a count over a field, the
 folder that holds a skill, and a list of the skills that declare a field. A run passes when at least 0.8 of its
 answers equal the key's, and the trial passes when at least 4 of its 5 runs pass. The key is outside the fixture,

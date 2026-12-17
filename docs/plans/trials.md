@@ -192,7 +192,7 @@ declare more than one kind of proof, and then each must pass.
   model AC6, that representative queries answer most agreed facts about each file from frontmatter. A new
   adopter answers questions about the fixture's records with `ubiq query` and may not read the Markdown
   bodies. A run passes when its answers match the key at the rate that the trial record sets. The
-  [decision 0031](../decisions/0031-frontmatter-query-fixture.md) settles the query model, the key, and the
+  [decision 0036](../decisions/0036-frontmatter-query-fixture.md) settles the query model, the key, and the
   rate: a frontmatter-bound file is a query record, the key holds ten questions, and the rate is 0.8. The
   prototype adds the trial and the query support. The step sets AC6 to the trial in the pull request that
   commits the result of a run, which needs an agent command that this plan does not name.
