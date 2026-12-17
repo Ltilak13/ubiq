@@ -6,6 +6,7 @@ steps:
     requires: []
     branch: claude/evidence-citations-decision
     base: main
+    pr: 826
   cited-formal-exists:
     requires: [evidence-citations]
   evidence-strength:
@@ -51,7 +52,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=34f8573ff777 -->
+<!-- ubiq:map preset=plan-prerequisites base=a2861ab310ea -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -63,15 +64,23 @@ flowchart LR
     covered-drift waits on evidence-strength.
     evidence-strength waits on cited-formal-exists.
     Nothing waits on claim-model and covered-drift.
+    Implemented by pull requests: evidence-citations (#826).
   }
   step_1["cited-formal-exists"]
   step_2["claim-model"]
   step_3["covered-drift"]
   step_4["evidence-citations"]
   step_5["evidence-strength"]
+  pr_826["Pull request #35;826"]
   step_4 --> step_1
   step_1 --> step_2
   step_5 --> step_3
   step_1 --> step_5
+  step_4 -->|implemented by| pr_826
+  click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
 ```
+
+**Open the records**
+
+- [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 <!-- /ubiq:map -->
