@@ -153,6 +153,11 @@ again. It reports `E002` at the broken reference. Fix the spelling and check aga
 
 That's the same check you can run on every pull request.
 
+To watch it happen on a fresh repository, run the
+[first-finding demo](scripts/demo_first_finding.sh). It makes a temporary repository with
+one misspelled link, runs `ubiq init` and `ubiq check`, and fails unless the finding
+prints within 60 seconds.
+
 ## Keep your docs connected
 
 | I want to… | Run this |
