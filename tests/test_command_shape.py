@@ -1,4 +1,4 @@
-"""Shared code has one home: the check wait, the adoption report, the arrow table, the candidate state and the query filters."""
+"""Shared code has one home: the release script's check wait, and the adoption report the command renders."""
 from __future__ import annotations
 
 import ast
