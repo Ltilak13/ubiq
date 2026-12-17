@@ -34,10 +34,17 @@ errors. The subset is valid RFC 9535; the library choice in
 [decision 0005](decisions/0005-jsonpath-selection.md) applies if full JSONPath is needed.
 With `term: path`, each entry is a repository-relative file path, not a record: an entry
 that names no file is E006 at its line, and a file matching `cover` that no entry lists is
-E007. This repository describes its GitHub workflows, `action.yml`, and
+E007. A catalog may name a `glob` instead of `cover`, alone or with a `file`: every file the
+glob matches is listed, by the records it defines (or by its path, with `term: path`), so
+there is no E007. A matched file that defines no record is E006, and a glob that matches
+no file is E005. A `file` beside a glob holds only the exceptions: entries for records
+outside the glob. A catalog with a glob takes no `cover`. This repository describes its GitHub workflows, `action.yml`, and
 `.pre-commit-hooks.yaml` this way in `.ubiq/catalogs/workflows.json`, because GitHub
 validates workflow YAML and the description cannot live inside it; each entry's
-`implements` names the feature records it implements, through [x-ubiq-ref](../glossary/x-ubiq-ref.md). Docs listed under `historical`
+`implements` names the feature records it implements, through [x-ubiq-ref](../glossary/x-ubiq-ref.md), and `reads` names, one list per namespace, the records it reads or
+enforces (an unknown record is E006 at its line). Each of those files
+also validates against a SchemaStore schema vendored in `.ubiq/schemas/vendor/`; `pins.json` there names each file's
+source, retrieval date, and hash. Docs listed under `historical`
 are scanned for mentions and resolved refs. Unresolved vocabulary links,
 `[[old]]`, and `/old-name` do not fail the build.
 
@@ -221,7 +228,7 @@ give the detail of each code.
 | `E017` | support-drift | error | a view disagrees with the support records |
 | `E018` | adoption-scorecard | error | a configured scorecard is stale or its policy fails |
 | `E019` | plan-unproved-step | error | a `done` plan has a step with no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review` |
-| `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository |
+| `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file |
 | `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
 | `W001` | orphan-term | warning | defined but never referenced or mentioned outside its own record |
 | `W002` | unlinked-mention | warning | a section mentions a term but never links it (once per term per section; `unlinked_mentions: warn` enables it) |
@@ -295,8 +302,11 @@ give the detail of each code.
   [criterion scenarios](github-sync.md#criterion-scenarios).
 - `E020` missing check — a goal criterion, plan step, or feature record cites a test in
   `checks:` that names no test function or method in the repository: the file is missing,
-  the name is not defined there, or the value is not a `path.py::test` node id. Reported at
-  the line that cites it. See [cited tests](github-sync.md#cited-tests).
+  the name is not defined there, or the value is not a `path.py::test` node id. A formal
+  citation (`CHECKER:PATH#NAME`) is reported the same way when its checker is unknown, its
+  file is missing or outside the repository, or the file defines nothing of that name.
+  Reported at the line that cites it. See [cited tests](github-sync.md#cited-tests) and
+  [formal citations](github-sync.md#formal-citations).
 - `W001` orphan term — a [term](../glossary/term.md) defined but never used outside its own record. Warning,
   not error: new terms are born orphaned.
 - `W002` unlinked mention — a section mentions a [term](../glossary/term.md) but no wiki-link, delimiter,
@@ -599,6 +609,12 @@ W021 at the opening marker when the lines differ, when `LOCATION` is bound to no
 schema cannot be read, or when the closing marker is missing, and `ubiq maps --write`
 rewrites the lines. A marker inside a fenced code block is an example. The table shows
 only plain text, so write a link that a field's meaning needs in the prose beside the block.
+
+To draw the path catalog (`term: path`), run `ubiq diagram workflows`. It prints a Mermaid `flowchart LR` with an
+arrow from each feature in a catalog entry's `implements` to its file, and from the file to each record in its
+`reads`; a file with neither is counted in `accDescr` and not drawn. To check a published copy, put the fence
+between `<!-- ubiq:graph view=workflows -->` and `<!-- /ubiq:graph -->`; `ubiq check` reports W009 when it differs
+from the catalog, and the command exits 1 when the repository has no path catalog or more than one.
 
 ### Record state diagrams
 
@@ -1272,7 +1288,10 @@ E013 compares them:
   bound to the record accept at that field. Without a schema it keeps the YAML type the
   value had. A list field takes the label's comma-separated items.
 - When only the field changed, or a label has no baseline, each label that differs is
-  rewritten. An enclosing emphasis or code span stays.
+  rewritten. An enclosing emphasis or code span stays. The run escapes a bracket, a
+  backslash, and a leading emphasis or code mark that would read as a wrapper, so the
+  new label reads as the value. A code span holds no escape: a value with a bracket, a
+  backslash, or a backtick loses the span.
 - When a label and its field both changed and disagree, or two labels of one field
   changed to different text, the run names them and writes nothing (exit 2).
 
@@ -1365,12 +1384,52 @@ key or code shows, and `ubiq check` requires it on both features (E009, as a
 `symmetric` [x-ubiq-ref](../glossary/x-ubiq-ref.md) field). Each conflict has `features`, the pair sorted by
 qualified name, and the `file` and `line` of the first one's field.
 
+**Feature breakage.** `impact --features` also maps breakage to features, whether or
+not the change involves them. A symbol record's sidecar entry declares its contract:
+`params`, `result`, and `errors` ([symbol records](decisions/0003-symbol-records.md)).
+Each symbol that the baseline registers is compared with the head. These changes are
+`breaking`: `removed-symbol`, `removed-parameter`, `added-required-parameter`,
+`parameter-now-required`, `changed-parameter` (a parameter's type or kind),
+`changed-result`, and `added-error`. A changed type or result is always reported, because
+the sidecar names a type but cannot say whether it narrowed. A default or a note does not
+change a contract. Each has `feature`, the symbol's owner, `symbol`, `change`, `detail`
+(the parameter or error), and `dependents`: the features that require the owner, or
+require another dependent, each with its `path`, nearest first. An interaction has no
+direction, so a feature that only interacts with the owner is not its dependent, and no
+walk for dependents follows an `interacts` edge.
+They are read from the head's records.
+
+With `--results FILE`, outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`,
+`failing` lists each scenario tag and each cited test that failed. A scenario tag is the
+feature's name in the `.feature` file beside a record that sets `scenario: true`; the
+cited tests are the feature's `checks` and its symbols' `scenarios`. Each has `feature`,
+`kind` (`scenario` or `test`), `item`, `file`, and `dependents`. Without `--results`,
+`failing` is empty. A results file that cannot be read fails the command (exit 2).
+
 `impact --features --json` returns `baseline`, `features`, direct features first,
-then indirect ones by path length, then by qualified name, and `conflicts`, sorted.
-The readable output lists each conflict, then each feature with its causes or path,
+then indirect ones by path length, then by qualified name, `conflicts`, sorted, and
+`breaking` and `failing`, sorted by feature, then symbol or kind, then item.
+The readable output lists each conflict, each breaking change and each failure with its
+dependents, then each feature with its causes or path,
 then every test and scenario to run. `--markdown` prints the same as a pull-request
-summary: the conflicts, a table of features, then the tests and scenarios. CI appends it to the step summary of every pull request and
+summary: the conflicts, a table of features, then the tests and scenarios, then the
+breaking changes and failures. CI appends it to the step summary of every pull request and
 never fails the job on it.
+
+**Pull request collisions.** `ubiq impact --collisions` reports open pull requests that change
+the same thing. It reads the open pull requests' head and base commits from GitHub (`--repo`,
+`GITHUB_TOKEN`), and `--fetch` first fetches from `origin` the commits the checkout lacks. Each
+pull request has a footprint against the merge base of its head and its base: the features it
+involves directly (as `impact --features` with `--depth 0`), the symbols whose definition or
+sidecar entry it changes, and the diagnostic codes it adds, either to a feature record's `codes`
+or as a `Code('X000', ...)` entry in the diff. Two pull requests collide on each item their
+footprints share, reported with the `kind` (`code`, `feature`, or `symbol`), the `item`, and both
+numbers. A pull request whose head contains the other's is stacked on it and does not collide with
+it. `--json` returns `compared`, `collisions` (each with `pulls`, `kind`, and `item`, sorted by
+the pair, then kind, then item), and `skipped`, the pull requests it could not compare, with
+the reason; `--markdown` prints the same as a step summary. It exits 0 without GitHub access,
+and whatever it finds: CI and the scheduled drift job append it to the step summary and never
+fail on it.
 
 **Finding comparison.** `compare` runs the checker on both sides. A finding's
 identity is its `code`, its `file`, and its `message`, not its line, so moved

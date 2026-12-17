@@ -12,14 +12,16 @@ add or schedule a step.
 
 | Plan | Status | Issue |
 | --- | --- | --- |
+| [checked-evidence](checked-evidence.md) | active | #829 |
 | [code-records-decisions](code-records-decisions.md) | done | #137 |
-| [decision-queue](decision-queue.md) | active | - |
+| [decision-queue](decision-queue.md) | active | #775 |
 | [feature-interactions](feature-interactions.md) | active | #156 |
-| [fewer-commands](fewer-commands.md) | active | - |
+| [fewer-commands](fewer-commands.md) | active | #776 |
 | [frontmatter-tracking](frontmatter-tracking.md) | active | #118 |
 | [init-apply](init-apply.md) | done | #306 |
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
 | [no-code-spec-views](no-code-spec-views.md) | active | #64 |
+| [quick-adoption](quick-adoption.md) | active | - |
 | [restate-and-split](restate-and-split.md) | proposed | - |
 | [schema-authoring](schema-authoring.md) | proposed | #89 |
 | [simplification-2](simplification-2.md) | active | #460 |
@@ -37,8 +39,10 @@ A step whose `pr` is empty is not free by that fact alone. Its work can have mer
 anyone recording the pull request. Before you call a step free and start it:
 
 1. Run the cited tests and scenarios, then `ubiq next --results FILE` with `GITHUB_TOKEN` set
-   ([work that can start](../github-sync.md#work-that-can-start)). A step it lists under
-   `landed` already has merged work: prove it or record it, don't start it again.
+   ([work that can start](../github-sync.md#work-that-can-start)). A step it marks `unverified`
+   was listed without a read of the pull requests, so it is not free yet: set the token and run it
+   again. A step it lists under `landed` already has merged work: prove it or record it, don't
+   start it again.
 2. Search the open and the merged pull requests for the step's issue, its branch, and its name.
    An open one means someone else holds it, and a merged one means it landed.
 3. Run `ubiq check --results FILE --github`. A W019 names a step that landed, by its proof or its

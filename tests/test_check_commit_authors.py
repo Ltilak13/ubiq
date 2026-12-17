@@ -60,3 +60,20 @@ def test_human_co_author_trailer_passes(tmp_path):
     repo = _repo(tmp_path)
     _commit(repo, "feat: change\n\nCo-authored-by: Grace <grace@example.com>")
     assert _run(repo).returncode == 0
+
+
+def _message(tmp_path, text):
+    path = tmp_path / "COMMIT_EDITMSG"
+    path.write_text(text)
+    return subprocess.run([sys.executable, str(SCRIPT), "--message", str(path)], check=False, capture_output=True, text=True)
+
+
+def test_commit_msg_hook_rejects_an_agent_co_author_trailer(tmp_path):
+    result = _message(tmp_path, "feat: change\n\nCo-Authored-By: Claude Sonnet <noreply@anthropic.com>\n")
+    assert result.returncode == 1
+    assert "trailer names an agent" in result.stderr and "Claude-Session:" in result.stderr
+
+
+def test_commit_msg_hook_accepts_a_session_line_and_a_human_co_author(tmp_path):
+    text = "feat: change\n\nCo-authored-by: Grace <grace@example.com>\nClaude-Session: https://claude.ai/code/session_1\n"
+    assert _message(tmp_path, text).returncode == 0

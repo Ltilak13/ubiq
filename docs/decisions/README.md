@@ -47,6 +47,8 @@ earlier record's `status` becomes `superseded`.
 | [markdown-structure-types](0027-markdown-structure-types.md) | #64 | proposed | 2026-12-14 | no |
 | [named-policy-lookups](0028-named-policy-lookups.md) | #113 | accepted | 2026-12-16 | no |
 | [table-keys](0029-table-keys.md) | #64 | accepted | 2026-12-15 | no |
+| [evidence-citations](0030-evidence-citations.md) | #73 | accepted | 2026-12-17 | no |
+| [glob-derived-registrations](0031-glob-derived-registrations.md) | #291 | proposed | 2026-12-17 | no |
 | [skill-requirements](0030-skill-requirements.md) | #151 | proposed | 2026-12-15 | no |
 <!-- ubiq-decisions:end -->
 
