@@ -782,12 +782,18 @@ steps:
   lenient-vocabulary:
     priority: P3
     requires: []
+    branch: s2b/records
+    base: s2b/check
+    pr: 883
     checks:
       - tests/test_core_shape.py::test_a_lenient_repository_graph_reads_a_linked_field_as_the_scan_does
       - tests/test_core_shape.py::test_no_reader_takes_a_lenient_flag_beside_the_index_that_holds_it
   scan-errors-always-kept:
     priority: P3
     requires: []
+    branch: s2b/records
+    base: s2b/check
+    pr: 883
     checks:
       - tests/test_index_shape.py::test_check_reports_an_unscannable_schema_pattern_beside_the_other_diagnostics
   sync-thin-wrappers:
