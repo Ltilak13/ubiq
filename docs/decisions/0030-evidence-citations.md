@@ -1,11 +1,11 @@
 ---
 name: evidence-citations
 question: 73
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
 decided: 2026-12-17
-by: proposed in a Claude Code session on 2026-12-17, for step evidence-citations of plan checked-evidence
+by: "Ltilak13 accepted it by merging pull request 826"
 built: false
 options: [keep checks for pytest node ids and describe formal checks in prose, extend checks with a prefixed citation for each checker, add a separate evidence field with typed entries]
 outcome:

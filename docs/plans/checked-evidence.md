@@ -7,6 +7,13 @@ steps:
     branch: claude/evidence-citations-decision
     base: main
     pr: 826
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision evidence-citations by merging pull request 826."
+      at: 8b21674df0bee77dffba2de200ddfdc426f8653a
+      date: 2026-12-17
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   cited-formal-exists:
     requires: [evidence-citations]
   evidence-strength:
