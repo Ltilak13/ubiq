@@ -1,7 +1,5 @@
 """The release workflow's PyPI job: trusted publishing from the checked wheel, inert until the owner opts in."""
 
-import importlib.util
-import json
 from pathlib import Path
 
 import yaml
@@ -21,7 +19,11 @@ def test_release_publishes_the_built_distribution_after_checks():
     run = "\n".join(step.get("run", "") for step in job["steps"])
     # It uploads the wheel that the release job validated, smoke-tested, and published.
     assert "gh release download" in run and "*.whl" in run
-    assert "twine upload" in run
+    publish = job["steps"][-1]
+    assert publish["uses"] == "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086"
+    assert "# v1.14.3" in TEXT.split("gh-action-pypi-publish@", 1)[1].splitlines()[0]
+    assert publish["with"] == {"packages-dir": "dist"}, "no token input: the action uses trusted publishing"
+    assert "twine upload" not in TEXT and "mint_pypi_token" not in TEXT
     assert "published" in jobs["release"]["outputs"]
 
 
@@ -33,34 +35,3 @@ def test_publish_job_uses_trusted_publishing_and_no_token():
     # The other job gets no id-token permission.
     assert "id-token" not in (WORKFLOW["jobs"]["release"].get("permissions") or {})
     assert "id-token" not in (WORKFLOW.get("permissions") or {})
-
-
-def test_the_mint_script_exchanges_the_actions_token_for_a_pypi_token(monkeypatch, tmp_path):
-    spec = importlib.util.spec_from_file_location("mint_pypi_token", ROOT / "scripts/mint_pypi_token.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    calls = []
-
-    def fake(request, timeout=30):
-        calls.append((request.full_url, request.get_method(), request.data))
-
-        class Response:
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *exc):
-                return False
-
-            def read(self):
-                return json.dumps({"value": "jwt"} if len(calls) == 1 else {"token": "pypi-minted"}).encode()
-        return Response()
-
-    monkeypatch.setattr(module.urllib.request, "urlopen", fake)
-    env = tmp_path / "env"
-    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_URL", "https://actions.example/token?x=1")
-    monkeypatch.setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "bearer")
-    monkeypatch.setenv("GITHUB_ENV", str(env))
-    assert module.main() == 0
-    assert calls[0][0] == "https://actions.example/token?x=1&audience=pypi"
-    assert calls[1][0] == "https://pypi.org/_/oidc/mint-token" and json.loads(calls[1][2]) == {"token": "jwt"}
-    assert env.read_text() == "TWINE_USERNAME=__token__\nTWINE_PASSWORD=pypi-minted\n"
