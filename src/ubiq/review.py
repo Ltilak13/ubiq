@@ -88,7 +88,18 @@ def changed_lines(baseline: Baseline) -> ChangedLines:
     edited lines in the baseline. A removal with no head lines marks the head lines
     on either side of it, so deleting the body of a definition touches the definition."""
     out = _staged_diff(baseline, "-M", "-U0", "--no-color", "--src-prefix=a/", "--dst-prefix=b/")
-    prefix = f"{baseline.prefix}/" if baseline.prefix else ""
+    return parse_changed_lines(out, baseline.prefix)
+
+
+def diff_between(baseline: Baseline, head: str) -> str:
+    """The `-U0` diff from the baseline commit to the commit `head`, as `changed_lines` reads it."""
+    return git(baseline.toplevel, "diff", "-M", "-U0", "--no-color", "--src-prefix=a/", "--dst-prefix=b/",
+               "--no-ext-diff", baseline.commit, head)
+
+
+def parse_changed_lines(out: str, root_prefix: str) -> ChangedLines:
+    """`changed_lines` of a `-U0` diff, for the paths under `root_prefix`."""
+    prefix = f"{root_prefix}/" if root_prefix else ""
     found = ChangedLines()
     old: str | None = None
     new: str | None = None

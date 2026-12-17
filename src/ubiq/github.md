@@ -264,6 +264,17 @@ symbols:
       properties: {}
     result: {"type": "array", "x-python-type": "list[str]"}
     errors: {"type": "string", "enum": ["OSError"]}
+  GitHub.open_heads:
+    id: symbol:ubiq.github.GitHub.open_heads
+    feature: github-sync
+    term: GitHub open heads
+    scenarios: [tests/test_collisions.py::test_two_pull_requests_adding_the_same_code_are_reported_with_both_numbers]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {"type": "array", "x-python-type": "list[Pull]"}
+    errors: {"type": "string", "enum": ["OSError"]}
   GitHub.pulls:
     id: symbol:ubiq.github.GitHub.pulls
     feature: github-sync
@@ -502,6 +513,10 @@ Read the sub-issues of each named parent, and each sub-issue that the issue list
 ## `GitHub.branches`
 
 The names of the repository's branches, which mark an issue `status: in progress`.
+
+## `GitHub.open_heads`
+
+The number, head commit, and base commit of each open pull request, from one list call.
 
 ## `GitHub.pulls`
 
