@@ -50,10 +50,10 @@ def test_bundled_skills_follow_the_skill_glob():
 
 
 @pytest.mark.repo
-def test_bundled_skills_are_four_and_upgrade_is_folded():
+def test_upgrade_ubiq_is_folded_into_maintain_ubiq():
     """upgrade-ubiq folded into maintain-ubiq, so no glob match, folder, or overlay is left.
 
-    The name is cited by plan init-apply; the count of four now comes from the glob, not a list.
+    Plan init-apply cites this test.
     """
     assert "upgrade-ubiq" not in bundled_skills()
     assert not (ROOT / "skills/upgrade-ubiq").exists()
