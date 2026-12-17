@@ -94,6 +94,7 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC2}
   readme-one-sentence:
     requires: []
+    issue: 858
     branch: claude/jolly-bell-2izsxv-readme-one-sentence
     base: main
     pr: 869
@@ -103,6 +104,7 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC4}
   first-finding-demo:
     requires: []
+    issue: 859
     branch: claude/jolly-bell-2izsxv-first-finding-demo
     base: claude/jolly-bell-2izsxv-readme-one-sentence
     pr: 868
@@ -114,6 +116,7 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC4}
   demo-in-ci:
     requires: [first-finding-demo]
+    issue: 860
     branch: claude/jolly-bell-2izsxv-demo-in-ci
     base: claude/jolly-bell-2izsxv-first-finding-demo
     pr: 867
@@ -178,15 +181,15 @@ flowchart LR
   step_2["catalog-from-glob"]
   step_3["coverage-exclusions-by-glob"]
   step_4["decision-0031"]
-  step_5["demo-in-ci"]
+  step_5["demo-in-ci (#35;860)"]
   step_6["derive-install-list"]
   step_7["first-check-budget"]
-  step_8["first-finding-demo"]
+  step_8["first-finding-demo (#35;859)"]
   step_9["gherkin-extra-metadata"]
   step_10["gherkin-lazy-import"]
   step_11["maintain-short-upgrade"]
   step_12["pypi-publish-job"]
-  step_13["readme-one-sentence"]
+  step_13["readme-one-sentence (#35;858)"]
   step_14["skill-add-budget"]
   step_15["skill-overlay-optional"]
   pr_846["Pull request #35;846"]
@@ -218,6 +221,9 @@ flowchart LR
   step_13 -->|implemented by| pr_869
   step_14 -->|implemented by| pr_842
   step_15 -->|implemented by| pr_843
+  click step_5 "https://github.com/Ltilak13/ubiq/issues/860"
+  click step_8 "https://github.com/Ltilak13/ubiq/issues/859"
+  click step_13 "https://github.com/Ltilak13/ubiq/issues/858"
   click pr_846 "https://github.com/Ltilak13/ubiq/pull/846"
   click pr_845 "https://github.com/Ltilak13/ubiq/pull/845"
   click pr_839 "https://github.com/Ltilak13/ubiq/pull/839"
@@ -231,6 +237,9 @@ flowchart LR
 
 **Open the records**
 
+- [demo-in-ci (#860)](https://github.com/Ltilak13/ubiq/issues/860)
+- [first-finding-demo (#859)](https://github.com/Ltilak13/ubiq/issues/859)
+- [readme-one-sentence (#858)](https://github.com/Ltilak13/ubiq/issues/858)
 - [Pull request #846](https://github.com/Ltilak13/ubiq/pull/846)
 - [Pull request #845](https://github.com/Ltilak13/ubiq/pull/845)
 - [Pull request #839](https://github.com/Ltilak13/ubiq/pull/839)
