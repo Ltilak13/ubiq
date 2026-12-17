@@ -166,7 +166,7 @@ planned `branch`, `base`, and `checks` into the step with the `pr`. Branches are
 
 ## Step map
 
-<!-- ubiq:map preset=plan-prerequisites base=8bef5461c3c3 -->
+<!-- ubiq:map preset=plan-prerequisites base=3cb36004b324 -->
 ```mermaid
 flowchart LR
   accTitle: Which quick-adoption steps wait on which?
@@ -182,7 +182,7 @@ flowchart LR
     skill-add-budget waits on catalog-from-glob, coverage-exclusions-by-glob, derive-install-list and skill-overlay-optional.
     skill-overlay-optional waits on catalog-from-glob.
     Nothing waits on apply-green-before-domain, demo-in-ci, first-check-budget, maintain-short-upgrade, pypi-publish-job, readme-one-sentence and skill-add-budget.
-    Implemented by pull requests: catalog-from-glob (#846), coverage-exclusions-by-glob (#845), decision-0031 (#839), demo-in-ci (#867), derive-install-list (#844), first-finding-demo (#868), readme-one-sentence (#869), skill-add-budget (#842) and skill-overlay-optional (#843).
+    Implemented by pull requests: apply-green-before-domain (#866), catalog-from-glob (#846), coverage-exclusions-by-glob (#845), decision-0031 (#839), demo-in-ci (#867), derive-install-list (#844), first-finding-demo (#868), readme-one-sentence (#869), skill-add-budget (#842) and skill-overlay-optional (#843).
   }
   step_1["apply-green-before-domain"]
   step_2["catalog-from-glob"]
@@ -233,6 +233,7 @@ flowchart LR
   click step_5 "https://github.com/Ltilak13/ubiq/issues/860"
   click step_8 "https://github.com/Ltilak13/ubiq/issues/859"
   click step_13 "https://github.com/Ltilak13/ubiq/issues/858"
+  click pr_866 "https://github.com/Ltilak13/ubiq/pull/866"
   click pr_846 "https://github.com/Ltilak13/ubiq/pull/846"
   click pr_845 "https://github.com/Ltilak13/ubiq/pull/845"
   click pr_839 "https://github.com/Ltilak13/ubiq/pull/839"
@@ -249,6 +250,7 @@ flowchart LR
 - [demo-in-ci (#860)](https://github.com/Ltilak13/ubiq/issues/860)
 - [first-finding-demo (#859)](https://github.com/Ltilak13/ubiq/issues/859)
 - [readme-one-sentence (#858)](https://github.com/Ltilak13/ubiq/issues/858)
+- [Pull request #866](https://github.com/Ltilak13/ubiq/pull/866)
 - [Pull request #846](https://github.com/Ltilak13/ubiq/pull/846)
 - [Pull request #845](https://github.com/Ltilak13/ubiq/pull/845)
 - [Pull request #839](https://github.com/Ltilak13/ubiq/pull/839)
