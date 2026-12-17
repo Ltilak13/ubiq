@@ -2195,9 +2195,10 @@ def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed
     carries its marker. A step that already names a `pr` and no `issue`, which an earlier run recorded
     before the sync opened its issue, gets that issue too (`unissued`). An active plan whose every
     step is proved gets `status: done`, and a planned feature whose proof passed `status: shipped`
-    (`finished`). Prints what it wrote as JSON.
+    (`finished`). Prints what it wrote as JSON: `recorded` (pull requests and issues), `finished`
+    (status), and `unmatched`.
     """
-    recorded, unmatched = [], []
+    recorded, unmatched, written = [], [], []
     for plan_record, step, number in unissued:
         entry = {'plan': plan_record['name'], 'step': step, 'path': plan_record['path'], 'issue': number,
                  'why': "the sync opened the step's issue"}
@@ -2247,8 +2248,8 @@ def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed
         except (OSError, ValueError) as exc:
             unmatched.append({**entry, 'reason': str(exc)})
             continue
-        recorded.append(entry)
-    _dump({'recorded': recorded, 'unmatched': unmatched})
+        written.append(entry)
+    _dump({'recorded': recorded, 'finished': written, 'unmatched': unmatched})
     for entry in unmatched:
         name = '/'.join(entry[k] for k in ('plan', 'step', 'feature') if k in entry)
         print(f"unmatched: {name} ({entry['why']}): {entry['reason']}", file=sys.stderr)

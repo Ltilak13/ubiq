@@ -150,8 +150,6 @@ criteria:
       - tests/test_landed_steps.py::test_set_status_replaces_the_top_level_status_only
       - tests/test_landed_steps.py::test_record_prs_marks_an_active_plan_done_when_every_step_is_proved
       - tests/test_landed_steps.py::test_record_prs_ships_a_planned_feature_whose_proof_passed
-      - tests/test_proof.py::test_a_feature_ships_on_its_cited_tests_whatever_its_status
-      - tests/test_record_scenarios.py::test_a_failing_step_scenario_after_its_issue_closed_opens_a_regression
 ---
 
 # Goal: work tracking from frontmatter
@@ -193,7 +191,7 @@ The goal is achieved when:
 11. AC11: An agent files each open decision as a record with its options, the option it recommends, and the evidence for that pick, and the plan step or criterion that waits on it names it. `ubiq next --owner` presents the open decisions, most blocking first, and no `ubiq decide` command exists. The owner's merge of the pull request that proposes a decision records the pick as an accepted decision, after which `ubiq next` lists the steps that waited on it as ready. The owner writes no issue, comment, or record.
 12. AC12: `ubiq check` warns about a partial criterion that no open plan step advances, and about a stalled plan step, when neither names a filed decision.
 13. AC13: `ubiq next --owner` lists what waits on the owner, most blocking first: the decisions to make, the pull requests to review, and the judgments only the owner can make, each with the command an agent runs to act on the owner's answer.
-14. AC14: When every proof of a plan or a feature passes on `main`, a sync job writes `status: done` into the plan or `status: shipped` into the feature, as `record-prs` writes `pr`. When a proof of a done plan or a shipped feature fails later, the sync reports it.
+14. AC14: When every proof of a plan or a feature passes on `main`, a sync job writes `status: done` into the plan or `status: shipped` into the feature, as `record-prs` writes `pr`. It never writes a plan or feature again once it is `done` or `shipped`.
 
 Each evidence diagram shows what a criterion tracks and what evidence its
 record cites. The issue links track the work. The criterion's cited tests

@@ -97,7 +97,7 @@ def test_record_prs_falls_back_to_the_pull_request_that_cited_the_steps_tests(tm
                  ("GET", files.format(40)): [{"filename": "plans/p.md", "patch": "@@ -1 +1,2 @@\n+  b:\n"}]})
     args = SimpleNamespace(root=str(root), repo=None, apply=False, check=False, record_prs=True, results=None)
     assert cmd_sync(args, fake, 0) == 0
-    assert [e["pr"] for e in json.loads(capsys.readouterr().out)["recorded"] if "step" in e] == [[41]]
+    assert [e["pr"] for e in json.loads(capsys.readouterr().out)["recorded"]] == [[41]]
     assert "    pr: 41\n---" in (root / "plans/p.md").read_text()
 
 
@@ -215,7 +215,7 @@ def test_record_prs_names_the_stack_layer_that_wrote_the_steps_lines(tmp_path, c
                  ("GET", files.format(52)): [{"filename": "plans/p.md", "patch": "+    status: done\n"}]})
     args = SimpleNamespace(root=str(root), repo=None, apply=False, check=False, record_prs=True, results=None)
     assert cmd_sync(args, fake, 0) == 0
-    assert [e["pr"] for e in json.loads(capsys.readouterr().out)["recorded"] if "step" in e] == [[52]]
+    assert [e["pr"] for e in json.loads(capsys.readouterr().out)["recorded"]] == [[52]]
 
 
 def test_record_prs_also_writes_the_issue_the_sync_opened_for_the_step(tmp_path, capsys, monkeypatch):
@@ -323,7 +323,7 @@ def test_record_prs_marks_an_active_plan_done_when_every_step_is_proved(tmp_path
     args = SimpleNamespace(root=str(root), repo=None, apply=False, check=False, record_prs=True,
                            results=results_with(root))
     assert cmd_sync(args, fake, 0) == 0
-    assert json.loads(capsys.readouterr().out)["recorded"] == [
+    assert json.loads(capsys.readouterr().out)["finished"] == [
         {"plan": "p", "path": "plans/p.md", "status": "done", "why": "every step is proved"}]
     assert (root / "plans/p.md").read_text().startswith("---\nname: p\nstatus: done\n")
     assert "\nstatus: active\n" in (root / "plans/q.md").read_text()  # step c failed
@@ -352,7 +352,7 @@ def test_record_prs_ships_a_planned_feature_whose_proof_passed(tmp_path, capsys,
     args = SimpleNamespace(root=str(root), repo=None, apply=False, check=False, record_prs=True,
                            results=results_with(root))
     assert cmd_sync(args, fake, 0) == 0
-    assert json.loads(capsys.readouterr().out)["recorded"] == [
+    assert json.loads(capsys.readouterr().out)["finished"] == [
         {"feature": "passing", "path": "features/passing.md", "status": "shipped", "why": "its proof passed"}]
     assert "\nstatus: shipped\n" in (root / "features/passing.md").read_text()
     assert "\nstatus: planned\n" in (root / "features/failing.md").read_text()
