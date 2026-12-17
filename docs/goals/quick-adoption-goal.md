@@ -4,10 +4,28 @@ status: active
 summary: 'The cost of starting and of each later record: derived registrations, fast paths, light installs'
 criteria:
   AC1:
-    assessment: unassessed
+    assessment: partial
     priority: P2
-    support: []
-    gap: "Adding a skill to this repository touches about nine files, and 43 of the 72 overlays in an adopting agent-configuration repository only restate a file's name and namespace. Glossary rules cannot take a term from a file name, and catalogs, coverage exclusions, and the install test list are kept by hand."
+    support:
+      - feature: glossary
+        implementation: {path: src/ubiq/glossary.py, anchor: rule.term_from}
+        check: {path: tests/test_term_from_stem.py, anchor: def test_stem_names_a_record_without_a_name_field}
+      - feature: catalogs
+        implementation: {path: src/ubiq/catalog.py, anchor: def glob_matches}
+        check: {path: tests/test_catalogs.py, anchor: def test_catalog_items_derive_from_a_glob}
+      - feature: catalogs
+        implementation: {path: src/ubiq/catalog.py, anchor: def glob_matches}
+        check: {path: tests/test_skill_install.py, anchor: def test_bundled_skills_follow_the_skill_glob}
+      - feature: typed-coverage
+        implementation: {path: src/ubiq/coverage.py, anchor: "Selected files minus ignores, then exclusions"}
+        check: {path: tests/test_coverage.py, anchor: def test_exclusion_globs_cover_new_files}
+      - feature: overlays
+        implementation: {path: src/ubiq/readmes.py, anchor: def declarations(}
+        check: {path: tests/test_overlays.py, anchor: def test_a_skill_without_an_overlay_is_listed_in_the_readme}
+      - feature: adoption-scorecard
+        implementation: {path: tests/fixtures/adoption-budget.json, anchor: files_per_added_skill}
+        check: {path: tests/test_adoption_budget.py, anchor: def test_adding_a_skill_touches_at_most_two_files}
+    gap: "Each clause has a check on main: the term from the file name, catalogs, coverage exclusions, and the install list derived from globs, a skill without an overlay, and the two-file budget for adding a skill. The assessment stays partial until the owner records a review against the acceptance text, which an agent does not sign."
   AC2:
     assessment: unassessed
     priority: P2
@@ -80,3 +98,73 @@ The goal is achieved when:
 5. AC5: End-to-end checks count the commands to the first passing check and the files
    touched to add a skill, and CI fails when a count exceeds its budget of two commands
    or two files per added skill. The time to the first passing check is reported, not gated.
+
+<details>
+<summary>AC1 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC1 base=8cba4085b794 -->
+```mermaid
+flowchart TD
+  accTitle: Does quick-adoption-goal meet AC1, and what supports it?
+  accDescr {
+    AC1 is partial.
+    Supported by glossary, which cites tests/test_term_from_stem.py test_stem_names_a_record_without_a_name_field.
+    Supported by catalogs, which cites tests/test_catalogs.py test_catalog_items_derive_from_a_glob.
+    Supported by catalogs, which cites tests/test_skill_install.py test_bundled_skills_follow_the_skill_glob.
+    Supported by typed-coverage, which cites tests/test_coverage.py test_exclusion_globs_cover_new_files.
+    Supported by overlays, which cites tests/test_overlays.py test_a_skill_without_an_overlay_is_listed_in_the_readme.
+    Supported by adoption-scorecard, which cites tests/test_adoption_budget.py test_adding_a_skill_touches_at_most_two_files.
+  }
+  goal["quick-adoption-goal"]
+  criterion["AC1 (partial)"]
+  feature_1["glossary"]
+  check_1["tests/test_term_from_stem.py#35;def test_stem_names_a_record_without_a_name_field"]
+  feature_2["catalogs"]
+  check_2["tests/test_catalogs.py#35;def test_catalog_items_derive_from_a_glob"]
+  check_3["tests/test_skill_install.py#35;def test_bundled_skills_follow_the_skill_glob"]
+  feature_3["typed-coverage"]
+  check_4["tests/test_coverage.py#35;def test_exclusion_globs_cover_new_files"]
+  feature_4["overlays"]
+  check_5["tests/test_overlays.py#35;def test_a_skill_without_an_overlay_is_listed_in_the_readme"]
+  feature_5["adoption-scorecard"]
+  check_6["tests/test_adoption_budget.py#35;def test_adding_a_skill_touches_at_most_two_files"]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  criterion -->|supported by| feature_2
+  feature_2 -->|cites| check_2
+  feature_2 -->|cites| check_3
+  criterion -->|supported by| feature_3
+  feature_3 -->|cites| check_4
+  criterion -->|supported by| feature_4
+  feature_4 -->|cites| check_5
+  criterion -->|supported by| feature_5
+  feature_5 -->|cites| check_6
+  click feature_1 "../../src/ubiq/features/glossary.md"
+  click check_1 "../../tests/test_term_from_stem.py#L24"
+  click feature_2 "../../src/ubiq/features/catalogs.md"
+  click check_2 "../../tests/test_catalogs.py#L38"
+  click check_3 "../../tests/test_skill_install.py#L41"
+  click feature_3 "../../src/ubiq/features/typed-coverage.md"
+  click check_4 "../../tests/test_coverage.py#L601"
+  click feature_4 "../../src/ubiq/features/overlays.md"
+  click check_5 "../../tests/test_overlays.py#L30"
+  click feature_5 "../../src/ubiq/features/adoption-scorecard.md"
+  click check_6 "../../tests/test_adoption_budget.py#L48"
+```
+
+**Open the records**
+
+- [glossary](../../src/ubiq/features/glossary.md)
+- [tests/test_term_from_stem.py#def test_stem_names_a_record_without_a_name_field](../../tests/test_term_from_stem.py#L24)
+- [catalogs](../../src/ubiq/features/catalogs.md)
+- [tests/test_catalogs.py#def test_catalog_items_derive_from_a_glob](../../tests/test_catalogs.py#L38)
+- [tests/test_skill_install.py#def test_bundled_skills_follow_the_skill_glob](../../tests/test_skill_install.py#L41)
+- [typed-coverage](../../src/ubiq/features/typed-coverage.md)
+- [tests/test_coverage.py#def test_exclusion_globs_cover_new_files](../../tests/test_coverage.py#L601)
+- [overlays](../../src/ubiq/features/overlays.md)
+- [tests/test_overlays.py#def test_a_skill_without_an_overlay_is_listed_in_the_readme](../../tests/test_overlays.py#L30)
+- [adoption-scorecard](../../src/ubiq/features/adoption-scorecard.md)
+- [tests/test_adoption_budget.py#def test_adding_a_skill_touches_at_most_two_files](../../tests/test_adoption_budget.py#L48)
+<!-- /ubiq:map -->
+</details>
