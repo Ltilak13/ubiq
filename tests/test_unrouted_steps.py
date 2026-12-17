@@ -85,7 +85,11 @@ def test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet():
 # The plan steps of this repository that W017 reports today. A step that has not started is exempt,
 # so a step is listed here only once it has a branch or a pull request and still lacks proof: give it
 # `checks:` and remove it here. Add a step only on purpose.
-UNROUTED_STEPS: set[tuple[str, str]] = {("simplification-2", "goals-readme-trim")}
+# checked-evidence/claim-model lands one strict claim rule per pull request. Its proof is the claim
+# model's invariants, cited once step cited-formal-exists lands; citing one rule's tests sooner would
+# close its issue before the other rules hold.
+UNROUTED_STEPS: set[tuple[str, str]] = {("simplification-2", "goals-readme-trim"),
+                                        ("checked-evidence", "claim-model")}
 STEP = re.compile(r"^plan (\S+) step (\S+) ")
 
 # The schema fields of this repository that W018 reports today: each has one value in every record

@@ -21,6 +21,8 @@ steps:
     requires: [cited-formal-exists]
   claim-model:
     requires: [cited-formal-exists]
+    issue: 832
+    pr: [838]
   covered-drift:
     requires: [evidence-strength]
 ---
@@ -60,7 +62,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=a2861ab310ea -->
+<!-- ubiq:map preset=plan-prerequisites base=d5f19e55a3fa -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -72,23 +74,29 @@ flowchart LR
     covered-drift waits on evidence-strength.
     evidence-strength waits on cited-formal-exists.
     Nothing waits on claim-model and covered-drift.
-    Implemented by pull requests: evidence-citations (#826).
+    Implemented by pull requests: claim-model (#838) and evidence-citations (#826).
   }
   step_1["cited-formal-exists"]
-  step_2["claim-model"]
+  step_2["claim-model (#35;832)"]
   step_3["covered-drift"]
   step_4["evidence-citations"]
   step_5["evidence-strength"]
+  pr_838["Pull request #35;838"]
   pr_826["Pull request #35;826"]
   step_4 --> step_1
   step_1 --> step_2
   step_5 --> step_3
   step_1 --> step_5
+  step_2 -->|implemented by| pr_838
   step_4 -->|implemented by| pr_826
+  click step_2 "https://github.com/Ltilak13/ubiq/issues/832"
+  click pr_838 "https://github.com/Ltilak13/ubiq/pull/838"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
 ```
 
 **Open the records**
 
+- [claim-model (#832)](https://github.com/Ltilak13/ubiq/issues/832)
+- [Pull request #838](https://github.com/Ltilak13/ubiq/pull/838)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 <!-- /ubiq:map -->
