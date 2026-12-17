@@ -142,6 +142,9 @@ jobs:
     if: needs.stack.outputs.top == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -172,14 +175,13 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: ubiq compare --since "$BASE_SHA" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
-      # Advisory: the features a pull request involves, and the tests and scenarios to run.
-      - name: Feature impact
-        if: github.event_name == 'pull_request'
+      # Advisory: open pull requests that touch the same feature, symbol, or diagnostic code.
+      - name: Open pull request collisions
         continue-on-error: true
         shell: bash
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: ubiq impact --since "$BASE_SHA" --features --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ubiq impact --collisions --fetch --markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Find overlapping records
         shell: bash
         run: ubiq overlap | tee -a "$GITHUB_STEP_SUMMARY"
@@ -267,6 +269,16 @@ jobs:
         run: scripts/sync_check.sh base-drift
       - name: Run pull request goal scenarios
         run: scripts/sync_check.sh head-scenarios
+      # Advisory: the features the pull request involves, with the scenarios and cited tests that
+      # failed under the feature that owns them. It reads the head results that the step above
+      # wrote, so it runs nothing again and calls no API (no GITHUB_TOKEN).
+      - name: Feature impact
+        if: ${{ !cancelled() }}  # a drift or scenario failure above must not hide the report
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: ubiq impact --since "$BASE_SHA" --features --results "$RUNNER_TEMP/head-results.json" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Fail on drift that the pull request adds
         env:
           GITHUB_TOKEN: ${{ github.token }}

@@ -254,3 +254,31 @@ def test_record_prs_writes_the_issue_the_sync_opened_for_an_active_plan(tmp_path
         {"plan": "p", "path": "plans/p.md", "issue": 90, "why": "the sync opened the plan's issue"}]
     assert (root / "plans/p.md").read_text().startswith("---\nname: p\nstatus: active\nissue: 90\n")
     assert "\nissue:" not in (root / "plans/q.md").read_text().split("steps:")[0]  # a proposed plan gets none
+
+
+def test_record_prs_backfills_the_issue_for_a_step_that_already_names_its_pr(tmp_path, capsys, monkeypatch):
+    # The pr was recorded before the sync opened the step's issue, so `unrecorded` no longer finds the step.
+    monkeypatch.delenv("GITHUB_SHA", raising=False)
+    steps = "  a:\n    requires: []\n    pr: 31\n  b:\n    requires: []\n    pr: 32\n    issue: 7\n"
+    root = sync_repo(tmp_path, ("p", plan_text("p", 1, steps))).root
+    bot = {"login": "github-actions[bot]"}
+    fake = Fake({("GET", "?state=all&per_page=100&page=1"): [
+        {"number": 90, "state": "open", "body": "Step a.\n\n<!-- ubiq-plan: p a -->", "user": bot},
+        {"number": 91, "state": "open", "body": "Step b.\n\n<!-- ubiq-plan: p b -->", "user": bot},
+        {"number": 7, "state": "open", "body": ""}],
+        ("GET", CLOSED): []})
+    args = SimpleNamespace(root=str(root), repo=None, apply=False, check=False, record_prs=True, results=None)
+    assert cmd_sync(args, fake, 0) == 0
+    assert json.loads(capsys.readouterr().out)["recorded"] == [
+        {"plan": "p", "step": "a", "path": "plans/p.md", "issue": 90, "why": "the sync opened the step's issue"}]
+    text = (root / "plans/p.md").read_text()
+    assert "  a:\n    requires: []\n    pr: 31\n    issue: 90\n" in text
+    assert "issue: 91" not in text  # a step that names its issue keeps it
+
+
+def test_set_step_issue_adds_the_field_last_and_refuses_a_second():
+    from ubiq.landed import set_step_issue
+    text = plan_text("p", 1, "  a:\n    requires: []\n    pr: 31\n")
+    assert "    pr: 31\n    issue: 90\n---" in set_step_issue(text, "a", 90)
+    with pytest.raises(ValueError):
+        set_step_issue(set_step_issue(text, "a", 90), "a", 91)

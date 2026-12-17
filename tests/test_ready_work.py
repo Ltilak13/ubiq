@@ -56,10 +56,44 @@ def test_without_github_the_coverage_comes_from_each_steps_pr(tmp_path, capsys, 
     root = sync_repo(tmp_path, ("demo", DEMO), ("other", OTHER)).root
     assert main(["next", "--root", str(root)]) == 0
     out, err = capsys.readouterr()
-    assert "b #12: pr #5" in out and "e: ready" in out
+    assert "b #12: unverified, not known free; pr #5 listed" in out and "e: unverified" in out
     assert "GITHUB_TOKEN" in err
     covered = {s["step"]: s["covered_by"] for s in report(root, capsys)["demo"]["ready"]}
     assert covered == {"b": [5], "d": [4], "e": []}
+
+
+def test_without_github_every_ready_step_is_unverified_in_text_and_json(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    root = sync_repo(tmp_path, ("demo", DEMO), ("other", OTHER)).root
+    assert main(["next", "--root", str(root)]) == 0
+    out, err = capsys.readouterr()
+    assert "e: unverified, not known free; pull requests not read" in out
+    assert "b #12: unverified, not known free; pr #5 listed" in out
+    assert "ready" not in out and "unverified" in err
+    plans = report(root, capsys)
+    steps = [s for p in plans.values() for s in p["ready"]]
+    assert steps and {s["status"] for s in steps} == {"unverified"}
+
+
+def test_a_failed_pull_request_read_leaves_the_steps_unverified(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    root = sync_repo(tmp_path, ("demo", DEMO), ("other", OTHER)).root
+
+    def refuse(*_):
+        raise OSError("offline")
+    assert cmd_next(args(root), refuse) == 0
+    plans = json.loads(capsys.readouterr().out)
+    assert {s["status"] for p in plans for s in p["ready"]} == {"unverified"}
+
+
+def test_with_the_pull_requests_read_a_ready_step_is_ready(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    root = sync_repo(tmp_path, ("demo", DEMO), ("other", OTHER)).root
+    assert cmd_next(args(root), Fake({PULLS: []})) == 0
+    plans = json.loads(capsys.readouterr().out)
+    assert {s["status"] for p in plans for s in p["ready"]} == {"ready"}
+    assert cmd_next(args(root, json=False), Fake({PULLS: []})) == 0
+    assert "unverified" not in capsys.readouterr().out
 
 
 def test_a_proposed_plan_lists_its_steps_that_have_no_issue(tmp_path, capsys, monkeypatch):

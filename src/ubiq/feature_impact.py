@@ -82,7 +82,7 @@ def _sidecar_spans(symbols: Iterable[Symbol]) -> dict[Path, list[tuple[int, int,
     return spans
 
 
-def _touched(registry: SymbolRegistry, lines: Mapping[str, set[int]],
+def touched(registry: SymbolRegistry, lines: Mapping[str, set[int]],
              rel: Callable[[Path], str]) -> list[tuple[Symbol, str]]:
     """The symbols whose definition or sidecar entry holds a changed line, with that file."""
     found: list[tuple[Symbol, str]] = []
@@ -96,8 +96,11 @@ def _touched(registry: SymbolRegistry, lines: Mapping[str, set[int]],
     return found
 
 
-def _neighbours(facts: Mapping[str, FeatureFacts], interactions: Iterable[Edge]) -> dict[str, list[Hop]]:
-    """Feature key -> the hops that leave it, sorted, so a walk is deterministic."""
+def _neighbours(facts: Mapping[str, FeatureFacts], interactions: Iterable[Edge] = ()) -> dict[str, list[Hop]]:
+    """Feature key -> the hops that leave it, sorted, so a walk is deterministic.
+
+    A `requires` hop runs from the required feature to the one that requires it. An interaction has
+    no direction, so it adds a hop each way."""
     by_record = {f.term.qualified: key for key, f in facts.items()}
     out: dict[str, list[Hop]] = {key: [] for key in facts}
     for key, f in facts.items():
@@ -143,7 +146,7 @@ def involved(facts: Mapping[str, FeatureFacts], interactions: Iterable[Edge],
 
     for side, registry, lines, rel in (("head", head, head_lines, head_rel),
                                        ("baseline", baseline, baseline_lines, baseline_rel)):
-        for symbol, file in _touched(registry, lines, rel):
+        for symbol, file in touched(registry, lines, rel):
             involve(symbol.feature, Cause("symbol", symbol.id.removeprefix("symbol:"), file, side))
     for key, f in facts.items():
         file = head_rel(f.term.file)
@@ -240,3 +243,32 @@ def markdown(items: list[Involved], since: str, clashes: Iterable[Conflict] = ()
         lines += [f"- `{t}`" for t in tests]
         lines += [f"- {name} (`{file}:{line}`)" for file, line, name in cases]
     return lines
+
+
+def dependents(facts: Mapping[str, FeatureFacts]) -> Callable[[str], list[tuple[str, list[Hop]]]]:
+    """A lookup from a feature (any spelling of its name) to the features that depend on it.
+
+    A dependent requires the feature, or requires another dependent. An interaction has no
+    direction, so it makes no dependent. Each comes with the shortest path from the feature,
+    nearest first, then by qualified name."""
+    hops = _neighbours(facts)
+
+    def reach(name: str) -> list[tuple[str, list[Hop]]]:
+        start = normalize(name)
+        if start not in facts:
+            return []
+        paths: dict[str, list[Hop]] = {start: []}
+        frontier = [start]
+        while frontier:
+            nxt = []
+            for key in frontier:
+                for hop in hops[key]:
+                    if hop.target not in paths:
+                        paths[hop.target] = [*paths[key], hop]
+                        nxt.append(hop.target)
+            frontier = sorted(nxt)
+        found = [(facts[key].term.qualified,
+                  [Hop(h.kind, facts[h.source].term.qualified, facts[h.target].term.qualified, h.reason)
+                   for h in path]) for key, path in paths.items() if key != start]
+        return sorted(found, key=lambda item: (len(item[1]), item[0]))
+    return reach
