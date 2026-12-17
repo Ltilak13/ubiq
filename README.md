@@ -1,6 +1,6 @@
 # ubiq
 
-**Make your repo's rules checkable.**
+Ubiq checks the definitions, record fields, and links that a repository's prose depends on, so a command catches a break instead of a reader.
 
 “This word has one meaning.” “This record needs an owner.” “This skill uses
 those instructions.” Your project depends on rules like these.
