@@ -8,7 +8,7 @@ from ubiq.sync import feature_desired, goal_desired, plan_desired
 FEATURE = "docs/x.feature"
 
 
-def test_judge_returns_the_outcome_and_its_text():
+def test_judge_returns_the_outcome_and_a_text_that_says_cited_check_and_example():
     scenario, cited = {"scenario": True}, {"checks": ["tests/test_x.py::test_x"]}
     passed = {(FEATURE, "a"): "passed", ("::checks", "tests/test_x.py::test_x"): "passed"}
     assert judge(scenario, "a", FEATURE, passed, SHA) == Judgment(
