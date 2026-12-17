@@ -355,23 +355,19 @@ def _record_maps(built: Build, root: Path, texts: dict[Path, tuple[str, str]]) -
         print(f"{display_path(path, root)}:{block.line}: {problem}", file=sys.stderr)
     empty: dict[tuple[str, str], list[str]] = {}
     for c in found:
-        where = display_path(c.owner.file, root)
+        where, state = display_path(c.owner.file, root), c.state
         if c.view is None:
             if c.blocks:
                 failed = True
                 print(f"{where}:{c.blocks[0].line}: {c.problem}; not generated", file=sys.stderr)
-            elif c.empty:
+            elif state == "empty":
                 empty.setdefault((c.preset.name, c.owner.qualified), []).append(c.key or "")
             else:
                 print(f"{c.preset.name} {c.name}: {c.problem}")
             continue
-        if c.missing:
-            failed = True
-            state = f"missing; add {c.marker}"
-        elif not c.blocks:
-            state = f"prospective; add {c.marker}"
-        else:
-            state = "stale" if any(record_maps.stale(c, b) for b in c.blocks) else "current"
+        failed |= state == "missing"
+        if not c.blocks:
+            state += f"; add {c.marker}"
         print(f"{c.preset.name} {c.name}: {record_maps.question(c.view, c.preset.question)} -> {where} "
               f"({len(c.view.nodes)} nodes, {len(c.view.edges)} edges, {state})")
     for (preset, owner), keys in empty.items():

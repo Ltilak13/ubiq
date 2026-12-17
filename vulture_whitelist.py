@@ -8,6 +8,7 @@ Run `vulture` to check; it fails on any unused code that is not listed.
 # This file is read by vulture and never imported or run.
 
 # Public API that tests exercise but no module in src/ubiq calls.
+load_data  # schemas.py: reads a data file without an index, for scripts/review_freshness.py and tests; commands read through their index
 load_glossary  # glossary.py: reads through a new index; commands share one through read_glossary, and step glossary-module of plan simplification cites its signature
 popitem  # index.py: FrozenDict blocks dict.popitem, a change no module in src/ubiq makes
 strength  # proof.py: Checker.strength, the strength of each formal checker (decision 0030); step evidence-strength of plan checked-evidence puts it in the proof text
