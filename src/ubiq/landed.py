@@ -153,6 +153,23 @@ def set_plan_issue(text: str, issue: int) -> str:
     return '\n'.join(lines)
 
 
+def set_status(text: str, status: str) -> str:
+    """`text` with the record's top-level `status` set to `status`; a step's own `status` is left alone.
+
+    Raises ValueError when the frontmatter has no top-level `status`.
+    """
+    lines = text.split('\n')
+    end = _frontmatter_end(lines)
+    if end is None:
+        raise ValueError('no frontmatter')
+    row = next((n for n in range(1, end) if lines[n].startswith('status:')), None)
+    if row is None:
+        raise ValueError('no top-level status in the frontmatter')
+    comment = re.match(r'status:[^#]*?(\s+#.*)?$', lines[row])
+    lines[row] = f'status: {status}' + (comment.group(1) or '' if comment else '')
+    return '\n'.join(lines)
+
+
 def unrecorded(plans: Iterable[Mapping[str, Any]], proved: Mapping[tuple[str, str], bool],
                closed: Iterable[int] = ()) -> list[tuple[Mapping[str, Any], str, str]]:
     """`(plan, step, why)` for each step of an active or done plan that names no `pr` while it is
