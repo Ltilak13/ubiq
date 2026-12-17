@@ -27,6 +27,7 @@ steps:
     requires: []
     branch: claude/atomic-claim-decision
     base: main
+    pr: 837
   claim-command:
     requires: [atomic-claim]
   next-shows-claims:
@@ -83,7 +84,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=f990cb8eb141 -->
+<!-- ubiq:map preset=plan-prerequisites base=53dc4ca726e2 -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -99,7 +100,7 @@ flowchart LR
     next-shows-claims waits on claim-command.
     unclaimed-step-check waits on claim-command.
     Nothing waits on claim-docs, claim-model and covered-drift.
-    Implemented by pull requests: evidence-citations (#826).
+    Implemented by pull requests: atomic-claim (#837) and evidence-citations (#826).
   }
   step_1["atomic-claim"]
   step_2["cited-formal-exists"]
@@ -111,6 +112,7 @@ flowchart LR
   step_8["evidence-strength"]
   step_9["next-shows-claims"]
   step_10["unclaimed-step-check"]
+  pr_837["Pull request #35;837"]
   pr_826["Pull request #35;826"]
   step_7 --> step_2
   step_1 --> step_3
@@ -121,11 +123,14 @@ flowchart LR
   step_2 --> step_8
   step_3 --> step_9
   step_3 --> step_10
+  step_1 -->|implemented by| pr_837
   step_7 -->|implemented by| pr_826
+  click pr_837 "https://github.com/Ltilak13/ubiq/pull/837"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
 ```
 
 **Open the records**
 
+- [Pull request #837](https://github.com/Ltilak13/ubiq/pull/837)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 <!-- /ubiq:map -->
