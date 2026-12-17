@@ -72,6 +72,7 @@ from .support_check import load_entries, render_table, rewrite_table
 from .symbols import load_symbols
 from .sync import SyncError, cmd_sync, unrecorded_pr_diagnostics
 from .view_edits import cmd_view_sync
+from .workflow_diagram import render as render_workflows
 from .writes import Change, OutsideRoot, finish, inside
 
 INIT_CONFIG = """\
@@ -94,6 +95,7 @@ overlays:
 #     term: basename
 #     cover:
 #       - "skills/engineering/**/SKILL.md"
+#   - glob: "skills/*/SKILL.md"   # lists every matched record, so it needs no file or cover
 # delimiters:
 #   - pattern: "/"
 #     only_known: true
@@ -405,6 +407,14 @@ def _related(args) -> int:
 def cmd_schema_diagram(args) -> int:
     index = Index(load_config(_root(args)))
     print("\n".join(render_tables(index) if args.format == "table" else render_schema(index)))
+    return 0
+
+
+def cmd_workflow_diagram(args) -> int:
+    try:
+        print("\n".join(render_workflows(Index(load_config(_root(args))))))
+    except InvalidConfig as exc:
+        return fail(str(exc))
     return 0
 
 
@@ -1240,7 +1250,7 @@ def parser() -> argparse.ArgumentParser:
     e = sub.add_parser("explain", help="explain discovered files and their inclusion rules", parents=[root_option, json_option])
     e.set_defaults(fn=cmd_explain)
 
-    dg = sub.add_parser("diagram", help="print a Mermaid diagram: one record's states, or the bound schemas")
+    dg = sub.add_parser("diagram", help="print a Mermaid diagram: one record's states, the bound schemas, or the workflows")
     diagrams = dg.add_subparsers(dest="view", required=True, metavar="view")
     st = diagrams.add_parser("state", help="print a Mermaid state diagram of one record's states and transitions",
                              parents=[root_option])
@@ -1250,6 +1260,9 @@ def parser() -> argparse.ArgumentParser:
     sd.add_argument("--format", choices=["mermaid", "table"], default="mermaid",
                     help="table prints one Markdown table of fields per bound schema")
     sd.set_defaults(fn=cmd_schema_diagram)
+    wd = diagrams.add_parser("workflows", help="print a Mermaid flowchart of the features, workflow files, and records "
+                                               "in the path catalog", parents=[root_option])
+    wd.set_defaults(fn=cmd_workflow_diagram)
 
     g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference, "
                                      "derived feature interactions with --kind interacts, "

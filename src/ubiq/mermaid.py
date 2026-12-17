@@ -118,8 +118,8 @@ def _selection(attrs: dict[str, str]) -> str:
     """What is wrong with a graph marker's attributes, or the empty string."""
     if attrs.get("view") == "states":
         return "" if attrs.keys() == {"view", "target"} else "view=states takes exactly one target="
-    if "view" in attrs and attrs != {"view": "schema"}:
-        return "view=schema must be the only selection"
+    if "view" in attrs and attrs not in ({"view": "schema"}, {"view": "workflows"}):
+        return f"view={attrs['view']} must be the only selection"
     if "depth" in attrs and not (attrs["depth"].isdigit() and int(attrs["depth"]) > 0):
         return "depth must be a positive integer"
     return ""
@@ -146,6 +146,8 @@ def command(attrs: dict[str, str]) -> str:
     """The `ubiq graph` invocation that prints a marker's expected block."""
     if attrs.get("view") == "schema":
         return "ubiq diagram schema"
+    if attrs.get("view") == "workflows":
+        return "ubiq diagram workflows"
     if attrs.get("view") == "states":
         return f"ubiq diagram state {shlex.quote(attrs['target'])}"
     parts = ["ubiq graph"]
