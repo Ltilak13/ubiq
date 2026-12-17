@@ -360,14 +360,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_125 "https://github.com/Ltilak13/ubiq/issues/125"
   click feature_1 "../../src/ubiq/features/tracking-fields.md"
-  click check_1 "../../tests/test_pr_stacks.py#L52"
+  click check_1 "../../tests/test_pr_stacks.py#L50"
 ```
 
 **Open the records**
 
 - [Tracking issue #125](https://github.com/Ltilak13/ubiq/issues/125)
 - [tracking-fields](../../src/ubiq/features/tracking-fields.md)
-- [tests/test_pr_stacks.py#def test_a_wrong_base_is_a_stack_finding_and_drift(](../../tests/test_pr_stacks.py#L52)
+- [tests/test_pr_stacks.py#def test_a_wrong_base_is_a_stack_finding_and_drift(](../../tests/test_pr_stacks.py#L50)
 <!-- /ubiq:map -->
 
 </details>
