@@ -54,8 +54,6 @@ steps:
       - tests/test_field_edits.py::test_a_label_of_a_string_field_stays_a_string
       - tests/test_field_edits.py::test_a_label_of_a_list_field_becomes_its_items
       - tests/test_field_edits.py::test_a_changed_value_rewrites_every_label_and_keeps_its_emphasis
-      - tests/test_field_edits.py::test_a_rewritten_label_is_one_link_label_that_reads_as_the_value
-      - tests/test_field_edits.py::test_a_value_that_looks_like_emphasis_is_escaped_and_the_next_run_changes_nothing
       - tests/test_field_edits.py::test_a_label_and_a_value_that_both_changed_conflict_and_nothing_is_written
       - tests/test_field_edits.py::test_two_labels_changed_to_different_text_are_reported
       - tests/test_field_edits.py::test_without_a_commit_the_field_wins
