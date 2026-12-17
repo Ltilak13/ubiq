@@ -1,6 +1,6 @@
 ---
 name: frontmatter-tracking
-status: active
+status: done
 issue: 118
 priority: P1
 steps:

@@ -1,6 +1,6 @@
 ---
 name: feature-interactions
-status: active
+status: done
 issue: 156
 steps:
   derive-interactions:
