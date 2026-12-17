@@ -1377,8 +1377,10 @@ Each symbol that the baseline registers is compared with the head. These changes
 `changed-result`, and `added-error`. A changed type or result is always reported, because
 the sidecar names a type but cannot say whether it narrowed. A default or a note does not
 change a contract. Each has `feature`, the symbol's owner, `symbol`, `change`, `detail`
-(the parameter or error), and `dependents`: the features that require the owner or
-interact with it, or do so through another dependent, each with its `path`, nearest first.
+(the parameter or error), and `dependents`: the features that require the owner, or
+require another dependent, each with its `path`, nearest first. An interaction has no
+direction, so a feature that only interacts with the owner is not its dependent, and no
+walk for dependents follows an `interacts` edge.
 They are read from the head's records.
 
 With `--results FILE`, outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`,

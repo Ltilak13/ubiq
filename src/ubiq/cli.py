@@ -574,7 +574,7 @@ def _feature_impact(args, root: Path) -> int:
                 lambda p: display_path(p, root), lambda p: display_path(p, base_root), args.depth)
             rel = (lambda p: display_path(p, root))
             clashes = feature_impact.conflicts(items, rel)
-            reach = feature_impact.dependents(facts, interactions)
+            reach = feature_impact.dependents(facts)
             broken = breakage.breaking(base_contracts, breakage.contracts(symbols, head.index), facts, reach)
             failed = breakage.failing(results, facts, symbols, reach, root, rel) if results is not None else []
     except RevisionError as exc:
