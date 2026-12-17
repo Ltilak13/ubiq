@@ -101,6 +101,7 @@ from .step_refs import step_cycle_diagnostics, within_diagnostics
 from .support_check import check_support
 from .symbols import load_symbols
 from .sync import SyncError
+from .workflow_diagram import render as render_workflows
 
 if TYPE_CHECKING:
     from .symbols import SymbolRegistry
@@ -527,6 +528,11 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
     def generate(attrs: dict[str, str]) -> list[str]:
         if attrs.get("view") == "schema":
             return schema_lines()
+        if attrs.get("view") == "workflows":
+            try:
+                return render_workflows(built.index)
+            except InvalidConfig as exc:
+                raise LookupError(str(exc)) from exc
         if attrs.get("view") == "states":
             term = built.resolve(attrs["target"])
             found = facts(term.file, built.index)[2]

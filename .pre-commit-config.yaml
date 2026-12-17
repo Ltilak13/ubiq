@@ -2,7 +2,7 @@
 # (.codex/hooks/markdownlint.sh) and that CI runs. Set up once per worktree with:
 #
 #   scripts/dev-env.sh
-#   .venv/bin/pre-commit install
+#   .venv/bin/pre-commit install --hook-type commit-msg
 #
 # The ubiq hook runs the `ubiq` on PATH. CI, AGENTS.md, and the agent edit hook
 # lint Markdown through the markdownlint-cli2 hook, so its rev pins their version.
@@ -30,6 +30,12 @@ repos:
         language: system
         pass_filenames: false
         types_or: [markdown, yaml, json]
+      # A commit that credits an agent in a Co-Authored-By trailer fails here, not in CI.
+      - id: commit-authors
+        name: no AI Co-Authored-By trailer
+        entry: python3 scripts/check_commit_authors.py --message
+        language: system
+        stages: [commit-msg]
   - repo: https://github.com/DavidAnson/markdownlint-cli2
     rev: v0.23.2
     hooks:
