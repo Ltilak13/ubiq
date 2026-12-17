@@ -144,6 +144,11 @@ criteria:
     assessment: unassessed
     support: []
     gap: "`ubiq next` lists the plan steps an agent can start, but nothing lists what waits on the owner: decisions, pull requests to review, and judgments. The proposed decision-queue plan sequences the work."
+  AC14:
+    assessment: unassessed
+    priority: P2
+    support: []
+    gap: "This reverses AC10's rule that a person decides when a plan is finished. Today the sync only prints a note when every step of a plan is proved, and a person sets `status: done` by hand (#823 did this for frontmatter-tracking). Nothing sets a feature to `shipped` when its proof passes. The `record-prs` job already writes `pr` and `issue` into plan files on `main` once the required checks pass; the same job can write the status. A criterion's `met` stays manual, because the goal schema requires a review for it."
 ---
 
 # Goal: work tracking from frontmatter
@@ -161,6 +166,7 @@ See [GitHub sync](../github-sync.md) for the mirror. Step `sync-check-pr-drift` 
 criterion's `gap` names what remains.
 AC11–AC13 carry no `priority`; the proposed [decision-queue plan](../plans/decision-queue.md)
 sequences them.
+AC14 is scheduled. It replaces AC10's rule that a person decides when a plan is finished.
 
 ## Objective
 
@@ -184,6 +190,7 @@ The goal is achieved when:
 11. AC11: An agent files each open decision as a record with its options, the option it recommends, and the evidence for that pick, and the plan step or criterion that waits on it names it. `ubiq next --owner` presents the open decisions, most blocking first, and no `ubiq decide` command exists. The owner's merge of the pull request that proposes a decision records the pick as an accepted decision, after which `ubiq next` lists the steps that waited on it as ready. The owner writes no issue, comment, or record.
 12. AC12: `ubiq check` warns about a partial criterion that no open plan step advances, and about a stalled plan step, when neither names a filed decision.
 13. AC13: `ubiq next --owner` lists what waits on the owner, most blocking first: the decisions to make, the pull requests to review, and the judgments only the owner can make, each with the command an agent runs to act on the owner's answer.
+14. AC14: When every proof of a plan or a feature passes on `main`, a sync job writes `status: done` into the plan or `status: shipped` into the feature, as `record-prs` writes `pr`. When a proof of a done plan or a shipped feature fails later, the sync reports it.
 
 Each evidence diagram shows what a criterion tracks and what evidence its
 record cites. The issue links track the work. The criterion's cited tests
