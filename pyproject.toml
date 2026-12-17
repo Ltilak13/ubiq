@@ -17,6 +17,7 @@ dev = [
     "pytest>=7.0",
     "pytest-bdd==9.0.1",
     "pytest-xdist==3.8.0",
+    "hypothesis==6.177.1",
     "ruff==0.17.6",
     "mypy==2.4.1",
     "types-PyYAML==6.0.12.20261122",
