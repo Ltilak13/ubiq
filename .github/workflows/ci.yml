@@ -177,11 +177,21 @@ jobs:
         run: ubiq compare --since "$BASE_SHA" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
       # Advisory: open pull requests that touch the same feature, symbol, or diagnostic code.
       - name: Open pull request collisions
+        id: collisions
+        # Under the job's 10 minutes, so a slow comparison ends this step, not the job.
+        timeout-minutes: 5
         continue-on-error: true
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: ubiq impact --collisions --fetch --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+        run: ubiq impact --collisions --fetch --jobs "$(nproc)" --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Say that the collisions were not compared
+        if: steps.collisions.outcome != 'success'
+        shell: bash
+        run: |
+          message="The open pull request collisions were not compared: the step failed or ran past its 5 minute limit. The checks of this job are not affected."
+          echo "::warning title=Open pull request collisions::$message"
+          printf '### Open pull request collisions\n\n%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
       - name: Find overlapping records
         shell: bash
         run: ubiq overlap | tee -a "$GITHUB_STEP_SUMMARY"
