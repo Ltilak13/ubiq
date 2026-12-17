@@ -87,6 +87,7 @@ def test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet():
 # `checks:` and remove it here. Add a step only on purpose.
 UNROUTED_STEPS: set[tuple[str, str]] = {
     ("simplification-2", "goals-readme-trim"),
+    ("quick-adoption", "decision-0031"),
     # A prototype of a proposed decision proves itself in the example's own `npm run check`, which no
     # pytest id can cite. The step gets `checks:` or a review when the owner accepts decision 0033.
     ("no-code-dogfood", "inventory-change-from-markdown"),
