@@ -129,6 +129,12 @@ def test_ci_and_the_scheduled_drift_job_report_the_collisions_without_failing():
         assert steps[0]["with"]["fetch-depth"] == 0
 
 
+def test_the_ci_collisions_step_times_out_well_before_the_coverage_job_does():
+    job = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]["coverage"]
+    [step] = [s for s in job["steps"] if "ubiq impact --collisions" in s.get("run", "")]
+    assert step["timeout-minutes"] <= job["timeout-minutes"] - 3
+
+
 def test_one_commit_that_cannot_be_fetched_skips_only_its_own_pull_request(repository, tmp_path, monkeypatch, capsys):  # noqa: F811
     pulls = [open_pull(repository, 3, count(2)), open_pull(repository, 4, count(3)), open_pull(repository, 5, count(4))]
     pulls[2]["head"]["sha"] = "0" * 40  # a head that origin does not have
