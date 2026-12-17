@@ -351,7 +351,7 @@ def _release_docs_checker():
 
 def _docs_root(tmp_path, pin="v1.2.3", query="Available from v1.2.0."):
     (tmp_path / "docs").mkdir()
-    (tmp_path / "README.md").write_text(f"pip install 'ubiq.git@{pin}'\n")
+    (tmp_path / "README.md").write_text(f"pip install 'ubiq[gherkin] @ git+https://github.com/Ltilak13/ubiq.git@{pin}'\n")
     (tmp_path / "docs" / "query.md").write_text(query + "\n")
     return tmp_path
 
@@ -460,7 +460,8 @@ def test_release_docs_update_the_pin_and_still_reject_unreleased_claims(tmp_path
     main = _release_docs_checker().main
     root = _docs_root(tmp_path)
     assert main(["check", "--update-pin", "1.3.0", str(root)]) == 0
-    assert (root / "README.md").read_text() == "pip install 'ubiq.git@v1.3.0'\n"
+    assert (root / "README.md").read_text() == (
+        "pip install 'ubiq[gherkin] @ git+https://github.com/Ltilak13/ubiq.git@v1.3.0'\n")
     (root / "docs" / "query.md").write_text("Relationship queries are unreleased.\n")
     assert main(["check", "--update-pin", "1.3.1", str(root)]) == 1
 
@@ -469,7 +470,7 @@ def test_release_docs_update_the_pin_and_still_reject_unreleased_claims(tmp_path
 @pytest.mark.skipif(sys.version_info < (3, 11), reason='The workflow uses Python 3.12 and tomllib.')
 def test_release_commits_the_readme_pin_with_the_version(tmp_path):
     repo, remote, env = _release_repo(tmp_path)
-    (repo / 'README.md').write_text("pip install 'ubiq.git@v0.7.3'\n")
+    (repo / 'README.md').write_text("pip install 'ubiq[gherkin] @ git+https://github.com/Ltilak13/ubiq.git@v0.7.3'\n")
     git(repo, 'add', 'README.md')
     git(repo, 'commit', '-m', 'docs: add install pin')
     git(repo, 'push', 'origin', 'main')
@@ -481,7 +482,8 @@ def test_release_commits_the_readme_pin_with_the_version(tmp_path):
         result = _release_step(repo, env, prefix)
         assert result.returncode == 0, result.stderr
     tagged = git(remote, 'rev-parse', 'refs/tags/v0.7.4^{commit}')
-    assert git(remote, 'show', f'{tagged}:README.md') == "pip install 'ubiq.git@v0.7.4'"
+    assert git(remote, 'show', f'{tagged}:README.md') == (
+        "pip install 'ubiq[gherkin] @ git+https://github.com/Ltilak13/ubiq.git@v0.7.4'")
 
 
 @pytest.mark.repo
