@@ -26,9 +26,9 @@ pull request then conflicts in the README: two pull requests that both insert af
 last row conflict whichever of them merges first. GitHub runs no CI on a pull request that
 conflicts, so each one waits for someone to merge `main` into it.
 
-After the acceptance commit 12e293ab, `git merge-tree` of `main` with each
-open decision pull request conflicts in `docs/decisions/README.md` and nowhere else, for
-#851, #837, #806, and #812. #764 had the same conflict earlier the same day. This is the case
+After the acceptance commit 12e293ab, `git merge-tree` of `main` with each open decision
+pull request conflicts in `docs/decisions/README.md` and nowhere else, for pull requests
+851, 837, 806, and 812. Pull request 764 had the same conflict earlier the same day. This is the case
 that criterion AC10 of the [human-agent readability goal](../goals/human-agent-readability-goal.md)
 names: parallel pull requests that add unrelated records conflict in a generated view.
 `question` is #289, the issue of that criterion. `closes` is false, because AC10 covers
