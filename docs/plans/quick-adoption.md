@@ -12,6 +12,19 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC1}
   catalog-from-glob:
     requires: [decision-0031]
+    branch: claude/jolly-bell-2izsxv-catalog-from-glob
+    base: claude/jolly-bell-2izsxv-decision-0031
+    pr: 846
+    checks:
+      - tests/test_catalogs.py::test_catalog_items_derive_from_a_glob
+      - tests/test_catalogs.py::test_a_new_file_under_the_glob_needs_no_catalog_edit
+      - tests/test_catalogs.py::test_a_glob_that_matches_no_file_is_an_error
+      - tests/test_catalogs.py::test_a_hand_written_entry_adds_a_record_outside_the_glob
+      - tests/test_catalogs.py::test_a_hand_written_entry_with_no_record_is_still_e006
+      - tests/test_catalogs.py::test_a_matched_file_that_defines_no_record_is_e006
+      - tests/test_catalogs.py::test_a_path_catalog_lists_every_matched_file
+      - tests/test_catalogs.py::test_a_glob_catalog_takes_no_cover
+      - tests/test_catalogs.py::test_a_catalog_needs_a_file_or_a_glob
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
   coverage-exclusions-by-glob:
@@ -98,7 +111,7 @@ planned `branch`, `base`, and `checks` into the step with the `pr`. Branches are
 
 ## Step map
 
-<!-- ubiq:map preset=plan-prerequisites base=8ced99d3b32b -->
+<!-- ubiq:map preset=plan-prerequisites base=253f89eba328 -->
 ```mermaid
 flowchart LR
   accTitle: Which quick-adoption steps wait on which?
@@ -114,7 +127,7 @@ flowchart LR
     skill-add-budget waits on catalog-from-glob, coverage-exclusions-by-glob, derive-install-list and skill-overlay-optional.
     skill-overlay-optional waits on catalog-from-glob.
     Nothing waits on apply-green-before-domain, demo-in-ci, first-check-budget, maintain-short-upgrade, pypi-publish-job, readme-one-sentence and skill-add-budget.
-    Implemented by pull requests: decision-0031 (#839).
+    Implemented by pull requests: catalog-from-glob (#846) and decision-0031 (#839).
   }
   step_1["apply-green-before-domain"]
   step_2["catalog-from-glob"]
@@ -131,6 +144,7 @@ flowchart LR
   step_13["readme-one-sentence"]
   step_14["skill-add-budget"]
   step_15["skill-overlay-optional"]
+  pr_846["Pull request #35;846"]
   pr_839["Pull request #35;839"]
   step_4 --> step_2
   step_4 --> step_3
@@ -143,12 +157,15 @@ flowchart LR
   step_6 --> step_14
   step_15 --> step_14
   step_2 --> step_15
+  step_2 -->|implemented by| pr_846
   step_4 -->|implemented by| pr_839
+  click pr_846 "https://github.com/Ltilak13/ubiq/pull/846"
   click pr_839 "https://github.com/Ltilak13/ubiq/pull/839"
 ```
 
 **Open the records**
 
+- [Pull request #846](https://github.com/Ltilak13/ubiq/pull/846)
 - [Pull request #839](https://github.com/Ltilak13/ubiq/pull/839)
 <!-- /ubiq:map -->
 
