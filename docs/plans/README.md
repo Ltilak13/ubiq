@@ -15,9 +15,9 @@ add or schedule a step.
 | [checked-evidence](checked-evidence.md) | active | #829 |
 | [code-records-decisions](code-records-decisions.md) | done | #137 |
 | [decision-queue](decision-queue.md) | active | #775 |
-| [feature-interactions](feature-interactions.md) | active | #156 |
-| [fewer-commands](fewer-commands.md) | active | #776 |
-| [frontmatter-tracking](frontmatter-tracking.md) | active | #118 |
+| [feature-interactions](feature-interactions.md) | done | #156 |
+| [fewer-commands](fewer-commands.md) | done | #776 |
+| [frontmatter-tracking](frontmatter-tracking.md) | done | #118 |
 | [init-apply](init-apply.md) | done | #306 |
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
 | [no-code-spec-views](no-code-spec-views.md) | active | #64 |

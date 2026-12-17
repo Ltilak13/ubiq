@@ -625,11 +625,14 @@ def _unreferenced(cfg: Config, index: Index, modules: dict[str, Path], tables: _
 
 
 def load_symbols(cfg: Config, index: Index,
-                 documents: Iterable[Path] | None = None) -> SymbolRegistry:
+                 documents: Iterable[Path] | None = None, *, records_only: bool = False) -> SymbolRegistry:
     """Return the checked records for covered modules and diagnostics from static inspection.
 
     Sources and sidecars are read and parsed through `index`.
-    With `documents`, the records to search for symbol IDs, it also reports W020."""
+    With `documents`, the records to search for symbol IDs, it also reports W020.
+    With `records_only`, it stops once the records are read: the registry has no uses, and
+    its diagnostics are only those of reading the sources and sidecars. That skips the
+    analysis of how each module uses the others, the most of the time."""
     if not cfg.symbol_coverage:
         return SymbolRegistry()
     diagnostics: list[Diagnostic] = []
@@ -665,6 +668,8 @@ def load_symbols(cfg: Config, index: Index,
             names[name], found = _read_module(cfg, index, path, definitions, diagnostics)
             records.extend(found)
 
+    if records_only:
+        return SymbolRegistry(tuple(sorted(records, key=lambda record: record.id)), tuple(diagnostics))
     ids = {record.id for record in records}
     used: set[SymbolUse] = set()
     referenced: set[tuple[str, str]] = set()
