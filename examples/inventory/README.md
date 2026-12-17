@@ -45,6 +45,17 @@ These queries need ubiq v0.15.0 or later. The `verified_by` query resolves to th
 
 Each check deletes old reports before running Cucumber. `reports/cucumber.ndjson` is transient execution evidence. It is not included in the source snapshots. A matching snapshot shows source freshness, not semantic correctness. A passing scenario shows the tested behavior, not exhaustive correctness.
 
+## Run the examples from Markdown
+
+`specs/release-examples.md` holds a table with one executable example in each row. `npm run check` runs `scripts/examples.ts`, which reads the table and does two things. The interpreter runs every row against the service and compares the result of the last step and the units left. It reads no generated file. The generator renders the rows as `features/generated/release-examples.feature`, and the check fails when that file differs from the table.
+
+```sh
+npm run examples             # interpret every row, and check the generated file
+npm run examples -- --write  # rewrite the generated file; a second run edits nothing
+```
+
+An operation word of a row must have a binding in `scripts/bindings.ts`. Without one, the run prints `specs/release-examples.md:LINE: ... Register it in scripts/bindings.ts`, exits 1, and writes nothing. This is a prototype of the proposed decision 0033, `markdown-example-runner`: cucumber does not run the generated file yet.
+
 ## Agent walkthrough
 
 Use an existing coding agent in this checkout. No new agent runtime is required.
