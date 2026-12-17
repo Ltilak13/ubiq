@@ -9,6 +9,20 @@ steps:
     pr: 826
   cited-formal-exists:
     requires: [evidence-citations]
+    branch: claude/cited-formal-exists
+    base: main
+    checks:
+      - tests/test_formal_citations.py::test_a_cited_invariant_that_the_model_does_not_define_is_e020
+      - tests/test_formal_citations.py::test_a_cited_model_file_that_does_not_exist_is_e020
+      - tests/test_formal_citations.py::test_a_cited_model_outside_the_repository_is_e020
+      - tests/test_formal_citations.py::test_an_unknown_checker_is_e020
+      - tests/test_formal_citations.py::test_each_checker_finds_a_definition_that_is_present
+      - tests/test_formal_citations.py::test_each_checker_misses_a_definition_that_is_absent
+      - tests/test_formal_citations.py::test_a_name_in_a_comment_or_inside_another_name_is_not_found
+      - tests/test_formal_citations.py::test_an_unprefixed_entry_is_still_judged_as_a_pytest_node_id
+      - tests/test_formal_citations.py::test_a_record_may_cite_a_test_and_a_model_together
+      - tests/test_formal_citations.py::test_a_formal_citation_is_judged_by_the_result_keyed_by_the_citation_as_written
+      - tests/test_formal_citations.py::test_the_runner_hands_pytest_the_cited_tests_and_no_formal_citation
   evidence-strength:
     requires: [cited-formal-exists]
   claim-model:

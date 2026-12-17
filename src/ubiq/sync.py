@@ -197,15 +197,16 @@ def _scenario_body(goal: Mapping[str, Any], ac: str, feature: str, marker: str, 
 
 def _checks_body(goal: Mapping[str, Any], ac: str, criterion: Mapping[str, Any], marker: str,
                  failed: bool) -> str:
-    tests = proof.cited(criterion)
+    cited = proof.cited(criterion)
+    tests = [node for node in cited if proof.is_test(node)]  # pytest cannot run a formal citation
     state = "## Regression\n\nA cited test failed on `main`.\n\n" if failed else ''
-    listed = '\n'.join(f"- `{node}`" for node in tests)
+    listed = '\n'.join(f"- `{node}`" for node in cited)
     return (f"Criterion from `{goal['path']}`:\n\n"
             f"> {goal['text'].get(ac, ac)}\n\n{state}"
             f"## Acceptance\n\nThese tests accept this criterion:\n\n{listed}\n\n"
             "It is met when all of them pass on `main`; nobody marks it by hand.\n\n"
             "## Verify\n\n```sh\nubiq check\n"
-            f"python3 -m pytest {' '.join(tests)}\n```\n\n"
+            + (f"python3 -m pytest {' '.join(tests)}\n" if tests else '') + "```\n\n"
             "When the tests pass on `main`, the sync closes this issue.\n\n"
             f"<!-- {marker} -->\n")
 
@@ -2037,8 +2038,10 @@ def _report_stale(actions: Sequence[Action]) -> None:
         print('stale: ' + ', '.join(f"#{a['issue']} ({a['idle_days']}d)" for a in stale), file=sys.stderr)
 
 
-# A cited test (`tests/x.py::test_y`), `scenario: true`, or `status: done` line in a step: the work that proves it.
-PROOF_LINE_RE = re.compile(r'^\s+(?:-\s+\S+::\S+|scenario:\s*true|status:\s*done)\s*(?:#.*)?$')
+# A cited test (`tests/x.py::test_y`), a formal citation (`tla:specs/x.tla#Name`), `scenario: true`, or
+# `status: done` line in a step: the work that proves it.
+PROOF_LINE_RE = re.compile(r'^\s+(?:-\s+(?:\S+::\S+|[\x22\x27]?[a-z][a-z0-9_]*:[^\s:#]+#\S+)|scenario:\s*true|status:\s*done)'
+                           r'\s*(?:#.*)?$')
 
 
 def _proof_commits(root: Path, path: str, step: str) -> dict[str, set[str]]:
