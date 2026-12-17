@@ -41,6 +41,7 @@ from .build import (
 )
 from .candidates import find_candidates
 from .check import render_grouped
+from .collisions import cmd_collisions
 from .config import Config, InvalidConfig, load_config
 from .dependencies import (
     LOAD_ERRORS,
@@ -590,8 +591,16 @@ def _feature_impact(args, root: Path) -> int:
 
 def cmd_impact(args) -> int:
     root = _root(args)
-    if args.markdown and not args.features:
-        print("error: --markdown needs --features", file=sys.stderr)
+    if args.markdown and not (args.features or args.collisions):
+        print("error: --markdown needs --features or --collisions", file=sys.stderr)
+        return 2
+    if (args.repo or args.fetch) and not args.collisions:
+        print("error: --repo and --fetch need --collisions", file=sys.stderr)
+        return 2
+    if args.collisions:
+        return cmd_collisions(args)
+    if args.since is None:
+        print("error: --since is required", file=sys.stderr)
         return 2
     if args.features:
         return _feature_impact(args, root)
@@ -1295,15 +1304,24 @@ def parser() -> argparse.ArgumentParser:
 
 
     im = sub.add_parser("impact", help="records a change touches and the callers it affects", parents=[root_option, json_option])
-    im.add_argument("--since", required=True, metavar="REV",
-                    help="baseline: the merge base of REV and HEAD")
+    im.add_argument("--since", metavar="REV",
+                    help="baseline: the merge base of REV and HEAD (required unless --collisions)")
     im.add_argument("--depth", type=_positive, default=None,
                     help="stop after this many caller hops, or feature hops with --features (default: no limit)")
     im.add_argument("--features", action="store_true",
                     help="report the features the change involves, directly and through requires and "
                          "interactions, with the tests and scenarios to run")
     im.add_argument("--markdown", action="store_true",
-                    help="with --features, print a Markdown section for a CI step summary")
+                    help="with --features or --collisions, print a Markdown section for a CI step summary")
+    im.add_argument("--collisions", action="store_true",
+                    help="instead of a change, report the open pull requests that touch the same feature, symbol, "
+                         "or diagnostic code; reads GitHub, never fails")
+    im.add_argument("--repo", metavar="OWNER/NAME",
+                    help="with --collisions, the repository whose open pull requests are compared "
+                         "(default: sync.repo, then $GITHUB_REPOSITORY)")
+    im.add_argument("--fetch", action="store_true",
+                    help="with --collisions, first fetch from origin the commits of the open pull requests "
+                         "that the repository lacks")
     im.set_defaults(fn=cmd_impact)
 
     cp = sub.add_parser("compare", help="new, resolved, and unchanged findings since a baseline", parents=[root_option])

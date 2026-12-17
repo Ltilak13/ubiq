@@ -142,6 +142,9 @@ jobs:
     if: needs.stack.outputs.top == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -180,6 +183,13 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: ubiq impact --since "$BASE_SHA" --features --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+      # Advisory: open pull requests that touch the same feature, symbol, or diagnostic code.
+      - name: Open pull request collisions
+        continue-on-error: true
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ubiq impact --collisions --fetch --markdown | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Find overlapping records
         shell: bash
         run: ubiq overlap | tee -a "$GITHUB_STEP_SUMMARY"
