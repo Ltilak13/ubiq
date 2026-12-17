@@ -34,7 +34,11 @@ errors. The subset is valid RFC 9535; the library choice in
 [decision 0005](decisions/0005-jsonpath-selection.md) applies if full JSONPath is needed.
 With `term: path`, each entry is a repository-relative file path, not a record: an entry
 that names no file is E006 at its line, and a file matching `cover` that no entry lists is
-E007. This repository describes its GitHub workflows, `action.yml`, and
+E007. A catalog may name a `glob` instead of `cover`, alone or with a `file`: every file the
+glob matches is listed, by the records it defines (or by its path, with `term: path`), so
+there is no E007. A matched file that defines no record is E006, and a glob that matches
+no file is E005. A `file` beside a glob holds only the exceptions: entries for records
+outside the glob. A catalog with a glob takes no `cover`. This repository describes its GitHub workflows, `action.yml`, and
 `.pre-commit-hooks.yaml` this way in `.ubiq/catalogs/workflows.json`, because GitHub
 validates workflow YAML and the description cannot live inside it; each entry's
 `implements` names the feature records it implements, through [x-ubiq-ref](../glossary/x-ubiq-ref.md), and `reads` names, one list per namespace, the records it reads or
@@ -224,7 +228,7 @@ give the detail of each code.
 | `E017` | support-drift | error | a view disagrees with the support records |
 | `E018` | adoption-scorecard | error | a configured scorecard is stale or its policy fails |
 | `E019` | plan-unproved-step | error | a `done` plan has a step with no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review` |
-| `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository |
+| `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file |
 | `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
 | `W001` | orphan-term | warning | defined but never referenced or mentioned outside its own record |
 | `W002` | unlinked-mention | warning | a section mentions a term but never links it (once per term per section; `unlinked_mentions: warn` enables it) |
@@ -298,8 +302,11 @@ give the detail of each code.
   [criterion scenarios](github-sync.md#criterion-scenarios).
 - `E020` missing check — a goal criterion, plan step, or feature record cites a test in
   `checks:` that names no test function or method in the repository: the file is missing,
-  the name is not defined there, or the value is not a `path.py::test` node id. Reported at
-  the line that cites it. See [cited tests](github-sync.md#cited-tests).
+  the name is not defined there, or the value is not a `path.py::test` node id. A formal
+  citation (`CHECKER:PATH#NAME`) is reported the same way when its checker is unknown, its
+  file is missing or outside the repository, or the file defines nothing of that name.
+  Reported at the line that cites it. See [cited tests](github-sync.md#cited-tests) and
+  [formal citations](github-sync.md#formal-citations).
 - `W001` orphan term — a [term](../glossary/term.md) defined but never used outside its own record. Warning,
   not error: new terms are born orphaned.
 - `W002` unlinked mention — a section mentions a [term](../glossary/term.md) but no wiki-link, delimiter,

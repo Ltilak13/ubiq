@@ -95,6 +95,7 @@ overlays:
 #     term: basename
 #     cover:
 #       - "skills/engineering/**/SKILL.md"
+#   - glob: "skills/*/SKILL.md"   # lists every matched record, so it needs no file or cover
 # delimiters:
 #   - pattern: "/"
 #     only_known: true
