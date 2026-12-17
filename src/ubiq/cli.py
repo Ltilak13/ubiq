@@ -1284,7 +1284,7 @@ def parser() -> argparse.ArgumentParser:
                          "`scenario: true` is met when its tagged scenarios passed")
     gh.set_defaults(fn=cmd_sync)
 
-    nx = sub.add_parser("next", help="report the plan steps that can start; never fails", parents=[root_option, json_option])
+    nx = sub.add_parser("next", help="report the plan steps that can start, unverified without pull requests; never fails", parents=[root_option, json_option])
     nx.add_argument("--repo", metavar="OWNER/NAME",
                     help="repository whose open pull requests cover steps (default: sync.repo, then $GITHUB_REPOSITORY)")
     nx.add_argument("--results", metavar="FILE",
