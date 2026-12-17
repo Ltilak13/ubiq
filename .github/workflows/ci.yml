@@ -116,7 +116,7 @@ jobs:
           python-version: "3.10"
       # Match the runtime dependency lower bounds in pyproject.toml.
       # pytest-xdist only runs the tests in parallel; it is not a runtime dependency.
-      - run: python -m pip install -e . 'pyyaml==6.0' 'jsonschema==4.18.0' 'gherkin-official==29.0.0' 'pytest>=7.0' 'pytest-xdist>=3.2'
+      - run: python -m pip install -e '.[gherkin]' 'pyyaml==6.0' 'jsonschema==4.18.0' 'gherkin-official==29.0.0' 'pytest>=7.0' 'pytest-xdist>=3.2'
       - run: python -m pip check
       - run: python -m pytest tests/ -q -n auto --dist worksteal -m 'not repo'
       - run: ubiq check
@@ -152,7 +152,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: python -m pip install -e .
+      - run: python -m pip install -e '.[gherkin]'
       # Visible, not blocking, until a release pins a tag that has the commands
       # the docs name (plan simplification-2, step pinned-docs-match-release).
       - name: Docs name only what the pinned release has
@@ -300,7 +300,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: python -m pip install -e .
+      - run: python -m pip install -e '.[gherkin]'
       - run: python scripts/cited_test_edits.py HEAD^1
 
   package:
@@ -321,10 +321,17 @@ jobs:
         shell: bash
         run: |
           python -m venv "$RUNNER_TEMP/package-venv"
-          "$RUNNER_TEMP/package-venv/bin/python" -m pip install dist/*.whl 'pytest>=7.0' 'pytest-xdist>=3.2'
-          "$RUNNER_TEMP/package-venv/bin/python" -m pip check
-          "$RUNNER_TEMP/package-venv/bin/python" -m pytest tests/ -q -n auto --dist worksteal -m 'not repo'
-          "$RUNNER_TEMP/package-venv/bin/ubiq" check
+          venv="$RUNNER_TEMP/package-venv/bin"
+          # The core wheel has no Gherkin parser: it installs, and a project without scenarios checks.
+          "$venv/python" -m pip install dist/*.whl
+          "$venv/python" -m pip check
+          ! "$venv/python" -c 'import gherkin' 2>/dev/null
+          mkdir "$RUNNER_TEMP/bare" && (cd "$RUNNER_TEMP/bare" && "$venv/ubiq" init && "$venv/ubiq" check)
+          # The tests and this repository's own scenarios need the extra.
+          "$venv/python" -m pip install "$(echo dist/*.whl)[gherkin]" 'pytest>=7.0' 'pytest-xdist>=3.2'
+          "$venv/python" -m pip check
+          "$venv/python" -m pytest tests/ -q -n auto --dist worksteal -m 'not repo'
+          "$venv/ubiq" check
 
   action:
     needs: stack
