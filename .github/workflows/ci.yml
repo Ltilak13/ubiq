@@ -325,7 +325,7 @@ jobs:
           # The core wheel has no Gherkin parser: it installs, and a project without scenarios checks.
           "$venv/python" -m pip install dist/*.whl
           "$venv/python" -m pip check
-          ! "$venv/python" -c 'import gherkin' 2>/dev/null
+          if "$venv/python" -c 'import gherkin' 2>/dev/null; then echo 'the core wheel installed the Gherkin parser' >&2; exit 1; fi
           mkdir "$RUNNER_TEMP/bare" && (cd "$RUNNER_TEMP/bare" && "$venv/ubiq" init && "$venv/ubiq" check)
           # The tests and this repository's own scenarios need the extra.
           "$venv/python" -m pip install "$(echo dist/*.whl)[gherkin]" 'pytest>=7.0' 'pytest-xdist>=3.2'
