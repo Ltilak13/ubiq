@@ -78,11 +78,16 @@ steps:
     checks:
       - tests/test_grouped_checks.py:
           - test_a_group_stands_for_the_node_ids_of_its_names_in_place
+          - test_a_grouped_citation_of_tests_that_exist_passes
           - test_a_grouped_citation_of_a_missing_test_is_e020_at_the_line_of_its_name
           - test_a_group_whose_key_is_not_a_test_file_is_e020
           - test_a_test_cited_twice_across_a_string_and_a_group_is_e020
           - test_a_feature_record_reads_the_node_ids_of_its_groups
           - test_the_schema_accepts_a_group_beside_strings
+          - test_the_schema_rejects_a_malformed_group
+          - test_a_malformed_group_is_e020_without_a_schema
+          - test_e020_names_the_line_of_the_citation_not_a_longer_name_that_contains_it
+          - test_a_test_cited_twice_is_reported_at_the_repeat
 ---
 
 # Plan: checked evidence

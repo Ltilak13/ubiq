@@ -102,3 +102,29 @@ def test_the_schema_accepts_a_group_beside_strings(checks):
 ])
 def test_the_schema_rejects_a_malformed_group(checks):
     assert not checks_validator().is_valid(checks)
+
+
+@pytest.mark.parametrize("group", ["tests/test_demo.py: test_two", "tests/test_demo.py:",
+                                   "tests/test_demo.py::TestGroup: [test_inside]"])
+def test_a_malformed_group_is_e020_without_a_schema(tmp_path, capsys, group):
+    suite(tmp_path)
+    repo(tmp_path, plan_text=plan_text(f"      - {group}\n      - tests/test_demo.py::test_one\n"))
+    [(_, message)] = codes(tmp_path, capsys, "E020")
+    assert "step a has a group that is not one test file with a list of test names" in message
+    assert message.endswith("p.md:11")
+
+
+def test_e020_names_the_line_of_the_citation_not_a_longer_name_that_contains_it(tmp_path, capsys):
+    suite(tmp_path)
+    repo(tmp_path, plan_text=plan_text(
+        "      - tests/test_demo.py::test_gone_too\n      - tests/test_demo.py: [test_gone]\n"))
+    lines = sorted(message.rsplit(":", 1)[1] for _, message in codes(tmp_path, capsys, "E020"))
+    assert lines == ["11", "12"]
+
+
+def test_a_test_cited_twice_is_reported_at_the_repeat(tmp_path, capsys):
+    suite(tmp_path)
+    repo(tmp_path, plan_text=plan_text(
+        "      - tests/test_demo.py: [test_one]\n      - tests/test_demo.py: [test_two, test_one]\n"))
+    [(_, message)] = codes(tmp_path, capsys, "E020")
+    assert "twice" in message and message.endswith("p.md:12")

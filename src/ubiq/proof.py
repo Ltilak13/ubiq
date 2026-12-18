@@ -3,9 +3,9 @@
 A goal criterion, a plan step, or a feature record can list `checks:`. An entry is a pytest
 node id, such as `tests/test_sync.py::test_drift` or `tests/test_x.py::TestCase::test_y`, or
 a formal citation `CHECKER:PATH#NAME`, such as `tla:specs/claim.tla#NoDoubleClaim`
-(docs/decisions/0030-evidence-citations.md), or a group `{path.py: [test, ...]}` that stands for
-the node id of each test (docs/decisions/0040-grouped-checks.md); `cited` expands groups. Like tagged scenarios (`scenario: true`), the
-cited checks prove the record: it is met, done, or shipped exactly when every proof it
+(docs/decisions/0030-evidence-citations.md), or a group `{path.py: [test, ...]}` that stands
+for the node id of each test (docs/decisions/0040-grouped-checks.md); `cited` expands groups.
+Like tagged scenarios (`scenario: true`), the cited checks prove the record: it is met, done, or shipped exactly when every proof it
 declares passed in the results of a run on `main`. A record that declares no executable
 proof falls back to a person's `review`, which says why it cannot be tested
 (`review.untestable`).
@@ -355,13 +355,19 @@ def diagnostics(root: Path, kind: str, files: Iterable[RecordFile], index: Index
     for file in files:
         path, lines = file.path, file.text.splitlines()
         for label, spec in records(kind, file.data):
-            seen: set[str] = set()
+            raw = spec.get("checks")
+            for group in (item for item in raw if isinstance(item, Mapping)) if isinstance(raw, list) else ():
+                if not _group(group):
+                    line = _line(lines, f"{next(iter(group), '')}:")
+                    found.append(Diagnostic("E020", f"{label} has a group that is not one test file with a list of test names; update `checks:` in {file.relative}:{line}", path, line))
+            seen: dict[str, int] = {}
             for node in cited(spec):
                 if node in seen:
-                    line = _line(lines, node)
+                    seen[node] += 1
+                    line = _line(lines, node, seen[node])
                     found.append(Diagnostic("E020", f"{label} cites {node} twice; update `checks:` in {file.relative}:{line}", path, line))
                     continue
-                seen.add(node)
+                seen[node] = 0
                 reason = defined(root, node, index)
                 if reason:
                     line = _line(lines, node)
@@ -369,17 +375,29 @@ def diagnostics(root: Path, kind: str, files: Iterable[RecordFile], index: Index
     return found
 
 
-def _line(lines: Sequence[str], node: str) -> int:
-    """The line that cites `node`: its own line, or the line of its name after its group key."""
-    exact = next((number for number, text in enumerate(lines, 1) if node in text), None)
-    if exact is not None or "::" not in node:
-        return exact or 1
-    key, name = node.split("::", 1)
-    start = next((number for number, text in enumerate(lines, 1) if f"{key}:" in text), None)
-    if start is None:
-        return 1
-    return next((number for number, text in enumerate(lines[start - 1:], start)
-                 if re.search(rf"(?<![\w:]){re.escape(name)}(?![\w:])", text)), start)
+def _group(item: Mapping[Any, Any]) -> bool:
+    """Whether a mapping in `checks:` is one group: one key without `::`, a non-empty list of names."""
+    [(key, names)] = item.items() if len(item) == 1 else [(None, None)]
+    return (isinstance(key, str) and "::" not in key and isinstance(names, list) and bool(names)
+            and all(isinstance(name, str) for name in names))
+
+
+def _line(lines: Sequence[str], node: str, nth: int = 0) -> int:
+    """The line of the `nth` citation of `node` (from 0): a line that names it in full, or the
+    line of its name after its group key. 1 when no line names it. The key search is not limited
+    to the record, so a key that another record also cites can place the line in that record."""
+    whole = re.compile(rf"(?<![\w/.:-]){re.escape(node)}(?![\w:])")
+    found = {number for number, text in enumerate(lines, 1) if whole.search(text)}
+    if "::" in node:
+        key, name = node.split("::", 1)
+        opens = re.compile(rf"(?<![\w/.:-]){re.escape(key)}:(?!:)")
+        named = re.compile(rf"(?<![\w:]){re.escape(name)}(?![\w:])")
+        for start, text in enumerate(lines, 1):
+            if opens.search(text):
+                found.update(next(([number] for number, line in enumerate(lines[start - 1:], start)
+                                   if named.search(line)), []))
+    ordered = sorted(found)
+    return ordered[min(nth, len(ordered) - 1)] if ordered else 1
 
 
 def all_cited(files: Iterable[tuple[str, Mapping[str, Any]]]) -> list[str]:
