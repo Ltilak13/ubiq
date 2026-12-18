@@ -18,6 +18,7 @@ criteria:
         path: tests/test_schemas.py
         anchor: def test_native_schema_validates_domain_contract_and_reports_pointer(
     gap: Explicit contracts are supported. Domain inference still needs review.
+    untestable: "Whether a domain-specific difference between schemas is justified is a judgment about the domain."
   AC3:
     assessment: unassessed
     support: []
@@ -37,6 +38,7 @@ criteria:
         path: tests/test_integrity.py
         anchor: def test_graph_rejects_invalid_constraints(
     gap: Structural validation does not establish semantic completeness.
+    untestable: "The tests check that validation runs and repeats. Whether its measurements describe the quality of a domain model is a judgment."
   AC6:
     assessment: unassessed
     support: []

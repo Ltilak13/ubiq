@@ -303,6 +303,12 @@ def adoption_table_keys(adoption_build, repo_check):
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W028"]
 
 
+@then("a use_instead word is checked in the glossary")
+def adoption_vale_export(adoption_build, repo_check):
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W030"]
+    assert (adoption_build.config.root / ".vale.ini").is_file()
+
+
 @then("the summary field is checked for restatement")
 def adoption_restated(adoption_build):
     from dataclasses import replace
@@ -315,8 +321,8 @@ def adoption_restated(adoption_build):
 
 @then("the goal query returns valid fresh results")
 def adoption_query(adoption_build):
-    from ubiq.query import select
-    report = select(adoption_build.config, adoption_build.glossary, kind="goal")
+    from ubiq.query import Filters, select
+    report = select(adoption_build.index, adoption_build.glossary, Filters(kind="goal"))
     assert report["complete"] and report["results"]
     assert all(r["conformance"] == "valid" and r["evidence_status"] == "fresh" for r in report["results"])
 
@@ -343,7 +349,7 @@ def adoption_support(adoption_build):
     from ubiq.support_check import check_support, load_entries
     cfg = adoption_build.config
     assert cfg.support
-    entries, errors = load_entries(cfg, cfg.support, Index(cfg))
+    entries, errors = load_entries(cfg.support, Index(cfg))
     assert entries and not errors and not check_support(cfg, index=Index(cfg))
 
 

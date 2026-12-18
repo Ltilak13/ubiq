@@ -42,6 +42,7 @@ RUNS = {"total_count": 4, "check_runs": [
 class Api:
     def __init__(self, body):
         self.body, self.calls, self.written = body, [], None
+        self.top_sha = "abcdef1234567"
 
     def __call__(self, path, method="GET", data=None):
         self.calls.append((method, path))
@@ -52,6 +53,8 @@ class Api:
             return STACKS
         if "/check-runs" in path:
             return RUNS
+        if path.endswith("/pulls/671"):
+            return {"number": 671, "head": {"sha": self.top_sha}}
         return {"number": 663, "body": self.body}
 
 
@@ -77,7 +80,7 @@ def test_writing_replaces_only_the_section_and_reads_the_api_four_times(tmp_path
     api = Api("Why this decision.\n")
     first = prototype_section.run(root, api, "o/r", 663, write=True)
     assert api.written == f"Why this decision.\n\n{first}\n"
-    assert [method for method, _ in api.calls] == ["GET", "GET", "GET", "PATCH"]
+    assert [method for method, _ in api.calls] == ["GET", "GET", "GET", "GET", "PATCH"]
     again = Api(api.written.replace("Why this decision.", "Why, amended."))
     prototype_section.run(root, again, "o/r", 663, write=True)
     assert again.written is None, "an unchanged section is not written again"
@@ -90,6 +93,7 @@ def test_a_dry_run_reads_and_writes_nothing_but_the_stack_and_the_checks(tmp_pat
     api = Api("")
     prototype_section.run(plans(tmp_path), api, "o/r", 663, write=False)
     assert api.calls == [("GET", "repos/o/r/stacks?pull_request=663"),
+                         ("GET", "repos/o/r/pulls/671"),
                          ("GET", "repos/o/r/commits/abcdef1234567/check-runs?per_page=100&page=1")]
 
 
@@ -105,3 +109,32 @@ def test_the_gate_is_counted_with_the_passes_and_nothing_is_expected_to_fail():
     assert "expected" not in prototype_section.ci_result(RUNS["check_runs"])
     failed = [{"id": 1, "name": "decision-gate", "status": "completed", "conclusion": "failure"}]
     assert prototype_section.ci_result(failed) == "0 passed; 1 failed: `decision-gate`"
+
+
+def run_of(id, name, conclusion, status="completed"):
+    return {"id": id, "name": name, "status": status, "conclusion": conclusion}
+
+
+def test_cancelled_skipped_and_neutral_runs_are_not_failures():
+    runs = [run_of(1, "a", "cancelled"), run_of(2, "b", "skipped"), run_of(3, "c", "neutral"),
+            run_of(4, "d", "success")]
+    result = prototype_section.ci_result(runs)
+    assert "failed" not in result
+    assert result == "1 passed; 3 not run: `a`, `b`, `c`"
+
+
+def test_a_check_with_several_runs_uses_the_latest_and_a_cancelled_rerun_never_hides_a_finished_one():
+    runs = [run_of(1, "quality", "failure"), run_of(2, "quality", "success")]
+    assert prototype_section.ci_result(runs) == "1 passed"
+    runs = [run_of(1, "quality", "success"), run_of(2, "quality", "cancelled")]
+    assert prototype_section.ci_result(runs) == "1 passed"
+    runs = [run_of(1, "quality", "cancelled"), run_of(2, "quality", "failure")]
+    assert prototype_section.ci_result(runs) == "0 passed; 1 failed: `quality`"
+
+
+def test_the_top_is_reported_at_its_current_head_not_the_stack_apis_stale_one(tmp_path):
+    api = Api("")
+    api.top_sha = "fedcba9876543"
+    section = prototype_section.run(plans(tmp_path), api, "o/r", 663, write=False)
+    assert "#671 at `fedcba9`" in section
+    assert ("GET", "repos/o/r/commits/fedcba9876543/check-runs?per_page=100&page=1") in api.calls

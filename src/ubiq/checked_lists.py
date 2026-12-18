@@ -50,9 +50,9 @@ LIST = Structure("ordered", "W025", "checked list", _validate)
 
 
 class _List(Names):
-    def __init__(self, path: Path, resolve: Resolve, glossary: Glossary, lenient: bool,
+    def __init__(self, path: Path, resolve: Resolve, glossary: Glossary,
                  targets: dict[tuple[str, str], set[str]]):
-        super().__init__(path, resolve, glossary, lenient)
+        super().__init__(path, resolve, glossary)
         self.targets = targets
 
     def check(self, block: Block) -> Iterator[tuple[str, int]]:
@@ -99,13 +99,13 @@ class _List(Names):
 
 
 def check(docs: list[Path], resolve: Resolve, glossary: Glossary, edges: Sequence[Edge],
-          index: Index, lenient: bool = False) -> list[Diagnostic]:
+          index: Index) -> list[Diagnostic]:
     """W025 for each marked ordered list in `docs` that cannot be read, and for each claim that the
     records do not support; the documents are read through `index`."""
     targets = edge_targets(edges)
     diagnostics = []
     for path, block in LIST.find(docs, index):
         found = [(block.problem, block.line)] if block.problem else sorted(
-            _List(path, resolve, glossary, lenient, targets).check(block), key=lambda claim: claim[1])
+            _List(path, resolve, glossary, targets).check(block), key=lambda claim: claim[1])
         diagnostics += [Diagnostic(LIST.code, f"{LIST.label}: {message}", path, line) for message, line in found]
     return diagnostics
