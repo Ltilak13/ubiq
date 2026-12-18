@@ -880,7 +880,7 @@ def _query_repositories(cfg: Config, args) -> dict:
         index = Index(cfg)
         try:
             glossary, _ = read_glossary(index)
-            bindings = assess_schemas(index, glossary, retain_scan_errors=True)
+            bindings = assess_schemas(index, glossary)
         except LOAD_ERRORS as exc:
             loads[cfg.root, None] = exc
             unavailable(entry, str(exc))

@@ -164,13 +164,13 @@ class Names:
     """What a document calls records: a link names the record that its file defines, and a name
     resolves as `ubiq graph` does."""
 
-    def __init__(self, path: Path, resolve: Resolve, glossary: Glossary, lenient: bool = False):
-        self.path, self.resolve, self.glossary, self.lenient = path, resolve, glossary, lenient
+    def __init__(self, path: Path, resolve: Resolve, glossary: Glossary):
+        self.path, self.resolve, self.glossary = path, resolve, glossary
 
     def field(self, record: Term, name: str) -> object:
         """The frontmatter value of `name` in `record`'s file, as written."""
         try:
-            return shared_fields(record.file, self.glossary.index, self.glossary, self.lenient).get(name)
+            return shared_fields(record.file, self.glossary.index, self.glossary).get(name)
         except InvalidRecord as exc:
             raise LookupError(f"cannot read {name} of {record.qualified} ({exc})") from exc
 
@@ -178,7 +178,7 @@ class Names:
         """The mapping that this file's own frontmatter holds under `field`, such as a plan's
         `steps`, or None when it holds none."""
         try:
-            mapping = shared_fields(self.path, self.glossary.index, self.glossary, self.lenient).get(field)
+            mapping = shared_fields(self.path, self.glossary.index, self.glossary).get(field)
         except InvalidRecord:
             return None
         return {str(key): value for key, value in mapping.items()} if isinstance(mapping, dict) else None

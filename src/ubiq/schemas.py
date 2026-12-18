@@ -687,12 +687,11 @@ class Binding:
     scan_errors: list[tuple[str, GlobError]] = field(default_factory=list)
 
 
-def assess_schemas(index: Index, glossary, *, retain_scan_errors: bool = False) -> list[Binding]:
-    """Assess the bindings of `index.config`, reading through `index`. Opt-in scan recovery
-    retains targets discovered before failure."""
-    cached = index.assessments.get(retain_scan_errors)
-    if cached is not None:
-        return cached
+def assess_schemas(index: Index, glossary) -> list[Binding]:
+    """Assess the bindings of `index.config` once per index, reading through `index`. A pattern
+    that cannot be scanned keeps its error and the targets found before it failed."""
+    if index.assessment is not None:
+        return index.assessment
     cfg = index.config
     bindings: list[Binding] = []
     for position, spec in enumerate(cfg.schemas):
@@ -714,8 +713,6 @@ def assess_schemas(index: Index, glossary, *, retain_scan_errors: bool = False) 
                 for path in _selected(index, pattern):
                     matches.add(path)
             except GlobError as exc:
-                if not retain_scan_errors:
-                    raise
                 binding.scan_errors.append((pattern.pattern, exc))
             else:
                 if not matches:
@@ -734,7 +731,7 @@ def assess_schemas(index: Index, glossary, *, retain_scan_errors: bool = False) 
                                                         cfg.root, glossary)
             except (LoadError, OSError, ValueError, TypeError, Unresolvable, RecursionError) as exc:
                 target.errors = [f"schema validation failed: {exc}"]
-    index.assessments[retain_scan_errors] = bindings
+    index.assessment = bindings
     return bindings
 
 

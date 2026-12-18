@@ -190,8 +190,8 @@ class Build:
                              if not path.resolve().is_relative_to(cfg.root))
         diags = run_checks(
             glossary, self.checked_refs(), cfg.external_id_patterns,
-            skip_unlinked=skip_mentions, unlinked_except=cfg.unlinked_except, lenient=cfg.lenient)
-        diags.extend(restated_values(glossary, cfg.restated_values, cfg.lenient))
+            skip_unlinked=skip_mentions, unlinked_except=cfg.unlinked_except)
+        diags.extend(restated_values(glossary, cfg.restated_values))
         return diags
 
     def resolve(self, query: str) -> Term:
@@ -590,11 +590,11 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(record_maps.check(result))
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges(), result.index))
     diags.extend(checked_tables.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
-                                      result.index, result.config.lenient))
+                                      result.index))
     diags.extend(checked_lists.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
-                                     result.index, result.config.lenient))
+                                     result.index))
     diags.extend(checked_task_lists.check(_live_docs(result), result.resolve, result.glossary, result.index,
-                                          result.config.lenient, results))
+                                          results))
     diags.extend(checked_outlines.check(_live_docs(result), result.config.root, result.index))
     diags.extend(table_keys.check(_live_docs(result), result.index))
     if result.config.spec_kit:

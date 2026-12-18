@@ -59,9 +59,9 @@ TASKS = Structure("tasks", "W026", "checked task list", _validate)
 
 
 class _Tasks(Names):
-    def __init__(self, path: Path, resolve: Resolve, glossary: Glossary, lenient: bool,
+    def __init__(self, path: Path, resolve: Resolve, glossary: Glossary,
                  results: Mapping[tuple[str, str], str] | None = None):
-        super().__init__(path, resolve, glossary, lenient)
+        super().__init__(path, resolve, glossary)
         self.results = results
 
     def check(self, block: Block) -> Iterator[tuple[str, int]]:
@@ -125,13 +125,13 @@ class _Tasks(Names):
 
 
 def check(docs: list[Path], resolve: Resolve, glossary: Glossary, index: Index,
-          lenient: bool = False, results: Mapping[tuple[str, str], str] | None = None) -> list[Diagnostic]:
+          results: Mapping[tuple[str, str], str] | None = None) -> list[Diagnostic]:
     """W026 for each marked task list in `docs` that cannot be read, and for each box that the
     records do not support; the documents are read through `index`. `results` decides the boxes
     of a `done=proved` list; without it they are not checked."""
     diagnostics = []
     for path, block in TASKS.find(docs, index):
         found = ([(block.problem, block.line)] if block.problem
-                 else _Tasks(path, resolve, glossary, lenient, results).check(block))
+                 else _Tasks(path, resolve, glossary, results).check(block))
         diagnostics += [Diagnostic(TASKS.code, f"{TASKS.label}: {message}", path, line) for message, line in found]
     return diagnostics
