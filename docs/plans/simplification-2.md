@@ -913,6 +913,7 @@ steps:
       - test: tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
         why: "the fallback list shrinks to the one entry point, build, now named CREATES_INDEX, so every other function takes the index it is given (index-carries-config-cited)"
   index-carries-config-cited:
+    issue: 907
     priority: P3
     requires: []
     branch: claude/ubiq-merge-order-reorient-2ss9wx-index-cited
