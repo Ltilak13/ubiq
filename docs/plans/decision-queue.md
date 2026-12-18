@@ -96,6 +96,9 @@ steps:
       - tests/test_prototype_section.py::test_a_dry_run_reads_and_writes_nothing_but_the_stack_and_the_checks
       - tests/test_prototype_section.py::test_a_decision_with_nothing_stacked_on_it_says_so
       - tests/test_prototype_section.py::test_the_gate_is_counted_with_the_passes_and_nothing_is_expected_to_fail
+      - tests/test_prototype_section.py::test_cancelled_skipped_and_neutral_runs_are_not_failures
+      - tests/test_prototype_section.py::test_a_check_with_several_runs_uses_the_latest_and_a_cancelled_rerun_never_hides_a_finished_one
+      - tests/test_prototype_section.py::test_the_top_is_reported_at_its_current_head_not_the_stack_apis_stale_one
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   prototype-rule:
@@ -254,7 +257,11 @@ the sync, and the answers become records through a command that an agent runs.
   stack.
 - `prototype-section` adds a script that writes, between markers in the decision's pull
   request body, its prototype: each layer stacked on it, the plan step of each, and the CI
-  result of the top.
+  result of the top. The top's CI counts a cancelled, skipped, or neutral run as not run, not
+  failed, and it reads the top's current head from its pull request, not from the stack API.
+  Those two changes edit `test_writing_replaces_only_the_section_and_reads_the_api_four_times`
+  and `test_a_dry_run_reads_and_writes_nothing_but_the_stack_and_the_checks`, which now expect
+  the extra read of the top's pull request, and three new tests cite the new behavior.
 - `prototype-rule` writes the rule: the stack is a prototype, the agents keep it green, the
   owner merges a stack in one action, how a proposal changes or is rejected, one stack per
   decision, and how an agent builds a stack from the top down to save the API quota.

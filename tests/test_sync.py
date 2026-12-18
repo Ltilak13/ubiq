@@ -269,7 +269,7 @@ def test_every_issue_number_a_record_names_is_backed(tmp_path):
     (tmp_path / 'r/a.md').write_text(
         '---\nname: a\nstatus: proposed\nissue: 10\ntrunk: main\nsteps:\n  s:\n    issue: 11\n    requires: []\n'
         '  t:\n    requires: []\n    pr: 12\ncriteria:\n  AC1:\n    issues: [13, 14]\nquestion: 15\n---\n')
-    assert backed_issue_numbers(load_config(tmp_path)) == {10, 11, 13, 14, 15}
+    assert backed_issue_numbers(Index(load_config(tmp_path))) == {10, 11, 13, 14, 15}
 
 
 def test_wrapped_criterion_is_read_whole(tmp_path):
