@@ -9,6 +9,9 @@ after it installs ubiq into the worktree's own .venv:
 It also fails when the git identity that a commit in the checkout would use fails
 check_commit_authors.py, the rule CI applies to every commit of a pull request.
 
+A CI job commits nothing and sets no identity, so the identity check is skipped when the CI
+environment variable is set. check_commit_authors.py checks the commits of the pull request there.
+
 It exits 0 when ubiq imports from the checkout that holds --root and the identity passes,
 or when no checkout holds it, and 1 when another install shadows the checkout or the
 identity names an agent or is unset.
@@ -17,6 +20,7 @@ identity names an agent or is unset.
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -61,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"doctor: ubiq imports from {running}, expected {expected}. "
               "Another install shadows this checkout; run scripts/dev-env.sh.", file=sys.stderr)
         return 1
-    problem = identity_problem(checkout)
+    problem = None if os.environ.get("CI") else identity_problem(checkout)
     if problem:
         print(f"doctor: {problem} {IDENTITY_FIX}", file=sys.stderr)
         return 1

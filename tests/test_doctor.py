@@ -16,6 +16,7 @@ RUNNING = Path(ubiq.__file__).resolve().parent
 @pytest.fixture(autouse=True)
 def _human_identity(monkeypatch):
     """Pin the git identity so each test sets it and none reads the developer's config."""
+    monkeypatch.delenv("CI", raising=False)
     for who in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{who}_NAME", "Ada Dev")
         monkeypatch.setenv(f"GIT_{who}_EMAIL", "ada@example.com")
@@ -76,8 +77,19 @@ def test_the_doctor_script_fails_when_no_git_identity_is_set(tmp_path, capsys, m
     monkeypatch.setenv("GIT_CONFIG_SYSTEM", "/dev/null")
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("EMAIL", "")
+    # macOS builds an identity from the account and host name unless git is told to use only config.
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "user.useConfigOnly")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "true")
     assert _doctor().main(["--root", str(_checkout(tmp_path))]) == 1
     assert "git config user.email" in capsys.readouterr().err
+
+
+def test_the_doctor_script_skips_the_identity_check_in_ci_where_no_job_commits(tmp_path, monkeypatch):
+    monkeypatch.setenv("CI", "true")
+    monkeypatch.setenv("GIT_AUTHOR_NAME", "Claude")
+    monkeypatch.setenv("GIT_AUTHOR_EMAIL", "noreply@anthropic.com")
+    assert _doctor().main(["--root", str(_checkout(tmp_path))]) == 0
 
 
 def test_the_doctor_script_uses_the_rule_of_check_commit_authors():
