@@ -96,12 +96,22 @@ Prefer this form. A criterion that cannot be written as a scenario is a sign it 
 restating; the forms below remain for criteria that need human judgment.
 
 A criterion can instead cite `checks:`, tests that decide it
-([cited tests](../github-sync.md#cited-tests)).
+([cited tests](../github-sync.md#cited-tests)). A criterion that tests or scenarios can
+decide takes one of these forms (decision 0039).
+A test that the criterion already cites in `support` can move into its `checks:`.
 
 For the other criteria, frontmatter owns the current assessment. `unassessed` means no criterion review
 is recorded. `partial` means supporting evidence is identified but a gap remains.
-Neither value asserts that the criterion passed. `met` records that a reviewer
-checked the cited evidence against the acceptance text and found that it holds.
+Neither value asserts that the criterion passed. A `partial` criterion also says why tests
+do not decide it yet, in exactly one of two fields. `untestable` says why no test or scenario
+can decide some part of it: the part needs judgment, or depends on something outside the
+repository. `missing_checks` names the tests that would decide it and are not built or cited
+yet; when they are, the criterion moves to `checks:`. A criterion whose only gap is a review
+fits neither field, so it moves to `checks:`. `gap` says what the cited evidence does not
+establish, and the field says why tests do not establish it.
+`met` records that a reviewer
+checked the cited evidence against the acceptance text and found that it holds, and it sets
+`untestable`.
 A `met` criterion needs at least one supporting feature and a `review` record
 with a non-empty `by` (who reviewed), `note` (what they checked), `at` (the full
 commit SHA they checked), and `date`. Only a `met` criterion can carry `review`.

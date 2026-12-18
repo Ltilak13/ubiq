@@ -79,6 +79,12 @@ steps:
       - tests/test_cited_checks_fail_on_base.py::test_a_passing_test_that_another_criterion_or_no_support_cited_still_fails
   criterion-untestable-reason:
     requires: [moved-citations]
+    branch: claude/exciting-darwin-zu3gv9-untestable-reason
+    base: claude/exciting-darwin-zu3gv9-moved-citations
+    checks:
+      - tests/test_goals.py::test_a_partial_criterion_says_whether_it_needs_judgment_or_tests_not_yet_built
+      - tests/test_goals.py::test_a_met_criterion_says_why_no_test_can_decide_it
+      - tests/test_proof_check.py::test_a_met_criterion_gives_its_reason_on_the_criterion_not_the_review
 ---
 
 # Plan: checked evidence

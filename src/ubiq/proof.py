@@ -408,8 +408,11 @@ def judged_diagnostics(goals: Iterable[RecordFile]) -> list[Diagnostic]:
     for file in goals:
         criteria = file.data.get("criteria")
         if isinstance(criteria, Mapping):
-            found += _judged(file, [(f"criterion {ac}", ("criteria", ac), c) for ac, c in criteria.items()
-                                    if isinstance(c, Mapping) and not executable(c) and c.get("assessment") == "met"])
+            # A goal criterion gives its reason on the criterion, not its review (decision 0039).
+            found += _judged(file, [(f"criterion {ac}", ("criteria", ac), {**c, "review": {"untestable": c.get("untestable")}})
+                                    for ac, c in criteria.items()
+                                    if isinstance(c, Mapping) and not executable(c) and c.get("assessment") == "met"
+                                    and isinstance(c.get("review"), Mapping)])
     return found
 
 
