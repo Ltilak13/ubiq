@@ -548,6 +548,74 @@ symbols:
       required: ["actions"]
     result: {"type": "null", "x-python-type": "None"}
     errors: false
+  FACTS:
+    id: symbol:ubiq.sync.FACTS
+    feature: github-sync
+    term: FACTS
+    scenarios: [tests/test_github_adoption.py::test_only_a_fact_that_a_facts_entry_mirrors_is_adopted]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {"type": "array", "x-python-type": "tuple[Callable[[Desired, Sequence[int], _View], list[Action]], ...]"}
+    errors: false
+  ADOPTED:
+    id: symbol:ubiq.sync.ADOPTED
+    feature: github-sync
+    term: ADOPTED
+    scenarios: [tests/test_github_adoption.py::test_only_a_fact_that_a_facts_entry_mirrors_is_adopted]
+    params:
+      type: object
+      additionalProperties: false
+      properties: {}
+    result: {"type": "object", "x-python-type": "dict[Any, tuple[str, Callable[[int, _View], Any], Callable[[Desired], Any]]]"}
+    errors: false
+  GitHubEdit:
+    id: symbol:ubiq.sync.GitHubEdit
+    feature: github-sync
+    term: GitHub edit
+    scenarios: [tests/test_github_adoption.py::test_a_record_that_changed_since_main_conflicts_and_nothing_is_written]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        item: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Desired"}
+        issue: {"x-python-kind": "positional-or-keyword", "type": "integer", "x-python-type": "int"}
+        field: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
+        github: {"x-python-kind": "positional-or-keyword", "x-python-type": "Any"}
+        record: {"x-python-kind": "positional-or-keyword", "x-python-type": "Any"}
+      required: ["item", "issue", "field", "github", "record"]
+    result: {}
+    errors: false
+  github_edits:
+    id: symbol:ubiq.sync.github_edits
+    feature: github-sync
+    term: GitHub edits
+    scenarios: [tests/test_github_adoption.py::test_a_priority_label_edited_on_github_is_a_patch_that_write_applies, tests/test_github_adoption.py::test_blocked_by_links_edited_on_github_become_requires_values, tests/test_github_adoption.py::test_a_sub_issue_moved_on_github_becomes_the_part_of_of_its_record]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        desired: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Iterable[Desired]"}
+        issues: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Issue]"}
+        options: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "PlanOptions", "x-python-default": "PlanOptions()"}
+      required: ["desired", "issues"]
+    result: {"type": "array", "x-python-type": "tuple[list[GitHubEdit], dict[int, Mapping[str, str]]]"}
+    errors: false
+  read_issues:
+    id: symbol:ubiq.sync.read_issues
+    feature: github-sync
+    term: read issues
+    scenarios: [tests/test_github_adoption.py::test_a_priority_label_edited_on_github_is_a_patch_that_write_applies]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        github: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "GitHub"}
+        desired: {"x-python-kind": "positional-or-keyword", "type": "array", "x-python-type": "Sequence[Desired]"}
+      required: ["github", "desired"]
+    result: {"type": "array", "x-python-type": "list[Issue]"}
+    errors: false
 ---
 
 # sync.py
@@ -664,3 +732,23 @@ A note for each proposed plan with more than half of its steps proved, for the s
 ## `report_attention`
 
 Print the needs-attention and proposed-plan notes on stderr.
+
+## `FACTS`
+
+Each mirrored fact, as the function that plans the actions that make GitHub match a desired item.
+
+## `ADOPTED`
+
+The facts a hand edit on GitHub can be adopted from, each keyed by its `FACTS` entry, with the field it maps back to.
+
+## `GitHubEdit`
+
+A mirrored fact that GitHub holds and the record does not: an edit made on GitHub.
+
+## `github_edits`
+
+Each adoptable fact where GitHub differs from the desired items, and the item that tracks each issue.
+
+## `read_issues`
+
+Every issue, with the sub-issues of each issue that a desired item is a child of.

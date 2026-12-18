@@ -69,6 +69,14 @@ steps:
       - tests/test_readme_line_edits.py::test_a_readme_line_and_its_field_that_both_changed_conflict
   github-adoption:
     requires: [view-baseline, write-command-rule]
+    checks:
+      - tests/test_github_adoption.py::test_a_priority_label_edited_on_github_is_a_patch_that_write_applies
+      - tests/test_github_adoption.py::test_blocked_by_links_edited_on_github_become_requires_values
+      - tests/test_github_adoption.py::test_a_sub_issue_moved_on_github_becomes_the_part_of_of_its_record
+      - tests/test_github_adoption.py::test_a_record_that_changed_since_main_conflicts_and_nothing_is_written
+      - tests/test_github_adoption.py::test_a_working_tree_that_already_holds_githubs_value_needs_no_patch
+      - tests/test_github_adoption.py::test_only_a_fact_that_a_facts_entry_mirrors_is_adopted
+      - tests/test_github_adoption.py::test_the_drift_job_prints_the_patch_that_adopts_the_drift_in_its_summary
 ---
 
 # Plan: view sync
@@ -116,8 +124,8 @@ reverses a decision of that plan's spec (#118).
   adopt a hand edit on GitHub (a priority label, a blocked-by link, a sub-issue). CI never
   writes to git. This step reverses #118's rule that the GitHub mirror is one-directional
   and that `--apply` restores drifted facts, so it starts only after a decision record
-  changes that rule. [Decision 0022](../decisions/0022-github-adoption.md) proposes that
-  change; the step starts once it is accepted.
+  changes that rule. [Decision 0022](../decisions/0022-github-adoption.md) made that
+  change.
 - Conflicts: in every step, when a view and its frontmatter both changed and disagree, the
   run stops, names both locations, and writes nothing. Only facts carry back; layout,
   styling, and the prose around a value stay as written.

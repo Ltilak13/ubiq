@@ -322,6 +322,7 @@ ubiq diagram state plan:my-plan        # Mermaid state diagram of a record's sta
 ubiq diagram schema --format table     # the bound schemas as Mermaid or field tables
 ubiq sync                              # carry edited views back to frontmatter
 ubiq sync github                       # mirror records to issues (docs/github-sync.md)
+ubiq sync --from github                # the frontmatter patch that adopts edits made on GitHub
 ubiq maps                              # preview every generated block and list (--write rewrites them)
 ubiq adoption                          # feature adoption scorecard (--write updates its README)
 ```

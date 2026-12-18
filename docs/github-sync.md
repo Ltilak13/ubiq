@@ -770,6 +770,37 @@ reads records (from the working tree, or from a revision with `--ref`, through a
 read-only `git show`) and writes only to GitHub issues and their generated comments, and only with
 `--apply`. Changing a fact means a pull request that edits the record.
 
+## Adopting an edit made on GitHub
+
+A hand edit on GitHub is drift, and the next `--apply` restores the record's value. To keep
+the edit instead, `ubiq sync --from github` prints the frontmatter patch that makes the
+records match GitHub ([decision 0022](decisions/0022-github-adoption.md)):
+
+```bash
+ubiq sync --from github              # print the patch as a unified diff; exit 1 when there is one
+ubiq sync --from github --write      # apply it to the working tree; nothing commits it
+ubiq sync --from github --base REV   # the records GitHub mirrors (default: origin/main)
+```
+
+The baseline is the records at `--base`, which the last `--apply` mirrored. A mirrored fact
+that differs from them on GitHub is an edit made there. Each one maps back through the fact
+that mirrors it, so a fact the sync does not mirror can't be adopted:
+
+| Edit on GitHub | Frontmatter it changes |
+| --- | --- |
+| a [priority](#priority) label | the item's `priority`, on its plan step or criterion when it is one |
+| a blocked-by link added or removed | a plan step's `requires`, naming the step that tracks the blocker ([requires](#requires)) |
+| a sub-issue moved under another record's issue | the `part_of` of the record that sets it ([sub-issues](#sub-issues)) |
+
+The run adopts an edit only when the working tree's record still has the value from the
+base. When the record changed too, the run names both, writes nothing, and exits 2, as
+[decision 0021](decisions/0021-view-baseline.md) says for views. When the working tree
+already holds GitHub's value, there is nothing to adopt. An edit that no field can hold,
+such as two priority labels on one issue, a blocker that tracks no plan step, or a sub-issue
+that no record puts under a parent, is listed on stderr as not adopted. The patch also
+regenerates the record maps that the changed records draw, as `ubiq sync` does. The run
+follows the [writing-command rule](spec.md#writing-commands).
+
 ## Drift and pending changes
 
 Drift is GitHub disagreeing with the plan produced by a revision's code and
@@ -808,7 +839,8 @@ are cached by the commit of `main`, so runs on one commit run the scenarios once
 `apply` runs them itself only when `main` moved while it waited. The workflow has no `paths:` filter, because GitHub path
 filters cannot read `sync.records` from `ubiq.yaml`, and a plan with nothing to do is cheap. A
 daily schedule runs `--check --ignore-derived` against `main`, reports edits made on GitHub in
-the step summary, and may fail the run; it never applies. The apply and scheduled
+the step summary beside the patch that would [adopt them](#adopting-an-edit-made-on-github),
+and may fail the run; it never applies or commits. The apply and scheduled
 check run scenarios from their own checkout. Apply names that checkout commit in
 closure comments, including for pull request events where the event SHA can differ.
 

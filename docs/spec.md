@@ -1283,6 +1283,7 @@ The commands that follow the rule:
 | --- | --- | --- |
 | `ubiq maps` | the managed `<!-- ubiq:map -->` blocks, the block in `support.table`, the generated lists in the decisions, plans and goals READMEs, and the `<!-- ubiq:reference -->` blocks | lists each view, and prints the support table |
 | `ubiq sync` | frontmatter that adopts an edited view, and the views it regenerates | |
+| `ubiq sync --from github` | frontmatter that adopts an edit made on GitHub, and the views it regenerates ([adopting an edit](github-sync.md#adopting-an-edit-made-on-github)) | |
 | `ubiq adoption` | the block in `adoption.readme` | prints the scorecard |
 | `ubiq sync github` | GitHub issues, with `--apply` | |
 
