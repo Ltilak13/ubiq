@@ -1,11 +1,11 @@
 ---
 name: tracking-package
 question: 460
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
 decided: 2026-12-18
-by: Proposed by an agent in a Claude Code session on 2026-12-18, for step tracking-package-decision of plan simplification-2
+by: "Ltilak13 accepted it by merging pull request 903"
 options: [keep src/ubiq flat and split sync.py into more top-level modules, put the GitHub sync modules in one package named ubiq.tracking, make a package for every cluster of modules in one change, make one package for each goal]
 outcome:
   - "`src/ubiq/tracking/` is a package. It holds the four modules that mirror records to GitHub: `sync`, `github`, `landed`, and `ready`."
