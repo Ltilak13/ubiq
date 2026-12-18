@@ -41,6 +41,10 @@ steps:
     pr: [838]
   covered-drift:
     requires: [evidence-strength]
+  testable-criteria:
+    requires: []
+  criterion-untestable-reason:
+    requires: [testable-criteria]
 ---
 
 # Plan: checked evidence
@@ -70,6 +74,11 @@ restated here.
   before the model is written.
 - `covered-drift`: A second decision says how a citation names the code it covers and the
   commit it was confirmed at. `ubiq check` then reports covered code that changed later.
+- `testable-criteria`: The owner accepts [decision 0039](../decisions/0039-testable-criteria.md)
+  by merging its pull request.
+- `criterion-untestable-reason`: A `partial` or `met` goal criterion states in `untestable` why
+  no test can decide it, and `ubiq check` fails one that does not. Each `partial` criterion on
+  `main` moves to `checks:`, gets the reason, or is split, in the same pull request.
 
 A step gets `checks:` in the pull request that starts its work.
 
@@ -78,35 +87,39 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=8b837bd206ba -->
+<!-- ubiq:map preset=plan-prerequisites base=002b4cecdcbd -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
   accDescr {
-    checked-evidence has 5 steps.
-    No prerequisites: evidence-citations.
+    checked-evidence has 7 steps.
+    No prerequisites: evidence-citations and testable-criteria.
     cited-formal-exists waits on evidence-citations.
     claim-model waits on cited-formal-exists.
     covered-drift waits on evidence-strength.
+    criterion-untestable-reason waits on testable-criteria.
     evidence-strength waits on cited-formal-exists.
-    Nothing waits on claim-model and covered-drift.
+    Nothing waits on claim-model, covered-drift and criterion-untestable-reason.
     Implemented by pull requests: cited-formal-exists (#835), claim-model (#838) and evidence-citations (#826).
   }
   step_1["cited-formal-exists (#35;830)"]
   step_2["claim-model (#35;832)"]
   step_3["covered-drift"]
-  step_4["evidence-citations"]
-  step_5["evidence-strength"]
+  step_4["criterion-untestable-reason"]
+  step_5["evidence-citations"]
+  step_6["evidence-strength"]
+  step_7["testable-criteria"]
   pr_835["Pull request #35;835"]
   pr_838["Pull request #35;838"]
   pr_826["Pull request #35;826"]
-  step_4 --> step_1
+  step_5 --> step_1
   step_1 --> step_2
-  step_5 --> step_3
-  step_1 --> step_5
+  step_6 --> step_3
+  step_7 --> step_4
+  step_1 --> step_6
   step_1 -->|implemented by| pr_835
   step_2 -->|implemented by| pr_838
-  step_4 -->|implemented by| pr_826
+  step_5 -->|implemented by| pr_826
   click step_1 "https://github.com/Ltilak13/ubiq/issues/830"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/832"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
