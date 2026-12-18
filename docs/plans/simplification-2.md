@@ -8,7 +8,7 @@ steps:
   record-index:
     issue: 437
     requires: []
-    pr: [461, 508, 509, 511, 512]
+    pr: [461, 508, 509, 511, 512, 703]
     checks:
       - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
     moved_from:
@@ -262,6 +262,10 @@ steps:
       - tests/test_module_jobs.py::test_the_github_adapter_and_ubiq_next_have_their_own_modules
       - tests/test_module_jobs.py::test_only_revision_starts_git
       - tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
+  tracking-package-decision:
+    requires: []
+    branch: docs/tracking-package-decision
+    pr: 903
   cli-shared-setup:
     issue: 551
     requires: []
