@@ -59,6 +59,28 @@ properties:
     items:
       type: string
       pattern: ^([^\s:]+\.py(::[A-Za-z_][A-Za-z0-9_]*){1,2}|[a-z][a-z0-9_]*:[^\s:#]+#[^\s:#]+)$
+  edits:
+    description: The cited tests that a pull request edits on purpose, and why, so a reviewer of this record
+      sees the edit without a rename. Add an entry in the pull request that edits the test, and remove it
+      in the next pull request that changes this record. `scripts/cited_test_edits.py` accepts an entry for
+      a test of `checks:` that the pull request edits, and reports one for a test it does not edit, one that
+      `checks:` does not cite, and one left from an earlier pull request.
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required:
+        - test
+        - why
+      properties:
+        test:
+          description: A pytest node id that this record cites in `checks:`.
+          type: string
+          pattern: ^[^\s:]+\.py(::[A-Za-z_][A-Za-z0-9_]*){1,2}$
+        why:
+          description: What changed in the test and why the assertions still hold or changed.
+          $ref: primitives.yaml#/$defs/nonBlankText
+      additionalProperties: false
   pr:
     description: The implementing pull request, or a list of them.
     oneOf:

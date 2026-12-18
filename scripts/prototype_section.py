@@ -8,7 +8,7 @@ step, and the CI result of the top of the stack, which holds every layer.
 
 It reads the stack from the stack API, the plan steps from the plan records in the checkout (run it
 on the top of the stack, where every layer's `pr` is recorded), and the check runs of the top's head.
-It costs three API reads, plus one per further 100 check runs, and one write with `--write`.
+It costs four API reads, plus one per further 100 check runs, and one write with `--write`.
 
 Usage: prototype_section.py PR [--write]
 Reads GH_REPO (owner/name). Without `--write` it prints the section and changes nothing.
@@ -29,7 +29,8 @@ import yaml
 PLANS = "docs/plans"
 START = "<!-- ubiq-prototype:start -->"
 END = "<!-- ubiq-prototype:end -->"
-FAILED = {"failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale"}
+FAILED = {"failure", "timed_out", "action_required", "startup_failure", "stale"}
+NOT_RUN = {"cancelled", "skipped", "neutral"}
 
 
 def frontmatter(text: str) -> dict:
@@ -66,14 +67,22 @@ def ci_result(runs: list[dict]) -> str:
     """One line for the latest run of each check: pending, failed, or passed."""
     latest: dict[str, dict] = {}
     for run in sorted(runs, key=lambda run: run.get("id", 0)):
+        kept = latest.get(run["name"])
+        # A cancelled run was superseded: it never replaces a run that finished.
+        if kept and run.get("conclusion") == "cancelled" and kept.get("conclusion") != "cancelled":
+            continue
         latest[run["name"]] = run
     pending = sorted(name for name, run in latest.items() if run.get("status") != "completed")
     failed = sorted(name for name, run in latest.items()
                     if run.get("status") == "completed" and run.get("conclusion") in FAILED)
-    passed = len(latest) - len(pending) - len(failed)
+    not_run = sorted(name for name, run in latest.items()
+                     if run.get("status") == "completed" and run.get("conclusion") in NOT_RUN)
+    passed = len(latest) - len(pending) - len(failed) - len(not_run)
     parts = [f"{passed} passed"]
     if failed:
         parts.append(f"{len(failed)} failed: {', '.join(f'`{name}`' for name in failed)}")
+    if not_run:
+        parts.append(f"{len(not_run)} not run: {', '.join(f'`{name}`' for name in not_run)}")
     if pending:
         parts.append(f"{len(pending)} pending: {', '.join(f'`{name}`' for name in pending)}")
     if not latest:
@@ -111,6 +120,9 @@ def run(root: Path, api: Callable[..., object], repo: str, number: int, write: b
     layers = layers_above(stacks, number)
     runs: list[dict] = []
     if layers:
+        # The stack API can lag a push, so the top's head comes from the pull request itself.
+        top: dict = api(f"repos/{repo}/pulls/{layers[-1]['number']}")  # type: ignore[assignment]
+        layers[-1] = {**layers[-1], "head": {**layers[-1]["head"], **top.get("head", {})}}
         sha = layers[-1]["head"]["sha"]
         page = 1
         while True:
