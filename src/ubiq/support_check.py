@@ -51,14 +51,13 @@ class Entry:
         return tuple(int(n) for n in self.version.split("."))
 
 
-def load_entries(cfg: Config, spec: SupportSpec,
-                 index: Index) -> tuple[list[Entry], list[Diagnostic]]:
+def load_entries(spec: SupportSpec, index: Index) -> tuple[list[Entry], list[Diagnostic]]:
     """The support records that load and carry every field; schema validation reports the rest.
 
     Records are read through `index`."""
     entries: list[Entry] = []
     diags: list[Diagnostic] = []
-    for path in sorted(spec.records.walk(cfg.ignore, index=index)):
+    for path in sorted(spec.records.walk(index.config.ignore, index=index)):
         if not path.is_file():
             continue
         try:
@@ -73,7 +72,7 @@ def load_entries(cfg: Config, spec: SupportSpec,
         entries.append(Entry(path, *(data[f] for f in fields)))
     if not entries and not diags:
         diags.append(Diagnostic("E017", f"no support records match {spec.records.pattern}",
-                           cfg.root / "ubiq.yaml"))
+                           index.config.root / "ubiq.yaml"))
     return sorted(entries, key=lambda e: (e.runtime, e.key)), diags
 
 
@@ -132,8 +131,8 @@ def _check_records(entries: list[Entry]) -> list[Diagnostic]:
     return diags
 
 
-def _check_requires(cfg: Config, spec: SupportSpec, python: list[Entry], index: Index) -> list[Diagnostic]:
-    path = cfg.root / spec.pyproject
+def _check_requires(spec: SupportSpec, python: list[Entry], index: Index) -> list[Diagnostic]:
+    path = index.config.root / spec.pyproject
     diags: list[Diagnostic] = []
     text = _read(path, spec.pyproject, diags, index)
     if text is None:
@@ -184,8 +183,8 @@ def _matrix_versions(workflow: dict, spec: SupportSpec) -> tuple[set[str], str |
     return {str(v) for v in found}, None
 
 
-def _check_workflow(cfg: Config, spec: SupportSpec, python: list[Entry], index: Index) -> list[Diagnostic]:
-    path = cfg.root / spec.workflow
+def _check_workflow(spec: SupportSpec, python: list[Entry], index: Index) -> list[Diagnostic]:
+    path = index.config.root / spec.workflow
     diags: list[Diagnostic] = []
     text = _read(path, spec.workflow, diags, index)
     if text is None:
@@ -227,14 +226,14 @@ def _check_workflow(cfg: Config, spec: SupportSpec, python: list[Entry], index: 
     return diags
 
 
-def _check_features(cfg: Config, spec: SupportSpec, index: Index) -> list[Diagnostic]:
+def _check_features(spec: SupportSpec, index: Index) -> list[Diagnostic]:
     if not spec.features:
         return []
     diags: list[Diagnostic] = []
-    text = _read(cfg.root / spec.pyproject, spec.pyproject, diags, index)
+    text = _read(index.config.root / spec.pyproject, spec.pyproject, diags, index)
     known = extras(text) if text is not None else set()
     for glob in spec.features:
-        for path in sorted(glob.walk(cfg.ignore, index=index)):
+        for path in sorted(glob.walk(index.config.ignore, index=index)):
             if not path.is_file():
                 continue
             try:
@@ -286,10 +285,10 @@ def rewrite_table(text: str, path: Path, entries: list[Entry]) -> str:
     return replace(text, block, table_rows(entries))
 
 
-def _check_table(cfg: Config, spec: SupportSpec, entries: list[Entry], index: Index) -> list[Diagnostic]:
+def _check_table(spec: SupportSpec, entries: list[Entry], index: Index) -> list[Diagnostic]:
     if spec.table is None:
         return []
-    path = cfg.root / spec.table
+    path = index.config.root / spec.table
     diags: list[Diagnostic] = []
     text = _read(path, spec.table, diags, index)
     if text is None:
@@ -323,13 +322,13 @@ def check_support(cfg: Config, today: datetime.date | None = None, *,
     spec = cfg.support
     if spec is None:
         return []
-    entries, diags = load_entries(cfg, spec, index)
+    entries, diags = load_entries(spec, index)
     diags += _check_records(entries)
     python = [e for e in entries if e.runtime == "python"]
     if python:
-        diags += _check_requires(cfg, spec, python, index)
-        diags += _check_workflow(cfg, spec, python, index)
-    diags += _check_table(cfg, spec, entries, index)
-    diags += _check_features(cfg, spec, index)
+        diags += _check_requires(spec, python, index)
+        diags += _check_workflow(spec, python, index)
+    diags += _check_table(spec, entries, index)
+    diags += _check_features(spec, index)
     diags += _eol(entries, today or datetime.datetime.now(datetime.timezone.utc).date())
     return diags

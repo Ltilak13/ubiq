@@ -231,10 +231,10 @@ def _index_refs(schema):
     return resolver, locations
 
 
-def bound_schema(root: Path, location: str, index: Index):
+def bound_schema(location: str, index: Index):
     """The selected schema, its reference resolver and validator for a configured location.
 
-    Through `index` (whose root is `root`), the result is computed once per index and shared."""
+    Through `index`, the result is computed once per index and shared."""
     return index.schema(location).bound
 
 
@@ -437,11 +437,13 @@ class RecordFile:
         return value
 
 
-def record_paths(cfg, kind: str, *, skip_unreadable: bool = False, index: Index) -> list[Path]:
-    """The files that `sync.records` selects as `kind`, in path order, walked through `index`.
+def record_paths(index: Index, kind: str, *, skip_unreadable: bool = False) -> list[Path]:
+    """The files that `sync.records` of `index.config` selects as `kind`, in path order, walked
+    through `index`.
 
     A pattern that cannot be scanned raises `RecordError`, or with `skip_unreadable` adds no files.
     """
+    cfg = index.config
     if cfg.sync is None:
         return []
     paths: set[Path] = set()
@@ -463,7 +465,7 @@ def record_files(index: Index, kind: str, *, skip_unreadable: bool = False) -> I
     A file or pattern that cannot be read raises `RecordError`. With `skip_unreadable` it
     is skipped instead, for `ubiq check`, which reports it from its schema binding (E005, E009).
     """
-    for path in record_paths(index.config, kind, skip_unreadable=skip_unreadable, index=index):
+    for path in record_paths(index, kind, skip_unreadable=skip_unreadable):
         try:
             file = RecordFile.read(kind, path, index.config.root, index)
         except RecordError:

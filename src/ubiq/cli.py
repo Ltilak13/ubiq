@@ -126,12 +126,12 @@ def cmd_init(args) -> int:
     try:
         root.mkdir(parents=True, exist_ok=True)
         index = Index(load_config(root))
-        report = discover(root, index)
+        report = discover(index)
         config = yaml.safe_load(INIT_CONFIG)
         config['docs'], historical = starter_sources(root)
         if historical:
             config['historical'] = historical
-        writes = init_assets(root, report, config, index)
+        writes = init_assets(report, config, index)
         if args.preset == 'spec-kit':
             config['spec_kit'] = True
             config['docs'].append('specs/**/*.md')
@@ -167,7 +167,7 @@ def cmd_init(args) -> int:
         print("review .ubiq/discovery.json: directory groups are candidate contexts, not confirmed domain boundaries")
     built = build(root)
     print(_scan_text(sum(path.suffix in {".md", ".mdc"} for path in built.docs),
-                     len(markdown_files(root, built.config.ignore, built.index))))
+                     len(markdown_files(built.index))))
     print(_candidate_summary(built))
     print("next: `ubiq check` — then add one record per term your docs rely on")
     return 0
@@ -204,7 +204,7 @@ def cmd_discover(args) -> int:
         print(f"repository directory does not exist: {root}", file=sys.stderr)
         return 1
     try:
-        report = discover(root, Index(load_config(root)))
+        report = discover(Index(load_config(root)))
     except (OSError, InvalidRecord) as exc:
         print(f"cannot discover repository: {exc}", file=sys.stderr)
         return 1
@@ -278,7 +278,7 @@ def _generated(built: Build, write: bool) -> tuple[list[tuple[Path, Callable[[st
     status, applies = 0, bool(found)
     if cfg.support is not None:
         applies = True
-        entries, problems = load_entries(cfg, cfg.support, index)
+        entries, problems = load_entries(cfg.support, index)
         for d in problems:
             print(d.render(), file=sys.stderr)
         if problems:
@@ -857,7 +857,7 @@ def cmd_query(args) -> int:
         else:
             index = Index(cfg)
             glossary, _ = read_glossary(index)
-            report = query.select(cfg, glossary, filters, index=index)
+            report = query.select(index, glossary, filters)
     except (*LOAD_FAILURES, OSError, UnicodeError) as exc:
         report = query.unavailable(root, str(exc))
         if args.repository is not None or args.all_repositories:
@@ -883,7 +883,7 @@ def cmd_overlap(args) -> int:
                  *(r.glob for r in (built.config.sync.records if built.config.sync else ()))]
     docs = [path for path in built.docs if path not in built.historical
             and not any(glob.matches(path) for glob in templated)]
-    install_files = installed(built.config, built.index)
+    install_files = installed(built.index)
     edges = build_edges(built.glossary, built.refs, built.config.edges, root, install_files)
     parts = {t.file.resolve() for t in built.glossary.terms
              if t.ns in built.config.edges.include_ns}

@@ -874,6 +874,16 @@ steps:
   index-carries-config:
     priority: P3
     requires: []
+    branch: claude/ubiq-merge-order-reorient-2ss9wx
+    base: s2b/views
+    pr: 889
+    checks:
+      - tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
+      - tests/test_index_shape.py::test_bound_schema_takes_no_root_it_never_read
+      - tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
+  index-carries-config-cited:
+    priority: P3
+    requires: []
   generated-block-table:
     priority: P3
     requires: []
@@ -1073,7 +1083,7 @@ A step above is proved by the tests it cites, and those tests cover that one fin
 
 A second audit read every module of `src/ubiq` and the scripts on commit 86d176f, and looked for concepts that the code states in more than one place. Vulture reports nothing and a clone search reports one clone, so reading found each step below. The audit was checked again on commit 3df995ef: one finding was already done there and is not a step, and the steps say what changed. Unless a step says so, it changes no behavior, and the suite stays green without an edit to an assertion. A step gets `checks:` in the pull request that starts its work, and each cited test fails on `main`.
 
-The steps land in small pull requests, one for each group below: Scripts and commands; Maps and query; Check, with its two behavior fixes on top; and Sync. A pull request that changes how a cited test calls the code renames that test and changes the record that cites it in the same pull request ([adding work](../agents/add-work.md)). `index-carries-config` is left for its own pull request after the others land, because it changes how about 20 cited tests call the code.
+The steps land in small pull requests, one for each group below: Scripts and commands; Maps and query; Check, with its two behavior fixes on top; and Sync. `index-carries-config` is left for its own pull request after the others land, because it changes how cited tests call the code; the functions that those tests call wait in `index-carries-config-cited`.
 
 Dropped: the audit also found that `diagram` in [record_maps.py](../../src/ubiq/record_maps.py) spelled each arrow label in a condition ladder and that `RELATIONS` in [view_edits.py](../../src/ubiq/view_edits.py) held the inverse by hand. `main` now keeps one `ARROWS` table and derives `RELATIONS` from it, so that step is done. Its remainder is `candidate-data`.
 
@@ -1095,7 +1105,8 @@ Dropped: the audit also found that `diagram` in [record_maps.py](../../src/ubiq/
 - `config-validation-helpers`: `config.py` validates each section by hand: tests for a mapping beside calls of `_known`, identical loops over the entries of a list, and tests of a choice and of a boolean in three wordings. `presets` raises `ValueError` and `TypeError` for `load_config` to convert, and its test for an unknown key has no hint. Add helpers for a mapping, the entries of a list, a choice and a flag, and state each default once. Keep every message that a test or [spec.md](../spec.md) states.
 - `lenient-vocabulary`: `lenient` passes through the readers in [records.py](../../src/ubiq/records.py), `scan.py`, `check.py` and the authored-block checks, and the callers disagree: the scan passes `cfg.lenient`, and [graph.py](../../src/ubiq/graph.py) uses the strict default in two places and forces `True` in a third. Add one accessor on the index that chooses by `cfg.lenient`. `discovery.py` reads strictly on purpose, so keep that. This step changes behavior: a graph in a lenient repository reads the vocabulary as the scan does.
 - `scan-errors-always-kept`: `assess_schemas` in [schemas.py](../../src/ubiq/schemas.py) takes `retain_scan_errors`. Only the check passes `False`, and then one schema pattern that cannot be scanned ends the command with one E005. Always keep the errors, and remove the flag and the mapping of assessments by flag on `Index`. This step changes behavior: the check reports that E005 beside the other diagnostics.
-- `index-carries-config`: About 30 functions take `cfg` or `root` beside an `Index` that holds the same configuration, and `index or Index(cfg)` is still in several modules where only tests use the fallback. Take the index alone. About 20 cited tests call these functions, in this plan, in plans [simplification](simplification.md), [fewer-commands](fewer-commands.md), [init-apply](init-apply.md), [no-code-dogfood](no-code-dogfood.md) and [no-code-spec-views](no-code-spec-views.md), and in the work tracking goal. Rename each one whose call changes and cite the new name in the same pull request. Do this step last.
+- `index-carries-config`: About 30 functions take `cfg` or `root` beside an `Index` that holds the same configuration, and `index or Index(cfg)` is still in several modules where only tests use the fallback. Take the index alone, except in the functions that `index-carries-config-cited` holds back. The guard in [test_index_shape.py](../../tests/test_index_shape.py) fails for any other function that takes a configuration or root beside the index, or that builds an index when the caller passes none. No cited test changes in this step.
+- `index-carries-config-cited`: The functions that cited tests call with a configuration or root beside the index keep that form, because `cited-test-edits` accepts a change to a cited test's call only when the citing record's frontmatter changes, and a plan step has no field for a note, so the change would need a rename of the test. They are `criterion_inventory` in [adoption.py](../../src/ubiq/adoption.py), `measure` in [coverage.py](../../src/ubiq/coverage.py), `close_docs` in [files.py](../../src/ubiq/files.py) with `file_link_targets` in [scan.py](../../src/ubiq/scan.py), `defined`, `source`, `diagnostics` and their helpers `_formal` and `_locate` in [proof.py](../../src/ubiq/proof.py), `select_goal` in [record_maps.py](../../src/ubiq/record_maps.py), `assemble_glossary` in [records.py](../../src/ubiq/records.py), `load_schema` and `RecordFile.read` in [schemas.py](../../src/ubiq/schemas.py), `check_support` in [support_check.py](../../src/ubiq/support_check.py), `load_symbols` in [symbols.py](../../src/ubiq/symbols.py), and `tracked_records`, `desired_from_config` and `tracked_kinds_and_records` in [sync.py](../../src/ubiq/sync.py). Take the index alone in each, remove `HELD_BACK` and `FALLBACK` from the guard, and update each cited test and the record that cites it. It waits on a fix to the `cited-test-edits` rule that lets a record sign off such an edit without a rename; `requires` stays empty until that step exists.
 
 ### Sync
 
