@@ -426,6 +426,8 @@ only be an issue"), so it becomes text.
   marker) by keyword, in its body or a commit message, is a `warn`, and fails
   `--check`: write `Refs #n` so that the issue closes when the criterion is met. Issues
   a criterion lists in `issues:` are work items, and their pull requests may close them.
+  A plan step's issues get the same `warn` while the step is unproved (see
+  [plan behavior](#plan-behavior)).
 - Only markers in issues opened by `github-actions[bot]` count, because anyone
   can write a marker into an issue. Listed issues are trusted.
 - An open bot-authored issue with a marker whose record no longer exists is an `orphan`
@@ -594,6 +596,11 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   `note`, `at` (the reviewed commit), `date`, and why it is `untestable`. The sync comments on any tracked issue
   that lacks the proof comment, including one already closed. An exact copy of
   the proof counts, including a comment posted with a personal token.
+- An open pull request that closes an unproved step's open issue by keyword (its `issue`, or the
+  issue that carries its marker), in its body or a commit message, is a `warn`, and fails
+  `--check`: GitHub would close the issue on merge whatever the proof says. Write `Refs #n`, so
+  that the issue closes when the step is proved. A step proved at the checked revision is
+  quiet. An issue that closed anyway is `closed-unproved`; the sync does not reopen it.
 - Each unproved step with a listed PR merged into the plan's `trunk` reports
   `step-landed` drift for that PR. The sync leaves the issue's state alone. It learns whether a
   listed pull request merged, and into which base, from the closed pull requests it reads anyway;

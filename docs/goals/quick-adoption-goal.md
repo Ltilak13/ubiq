@@ -9,10 +9,22 @@ criteria:
     support: []
     gap: "Adding a skill to this repository touches about nine files, and 43 of the 72 overlays in an adopting agent-configuration repository only restate a file's name and namespace. Glossary rules cannot take a term from a file name, and catalogs, coverage exclusions, and the install test list are kept by hand."
   AC2:
-    assessment: unassessed
+    assessment: partial
     priority: P2
-    support: []
-    gap: "apply-ubiq starts with domain review, contexts, and schemas before the first passing check, and maintain-ubiq runs its full upgrade procedure for every version change."
+    support:
+      - feature: adoption-scorecard
+        implementation: {path: skills/apply-ubiq/SKILL.md, anchor: "## 3. Reach green, then add CI"}
+        check: {path: tests/test_skill_procedures.py, anchor: def test_apply_ubiq_adds_ci_before_domain_review}
+      - feature: adoption-scorecard
+        implementation: {path: skills/apply-ubiq/SKILL.md, anchor: ubiq compare --since}
+        check: {path: tests/test_skill_procedures.py, anchor: def test_apply_ubiq_names_ubiq_compare_in_ci}
+      - feature: adoption-scorecard
+        implementation: {path: skills/maintain-ubiq/SKILL.md, anchor: "### 0.0 Choose the path"}
+        check: {path: tests/test_skill_procedures.py, anchor: def test_maintain_ubiq_has_a_patch_and_minor_path}
+      - feature: adoption-scorecard
+        implementation: {path: skills/maintain-ubiq/SKILL.md, anchor: "**Full procedure (major):**"}
+        check: {path: tests/test_skill_procedures.py, anchor: def test_maintain_ubiq_keeps_the_full_procedure_for_major}
+    gap: "The tests read the skill text: apply-ubiq puts a passing check and CI with ubiq compare ahead of domain review, and maintain-ubiq has a short patch and minor path beside the full major procedure. No test runs apply-ubiq on a fresh repository to show that it reaches a passing check. The assessment stays partial until the owner records a review against the acceptance text, which an agent does not sign."
   AC3:
     assessment: partial
     priority: P2
@@ -110,6 +122,50 @@ The goal is achieved when:
 5. AC5: End-to-end checks count the commands to the first passing check and the files
    touched to add a skill, and CI fails when a count exceeds its budget of two commands
    or two files per added skill. The time to the first passing check is reported, not gated.
+
+<details>
+<summary>AC2 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC2 base=53c14759fd2a -->
+```mermaid
+flowchart TD
+  accTitle: Does quick-adoption-goal meet AC2, and what supports it?
+  accDescr {
+    AC2 is partial.
+    Supported by adoption-scorecard, which cites tests/test_skill_procedures.py test_apply_ubiq_adds_ci_before_domain_review.
+    Supported by adoption-scorecard, which cites tests/test_skill_procedures.py test_apply_ubiq_names_ubiq_compare_in_ci.
+    Supported by adoption-scorecard, which cites tests/test_skill_procedures.py test_maintain_ubiq_has_a_patch_and_minor_path.
+    Supported by adoption-scorecard, which cites tests/test_skill_procedures.py test_maintain_ubiq_keeps_the_full_procedure_for_major.
+  }
+  goal["quick-adoption-goal"]
+  criterion["AC2 (partial)"]
+  feature_1["adoption-scorecard"]
+  check_1["tests/test_skill_procedures.py#35;def test_apply_ubiq_adds_ci_before_domain_review"]
+  check_2["tests/test_skill_procedures.py#35;def test_apply_ubiq_names_ubiq_compare_in_ci"]
+  check_3["tests/test_skill_procedures.py#35;def test_maintain_ubiq_has_a_patch_and_minor_path"]
+  check_4["tests/test_skill_procedures.py#35;def test_maintain_ubiq_keeps_the_full_procedure_for_major"]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
+  feature_1 -->|cites| check_3
+  feature_1 -->|cites| check_4
+  click feature_1 "../../src/ubiq/features/adoption-scorecard.md"
+  click check_1 "../../tests/test_skill_procedures.py#L19"
+  click check_2 "../../tests/test_skill_procedures.py#L29"
+  click check_3 "../../tests/test_skill_procedures.py#L43"
+  click check_4 "../../tests/test_skill_procedures.py#L53"
+```
+
+**Open the records**
+
+- [adoption-scorecard](../../src/ubiq/features/adoption-scorecard.md)
+- [tests/test_skill_procedures.py#def test_apply_ubiq_adds_ci_before_domain_review](../../tests/test_skill_procedures.py#L19)
+- [tests/test_skill_procedures.py#def test_apply_ubiq_names_ubiq_compare_in_ci](../../tests/test_skill_procedures.py#L29)
+- [tests/test_skill_procedures.py#def test_maintain_ubiq_has_a_patch_and_minor_path](../../tests/test_skill_procedures.py#L43)
+- [tests/test_skill_procedures.py#def test_maintain_ubiq_keeps_the_full_procedure_for_major](../../tests/test_skill_procedures.py#L53)
+<!-- /ubiq:map -->
+</details>
 
 <details>
 <summary>AC3 evidence diagram</summary>
