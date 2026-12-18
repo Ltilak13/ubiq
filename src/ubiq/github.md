@@ -316,6 +316,45 @@ symbols:
       required: ["numbers"]
     result: {"type": "object", "x-python-type": "dict[int, str]"}
     errors: {"type": "string", "enum": ["OSError"]}
+  GitHub.issue:
+    id: symbol:ubiq.github.GitHub.issue
+    feature: plan-records
+    term: GitHub issue
+    scenarios: [tests/test_landed_steps.py::test_w019_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        number: {"x-python-kind": "positional-or-keyword", "type": "integer", "x-python-type": "int"}
+      required: ["number"]
+    result: {"x-python-type": "dict | None"}
+    errors: {"type": "string", "enum": ["OSError"]}
+  GitHub.pull_files:
+    id: symbol:ubiq.github.GitHub.pull_files
+    feature: plan-records
+    term: GitHub pull files
+    scenarios: [tests/test_landed_steps.py::test_record_prs_names_the_stack_layer_that_wrote_the_steps_lines]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        number: {"x-python-kind": "positional-or-keyword", "type": "integer", "x-python-type": "int"}
+      required: ["number"]
+    result: {"x-python-type": "Iterator[Any]"}
+    errors: {"type": "string", "enum": ["OSError"]}
+  GitHub.commit_pulls:
+    id: symbol:ubiq.github.GitHub.commit_pulls
+    feature: plan-records
+    term: GitHub commit pulls
+    scenarios: [tests/test_landed_steps.py::test_record_prs_falls_back_to_the_pull_request_that_cited_the_steps_tests]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        sha: {"x-python-kind": "positional-or-keyword", "type": "string", "x-python-type": "str"}
+      required: ["sha"]
+    result: {"type": "array", "x-python-type": "list[Pull]"}
+    errors: {"type": "string", "enum": ["OSError"]}
   GitHub.comments:
     id: symbol:ubiq.github.GitHub.comments
     feature: decision-records
@@ -529,6 +568,18 @@ The recently closed pull requests, each merged stacked one marked reachable from
 ## `GitHub.merged_pulls`
 
 The base branch of each listed pull request that merged, read from the closed pull requests when they hold it.
+
+## `GitHub.issue`
+
+One issue, or none when it is not in the repository.
+
+## `GitHub.pull_files`
+
+The files a pull request changes, with their patches.
+
+## `GitHub.commit_pulls`
+
+The pull requests that GitHub associates with a commit.
 
 ## `GitHub.comments`
 

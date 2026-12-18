@@ -70,7 +70,7 @@ def render(index: Index) -> list[str]:
                 namespaces[rule.ns].add(spec.schema)
     for location in locations:
         with _reading(location):
-            selected, resolver, _ = bound_schema(cfg.root, location, index)
+            selected, resolver, _ = bound_schema(location, index)
             for steps, node in xref.positions(selected, resolver=resolver):
                 if not steps:
                     fields[location].update(node.get("properties", {}))
@@ -215,7 +215,7 @@ def render_tables(index: Index) -> list[str]:
     tables: dict[str, list[str]] = {}
     for location in locations:
         with _reading(location):
-            selected, resolver, _ = bound_schema(cfg.root, location, index)
+            selected, resolver, _ = bound_schema(location, index)
             tables[location] = _table(_rows(selected, resolver))
     lines: list[str] = []
     for location in locations:
@@ -236,7 +236,7 @@ def generate_table(location: str, index: Index) -> list[str]:
         raise LookupError(f"no bound schema {location}; use a `schema:` location from ubiq.yaml")
     try:
         with _reading(location):
-            selected, resolver, _ = bound_schema(cfg.root, location, index)
+            selected, resolver, _ = bound_schema(location, index)
             return _table(_rows(selected, resolver))
     except InvalidConfig as exc:
         raise LookupError(str(exc)) from exc

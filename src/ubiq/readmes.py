@@ -95,11 +95,11 @@ def declarations(cfg: Config, glossary: Glossary) -> tuple[list[Membership], lis
                     if term.file.resolve().is_relative_to(cfg.root)})
     for record in paths:
         try:
-            value = shared_fields(record, glossary.index, glossary, cfg.lenient).get(field)
+            value = shared_fields(record, glossary.index, glossary).get(field)
             if value is None:
                 continue
             sidecar = glossary.overlay_sources.get(record)
-            source = (sidecar if sidecar and parse_frontmatter(sidecar, cfg.lenient, index=glossary.index)[0].get(field)
+            source = (sidecar if sidecar and parse_frontmatter(sidecar, index=glossary.index)[0].get(field)
                       is not None else record)
             line = _declaration_line(source, field, glossary.index)
         except InvalidRecord:
@@ -164,10 +164,10 @@ def _has_managed_section(readme: Path) -> bool:
         return True  # An unreadable README gets the field-link report, as before.
 
 
-def _text_value(record: Path, field: str, glossary: Glossary, lenient: bool) -> str | None:
+def _text_value(record: Path, field: str, glossary: Glossary) -> str | None:
     """The frontmatter field `field` of `record` as one line of text, or None when it holds none."""
     try:
-        value = shared_fields(record, glossary.index, glossary, lenient).get(field)
+        value = shared_fields(record, glossary.index, glossary).get(field)
     except InvalidRecord:
         return None
     if isinstance(value, list) and all(isinstance(item, str) for item in value):
@@ -197,7 +197,7 @@ def _rewrite(text: str, readme: Path, members: list[Membership], cfg: Config,
             if link.record not in wanted:
                 continue
             present.add(link.record)
-            value = _text_value(link.record, link.field, glossary, cfg.lenient)
+            value = _text_value(link.record, link.field, glossary)
             if value is not None and plain(link.raw) != value:
                 line = line[:link.start] + relabel(link.raw, value) + line[link.end:]
         lines.append(line)
@@ -205,14 +205,14 @@ def _rewrite(text: str, readme: Path, members: list[Membership], cfg: Config,
     for record in wanted:
         if record in present:
             continue
-        field = next((f for f in DISPLAY_FIELDS if _text_value(record, f, glossary, cfg.lenient)), None)
+        field = next((f for f in DISPLAY_FIELDS if _text_value(record, f, glossary)), None)
         if field is None:
             name = display_path(record, cfg.root)
             raise ValueError(f"{name} sets none of {', '.join(DISPLAY_FIELDS)}, so its entry in "
                              f"{display_path(readme, cfg.root)} has no value to show")
         term = glossary.by_file[record][0]
         name = term.spellings[0] if term.spellings else term.term
-        value = _text_value(record, field, glossary, cfg.lenient) or ""
+        value = _text_value(record, field, glossary) or ""
         target = Path(os.path.relpath(record, readme.resolve().parent)).as_posix()
         entry = f"[{relabel('', value)}]({target}#{field})"
         added.append((name.lower(), f"- **{name}**: {entry}"))
