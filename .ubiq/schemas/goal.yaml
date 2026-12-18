@@ -85,10 +85,7 @@ $defs:
         type: string
         pattern: \S
       untestable:
-        description: Why no test or scenario can decide some part of the criterion, because it needs
-          judgment or depends on something outside the repository. A `partial` criterion sets this or
-          `missing_checks`, and a `met` criterion sets this (decision 0039).
-        $ref: primitives.yaml#/$defs/nonBlankText
+        $ref: tracking.yaml#/properties/untestable
       missing_checks:
         description: The tests that would decide the criterion and are not built yet. A `partial`
           criterion sets this or `untestable`, and moves to `checks:` when the tests exist (decision 0039).
