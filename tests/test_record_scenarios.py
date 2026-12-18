@@ -226,3 +226,27 @@ def test_a_merged_pull_request_alone_is_not_proof():
     landed = [a for a in found if a["action"] == "step-landed"]
     assert [(a["step"], a["pr"]) for a in landed] == [("a", 40)]
     assert not [a for a in found if a["action"] == "close"]
+
+
+# -- a closing keyword never closes an unproved step (claim rule 2) --------------------
+
+def keyword_warnings(items, snapshot):
+    pulls = [{"number": 9, "head": "b", "base": "main", "closes": (6,), "keyword_closes": (6,), "refs": ()}]
+    return [a for a in plan(items, Snapshot(snapshot, pulls)) if a["action"] == "warn" and "pr" in a]
+
+
+def test_a_closing_keyword_on_an_unproved_steps_issue_warns_and_fails_the_check():
+    snapshot = [step_issue(6, "a"), step_issue(7, "b")]
+    [warn] = keyword_warnings(plan_desired(plan_record()), snapshot)
+    assert (warn["plan"], warn["step"], warn["issue"], warn["pr"]) == ("p", "a", 6, 9)
+    assert "Refs #6" in warn["reason"] and "proved" in warn["reason"]
+    assert drift([warn]) == [warn]
+    # A step that names no `issue` owns the issue that carries its marker.
+    record = plan_record()
+    del record["steps"]["a"]["issue"]
+    assert [w["issue"] for w in keyword_warnings(plan_desired(record), snapshot)] == [6]
+
+
+def test_a_closing_keyword_on_a_proved_steps_issue_is_quiet():
+    items = plan_desired(plan_record(), sha="abc123", results={(PLAN_PATH, "a"): "passed"})
+    assert keyword_warnings(items, [step_issue(6, "a"), step_issue(7, "b")]) == []

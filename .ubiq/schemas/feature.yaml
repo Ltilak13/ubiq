@@ -97,6 +97,11 @@ properties:
       readers:
         - symbol:ubiq.sync.feature_desired
     $ref: tracking.yaml#/properties/checks
+  edits:
+    x-ubiq:
+      readers:
+        - people
+    $ref: tracking.yaml#/properties/edits
   review:
     x-ubiq:
       readers:
