@@ -21,7 +21,7 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    74 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    75 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
@@ -97,6 +97,7 @@ flowchart TD
   m_table_keys["table_keys"]
   m_trial_results["trial_results"]
   m_trials["trials"]
+  m_vale["vale"]
   m_view_edits["view_edits"]
   m_workflow_diagram["workflow_diagram"]
   m_writes["writes"]
@@ -106,7 +107,6 @@ flowchart TD
   m_adoption --> m_checked_task_lists
   m_adoption --> m_mermaid
   m_adoption --> m_query
-  m_adoption --> m_readmes
   m_adoption --> m_scenarios
   m_adoption --> m_sync
   m_adoption --> m_table_keys
@@ -144,6 +144,7 @@ flowchart TD
   m_catalog --> m_config
   m_catalog --> m_files
   m_check --> m_scan
+  m_check --> m_vale
   m_checked_lists --> m_authored
   m_checked_outlines --> m_authored
   m_checked_tables --> m_authored
@@ -177,6 +178,7 @@ flowchart TD
   m_field_edits --> m_revision
   m_files --> m_globs
   m_files --> m_scan
+  m_github --> m_landed
   m_github --> m_markdown
   m_glossary --> m_files
   m_glossary --> m_index
@@ -189,6 +191,7 @@ flowchart TD
   m_interactions --> m_graph
   m_interactions --> m_symbols
   m_landed --> m_base
+  m_landed --> m_revision
   m_markdown --> m_base
   m_mermaid --> m_graph
   m_moves --> m_schemas
@@ -198,8 +201,10 @@ flowchart TD
   m_plan --> m_index
   m_plan_index --> m_index
   m_proof --> m_index
+  m_proof --> m_landed
   m_pytest_plugin --> m_adoption
   m_query --> m_coverage
+  m_query --> m_dependencies
   m_readmes --> m_config
   m_ready --> m_sync
   m_record_maps --> m_baseline
@@ -226,13 +231,12 @@ flowchart TD
   m_symbols --> m_support_check
   m_sync --> m_decisions
   m_sync --> m_github
-  m_sync --> m_landed
   m_sync --> m_plan
   m_sync --> m_trial_results
   m_table_keys --> m_checked_tables
-  m_trial_results --> m_revision
   m_trial_results --> m_trials
   m_trials --> m_advances
+  m_vale --> m_records
   m_view_edits --> m_build
   m_view_edits --> m_field_edits
   m_view_edits --> m_writes

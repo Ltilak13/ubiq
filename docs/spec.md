@@ -68,7 +68,7 @@ report E005; consolidate them instead of relying on filename order. Malformed
 overlay metadata and missing sources also report E005.
 
 An overlay on a source without a defining term is valid when it contains at least
-one configured `ref_fields` key and no `term`, `ns`, `aliases`, or `id` keys.
+one configured `ref_fields` key and no `term`, `ns`, `aliases`, `use_instead`, or `id` keys.
 This applies whether a glossary glob selects the source or not. An empty reference
 list is valid. The overlay creates no term. Its reference fields are checked
 normally, so unresolved targets report E006. Other overlays still require a
@@ -77,7 +77,7 @@ defining term in the source or a nonempty `term` in the overlay.
 An overlay `source:` can name a heading, such as `CONCEPTS.md#discovery`, so a
 section of a document the linter does not own is a record. The fragment is one of
 the file's heading slugs, compared without case. The record is named after the
-heading text unless the overlay sets `term`, and its `ns`, `aliases`, and `id`
+heading text unless the overlay sets `term`, and its `ns`, `aliases`, `use_instead`, and `id`
 come from the overlay. A Markdown link resolves to it only when its fragment
 names that heading; other links to the file resolve to the file's own record.
 A section record owns no file. A missing heading and two overlays on one heading
@@ -180,7 +180,7 @@ precedence over the record's own field. An empty list declares no memberships.
 Declared targets are scanned even when the `docs` globs do not select them.
 Paths that are missing, ignored, or outside the repository report E015.
 
-In each README, mark the entries that ubiq should check for membership with
+In each README, mark the entries for ubiq to check for membership with
 standalone comments. Authors choose which field each link displays.
 
 ```markdown
@@ -261,6 +261,7 @@ give the detail of each code.
 | `W027` | checked-outline | warning | a document that lacks or misorders a section that a `<!-- ubiq:check as=outline -->` marker requires, or a marker that cannot be read |
 | `W028` | duplicate-key | warning | a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks |
 | `W029` | stale-trial-result | warning | a trial result that recorded a digest for an input of the trial that has changed since |
+| `W030` | use-instead-conflict | warning | a glossary `use_instead` word that is also a term or alias of a record, or that two records list |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -380,6 +381,9 @@ give the detail of each code.
 - `W028` duplicate key — a row of a generated table or a `<!-- ubiq:check -->` table repeats the
   key of an earlier row, or `key=` names a column that the table lacks. See
   [Table keys](#table-keys).
+- `W030` use-instead conflict — a glossary `use_instead` word that is also a term or alias of a
+  record, or that two records list. The words compare as `normalize` writes them. See
+  [Vale export](#vale-export).
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
@@ -956,7 +960,7 @@ ignoring case. Headings of other levels and other headings of this level may sta
 between the markers is free prose, and the marker is placed where a person reads the rule.
 
 W027 points to line 1 of a document that lacks a section, and to the heading of a section that comes
-after one it should precede. Both messages name the marker's file and line. It points to the opening
+after one that `sections` lists later. Both messages name the marker's file and line. It points to the opening
 marker when the marker cannot be read: an unknown or repeated attribute, a missing `sections`, a
 `level` that is not 1 to 6, an attribute that another structure takes, a `files` pattern that matches no
 document, or a missing closing marker. Ubiq never rewrites a heading. Markers inside fenced code
@@ -1249,6 +1253,23 @@ All JSON commands use root-relative paths inside the repository and
 absolute paths outside it. Configuration failures use the check diagnostic
 JSON envelope and exit 1.
 
+## Vale export
+
+`terms --format vale-vocab` prints a Vale vocabulary `accept.txt`: one line for each spelling of
+each term and alias, as the record writes it, with the characters of a regular expression escaped,
+in sorted order and with no repeats. `terms --format vale-swap` prints a Vale `substitution` style
+with `level: error` and `ignorecase: true`, whose `swap` maps each `use_instead` word, escaped, to
+the spelling of the term that replaces it. A word that two records list keeps the record that sorts
+first by qualified name. The style is valid when no record lists a word, and its `swap` is then
+empty. Both print to standard output, and `--ns` narrows the records exported. `--format vale-vocab`
+and `--format vale-swap` need the glossary list, as `--format context` does.
+
+A glossary record takes an optional `use_instead`, a unique list of nonblank words or phrases
+that prose replaces with the term. An overlay adds words to the record's list, as it does for
+`aliases`. A `use_instead` word is a spelling that Vale rejects, and an alias is a spelling that
+resolves to the record, so `ubiq check` reports W030 for a word that is a term or alias of any
+record, in any namespace, and for a word that two records list (decision 0032).
+
 ## Writing commands
 
 A command that changes files or an external service follows one rule. It changes
@@ -1438,7 +1459,7 @@ sidecar entry it changes, and the diagnostic codes it adds, either to a feature 
 or as a `Code('X000', ...)` entry in the diff. Two pull requests collide on each item their
 footprints share, reported with the `kind` (`code`, `feature`, or `symbol`), the `item`, and both
 numbers. A pull request whose head contains the other's is stacked on it and does not collide with
-it. `--json` returns `compared`, `collisions` (each with `pulls`, `kind`, and `item`, sorted by
+it. `--jobs N` compares the pull requests of N merge bases at once, and gives the same report. `--json` returns `compared`, `collisions` (each with `pulls`, `kind`, and `item`, sorted by
 the pair, then kind, then item), and `skipped`, the pull requests it could not compare, with
 the reason; `--markdown` prints the same as a step summary. It exits 0 without GitHub access,
 and whatever it finds: CI and the scheduled drift job append it to the step summary and never

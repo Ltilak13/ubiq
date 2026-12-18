@@ -23,6 +23,10 @@ class LoadError(ValueError):
     """A data file that `load_data` cannot read or parse as JSON-compatible data."""
 
 
+class GherkinMissing(ImportError):
+    """The Gherkin parser, an optional extra (`ubiq[gherkin]`), is not installed."""
+
+
 def display_path(path: Path, root: Path, *, resolve: bool = False) -> str:
     """`path` relative to `root` with POSIX separators when it is inside `root`, else `path` as given.
 

@@ -32,12 +32,72 @@ steps:
       - tests/test_formal_citations.py::test_a_record_may_cite_a_test_and_a_model_together
       - tests/test_formal_citations.py::test_a_formal_citation_is_judged_by_the_result_keyed_by_the_citation_as_written
       - tests/test_formal_citations.py::test_the_runner_hands_pytest_the_cited_tests_and_no_formal_citation
+    issue: 830
+  cited-edit-ack:
+    requires: []
+    branch: claude/ubiq-merge-order-reorient-2ss9wx-cited-edit-ack
+    base: main
+    pr: 890
+    checks:
+      - tests/test_cited_test_edits.py::test_an_edits_entry_for_the_edited_test_passes_without_a_rename
+      - tests/test_cited_test_edits.py::test_the_edit_without_an_edits_entry_still_fails
+      - tests/test_cited_test_edits.py::test_an_edits_entry_for_a_test_the_change_does_not_edit_is_reported
+      - tests/test_cited_test_edits.py::test_an_edits_entry_does_not_cover_another_cited_test
+      - tests/test_cited_test_edits.py::test_an_edits_entry_for_a_test_the_record_does_not_cite_is_reported
+      - tests/test_cited_test_edits.py::test_an_edits_entry_from_an_earlier_change_is_reported_when_the_record_changes
+      - tests/test_cited_test_edits.py::test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
+    edits:
+      - test: tests/test_cited_test_edits.py::test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
+        why: bound_schema takes the location and the Index since index-carries-config; the call drops the root, assertions unchanged
   evidence-strength:
     requires: [cited-formal-exists]
+    branch: claude/evidence-strength
+    base: main
+    pr: 834
+    checks:
+      - tests/test_formal_citations.py::test_each_kind_of_citation_has_one_strength
+      - tests/test_formal_citations.py::test_a_record_that_cites_only_tests_keeps_the_proof_text_it_had_before_strengths
+      - tests/test_formal_citations.py::test_the_proof_text_names_the_strength_of_each_citation
+      - tests/test_formal_citations.py::test_strengths_are_listed_for_each_citation_and_never_merged_into_one
+      - tests/test_formal_citations.py::test_judge_quotes_the_strengths_and_a_formal_citation_with_no_result_withholds_the_pass
+      - tests/test_formal_citations.py::test_the_closing_comment_of_a_step_names_the_strength_of_each_citation
+    issue: 831
   claim-model:
     requires: [cited-formal-exists]
+    issue: 832
+    pr: [838]
   covered-drift:
     requires: [evidence-strength]
+  testable-criteria:
+    requires: []
+    branch: claude/exciting-darwin-zu3gv9
+    base: main
+    pr: 891
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision testable-criteria by merging pull request 891."
+      at: 2f69e970ccdb61d53c45ea3dfe48c0beac5c5375
+      date: 2026-12-18
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
+  moved-citations:
+    requires: [testable-criteria]
+    branch: claude/exciting-darwin-zu3gv9-moved-citations
+    base: claude/exciting-darwin-zu3gv9
+    pr: 893
+    checks:
+      - tests/test_cited_checks_fail_on_base.py::test_a_goal_criterion_may_newly_cite_a_test_that_passes_at_the_base
+      - tests/test_cited_checks_fail_on_base.py::test_a_plan_step_that_cites_the_same_passing_test_still_fails
+      - tests/test_cited_checks_fail_on_base.py::test_a_feature_that_cites_a_passing_test_still_fails
+  criterion-untestable-reason:
+    requires: [moved-citations]
+    branch: claude/exciting-darwin-zu3gv9-untestable-reason
+    base: claude/exciting-darwin-zu3gv9-moved-citations
+    pr: 892
+    checks:
+      - tests/test_goals.py::test_a_partial_criterion_says_whether_it_needs_judgment_or_tests_not_yet_built
+      - tests/test_goals.py::test_a_met_criterion_says_why_no_test_can_decide_it
+      - tests/test_proof_check.py::test_a_met_criterion_gives_its_reason_on_the_criterion_not_the_review
 ---
 
 # Plan: checked evidence
@@ -60,6 +120,11 @@ restated here.
 - `evidence-citations`: The owner accepts decision 0030 by merging its pull request.
 - `cited-formal-exists`: `checks:` accepts `CHECKER:PATH#NAME`, and `ubiq check` reports E020
   for a citation whose file is missing or defines nothing of that name.
+- `cited-edit-ack`: A step, criterion, or feature can acknowledge an edit to a test it cites with an
+  `edits:` entry (`test`, `why`), so a refactor that keeps the assertions needs no renamed test.
+  [cited_test_edits.py](../../scripts/cited_test_edits.py) accepts the entry for a cited test that the pull
+  request edits, and reports an entry for a test the record does not cite, one for a test the pull request
+  does not edit, and one left from an earlier pull request when a later one changes the record part.
 - `evidence-strength`: The proof text names the strength of each citation, and a formal
   citation with no result withholds the pass.
 - `claim-model`: A TLA+ model of how plan steps are claimed and closed lives in this
@@ -67,6 +132,15 @@ restated here.
   before the model is written.
 - `covered-drift`: A second decision says how a citation names the code it covers and the
   commit it was confirmed at. `ubiq check` then reports covered code that changed later.
+- `testable-criteria`: The owner accepts [decision 0039](../decisions/0039-testable-criteria.md)
+  by merging its pull request.
+- `moved-citations`: The gate that fails a newly cited test that passes on the base lets a goal
+  criterion cite one, because a goal criterion records the state of the repository, not new work.
+  A plan step or a feature still fails.
+- `criterion-untestable-reason`: A `partial` goal criterion sets `untestable` or
+  `missing_checks`, a `met` one sets `untestable`, and `ubiq check` fails one that does not.
+  Each `partial` criterion on `main` moves to `checks:`, gets a reason, or is split, in the
+  same pull request.
 
 A step gets `checks:` in the pull request that starts its work.
 
@@ -75,39 +149,77 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=f80c05201d86 -->
+<!-- ubiq:map preset=plan-prerequisites base=baf11b212341 -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
   accDescr {
-    checked-evidence has 5 steps.
-    No prerequisites: evidence-citations.
+    checked-evidence has 9 steps.
+    No prerequisites: cited-edit-ack, evidence-citations and testable-criteria.
     cited-formal-exists waits on evidence-citations.
     claim-model waits on cited-formal-exists.
     covered-drift waits on evidence-strength.
+    criterion-untestable-reason waits on moved-citations.
     evidence-strength waits on cited-formal-exists.
-    Nothing waits on claim-model and covered-drift.
-    Implemented by pull requests: cited-formal-exists (#835) and evidence-citations (#826).
+    moved-citations waits on testable-criteria.
+    Nothing waits on cited-edit-ack, claim-model, covered-drift and criterion-untestable-reason.
+    Implemented by pull requests: cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), moved-citations (#893) and testable-criteria (#891).
   }
-  step_1["cited-formal-exists"]
-  step_2["claim-model"]
-  step_3["covered-drift"]
-  step_4["evidence-citations"]
-  step_5["evidence-strength"]
+  step_1["cited-edit-ack"]
+  step_2["cited-formal-exists (#35;830)"]
+  step_3["claim-model (#35;832)"]
+  step_4["covered-drift"]
+  step_5["criterion-untestable-reason"]
+  step_6["evidence-citations"]
+  step_7["evidence-strength (#35;831)"]
+  step_8["moved-citations"]
+  step_9["testable-criteria"]
+  pr_890["Pull request #35;890"]
   pr_835["Pull request #35;835"]
+  pr_838["Pull request #35;838"]
+  pr_892["Pull request #35;892"]
   pr_826["Pull request #35;826"]
-  step_4 --> step_1
-  step_1 --> step_2
-  step_5 --> step_3
-  step_1 --> step_5
-  step_1 -->|implemented by| pr_835
-  step_4 -->|implemented by| pr_826
+  pr_834["Pull request #35;834"]
+  pr_893["Pull request #35;893"]
+  pr_891["Pull request #35;891"]
+  step_6 --> step_2
+  step_2 --> step_3
+  step_7 --> step_4
+  step_8 --> step_5
+  step_2 --> step_7
+  step_9 --> step_8
+  step_1 -->|implemented by| pr_890
+  step_2 -->|implemented by| pr_835
+  step_3 -->|implemented by| pr_838
+  step_5 -->|implemented by| pr_892
+  step_6 -->|implemented by| pr_826
+  step_7 -->|implemented by| pr_834
+  step_8 -->|implemented by| pr_893
+  step_9 -->|implemented by| pr_891
+  click step_2 "https://github.com/Ltilak13/ubiq/issues/830"
+  click step_3 "https://github.com/Ltilak13/ubiq/issues/832"
+  click step_7 "https://github.com/Ltilak13/ubiq/issues/831"
+  click pr_890 "https://github.com/Ltilak13/ubiq/pull/890"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
+  click pr_838 "https://github.com/Ltilak13/ubiq/pull/838"
+  click pr_892 "https://github.com/Ltilak13/ubiq/pull/892"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
+  click pr_834 "https://github.com/Ltilak13/ubiq/pull/834"
+  click pr_893 "https://github.com/Ltilak13/ubiq/pull/893"
+  click pr_891 "https://github.com/Ltilak13/ubiq/pull/891"
 ```
 
 **Open the records**
 
+- [cited-formal-exists (#830)](https://github.com/Ltilak13/ubiq/issues/830)
+- [claim-model (#832)](https://github.com/Ltilak13/ubiq/issues/832)
+- [evidence-strength (#831)](https://github.com/Ltilak13/ubiq/issues/831)
+- [Pull request #890](https://github.com/Ltilak13/ubiq/pull/890)
 - [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
+- [Pull request #838](https://github.com/Ltilak13/ubiq/pull/838)
+- [Pull request #892](https://github.com/Ltilak13/ubiq/pull/892)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
+- [Pull request #834](https://github.com/Ltilak13/ubiq/pull/834)
+- [Pull request #893](https://github.com/Ltilak13/ubiq/pull/893)
+- [Pull request #891](https://github.com/Ltilak13/ubiq/pull/891)
 <!-- /ubiq:map -->

@@ -1,3 +1,4 @@
 node_modules/
 reports/
 *.sqlite*
+.npm-ci.lock

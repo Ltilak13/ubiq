@@ -79,9 +79,9 @@ def _cells(line: str) -> list[str]:
 
 
 class _Table(Names):
-    def __init__(self, path: Path, resolve: Resolve, glossary: Glossary, lenient: bool,
+    def __init__(self, path: Path, resolve: Resolve, glossary: Glossary,
                  targets: dict[tuple[str, str], set[str]]):
-        super().__init__(path, resolve, glossary, lenient)
+        super().__init__(path, resolve, glossary)
         self.targets = targets
 
     def check(self, block: Block) -> Iterator[tuple[str, int]]:
@@ -167,13 +167,13 @@ class _Table(Names):
 
 
 def check(docs: list[Path], resolve: Resolve, glossary: Glossary, edges: Sequence[Edge],
-          index: Index, lenient: bool = False) -> list[Diagnostic]:
+          index: Index) -> list[Diagnostic]:
     """W023 for each marked table in `docs` that cannot be read, and for each row that
     disagrees with the records; the documents are read through `index`."""
     targets = edge_targets(edges)
     diagnostics = []
     for path, block in TABLE.find(docs, index):
         found = [(block.problem, block.line)] if block.problem else _Table(
-            path, resolve, glossary, lenient, targets).check(block)
+            path, resolve, glossary, targets).check(block)
         diagnostics += [Diagnostic(TABLE.code, f"{TABLE.label}: {message}", path, line) for message, line in found]
     return diagnostics
