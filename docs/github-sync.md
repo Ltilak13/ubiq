@@ -29,7 +29,7 @@ ubiq sync github --repo o/n  # override sync.repo
 ubiq sync github --check --ref origin/main  # read the records as they are at a revision
 ubiq sync github --check --ignore-derived   # do not count the derived status labels
 ubiq sync github --check --baseline base.json  # fail only on what is new since base.json
-ubiq sync github --record-prs --results FILE   # write `pr:` into plan steps that landed without one
+ubiq sync github --record-prs --results FILE   # write `pr:` into landed steps, and the status the proof decides
 ```
 
 A dry run needs only read access. It reads public repositories without a token.
@@ -426,6 +426,8 @@ only be an issue"), so it becomes text.
   marker) by keyword, in its body or a commit message, is a `warn`, and fails
   `--check`: write `Refs #n` so that the issue closes when the criterion is met. Issues
   a criterion lists in `issues:` are work items, and their pull requests may close them.
+  A plan step's issues get the same `warn` while the step is unproved (see
+  [plan behavior](#plan-behavior)).
 - Only markers in issues opened by `github-actions[bot]` count, because anyone
   can write a marker into an issue. Listed issues are trusted.
 - An open bot-authored issue with a marker whose record no longer exists is an `orphan`
@@ -600,6 +602,11 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   `note`, `at` (the reviewed commit), `date`, and why it is `untestable`. The sync comments on any tracked issue
   that lacks the proof comment, including one already closed. An exact copy of
   the proof counts, including a comment posted with a personal token.
+- An open pull request that closes an unproved step's open issue by keyword (its `issue`, or the
+  issue that carries its marker), in its body or a commit message, is a `warn`, and fails
+  `--check`: GitHub would close the issue on merge whatever the proof says. Write `Refs #n`, so
+  that the issue closes when the step is proved. A step proved at the checked revision is
+  quiet. An issue that closed anyway is `closed-unproved`; the sync does not reopen it.
 - Each unproved step with a listed PR merged into the plan's `trunk` reports
   `step-landed` drift for that PR. The sync leaves the issue's state alone. It learns whether a
   listed pull request merged, and into which base, from the closed pull requests it reads anyway;
@@ -636,10 +643,14 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   the issue, gets that `issue` on the next run. It adds
   `pr` as the step's last field. An active plan with no `issue` gets `issue: <n>` after its
   `status`, where `<n>` is the issue that carries the plan's marker. It prints what it wrote,
-  and what it could not match, as JSON. It edits only the plan files in the checkout.
+  and what it could not match, as JSON. It edits only the plan and feature files in the checkout.
   In this repository the `record-prs` job of the sync workflow runs it on `main` and commits the
   change once the required checks pass on it. `ubiq check --results FILE --github` reports each
   step it would fill as [W019](spec.md#diagnostics).
+- The same run writes the status that the proof decides ([AC14](goals/work-tracking-goal.md)).
+  An active plan whose every step is proved gets `status: done`, which closes the plan's issue on the
+  next sync, so no person marks it. A proposed plan keeps its `proposed-plan-proved` note. Until the
+  job runs, a finished plan that is not `done` gets the `plan-complete` note, which is never drift.
 - A proved step that lists `advances` entries ([plan records](spec.md#plan-records)) for a
   criterion that is neither met nor deferred gets a `needs-attention` action and a stderr line.
   A criterion proved by tests or scenarios that have no results yet is not reported.
@@ -698,7 +709,8 @@ one issue per feature, with the same actions as goals.
   `<record>.feature` beside the record (`src/ubiq/features/<name>.feature`), bound by
   `tests/scenarios/test_feature_scenarios.py`. With `--results`, the issue closes with a
   comment naming the commit and the proof exactly when all of it passed on `main`;
-  `status` does not decide it. Without
+  `status` does not decide it. The `record-prs` job then writes `status: shipped` into a
+  `planned` record whose proof passed, so the record agrees with its issue. Without
   results, or with one case failed, the issue stays open, and a failure after the issue
   closed opens a `Regression:` issue ([criterion scenarios](#criterion-scenarios)).
 - A feature that no test can prove keeps the hand route, `status: shipped`, and adds a

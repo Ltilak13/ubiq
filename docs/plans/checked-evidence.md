@@ -48,6 +48,8 @@ steps:
     issue: 831
   claim-model:
     requires: [cited-formal-exists]
+    issue: 832
+    pr: [838]
   covered-drift:
     requires: [evidence-strength]
 ---
@@ -87,7 +89,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=1d3013163d98 -->
+<!-- ubiq:map preset=plan-prerequisites base=3b3080ff9b1f -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -99,14 +101,15 @@ flowchart LR
     covered-drift waits on evidence-strength.
     evidence-strength waits on cited-formal-exists.
     Nothing waits on claim-model and covered-drift.
-    Implemented by pull requests: cited-formal-exists (#835), evidence-citations (#826) and evidence-strength (#834).
+    Implemented by pull requests: cited-formal-exists (#835), claim-model (#838), evidence-citations (#826) and evidence-strength (#834).
   }
   step_1["cited-formal-exists (#35;830)"]
-  step_2["claim-model"]
+  step_2["claim-model (#35;832)"]
   step_3["covered-drift"]
   step_4["evidence-citations"]
   step_5["evidence-strength (#35;831)"]
   pr_835["Pull request #35;835"]
+  pr_838["Pull request #35;838"]
   pr_826["Pull request #35;826"]
   pr_834["Pull request #35;834"]
   step_4 --> step_1
@@ -114,11 +117,14 @@ flowchart LR
   step_5 --> step_3
   step_1 --> step_5
   step_1 -->|implemented by| pr_835
+  step_2 -->|implemented by| pr_838
   step_4 -->|implemented by| pr_826
   step_5 -->|implemented by| pr_834
   click step_1 "https://github.com/Ltilak13/ubiq/issues/830"
+  click step_2 "https://github.com/Ltilak13/ubiq/issues/832"
   click step_5 "https://github.com/Ltilak13/ubiq/issues/831"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
+  click pr_838 "https://github.com/Ltilak13/ubiq/pull/838"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
   click pr_834 "https://github.com/Ltilak13/ubiq/pull/834"
 ```
@@ -126,8 +132,10 @@ flowchart LR
 **Open the records**
 
 - [cited-formal-exists (#830)](https://github.com/Ltilak13/ubiq/issues/830)
+- [claim-model (#832)](https://github.com/Ltilak13/ubiq/issues/832)
 - [evidence-strength (#831)](https://github.com/Ltilak13/ubiq/issues/831)
 - [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
+- [Pull request #838](https://github.com/Ltilak13/ubiq/pull/838)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 - [Pull request #834](https://github.com/Ltilak13/ubiq/pull/834)
 <!-- /ubiq:map -->
