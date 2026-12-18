@@ -92,6 +92,11 @@ UNROUTED_STEPS: set[tuple[str, str]] = {
     ("simplification-2", "goals-readme-trim"),
     ("checked-evidence", "claim-model"),
     ("quick-adoption", "decision-0031"),
+    # checked-evidence/grouped-checks tracks proposed decision 0040; the owner's merge accepts it and
+    # the acceptance job closes the step with a review. grouped-checks-build cites its tests in the
+    # pull request that builds it.
+    ("checked-evidence", "grouped-checks"),
+    ("checked-evidence", "grouped-checks-build"),
 }
 STEP = re.compile(r"^plan (\S+) step (\S+) ")
 
