@@ -51,10 +51,10 @@ earlier record's `status` becomes `superseded`.
 | [glob-derived-registrations](0031-glob-derived-registrations.md) | #291 | proposed | 2026-12-17 | no |
 | [vale-vocabulary](0032-vale-vocabulary.md) | #68 | accepted | 2026-12-18 | no |
 | [markdown-example-runner](0033-markdown-example-runner.md) | #213 | accepted | 2026-12-17 | no |
-| [atomic-step-claim](0034-atomic-step-claim.md) | #832 | proposed | 2026-12-17 | no |
+| [atomic-step-claim](0034-atomic-step-claim.md) | #832 | accepted | 2026-12-18 | no |
 | [skill-requirements](0037-skill-requirements.md) | #151 | proposed | 2026-12-15 | no |
 | [testable-criteria](0039-testable-criteria.md) | #829 | accepted | 2026-12-18 | no |
-| [tracking-package](0040-tracking-package.md) | #460 | proposed | 2026-12-18 | no |
+| [tracking-package](0040-tracking-package.md) | #460 | accepted | 2026-12-18 | no |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and
