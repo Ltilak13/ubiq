@@ -44,10 +44,12 @@ properties:
         type: string
         pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
       untestable:
-        description: Why no test or scenario can prove the record. A review without it is reported as
-          W014.
-        $ref: primitives.yaml#/$defs/nonBlankText
+        $ref: '#/properties/untestable'
     additionalProperties: false
+  untestable:
+    description: Why no test or scenario can prove the record. A plan step gives it in its review, and
+      a review without it is reported as W014. A goal criterion gives it on the criterion (decision 0039).
+    $ref: primitives.yaml#/$defs/nonBlankText
   checks:
     description: The checks whose passing run on main proves the record, as tagged scenarios do. An entry
       is a pytest node id (path.py::test or path.py::Class::test) or a formal citation CHECKER:PATH#NAME,

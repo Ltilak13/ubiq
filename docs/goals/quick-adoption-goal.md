@@ -25,6 +25,7 @@ criteria:
         implementation: {path: skills/maintain-ubiq/SKILL.md, anchor: "**Full procedure (major):**"}
         check: {path: tests/test_skill_procedures.py, anchor: def test_maintain_ubiq_keeps_the_full_procedure_for_major}
     gap: "The tests read the skill text: apply-ubiq puts a passing check and CI with ubiq compare ahead of domain review, and maintain-ubiq has a short patch and minor path beside the full major procedure. No test runs apply-ubiq on a fresh repository to show that it reaches a passing check. The assessment stays partial until the owner records a review against the acceptance text, which an agent does not sign."
+    untestable: "apply-ubiq and maintain-ubiq are procedures that an agent follows. A test reads their text, but CI cannot run an agent through them, and whether the patch and minor path is short is a judgment."
   AC3:
     assessment: partial
     priority: P2
@@ -39,6 +40,7 @@ criteria:
         implementation: {path: .github/workflows/release-version.yml, anchor: "pypa/gh-action-pypi-publish"}
         check: {path: tests/test_release_workflow.py, anchor: def test_publish_job_uses_trusted_publishing_and_no_token}
     gap: "The core install no longer needs the Gherkin parser, which is the extra `ubiq[gherkin]`, and the release workflow has an inert trusted-publishing job. No release is on PyPI, and `pip install ubiq` returns 404 today. The owner must reserve the `ubiq` name on PyPI and set up trusted publishing; until the first release is published this criterion is not met, and no agent can mark it met."
+    untestable: "The criterion waits on the first release to PyPI, which the owner publishes outside the repository."
   AC4:
     assessment: partial
     priority: P3
@@ -56,8 +58,12 @@ criteria:
         implementation: {path: .github/workflows/ci.yml, anchor: first-finding-demo}
         check: {path: tests/test_adoption_workflow.py, anchor: def test_ci_runs_the_first_finding_demo}
     gap: "The README test checks that the opening is one sentence, not that the sentence says what ubiq does. CI runs the demo and fails when it takes over 60 seconds. The assessment stays partial until the owner records a review against the acceptance text, which an agent does not sign."
+    untestable: "Whether the README's first sentence says what ubiq does is a judgment. The tests check only that it is one sentence and that the demo reaches a finding in time."
   AC5:
-    assessment: partial
+    checks:
+      - tests/test_adoption_budget.py::test_first_passing_check_within_two_commands
+      - tests/test_adoption_budget.py::test_elapsed_time_is_reported_and_not_gated
+      - tests/test_adoption_budget.py::test_adding_a_skill_touches_at_most_two_files
     priority: P2
     support:
       - feature: adoption-scorecard
@@ -69,7 +75,6 @@ criteria:
       - feature: adoption-scorecard
         implementation: {path: tests/fixtures/adoption-budget.json, anchor: files_per_added_skill}
         check: {path: tests/test_adoption_budget.py, anchor: def test_adding_a_skill_touches_at_most_two_files}
-    gap: "Both counts have a budget that a test enforces in CI: two commands to the first passing check, and two files per added skill. The first test counts the commands of a scripted adopter, not a person's. The assessment stays partial until the owner records a review against the acceptance text, which an agent does not sign."
 ---
 
 # Goal: adoption in minutes
@@ -258,13 +263,13 @@ flowchart TD
 flowchart TD
   accTitle: Does quick-adoption-goal meet AC5, and what supports it?
   accDescr {
-    AC5 is partial.
+    AC5 is checked by cited tests.
     Supported by adoption-scorecard, which cites tests/test_adoption_budget.py test_first_passing_check_within_two_commands.
     Supported by adoption-scorecard, which cites tests/test_adoption_budget.py test_elapsed_time_is_reported_and_not_gated.
     Supported by adoption-scorecard, which cites tests/test_adoption_budget.py test_adding_a_skill_touches_at_most_two_files.
   }
   goal["quick-adoption-goal"]
-  criterion["AC5 (partial)"]
+  criterion["AC5 (checked by cited tests)"]
   feature_1["adoption-scorecard"]
   check_1["tests/test_adoption_budget.py#35;def test_first_passing_check_within_two_commands"]
   check_2["tests/test_adoption_budget.py#35;def test_elapsed_time_is_reported_and_not_gated"]

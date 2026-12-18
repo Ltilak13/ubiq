@@ -557,6 +557,9 @@ steps:
     checks:
       - tests/test_one_home.py::test_features_page_keeps_no_hand_list_of_records
       - tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
+    edits:
+      - test: tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
+        why: "Decision 0039 gives a goal criterion an `untestable` field. The test now requires each `untestable` in the plan and goal schemas to reference the one definition in tracking.yaml, where it required none."
   stability-page:
     issue: 573
     priority: P1
@@ -904,6 +907,7 @@ steps:
         why: "no function is held back any more: the list of exceptions is gone and the guard compares against the entry points alone (index-carries-config-cited)"
       - test: tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
         why: "the fallback list shrinks to the one entry point, build, now named CREATES_INDEX, so every other function takes the index it is given (index-carries-config-cited)"
+    issue: 897
   index-carries-config-cited:
     priority: P3
     requires: []
