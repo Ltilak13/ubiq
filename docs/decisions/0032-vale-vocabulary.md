@@ -1,11 +1,11 @@
 ---
 name: vale-vocabulary
 question: 68
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-16
-by: proposed in a Claude Code session on 2026-12-16, for step vale-vocabulary-decision of plan no-code-dogfood
+decided: 2026-12-18
+by: "Ltilak13 accepted it by merging pull request 806"
 built: false
 options: [add a ubiq vale command, add vale formats to ubiq terms, generate the Vale files with ubiq maps, keep the export in a script of this repository]
 outcome:
