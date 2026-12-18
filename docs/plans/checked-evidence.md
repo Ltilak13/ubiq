@@ -103,6 +103,13 @@ steps:
     branch: claude/atomic-claim-decision
     base: main
     pr: 837
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision atomic-step-claim by merging pull request 837."
+      at: 74613dfbf2ccd76089a21ecdf61486f81634fb6b
+      date: 2026-12-18
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   claim-command:
     requires: [atomic-claim]
   next-shows-claims:
