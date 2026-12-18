@@ -105,9 +105,9 @@ def test_anchor_line_is_one_based_and_missing_anchor_names_path_and_anchor(tmp_p
 
     generator = record_maps
     _write(tmp_path / "tests/test_x.py", "import os\n\ndef test_x():\n    pass\n")
-    assert generator.anchor_line(tmp_path, "tests/test_x.py", "def test_x(", Index(load_config(tmp_path))) == 3
+    assert generator.anchor_line("tests/test_x.py", "def test_x(", Index(load_config(tmp_path))) == 3
     with pytest.raises(ValueError, match=r"tests/test_x\.py.*def test_gone\("):
-        generator.anchor_line(tmp_path, "tests/test_x.py", "def test_gone(", Index(load_config(tmp_path)))
+        generator.anchor_line("tests/test_x.py", "def test_gone(", Index(load_config(tmp_path)))
 
 
 def _glossary(root, **records):

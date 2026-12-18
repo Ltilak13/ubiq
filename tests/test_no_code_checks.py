@@ -85,7 +85,8 @@ def _run_recipe_with_stub_tools(tmp_path, config):
     root = tmp_path / 'checkout'
     (root / 'scripts').mkdir(parents=True)
     (root / 'examples/no-code-checks').mkdir(parents=True)
-    shutil.copy(ROOT / 'scripts/check_no_code_recipe.sh', root / 'scripts')
+    for name in ('check_no_code_recipe.sh', 'install_vale.sh', 'vale-pin.env'):
+        shutil.copy(ROOT / 'scripts' / name, root / 'scripts')
     (root / 'examples/no-code-checks/.pre-commit-config.yaml').write_text(config)
     git = ['git', '-C', str(root), '-c', 'user.name=t', '-c', 'user.email=t@example.com']
     subprocess.run([*git, 'init', '--quiet'], check=True)

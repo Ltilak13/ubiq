@@ -43,10 +43,10 @@ def index_rows(plans: Sequence[Mapping[str, Any]], directory: Path) -> list[str]
     return rows
 
 
-def index_path(cfg, index: Index) -> Path:
+def index_path(index: Index) -> Path:
     """The README beside the plan records, which holds the generated block."""
-    paths = record_paths(cfg, "plan", skip_unreadable=True, index=index)
-    return (paths[0].parent if paths else cfg.root / "docs/plans") / "README.md"
+    paths = record_paths(index, "plan", skip_unreadable=True)
+    return (paths[0].parent if paths else index.config.root / "docs/plans") / "README.md"
 
 
 def render_index(text: str, plans: Sequence[Mapping[str, Any]], directory: Path) -> str | None:
@@ -59,7 +59,7 @@ def render_index(text: str, plans: Sequence[Mapping[str, Any]], directory: Path)
 
 def plan_index_diagnostics(index: Index) -> list[Diagnostic]:
     """E009 when the plans README has a generated list that differs from the records."""
-    readme = index_path(index.config, index)
+    readme = index_path(index)
     text = index.entry(readme).text
     if isinstance(text, LoadError):
         return []
@@ -80,7 +80,7 @@ def generated(index: Index) -> list[tuple[Path, Callable[[str], str | None]]]:
     """The plans README and how `ubiq maps` rewrites its generated list; none without plan records
     or without a block in the README, which opts out."""
     plans = load_plans(index)
-    readme = index_path(index.config, index)
+    readme = index_path(index)
     text = index.entry(readme).text
     if not plans or isinstance(text, LoadError) or not INDEX.parse(text):
         return []

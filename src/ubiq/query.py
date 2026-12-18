@@ -218,15 +218,17 @@ def _answer(records: list[dict], complete: bool, filters: Filters, diagnostics: 
     return report
 
 
-def select(cfg: Config, glossary: Glossary, filters: Filters | None = None, *,
-           bindings: list[Binding] | None = None, index: Index | None = None) -> dict:
-    """Select local declarations. Integrity diagnostics do not assert semantic truth."""
+def select(index: Index, glossary: Glossary, filters: Filters | None = None, *,
+           bindings: list[Binding] | None = None) -> dict:
+    """Select the declarations of the repository of `index`. Integrity diagnostics do not assert
+    semantic truth."""
+    cfg = index.config
     filters = filters or Filters()
     direction = filters.direction
     if direction not in (None, 'incoming', 'outgoing') or direction is not None and filters.ident is None:
         raise ValueError('relationship queries require an ID and an incoming or outgoing direction')
     if bindings is None:
-        bindings = assess_schemas(index or Index(cfg), glossary)
+        bindings = assess_schemas(index, glossary)
     repository = _repository(cfg.root)
     diagnostics: list[dict] = []
     complete = True
@@ -387,7 +389,7 @@ def select_repositories(cfg: Config, filters: Filters, requested_repository: str
     """Resolve identities over accepted checkouts before filtering or traversal: the configured
     repository named `requested_repository`, or this one and every configured repository."""
     corpora, entries, failures = _corpora(cfg, requested_repository)
-    reports = {str(path): select(c.config, c.glossary, bindings=c.bindings, index=c.index)
+    reports = {str(path): select(c.index, c.glossary, bindings=c.bindings)
                for path, c in sorted(corpora.items())}
     diagnostics = list(failures)
     for path, report in reports.items():
@@ -404,8 +406,8 @@ def select_repositories(cfg: Config, filters: Filters, requested_repository: str
     def traverse(seed):
         path = seed['identity']['repository']
         corpus = corpora[Path(path)]
-        traversed = select(corpus.config, corpus.glossary, replace(filters, document=seed['metadata']['file']),
-                           bindings=corpus.bindings, index=corpus.index)
+        traversed = select(corpus.index, corpus.glossary, replace(filters, document=seed['metadata']['file']),
+                           bindings=corpus.bindings)
         return (traversed['selection']['seed'], traversed['results'], traversed['relationships'],
                 [{**d, 'repository': path} for d in traversed['diagnostics']], traversed['complete'])
 

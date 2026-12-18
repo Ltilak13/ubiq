@@ -14,12 +14,13 @@ from .index import Index
 from .records import Glossary, assemble_glossary
 
 
-def glossary_sources(cfg: Config, trace: ScanTrace | None = None, *, index: Index
+def glossary_sources(index: Index, trace: ScanTrace | None = None
                      ) -> tuple[list[Path], list[tuple[Path, GlossaryRule]]]:
-    """The overlay files, and each glossary file with the rule that matched it.
+    """The overlay files, and each glossary file with the rule that matched it, of `index.config`.
 
     `load_glossary` reads these files, and `ubiq explain` traces them in `trace`.
     """
+    cfg = index.config
     overlay_files = expand(cfg.overlays, cfg.ignore, trace, "overlay", index=index)
     rule_files = [(path, rule) for rule in cfg.glossary
                   for path in expand((rule.glob,), cfg.ignore, trace, "glossary", index=index)]
@@ -37,12 +38,11 @@ def load_glossary(cfg: Config, namespace: str | None = None) -> tuple[Glossary, 
 
 def read_glossary(index: Index, namespace: str | None = None) -> tuple[Glossary, list[Path]]:
     """`load_glossary` for `index.config`, read through `index`, which the glossary keeps."""
-    cfg = index.config
-    overlay_files, rule_files = glossary_sources(cfg, index=index)
+    overlay_files, rule_files = glossary_sources(index)
     sources = [(path, rule.term_field, rule.ns, rule.label, rule.term_from)
                for path, rule in rule_files]
-    glossary = assemble_glossary(cfg.root, sources, overlay_files, cfg.term_field,
-                                 ref_fields=cfg.ref_fields, index=index)
+    glossary = assemble_glossary(index.config.root, sources, overlay_files, index.config.term_field,
+                                 ref_fields=index.config.ref_fields, index=index)
     for term in glossary.terms:
         term.repository = namespace
     return glossary, overlay_files

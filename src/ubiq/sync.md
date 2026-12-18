@@ -233,9 +233,8 @@ symbols:
       type: object
       additionalProperties: false
       properties:
-        cfg: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Config"}
-        index: {"x-python-kind": "keyword-only", "x-python-type": "Index | None", "x-python-default": "None"}
-      required: ["cfg"]
+        index: {"x-python-kind": "positional-or-keyword", "x-python-type": "Index"}
+      required: ["index"]
     result: {"type": "array", "x-python-type": "set[int]"}
     errors: false
   feature_desired:
