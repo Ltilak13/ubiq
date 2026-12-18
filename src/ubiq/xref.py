@@ -3,8 +3,8 @@
 A property annotated `{"x-ubiq-ref": {"ns": "feature", "edge": "requires"}}` holds a
 record name (or a list of them) that must resolve to a record in `ns` (E006). The
 resolved link is a composition edge named `edge`, so `ubiq graph --kind requires`
-selects it. cycles.py enforces `acyclic` (E014) and `symmetric` (E009), and schemas.py
-enforces `single` (E009).
+selects it. cycles.py enforces `acyclic` (E014) and `symmetric` (E009), schemas.py
+enforces `single` (E009), and graph.py enforces `provided_by` (E022, W029).
 
 This module reads schemas and walks instance data. It does not touch the glossary.
 """
@@ -20,7 +20,7 @@ from referencing.jsonschema import DRAFT202012
 from .config import EDGE_KINDS
 
 KEY = "x-ubiq-ref"
-FIELDS = ("ns", "edge", "acyclic", "single", "within", "inverse", "symmetric")
+FIELDS = ("ns", "edge", "acyclic", "single", "within", "inverse", "symmetric", "provided_by")
 EDGE_RE = re.compile(r"[a-z][a-z0-9_]*(?:-[a-z0-9_]+)*")
 
 # One step from a schema position to a value: an object key, any key that matches
@@ -37,6 +37,7 @@ class XRef:
     within: str = ""  # a top-level mapping in the same file whose keys are the valid values
     inverse: str = ""  # how the target names the relationship, e.g. "required by"
     symmetric: bool = False  # the target must name the source back (cycles.py)
+    provided_by: str = ""  # the edge whose one source makes each target true for callers (graph.py)
 
 
 @dataclass(frozen=True)
@@ -68,9 +69,12 @@ def parse(value: Any) -> XRef:
     inverse = value.get("inverse", "")
     if not isinstance(inverse, str) or (inverse and not inverse.strip()):
         raise TypeError(f"{KEY}.inverse: expected the phrase the target uses, such as 'required by'")
+    provided_by = value.get("provided_by", "")
+    if not isinstance(provided_by, str) or (provided_by and not EDGE_RE.fullmatch(provided_by)):
+        raise TypeError(f"{KEY}.provided_by: expected the edge name of the field that provides the target")
     return XRef(value["ns"].strip(), value["edge"], value.get("acyclic", False),
                 value.get("single", False), within.strip(), inverse.strip(),
-                value.get("symmetric", False))
+                value.get("symmetric", False), provided_by)
 
 
 def pointer(root: Any, ref: str) -> Any:
