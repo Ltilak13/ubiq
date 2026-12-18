@@ -1,11 +1,18 @@
-"""Fail when a pull request edits or deletes a cited test without changing the record that cites it.
+"""Fail when a pull request edits or deletes a cited test without its record acknowledging the edit.
 
 A test that a record cites in `checks:` is that record's proof (ubiq.proof), so weakening
 it can close the record without the work. This script reads the citations at
 `git merge-base <base> HEAD` and compares each cited test function, decorators included,
-between that merge base and the checkout. A changed or deleted test is reported unless the checkout also changes
-the record part that cites it (the plan step, goal criterion, or feature), which puts the
-edit in front of that record's reviewer.
+between that merge base and the checkout. A changed or deleted test is reported unless the
+checkout also changes the record part that cites it (the plan step, goal criterion, or feature),
+which puts the edit in front of that record's reviewer. A change to `edits:` alone counts only
+when it adds an entry for that test: the entry names the test and says why it changed, so a
+refactor that keeps the assertions needs no rename.
+
+An `edits:` entry is an acknowledgement for the pull request that adds it. The script reports an
+entry that names a test the record does not cite, an entry that is new and names a test this pull
+request does not edit, and an entry from an earlier pull request when this one changes the record
+part, so a stale entry leaves with the next change to its record.
 
 The unit is the test function: helpers and fixtures it calls are not compared. A formal
 citation (`CHECKER:PATH#NAME`) names no test function, so the file it cites is not compared.
@@ -15,7 +22,9 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 from ubiq.config import load_config
 from ubiq.index import Index
@@ -25,17 +34,48 @@ from ubiq.revision import checkout, resolve_baseline
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def findings(root: Path, base: str) -> list[tuple[str, str, str]]:
-    """(record path, label, node id) for each cited test the checkout changes without its record,
+def acknowledged(spec: Mapping[str, Any] | None) -> set[str]:
+    """The tests that the `edits:` entries of a record part name."""
+    entries = spec.get("edits") if spec else None
+    return {entry["test"] for entry in entries
+            if isinstance(entry, Mapping) and isinstance(entry.get("test"), str)} if isinstance(entries, list) else set()
+
+
+def review(root: Path, base: str) -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:
+    """(unacknowledged edits, bad acknowledgements) as (record path, label, node id or message),
     compared with the merge base of `base` and HEAD."""
     here = Index(load_config(root))
     head = {(path, label): spec for path, label, spec in record_parts(here)}
+    edited: list[tuple[str, str, str]] = []
+    bad: list[tuple[str, str, str]] = []
     with checkout(resolve_baseline(root, base)) as tree:
         there = Index(load_config(tree))
-        return [(path, label, node) for path, label, spec in record_parts(there)
-                if head.get((path, label)) == spec
-                for node in cited(spec)
-                if (before := source(tree, node, there)) is not None and before != source(root, node, here)]
+        before = {(path, label): spec for path, label, spec in record_parts(there)}
+        changed = {node for key, spec in before.items() for node in cited(spec)
+                   if (was := source(tree, node, there)) is not None and was != source(root, node, here)}
+        for (path, label), spec in before.items():
+            now = head.get((path, label))
+            same = now is not None and {k: v for k, v in now.items() if k != "edits"} == {
+                k: v for k, v in spec.items() if k != "edits"}
+            fresh = acknowledged(now) - acknowledged(spec)
+            edited += [(path, label, node) for node in cited(spec)
+                       if node in changed and same and node not in fresh]
+        for (path, label), now in head.items():
+            old = before.get((path, label), {})
+            for node in sorted(acknowledged(now)):
+                if node not in cited(now):
+                    bad.append((path, label, f"edits names {node}, which {label} does not cite in `checks:`"))
+                elif node not in acknowledged(old) and node not in changed:
+                    bad.append((path, label, f"edits names {node}, which this change does not edit; remove the entry"))
+                elif node in acknowledged(old) and now != old:
+                    bad.append((path, label, f"edits names {node} from an earlier change; remove the entry"))
+    return edited, bad
+
+
+def findings(root: Path, base: str) -> list[tuple[str, str, str]]:
+    """(record path, label, node id) for each cited test the checkout changes without its record
+    acknowledging the edit, compared with the merge base of `base` and HEAD."""
+    return review(root, base)[0]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -43,11 +83,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("base", help="the pull request base, such as origin/main; the merge base with HEAD is compared")
     parser.add_argument("--root", type=Path, default=ROOT)
     args = parser.parse_args(argv)
-    results = findings(args.root.resolve(), args.base)
-    for path, label, node in results:
+    edited, bad = review(args.root.resolve(), args.base)
+    for path, label, node in edited:
         print(f"{path}: {label} cites {node}, which this change edits or deletes; "
-              f"change {label} too so its reviewer sees the edit")
-    return 1 if results else 0
+              f"change {label} too, or add an `edits:` entry that names the test and says why, "
+              f"so its reviewer sees the edit")
+    for path, label, message in bad:
+        print(f"{path}: {label} {message}")
+    return 1 if edited or bad else 0
 
 
 if __name__ == "__main__":
