@@ -175,6 +175,7 @@ flowchart TD
   m_field_edits --> m_revision
   m_files --> m_globs
   m_files --> m_scan
+  m_github --> m_landed
   m_github --> m_markdown
   m_glossary --> m_files
   m_glossary --> m_index
@@ -187,6 +188,7 @@ flowchart TD
   m_interactions --> m_graph
   m_interactions --> m_symbols
   m_landed --> m_base
+  m_landed --> m_revision
   m_markdown --> m_base
   m_mermaid --> m_graph
   m_moves --> m_schemas
@@ -196,6 +198,7 @@ flowchart TD
   m_plan --> m_index
   m_plan_index --> m_index
   m_proof --> m_index
+  m_proof --> m_landed
   m_pytest_plugin --> m_adoption
   m_query --> m_coverage
   m_readmes --> m_config
@@ -225,9 +228,7 @@ flowchart TD
   m_sync --> m_advances
   m_sync --> m_decisions
   m_sync --> m_github
-  m_sync --> m_landed
   m_sync --> m_plan
-  m_sync --> m_revision
   m_table_keys --> m_checked_tables
   m_view_edits --> m_build
   m_view_edits --> m_field_edits

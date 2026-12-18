@@ -31,6 +31,7 @@ from typing import Any
 
 from .base import Diagnostic
 from .index import Index
+from .landed import step_marker
 from .schemas import RecordFile, record_files
 
 CHECK_RE = re.compile(r"^(?P<path>[^\s:]+\.py)(?P<names>(?:::[A-Za-z_][A-Za-z0-9_]*){1,2})$")
@@ -219,6 +220,12 @@ def step_proof(plan: Mapping[str, Any], name: str, results: Mapping[tuple[str, s
     passed, or it is `status: done` with a complete review."""
     spec = plan["steps"][name]
     return judge(spec, name, feature_file(plan["path"]), results, sha, claimed=spec.get("status") == "done").text
+
+
+def proved_steps(plans: Iterable[Mapping[str, Any]], results: Mapping[tuple[str, str], str] | None,
+                 sha: str = "") -> dict[tuple[str, str], bool]:
+    """`(plan, step)` -> whether `step_proof` proves the step, for each step of each loaded plan."""
+    return {(p["name"], step): bool(step_proof(p, step, results, sha)) for p in plans for step in p["steps"]}
 
 
 def criterion_met(goal: Mapping[str, Any], ac: str, results: Mapping[tuple[str, str], str] | None) -> bool | None:
@@ -476,7 +483,7 @@ def unrouted_step_diagnostics(plans: Iterable[RecordFile]) -> list[Diagnostic]:
             if spec.get("issue"):
                 tracked = f"tracks issue #{spec['issue']}"
             elif status != "proposed" and not spec.get("pr"):
-                tracked = f"gets the issue the sync opens for it (<!-- ubiq-plan: {plan} {name} -->)"
+                tracked = f"gets the issue the sync opens for it (<!-- {step_marker(plan, name)} -->)"
             else:
                 continue
             found.append(Diagnostic("W017", f"plan {plan} step {name} {tracked} but has no route to proof, so the "

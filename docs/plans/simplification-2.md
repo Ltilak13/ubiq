@@ -766,24 +766,63 @@ steps:
   sync-thin-wrappers:
     priority: P3
     requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_the_sync_has_no_one_line_wrappers_for_attention_stacks_printing_or_feature_paths
+      - tests/test_sync_shape.py::test_a_desired_item_derives_its_close_reason_from_deferred
   step-pull-coverage:
     priority: P3
     requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_only_landed_spells_the_step_marker_and_the_issue_fields_of_a_pull_request
+      - tests/test_sync_shape.py::test_only_landed_filters_the_closed_pull_requests_that_landed_a_step
+      - tests/test_sync_shape.py::test_only_proof_maps_each_step_to_whether_it_is_proved
   label-prefix-on-options:
     priority: P3
     requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_the_label_prefix_is_a_setting_of_the_run_not_of_each_desired_item
   step-spans:
     priority: P3
     requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_one_parser_reads_the_step_spans_of_a_plan
+      - tests/test_sync_shape.py::test_open_and_closed_pull_requests_build_their_shared_fields_once
   tracked-stacks:
     priority: P3
     requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_the_snapshot_carries_the_tracked_records_once_and_plan_derives_their_stacks
   sync-action-table:
     priority: P3
     requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_one_table_classifies_each_action_for_drift_and_the_reports
   record-prs-out-of-planner:
     priority: P3
     requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_the_record_prs_mode_lives_in_landed_and_reads_github_through_public_methods
   index-carries-config:
     priority: P3
     requires: []
