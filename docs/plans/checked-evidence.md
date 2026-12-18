@@ -98,6 +98,19 @@ steps:
       - tests/test_goals.py::test_a_partial_criterion_says_whether_it_needs_judgment_or_tests_not_yet_built
       - tests/test_goals.py::test_a_met_criterion_says_why_no_test_can_decide_it
       - tests/test_proof_check.py::test_a_met_criterion_gives_its_reason_on_the_criterion_not_the_review
+  atomic-claim:
+    requires: []
+    branch: claude/atomic-claim-decision
+    base: main
+    pr: 837
+  claim-command:
+    requires: [atomic-claim]
+  next-shows-claims:
+    requires: [claim-command]
+  unclaimed-step-check:
+    requires: [claim-command]
+  claim-docs:
+    requires: [next-shows-claims, unclaimed-step-check]
 ---
 
 # Plan: checked evidence
@@ -141,6 +154,17 @@ restated here.
   `missing_checks`, a `met` one sets `untestable`, and `ubiq check` fails one that does not.
   Each `partial` criterion on `main` moves to `checks:`, gets a reason, or is split, in the
   same pull request.
+- `atomic-claim`: The owner accepts or rejects
+  [decision 0034](../decisions/0034-atomic-step-claim.md), which says how an agent claims a
+  step atomically, by merging or closing its pull request.
+- `claim-command`: `ubiq claim PLAN STEP` creates the branch `claim/PLAN/STEP` and fails,
+  naming the holder, when another session holds it.
+- `next-shows-claims`: `ubiq next` lists a claimed step as held and a claim with no open pull
+  request for 24 hours as stale.
+- `unclaimed-step-check`: The sync check fails a pull request on a claimed step whose head is
+  not the step's claim branch.
+- `claim-docs`: Picking free work, the stacks guide, and AGENTS.md say to claim a step before
+  starting it.
 
 A step gets `checks:` in the pull request that starts its work.
 
@@ -149,31 +173,41 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=baf11b212341 -->
+<!-- ubiq:map preset=plan-prerequisites base=5b6b07cc890d -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
   accDescr {
-    checked-evidence has 9 steps.
-    No prerequisites: cited-edit-ack, evidence-citations and testable-criteria.
+    checked-evidence has 14 steps.
+    No prerequisites: atomic-claim, cited-edit-ack, evidence-citations and testable-criteria.
     cited-formal-exists waits on evidence-citations.
+    claim-command waits on atomic-claim.
+    claim-docs waits on next-shows-claims and unclaimed-step-check.
     claim-model waits on cited-formal-exists.
     covered-drift waits on evidence-strength.
     criterion-untestable-reason waits on moved-citations.
     evidence-strength waits on cited-formal-exists.
     moved-citations waits on testable-criteria.
-    Nothing waits on cited-edit-ack, claim-model, covered-drift and criterion-untestable-reason.
-    Implemented by pull requests: cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), moved-citations (#893) and testable-criteria (#891).
+    next-shows-claims waits on claim-command.
+    unclaimed-step-check waits on claim-command.
+    Nothing waits on cited-edit-ack, claim-docs, claim-model, covered-drift and criterion-untestable-reason.
+    Implemented by pull requests: atomic-claim (#837), cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), moved-citations (#893) and testable-criteria (#891).
   }
-  step_1["cited-edit-ack"]
-  step_2["cited-formal-exists (#35;830)"]
-  step_3["claim-model (#35;832)"]
-  step_4["covered-drift"]
-  step_5["criterion-untestable-reason"]
-  step_6["evidence-citations"]
-  step_7["evidence-strength (#35;831)"]
-  step_8["moved-citations"]
-  step_9["testable-criteria"]
+  step_1["atomic-claim"]
+  step_2["cited-edit-ack"]
+  step_3["cited-formal-exists (#35;830)"]
+  step_4["claim-command"]
+  step_5["claim-docs"]
+  step_6["claim-model (#35;832)"]
+  step_7["covered-drift"]
+  step_8["criterion-untestable-reason"]
+  step_9["evidence-citations"]
+  step_10["evidence-strength (#35;831)"]
+  step_11["moved-citations"]
+  step_12["next-shows-claims"]
+  step_13["testable-criteria"]
+  step_14["unclaimed-step-check"]
+  pr_837["Pull request #35;837"]
   pr_890["Pull request #35;890"]
   pr_835["Pull request #35;835"]
   pr_838["Pull request #35;838"]
@@ -182,23 +216,30 @@ flowchart LR
   pr_834["Pull request #35;834"]
   pr_893["Pull request #35;893"]
   pr_891["Pull request #35;891"]
-  step_6 --> step_2
-  step_2 --> step_3
-  step_7 --> step_4
-  step_8 --> step_5
-  step_2 --> step_7
-  step_9 --> step_8
-  step_1 -->|implemented by| pr_890
-  step_2 -->|implemented by| pr_835
-  step_3 -->|implemented by| pr_838
-  step_5 -->|implemented by| pr_892
-  step_6 -->|implemented by| pr_826
-  step_7 -->|implemented by| pr_834
-  step_8 -->|implemented by| pr_893
-  step_9 -->|implemented by| pr_891
-  click step_2 "https://github.com/Ltilak13/ubiq/issues/830"
-  click step_3 "https://github.com/Ltilak13/ubiq/issues/832"
-  click step_7 "https://github.com/Ltilak13/ubiq/issues/831"
+  step_9 --> step_3
+  step_1 --> step_4
+  step_12 --> step_5
+  step_14 --> step_5
+  step_3 --> step_6
+  step_10 --> step_7
+  step_11 --> step_8
+  step_3 --> step_10
+  step_13 --> step_11
+  step_4 --> step_12
+  step_4 --> step_14
+  step_1 -->|implemented by| pr_837
+  step_2 -->|implemented by| pr_890
+  step_3 -->|implemented by| pr_835
+  step_6 -->|implemented by| pr_838
+  step_8 -->|implemented by| pr_892
+  step_9 -->|implemented by| pr_826
+  step_10 -->|implemented by| pr_834
+  step_11 -->|implemented by| pr_893
+  step_13 -->|implemented by| pr_891
+  click step_3 "https://github.com/Ltilak13/ubiq/issues/830"
+  click step_6 "https://github.com/Ltilak13/ubiq/issues/832"
+  click step_10 "https://github.com/Ltilak13/ubiq/issues/831"
+  click pr_837 "https://github.com/Ltilak13/ubiq/pull/837"
   click pr_890 "https://github.com/Ltilak13/ubiq/pull/890"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
   click pr_838 "https://github.com/Ltilak13/ubiq/pull/838"
@@ -214,6 +255,7 @@ flowchart LR
 - [cited-formal-exists (#830)](https://github.com/Ltilak13/ubiq/issues/830)
 - [claim-model (#832)](https://github.com/Ltilak13/ubiq/issues/832)
 - [evidence-strength (#831)](https://github.com/Ltilak13/ubiq/issues/831)
+- [Pull request #837](https://github.com/Ltilak13/ubiq/pull/837)
 - [Pull request #890](https://github.com/Ltilak13/ubiq/pull/890)
 - [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
 - [Pull request #838](https://github.com/Ltilak13/ubiq/pull/838)

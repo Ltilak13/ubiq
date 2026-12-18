@@ -8,7 +8,7 @@ steps:
   record-index:
     issue: 437
     requires: []
-    pr: [461, 508, 509, 511, 512]
+    pr: [461, 508, 509, 511, 512, 703]
     checks:
       - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
     moved_from:
@@ -274,6 +274,10 @@ steps:
     edits:
       - test: tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
         why: "now passes the Index alone to load_symbols, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
+  tracking-package-decision:
+    requires: []
+    branch: docs/tracking-package-decision
+    pr: 903
   cli-shared-setup:
     issue: 551
     requires: []
