@@ -70,8 +70,10 @@ steps:
     branch: claude/exciting-darwin-zu3gv9
     base: main
     pr: 891
-  criterion-untestable-reason:
+  moved-citations:
     requires: [testable-criteria]
+  criterion-untestable-reason:
+    requires: [moved-citations]
 ---
 
 # Plan: checked evidence
@@ -108,9 +110,12 @@ restated here.
   commit it was confirmed at. `ubiq check` then reports covered code that changed later.
 - `testable-criteria`: The owner accepts [decision 0039](../decisions/0039-testable-criteria.md)
   by merging its pull request.
-- `criterion-untestable-reason`: A `partial` or `met` goal criterion states in `untestable` why
-  no test can decide it, and `ubiq check` fails one that does not. Each `partial` criterion on
-  `main` moves to `checks:`, gets the reason, or is split, in the same pull request.
+- `moved-citations`: The gate that fails a newly cited test that passes on the base lets a test
+  through when the same criterion cited it in `support` at the merge base.
+- `criterion-untestable-reason`: A `partial` goal criterion sets `untestable` or
+  `missing_checks`, a `met` one sets `untestable`, and `ubiq check` fails one that does not.
+  Each `partial` criterion on `main` moves to `checks:`, gets a reason, or is split, in the
+  same pull request.
 
 A step gets `checks:` in the pull request that starts its work.
 
@@ -119,18 +124,19 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=c77b05fb400f -->
+<!-- ubiq:map preset=plan-prerequisites base=f5f742c7377e -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
   accDescr {
-    checked-evidence has 8 steps.
+    checked-evidence has 9 steps.
     No prerequisites: cited-edit-ack, evidence-citations and testable-criteria.
     cited-formal-exists waits on evidence-citations.
     claim-model waits on cited-formal-exists.
     covered-drift waits on evidence-strength.
-    criterion-untestable-reason waits on testable-criteria.
+    criterion-untestable-reason waits on moved-citations.
     evidence-strength waits on cited-formal-exists.
+    moved-citations waits on testable-criteria.
     Nothing waits on cited-edit-ack, claim-model, covered-drift and criterion-untestable-reason.
     Implemented by pull requests: cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), evidence-citations (#826), evidence-strength (#834) and testable-criteria (#891).
   }
@@ -141,7 +147,8 @@ flowchart LR
   step_5["criterion-untestable-reason"]
   step_6["evidence-citations"]
   step_7["evidence-strength (#35;831)"]
-  step_8["testable-criteria"]
+  step_8["moved-citations"]
+  step_9["testable-criteria"]
   pr_890["Pull request #35;890"]
   pr_835["Pull request #35;835"]
   pr_838["Pull request #35;838"]
@@ -153,12 +160,13 @@ flowchart LR
   step_7 --> step_4
   step_8 --> step_5
   step_2 --> step_7
+  step_9 --> step_8
   step_1 -->|implemented by| pr_890
   step_2 -->|implemented by| pr_835
   step_3 -->|implemented by| pr_838
   step_6 -->|implemented by| pr_826
   step_7 -->|implemented by| pr_834
-  step_8 -->|implemented by| pr_891
+  step_9 -->|implemented by| pr_891
   click step_2 "https://github.com/Ltilak13/ubiq/issues/830"
   click step_3 "https://github.com/Ltilak13/ubiq/issues/832"
   click step_7 "https://github.com/Ltilak13/ubiq/issues/831"

@@ -7,14 +7,17 @@ accept_on_merge: true
 decided: 2026-12-18
 by: proposed in a Claude Code session on 2026-12-18, for step testable-criteria of plan checked-evidence
 built: false
-options: [keep the hand-set assessment as an equal form, require cited tests for every criterion, lock the assessment field to the owner, give a hand-set criterion the reason that no test can decide it]
+options: [keep the hand-set assessment as an equal form, require cited tests for every criterion, lock the assessment field to the owner, require one reason that no test can decide a hand-set criterion, make the reason optional on a partial criterion, require a partial criterion to say whether it needs judgment or tests not yet built]
 outcome:
   - "A goal criterion that tests or scenarios can decide is proved by `checks:` or `scenario: true`, as a plan step is. It stores no `assessment`, and the sync closes its issue when the tests pass on `main`."
-  - "A criterion with `assessment: partial` or `assessment: met` states why no test or scenario can decide it, in an `untestable` field of the criterion. `ubiq check` fails a `partial` or `met` criterion that lacks it."
+  - "A criterion with `assessment: partial` sets exactly one of two fields. `untestable` says why no test or scenario can decide some part of it: the part needs judgment, or depends on something outside the repository. `missing_checks` names the tests that would decide it and are not built yet. `ubiq check` fails a `partial` criterion that sets neither or both."
+  - "A criterion with `assessment: met` sets `untestable`, and `ubiq check` fails one that lacks it. A `met` criterion cannot set `missing_checks`."
+  - "A `partial` criterion whose only gap is a review fits neither field, so it moves to `checks:`. A criterion with `missing_checks` moves to `checks:` when those tests are built."
   - "`unassessed` and `deferred` need no reason. A criterion that no one has assessed, or that the owner does not schedule, makes no claim to test."
-  - "A criterion that has a testable part and a part that needs judgment is split into two criteria with new labels, and each part takes its own form. The old label is kept as the testable part."
+  - "A criterion that has a testable part and a part that needs judgment may be split into two criteria. The testable part keeps the old label, and the other part takes the next free label."
+  - "A test that a criterion already cited in `support` at the merge base may move into its `checks:` while it passes on the base. `scripts/cited_checks_fail_on_base.py` still fails any other newly cited test that passes on the base."
   - "No check or lock stops an agent from changing `assessment`. The pull request that changes it is the review, and only the owner's merge signs a `met` review ([decision 0025](0025-decision-first-stack.md))."
-  - "The step that builds this changes the goal schema, the goals README, and W014 for goal criteria, and moves or gives a reason to each of the 15 `partial` criteria on `main` in the same pull request."
+  - "Step `moved-citations` changes the gate. Step `criterion-untestable-reason` then changes the goal schema, the goals README, and W014 for goal criteria, and moves or gives a reason to each of the 15 `partial` criteria on `main` in the same pull request."
 ---
 
 # Prove testable goal criteria with tests
@@ -66,24 +69,43 @@ nothing asks it why a test cannot decide it.
   owner reviews it, and an agent already cannot sign a `met` review. A lock would block the
   useful edits, such as `unassessed` to `partial` with cited evidence, and would not stop a
   testable criterion from being hand-assessed.
-- **Give a hand-set criterion the reason that no test can decide it.** This is the outcome. It
-  mirrors the rule for plan steps, where only a step that no test can prove keeps manual
-  proof, and says why in `untestable`. A criterion that cites a test for each clause has no
-  honest reason to give, so it moves to `checks:`. The reason is text, so a person reviews it
-  in the pull request, as a person reviews a `gap` today.
+- **Require one reason that no test can decide a hand-set criterion.** This mirrors the rule for
+  plan steps, where only a step that no test can prove keeps manual proof, and says why in
+  `untestable`. It is wrong for three of the 15 `partial` criteria. Tests could decide
+  human-agent-readability AC10 and no-code-spec AC1 and AC3, but those tests wait on work that is
+  not built (#173, #63, and a home for behavior in a record). The field would then mean two
+  things: that the criterion needs judgment, and that it needs work first.
+- **Make the reason optional on a `partial` criterion.** Each field keeps one meaning, but
+  `ubiq check` no longer catches a `partial` criterion whose only gap is a review, which is the
+  case of #874. Only the reviewer of each pull request would catch it.
+- **Require a `partial` criterion to say whether it needs judgment or tests not yet built.**
+  This is the outcome. `untestable` and `missing_checks` each keep one meaning, and a criterion
+  that waits only on a review has no honest value for either, so it moves to `checks:`. The
+  check tests only that one field is present. Whether its text is true is the owner's judgment
+  in the pull request that adds it, as a `gap` is today.
 
 ## What changes
 
-The goal schema gives a criterion an `untestable` field, a non-blank text, and requires it when
-`assessment` is `partial` or `met`. W014 for a goal criterion reads the criterion's field
-instead of `review.untestable`, so a `met` criterion states the reason once. The goals README
-describes the field beside `gap`: `gap` says what the cited evidence does not establish, and
-`untestable` says why no test can establish it.
+The goal schema gives a criterion two non-blank text fields, `untestable` and `missing_checks`.
+A `partial` criterion sets exactly one of them, and a `met` criterion sets `untestable`. W014
+for a goal criterion reads the criterion's `untestable` instead of `review.untestable`, so a
+`met` criterion states the reason once. The goals README describes the fields beside `gap`:
+`gap` says what the cited evidence does not establish, and the field says why tests do not
+establish it yet.
 
-The step that builds this does the move for the 15 `partial` criteria in the same pull
-request, so `main` never fails. Each one gets `checks:` with the tests it cites, a reason in
-`untestable`, or a split into two criteria. AC1 of the quick-adoption goal is the first case:
-its six cited tests become its `checks:`, and #874 closes in favor of that pull request.
+The CI gate [cited_checks_fail_on_base.py](../../scripts/cited_checks_fail_on_base.py) fails a
+pull request that newly cites a test in `checks:` when the test already passes on the base,
+because such a test proves nothing about the change. That is right for new work, and it blocks
+this move: a criterion whose work landed earlier cites tests that already pass. So the gate
+lets a test through when the same criterion cited it in `support` at the merge base. The test
+was already the criterion's evidence, so moving it is not a new claim. Step `moved-citations`
+makes this change in its own pull request, below the step that moves the criteria.
+
+Step `criterion-untestable-reason` does the move for the 15 `partial` criteria in the same
+pull request, so `main` never fails. Each one gets `checks:` with the tests it cites, a reason
+in `untestable` or `missing_checks`, or a split into two criteria. AC1 of the quick-adoption
+goal is the first case: its six cited tests become its `checks:`, and #874 closes in favor of
+that pull request.
 
 ## What this does not settle
 
@@ -92,4 +114,5 @@ its six cited tests become its `checks:`, and #874 closes in favor of that pull 
   step would make the two forms match, at the cost of a schema change to every reviewed step.
   W014 stays a warning for a plan step.
 - **Which criteria are testable.** No check decides that a criterion could be tested. The
-  `untestable` text is the claim, and the owner judges it in the pull request that adds it.
+  `untestable` or `missing_checks` text is the claim, and the owner judges it in the pull
+  request that adds it.
