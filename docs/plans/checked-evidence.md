@@ -65,6 +65,14 @@ steps:
     pr: [838]
   covered-drift:
     requires: [evidence-strength]
+  grouped-checks:
+    requires: []
+    branch: docs/grouped-checks-decision
+    base: main
+  grouped-checks-build:
+    requires: [grouped-checks]
+    branch: feat/grouped-checks
+    base: docs/grouped-checks-decision
 ---
 
 # Plan: checked evidence
@@ -99,6 +107,10 @@ restated here.
   before the model is written.
 - `covered-drift`: A second decision says how a citation names the code it covers and the
   commit it was confirmed at. `ubiq check` then reports covered code that changed later.
+- `grouped-checks`: The owner accepts [decision 0040](../decisions/0040-grouped-checks.md) by
+  merging its pull request.
+- `grouped-checks-build`: An entry of `checks:` can be a group of tests in one pytest file, and
+  every reader of `checks:` sees the node ids the group stands for.
 
 A step gets `checks:` in the pull request that starts its work.
 
@@ -107,18 +119,19 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=d83ab6c2cf4e -->
+<!-- ubiq:map preset=plan-prerequisites base=02196b88ab17 -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
   accDescr {
-    checked-evidence has 6 steps.
-    No prerequisites: cited-edit-ack and evidence-citations.
+    checked-evidence has 8 steps.
+    No prerequisites: cited-edit-ack, evidence-citations and grouped-checks.
     cited-formal-exists waits on evidence-citations.
     claim-model waits on cited-formal-exists.
     covered-drift waits on evidence-strength.
     evidence-strength waits on cited-formal-exists.
-    Nothing waits on cited-edit-ack, claim-model and covered-drift.
+    grouped-checks-build waits on grouped-checks.
+    Nothing waits on cited-edit-ack, claim-model, covered-drift and grouped-checks-build.
     Implemented by pull requests: cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), evidence-citations (#826) and evidence-strength (#834).
   }
   step_1["cited-edit-ack"]
@@ -127,6 +140,8 @@ flowchart LR
   step_4["covered-drift"]
   step_5["evidence-citations"]
   step_6["evidence-strength (#35;831)"]
+  step_7["grouped-checks"]
+  step_8["grouped-checks-build"]
   pr_890["Pull request #35;890"]
   pr_835["Pull request #35;835"]
   pr_838["Pull request #35;838"]
@@ -136,6 +151,7 @@ flowchart LR
   step_2 --> step_3
   step_6 --> step_4
   step_2 --> step_6
+  step_7 --> step_8
   step_1 -->|implemented by| pr_890
   step_2 -->|implemented by| pr_835
   step_3 -->|implemented by| pr_838
