@@ -40,6 +40,8 @@ class Term:
     ns: str
     file: Path
     aliases: list[str] = field(default_factory=list)
+    # Words that prose replaces with this term; Vale rejects them (`ubiq terms --format vale-swap`).
+    use_instead: list[str] = field(default_factory=list)
     id: str | None = None
     definition: str = ""
     # Term and aliases as written, before normalize: `grill-me` vs `grill me`.
@@ -112,15 +114,13 @@ def parse_vocabulary(text: str, lenient: bool = False) -> tuple[dict, str]:
     return meta, text[m.end():]
 
 
-def parse_frontmatter(path: Path, lenient: bool = False,
-                      *, index: Index) -> tuple[dict, str]:
+def parse_frontmatter(path: Path, *, index: Index) -> tuple[dict, str]:
     """Return (frontmatter dict, body). Empty dict if the file has no frontmatter.
 
-    The file is read and parsed once per index (`Entry.vocabulary`), and the frontmatter is
-    the index's read-only value. Raises InvalidRecord when the file cannot be read or its
-    frontmatter parsed."""
-    entry = index.entry(path)
-    result = entry.lenient_vocabulary if lenient else entry.vocabulary
+    The file is read and parsed once per index, as its configuration reads frontmatter
+    (`Index.vocabulary`), and the frontmatter is the index's read-only value. Raises
+    InvalidRecord when the file cannot be read or its frontmatter parsed."""
+    result = index.vocabulary(path)
     if isinstance(result, Exception):
         raise InvalidRecord(str(result))  # a fresh one: the cached error must not gather tracebacks
     return result
@@ -139,8 +139,8 @@ def _optional_name(meta: dict, field: str) -> str | None:
     return None if value is None else _name(value, field)
 
 
-def _aliases(meta: dict, label: str = "aliases") -> list[str]:
-    aliases = meta.get("aliases") or []
+def _aliases(meta: dict, label: str = "aliases", key: str = "aliases") -> list[str]:
+    aliases = meta.get(key) or []
     if isinstance(aliases, str):
         aliases = [aliases]
     if not isinstance(aliases, list):
@@ -156,7 +156,7 @@ def _tracking_priority(meta: Mapping[str, Any], fallback: str = "") -> str:
 
 
 def parse_record(path: Path, term_fields: tuple[str, ...] = ("term",),
-                 lenient: bool = False, default_ns: str | None = None,
+                 default_ns: str | None = None,
                  term_from: str | None = None, *, index: Index) -> Term | None:
     """Parse a glossary record. Returns None if no term field is present.
 
@@ -167,7 +167,7 @@ def parse_record(path: Path, term_fields: tuple[str, ...] = ("term",),
     `default_ns` is used when the file itself has no `ns:` (glob-level overlay).
     The file is read through `index`.
     """
-    meta, body = parse_frontmatter(path, lenient, index=index)
+    meta, body = parse_frontmatter(path, index=index)
     if term_from == "stem":
         term = _name(path.stem, "file name")
     else:
@@ -184,6 +184,7 @@ def parse_record(path: Path, term_fields: tuple[str, ...] = ("term",),
         ns=normalize(ns),
         file=path,
         aliases=[normalize(a) for a in aliases],
+        use_instead=_aliases(meta, "use_instead", "use_instead"),
         id=_optional_name(meta, "id"),
         definition=body.strip(),
         spellings=[term, *aliases],
@@ -205,13 +206,13 @@ def overlay_onto(term: Term, meta: dict) -> Term:
         term_name = normalize(written)
         spellings = [written, *term.spellings[1:]]
     spellings += extra
-    return Term(term=term_name, ns=ns, file=term.file, aliases=aliases,
+    use_instead = list(dict.fromkeys([*term.use_instead, *_aliases(meta, "overlay use_instead", "use_instead")]))
+    return Term(term=term_name, ns=ns, file=term.file, aliases=aliases, use_instead=use_instead,
                 id=id_, definition=term.definition, spellings=spellings,
                 priority=_tracking_priority(meta, term.priority), anchor=term.anchor)
 
 
-def shared_fields(path: Path, index: Index, glossary: Glossary | None = None,
-                  lenient: bool = False) -> Mapping[str, Any]:
+def shared_fields(path: Path, index: Index, glossary: Glossary | None = None) -> Mapping[str, Any]:
     """The frontmatter of the file at `path`, as written.
 
     Non-null overlay sidecar fields win over the record's own; `aliases` union, as in
@@ -220,10 +221,10 @@ def shared_fields(path: Path, index: Index, glossary: Glossary | None = None,
     read-only ones; change a `copy.deepcopy` of them."""
     sidecar = (glossary.overlay_sources.get(path.resolve())
                if glossary and glossary.overlay_sources else None)
-    meta, _ = parse_frontmatter(path, lenient, index=index)
+    meta, _ = parse_frontmatter(path, index=index)
     if sidecar is None:
         return meta
-    extra, _ = parse_frontmatter(sidecar, lenient, index=index)
+    extra, _ = parse_frontmatter(sidecar, index=index)
     merged = dict(meta)
     for key, value in extra.items():
         if value is not None and key not in ("source", "on"):
@@ -306,7 +307,7 @@ class ConflictingGlossary(ValueError):
 def assemble_glossary(root: Path,
                       sources: list[tuple[Path, tuple[str, ...], str | None, str, str | None]],
                       overlay_paths: list[Path], term_fields: tuple[str, ...],
-                      lenient: bool = False, *, ref_fields: tuple[str, ...] = (),
+                      *, ref_fields: tuple[str, ...] = (),
                       index: Index) -> Glossary:
     """Build one glossary from discovered sources and sidecar records, read through `index`."""
     glossary = Glossary(index=index)
@@ -320,7 +321,7 @@ def assemble_glossary(root: Path,
             continue
         seen_overlays.add(path.resolve())
         try:
-            meta, _ = parse_frontmatter(path, lenient, index=index)
+            meta, _ = parse_frontmatter(path, index=index)
             source = meta.get("source") or meta.get("on")
             if not isinstance(source, str) or not source.strip():
                 raise InvalidRecord("overlay source: expected a nonempty path string")
@@ -371,17 +372,17 @@ def assemble_glossary(root: Path,
         try:
             if source in overlays and not source.is_file():
                 raise InvalidRecord(f"overlay source: '{source}' does not exist")
-            term = parse_record(source, fields, lenient, default_ns=ns, term_from=term_from, index=index)
+            term = parse_record(source, fields, default_ns=ns, term_from=term_from, index=index)
             if source in overlays:
                 _, meta = overlays[source]
                 if term is None and meta.get("term") is not None:
                     written = _name(meta["term"], "overlay term")
-                    source_fields = shared_fields(source, index, lenient=lenient)
+                    source_fields = shared_fields(source, index)
                     term = Term(normalize(written), ns, source, spellings=[written],
                                 priority=_tracking_priority(source_fields))
                 if term is None:
                     if (any(field in meta for field in ref_fields)
-                            and not any(field in meta for field in ("term", "ns", "aliases", "id"))):
+                            and not any(field in meta for field in ("term", "ns", "aliases", "use_instead", "id"))):
                         # Document dependencies are scanned from the sidecar, without a term.
                         continue
                     raise InvalidRecord(f"overlay source: '{source}' has no defining term")

@@ -7,18 +7,16 @@ The workflow passes its inputs in the environment, so a rerun reads the same val
 """
 from __future__ import annotations
 
-import json
 import os
 import re
 import subprocess
 import sys
-import time
 from pathlib import Path
 
+import push_after_checks
 import tomllib
 
 STABLE = r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
-RULESET = Path(".github/rulesets/main-required-checks.json")
 
 
 def git(*args: str) -> str:
@@ -104,41 +102,12 @@ def update_version() -> None:
 
 
 def wait_for_checks(commit: str) -> None:
-    ruleset = json.loads(RULESET.read_text())
-    required = [
-        (check["context"], check.get("integration_id"))
-        for rule in ruleset["rules"] if rule["type"] == "required_status_checks"
-        for check in rule["parameters"]["required_status_checks"]
-    ]
+    required = push_after_checks.required_checks()
     if not required:
         raise SystemExit("No required checks are recorded for main.")
-    passing = {"success", "skipped", "neutral"}
-    deadline = time.monotonic() + 60 * int(os.environ.get("RELEASE_CHECK_MINUTES", "45"))
-    while True:
-        listing = subprocess.run(
-            ["gh", "api", f"repos/{os.environ['GH_REPO']}/commits/{commit}/check-runs?per_page=100"],
-            check=True, capture_output=True, text=True,
-        ).stdout
-        runs = json.loads(listing)["check_runs"]
-
-        def latest(context, app, runs=runs):
-            matches = [run for run in runs
-                       if run["name"] == context and (app is None or run["app"]["id"] == app)]
-            return max(matches, key=lambda run: run["id"], default=None)
-
-        state = {context: latest(context, app) for context, app in required}
-        failed = [f"{name} ({run['conclusion']})" for name, run in state.items()
-                  if run and run["status"] == "completed" and run["conclusion"] not in passing]
-        if failed:
-            raise SystemExit("Required checks failed on the release commit: " + ", ".join(failed))
-        pending = [name for name, run in state.items() if not run or run["status"] != "completed"]
-        if not pending:
-            print(f"All {len(state)} required checks passed on {commit[:12]}.", flush=True)
-            return
-        if time.monotonic() > deadline:
-            raise SystemExit("Timed out waiting for required checks: " + ", ".join(pending))
-        print("Waiting for: " + ", ".join(pending), flush=True)
-        time.sleep(int(os.environ.get("RELEASE_POLL_SECONDS", "20")))
+    push_after_checks.wait_for_checks(commit, required, int(os.environ.get("RELEASE_CHECK_MINUTES", "45")),
+                                      int(os.environ.get("RELEASE_POLL_SECONDS", "20")),
+                                      "Required checks failed on the release commit")
 
 
 def main(argv: list[str]) -> int:

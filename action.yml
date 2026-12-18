@@ -12,6 +12,6 @@ runs:
   using: "composite"
   steps:
     - shell: bash
-      run: pip install --quiet "${{ github.action_path }}"
+      run: pip install --quiet "${{ github.action_path }}[gherkin]"
     - shell: bash
       run: ubiq check --root "${{ inputs.root }}"

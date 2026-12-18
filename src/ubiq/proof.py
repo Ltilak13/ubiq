@@ -31,6 +31,7 @@ from typing import Any
 
 from .base import Diagnostic
 from .index import Index
+from .landed import step_marker
 from .schemas import RecordFile, record_files
 
 CHECK_RE = re.compile(r"^(?P<path>[^\s:]+\.py)(?P<names>(?:::[A-Za-z_][A-Za-z0-9_]*){1,2})$")
@@ -136,10 +137,24 @@ def outcome(results: Mapping[tuple[str, str], str] | None, ids: Sequence[str]) -
     return "passed" if all(verdicts) else None
 
 
+def strength(node: str) -> str:
+    """What a pass of the cited check establishes within its scope: `example` for a pytest node
+    id, and the strength of its checker for a formal citation. A label, never a rank."""
+    formal = None if is_test(node) else FORMAL_RE.match(node)
+    checker = CHECKERS.get(formal["checker"]) if formal else None
+    return checker.strength if checker else "example"
+
+
 def describe(ids: Sequence[str], sha: str = "") -> str:
-    """The proof text a closing comment quotes for cited tests."""
-    names = ", ".join(f"`{node}`" for node in ids)
-    return f"Every cited test passed at {sha or 'the merged commit'}: {names}."
+    """The proof text a closing comment quotes for cited checks. When a record cites another kind
+    of check than a test, it names the strength of each citation beside it, and never merges the
+    strengths into one. A record that cites only tests keeps the text it had before strengths."""
+    at = sha or "the merged commit"
+    if all(is_test(node) for node in ids):
+        names = ", ".join(f"`{node}`" for node in ids)
+        return f"Every cited test passed at {at}: {names}."
+    names = ", ".join(f"`{node}` ({strength(node)})" for node in ids)
+    return f"Every cited check passed at {at}: {names}."
 
 
 def review_text(spec: Mapping[str, Any]) -> str:
@@ -205,6 +220,12 @@ def step_proof(plan: Mapping[str, Any], name: str, results: Mapping[tuple[str, s
     passed, or it is `status: done` with a complete review."""
     spec = plan["steps"][name]
     return judge(spec, name, feature_file(plan["path"]), results, sha, claimed=spec.get("status") == "done").text
+
+
+def proved_steps(plans: Iterable[Mapping[str, Any]], results: Mapping[tuple[str, str], str] | None,
+                 sha: str = "") -> dict[tuple[str, str], bool]:
+    """`(plan, step)` -> whether `step_proof` proves the step, for each step of each loaded plan."""
+    return {(p["name"], step): bool(step_proof(p, step, results, sha)) for p in plans for step in p["steps"]}
 
 
 def criterion_met(goal: Mapping[str, Any], ac: str, results: Mapping[tuple[str, str], str] | None) -> bool | None:
@@ -394,8 +415,11 @@ def judged_diagnostics(goals: Iterable[RecordFile]) -> list[Diagnostic]:
     for file in goals:
         criteria = file.data.get("criteria")
         if isinstance(criteria, Mapping):
-            found += _judged(file, [(f"criterion {ac}", ("criteria", ac), c) for ac, c in criteria.items()
-                                    if isinstance(c, Mapping) and not executable(c) and c.get("assessment") == "met"])
+            # A goal criterion gives its reason on the criterion, not its review (decision 0039).
+            found += _judged(file, [(f"criterion {ac}", ("criteria", ac), {**c, "review": {"untestable": c.get("untestable")}})
+                                    for ac, c in criteria.items()
+                                    if isinstance(c, Mapping) and not executable(c) and c.get("assessment") == "met"
+                                    and isinstance(c.get("review"), Mapping)])
     return found
 
 
@@ -462,7 +486,7 @@ def unrouted_step_diagnostics(plans: Iterable[RecordFile]) -> list[Diagnostic]:
             if spec.get("issue"):
                 tracked = f"tracks issue #{spec['issue']}"
             elif status != "proposed" and not spec.get("pr"):
-                tracked = f"gets the issue the sync opens for it (<!-- ubiq-plan: {plan} {name} -->)"
+                tracked = f"gets the issue the sync opens for it (<!-- {step_marker(plan, name)} -->)"
             else:
                 continue
             found.append(Diagnostic("W017", f"plan {plan} step {name} {tracked} but has no route to proof, so the "

@@ -60,6 +60,7 @@ criteria:
         path: tests/test_adoption.py
         anchor: def test_view_shows_counts_but_stays_stable_across_them(
     gap: "The adoption view prints no pinned revisions (#274, #419). It prints counts and warning totals, but `ubiq check` compares the view with digits masked, so it goes stale only when a feature's status or scope word changes. No check covers other generated views in hand-edited files, such as the README skill list and feature sections (#173). No reviewer has judged the whole criterion."
+    missing_checks: "A check that the generated views in other hand-edited files, such as the README skill list and the feature sections, change only when their records change (#173)."
   AC11:
     assessment: unassessed
     priority: P3
