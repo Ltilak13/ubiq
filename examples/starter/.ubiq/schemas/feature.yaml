@@ -63,6 +63,8 @@ properties:
       the feature ships when every one passes on main.'
   checks:
     $ref: tracking.yaml#/properties/checks
+  edits:
+    $ref: tracking.yaml#/properties/edits
   review:
     $ref: tracking.yaml#/properties/review
   issue:
