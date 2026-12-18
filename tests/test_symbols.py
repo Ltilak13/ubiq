@@ -373,7 +373,7 @@ def test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error(r
 
 
 @pytest.mark.repo
-def test_shipped_contracts_resolve_and_their_test_references_exist_through_the_index():
+def test_shipped_contracts_resolve_and_their_test_references_exist():
     registry = load_symbols(Index(load_config(ROOT)))
     assert not registry.diagnostics
     assert {record.module.name for record in registry.records} == {"github.py", "plan.py", "readmes.py", "ready.py", "sync.py"}

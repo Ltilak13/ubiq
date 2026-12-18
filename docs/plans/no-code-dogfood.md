@@ -72,7 +72,7 @@ steps:
       - tests/test_dogfood_diagrams.py::test_a_map_in_a_plan_without_steps_names_the_missing_steps
       - tests/test_dogfood_diagrams.py::test_a_single_link_or_a_flat_list_of_steps_stays_a_list
       - tests/test_dogfood_diagrams.py::test_a_preset_without_the_chain_edge_kinds_still_selects_its_views
-      - tests/test_dogfood_diagrams.py::test_a_criterion_needs_a_feature_that_cites_a_check_through_the_index
+      - tests/test_dogfood_diagrams.py::test_a_criterion_needs_a_feature_that_cites_a_check
       - tests/test_dogfood_diagrams.py::test_a_plan_map_draws_the_implementing_pull_requests
     review:
       by: Ltilak13
@@ -91,7 +91,7 @@ steps:
     requires: [scoped-record-maps]
     checks:
       - tests/test_dogfood_diagrams.py::test_pilot_map_links_are_the_diagram_click_targets
-      - tests/test_dogfood_diagrams.py::test_goal_check_targets_link_to_the_anchor_line_through_the_index
+      - tests/test_dogfood_diagrams.py::test_goal_check_targets_link_to_the_anchor_line
       - tests/test_dogfood_diagrams.py::test_plan_targets_give_each_prerequisite_node_its_own_plan_link
     pr: [225, 264, 265]
   candidate-scope-review:

@@ -15,7 +15,7 @@ INDEX_STEPS = ("schema-check-once", "index-frontmatter", "index-vocabulary", "in
 
 
 @pytest.mark.repo
-def test_the_seven_record_index_steps_are_proved_through_the_index():
+def test_the_seven_record_index_steps_are_proved():
     # A step is proved by the tests it cites in `checks:`, each of which must exist, or, when
     # it cites none, by `status: done` with a complete review. Their own runs decide the tests.
     index = Index(load_config(ROOT))

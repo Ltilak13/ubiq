@@ -162,7 +162,7 @@ def test_consistent_records_and_views_report_nothing(tmp_path):
 
 
 @pytest.mark.repo
-def test_this_repository_has_no_support_drift_through_the_index():
+def test_this_repository_has_no_support_drift():
     diags = check_support(Index(load_config(REPO)), TODAY)
     assert diags == []
     statuses = {p.stem: p.read_text() for p in (REPO / ".ubiq/support").glob("*.md")}
@@ -355,7 +355,7 @@ def test_feature_without_runtime_or_extra_is_fine(tmp_path):
     assert drift(root) == []
 
 
-def test_support_and_feature_records_share_the_schema_walk_parse_through_the_index(tmp_path, monkeypatch):
+def test_support_and_feature_records_share_the_schema_walk_parse(tmp_path, monkeypatch):
     root = repo(tmp_path, extra_config=CONFIG)
     features(root, runtime="{python: '>=3.11'}", extra="jsonpath")
     parsed: dict[str, int] = {}

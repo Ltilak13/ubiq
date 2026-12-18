@@ -209,7 +209,7 @@ def test_a_citation_that_names_no_test_is_e020_at_its_line(suite):
 # -- this repository governs itself -------------------------------------------------------
 
 @pytest.mark.repo
-def test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can_through_the_index():
+def test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can():
     from ubiq.config import load_config
     from ubiq.proof import records
     from ubiq.sync import tracked_kinds_and_records

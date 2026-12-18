@@ -171,7 +171,7 @@ steps:
     requires: []
     pr: 164
     checks:
-      - tests/test_support.py::test_this_repository_has_no_support_drift_through_the_index
+      - tests/test_support.py::test_this_repository_has_no_support_drift
       - tests/test_support.py::test_no_matching_records_is_drift_not_a_pass
       - tests/test_support.py::test_ubiq_check_reports_drift_as_e013
   release-quick-start:

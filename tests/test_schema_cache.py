@@ -54,7 +54,7 @@ def test_a_check_parses_each_schema_file_once(tmp_path, capsys, monkeypatch):
     assert count() == 1
 
 
-def test_a_check_loads_each_schema_location_once_through_the_index(tmp_path, capsys, monkeypatch):
+def test_a_check_loads_each_schema_location_once(tmp_path, capsys, monkeypatch):
     repo(tmp_path)
     with (tmp_path / "a/one.md").open("a") as doc:  # the schema view renders every binding too
         doc.write("\n<!-- ubiq:graph view=schema -->\n```mermaid\n```\n<!-- /ubiq:graph -->\n")
@@ -81,7 +81,7 @@ def test_a_same_size_edit_made_right_after_a_check_is_still_seen(tmp_path, capsy
     assert check(tmp_path, capsys)[0] == 1
 
 
-def test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load_through_the_index(tmp_path):
+def test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load(tmp_path):
     (tmp_path / "mapping.json").write_text(json.dumps({"properties": {"a": {"enum": [1, 2]}}}))
     (tmp_path / "list.json").write_text(json.dumps([1, {"x": [2]}]))
     index = Index(load_config(tmp_path))

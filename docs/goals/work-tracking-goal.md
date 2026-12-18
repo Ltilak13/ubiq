@@ -107,7 +107,7 @@ criteria:
     gap: "`sync-check` fails a pull request only on a difference that the pull request adds and `--apply` cannot fix, and it labels a difference that the apply run on `main` has not reached as pending. A plan step's `requires` that names a step with no issue yet is a pending `warn` while a sync run will create that issue. No reviewer has checked this evidence against the criterion."
   AC7:
     checks:
-      - tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can_through_the_index
+      - tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
       - tests/test_proof.py::test_a_review_cannot_stand_in_for_cited_tests
       - tests/test_proof_check.py::test_a_cited_test_that_does_not_exist_is_e020
       - tests/test_proof_check.py::test_a_review_alone_must_say_why_no_test_can_prove_it

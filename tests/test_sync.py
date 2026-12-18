@@ -1469,7 +1469,7 @@ def test_sync_write_with_github_is_rejected(capsys):
     '    assessment: unassessed\n    gap: g\n',
     '    assessment: deferred\n    support: []\n',
     '  - not a mapping\n'], ids=['met-without-review', 'no-support', 'deferred-without-gap', 'criterion-not-a-mapping'])
-def test_malformed_nested_field_is_a_sync_error_naming_the_record_through_the_index(tmp_path, criterion):
+def test_malformed_nested_field_is_a_sync_error_naming_the_record(tmp_path, criterion):
     root = write_repo(tmp_path)
     head = (root / 'goals/demo-goal.md').read_text().split('  AC1:')[0]
     body = '  AC1:\n' + criterion if not criterion.startswith('  -') else '  AC1: ' + criterion.strip()[2:] + '\n'

@@ -76,7 +76,7 @@ def test_a_section_record_and_its_file_record_resolve_apart(tmp_path, capsys):
     assert result["terms"] == 2 and result["diagnostics"] == [] and status == 0
 
 
-def test_a_section_record_does_not_take_its_files_ownership_through_the_index(tmp_path):
+def test_a_section_record_does_not_take_its_files_ownership(tmp_path):
     from ubiq.graph import owners
     from ubiq.records import assemble_glossary
 

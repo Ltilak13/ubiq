@@ -142,7 +142,7 @@ def test_snapshot_reads_links_to_closed_blockers_too():
     assert GitHub("o/r", "t", fake, 0).snapshot()[0]["blocked_by"] == [{"number": 11, "id": 1011}]
 
 
-def test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same_through_the_index(tmp_path, monkeypatch, capsys):
+def test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same(tmp_path, monkeypatch, capsys):
     """`_fact_requires` compares the links of open issues only and the sync never reopens an issue, so
     the snapshot does not read the links of a closed one: one read for each, in every mode."""
     write_records(tmp_path)

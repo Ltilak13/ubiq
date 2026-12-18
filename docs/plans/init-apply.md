@@ -113,7 +113,7 @@ steps:
       - tests/test_overlay_heading_source.py::test_heading_source_naming_no_heading_is_e005
       - tests/test_overlay_heading_source.py::test_two_overlays_on_one_heading_are_e005
       - tests/test_overlay_heading_source.py::test_a_section_record_and_its_file_record_resolve_apart
-      - tests/test_overlay_heading_source.py::test_a_section_record_does_not_take_its_files_ownership_through_the_index
+      - tests/test_overlay_heading_source.py::test_a_section_record_does_not_take_its_files_ownership
     issue: 329
     pr: 430
   apply-thin:
