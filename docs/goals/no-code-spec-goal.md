@@ -266,7 +266,7 @@ flowchart TD
   click issue_72 "https://github.com/Ltilak13/ubiq/issues/72"
   click feature_1 "../../src/ubiq/features/no-code-checks.md"
   click check_1 "../../tests/test_no_code_checks.py#L19"
-  click check_2 "../../scripts/check_no_code_recipe.sh#L38"
+  click check_2 "../../scripts/check_no_code_recipe.sh#L35"
 ```
 
 **Open the records**
@@ -274,7 +274,7 @@ flowchart TD
 - [Tracking issue #72](https://github.com/Ltilak13/ubiq/issues/72)
 - [no-code-checks](../../src/ubiq/features/no-code-checks.md)
 - [tests/test_no_code_checks.py#def test_sample_passes_ubiq_check(](../../tests/test_no_code_checks.py#L19)
-- [scripts/check_no_code_recipe.sh#npm run cucumber](../../scripts/check_no_code_recipe.sh#L38)
+- [scripts/check_no_code_recipe.sh#npm run cucumber](../../scripts/check_no_code_recipe.sh#L35)
 <!-- /ubiq:map -->
 
 </details>

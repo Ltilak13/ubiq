@@ -180,9 +180,15 @@ steps:
     pr: 806
   vale-vocabulary-export:
     requires: [vale-vocabulary-decision]
-    branch: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-prototype
-    base: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-decision
-    pr: 805
+    branch: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-build
+    base: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-prototype
+    pr: [805, 816]
+    checks:
+      - tests/test_vale_export.py::test_a_use_instead_word_that_is_an_alias_or_term_is_reported
+      - tests/test_vale_export.py::test_a_use_instead_word_that_two_records_list_is_reported_once_whatever_its_case
+      - tests/test_vale_ci.py::test_one_file_pins_vale_and_no_script_names_a_version_or_checksum_of_its_own
+      - tests/test_vale_ci.py::test_the_vale_job_runs_the_script_on_the_top_of_a_stack_after_ubiq_check
+      - tests/test_vale_ci.py::test_the_ini_runs_the_generated_style_on_live_docs_and_the_hedging_style_on_the_spec
   maps-pre-commit:
     requires: []
     pr: 525
@@ -352,7 +358,7 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write` (without `--write` it only previews).
 
-<!-- ubiq:map preset=plan-prerequisites base=40e97f18b7b0 -->
+<!-- ubiq:map preset=plan-prerequisites base=fafff15cfa0b -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-dogfood steps wait on which?
@@ -374,7 +380,7 @@ flowchart LR
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
     vale-vocabulary-export waits on vale-vocabulary-decision.
     Nothing waits on criterion-scenarios, evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, named-policy-lookups, no-code-authoring-proof, readme-generation, reusable-issue-sync and vale-vocabulary-export.
-    Implemented by pull requests: constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), inventory-change-decision (#809), inventory-change-from-markdown (#817), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), scoped-record-maps (#220), scoped-record-maps (#246), scoped-record-maps (#264), vale-vocabulary-decision (#806) and vale-vocabulary-export (#805).
+    Implemented by pull requests: constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), inventory-change-decision (#809), inventory-change-from-markdown (#817), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), scoped-record-maps (#220), scoped-record-maps (#246), scoped-record-maps (#264), vale-vocabulary-decision (#806), vale-vocabulary-export (#805) and vale-vocabulary-export (#816).
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
@@ -424,6 +430,7 @@ flowchart LR
   pr_246["Pull request #35;246"]
   pr_806["Pull request #35;806"]
   pr_805["Pull request #35;805"]
+  pr_816["Pull request #35;816"]
   ext_1 --> step_1
   step_16 --> step_2
   step_6 --> step_4
@@ -470,6 +477,7 @@ flowchart LR
   step_20 -->|implemented by| pr_264
   step_23 -->|implemented by| pr_806
   step_24 -->|implemented by| pr_805
+  step_24 -->|implemented by| pr_816
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
@@ -506,6 +514,7 @@ flowchart LR
   click pr_246 "https://github.com/Ltilak13/ubiq/pull/246"
   click pr_806 "https://github.com/Ltilak13/ubiq/pull/806"
   click pr_805 "https://github.com/Ltilak13/ubiq/pull/805"
+  click pr_816 "https://github.com/Ltilak13/ubiq/pull/816"
 ```
 
 **Open the records**
@@ -546,6 +555,7 @@ flowchart LR
 - [Pull request #246](https://github.com/Ltilak13/ubiq/pull/246)
 - [Pull request #806](https://github.com/Ltilak13/ubiq/pull/806)
 - [Pull request #805](https://github.com/Ltilak13/ubiq/pull/805)
+- [Pull request #816](https://github.com/Ltilak13/ubiq/pull/816)
 <!-- /ubiq:map -->
 
 </details>

@@ -142,6 +142,7 @@ flowchart TD
   m_catalog --> m_config
   m_catalog --> m_files
   m_check --> m_scan
+  m_check --> m_vale
   m_checked_lists --> m_authored
   m_checked_outlines --> m_authored
   m_checked_tables --> m_authored
@@ -152,7 +153,6 @@ flowchart TD
   m_cli --> m_overlap
   m_cli --> m_query
   m_cli --> m_ready
-  m_cli --> m_vale
   m_cli --> m_view_edits
   m_collisions --> m_build
   m_collisions --> m_feature_impact
