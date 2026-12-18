@@ -742,12 +742,27 @@ steps:
   candidate-data:
     priority: P3
     requires: []
+    branch: s2b/views
+    base: s2b/records
+    pr: 882
+    checks:
+      - tests/test_views_shape.py::test_map_sync_reads_no_record_again_and_keeps_no_one_entry_tables
   candidate-state:
     priority: P3
     requires: []
+    branch: s2b/views
+    base: s2b/records
+    pr: 882
+    checks:
+      - tests/test_views_shape.py::test_the_state_of_a_map_candidate_is_decided_once_on_the_candidate
   query-filters:
     priority: P3
     requires: []
+    branch: s2b/views
+    base: s2b/records
+    pr: 882
+    checks:
+      - tests/test_views_shape.py::test_query_filters_travel_as_one_value_and_the_repository_query_lives_in_query
   unreachable-branches:
     priority: P3
     requires: []
