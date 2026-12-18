@@ -116,7 +116,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: python -m pip install -e .
+      - run: python -m pip install -e '.[gherkin]'
       - run: ubiq check
       # The version and checksum of Vale are in scripts/vale-pin.env.
       - run: scripts/check_vale.sh
