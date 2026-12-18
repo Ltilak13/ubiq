@@ -68,6 +68,7 @@ steps:
       - tests/test_readme_line_edits.py::test_a_changed_field_rewrites_each_readme_line
       - tests/test_readme_line_edits.py::test_a_readme_line_and_its_field_that_both_changed_conflict
   github-adoption:
+    issue: 531
     requires: [view-baseline, write-command-rule]
     branch: claude/epic-franklin-146d26-github-adoption
     base: main
@@ -159,7 +160,7 @@ flowchart LR
   }
   step_1["diagram-edits"]
   step_2["field-link-edits"]
-  step_3["github-adoption"]
+  step_3["github-adoption (#35;531)"]
   step_4["readme-line-edits"]
   step_5["view-baseline"]
   step_6["write-command-rule"]
@@ -179,12 +180,14 @@ flowchart LR
   step_4 -->|implemented by| pr_514
   step_5 -->|implemented by| pr_514
   step_6 -->|implemented by| pr_514
+  click step_3 "https://github.com/Ltilak13/ubiq/issues/531"
   click pr_514 "https://github.com/Ltilak13/ubiq/pull/514"
   click pr_921 "https://github.com/Ltilak13/ubiq/pull/921"
 ```
 
 **Open the records**
 
+- [github-adoption (#531)](https://github.com/Ltilak13/ubiq/issues/531)
 - [Pull request #514](https://github.com/Ltilak13/ubiq/pull/514)
 - [Pull request #921](https://github.com/Ltilak13/ubiq/pull/921)
 <!-- /ubiq:map -->
