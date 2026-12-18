@@ -88,6 +88,14 @@ The order puts a feature after everything it requires; features that are ready
 together list alphabetically. `ubiq adoption --plan` exits 1 and names the loop when
 features require each other, or the name when a requirement is no feature.
 
+Each feature ends with the commands to run for it, and `--json` lists them under
+`commands`: the commands whose entry in the
+[command catalog](../src/ubiq/commands.json) `implements` the feature. A feature that
+only `ubiq check` reports, and no catalog entry names, lists none. The same catalog
+orders `ubiq --help`: within a group, a command comes after the commands whose
+earliest feature comes earlier in this order, and a command that implements no
+feature comes last.
+
 `--next` reads `ubiq.yaml` in `--root`. A feature counts as used when one of its
 `config` keys is set, when `--used` names it, when it is the glossary and the
 repository has a glossary, or when a used feature requires it. Features with no

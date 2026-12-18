@@ -9,11 +9,11 @@ by: Proposed by an agent in a Claude Code session on 2026-12-17, for step comman
 options: [keep COMMAND_GROUPS as a hand-written dict in cli.py, add a commands field to each feature record and derive the groups from it, list the commands in a catalog whose entries name a group and the features they implement]
 outcome:
   - "One catalog file, `src/ubiq/commands.json`, lists every top-level command once. It holds an ordered list of groups, each with a `name` and the `heading` that `--help` prints, and one entry per command with its `name`, its `group`, and `implements`: the feature records that the command is the entry point for."
-  - "The catalog ships in the package, because `ubiq --help` reads it in every repository. This repository also registers it under `catalogs:` in `ubiq.yaml`, so `ubiq check` fails at the line of an `implements` name that is no feature, as it does for the workflow catalog."
+  - "The catalog ships in the package, because `ubiq --help` reads it in every repository. This repository also binds it to a schema under `schemas:` in `ubiq.yaml`, whose `implements` names the `feature` namespace, so `ubiq check` fails at the line of an `implements` name that is no feature, as it does for the workflow catalog."
   - "`--help`, the `view=commands` reference block, and `ubiq adoption --plan` read the groups and the order from the catalog. `COMMAND_GROUPS` goes away."
   - Within a group, commands sort by the adoption position of the earliest feature each one implements, and then by name. The groups themselves keep the order the catalog lists them in.
   - "The groups follow a new user's path: Get started (`init`, `discover`, `explain`, `coverage`, `adoption`), Check (`check`, `compare`, `terms`, `overlap`), Write (`new`, `maps`, `sync`), and Explore (`query`, `graph`, `impact`, `diagram`, `next`)."
-  - "A test keeps the catalog's command names equal to the parser's visible subcommands, each in exactly one group. The removed names of decision 0024 stay out of the catalog, and the command-count test of decision 0024 is unchanged."
+  - "A test keeps the catalog's command names equal to the parser's visible subcommands, each in exactly one group. The removed names of decision 0024 stay out of the catalog, and the count that the command-count test of decision 0024 holds is unchanged."
   - "`ubiq adoption --plan` names the commands that implement each feature it lists, so the next feature a repository can use comes with the command to try."
 ---
 
