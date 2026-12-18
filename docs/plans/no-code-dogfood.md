@@ -234,6 +234,7 @@ steps:
       date: 2026-12-18
       untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   vale-vocabulary-export:
+    issue: 650
     requires: [vale-vocabulary-decision]
     branch: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-build
     base: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-prototype
@@ -462,7 +463,7 @@ flowchart LR
   step_21["starter (#35;111)"]
   step_22["tracking-proof (#35;649)"]
   step_23["vale-vocabulary-decision"]
-  step_24["vale-vocabulary-export"]
+  step_24["vale-vocabulary-export (#35;650)"]
   pr_803["Pull request #35;803"]
   pr_801["Pull request #35;801"]
   pr_522["Pull request #35;522"]
@@ -560,6 +561,7 @@ flowchart LR
   click step_20 "https://github.com/Ltilak13/ubiq/issues/218"
   click step_21 "https://github.com/Ltilak13/ubiq/issues/111"
   click step_22 "https://github.com/Ltilak13/ubiq/issues/649"
+  click step_24 "https://github.com/Ltilak13/ubiq/issues/650"
   click pr_803 "https://github.com/Ltilak13/ubiq/pull/803"
   click pr_801 "https://github.com/Ltilak13/ubiq/pull/801"
   click pr_522 "https://github.com/Ltilak13/ubiq/pull/522"
@@ -608,6 +610,7 @@ flowchart LR
 - [scoped-record-maps (#218)](https://github.com/Ltilak13/ubiq/issues/218)
 - [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)
 - [tracking-proof (#649)](https://github.com/Ltilak13/ubiq/issues/649)
+- [vale-vocabulary-export (#650)](https://github.com/Ltilak13/ubiq/issues/650)
 - [Pull request #803](https://github.com/Ltilak13/ubiq/pull/803)
 - [Pull request #801](https://github.com/Ltilak13/ubiq/pull/801)
 - [Pull request #522](https://github.com/Ltilak13/ubiq/pull/522)

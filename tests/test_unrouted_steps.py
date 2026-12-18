@@ -96,6 +96,8 @@ UNROUTED_STEPS: set[tuple[str, str]] = {
     ("quick-adoption", "decision-0031"),
     ("no-code-dogfood", "starter"),
     ("no-code-dogfood", "tracking-proof"),
+    # Decision 0040 is a proposal: the owner's merge accepts it, and the acceptance job closes the step.
+    ("simplification-2", "tracking-package-decision"),
 }
 STEP = re.compile(r"^plan (\S+) step (\S+) ")
 
