@@ -4,7 +4,7 @@ A property annotated `{"x-ubiq-ref": {"ns": "feature", "edge": "requires"}}` hol
 record name (or a list of them) that must resolve to a record in `ns` (E006). The
 resolved link is a composition edge named `edge`, so `ubiq graph --kind requires`
 selects it. cycles.py enforces `acyclic` (E014) and `symmetric` (E009), schemas.py
-enforces `single` (E009), and graph.py enforces `provided_by` (E022, W029).
+enforces `single` (E009), and graph.py enforces `provided_by` (E024, W031).
 
 This module reads schemas and walks instance data. It does not touch the glossary.
 """

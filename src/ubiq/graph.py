@@ -10,7 +10,7 @@ Edge kinds:
   <edge>   — a schema property annotated `x-ubiq-ref` names a record in a namespace;
              the edge kind is the annotation's `edge` name (xref.py). Shown in walks,
              not followed. An edge with `provided_by` names preconditions, which the
-             walk of invoke and include edges must reach (E022, W029).
+             walk of invoke and include edges must reach (E024, W031).
   include  — a Markdown link to a record in a shared-part namespace, or one that
              lands, once installed, on another repository's record. Derived from
              the link, so authors don't declare the dependency twice.
@@ -537,13 +537,13 @@ def _reaches(out: Mapping[int, list[Edge]], start: Term, goal: Term, avoid: Term
 
 
 def _preconditions(edges: Sequence[Edge], providers: Mapping[str, str]) -> list[Diagnostic]:
-    """E022 and W029 for each `x-ubiq-ref` edge whose annotation sets `provided_by`.
+    """E024 and W031 for each `x-ubiq-ref` edge whose annotation sets `provided_by`.
 
     Each target of such an edge (a precondition) needs exactly one record that names it in
     the providing edge. A record that invokes or includes one that needs a precondition must
     provide it, need it too (its own callers then answer for it), or reach its provider
     through its other invoke and include edges. The edges are a set, so the order of the
-    calls is not checked. A precondition that nothing needs is W029.
+    calls is not checked. A precondition that nothing needs is W031.
     """
     out: dict[int, list[Edge]] = {}
     for e in edges:
@@ -564,16 +564,16 @@ def _preconditions(edges: Sequence[Edge], providers: Mapping[str, str]) -> list[
                 provider[term_id] = sources[0][1]
                 continue
             names = ", ".join(name for name, _ in sources)
-            diags += [Diagnostic("E022", f"{e.target.qualified} has {len(sources)} providers ({names}); "
+            diags += [Diagnostic("E024", f"{e.target.qualified} has {len(sources)} providers ({names}); "
                                  f"keep one record that {provide} it", e.file, e.line) for e in found]
-        diags += [Diagnostic("W029", f"{e.source.qualified} {provide} {e.target.qualified}, which no record "
+        diags += [Diagnostic("W031", f"{e.source.qualified} {provide} {e.target.qualified}, which no record "
                              f"{need}", e.file, e.line) for e in edges
                   if e.kind == provide and id(e.target) not in needed]
         held: dict[int, list[Term]] = {}
         for e in needs:
             held.setdefault(id(e.source), []).append(e.target)
             if id(e.target) not in given:
-                diags.append(Diagnostic("E022", f"{e.source.qualified} {need} {e.target.qualified}, which no "
+                diags.append(Diagnostic("E024", f"{e.source.qualified} {need} {e.target.qualified}, which no "
                                         f"record {provide}", e.file, e.line))
         reported: set[tuple[int, int, int]] = set()
         for e in (e for found in out.values() for e in found):
@@ -585,7 +585,7 @@ def _preconditions(edges: Sequence[Edge], providers: Mapping[str, str]) -> list[
                     continue
                 reported.add(key)
                 diags.append(Diagnostic(
-                    "E022", f"{e.source.qualified} {e.name or e.kind + 's'} {e.target.qualified}, which {need} "
+                    "E024", f"{e.source.qualified} {e.name or e.kind + 's'} {e.target.qualified}, which {need} "
                     f"{target.qualified}, and no record on that route {provide} it ({source.qualified} does)",
                     e.file, e.line))
     return diags

@@ -41,18 +41,18 @@ def skill(root: Path, name: str, **fields: list[str]) -> None:
 
 
 def findings(root: Path, capsys) -> list[tuple[str, str, str]]:
-    """The E022 and W029 diagnostics: code, file, and message."""
+    """The E024 and W031 diagnostics: code, file, and message."""
     main(["check", "--root", str(root), "--json"])
     return [(d["code"], d["file"], d["message"]) for d in json.loads(capsys.readouterr().out)["diagnostics"]
-            if d["code"] in ("E022", "W029")]
+            if d["code"] in ("E024", "W031")]
 
 
-def test_a_caller_that_does_not_reach_the_provider_is_e022_at_the_caller(repository, capsys):
+def test_a_caller_that_does_not_reach_the_provider_is_e024_at_the_caller(repository, capsys):
     skill(repository, "commit-slices", provides=["committed-branch"])
     skill(repository, "push-branch", needs=["committed-branch"])
     skill(repository, "push-slices", uses=["push-branch"])
     assert findings(repository, capsys) == [(
-        "E022", "overlays/push-slices.md",
+        "E024", "overlays/push-slices.md",
         ("skill:push slices uses skill:push branch, which needs precondition:committed branch, and no record "
         "on that route provides it (skill:commit slices does)"))]
 
@@ -87,30 +87,30 @@ def test_a_route_edge_does_not_carry_a_precondition(repository, capsys):
     skill(repository, "commit-slices", provides=["committed-branch"])
     skill(repository, "push-branch", needs=["committed-branch"])
     skill(repository, "push-slices", uses=["push-branch"], routes=["commit-slices"])
-    assert [code for code, _, _ in findings(repository, capsys)] == ["E022"]
+    assert [code for code, _, _ in findings(repository, capsys)] == ["E024"]
 
 
-def test_a_precondition_no_record_provides_is_e022_at_the_skill_that_needs_it(repository, capsys):
+def test_a_precondition_no_record_provides_is_e024_at_the_skill_that_needs_it(repository, capsys):
     skill(repository, "push-branch", needs=["committed-branch"])
     assert findings(repository, capsys) == [(
-        "E022", "overlays/push-branch.md",
+        "E024", "overlays/push-branch.md",
         "skill:push branch needs precondition:committed branch, which no record provides")]
 
 
-def test_a_precondition_two_records_provide_is_e022_at_each(repository, capsys):
+def test_a_precondition_two_records_provide_is_e024_at_each(repository, capsys):
     skill(repository, "commit-slices", provides=["committed-branch"])
     skill(repository, "commit", provides=["committed-branch"])
     skill(repository, "push-branch", needs=["committed-branch"])
     message = ("precondition:committed branch has 2 providers (skill:commit, skill:commit slices); "
                "keep one record that provides it")
     assert sorted(findings(repository, capsys)) == [
-        ("E022", "overlays/commit-slices.md", message), ("E022", "overlays/commit.md", message)]
+        ("E024", "overlays/commit-slices.md", message), ("E024", "overlays/commit.md", message)]
 
 
-def test_a_precondition_that_nothing_needs_is_w029(repository, capsys):
+def test_a_precondition_that_nothing_needs_is_w031(repository, capsys):
     skill(repository, "commit-slices", provides=["committed-branch"])
     assert findings(repository, capsys) == [(
-        "W029", "overlays/commit-slices.md",
+        "W031", "overlays/commit-slices.md",
         "skill:commit slices provides precondition:committed branch, which no record needs")]
 
 
@@ -118,7 +118,7 @@ def test_a_need_must_name_a_precondition_record(repository, capsys):
     skill(repository, "push-branch", needs=["missing"])
     main(["check", "--root", str(repository), "--json"])
     codes = [d["code"] for d in json.loads(capsys.readouterr().out)["diagnostics"]]
-    assert "E006" in codes and "E022" not in codes
+    assert "E006" in codes and "E024" not in codes
 
 
 def test_provided_by_must_name_an_edge(repository, capsys):

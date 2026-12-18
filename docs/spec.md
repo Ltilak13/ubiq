@@ -230,7 +230,7 @@ give the detail of each code.
 | `E019` | plan-unproved-step | error | a `done` plan has a step with no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review` |
 | `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file |
 | `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
-| `E022` | unprovided-precondition | error | a precondition (a target of an `x-ubiq-ref` edge with `provided_by`) that no record or several records provide, or an invoke or include edge to a record that needs it from a caller that does not provide it, need it, or reach its provider |
+| `E024` | unprovided-precondition | error | a precondition (a target of an `x-ubiq-ref` edge with `provided_by`) that no record or several records provide, or an invoke or include edge to a record that needs it from a caller that does not provide it, need it, or reach its provider |
 | `W001` | orphan-term | warning | defined but never referenced or mentioned outside its own record |
 | `W002` | unlinked-mention | warning | a section mentions a term but never links it (once per term per section; `unlinked_mentions: warn` enables it) |
 | `W003` | blocked-invoke | warning | an invoke edge the model cannot follow |
@@ -259,8 +259,8 @@ give the detail of each code.
 | `W026` | checked-task-list | warning | a `<!-- ubiq:check as=tasks -->` list with a box that disagrees with its record, or that cannot be read |
 | `W027` | checked-outline | warning | a document that lacks or misorders a section that a `<!-- ubiq:check as=outline -->` marker requires, or a marker that cannot be read |
 | `W028` | duplicate-key | warning | a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks |
-| `W029` | unneeded-precondition | warning | a record provides a precondition that no record needs |
 | `W030` | use-instead-conflict | warning | a glossary `use_instead` word that is also a term or alias of a record, or that two records list |
+| `W031` | unneeded-precondition | warning | a record provides a precondition that no record needs |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -418,10 +418,10 @@ give the detail of each code.
   names its own. A schema that declares no readers is not checked. Reported in the
   schema file, on the first line that names the field. A declared reader does not prove
   that the code reads the field; a scenario of that symbol does.
-- `E022` unprovided precondition — a precondition that no record or several records
+- `E024` unprovided precondition — a precondition that no record or several records
   provide, or a caller that reaches a record needing it without its provider. See
   [Preconditions](#preconditions).
-- `W029` unneeded precondition — a record provides a precondition that no record needs.
+- `W031` unneeded precondition — a record provides a precondition that no record needs.
   See [Preconditions](#preconditions).
 - `W018` constant field — a field of a frontmatter schema binding has the same value in
   every record that sets it, so it holds no information. A field at any depth counts
@@ -476,7 +476,7 @@ Documents with no owner contribute no edges.
 | `route` | a value in an `edges.route.fields` field (default: none) | W005 when the source's text never names the target |
 | `reference` | a value in an `edges.reference.fields` field (default: none) | W005 when the source's text never names the target |
 | `include` | a Markdown link to a record in an `edges.include.ns` namespace (default: `part`), or one that lands on another repository's record once installed | E011 on a cycle; E012 on a part input |
-| *edge name* | a value of a schema property annotated [x-ubiq-ref](../glossary/x-ubiq-ref.md); the kind is the annotation's `edge` | E006 when the target is not in its namespace; E022 and W029 when the annotation sets `provided_by` ([preconditions](#preconditions)) |
+| *edge name* | a value of a schema property annotated [x-ubiq-ref](../glossary/x-ubiq-ref.md); the kind is the annotation's `edge` | E006 when the target is not in its namespace; E024 and W031 when the annotation sets `provided_by` ([preconditions](#preconditions)) |
 
 Invoke and include edges are dependencies: the source needs the target to run.
 A route edge points elsewhere without depending on the target, as in "not for X;
@@ -1575,12 +1575,12 @@ one true. This repository's overlay schema declares both on a skill's overlay, `
 and `provides`, with targets in the `precondition` namespace.
 
 Each precondition has exactly one provider. A precondition that no record provides is
-E022 at each record that needs it, and one that two records provide is E022 at each
-provider. A precondition that no record needs is W029 at its provider.
+E024 at each record that needs it, and one that two records provide is E024 at each
+provider. A precondition that no record needs is W031 at its provider.
 
 For each invoke or include edge from a caller to a record that needs a precondition, the
 caller must provide it, need it itself (its own callers then answer for it), or reach its
-provider through its other invoke and include edges. Otherwise the edge is E022:
+provider through its other invoke and include edges. Otherwise the edge is E024:
 `skill:push slices uses skill:push branch, which needs precondition:committed branch, and
 no record on that route provides it (skill:commit slices does)`. Route and reference
 edges neither carry nor satisfy a precondition. Edges are a set, so a caller that runs

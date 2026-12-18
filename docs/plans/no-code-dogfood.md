@@ -223,14 +223,14 @@ steps:
     base: claude/requires-provides
     pr: 920
     checks:
-      - tests/test_preconditions.py::test_a_caller_that_does_not_reach_the_provider_is_e022_at_the_caller
+      - tests/test_preconditions.py::test_a_caller_that_does_not_reach_the_provider_is_e024_at_the_caller
       - tests/test_preconditions.py::test_a_caller_that_also_uses_the_provider_passes
       - tests/test_preconditions.py::test_the_provider_may_be_reached_through_another_skill
       - tests/test_preconditions.py::test_a_caller_that_provides_or_needs_the_precondition_passes
       - tests/test_preconditions.py::test_a_route_edge_does_not_carry_a_precondition
-      - tests/test_preconditions.py::test_a_precondition_no_record_provides_is_e022_at_the_skill_that_needs_it
-      - tests/test_preconditions.py::test_a_precondition_two_records_provide_is_e022_at_each
-      - tests/test_preconditions.py::test_a_precondition_that_nothing_needs_is_w029
+      - tests/test_preconditions.py::test_a_precondition_no_record_provides_is_e024_at_the_skill_that_needs_it
+      - tests/test_preconditions.py::test_a_precondition_two_records_provide_is_e024_at_each
+      - tests/test_preconditions.py::test_a_precondition_that_nothing_needs_is_w031
       - tests/test_preconditions.py::test_a_need_must_name_a_precondition_record
       - tests/test_preconditions.py::test_provided_by_must_name_an_edge
 ---
@@ -350,7 +350,7 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
 - `skill-requirements`: a skill overlay declares `needs` and `provides` precondition
   terms, and `ubiq check` reports a precondition with no provider or two, and an invoke or
   include edge whose caller neither provides nor needs a precondition of its target and
-  does not reach its provider (E022). A provider that nothing needs is W029. The
+  does not reach its provider (E024). A provider that nothing needs is W031. The
   [preconditions](../spec.md#preconditions) section of the spec owns the rule.
   Field name (decided by implementer): `needs`, not `requires`, because a plan step's and a
   feature's `requires` is already an acyclic edge between records of one namespace.
