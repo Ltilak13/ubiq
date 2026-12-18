@@ -35,6 +35,9 @@ steps:
     issue: 830
   cited-edit-ack:
     requires: []
+    branch: claude/ubiq-merge-order-reorient-2ss9wx-cited-edit-ack
+    base: main
+    pr: 890
     checks:
       - tests/test_cited_test_edits.py::test_an_edits_entry_for_the_edited_test_passes_without_a_rename
       - tests/test_cited_test_edits.py::test_the_edit_without_an_edits_entry_still_fails
@@ -93,7 +96,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=8b837bd206ba -->
+<!-- ubiq:map preset=plan-prerequisites base=18ea0be4c8f6 -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -105,7 +108,7 @@ flowchart LR
     covered-drift waits on evidence-strength.
     evidence-strength waits on cited-formal-exists.
     Nothing waits on cited-edit-ack, claim-model and covered-drift.
-    Implemented by pull requests: cited-formal-exists (#835), claim-model (#838) and evidence-citations (#826).
+    Implemented by pull requests: cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838) and evidence-citations (#826).
   }
   step_1["cited-edit-ack"]
   step_2["cited-formal-exists (#35;830)"]
@@ -113,6 +116,7 @@ flowchart LR
   step_4["covered-drift"]
   step_5["evidence-citations"]
   step_6["evidence-strength"]
+  pr_890["Pull request #35;890"]
   pr_835["Pull request #35;835"]
   pr_838["Pull request #35;838"]
   pr_826["Pull request #35;826"]
@@ -120,11 +124,13 @@ flowchart LR
   step_2 --> step_3
   step_6 --> step_4
   step_2 --> step_6
+  step_1 -->|implemented by| pr_890
   step_2 -->|implemented by| pr_835
   step_3 -->|implemented by| pr_838
   step_5 -->|implemented by| pr_826
   click step_2 "https://github.com/Ltilak13/ubiq/issues/830"
   click step_3 "https://github.com/Ltilak13/ubiq/issues/832"
+  click pr_890 "https://github.com/Ltilak13/ubiq/pull/890"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
   click pr_838 "https://github.com/Ltilak13/ubiq/pull/838"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
@@ -134,6 +140,7 @@ flowchart LR
 
 - [cited-formal-exists (#830)](https://github.com/Ltilak13/ubiq/issues/830)
 - [claim-model (#832)](https://github.com/Ltilak13/ubiq/issues/832)
+- [Pull request #890](https://github.com/Ltilak13/ubiq/pull/890)
 - [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
 - [Pull request #838](https://github.com/Ltilak13/ubiq/pull/838)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
