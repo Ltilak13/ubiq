@@ -92,6 +92,8 @@ UNROUTED_STEPS: set[tuple[str, str]] = {
     ("simplification-2", "goals-readme-trim"),
     ("checked-evidence", "claim-model"),
     ("quick-adoption", "decision-0031"),
+    # Decision 0040 is a proposal: the owner's merge accepts it, and the acceptance job closes the step.
+    ("simplification-2", "tracking-package-decision"),
     # no-code-dogfood/repeated-steps-decision tracks proposed decision 0041; the owner's merge accepts
     # it and the acceptance job closes the step with a review. repeated-steps cites its tests in the
     # pull request that builds it.
