@@ -8,8 +8,10 @@ and its scenarios run in CI through the binding in
 section are. This page says what `ubiq check` reports about them, and where.
 
 Each scenario builds a small repository in a temporary directory, runs `ubiq check`, and
-asserts the exit status and the diagnostics. Lower-level Python tests keep the parser and
-engine edge cases, such as overlay sources and configured field names.
+asserts the exit status and the diagnostics. A scenario relies on the default `ubiq.yaml`, which
+reads `README.md` and the glossary, and writes one only for a setting it changes. Lower-level
+Python tests keep the parser and engine edge cases, such as overlay sources and configured
+field names.
 
 ## A complete section passes
 
@@ -20,12 +22,7 @@ When every declaration has its link, and every link has its declaration, the che
 Feature: README membership
 
   Scenario: A listed record passes
-    Given the file "ubiq.yaml":
-      """
-      docs: ["README.md"]
-      glossary: ["glossary/*.md"]
-      """
-    And the file "glossary/feature.md":
+    Given the file "glossary/feature.md":
       """
       ---
       term: feature
@@ -52,12 +49,7 @@ at the declaration, because that is the line to change. The link may sit inside 
 
 ```gherkin
   Scenario: A declared record with no link is reported at its declaration
-    Given the file "ubiq.yaml":
-      """
-      docs: ["README.md"]
-      glossary: ["glossary/*.md"]
-      """
-    And the file "glossary/feature.md":
+    Given the file "glossary/feature.md":
       """
       ---
       term: feature
@@ -87,12 +79,7 @@ section instead of a missing link. The author then knows to add the markers firs
 
 ```gherkin
   Scenario: A README with no managed section is reported as missing the section
-    Given the file "ubiq.yaml":
-      """
-      docs: ["README.md"]
-      glossary: ["glossary/*.md"]
-      """
-    And the file "glossary/feature.md":
+    Given the file "glossary/feature.md":
       """
       ---
       term: feature
@@ -116,12 +103,7 @@ reported at the link.
 
 ```gherkin
   Scenario: A link to a record that does not declare the README is reported at the link
-    Given the file "ubiq.yaml":
-      """
-      docs: ["README.md"]
-      glossary: ["glossary/*.md"]
-      """
-    And the file "glossary/feature.md":
+    Given the file "glossary/feature.md":
       """
       ---
       term: feature
@@ -146,12 +128,7 @@ declaration is still reported until the managed section links the record.
 
 ```gherkin
   Scenario: A link outside the managed section does not count
-    Given the file "ubiq.yaml":
-      """
-      docs: ["README.md"]
-      glossary: ["glossary/*.md"]
-      """
-    And the file "glossary/feature.md":
+    Given the file "glossary/feature.md":
       """
       ---
       term: feature
@@ -177,12 +154,7 @@ A declaration that names a file that is not there is reported at the declaration
 
 ```gherkin
   Scenario: A declaration that names no README is reported
-    Given the file "ubiq.yaml":
-      """
-      docs: ["README.md"]
-      glossary: ["glossary/*.md"]
-      """
-    And the file "glossary/feature.md":
+    Given the file "glossary/feature.md":
       """
       ---
       term: feature
@@ -208,8 +180,6 @@ that use the new key declare membership.
   Scenario: A configured field name declares membership
     Given the file "ubiq.yaml":
       """
-      docs: ["README.md"]
-      glossary: ["glossary/*.md"]
       readme_field: lists
       """
     And the file "glossary/feature.md":
@@ -238,8 +208,6 @@ A README that `ubiq.yaml` lists as `historical` keeps the list it had.
   Scenario: A historical README needs no links
     Given the file "ubiq.yaml":
       """
-      docs: ["README.md"]
-      glossary: ["glossary/*.md"]
       historical: ["README.md"]
       """
     And the file "glossary/feature.md":
