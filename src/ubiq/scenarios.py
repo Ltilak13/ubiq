@@ -71,7 +71,7 @@ def parse(text: str, *, plan_tags: bool = False) -> list[Scenario]:
     try:
         return _declarations(text, plan_tags=plan_tags)[1]
     except _gherkin().errors.CompositeParserException:
-        return _tolerant_declarations(text, plan_tags=plan_tags)[1]
+        return _tolerant_declarations(text, plan_tags=plan_tags)
 
 
 def bound(criteria: Mapping[str, Any]) -> list[str]:
@@ -162,7 +162,7 @@ def proposed_goal_diagnostics(goals: Iterable[RecordFile], plans: Iterable[Recor
             and isinstance(file.data.get("name"), str) and file.data["name"] in advanced]
 
 
-def _tolerant_declarations(text: str, plan_tags: bool = False) -> tuple[list[Any], list[Scenario]]:
+def _tolerant_declarations(text: str, plan_tags: bool = False) -> list[Scenario]:
     """Keep diagnostics useful while a feature is being edited and is invalid."""
     found: list[Scenario] = []
     pending: list[str] = []
@@ -181,7 +181,7 @@ def _tolerant_declarations(text: str, plan_tags: bool = False) -> tuple[list[Any
             pending = []
         elif stripped and not stripped.startswith("#"):
             pending = []
-    return [], found
+    return found
 
 
 def _declarations(text: str, *, plan_tags: bool = False) -> tuple[list[tuple[int, tuple[tuple[str, str], ...], tuple[str, ...]]],

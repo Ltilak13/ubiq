@@ -79,6 +79,8 @@ properties:
             const: true
           checks:
             $ref: tracking.yaml#/properties/checks
+          edits:
+            $ref: tracking.yaml#/properties/edits
           review:
             $ref: tracking.yaml#/properties/review
           pr:

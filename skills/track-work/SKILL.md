@@ -32,9 +32,11 @@ them.
 Every acceptance criterion becomes something a run decides, before the work starts:
 
 1. Write a test for the criterion and cite it in the record's `checks:` as a pytest node id
-   (`tests/test_x.py::test_name`). A behavior described in prose can instead be a Gherkin
-   scenario tagged with the record (`scenario: true`).
-2. Run `ubiq check`. E020 means a citation names no test; fix the citation, not the check.
+   (`tests/test_x.py::test_name`). A formal check is cited as `CHECKER:PATH#NAME`, such as
+   `tla:specs/claim.tla#NoDoubleClaim`. A behavior described in prose can instead be a
+   Gherkin scenario tagged with the record (`scenario: true`).
+2. Run `ubiq check`. E020 means a citation names no test, or names a formal check whose file
+   is missing or defines nothing of that name; fix the citation, not the check.
 3. Run the cited tests. They fail: the work is not done yet.
 
 Make the criterion decidable instead of judging it:
@@ -64,7 +66,7 @@ Follow the repository's rule for how the owner accepts a decision and how its st
 held until then.
 
 Write `Refs #n` for each tracked issue. A closing keyword on an unmet criterion's own
-issue fails the sync check. The pull request's sync preview shows what merging will
+issue, or on an unproved plan step's issue, fails the sync check. The pull request's sync preview shows what merging will
 change; it never fails the check.
 
 ## 5. Let the run close it
@@ -81,7 +83,7 @@ and the sync closed its issue without anyone touching it.
 
 ```sh
 ubiq new PATH                                # a stub record from the schema bound to PATH
-ubiq check                                   # E020: a cited test that does not exist
+ubiq check                                   # E020: a cited test or formal check that does not exist
 python3 -m pytest <cited node ids>           # the proof, locally
 ubiq sync github --dry-run --results FILE    # what the sync would do with a run's results
 ```

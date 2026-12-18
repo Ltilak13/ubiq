@@ -6,7 +6,7 @@ from test_sync import Fake, goal, issue, met, unmet
 
 from ubiq.config import InvalidConfig, load_config
 from ubiq.github import GitHub
-from ubiq.sync import Snapshot, drift, goal_desired, plan
+from ubiq.sync import PlanOptions, Snapshot, drift, goal_desired, plan
 
 
 def labelled(number, *names, **kwargs):
@@ -58,8 +58,8 @@ def test_closed_issue_and_met_criterion_are_not_relabelled():
 
 
 def test_custom_prefix_owns_only_labels_with_that_prefix():
-    desired = goal_desired(goal(AC1=unmet(priority="P1")), label_prefix="prio/")
-    [action] = plan(desired, Snapshot([labelled(7, "prio/P3", "priority: P2")]))
+    desired = goal_desired(goal(AC1=unmet(priority="P1")))
+    [action] = plan(desired, Snapshot([labelled(7, "prio/P3", "priority: P2")]), PlanOptions(label_prefix="prio/"))
     assert action["add"] == ["prio/P1"] and action["remove"] == ["prio/P3"]
 
 

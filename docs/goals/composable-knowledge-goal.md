@@ -18,6 +18,7 @@ criteria:
         path: tests/test_survey.py
         anchor: def test_public_collection_overlap_is_pinned(
     gap: The personal repository case depends on a separate local checkout.
+    untestable: "The second surveyed repository is a personal checkout outside this repository, so CI cannot run overlap on it."
   AC4:
     scenario: true
   AC5:

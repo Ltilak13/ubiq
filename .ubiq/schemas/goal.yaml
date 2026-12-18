@@ -50,6 +50,8 @@ $defs:
         description: 'Tests that accept the criterion, as tagged scenarios do: it is met when every cited
           test passes on main, and it stores no assessment.'
         $ref: tracking.yaml#/properties/checks
+      edits:
+        $ref: tracking.yaml#/properties/edits
       assessment:
         description: '`deferred` records that the criterion is deliberately not scheduled; `gap` says
           why. The sync closes its issues as not planned.'
@@ -82,6 +84,12 @@ $defs:
       gap:
         type: string
         pattern: \S
+      untestable:
+        $ref: tracking.yaml#/properties/untestable
+      missing_checks:
+        description: The tests that would decide the criterion and are not built yet. A `partial`
+          criterion sets this or `untestable`, and moves to `checks:` when the tests exist (decision 0039).
+        $ref: primitives.yaml#/$defs/nonBlankText
       assessed_in:
         description: The criterion that owns this obligation and its assessment. This criterion keeps
           its label and gets no evidence or issue of its own.
@@ -149,6 +157,10 @@ $defs:
                   - review
               - required:
                   - assessed_in
+              - required:
+                  - untestable
+              - required:
+                  - missing_checks
       - if:
           required:
             - checks
@@ -163,6 +175,10 @@ $defs:
                   - review
               - required:
                   - assessed_in
+              - required:
+                  - untestable
+              - required:
+                  - missing_checks
       - if:
           not:
             anyOf:
@@ -185,6 +201,11 @@ $defs:
           properties:
             support:
               minItems: 1
+          oneOf:
+            - required:
+                - untestable
+            - required:
+                - missing_checks
       - if:
           properties:
             assessment:
@@ -194,6 +215,10 @@ $defs:
         then:
           required:
             - review
+            - untestable
+          not:
+            required:
+              - missing_checks
           properties:
             support:
               minItems: 1
@@ -201,6 +226,21 @@ $defs:
           not:
             required:
               - review
+      - if:
+          properties:
+            assessment:
+              enum:
+                - unassessed
+                - deferred
+          required:
+            - assessment
+        then:
+          not:
+            anyOf:
+              - required:
+                  - untestable
+              - required:
+                  - missing_checks
       - if:
           required:
             - assessed_in
