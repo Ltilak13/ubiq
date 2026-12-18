@@ -297,6 +297,9 @@ steps:
       untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   tracking-package:
     requires: [tracking-package-decision]
+    branch: claude/epic-franklin-146d26-tracking-package
+    base: main
+    pr: 915
     checks:
       - tests/test_module_jobs.py::test_only_the_github_adapter_opens_a_network_connection
       - tests/test_module_map.py::test_a_module_in_a_package_is_drawn_by_its_dotted_name_inside_its_package
