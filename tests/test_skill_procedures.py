@@ -32,3 +32,27 @@ def test_apply_ubiq_names_ubiq_compare_in_ci():
     assert "ubiq compare --since" in ci
     done = ci.split("**Done when:**", 1)[1]
     assert "ubiq compare" in done and "ubiq check" in done
+
+
+def subsections(name):
+    text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+    parts = re.split(r"^#{2,3} ", text, flags=re.MULTILINE)[1:]
+    return {part.split("\n", 1)[0]: part for part in parts}
+
+
+def test_maintain_ubiq_has_a_patch_and_minor_path():
+    found = subsections("maintain-ubiq")
+    choose = next(body for title, body in found.items() if title.startswith("0.0"))
+    short = choose.split("**Full procedure", 1)[0]
+    assert "patch" in short and "minor" in short
+    for step in ("Bump", "ubiq check", "headings", "Stop"):
+        assert step in short
+    assert short.index("Bump") < short.index("ubiq check") < short.index("headings") < short.index("Stop")
+
+
+def test_maintain_ubiq_keeps_the_full_procedure_for_major():
+    found = subsections("maintain-ubiq")
+    choose = next(body for title, body in found.items() if title.startswith("0.0"))
+    assert "major" in choose.split("**Full procedure", 1)[1]
+    for prefix in ("0.1", "0.2", "0.3", "0.4"):
+        assert any(title.startswith(prefix) for title in found), prefix
