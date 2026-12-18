@@ -76,8 +76,9 @@ steps:
     base: claude/exciting-darwin-zu3gv9
     pr: 893
     checks:
-      - tests/test_cited_checks_fail_on_base.py::test_a_test_the_criterion_cited_in_support_at_the_base_may_move_into_its_checks
-      - tests/test_cited_checks_fail_on_base.py::test_a_passing_test_that_another_criterion_or_no_support_cited_still_fails
+      - tests/test_cited_checks_fail_on_base.py::test_a_goal_criterion_may_newly_cite_a_test_that_passes_at_the_base
+      - tests/test_cited_checks_fail_on_base.py::test_a_plan_step_that_cites_the_same_passing_test_still_fails
+      - tests/test_cited_checks_fail_on_base.py::test_a_feature_that_cites_a_passing_test_still_fails
   criterion-untestable-reason:
     requires: [moved-citations]
     branch: claude/exciting-darwin-zu3gv9-untestable-reason
@@ -123,8 +124,9 @@ restated here.
   commit it was confirmed at. `ubiq check` then reports covered code that changed later.
 - `testable-criteria`: The owner accepts [decision 0039](../decisions/0039-testable-criteria.md)
   by merging its pull request.
-- `moved-citations`: The gate that fails a newly cited test that passes on the base lets a test
-  through when the same criterion cited it in `support` at the merge base.
+- `moved-citations`: The gate that fails a newly cited test that passes on the base lets a goal
+  criterion cite one, because a goal criterion records the state of the repository, not new work.
+  A plan step or a feature still fails.
 - `criterion-untestable-reason`: A `partial` goal criterion sets `untestable` or
   `missing_checks`, a `met` one sets `untestable`, and `ubiq check` fails one that does not.
   Each `partial` criterion on `main` moves to `checks:`, gets a reason, or is split, in the
