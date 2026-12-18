@@ -178,6 +178,13 @@ steps:
     branch: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-decision
     base: main
     pr: 806
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision vale-vocabulary by merging pull request 806."
+      at: 74e0376fbeb8745c30274358f2ab915095331f87
+      date: 2026-12-18
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   vale-vocabulary-export:
     requires: [vale-vocabulary-decision]
     branch: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-build
