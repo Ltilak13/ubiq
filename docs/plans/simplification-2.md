@@ -909,6 +909,7 @@ steps:
     requires: []
     branch: claude/ubiq-merge-order-reorient-2ss9wx-index-cited
     base: claude/ubiq-merge-order-reorient-2ss9wx
+    pr: 895
     checks:
       - tests/test_index_shape.py::test_the_functions_that_cited_tests_call_take_the_index_alone
   generated-block-table:
