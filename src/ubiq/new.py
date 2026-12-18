@@ -60,7 +60,7 @@ def stub(index: Index, path: Path) -> tuple[str, list[str]]:
     through `index`."""
     cfg = index.config
     spec = binding_for(cfg, path)
-    schema, resolver, validator = bound_schema(cfg.root, spec.schema, index)
+    schema, resolver, validator = bound_schema(spec.schema, index)
     properties = schema.get("properties", {})
     # `skills/demo/SKILL.md` is named by its directory, not by the fixed file name.
     stem = path.parent.name if path.stem.isupper() else path.stem
