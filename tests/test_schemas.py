@@ -275,7 +275,7 @@ def test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annot
         {"name": "b", "part_of": ["c"]}] * 2
 
 
-def test_check_and_sync_parse_each_bound_file_once(tmp_path, capsys, monkeypatch):
+def test_check_and_sync_parse_each_bound_file_once_through_the_index(tmp_path, capsys, monkeypatch):
     from ubiq.build import check
 
     walked_repo(tmp_path)

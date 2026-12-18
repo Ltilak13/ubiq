@@ -532,7 +532,7 @@ def test_a_plan_may_omit_its_issue(tmp_path, capsys):
     assert status == 0 and [d for d in found if d["severity"] == "error"] == [], found
 
 
-def test_the_sync_reads_a_plan_without_an_issue(tmp_path, capsys):
+def test_the_sync_reads_a_plan_without_an_issue_through_the_index(tmp_path, capsys):
     cfg = sync_repo(tmp_path, ("demo", plan_text("demo", 10, "  first:\n    requires: []\n")
                                .replace("issue: 10\n", "")))
     loaded = load_plan(RecordFile.read("plan", tmp_path / "plans/demo.md", Index(cfg)))

@@ -120,7 +120,7 @@ def _glossary(root, **records):
     return glossary
 
 
-def test_goal_check_targets_link_to_the_anchor_line(tmp_path):
+def test_goal_check_targets_link_to_the_anchor_line_through_the_index(tmp_path):
     generator = record_maps
     _write(tmp_path / "tests/test_x.py", "\n\n\ndef test_x():\n    pass\n")
     check = {"path": "tests/test_x.py", "anchor": "def test_x("}
@@ -258,7 +258,7 @@ def test_a_preset_without_the_chain_edge_kinds_still_selects_its_views(tmp_path)
     assert "nothing selected" not in out + err
 
 
-def test_a_criterion_needs_a_feature_that_cites_a_check(tmp_path):
+def test_a_criterion_needs_a_feature_that_cites_a_check_through_the_index(tmp_path):
     from ubiq.record_maps import SELECTORS, scoped, select_goal, worth_a_map
 
     check = {"path": "tests/test_x.py", "anchor": "def test_x("}

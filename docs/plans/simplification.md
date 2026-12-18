@@ -22,7 +22,7 @@ steps:
     pr: 404
     checks:
       - tests/test_schemas.py::test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annotations
-      - tests/test_schemas.py::test_check_and_sync_parse_each_bound_file_once
+      - tests/test_schemas.py::test_check_and_sync_parse_each_bound_file_once_through_the_index
   record-kind-readers:
     issue: 377
     requires: [schema-file-walk]
@@ -30,8 +30,8 @@ steps:
     base: claude/simplification-schema-file-walk
     pr: 405
     checks:
-      - tests/test_record_kinds.py::test_every_record_reader_shares_the_schema_walk_parse
-      - tests/test_record_kinds.py::test_every_record_kind_reports_an_unreadable_record_the_same_way
+      - tests/test_record_kinds.py::test_every_record_reader_shares_the_schema_walk_parse_through_the_index
+      - tests/test_record_kinds.py::test_every_record_kind_reports_an_unreadable_record_the_same_way_through_the_index
   marked-blocks:
     requires: []
     checks:
@@ -82,7 +82,7 @@ steps:
     pr: 447
     checks:
       - tests/test_files.py::test_file_helpers_are_defined_in_files_and_not_in_build
-      - tests/test_files.py::test_expand_and_close_docs_record_their_reasons_in_a_trace
+      - tests/test_files.py::test_expand_and_close_docs_record_their_reasons_in_a_trace_through_the_index
   glossary-module:
     issue: 435
     requires: [file-helpers]
@@ -124,15 +124,15 @@ steps:
       - tests/test_schema_cache.py::test_a_check_parses_each_schema_file_once
       - tests/test_schema_cache.py::test_an_edited_schema_is_read_again_by_the_next_check
       - tests/test_schema_cache.py::test_a_same_size_edit_made_right_after_a_check_is_still_seen
-      - tests/test_schema_cache.py::test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load
-      - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
+      - tests/test_schema_cache.py::test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load_through_the_index
+      - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once_through_the_index
   remaining-readers:
     requires: []
     branch: claude/simplification-remaining-readers
     base: claude/simplification-record-kind-readers
     pr: 408
     checks:
-      - tests/test_support.py::test_support_and_feature_records_share_the_schema_walk_parse
+      - tests/test_support.py::test_support_and_feature_records_share_the_schema_walk_parse_through_the_index
       - tests/test_symbols.py::test_a_check_parses_each_symbol_sidecar_once
       - tests/test_symbols.py::test_a_sidecar_without_symbols_names_the_module_and_the_missing_key
       - tests/test_symbols.py::test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error

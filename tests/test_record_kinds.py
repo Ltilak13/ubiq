@@ -42,7 +42,7 @@ def record_repo(root):
     return root
 
 
-def test_every_record_reader_shares_the_schema_walk_parse(tmp_path, capsys, monkeypatch):
+def test_every_record_reader_shares_the_schema_walk_parse_through_the_index(tmp_path, capsys, monkeypatch):
     root = record_repo(tmp_path)
     parsed: Counter[str] = Counter()
     read: list = []
@@ -83,7 +83,7 @@ def test_every_record_reader_shares_the_schema_walk_parse(tmp_path, capsys, monk
     ("name: [unclosed\n", r"\(while parsing"),
     ("status: draft\n", r"\(missing field 'name'\)"),
 ], ids=["unparsable", "nameless"])
-def test_every_record_kind_reports_an_unreadable_record_the_same_way(tmp_path, capsys, kind, frontmatter, reason):
+def test_every_record_kind_reports_an_unreadable_record_the_same_way_through_the_index(tmp_path, capsys, kind, frontmatter, reason):
     root = record_repo(tmp_path)
     path = FILES[kind][0]
     (root / path).write_text(f"---\n{frontmatter}---\n")

@@ -143,7 +143,7 @@ symbols:
     id: symbol:ubiq.sync.tracked_kinds_and_records
     feature: cited-tests
     term: tracked kinds and records
-    scenarios: [tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can]
+    scenarios: [tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can_through_the_index]
     params:
       type: object
       additionalProperties: false

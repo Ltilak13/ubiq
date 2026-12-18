@@ -25,7 +25,7 @@ def test_file_helpers_are_defined_in_files_and_not_in_build():
     assert not {"display_path"} & _defined("build.py")
 
 
-def test_expand_and_close_docs_record_their_reasons_in_a_trace(tmp_path):
+def test_expand_and_close_docs_record_their_reasons_in_a_trace_through_the_index(tmp_path):
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "a.md").write_text("[b](b.md)\n")
     (tmp_path / "docs" / "b.md").write_text("b\n")

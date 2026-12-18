@@ -10,7 +10,7 @@ steps:
     requires: []
     pr: [461, 508, 509, 511, 512]
     checks:
-      - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
+      - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved_through_the_index
     moved_from:
       plan: simplification
       step: record-index
@@ -66,7 +66,7 @@ steps:
     base: main
     pr: 510
     checks:
-      - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
+      - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once_through_the_index
   index-query:
     issue: 500
     requires: []
@@ -105,7 +105,7 @@ steps:
     base: s2/pinned-docs-match-release
     pr: 627
     checks:
-      - tests/test_sync.py::test_malformed_nested_field_is_a_sync_error_naming_the_record
+      - tests/test_sync.py::test_malformed_nested_field_is_a_sync_error_naming_the_record_through_the_index
   sync-root-flag:
     issue: 535
     requires: []
@@ -261,7 +261,7 @@ steps:
     checks:
       - tests/test_module_jobs.py::test_the_github_adapter_and_ubiq_next_have_their_own_modules
       - tests/test_module_jobs.py::test_only_revision_starts_git
-      - tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
+      - tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist_through_the_index
   cli-shared-setup:
     issue: 551
     requires: []
@@ -382,7 +382,7 @@ steps:
     base: perf/sync-github-reads
     pr: 750
     checks:
-      - tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
+      - tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same_through_the_index
   sync-check-named-pr:
     requires: []
     branch: quota/charge-named-pr
@@ -568,7 +568,7 @@ steps:
     issue: 575
     requires: []
     checks:
-      - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
+      - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved_through_the_index
     pr: 703
   status-follows-proof:
     issue: 576
@@ -899,7 +899,7 @@ steps:
     pr: 681
     checks:
       - tests/test_plan_records.py::test_a_plan_may_omit_its_issue
-      - tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
+      - tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue_through_the_index
   plan-issue-opened:
     requires: []
     branch: pi/plan-issue-opened
@@ -960,7 +960,7 @@ Each step keeps the suite green and cites a test that fails on `main`. The count
 - `index-vocabulary`: Add `Entry.vocabulary`. The glossary (`parse_record`, `shared_fields`), `discover`, `restated_values`, `readmes.declarations`, and `graph._meta` read through it. Remove `_read_fields` and `stamp`. Check: `test_a_check_parses_each_frontmatter_once_per_loader`.
 - `index-documents`: Add `Entry.document` and `Entry.syntax`. `scan_file`, `Block.find`, `markdown.read` and `anchors`, and `record_maps` read documents through it, and `proof.defined` and `symbols` read Python sources through it. Remove the `interpret` and `_cached_anchors` caches. A `Document` and an `ast` tree cannot be frozen, so a test fails when a check changes one. Checks: `test_a_check_reads_each_file_once`, `test_a_check_parses_each_python_source_once`, and `test_a_rule_cannot_change_a_shared_document_or_syntax_tree`.
 - `index-walk`: `Index.walk` lists each directory once per index, and `expand`, `_selected`, `record_paths`, and `markdown_files` walk through it, so `ScanTrace` takes its reasons from that one walk. Each walker keeps its own pruning, depth, symlink, and error rules over the shared listings, which an `Index.files(globs)` that merged them would not. The explain tests stay as they are and pin the output. Check: `test_a_check_walks_each_repository_once`.
-- `index-schemas`: `Index.schema` loads and bundles each schema location once, and keeps the single metaschema check from `schema-check-once`. Remove `_schema_data`'s cache. Check: `test_a_check_loads_each_schema_location_once`.
+- `index-schemas`: `Index.schema` loads and bundles each schema location once, and keeps the single metaschema check from `schema-check-once`. Remove `_schema_data`'s cache. Check: `test_a_check_loads_each_schema_location_once_through_the_index`.
 - `index-query`: `ubiq query`, `load_dependency`, and its `loads` mapping keep an index per checkout, and `query.Corpus` holds it. Check: `test_query_of_all_repositories_reads_each_file_once`.
 
 ## Audit steps
