@@ -72,8 +72,8 @@ def pinned_inputs(index: Index, glossary: Glossary, bindings: list[Binding] | No
     seeds = [*expand((*cfg.docs, *cfg.historical, *cfg.overlays), cfg.ignore, index=index), *readme_files]
     docs = close_docs(cfg.root, seeds, cfg.ignore, agent_imports=cfg.agent_imports, index=index)
     if bindings is None:
-        bindings = assess_schemas(index, glossary, retain_scan_errors=True)
-    return [*docs, *readme_files, *installed(cfg, index), *(t.file for t in glossary.terms),
+        bindings = assess_schemas(index, glossary)
+    return [*docs, *readme_files, *installed(index), *(t.file for t in glossary.terms),
             *glossary.overlay_sources, *glossary.overlay_sources.values(),
             *declared_inputs(cfg.root, bindings)]
 
@@ -127,7 +127,7 @@ def load_dependency(dependency: Dependency, namespace: str | None = None, *,
         if dependency.name is not None and records.invalid:
             raise InvalidConfig(f"dependency {dependency.name!r}: {records.invalid}")
         if assess and bindings is None:
-            bindings = assess_schemas(index, records, retain_scan_errors=True)
+            bindings = assess_schemas(index, records)
             loads[key] = (index, records, bindings)
         if not assess:
             bindings = None

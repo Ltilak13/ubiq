@@ -26,6 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TypeVar
 
+from .landed import step_spans
 from .markdown import HTML_COMMENT_RE, blank_code
 
 # Anyone can write a marker into an issue; only the workflow's own issues count.
@@ -121,24 +122,7 @@ def edited_steps(text: str, patch: str) -> set[str]:
             line += 1
         elif not row.startswith('\\'):  # `\ No newline at end of file` is not a line
             line += 1
-    lines = text.splitlines()
-    owner: dict[int, str] = {}
-    if not lines or lines[0].strip() != '---':
-        return set()
-    in_steps, indent, step = False, '', ''
-    for number, row in enumerate(lines[1:], start=2):
-        if row.strip() == '---':
-            break
-        if row and not row[0].isspace():
-            in_steps, indent, step = row.startswith('steps:'), '', ''
-            continue
-        if in_steps and row.strip() and not row.lstrip().startswith('#'):
-            indent = indent or row[:len(row) - len(row.lstrip())]
-            key = re.match(rf'{indent}([^\s#][^:]*):', row)
-            step = key.group(1).strip('\'"') if key else step
-        if step:
-            owner[number] = step
-    return {owner[n] for n in touched if n in owner}
+    return {step for step, start, stop in step_spans(text.splitlines()) if touched & set(range(start + 1, stop + 1))}
 
 
 # -- REST adapter ----------------------------------------------------------------
@@ -435,13 +419,13 @@ class GitHub:
         # so that its body (markers) and id are known.
         omitted = [n for n in dict.fromkeys(n for i in list(by_number.values()) for n in i.get('sub_issues', ()))
                    if n not in by_number]
-        for n, fetched in zip(omitted, self._each(self._issue, omitted)):
+        for n, fetched in zip(omitted, self._each(self.issue, omitted)):
             if fetched is not None:
                 by_number[n] = fetched
                 issues.append(fetched)
         return issues
 
-    def _issue(self, number: int) -> dict | None:
+    def issue(self, number: int) -> dict | None:
         """One issue, or None when it is not in this repository (a sub-issue may live elsewhere)."""
         try:
             issue = self._call('GET', f'{self.base}/{number}')
@@ -450,6 +434,20 @@ class GitHub:
                 return None
             raise
         return self._with_links(issue)
+
+    def pull_files(self, number: int) -> Iterator[Any]:
+        """The files a pull request changes, each with its `filename`, `status`, and `patch`, read lazily."""
+        return self._paged(f'/pulls/{number}/files')
+
+    def commit_pulls(self, sha: str) -> list[Pull]:
+        """The pull requests GitHub associates with a commit; none when it does not know the commit."""
+        try:
+            batch = self._call('GET', f'{self.api}/commits/{sha}/pulls')
+        except urllib.error.HTTPError as exc:
+            if exc.code in (404, 422):
+                return []
+            raise
+        return [p for p in batch if isinstance(p, dict)] if isinstance(batch, list) else []
 
     def _sub_issues(self, parent: int) -> list[int]:
         return [i['number'] for i in self._paged(f'/issues/{parent}/sub_issues')]
@@ -494,7 +492,7 @@ class GitHub:
             default = (pull['base'].get('repo') or {}).get('default_branch', base)
             references = closing_numbers(pull.get('body'), self.repo)
             entry: dict[str, Any] = {
-                'number': pull['number'], 'head': head, 'base': base, 'created_at': pull.get('created_at', ''),
+                **self._pull_fields(pull),
                 'closes': references if base == default else (),
                 # Issues that GitHub closes by keyword when this merges (body, or commits
                 # that reach the default branch), for the keyword warning.
@@ -505,9 +503,6 @@ class GitHub:
                 'refs': tuple(dict.fromkeys([
                     *(branch_numbers(head) if head_repo.casefold() == self.repo.casefold() else ()),
                     *(n for m in messages for n in referenced_numbers(m, self.repo))])),
-                # What the body says it works on, for `_contested_steps`: `Refs #n`, and record markers.
-                'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
-                'markers': tuple(MARKER_RE.findall(pull.get('body') or '')),
                 'steps': steps}
             found.append(entry)
             if base != default and references:
@@ -517,10 +512,18 @@ class GitHub:
                 entry['closing_intent'] = references
         return found
 
+    def _pull_fields(self, pull: Mapping[str, Any]) -> dict[str, Any]:
+        """The fields every read pull request has: its number, head, base, creation time, and what
+        its body says it works on (`Refs #n`, and record markers) for `landed.covers`."""
+        return {'number': pull['number'], 'head': pull['head']['ref'], 'base': pull['base']['ref'],
+                'created_at': pull.get('created_at', ''),
+                'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
+                'markers': tuple(MARKER_RE.findall(pull.get('body') or ''))}
+
     def _edited_plan_steps(self, pull: Mapping[str, Any], plan_paths: Mapping[str, str]) -> tuple[tuple[str, str], ...]:
         """The `(plan, step)` pairs whose frontmatter the pull request's diff changes."""
         found: list[tuple[str, str]] = []
-        for changed in self._paged(f"/pulls/{pull['number']}/files"):
+        for changed in self.pull_files(pull['number']):
             name = plan_paths.get(changed.get('filename', ''))
             if name is None or not changed.get('patch') or changed.get('status') == 'removed':
                 continue
@@ -545,17 +548,13 @@ class GitHub:
         for pull in self._paged('/pulls', 'state=closed&sort=updated&direction=desc', pages):
             base = pull['base']['ref']
             default = (pull['base'].get('repo') or {}).get('default_branch', base)
-            found.append({'number': pull['number'], 'head': pull['head']['ref'], 'sha': pull['head'].get('sha', ''),
-                          'base': base, 'default': default, 'trunk': base == default,
+            found.append({**self._pull_fields(pull), 'sha': pull['head'].get('sha', ''),
+                          'default': default, 'trunk': base == default,
                           'merged': bool(pull.get('merged_at')), 'merged_at': pull.get('merged_at') or '',
-                          'created_at': pull.get('created_at', ''),
                           'closes': closing_numbers(pull.get('body'), self.repo),
                           'relands': relanded_numbers(pull.get('body'), self.repo),
-                          # What it worked on, for `landed.covers`: an `issue-<n>` head, `Refs #n`
-                          # in the body, and record markers.
-                          'refs': branch_numbers(pull['head']['ref']),
-                          'mentions': _body_numbers(REFS_RE, pull.get('body'), self.repo),
-                          'markers': tuple(MARKER_RE.findall(pull.get('body') or ''))})
+                          # What it worked on, for `landed.covers`: an `issue-<n>` head too.
+                          'refs': branch_numbers(pull['head']['ref'])})
         landed = {p['head'] for p in found if p['merged'] and p['trunk']}
         wanted = None if used is None else set(used(found))
 
