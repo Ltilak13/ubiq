@@ -43,6 +43,9 @@ steps:
     requires: [evidence-strength]
   testable-criteria:
     requires: []
+    branch: claude/exciting-darwin-zu3gv9
+    base: main
+    pr: 891
   criterion-untestable-reason:
     requires: [testable-criteria]
 ---
@@ -87,7 +90,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=002b4cecdcbd -->
+<!-- ubiq:map preset=plan-prerequisites base=ab97d074b3d1 -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -100,7 +103,7 @@ flowchart LR
     criterion-untestable-reason waits on testable-criteria.
     evidence-strength waits on cited-formal-exists.
     Nothing waits on claim-model, covered-drift and criterion-untestable-reason.
-    Implemented by pull requests: cited-formal-exists (#835), claim-model (#838) and evidence-citations (#826).
+    Implemented by pull requests: cited-formal-exists (#835), claim-model (#838), evidence-citations (#826) and testable-criteria (#891).
   }
   step_1["cited-formal-exists (#35;830)"]
   step_2["claim-model (#35;832)"]
@@ -112,6 +115,7 @@ flowchart LR
   pr_835["Pull request #35;835"]
   pr_838["Pull request #35;838"]
   pr_826["Pull request #35;826"]
+  pr_891["Pull request #35;891"]
   step_5 --> step_1
   step_1 --> step_2
   step_6 --> step_3
@@ -120,11 +124,13 @@ flowchart LR
   step_1 -->|implemented by| pr_835
   step_2 -->|implemented by| pr_838
   step_5 -->|implemented by| pr_826
+  step_7 -->|implemented by| pr_891
   click step_1 "https://github.com/Ltilak13/ubiq/issues/830"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/832"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
   click pr_838 "https://github.com/Ltilak13/ubiq/pull/838"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
+  click pr_891 "https://github.com/Ltilak13/ubiq/pull/891"
 ```
 
 **Open the records**
@@ -134,4 +140,5 @@ flowchart LR
 - [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
 - [Pull request #838](https://github.com/Ltilak13/ubiq/pull/838)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
+- [Pull request #891](https://github.com/Ltilak13/ubiq/pull/891)
 <!-- /ubiq:map -->
