@@ -185,6 +185,7 @@ flowchart TD
   m_integrity --> m_globs
   m_integrity --> m_records
   m_interactions --> m_graph
+  m_interactions --> m_proof
   m_interactions --> m_symbols
   m_landed --> m_base
   m_markdown --> m_base

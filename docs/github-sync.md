@@ -508,6 +508,21 @@ criteria:
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
 ```
 
+Several tests in one file can be one group, a mapping from the file to the test names, so the
+path is written once ([decision 0040](decisions/0040-grouped-checks.md)). A group stands for
+the node id of each name, in its place, and every reader of `checks:` sees those node ids.
+This entry cites the same two tests as the example above:
+
+```yaml
+    checks:
+      - tests/test_sync.py:
+          - test_check_exits_nonzero_on_drift_and_zero_when_in_sync
+          - test_pull_request_workflow_checks_base_code_and_previews_head_code
+```
+
+A name in a group is `test` or `Class::test`. A formal citation stays a string. `ubiq check`
+reports E020 for a node id cited twice, in strings or groups.
+
 - The record is met, done, or shipped exactly when every cited test passed on `main`.
   A node id covers each of its parametrized cases. A test that was not run, was skipped,
   or errored withholds the pass; a failure after the issue closed opens a `Regression:`

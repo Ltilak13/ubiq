@@ -3,7 +3,8 @@
 A goal criterion, a plan step, or a feature record can list `checks:`. An entry is a pytest
 node id, such as `tests/test_sync.py::test_drift` or `tests/test_x.py::TestCase::test_y`, or
 a formal citation `CHECKER:PATH#NAME`, such as `tla:specs/claim.tla#NoDoubleClaim`
-(docs/decisions/0030-evidence-citations.md). Like tagged scenarios (`scenario: true`), the
+(docs/decisions/0030-evidence-citations.md), or a group `{path.py: [test, ...]}` that stands for
+the node id of each test (docs/decisions/0040-grouped-checks.md); `cited` expands groups. Like tagged scenarios (`scenario: true`), the
 cited checks prove the record: it is met, done, or shipped exactly when every proof it
 declares passed in the results of a run on `main`. A record that declares no executable
 proof falls back to a person's `review`, which says why it cannot be tested
@@ -101,13 +102,22 @@ def is_test(node: str) -> bool:
 
 
 def cited(spec: Any) -> tuple[str, ...]:
-    """The checks a record cites, node ids and formal citations, in order, or () when it cites none."""
+    """The checks a record cites, node ids and formal citations, in order, or () when it cites none.
+    A group `{path.py: [name, ...]}` stands for `path.py::name` for each name, in its place
+    (decision 0040)."""
     if not isinstance(spec, Mapping):
         return ()
     value = spec.get("checks")
     if not isinstance(value, list):
         return ()
-    return tuple(item for item in value if isinstance(item, str))
+    found: list[str] = []
+    for item in value:
+        if isinstance(item, str):
+            found.append(item)
+        elif isinstance(item, Mapping):
+            found += [f"{path}::{name}" for path, names in item.items() if isinstance(names, list)
+                      for name in names if isinstance(name, str)]
+    return tuple(found)
 
 
 def executable(spec: Any) -> bool:
@@ -345,12 +355,31 @@ def diagnostics(root: Path, kind: str, files: Iterable[RecordFile], index: Index
     for file in files:
         path, lines = file.path, file.text.splitlines()
         for label, spec in records(kind, file.data):
+            seen: set[str] = set()
             for node in cited(spec):
+                if node in seen:
+                    line = _line(lines, node)
+                    found.append(Diagnostic("E020", f"{label} cites {node} twice; update `checks:` in {file.relative}:{line}", path, line))
+                    continue
+                seen.add(node)
                 reason = defined(root, node, index)
                 if reason:
-                    line = next((number for number, text in enumerate(lines, 1) if node in text), 1)
+                    line = _line(lines, node)
                     found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}; update `checks:` in {file.relative}:{line}", path, line))
     return found
+
+
+def _line(lines: Sequence[str], node: str) -> int:
+    """The line that cites `node`: its own line, or the line of its name after its group key."""
+    exact = next((number for number, text in enumerate(lines, 1) if node in text), None)
+    if exact is not None or "::" not in node:
+        return exact or 1
+    key, name = node.split("::", 1)
+    start = next((number for number, text in enumerate(lines, 1) if f"{key}:" in text), None)
+    if start is None:
+        return 1
+    return next((number for number, text in enumerate(lines[start - 1:], start)
+                 if re.search(rf"(?<![\w:]){re.escape(name)}(?![\w:])", text)), start)
 
 
 def all_cited(files: Iterable[tuple[str, Mapping[str, Any]]]) -> list[str]:

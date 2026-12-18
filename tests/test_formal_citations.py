@@ -237,7 +237,7 @@ def test_a_test_citation_and_a_formal_citation_are_told_apart():
 
 def checks_pattern():
     schema = yaml.safe_load((ROOT / ".ubiq/schemas/tracking.yaml").read_text(encoding="utf-8"))
-    return re.compile(schema["properties"]["checks"]["items"]["pattern"])
+    return re.compile(schema["properties"]["checks"]["items"]["oneOf"][0]["pattern"])
 
 
 ACCEPTED = [

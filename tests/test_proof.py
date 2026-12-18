@@ -7,7 +7,7 @@ import yaml
 
 from ubiq.config import load_config
 from ubiq.index import Index
-from ubiq.proof import CHECKS, all_cited, defined, describe, executable, outcome
+from ubiq.proof import CHECKS, all_cited, cited, defined, describe, executable, outcome
 from ubiq.sync import Snapshot, feature_desired, goal_desired, plan, plan_desired
 
 SHA = "a" * 40
@@ -220,7 +220,7 @@ def test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_tes
     for kind, record in tracked_kinds_and_records(index.config, index=index):
         for label, spec in records(kind, record):
             where = f"{record.get('path', record.get('name'))} {label}"
-            problems += [f"{where}: {node} {reason}" for node in spec.get("checks", [])
+            problems += [f"{where}: {node} {reason}" for node in cited(spec)
                          if (reason := defined(root, node, index))]
             review = spec.get("review")
             if isinstance(review, dict) and not executable(spec) and not review.get("untestable"):
