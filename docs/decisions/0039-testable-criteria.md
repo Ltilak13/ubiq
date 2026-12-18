@@ -103,9 +103,15 @@ makes this change in its own pull request, below the step that moves the criteri
 
 Step `criterion-untestable-reason` does the move for the 15 `partial` criteria in the same
 pull request, so `main` never fails. Each one gets `checks:` with the tests it cites, a reason
-in `untestable` or `missing_checks`, or a split into two criteria. AC1 of the quick-adoption
-goal is the first case: its six cited tests become its `checks:`, and #874 closes in favor of
-that pull request.
+in `untestable` or `missing_checks`, or a split into two criteria. Quick-adoption AC5 and
+work-tracking AC4 and AC6 cite a test for each clause and wait only on a review, so they move
+to `checks:`.
+
+AC1 of the quick-adoption goal, the case of #874, is not among the 15: on `main` it is
+`unassessed` and cites no support, so the gate does not let its tests move into `checks:` in
+the same pull request. Once #874 merges, its support is on `main`, and a later pull request
+moves AC1 to `checks:`. If this decision's steps merge first, #874 must give a reason or
+cite no checks until then, because its `partial` sets neither field.
 
 ## What this does not settle
 
