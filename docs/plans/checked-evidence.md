@@ -69,10 +69,12 @@ steps:
     requires: []
     branch: docs/grouped-checks-decision
     base: main
+    pr: 901
   grouped-checks-build:
     requires: [grouped-checks]
     branch: feat/grouped-checks
     base: docs/grouped-checks-decision
+    pr: 900
 ---
 
 # Plan: checked evidence
@@ -119,7 +121,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=02196b88ab17 -->
+<!-- ubiq:map preset=plan-prerequisites base=a82435517bcb -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -132,7 +134,7 @@ flowchart LR
     evidence-strength waits on cited-formal-exists.
     grouped-checks-build waits on grouped-checks.
     Nothing waits on cited-edit-ack, claim-model, covered-drift and grouped-checks-build.
-    Implemented by pull requests: cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), evidence-citations (#826) and evidence-strength (#834).
+    Implemented by pull requests: cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), evidence-citations (#826), evidence-strength (#834), grouped-checks (#901) and grouped-checks-build (#900).
   }
   step_1["cited-edit-ack"]
   step_2["cited-formal-exists (#35;830)"]
@@ -147,6 +149,8 @@ flowchart LR
   pr_838["Pull request #35;838"]
   pr_826["Pull request #35;826"]
   pr_834["Pull request #35;834"]
+  pr_901["Pull request #35;901"]
+  pr_900["Pull request #35;900"]
   step_5 --> step_2
   step_2 --> step_3
   step_6 --> step_4
@@ -157,6 +161,8 @@ flowchart LR
   step_3 -->|implemented by| pr_838
   step_5 -->|implemented by| pr_826
   step_6 -->|implemented by| pr_834
+  step_7 -->|implemented by| pr_901
+  step_8 -->|implemented by| pr_900
   click step_2 "https://github.com/Ltilak13/ubiq/issues/830"
   click step_3 "https://github.com/Ltilak13/ubiq/issues/832"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/831"
@@ -165,6 +171,8 @@ flowchart LR
   click pr_838 "https://github.com/Ltilak13/ubiq/pull/838"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
   click pr_834 "https://github.com/Ltilak13/ubiq/pull/834"
+  click pr_901 "https://github.com/Ltilak13/ubiq/pull/901"
+  click pr_900 "https://github.com/Ltilak13/ubiq/pull/900"
 ```
 
 **Open the records**
@@ -177,4 +185,6 @@ flowchart LR
 - [Pull request #838](https://github.com/Ltilak13/ubiq/pull/838)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 - [Pull request #834](https://github.com/Ltilak13/ubiq/pull/834)
+- [Pull request #901](https://github.com/Ltilak13/ubiq/pull/901)
+- [Pull request #900](https://github.com/Ltilak13/ubiq/pull/900)
 <!-- /ubiq:map -->
