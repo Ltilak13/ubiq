@@ -265,6 +265,7 @@ steps:
   tracking-package-decision:
     requires: []
     branch: docs/tracking-package-decision
+    pr: 903
   cli-shared-setup:
     issue: 551
     requires: []
