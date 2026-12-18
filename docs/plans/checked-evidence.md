@@ -35,6 +35,17 @@ steps:
     issue: 830
   evidence-strength:
     requires: [cited-formal-exists]
+    branch: claude/evidence-strength
+    base: main
+    pr: 834
+    checks:
+      - tests/test_formal_citations.py::test_each_kind_of_citation_has_one_strength
+      - tests/test_formal_citations.py::test_a_record_that_cites_only_tests_keeps_the_proof_text_it_had_before_strengths
+      - tests/test_formal_citations.py::test_the_proof_text_names_the_strength_of_each_citation
+      - tests/test_formal_citations.py::test_strengths_are_listed_for_each_citation_and_never_merged_into_one
+      - tests/test_formal_citations.py::test_judge_quotes_the_strengths_and_a_formal_citation_with_no_result_withholds_the_pass
+      - tests/test_formal_citations.py::test_the_closing_comment_of_a_step_names_the_strength_of_each_citation
+    issue: 831
   claim-model:
     requires: [cited-formal-exists]
     issue: 832
@@ -78,7 +89,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=8b837bd206ba -->
+<!-- ubiq:map preset=plan-prerequisites base=3b3080ff9b1f -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -90,16 +101,17 @@ flowchart LR
     covered-drift waits on evidence-strength.
     evidence-strength waits on cited-formal-exists.
     Nothing waits on claim-model and covered-drift.
-    Implemented by pull requests: cited-formal-exists (#835), claim-model (#838) and evidence-citations (#826).
+    Implemented by pull requests: cited-formal-exists (#835), claim-model (#838), evidence-citations (#826) and evidence-strength (#834).
   }
   step_1["cited-formal-exists (#35;830)"]
   step_2["claim-model (#35;832)"]
   step_3["covered-drift"]
   step_4["evidence-citations"]
-  step_5["evidence-strength"]
+  step_5["evidence-strength (#35;831)"]
   pr_835["Pull request #35;835"]
   pr_838["Pull request #35;838"]
   pr_826["Pull request #35;826"]
+  pr_834["Pull request #35;834"]
   step_4 --> step_1
   step_1 --> step_2
   step_5 --> step_3
@@ -107,18 +119,23 @@ flowchart LR
   step_1 -->|implemented by| pr_835
   step_2 -->|implemented by| pr_838
   step_4 -->|implemented by| pr_826
+  step_5 -->|implemented by| pr_834
   click step_1 "https://github.com/Ltilak13/ubiq/issues/830"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/832"
+  click step_5 "https://github.com/Ltilak13/ubiq/issues/831"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
   click pr_838 "https://github.com/Ltilak13/ubiq/pull/838"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
+  click pr_834 "https://github.com/Ltilak13/ubiq/pull/834"
 ```
 
 **Open the records**
 
 - [cited-formal-exists (#830)](https://github.com/Ltilak13/ubiq/issues/830)
 - [claim-model (#832)](https://github.com/Ltilak13/ubiq/issues/832)
+- [evidence-strength (#831)](https://github.com/Ltilak13/ubiq/issues/831)
 - [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
 - [Pull request #838](https://github.com/Ltilak13/ubiq/pull/838)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
+- [Pull request #834](https://github.com/Ltilak13/ubiq/pull/834)
 <!-- /ubiq:map -->
