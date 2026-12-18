@@ -126,6 +126,8 @@ CODES: tuple[Code, ...] = (
          'a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks'),
     Code('W030', 'use-instead-conflict',
          'a glossary `use_instead` word that is also a term or alias of a record, or that two records list'),
+    Code('W031', 'repeated-steps',
+         'every scenario of a feature or rule starts with the same context steps, which belong in a `Background`'),
 )
 
 def help_lines() -> list[str]:

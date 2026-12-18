@@ -147,3 +147,7 @@ Feature: Proven self-adoption
   @AC37
   Scenario: vale-export
     Then a use_instead word is checked in the glossary
+
+  @AC38
+  Scenario: repeated-steps
+    Then the Gherkin in a scanned document is checked for repeated setup

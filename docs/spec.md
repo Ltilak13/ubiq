@@ -259,6 +259,7 @@ give the detail of each code.
 | `W027` | checked-outline | warning | a document that lacks or misorders a section that a `<!-- ubiq:check as=outline -->` marker requires, or a marker that cannot be read |
 | `W028` | duplicate-key | warning | a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks |
 | `W030` | use-instead-conflict | warning | a glossary `use_instead` word that is also a term or alias of a record, or that two records list |
+| `W031` | repeated-steps | warning | every scenario of a feature or rule starts with the same context steps, which belong in a `Background` |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -371,6 +372,8 @@ give the detail of each code.
 - `W030` use-instead conflict — a glossary `use_instead` word that is also a term or alias of a
   record, or that two records list. The words compare as `normalize` writes them. See
   [Vale export](#vale-export).
+- `W031` repeated steps — every scenario of a feature or rule starts with the same context steps.
+  Reported at the first shared step of the first scenario. See [Repeated steps](#repeated-steps).
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
@@ -1107,6 +1110,23 @@ With `terms: true`, known glossary names and aliases inside the block count
 as uses for W001 and are indexed as mentions. Fence mentions do not produce
 W002. Both options are disabled by default. Cucumber still runs Gherkin
 scenarios.
+
+## Repeated steps
+
+A `Background` holds the context steps that run before every scenario of a feature or rule.
+`ubiq check` reports W031 when every scenario of a scope starts with the same context steps,
+so they can move there ([decision 0041](decisions/0041-repeated-steps.md)):
+
+```text
+docs/specs/example.md:24: W031 all 6 scenarios of "README membership" start with the same 1 step; move it to a Background
+```
+
+The check reads the `.feature` files and the `gherkin` fences of the Markdown files that `docs:`
+selects. The fences of one Markdown file form one feature, in order, and each step keeps its line
+in the file. A file that does not parse reports nothing, and neither does an install without the
+`gherkin` extra. `sync:` does not need to be set. The decision record gives the rules: which
+steps count as context steps and as the same step, what a scope is, and where a repetition is
+reported.
 
 ## Invariants
 

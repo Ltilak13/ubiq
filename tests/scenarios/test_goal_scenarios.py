@@ -20,6 +20,7 @@ from ubiq.checked_tables import TABLE
 from ubiq.checked_task_lists import TASKS
 from ubiq.cli import main
 from ubiq.index import Index
+from ubiq.repeated_steps import gherkin_text
 from ubiq.table_keys import table_blocks
 
 GOALS = Path(__file__).resolve().parents[2] / "docs" / "goals"
@@ -301,6 +302,13 @@ def adoption_table_keys(adoption_build, repo_check):
     path = adoption_build.config.root / "docs/spec.md"
     assert path in adoption_build.docs and [b for b, _ in table_blocks(path.read_text())]
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W028"]
+
+
+@then("the Gherkin in a scanned document is checked for repeated setup")
+def adoption_repeated_steps(adoption_build, repo_check):
+    path = adoption_build.config.root / "docs/github-sync.md"
+    assert path in adoption_build.docs and gherkin_text(path, adoption_build.index)
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W031"]
 
 
 @then("a use_instead word is checked in the glossary")

@@ -54,7 +54,7 @@ earlier record's `status` becomes `superseded`.
 | [atomic-step-claim](0034-atomic-step-claim.md) | #832 | proposed | 2026-12-17 | no |
 | [testable-criteria](0039-testable-criteria.md) | #829 | accepted | 2026-12-18 | no |
 | [tracking-package](0040-tracking-package.md) | #460 | proposed | 2026-12-18 | no |
-| [repeated-steps](0041-repeated-steps.md) | #113 | proposed | 2026-12-18 | no |
+| [repeated-steps](0041-repeated-steps.md) | #113 | proposed | 2026-12-18 | yes |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and
