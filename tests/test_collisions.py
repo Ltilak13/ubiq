@@ -22,7 +22,8 @@ def open_pull(root: Path, number: int, files: dict[str, str], parent: dict | Non
     git(root, "checkout", "-q", "-b", f"pr{number}", base)
     for name, text in files.items():
         (root / name).write_text(text)
-    git(root, "commit", "-qam", f"change {number}")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", f"change {number}")
     sha = git(root, "rev-parse", "HEAD")
     git(root, "checkout", "-q", "main")
     return {"number": number, "head": {"sha": sha}, "base": {"sha": base}}
@@ -129,6 +130,12 @@ def test_ci_and_the_scheduled_drift_job_report_the_collisions_without_failing():
         assert steps[0]["with"]["fetch-depth"] == 0
 
 
+def test_the_ci_collisions_step_times_out_well_before_the_coverage_job_does():
+    job = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]["coverage"]
+    [step] = [s for s in job["steps"] if "ubiq impact --collisions" in s.get("run", "")]
+    assert step["timeout-minutes"] <= job["timeout-minutes"] - 3
+
+
 def test_one_commit_that_cannot_be_fetched_skips_only_its_own_pull_request(repository, tmp_path, monkeypatch, capsys):  # noqa: F811
     pulls = [open_pull(repository, 3, count(2)), open_pull(repository, 4, count(3)), open_pull(repository, 5, count(4))]
     pulls[2]["head"]["sha"] = "0" * 40  # a head that origin does not have
@@ -138,3 +145,109 @@ def test_one_commit_that_cannot_be_fetched_skips_only_its_own_pull_request(repos
     found = report(clone, pulls, monkeypatch, capsys, fetch=True)
     assert [c["item"] for c in found["collisions"]] == ["feature:core", "demo.base.count"]
     assert set(found["skipped"]) == {"5"}
+
+
+def count_builds(monkeypatch) -> list[Path]:
+    """Every root that `collisions` builds, in order."""
+    from ubiq import collisions
+    built: list[Path] = []
+    real = collisions.build
+
+    def counting(root, *args, **kwargs):
+        built.append(root)
+        return real(root, *args, **kwargs)
+    monkeypatch.setattr(collisions, "build", counting)
+    return built
+
+
+def test_pull_requests_that_share_a_merge_base_build_it_once(repository, monkeypatch, capsys):  # noqa: F811
+    pulls = [open_pull(repository, 3, count(2)), open_pull(repository, 4, count(3)),
+             open_pull(repository, 5, {"src/demo/user.py": "def total() -> int:\n    return 5\n"})]
+    built = count_builds(monkeypatch)
+    found = report(repository, pulls, monkeypatch, capsys)
+    assert len(built) == 1 + 3  # the shared base, then each head
+    assert found["compared"] == [3, 4, 5]
+
+
+def test_a_shared_base_gives_each_pull_request_the_footprint_it_has_alone(repository, monkeypatch):  # noqa: F811
+    from ubiq import collisions
+    from ubiq.revision import Baseline, resolve_baseline
+    pulls = [open_pull(repository, 3, count(2)), open_pull(repository, 4, count(3)),
+             open_pull(repository, 5, codes("lonely", "E901"))]
+    pulls = [{"number": p["number"], "head": p["head"]["sha"], "base": p["base"]["sha"]} for p in pulls]
+    prints, _, skipped = collisions.measure(repository, pulls)
+    top = resolve_baseline(repository, "HEAD")
+    alone = [collisions.footprint(p["number"], Baseline(p["base"], p["base"], top.toplevel, top.prefix), p["head"])
+             for p in pulls]
+    assert skipped == {} and prints == alone
+    assert {p.number: p.items() for p in prints}[5]["code"] == {"E901"}
+
+
+def measured(root, pulls, monkeypatch, scanning: bool | None = None):
+    """The footprints of `pulls` and the roots built to get them; `scanning` forces what `scans` answers."""
+    from ubiq import collisions
+    flat = [{"number": p["number"], "head": p["head"]["sha"], "base": p["base"]["sha"]} for p in pulls]
+    with monkeypatch.context() as patch:
+        built = count_builds(patch)
+        if scanning is not None:
+            patch.setattr(collisions.BaseSide, "scans", lambda self, prefix, changed: scanning)
+        prints, _, skipped = collisions.measure(root, flat)
+    assert skipped == {}
+    return prints, built
+
+
+UNSCANNED = {"scripts-notes.txt": "nothing here is read by ubiq\n", ".github-ci.yml": "on: push\n"}
+
+
+def test_a_pull_request_that_changes_no_scanned_file_builds_nothing_and_has_no_footprint(repository, monkeypatch):  # noqa: F811
+    pulls = [open_pull(repository, 3, UNSCANNED)]
+    prints, built = measured(repository, pulls, monkeypatch)
+    assert prints == [Footprint(3)] and built == []
+
+
+def test_skipping_unscanned_pull_requests_gives_the_footprints_of_building_all_of_them(repository, monkeypatch):  # noqa: F811
+    pulls = [open_pull(repository, 3, UNSCANNED), open_pull(repository, 4, count(3)),
+             open_pull(repository, 5, {**UNSCANNED, **codes("lonely", "E901")}),
+             open_pull(repository, 6, count(4))]
+    skipping, built = measured(repository, pulls, monkeypatch)
+    everything, all_built = measured(repository, pulls, monkeypatch, scanning=True)
+    assert skipping == everything
+    assert len(built) == len(all_built) - 1  # only pull request 3 is not built, its base is shared
+    assert [p.number for p in skipping if p == Footprint(p.number)] == [3]
+
+
+def test_a_diagnostic_code_added_in_a_file_ubiq_does_not_scan_is_still_a_footprint_item(repository, monkeypatch):  # noqa: F811
+    pulls = [open_pull(repository, 3, {"scripts-notes.txt": "+ x\n    Code('E907', 'a new one')\n"})]
+    skipping, _ = measured(repository, pulls, monkeypatch)
+    everything, _ = measured(repository, pulls, monkeypatch, scanning=True)
+    assert skipping == everything
+
+
+@pytest.mark.repo
+def test_a_slow_collision_step_times_out_before_the_job_and_says_so():
+    job = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]["coverage"]
+    [step] = [s for s in job["steps"] if "ubiq impact --collisions" in s.get("run", "")]
+    assert step["timeout-minutes"] < job["timeout-minutes"]
+    [notice] = [s for s in job["steps"] if step["id"] in s.get("if", "")]
+    assert notice["if"] == f"steps.{step['id']}.outcome != 'success'"
+    assert "GITHUB_STEP_SUMMARY" in notice["run"] and "not compared" in notice["run"]
+    assert job["steps"].index(notice) == job["steps"].index(step) + 1
+
+
+def test_the_records_a_footprint_reads_are_the_records_of_the_full_symbol_analysis(repository):  # noqa: F811
+    from ubiq import collisions
+    from ubiq.build import build
+    built = build(repository)
+    assert built.symbols().records and collisions._records(built).records == built.symbols().records
+    assert collisions._records(built).uses == ()
+
+
+def test_measuring_merge_bases_at_once_gives_the_footprints_of_measuring_them_one_at_a_time(repository, monkeypatch):  # noqa: F811
+    from ubiq import collisions
+    first = open_pull(repository, 3, count(2))
+    pulls = [first, open_pull(repository, 4, count(3)), open_pull(repository, 5, codes("lonely", "E901"), first),
+             open_pull(repository, 6, UNSCANNED)]
+    flat = [{"number": p["number"], "head": p["head"]["sha"], "base": p["base"]["sha"]} for p in pulls]
+    assert len({p["base"] for p in flat}) == 2  # a stacked pull request has the base of its own
+    assert collisions.measure(repository, flat, jobs=3) == collisions.measure(repository, flat, jobs=1)
+    assert main(["impact", "--root", str(repository), "--jobs", "2"]) == 2

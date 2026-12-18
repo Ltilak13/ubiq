@@ -34,7 +34,7 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: examples/inventory/package-lock.json
-      - run: python3 -m pip install -e .
+      - run: python3 -m pip install -e '.[gherkin]'
       - run: npm ci
         working-directory: examples/inventory
       - run: npm run check

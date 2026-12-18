@@ -106,9 +106,29 @@ steps:
     requires: [readme-membership]
   no-code-authoring-proof:
     requires: [cli-spec-slice]
+  inventory-change-decision:
+    requires: []
+    branch: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-decision
+    base: main
+    pr: 809
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision markdown-example-runner by merging pull request 809."
+      at: 82830e95905d7a1ee12b8d915fb88f0221d037e4
+      date: 2026-12-17
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   inventory-change-from-markdown:
     issue: 213
-    requires: []
+    requires: [inventory-change-decision]
+    branch: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-build
+    base: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-prototype
+    pr: 817
+    checks:
+      - tests/test_inventory_examples.py::test_the_table_runs_against_the_service_and_agrees_with_its_requirement
+      - tests/test_inventory_examples.py::test_the_unit_tests_of_the_runner_and_the_generator_pass
+      - tests/test_inventory_examples.py::test_the_generated_feature_is_parsed_and_run_by_cucumber_with_every_step_passing
+      - tests/test_inventory_examples.py::test_a_changed_requirement_sentence_and_a_faulty_rewrite_fail_the_examples
   tracking-proof:
     requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]
   reusable-issue-sync:
@@ -153,8 +173,30 @@ steps:
     pr: 761
     checks:
       - tests/test_kinds.py::test_every_policy_names_its_lookups_from_the_closed_set
-  vale-vocabulary-export:
+  vale-vocabulary-decision:
     requires: []
+    branch: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-decision
+    base: main
+    pr: 806
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision vale-vocabulary by merging pull request 806."
+      at: 74e0376fbeb8745c30274358f2ab915095331f87
+      date: 2026-12-18
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
+  vale-vocabulary-export:
+    issue: 650
+    requires: [vale-vocabulary-decision]
+    branch: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-build
+    base: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-prototype
+    pr: [805, 816]
+    checks:
+      - tests/test_vale_export.py::test_a_use_instead_word_that_is_an_alias_or_term_is_reported
+      - tests/test_vale_export.py::test_a_use_instead_word_that_two_records_list_is_reported_once_whatever_its_case
+      - tests/test_vale_ci.py::test_one_file_pins_vale_and_no_script_names_a_version_or_checksum_of_its_own
+      - tests/test_vale_ci.py::test_the_vale_job_runs_the_script_on_the_top_of_a_stack_after_ubiq_check
+      - tests/test_vale_ci.py::test_the_ini_runs_the_generated_style_on_live_docs_and_the_hedging_style_on_the_spec
   maps-pre-commit:
     requires: []
     pr: 525
@@ -324,17 +366,18 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write` (without `--write` it only previews).
 
-<!-- ubiq:map preset=plan-prerequisites base=2bf93dced4af -->
+<!-- ubiq:map preset=plan-prerequisites base=fafff15cfa0b -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-dogfood steps wait on which?
   accDescr {
-    no-code-dogfood has 22 steps.
-    No prerequisites: constant-field-warning, evidence-anchor-hash, inventory-change-from-markdown, maps-pre-commit, policy-lookups-decision and vale-vocabulary-export.
+    no-code-dogfood has 24 steps.
+    No prerequisites: constant-field-warning, evidence-anchor-hash, inventory-change-decision, maps-pre-commit, policy-lookups-decision and vale-vocabulary-decision.
     Waiting only on other plans, for frontmatter-tracking/feature-records: candidate-scope-review, fence-field-checks, readme-membership, relationship-navigation and release-adoption-smoke-test.
     cli-spec-slice waits on readme-membership.
     criterion-scenarios waits on fence-field-checks and frontmatter-tracking/feature-records.
     field-readers waits on constant-field-warning.
+    inventory-change-from-markdown waits on inventory-change-decision.
     map-link-targets waits on scoped-record-maps.
     named-policy-lookups waits on policy-lookups-decision.
     no-code-authoring-proof waits on cli-spec-slice.
@@ -343,8 +386,9 @@ flowchart LR
     scoped-record-maps waits on relationship-navigation.
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
+    vale-vocabulary-export waits on vale-vocabulary-decision.
     Nothing waits on criterion-scenarios, evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, named-policy-lookups, no-code-authoring-proof, readme-generation, reusable-issue-sync and vale-vocabulary-export.
-    Implemented by pull requests: constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), scoped-record-maps (#220), scoped-record-maps (#246) and scoped-record-maps (#264).
+    Implemented by pull requests: constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), inventory-change-decision (#809), inventory-change-from-markdown (#817), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), scoped-record-maps (#220), scoped-record-maps (#246), scoped-record-maps (#264), vale-vocabulary-decision (#806), vale-vocabulary-export (#805) and vale-vocabulary-export (#816).
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
@@ -355,27 +399,31 @@ flowchart LR
   step_5["evidence-anchor-hash"]
   step_6["fence-field-checks (#35;66)"]
   step_7["field-readers"]
-  step_8["inventory-change-from-markdown (#35;213)"]
-  step_9["map-link-targets (#35;221)"]
-  step_10["maps-pre-commit"]
-  step_11["named-policy-lookups"]
-  step_12["no-code-authoring-proof"]
-  step_13["policy-lookups-decision"]
-  step_14["readme-generation (#35;173)"]
-  step_15["readme-membership (#35;65)"]
-  step_16["relationship-navigation (#35;174)"]
-  step_17["release-adoption-smoke-test (#35;163)"]
-  step_18["reusable-issue-sync (#35;112)"]
-  step_19["scoped-record-maps (#35;218)"]
-  step_20["starter (#35;111)"]
-  step_21["tracking-proof"]
-  step_22["vale-vocabulary-export"]
+  step_8["inventory-change-decision"]
+  step_9["inventory-change-from-markdown (#35;213)"]
+  step_10["map-link-targets (#35;221)"]
+  step_11["maps-pre-commit"]
+  step_12["named-policy-lookups"]
+  step_13["no-code-authoring-proof"]
+  step_14["policy-lookups-decision"]
+  step_15["readme-generation (#35;173)"]
+  step_16["readme-membership (#35;65)"]
+  step_17["relationship-navigation (#35;174)"]
+  step_18["release-adoption-smoke-test (#35;163)"]
+  step_19["reusable-issue-sync (#35;112)"]
+  step_20["scoped-record-maps (#35;218)"]
+  step_21["starter (#35;111)"]
+  step_22["tracking-proof"]
+  step_23["vale-vocabulary-decision"]
+  step_24["vale-vocabulary-export (#35;650)"]
   pr_522["Pull request #35;522"]
   pr_187["Pull request #35;187"]
   pr_524["Pull request #35;524"]
   pr_168["Pull request #35;168"]
   pr_262["Pull request #35;262"]
   pr_523["Pull request #35;523"]
+  pr_809["Pull request #35;809"]
+  pr_817["Pull request #35;817"]
   pr_225["Pull request #35;225"]
   pr_264["Pull request #35;264"]
   pr_265["Pull request #35;265"]
@@ -388,66 +436,79 @@ flowchart LR
   pr_169["Pull request #35;169"]
   pr_220["Pull request #35;220"]
   pr_246["Pull request #35;246"]
+  pr_806["Pull request #35;806"]
+  pr_805["Pull request #35;805"]
+  pr_816["Pull request #35;816"]
   ext_1 --> step_1
-  step_15 --> step_2
+  step_16 --> step_2
   step_6 --> step_4
   ext_1 --> step_4
   ext_1 --> step_6
   step_3 --> step_7
-  step_19 --> step_9
-  step_13 --> step_11
-  step_2 --> step_12
-  step_15 --> step_14
-  ext_1 --> step_15
+  step_8 --> step_9
+  step_20 --> step_10
+  step_14 --> step_12
+  step_2 --> step_13
+  step_16 --> step_15
   ext_1 --> step_16
   ext_1 --> step_17
-  step_20 --> step_18
-  step_21 --> step_18
-  step_16 --> step_19
-  step_1 --> step_20
+  ext_1 --> step_18
+  step_21 --> step_19
+  step_22 --> step_19
   step_17 --> step_20
-  step_19 --> step_20
-  step_2 --> step_21
-  ext_2 --> step_21
+  step_1 --> step_21
+  step_18 --> step_21
+  step_20 --> step_21
+  step_2 --> step_22
+  ext_2 --> step_22
+  step_23 --> step_24
   step_3 -->|implemented by| pr_522
   step_4 -->|implemented by| pr_187
   step_5 -->|implemented by| pr_524
   step_6 -->|implemented by| pr_168
   step_6 -->|implemented by| pr_262
   step_7 -->|implemented by| pr_523
-  step_9 -->|implemented by| pr_225
-  step_9 -->|implemented by| pr_264
-  step_9 -->|implemented by| pr_265
-  step_10 -->|implemented by| pr_525
-  step_11 -->|implemented by| pr_761
-  step_13 -->|implemented by| pr_760
-  step_15 -->|implemented by| pr_167
-  step_16 -->|implemented by| pr_263
-  step_16 -->|implemented by| pr_271
-  step_17 -->|implemented by| pr_169
-  step_19 -->|implemented by| pr_220
-  step_19 -->|implemented by| pr_246
-  step_19 -->|implemented by| pr_264
+  step_8 -->|implemented by| pr_809
+  step_9 -->|implemented by| pr_817
+  step_10 -->|implemented by| pr_225
+  step_10 -->|implemented by| pr_264
+  step_10 -->|implemented by| pr_265
+  step_11 -->|implemented by| pr_525
+  step_12 -->|implemented by| pr_761
+  step_14 -->|implemented by| pr_760
+  step_16 -->|implemented by| pr_167
+  step_17 -->|implemented by| pr_263
+  step_17 -->|implemented by| pr_271
+  step_18 -->|implemented by| pr_169
+  step_20 -->|implemented by| pr_220
+  step_20 -->|implemented by| pr_246
+  step_20 -->|implemented by| pr_264
+  step_23 -->|implemented by| pr_806
+  step_24 -->|implemented by| pr_805
+  step_24 -->|implemented by| pr_816
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
   click step_4 "https://github.com/Ltilak13/ubiq/issues/67"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/66"
-  click step_8 "https://github.com/Ltilak13/ubiq/issues/213"
-  click step_9 "https://github.com/Ltilak13/ubiq/issues/221"
-  click step_14 "https://github.com/Ltilak13/ubiq/issues/173"
-  click step_15 "https://github.com/Ltilak13/ubiq/issues/65"
-  click step_16 "https://github.com/Ltilak13/ubiq/issues/174"
-  click step_17 "https://github.com/Ltilak13/ubiq/issues/163"
-  click step_18 "https://github.com/Ltilak13/ubiq/issues/112"
-  click step_19 "https://github.com/Ltilak13/ubiq/issues/218"
-  click step_20 "https://github.com/Ltilak13/ubiq/issues/111"
+  click step_9 "https://github.com/Ltilak13/ubiq/issues/213"
+  click step_10 "https://github.com/Ltilak13/ubiq/issues/221"
+  click step_15 "https://github.com/Ltilak13/ubiq/issues/173"
+  click step_16 "https://github.com/Ltilak13/ubiq/issues/65"
+  click step_17 "https://github.com/Ltilak13/ubiq/issues/174"
+  click step_18 "https://github.com/Ltilak13/ubiq/issues/163"
+  click step_19 "https://github.com/Ltilak13/ubiq/issues/112"
+  click step_20 "https://github.com/Ltilak13/ubiq/issues/218"
+  click step_21 "https://github.com/Ltilak13/ubiq/issues/111"
+  click step_24 "https://github.com/Ltilak13/ubiq/issues/650"
   click pr_522 "https://github.com/Ltilak13/ubiq/pull/522"
   click pr_187 "https://github.com/Ltilak13/ubiq/pull/187"
   click pr_524 "https://github.com/Ltilak13/ubiq/pull/524"
   click pr_168 "https://github.com/Ltilak13/ubiq/pull/168"
   click pr_262 "https://github.com/Ltilak13/ubiq/pull/262"
   click pr_523 "https://github.com/Ltilak13/ubiq/pull/523"
+  click pr_809 "https://github.com/Ltilak13/ubiq/pull/809"
+  click pr_817 "https://github.com/Ltilak13/ubiq/pull/817"
   click pr_225 "https://github.com/Ltilak13/ubiq/pull/225"
   click pr_264 "https://github.com/Ltilak13/ubiq/pull/264"
   click pr_265 "https://github.com/Ltilak13/ubiq/pull/265"
@@ -460,6 +521,9 @@ flowchart LR
   click pr_169 "https://github.com/Ltilak13/ubiq/pull/169"
   click pr_220 "https://github.com/Ltilak13/ubiq/pull/220"
   click pr_246 "https://github.com/Ltilak13/ubiq/pull/246"
+  click pr_806 "https://github.com/Ltilak13/ubiq/pull/806"
+  click pr_805 "https://github.com/Ltilak13/ubiq/pull/805"
+  click pr_816 "https://github.com/Ltilak13/ubiq/pull/816"
 ```
 
 **Open the records**
@@ -478,12 +542,15 @@ flowchart LR
 - [reusable-issue-sync (#112)](https://github.com/Ltilak13/ubiq/issues/112)
 - [scoped-record-maps (#218)](https://github.com/Ltilak13/ubiq/issues/218)
 - [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)
+- [vale-vocabulary-export (#650)](https://github.com/Ltilak13/ubiq/issues/650)
 - [Pull request #522](https://github.com/Ltilak13/ubiq/pull/522)
 - [Pull request #187](https://github.com/Ltilak13/ubiq/pull/187)
 - [Pull request #524](https://github.com/Ltilak13/ubiq/pull/524)
 - [Pull request #168](https://github.com/Ltilak13/ubiq/pull/168)
 - [Pull request #262](https://github.com/Ltilak13/ubiq/pull/262)
 - [Pull request #523](https://github.com/Ltilak13/ubiq/pull/523)
+- [Pull request #809](https://github.com/Ltilak13/ubiq/pull/809)
+- [Pull request #817](https://github.com/Ltilak13/ubiq/pull/817)
 - [Pull request #225](https://github.com/Ltilak13/ubiq/pull/225)
 - [Pull request #264](https://github.com/Ltilak13/ubiq/pull/264)
 - [Pull request #265](https://github.com/Ltilak13/ubiq/pull/265)
@@ -496,6 +563,9 @@ flowchart LR
 - [Pull request #169](https://github.com/Ltilak13/ubiq/pull/169)
 - [Pull request #220](https://github.com/Ltilak13/ubiq/pull/220)
 - [Pull request #246](https://github.com/Ltilak13/ubiq/pull/246)
+- [Pull request #806](https://github.com/Ltilak13/ubiq/pull/806)
+- [Pull request #805](https://github.com/Ltilak13/ubiq/pull/805)
+- [Pull request #816](https://github.com/Ltilak13/ubiq/pull/816)
 <!-- /ubiq:map -->
 
 </details>

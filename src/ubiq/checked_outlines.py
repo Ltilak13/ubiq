@@ -51,13 +51,14 @@ def _name(text: str) -> str:
     return _NUMBER.sub("", " ".join(text.replace("`", "").split())).casefold()
 
 
-def _check(path: Path, block: Block, target: Path, index: Index, root: Path) -> list[tuple[str, int]]:
+def _check(path: Path, block: Block, target: Path, index: Index) -> list[tuple[str, int]]:
     """The message and line of each section of `target` that the marker in `path` does not find in order."""
     document = index.entry(target).document
     if isinstance(document, Exception):
         return []
     level = int(block.attrs.get("level", "2"))
     headings = [(line, _name(text)) for line, lvl, text in document.outline if lvl == level]
+    root = index.config.root
     rule = f"{path.relative_to(root).as_posix()}:{block.line}"
     wanted = _sections(block.attrs)
     found: list[tuple[str, int]] = []
@@ -74,9 +75,10 @@ def _check(path: Path, block: Block, target: Path, index: Index, root: Path) -> 
     return found
 
 
-def check(docs: list[Path], root: Path, index: Index) -> list[Diagnostic]:
+def check(docs: list[Path], index: Index) -> list[Diagnostic]:
     """W027 for each marker in `docs` that cannot be read or selects no document, and for each
     section that a selected document lacks or misorders; the documents are read through `index`."""
+    root = index.config.root
     diagnostics = []
     for path, block in OUTLINE.find(docs, index):
         if block.problem:
@@ -92,5 +94,5 @@ def check(docs: list[Path], root: Path, index: Index) -> list[Diagnostic]:
             targets = [path]
         for target in targets:
             diagnostics += [Diagnostic(OUTLINE.code, f"{OUTLINE.label}: {message}", target, line)
-                            for message, line in _check(path, block, target, index, root)]
+                            for message, line in _check(path, block, target, index)]
     return diagnostics
