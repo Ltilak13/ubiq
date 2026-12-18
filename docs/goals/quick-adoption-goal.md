@@ -4,10 +4,15 @@ status: active
 summary: 'The cost of starting and of each later record: derived registrations, fast paths, light installs'
 criteria:
   AC1:
-    assessment: unassessed
     priority: P2
-    support: []
-    gap: "Adding a skill to this repository touches about nine files, and 43 of the 72 overlays in an adopting agent-configuration repository only restate a file's name and namespace. Glossary rules cannot take a term from a file name, and catalogs, coverage exclusions, and the install test list are kept by hand."
+    checks:
+      - tests/test_term_from_stem.py::test_stem_names_a_record_without_a_name_field
+      - tests/test_catalogs.py::test_catalog_items_derive_from_a_glob
+      - tests/test_catalogs.py::test_a_new_file_under_the_glob_needs_no_catalog_edit
+      - tests/test_skill_install.py::test_bundled_skills_follow_the_skill_glob
+      - tests/test_coverage.py::test_exclusion_globs_cover_new_files
+      - tests/test_overlays.py::test_a_skill_without_an_overlay_is_listed_in_the_readme
+      - tests/test_adoption_budget.py::test_adding_a_skill_touches_at_most_two_files
   AC2:
     assessment: partial
     priority: P2

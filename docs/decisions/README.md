@@ -49,6 +49,7 @@ earlier record's `status` becomes `superseded`.
 | [table-keys](0029-table-keys.md) | #64 | accepted | 2026-12-15 | no |
 | [evidence-citations](0030-evidence-citations.md) | #73 | accepted | 2026-12-17 | no |
 | [glob-derived-registrations](0031-glob-derived-registrations.md) | #291 | proposed | 2026-12-17 | no |
+| [vale-vocabulary](0032-vale-vocabulary.md) | #68 | proposed | 2026-12-16 | no |
 | [markdown-example-runner](0033-markdown-example-runner.md) | #213 | accepted | 2026-12-17 | no |
 | [testable-criteria](0039-testable-criteria.md) | #829 | accepted | 2026-12-18 | no |
 <!-- ubiq-decisions:end -->
