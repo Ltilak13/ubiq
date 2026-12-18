@@ -190,13 +190,13 @@ steps:
       - tests/test_integrity.py::test_an_edit_outside_the_anchored_paragraph_is_not_drift
       - tests/test_integrity.py::test_an_edit_inside_the_anchored_paragraph_is_drift_that_names_the_new_digest
       - tests/test_integrity.py::test_ubiq_check_never_refreshes_the_digest
-  repeated-steps:
+  repeated-steps-decision:
     requires: []
     branch: docs/repeated-steps-decision
     base: main
     pr: 905
-  repeated-steps-build:
-    requires: [repeated-steps]
+  repeated-steps:
+    requires: [repeated-steps-decision]
 ---
 
 # Plan: no-code dogfood
@@ -309,10 +309,10 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   the anchor that are not blank, joined with newlines, so a file with no blank lines,
   such as a JSON schema, is still hashed whole. The drift error names the paragraph's
   current digest for the reviewer to record.
-- `repeated-steps`: The owner accepts [decision 0041](../decisions/0041-repeated-steps.md)
+- `repeated-steps-decision`: The owner accepts [decision 0041](../decisions/0041-repeated-steps.md)
   by merging its pull request.
-- `repeated-steps-build`: `ubiq check` reports W029 when every scenario of a feature or rule
-  starts with the same steps, in `.feature` files and in `gherkin` fences in Markdown.
+- `repeated-steps`: `ubiq check` warns when every scenario of a feature or rule starts
+  with the same context steps, in `.feature` files and in `gherkin` fences in Markdown.
 
 ### Inventory change from Markdown
 
