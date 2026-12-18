@@ -354,14 +354,14 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         where = catalog_anchor(spec, cfg.root)
         try:
             entry_errors: list[str] = []
-            matched, unmatched = catalog_glob_matches(spec, cfg.root, cfg.ignore, trace, index)
+            matched, unmatched = catalog_glob_matches(spec, cfg.ignore, trace, index)
             extra.extend(unmatched)
             cover = expand(spec.cover, cfg.ignore, trace, "cover", index=index)
             if spec.term == "path":
                 extra.extend(catalog_path_gaps(spec, set(cover), catalog, entry_errors,
                                                index, matched))
             else:
-                catalog_entries = catalog_refs(spec, catalog, index, cfg.root, entry_errors)
+                catalog_entries = catalog_refs(spec, catalog, index, entry_errors)
                 derived, no_record = catalog_glob_refs(spec, matched, cfg.root, glossary, catalog)
                 refs.extend(catalog_entries)
                 refs.extend(derived)
@@ -594,7 +594,7 @@ def check(root: Path, cfg: Config | None = None,
                                      result.index))
     diags.extend(checked_task_lists.check(_live_docs(result), result.resolve, result.glossary, result.index,
                                           results))
-    diags.extend(checked_outlines.check(_live_docs(result), result.config.root, result.index))
+    diags.extend(checked_outlines.check(_live_docs(result), result.index))
     diags.extend(table_keys.check(_live_docs(result), result.index))
     if result.config.spec_kit:
         diags.extend(spec_kit.check(result.glossary.by_file, result.index))

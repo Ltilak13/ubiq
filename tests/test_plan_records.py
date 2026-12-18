@@ -535,7 +535,7 @@ def test_a_plan_may_omit_its_issue(tmp_path, capsys):
 def test_the_sync_reads_a_plan_without_an_issue(tmp_path, capsys):
     cfg = sync_repo(tmp_path, ("demo", plan_text("demo", 10, "  first:\n    requires: []\n")
                                .replace("issue: 10\n", "")))
-    loaded = load_plan(RecordFile.read("plan", tmp_path / "plans/demo.md", tmp_path, Index(cfg)))
+    loaded = load_plan(RecordFile.read("plan", tmp_path / "plans/demo.md", Index(cfg)))
     assert loaded["issue"] == 0
     assert cmd_sync(flags(cfg.root), Fake({READ: []}), 0) == 0
     [create] = [a for a in json.loads(capsys.readouterr().out) if a["action"] == "create" and "step" in a]

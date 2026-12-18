@@ -112,7 +112,7 @@ def entries(spec: CatalogSpec, index: Index) -> list[dict]:
     return found
 
 
-def catalog_refs(spec: CatalogSpec, policy: Policy, index: Index, root: Path,
+def catalog_refs(spec: CatalogSpec, policy: Policy, index: Index,
                  errors: list[str] | None = None) -> list[Ref]:
     """Each inventory value is a catalog ref that must resolve (E006).
     Entries that cannot name a term are appended to `errors` (E005). The catalog is read
@@ -132,7 +132,7 @@ def catalog_refs(spec: CatalogSpec, policy: Policy, index: Index, root: Path,
             continue
         raw = str(item)
         name = _term_of(raw, spec.term)
-        refs.append(Ref(policy, raw, normalize(name), None, anchor(spec, root), i + 1,
+        refs.append(Ref(policy, raw, normalize(name), None, anchor(spec, index.config.root), i + 1,
                         target=name))
     return refs
 
@@ -142,7 +142,7 @@ def anchor(spec: CatalogSpec, root: Path) -> Path:
     return spec.file or root / "ubiq.yaml"
 
 
-def glob_matches(spec: CatalogSpec, root: Path, ignore, trace, index: Index) -> tuple[list[Path], list[Diagnostic]]:
+def glob_matches(spec: CatalogSpec, ignore, trace, index: Index) -> tuple[list[Path], list[Diagnostic]]:
     """The files the catalog's globs match, and E005 for each glob that matches none."""
     matched: set[Path] = set()
     diags: list[Diagnostic] = []
@@ -150,7 +150,7 @@ def glob_matches(spec: CatalogSpec, root: Path, ignore, trace, index: Index) -> 
         found = expand((glob,), ignore, trace, "catalog", index=index)
         if not found:
             diags.append(Diagnostic("E005", f"catalog glob '{glob.pattern}' matches no file",
-                                    anchor(spec, root)))
+                                    anchor(spec, index.config.root)))
         matched.update(found)
     return sorted(matched), diags
 
