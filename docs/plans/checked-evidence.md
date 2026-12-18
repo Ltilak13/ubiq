@@ -74,6 +74,7 @@ steps:
     requires: [testable-criteria]
     branch: claude/exciting-darwin-zu3gv9-moved-citations
     base: claude/exciting-darwin-zu3gv9
+    pr: 893
     checks:
       - tests/test_cited_checks_fail_on_base.py::test_a_test_the_criterion_cited_in_support_at_the_base_may_move_into_its_checks
       - tests/test_cited_checks_fail_on_base.py::test_a_passing_test_that_another_criterion_or_no_support_cited_still_fails
@@ -129,7 +130,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=f5f742c7377e -->
+<!-- ubiq:map preset=plan-prerequisites base=67c3e3daba1c -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -143,7 +144,7 @@ flowchart LR
     evidence-strength waits on cited-formal-exists.
     moved-citations waits on testable-criteria.
     Nothing waits on cited-edit-ack, claim-model, covered-drift and criterion-untestable-reason.
-    Implemented by pull requests: cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), evidence-citations (#826), evidence-strength (#834) and testable-criteria (#891).
+    Implemented by pull requests: cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), evidence-citations (#826), evidence-strength (#834), moved-citations (#893) and testable-criteria (#891).
   }
   step_1["cited-edit-ack"]
   step_2["cited-formal-exists (#35;830)"]
@@ -159,6 +160,7 @@ flowchart LR
   pr_838["Pull request #35;838"]
   pr_826["Pull request #35;826"]
   pr_834["Pull request #35;834"]
+  pr_893["Pull request #35;893"]
   pr_891["Pull request #35;891"]
   step_6 --> step_2
   step_2 --> step_3
@@ -171,6 +173,7 @@ flowchart LR
   step_3 -->|implemented by| pr_838
   step_6 -->|implemented by| pr_826
   step_7 -->|implemented by| pr_834
+  step_8 -->|implemented by| pr_893
   step_9 -->|implemented by| pr_891
   click step_2 "https://github.com/Ltilak13/ubiq/issues/830"
   click step_3 "https://github.com/Ltilak13/ubiq/issues/832"
@@ -180,6 +183,7 @@ flowchart LR
   click pr_838 "https://github.com/Ltilak13/ubiq/pull/838"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
   click pr_834 "https://github.com/Ltilak13/ubiq/pull/834"
+  click pr_893 "https://github.com/Ltilak13/ubiq/pull/893"
   click pr_891 "https://github.com/Ltilak13/ubiq/pull/891"
 ```
 
@@ -193,5 +197,6 @@ flowchart LR
 - [Pull request #838](https://github.com/Ltilak13/ubiq/pull/838)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 - [Pull request #834](https://github.com/Ltilak13/ubiq/pull/834)
+- [Pull request #893](https://github.com/Ltilak13/ubiq/pull/893)
 - [Pull request #891](https://github.com/Ltilak13/ubiq/pull/891)
 <!-- /ubiq:map -->
