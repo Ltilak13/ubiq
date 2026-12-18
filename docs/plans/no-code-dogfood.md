@@ -179,6 +179,7 @@ steps:
     base: main
     pr: 806
   vale-vocabulary-export:
+    issue: 650
     requires: [vale-vocabulary-decision]
     branch: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-build
     base: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-prototype
@@ -407,7 +408,7 @@ flowchart LR
   step_21["starter (#35;111)"]
   step_22["tracking-proof"]
   step_23["vale-vocabulary-decision"]
-  step_24["vale-vocabulary-export"]
+  step_24["vale-vocabulary-export (#35;650)"]
   pr_522["Pull request #35;522"]
   pr_187["Pull request #35;187"]
   pr_524["Pull request #35;524"]
@@ -492,6 +493,7 @@ flowchart LR
   click step_19 "https://github.com/Ltilak13/ubiq/issues/112"
   click step_20 "https://github.com/Ltilak13/ubiq/issues/218"
   click step_21 "https://github.com/Ltilak13/ubiq/issues/111"
+  click step_24 "https://github.com/Ltilak13/ubiq/issues/650"
   click pr_522 "https://github.com/Ltilak13/ubiq/pull/522"
   click pr_187 "https://github.com/Ltilak13/ubiq/pull/187"
   click pr_524 "https://github.com/Ltilak13/ubiq/pull/524"
@@ -533,6 +535,7 @@ flowchart LR
 - [reusable-issue-sync (#112)](https://github.com/Ltilak13/ubiq/issues/112)
 - [scoped-record-maps (#218)](https://github.com/Ltilak13/ubiq/issues/218)
 - [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)
+- [vale-vocabulary-export (#650)](https://github.com/Ltilak13/ubiq/issues/650)
 - [Pull request #522](https://github.com/Ltilak13/ubiq/pull/522)
 - [Pull request #187](https://github.com/Ltilak13/ubiq/pull/187)
 - [Pull request #524](https://github.com/Ltilak13/ubiq/pull/524)
