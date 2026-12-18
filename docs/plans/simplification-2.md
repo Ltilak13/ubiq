@@ -881,6 +881,7 @@ steps:
       - tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
       - tests/test_index_shape.py::test_bound_schema_takes_no_root_it_never_read
       - tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
+    issue: 897
   index-carries-config-cited:
     priority: P3
     requires: []
