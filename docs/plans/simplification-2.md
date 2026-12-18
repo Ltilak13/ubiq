@@ -751,12 +751,34 @@ steps:
   unreachable-branches:
     priority: P3
     requires: []
+    branch: s2b/check
+    base: s2b/sync
+    pr: 884
+    checks:
+      - tests/test_core_shape.py::test_unreferenced_takes_no_modules_it_never_reads
+      - tests/test_core_shape.py::test_a_delimiter_states_every_field_and_its_qualified_pattern_is_never_none
+      - tests/test_core_shape.py::test_restated_values_reads_the_document_without_a_fallback_parse
+      - tests/test_core_shape.py::test_the_tolerant_feature_reader_returns_only_its_scenarios
+      - tests/test_core_shape.py::test_support_check_builds_diagnostics_without_a_renamed_constructor
+      - tests/test_core_shape.py::test_a_state_diagram_renders_from_facts_without_reading_the_record
   delimiter-parsed-once:
     priority: P3
     requires: []
+    branch: s2b/check
+    base: s2b/sync
+    pr: 884
+    checks:
+      - tests/test_core_shape.py::test_a_delimiter_compiles_from_the_values_config_validated_not_the_raw_mapping
   config-validation-helpers:
     priority: P3
     requires: []
+    branch: s2b/check
+    base: s2b/sync
+    pr: 884
+    checks:
+      - tests/test_core_shape.py::test_config_tests_a_mapping_in_one_helper
+      - tests/test_core_shape.py::test_a_malformed_map_preset_is_invalid_config_with_a_typo_hint
+      - tests/test_core_shape.py::test_each_sync_default_is_stated_once_where_config_reads_it
   lenient-vocabulary:
     priority: P3
     requires: []

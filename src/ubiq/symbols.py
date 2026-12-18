@@ -589,7 +589,7 @@ def _unresolved_uses(path: Path, own: str, tree: ast.Module, tables: _Tables) ->
             yield from ((target, node.id) for target in starred if node.id in tables[target])
 
 
-def _unreferenced(cfg: Config, index: Index, modules: dict[str, Path], tables: _Tables,
+def _unreferenced(cfg: Config, index: Index, tables: _Tables,
                   trees: dict[Path, ast.Module], records: list[Symbol], referenced: set[tuple[str, str]],
                   attributes: dict[str, set[str]], documents: Iterable[Path]) -> list[Diagnostic]:
     """W020 for each public symbol with a record that no other module, test, or record names.
@@ -639,7 +639,6 @@ def load_symbols(cfg: Config, index: Index,
     records: list[Symbol] = []
     names: dict[str, set[str]] = {}
     tables: _Tables = {}
-    modules: dict[str, Path] = {}
     trees: dict[Path, ast.Module] = {}
     _check_orphan_records(cfg, index, diagnostics)
     for path in _walk(cfg, (Glob.parse("**/*.py", cfg.root),), diagnostics, index):
@@ -664,7 +663,6 @@ def load_symbols(cfg: Config, index: Index,
                                               path))
                 continue
             tables[name] = definitions
-            modules[name] = path
             names[name], found = _read_module(cfg, index, path, definitions, diagnostics)
             records.extend(found)
 
@@ -702,7 +700,7 @@ def load_symbols(cfg: Config, index: Index,
                 if target != own and source in ids and used_id in ids:
                     used.add(SymbolUse(source, used_id, path, line))
     if documents is not None:
-        diagnostics.extend(_unreferenced(cfg, index, modules, tables, trees, records, referenced, attributes,
+        diagnostics.extend(_unreferenced(cfg, index, tables, trees, records, referenced, attributes,
                                          documents))
     return SymbolRegistry(tuple(sorted(records, key=lambda record: record.id)), tuple(diagnostics),
                           tuple(sorted(used, key=lambda use: (use.source, use.target, str(use.file), use.line))))

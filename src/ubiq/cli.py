@@ -425,13 +425,13 @@ def cmd_state_diagram(args) -> int:
         return failed
     try:
         term = built.resolve(args.target)
-        problems = facts(term.file, built.index)[2]
+        states, transitions, problems = facts(term.file, built.index)
     except Problem as exc:
         problems = [exc]
     except LookupError as exc:
         return fail(str(exc))
     if not problems:
-        print("\n".join(render_states(term.file, term.qualified, built.index)))
+        print("\n".join(render_states(states, transitions, term.qualified)))
         return 0
     for problem in problems:
         fail(f"{display_path(problem.file, root)}:{problem.line}: {problem.message}")

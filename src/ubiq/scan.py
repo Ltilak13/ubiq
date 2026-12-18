@@ -36,7 +36,6 @@ from .markdown import (
     DOC_SUFFIXES,
     MD_ESCAPE_RE,
     MD_LINK_RE,
-    Document,
     anchors,
     covers,
     doc_link_path,
@@ -162,13 +161,15 @@ class Delimiter:
     """An extra explicit-ref wrapper. `pattern` contains `{term}` or is a prefix."""
     regex: re.Pattern
     except_names: frozenset[str]
-    only_known: bool = False
-    qualified: re.Pattern | None = None  # matches `ns:name` in the same wrapper
-    ns: tuple[str, ...] = ()  # namespaces an unqualified token resolves in, first match wins
+    only_known: bool
+    qualified: re.Pattern  # matches `ns:name` in the same wrapper
+    ns: tuple[str, ...]  # namespaces an unqualified token resolves in, first match wins
 
 
-def compile_delimiter(spec: str | dict) -> Delimiter:
-    """`"/"` or `"/{term}"` or `{pattern: "/", except: [plugin], only_known: true, ns: skill}`.
+def compile_delimiter(pattern: str, except_names: Sequence[str] = (), only_known: bool = False,
+                      ns: tuple[str, ...] = ()) -> Delimiter:
+    """A delimiter from the validated `delimiters` entry in config: `"/"` or `"/{term}"`,
+    or `{pattern: "/", except: [plugin], only_known: true, ns: skill}`.
 
     `only_known: true` matches a token only if it is already a glossary name, so
     `/tmp` and `/clear` are silent; typos of unknown names are also invisible.
@@ -176,18 +177,6 @@ def compile_delimiter(spec: str | dict) -> Delimiter:
     `ns` is the namespace an unqualified `/x` resolves in, or an ordered list of them:
     `/x` resolves in the first that defines `x`. `/other:x` still qualifies.
     """
-    except_raw: list[str]
-    ns: tuple[str, ...] = ()
-    if isinstance(spec, str):
-        pattern, except_raw, only_known = spec, [], False
-    else:
-        pattern = spec.get("pattern") or spec.get("prefix") or ""
-        except_raw = spec.get("except") or []
-        only_known = bool(spec.get("only_known"))
-        raw_ns = spec.get("ns")
-        ns = tuple([raw_ns] if isinstance(raw_ns, str) else raw_ns or ())
-    if not pattern:
-        raise ValueError("delimiter needs `pattern` or `prefix`")
     if "{term}" not in pattern:
         pattern = f"{pattern}{{term}}"
     prefix, _, suffix = pattern.partition("{term}")
@@ -199,13 +188,7 @@ def compile_delimiter(spec: str | dict) -> Delimiter:
     regex = re.compile(head + r"(" + TERM_TOKEN + r")" + tail)
     # `/ns:name`: only a known namespace qualifies; see `scan_file`.
     qualified = re.compile(head + r"(" + TERM_TOKEN + r":" + TERM_TOKEN + r")" + tail)
-    return Delimiter(
-        regex,
-        frozenset(normalize(str(x)) for x in except_raw),
-        only_known,
-        qualified,
-        ns,
-    )
+    return Delimiter(regex, frozenset(map(normalize, except_names)), only_known, qualified, ns)
 
 
 @dataclass
@@ -359,9 +342,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
               invalid: list[tuple[Path, str]] | None = None) -> list[Ref]:
     """The refs in the document at `path`, read through `glossary.index`.
     Raises `LoadError` when the document cannot be read."""
-    document = glossary.index.entry(path).document
-    if not isinstance(document, Document):
-        raise type(document)(str(document))
+    document = read(path, glossary.index)
     text = document.text
     policies = cfg.policies
     refs: list[Ref] = []
@@ -470,7 +451,7 @@ def scan_file(path: Path, glossary: Glossary, cfg: Config,
             name, qualified = normalize(target), False
             ns = next((n for n in delim.ns if glossary.resolve(name, n)),
                       delim.ns[0] if delim.ns else None)
-            if delim.qualified is not None and (q := delim.qualified.match(source, m.start())):
+            if q := delim.qualified.match(source, m.start()):
                 qns, qname = glossary.split(q.group(1))
                 if qns is not None:
                     if (m.start(), q.end()) in qualified_seen:

@@ -72,11 +72,13 @@ def _state_repository(root):
     (root / "machines" / "order.md").write_text(ORDER)
 
 
-def test_diagram_state_prints_the_state_diagram_of_a_record(tmp_path, capsys):
-    from ubiq.state_diagram import render
+def test_diagram_state_prints_the_state_diagram_of_a_records_facts(tmp_path, capsys):
+    from ubiq.state_diagram import facts, render
     _state_repository(tmp_path)
     assert main(["diagram", "state", "order", "--root", str(tmp_path)]) == 0
-    expected = render(tmp_path / "machines" / "order.md", "machine:order", Index(load_config(tmp_path)))
+    states, transitions, problems = facts(tmp_path / "machines" / "order.md", Index(load_config(tmp_path)))
+    assert problems == []
+    expected = render(states, transitions, "machine:order")
     assert capsys.readouterr().out == "\n".join(expected) + "\n"
 
 

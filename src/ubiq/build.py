@@ -535,11 +535,11 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
                 raise LookupError(str(exc)) from exc
         if attrs.get("view") == "states":
             term = built.resolve(attrs["target"])
-            found = facts(term.file, built.index)[2]
+            states, transitions, found = facts(term.file, built.index)
             problems.update(dict.fromkeys((p.file, p.line, p.message) for p in found))
             if found:
                 raise LookupError(f"{term.qualified} has state facts that cannot be drawn")
-            return render_states(term.file, term.qualified, built.index)
+            return render_states(states, transitions, term.qualified)
         kinds = [k for k in attrs.get("kind", "").split(",") if k]
         callers = "callers" in attrs
         depth = int(attrs["depth"]) if "depth" in attrs else None
