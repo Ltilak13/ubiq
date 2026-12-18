@@ -262,6 +262,9 @@ steps:
       - tests/test_module_jobs.py::test_the_github_adapter_and_ubiq_next_have_their_own_modules
       - tests/test_module_jobs.py::test_only_revision_starts_git
       - tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
+  tracking-package-decision:
+    requires: []
+    branch: docs/tracking-package-decision
   cli-shared-setup:
     issue: 551
     requires: []
