@@ -12,3 +12,4 @@ schemas:
   - schema: ".ubiq/schemas/skill.yaml"
     files: ["skills/**/SKILL.md"]
     format: frontmatter
+    records: skill
