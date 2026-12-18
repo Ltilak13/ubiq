@@ -16,9 +16,10 @@ from dataclasses import replace
 from difflib import get_close_matches
 from pathlib import Path
 
+from . import vale
 from .base import Diagnostic
 from .kinds import Policy, Severity
-from .markdown import Document, interpret, mask
+from .markdown import mask, read
 from .records import (
     Glossary,
     InvalidRecord,
@@ -152,8 +153,7 @@ def unlinked_mentions(glossary: Glossary, refs: list[Ref],
 BOOLEANS = {"true", "false", "yes", "no", "on", "off", "y", "n"}
 
 
-def restated_values(glossary: Glossary, fields: Sequence[str],
-                    lenient: bool = False) -> list[Diagnostic]:
+def restated_values(glossary: Glossary, fields: Sequence[str]) -> list[Diagnostic]:
     """W008: a record's prose repeats the value of one of its own `fields`.
 
     The value belongs in frontmatter only; prose that copies it drifts when the
@@ -165,12 +165,9 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
     diags: list[Diagnostic] = []
     for t in glossary.terms:
         try:
-            meta, _ = parse_frontmatter(t.file, lenient, index=glossary.index)
-            text = glossary.index.entry(t.file).text
+            meta, _ = parse_frontmatter(t.file, index=glossary.index)
         except InvalidRecord:
             continue  # already E005
-        if not isinstance(text, str):
-            continue  # unreadable: parse_frontmatter has raised already
         own = {normalize(s) for s in t.spellings}
         values = {f: str(meta[f]).strip() for f in fields
                   if isinstance(meta.get(f), str)}
@@ -178,8 +175,7 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
                   and v.lower() not in BOOLEANS and normalize(v) not in own}
         if not values:
             continue
-        document = glossary.index.entry(t.file).document
-        md = document if isinstance(document, Document) else interpret(text)
+        md = read(t.file, glossary.index)  # readable: parse_frontmatter read it
         prose = mask(md.prose, [*((s, e) for s, e, _ in md.links), *md.addresses, *md.comments,
                                 *(m.span() for m in EXPLICIT_RE.finditer(md.prose))])
         line_of = md.line
@@ -197,12 +193,10 @@ def restated_values(glossary: Glossary, fields: Sequence[str],
 
 
 def run_checks(glossary: Glossary, refs: list[Ref],
-               external_id_patterns=(), *,
+               external_id_patterns: Sequence[re.Pattern] = (), *,
                skip_unlinked: set[Path] | None = None,
-               unlinked_except: Sequence[str] | None = None,
-               lenient: bool = False) -> list[Diagnostic]:
+               unlinked_except: Sequence[str] | None = None) -> list[Diagnostic]:
     diags: list[Diagnostic] = []
-    external = [re.compile(p) for p in external_id_patterns]
 
     # E005 — records that exist but cannot be parsed
     for path, msg in glossary.invalid:
@@ -227,6 +221,9 @@ def run_checks(glossary: Glossary, refs: list[Ref],
             diags.append(Diagnostic(
                 "E001", f"id '{id_}' claimed by {len(terms)} records ({files})", terms[0].file))
 
+    # W030 — a `use_instead` word that is a term or alias, or that two records list
+    diags.extend(vale.check(glossary))
+
     # E002/E003/E004/E006/E013 — reference resolution, at each kind's severity
     for r in refs:
         if r.kind == "mention":
@@ -236,10 +233,10 @@ def run_checks(glossary: Glossary, refs: list[Ref],
                 if r.historical:
                     continue
                 if r.fenced:
-                    if r.field not in shared_fields(r.file, glossary.index, glossary, lenient):
+                    if r.field not in shared_fields(r.file, glossary.index, glossary):
                         raise LookupError(f"no frontmatter field '{r.field}' in this file")
                 else:
-                    value = " ".join(value_of(glossary, r, lenient).split())
+                    value = " ".join(value_of(glossary, r).split())
                     if r.target != value:
                         raise LookupError(f"label '{r.target}' ≠ {r.field} '{value}' — "
                                           "update the label")
@@ -260,7 +257,7 @@ def run_checks(glossary: Glossary, refs: list[Ref],
             continue
         if r.historical:
             continue
-        if r.kind in ("field", "catalog") and any(p.fullmatch(r.target) for p in external):
+        if r.kind in ("field", "catalog") and any(p.fullmatch(r.target) for p in external_id_patterns):
             continue
         diags += reported(r.policy, r.policy.code, _unresolved(glossary, r), r.file, r.line)
 
