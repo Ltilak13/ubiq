@@ -533,7 +533,10 @@ criteria:
 - In this repository, CI runs `scripts/cited_checks_fail_on_base.py` on each pull request.
   It fails when a test that the pull request newly cites in a record's `checks:` exists at
   the merge base and passes there, because that test proves nothing about the change. A
-  newly cited test that does not exist at the merge base passes. Renaming a step or moving
+  newly cited test that does not exist at the merge base passes. So does a test that the
+  same goal criterion cited in `support` at the merge base, by a `def NAME` anchor: it was
+  already the criterion's evidence, so moving it into `checks:` is not a new claim
+  ([decision 0039](decisions/0039-testable-criteria.md)). Renaming a step or moving
   a record makes its cited tests count as new.
 - The pytest plugin records the outcome of every test it runs beside the scenario
   outcomes, and `scripts/run_sync_scenarios.py` adds every cited test to the scenario run,

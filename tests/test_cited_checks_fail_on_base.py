@@ -83,3 +83,43 @@ def test_main_runs_the_cited_tests_at_the_base_with_pytest(tmp_path, capsys):
                                          "two": ["tests/test_a.py::test_red", "tests/test_a.py::test_old"]})}, "old")
     assert script.main(["--root", str(root), "main"]) == 1
     assert "plans/demo.md step two cites tests/test_a.py::test_old" in capsys.readouterr().out
+
+
+GOAL_CONFIG = CONFIG + '    - {glob: "goals/*-goal.md", kind: goal}\n'
+
+
+def goal(criterion):
+    return f"---\nname: demo-goal\nstatus: active\nsummary: s\ncriteria:\n  AC1:\n{criterion}---\n"
+
+
+def supported(anchor):
+    return ("    assessment: partial\n    support:\n      - feature: f\n"
+            "        implementation: {path: src/f.py, anchor: x}\n"
+            f"        check: {{path: tests/test_a.py, anchor: '{anchor}'}}\n    gap: g\n")
+
+
+def goal_repo(tmp_path, base_criterion):
+    root = repo(tmp_path)
+    git(root, "checkout", "-q", "main")
+    commit(root, {"ubiq.yaml": GOAL_CONFIG, "goals/demo-goal.md": goal(base_criterion)}, "goal")
+    git(root, "checkout", "-q", "work")
+    git(root, "merge", "-q", "main")
+    return root
+
+
+def test_a_test_the_criterion_cited_in_support_at_the_base_may_move_into_its_checks(tmp_path):
+    root = goal_repo(tmp_path, supported("def test_old("))
+    commit(root, {"goals/demo-goal.md": goal("    checks: [tests/test_a.py::test_old]\n")}, "move")
+    ran = []
+    assert script.passing_at_base(root, "main", run=lambda base_root, node: ran.append(node) or True) == []
+    assert ran == []
+
+
+def test_a_passing_test_that_another_criterion_or_no_support_cited_still_fails(tmp_path):
+    root = goal_repo(tmp_path, supported("def test_red"))
+    commit(root, {"goals/demo-goal.md": goal("    checks: [tests/test_a.py::test_red, tests/test_a.py::test_old]\n"),
+                  "plans/demo.md": plan({"one": ["tests/test_a.py::test_old"],
+                                         "two": ["tests/test_a.py::test_red"]})}, "cite")
+    assert script.passing_at_base(root, "main", run=lambda base_root, node: True) == [
+        ("goals/demo-goal.md", "criterion AC1", "tests/test_a.py::test_old"),
+        ("plans/demo.md", "step two", "tests/test_a.py::test_red")]

@@ -72,6 +72,11 @@ steps:
     pr: 891
   moved-citations:
     requires: [testable-criteria]
+    branch: claude/exciting-darwin-zu3gv9-moved-citations
+    base: claude/exciting-darwin-zu3gv9
+    checks:
+      - tests/test_cited_checks_fail_on_base.py::test_a_test_the_criterion_cited_in_support_at_the_base_may_move_into_its_checks
+      - tests/test_cited_checks_fail_on_base.py::test_a_passing_test_that_another_criterion_or_no_support_cited_still_fails
   criterion-untestable-reason:
     requires: [moved-citations]
 ---
