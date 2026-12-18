@@ -82,6 +82,7 @@ steps:
     requires: [moved-citations]
     branch: claude/exciting-darwin-zu3gv9-untestable-reason
     base: claude/exciting-darwin-zu3gv9-moved-citations
+    pr: 892
     checks:
       - tests/test_goals.py::test_a_partial_criterion_says_whether_it_needs_judgment_or_tests_not_yet_built
       - tests/test_goals.py::test_a_met_criterion_says_why_no_test_can_decide_it
@@ -136,7 +137,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=67c3e3daba1c -->
+<!-- ubiq:map preset=plan-prerequisites base=baf11b212341 -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -150,7 +151,7 @@ flowchart LR
     evidence-strength waits on cited-formal-exists.
     moved-citations waits on testable-criteria.
     Nothing waits on cited-edit-ack, claim-model, covered-drift and criterion-untestable-reason.
-    Implemented by pull requests: cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), evidence-citations (#826), evidence-strength (#834), moved-citations (#893) and testable-criteria (#891).
+    Implemented by pull requests: cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), moved-citations (#893) and testable-criteria (#891).
   }
   step_1["cited-edit-ack"]
   step_2["cited-formal-exists (#35;830)"]
@@ -164,6 +165,7 @@ flowchart LR
   pr_890["Pull request #35;890"]
   pr_835["Pull request #35;835"]
   pr_838["Pull request #35;838"]
+  pr_892["Pull request #35;892"]
   pr_826["Pull request #35;826"]
   pr_834["Pull request #35;834"]
   pr_893["Pull request #35;893"]
@@ -177,6 +179,7 @@ flowchart LR
   step_1 -->|implemented by| pr_890
   step_2 -->|implemented by| pr_835
   step_3 -->|implemented by| pr_838
+  step_5 -->|implemented by| pr_892
   step_6 -->|implemented by| pr_826
   step_7 -->|implemented by| pr_834
   step_8 -->|implemented by| pr_893
@@ -187,6 +190,7 @@ flowchart LR
   click pr_890 "https://github.com/Ltilak13/ubiq/pull/890"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
   click pr_838 "https://github.com/Ltilak13/ubiq/pull/838"
+  click pr_892 "https://github.com/Ltilak13/ubiq/pull/892"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
   click pr_834 "https://github.com/Ltilak13/ubiq/pull/834"
   click pr_893 "https://github.com/Ltilak13/ubiq/pull/893"
@@ -201,6 +205,7 @@ flowchart LR
 - [Pull request #890](https://github.com/Ltilak13/ubiq/pull/890)
 - [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
 - [Pull request #838](https://github.com/Ltilak13/ubiq/pull/838)
+- [Pull request #892](https://github.com/Ltilak13/ubiq/pull/892)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 - [Pull request #834](https://github.com/Ltilak13/ubiq/pull/834)
 - [Pull request #893](https://github.com/Ltilak13/ubiq/pull/893)
