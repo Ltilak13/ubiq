@@ -269,7 +269,8 @@ Settings that would break a spec guarantee, such as scanning fenced code or
 letting a plain mention fail the build, are rejected with `E008`. The
 [spec](spec.md#reference-kinds) lists every kind's defaults.
 
-Records use YAML frontmatter with `term`, optional `ns`, `aliases`, and `id`.
+Records use YAML frontmatter with `term`, optional `ns`, `aliases`, `use_instead`, and `id`.
+A `use_instead` word is one that prose replaces with the term; `ubiq terms --format vale-swap` exports it.
 The body contains the definition. Existing schemas can use another term field,
 including skill `name:` fields. Sidecar overlays attach metadata and dependencies
 without editing the source files. Equivalent glossary globs register each file
@@ -278,7 +279,7 @@ for one source report `E005` and must be consolidated.
 
 An overlay can declare dependencies for an ordinary document such as `README.md`.
 Include a field listed in `ref_fields`, such as `uses`, and omit term metadata
-(`term`, `ns`, `aliases`, and `id`). An empty dependency list is valid.
+(`term`, `ns`, `aliases`, `use_instead`, and `id`). An empty dependency list is valid.
 The document stays outside the glossary, and each dependency must resolve.
 
 An overlay can also make one section of a document a record. Set `source:` to the
@@ -293,6 +294,8 @@ ubiq check                             # exit 1 on errors, 0 otherwise
 ubiq check --json                      # diagnostics for CI and agents
 ubiq terms                             # list the glossary
 ubiq terms --format context --ns repo   # emit a CONTEXT.md Language section
+ubiq terms --format vale-vocab > .vale/styles/config/vocabularies/Ubiq/accept.txt   # a Vale accept list
+ubiq terms --format vale-swap > .vale/styles/Ubiq/Swap.yml   # a Vale substitution style
 ubiq terms --refs session              # find links and ordinary mentions
 ubiq terms --refs game:session         # restrict the query to a namespace
 ubiq terms --refs session --json       # structured definitions and references

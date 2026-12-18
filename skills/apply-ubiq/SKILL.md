@@ -33,9 +33,33 @@ Fix a wrong inference in `ubiq.yaml` or `.ubiq/`, not in an owned file. Use an o
 
 **Done when:** each glossary rule, docs root, and accepted proposal has evidence in the repository.
 
-## 3. Decide
+## 3. Reach green, then add CI
 
-Make the calls that a path cannot carry. Ask the owner when the evidence does not decide.
+Follow the [validation procedure](../references/validate-changes.md); it uses /validate-change when installed. Run `ubiq check` until it exits 0. Never weaken a check to reach green.
+
+Fix each error through the [diagnostic fixes](../references/fix-diagnostics.md).
+
+Add CI before any domain modeling or context review. Use the GitHub Action:
+
+```yaml
+- uses: Ltilak13/ubiq@v0.17.0
+```
+
+Or run `ubiq check` in any job that already has Python. Gate merges on exit 1.
+
+On pull requests, also run `ubiq compare --since BASE`, where `BASE` is the pull request's base branch. It lists the findings the pull request adds and resolves, so a reviewer sees what changed.
+
+```yaml
+- run: ubiq compare --since origin/${{ github.base_ref }} --markdown
+```
+
+Unlinked mentions (W002) are off by default. Offer them only when the owner wants ubiq links in their prose. If the owner agrees, set `unlinked_mentions: warn` and follow the [unlinked mention triage](../references/unlinked-mentions.md). The first runs on five skill repositories gave 38 to 1,731 warnings.
+
+**Done when:** `ubiq check` exits 0 on this repo, and CI runs `ubiq check` and `ubiq compare --since BASE` on every PR.
+
+## 4. Decide
+
+Make the calls that a path cannot carry, once `ubiq check` passes and CI runs it. Ask the owner when the evidence does not decide.
 
 - **Domain contexts.** Follow the [domain review procedure](../references/domain-review.md); it uses /domain-modeling when installed.
 - **Catalogs from real manifests.** `init` writes no catalog. Find the manifests that list the repository's records, such as `.claude-plugin/plugin.json` or `.claude-plugin/marketplace.json`, and add a catalog for each one. Use a JSONPath `items` for an array of objects. Do not invent an inventory file, and do not glob a manifest as records.
@@ -50,26 +74,8 @@ Make the calls that a path cannot carry. Ask the owner when the evidence does no
 
   A missing entry is E006. A `cover` record that the manifest does not list is E007.
 - **Schemas.** When adoption needs a new or changed type or domain schema, follow the [schema change workflow](../references/schema-workflow.md). Coverage needs schemas; this skill does not set up coverage.
-- **Unlinked-mention exceptions.** See step 4.
+- **Unlinked-mention exceptions.** See step 3.
 
 **Done when:** each decision has evidence or the owner's answer.
-
-## 4. Check, then CI
-
-Follow the [validation procedure](../references/validate-changes.md); it uses /validate-change when installed. Run `ubiq check` until it exits 0. Never weaken a check to reach green.
-
-Fix each error through the [diagnostic fixes](../references/fix-diagnostics.md).
-
-Add CI. Use the GitHub Action:
-
-```yaml
-- uses: Ltilak13/ubiq@v0.17.0
-```
-
-Or run `ubiq check` in any job that already has Python. Gate merges on exit 1.
-
-Unlinked mentions (W002) are off by default. Offer them only when the owner wants ubiq links in their prose. If the owner agrees, set `unlinked_mentions: warn` and follow the [unlinked mention triage](../references/unlinked-mentions.md). The first runs on five skill repositories gave 38 to 1,731 warnings.
-
-**Done when:** `ubiq check` exits 0 on this repo, and CI runs it on every PR.
 
 Ongoing upkeep (unlinked mentions, orphans, and new terms) is the [maintain-ubiq](../maintain-ubiq/SKILL.md) skill.

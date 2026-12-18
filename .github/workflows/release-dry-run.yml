@@ -9,6 +9,7 @@ on:
       - scripts/release_dry_run.sh
       - scripts/release_validate.sh
       - scripts/release_version.py
+      - scripts/push_after_checks.py
       - scripts/check_release_docs.py
       - scripts/check_no_code_recipe.sh
       - scripts/check_self_adoption.py

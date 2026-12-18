@@ -113,6 +113,9 @@ criteria:
   AC36:
     scenario: true
     adopts: table-keys
+  AC37:
+    scenario: true
+    adopts: vale-export
 ---
 
 # Goal: proven self-adoption

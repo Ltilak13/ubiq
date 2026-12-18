@@ -73,6 +73,25 @@ def test_a_criterion_met_by_a_review_alone_is_w014(tmp_path, capsys):
     assert name == "demo-goal.md" and "criterion AC1 is proved by a review alone" in message
 
 
+def test_a_met_criterion_gives_its_reason_on_the_criterion_not_the_review(tmp_path, capsys):
+    (tmp_path / "goals").mkdir()
+    (tmp_path / "ubiq.yaml").write_text(
+        'glossary: []\ndocs: []\nsync:\n  repo: o/r\n  records:\n    - {glob: "goals/*-goal.md", kind: goal}\n')
+    support = "    support: [{feature: demo, implementation: {path: x.py, anchor: x}, check: {path: x.py, anchor: x}}]\n"
+    review = "    review: {by: L, note: n, at: " + REVIEW["at"] + ", date: 2026-12-01"
+
+    def write(reason, extra):
+        (tmp_path / "goals/demo-goal.md").write_text(
+            "---\nname: demo-goal\nstatus: active\ncriteria:\n  AC1:\n    assessment: met\n" + support
+            + "    gap: None.\n" + reason + review + extra + "}\n---\n\n1. AC1: Text.\n")
+
+    write("    untestable: It needs a person's judgment.\n", "")
+    assert codes(tmp_path, capsys, "W014") == []
+    write("", ", untestable: It needs a person's judgment.")
+    [(name, message)] = codes(tmp_path, capsys, "W014")
+    assert name == "demo-goal.md" and "criterion AC1 is proved by a review alone" in message
+
+
 # -- results ---------------------------------------------------------------------------
 
 def test_the_results_file_holds_every_test_outcome(tmp_path):

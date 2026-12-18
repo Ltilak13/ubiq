@@ -83,3 +83,54 @@ def test_main_runs_the_cited_tests_at_the_base_with_pytest(tmp_path, capsys):
                                          "two": ["tests/test_a.py::test_red", "tests/test_a.py::test_old"]})}, "old")
     assert script.main(["--root", str(root), "main"]) == 1
     assert "plans/demo.md step two cites tests/test_a.py::test_old" in capsys.readouterr().out
+
+
+GOAL_CONFIG = CONFIG + '    - {glob: "goals/*-goal.md", kind: goal}\n'
+
+
+def goal(criterion):
+    return f"---\nname: demo-goal\nstatus: active\nsummary: s\ncriteria:\n  AC1:\n{criterion}---\n"
+
+
+def supported(anchor):
+    return ("    assessment: partial\n    support:\n      - feature: f\n"
+            "        implementation: {path: src/f.py, anchor: x}\n"
+            f"        check: {{path: tests/test_a.py, anchor: '{anchor}'}}\n    gap: g\n")
+
+
+def goal_repo(tmp_path, base_criterion):
+    root = repo(tmp_path)
+    git(root, "checkout", "-q", "main")
+    commit(root, {"ubiq.yaml": GOAL_CONFIG, "goals/demo-goal.md": goal(base_criterion)}, "goal")
+    git(root, "checkout", "-q", "work")
+    git(root, "merge", "-q", "main")
+    return root
+
+
+def test_a_goal_criterion_may_newly_cite_a_test_that_passes_at_the_base(tmp_path):
+    root = goal_repo(tmp_path, "    assessment: unassessed\n")  # no support: the criterion never cited the test
+    commit(root, {"goals/demo-goal.md": goal("    checks: [tests/test_a.py::test_old]\n")}, "cite")
+    ran = []
+    assert script.passing_at_base(root, "main", run=lambda base_root, node: ran.append(node) or True) == []
+    assert ran == []  # a goal criterion records the state of the repository: the base is not asked
+
+
+def test_a_plan_step_that_cites_the_same_passing_test_still_fails(tmp_path):
+    root = goal_repo(tmp_path, "    assessment: unassessed\n")
+    commit(root, {"goals/demo-goal.md": goal("    checks: [tests/test_a.py::test_old]\n"),
+                  "plans/demo.md": plan({"one": ["tests/test_a.py::test_old"],
+                                         "two": ["tests/test_a.py::test_old"]})}, "cite")
+    assert script.passing_at_base(root, "main", run=lambda base_root, node: True) == [
+        ("plans/demo.md", "step two", "tests/test_a.py::test_old")]
+
+
+def test_a_feature_that_cites_a_passing_test_still_fails(tmp_path):
+    root = goal_repo(tmp_path, "    assessment: unassessed\n")
+    git(root, "checkout", "-q", "main")
+    commit(root, {"ubiq.yaml": GOAL_CONFIG + '    - {glob: "features/*.md", kind: feature}\n',
+                  "features/f.md": "---\nname: f\n---\n"}, "feature")
+    git(root, "checkout", "-q", "work")
+    git(root, "merge", "-q", "main")
+    commit(root, {"features/f.md": "---\nname: f\nchecks: [tests/test_a.py::test_old]\n---\n"}, "cite")
+    assert script.passing_at_base(root, "main", run=lambda base_root, node: True) == [
+        ("features/f.md", "feature f", "tests/test_a.py::test_old")]

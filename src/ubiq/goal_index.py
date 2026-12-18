@@ -56,10 +56,10 @@ def index_rows(goals: Sequence[Mapping[str, Any]], directory: Path) -> list[str]
     return rows
 
 
-def index_path(cfg, index: Index) -> Path:
+def index_path(index: Index) -> Path:
     """The README beside the goal records, which holds the generated block."""
-    paths = record_paths(cfg, "goal", skip_unreadable=True, index=index)
-    return (paths[0].parent if paths else cfg.root / "docs/goals") / "README.md"
+    paths = record_paths(index, "goal", skip_unreadable=True)
+    return (paths[0].parent if paths else index.config.root / "docs/goals") / "README.md"
 
 
 def render_index(text: str, goals: Sequence[Mapping[str, Any]], directory: Path) -> str | None:
@@ -73,7 +73,7 @@ def render_index(text: str, goals: Sequence[Mapping[str, Any]], directory: Path)
 def goal_index_diagnostics(index: Index) -> list[Diagnostic]:
     """E009 when the goals README has a generated list that differs from the records."""
     goals = load_goals(index)
-    readme = index_path(index.config, index)
+    readme = index_path(index)
     text = index.entry(readme).text
     if not goals or isinstance(text, LoadError):
         return []
@@ -94,7 +94,7 @@ def generated(index: Index) -> list[tuple[Path, Callable[[str], str | None]]]:
     """The goals README and how `ubiq maps` rewrites its generated list; none without goal records
     or without a block in the README, which opts out."""
     goals = load_goals(index)
-    readme = index_path(index.config, index)
+    readme = index_path(index)
     text = index.entry(readme).text
     if not goals or isinstance(text, LoadError) or not INDEX.parse(text):
         return []
