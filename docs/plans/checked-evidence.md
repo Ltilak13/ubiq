@@ -37,6 +37,8 @@ steps:
     requires: [cited-formal-exists]
   claim-model:
     requires: [cited-formal-exists]
+    issue: 832
+    pr: [838]
   covered-drift:
     requires: [evidence-strength]
   atomic-claim:
@@ -100,7 +102,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=83ba35720844 -->
+<!-- ubiq:map preset=plan-prerequisites base=d5bbe61dfddf -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -116,13 +118,13 @@ flowchart LR
     next-shows-claims waits on claim-command.
     unclaimed-step-check waits on claim-command.
     Nothing waits on claim-docs, claim-model and covered-drift.
-    Implemented by pull requests: atomic-claim (#837), cited-formal-exists (#835) and evidence-citations (#826).
+    Implemented by pull requests: atomic-claim (#837), cited-formal-exists (#835), claim-model (#838) and evidence-citations (#826).
   }
   step_1["atomic-claim"]
   step_2["cited-formal-exists (#35;830)"]
   step_3["claim-command"]
   step_4["claim-docs"]
-  step_5["claim-model"]
+  step_5["claim-model (#35;832)"]
   step_6["covered-drift"]
   step_7["evidence-citations"]
   step_8["evidence-strength"]
@@ -130,6 +132,7 @@ flowchart LR
   step_10["unclaimed-step-check"]
   pr_837["Pull request #35;837"]
   pr_835["Pull request #35;835"]
+  pr_838["Pull request #35;838"]
   pr_826["Pull request #35;826"]
   step_7 --> step_2
   step_1 --> step_3
@@ -142,17 +145,22 @@ flowchart LR
   step_3 --> step_10
   step_1 -->|implemented by| pr_837
   step_2 -->|implemented by| pr_835
+  step_5 -->|implemented by| pr_838
   step_7 -->|implemented by| pr_826
   click step_2 "https://github.com/Ltilak13/ubiq/issues/830"
+  click step_5 "https://github.com/Ltilak13/ubiq/issues/832"
   click pr_837 "https://github.com/Ltilak13/ubiq/pull/837"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
+  click pr_838 "https://github.com/Ltilak13/ubiq/pull/838"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
 ```
 
 **Open the records**
 
 - [cited-formal-exists (#830)](https://github.com/Ltilak13/ubiq/issues/830)
+- [claim-model (#832)](https://github.com/Ltilak13/ubiq/issues/832)
 - [Pull request #837](https://github.com/Ltilak13/ubiq/pull/837)
 - [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
+- [Pull request #838](https://github.com/Ltilak13/ubiq/pull/838)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 <!-- /ubiq:map -->
