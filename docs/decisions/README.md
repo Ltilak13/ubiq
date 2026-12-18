@@ -50,6 +50,7 @@ earlier record's `status` becomes `superseded`.
 | [evidence-citations](0030-evidence-citations.md) | #73 | accepted | 2026-12-17 | no |
 | [glob-derived-registrations](0031-glob-derived-registrations.md) | #291 | proposed | 2026-12-17 | no |
 | [markdown-example-runner](0033-markdown-example-runner.md) | #213 | accepted | 2026-12-17 | no |
+| [repeated-steps](0041-repeated-steps.md) | #113 | proposed | 2026-12-18 | no |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and

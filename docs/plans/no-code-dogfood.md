@@ -190,6 +190,12 @@ steps:
       - tests/test_integrity.py::test_an_edit_outside_the_anchored_paragraph_is_not_drift
       - tests/test_integrity.py::test_an_edit_inside_the_anchored_paragraph_is_drift_that_names_the_new_digest
       - tests/test_integrity.py::test_ubiq_check_never_refreshes_the_digest
+  repeated-steps:
+    requires: []
+    branch: docs/repeated-steps-decision
+    base: main
+  repeated-steps-build:
+    requires: [repeated-steps]
 ---
 
 # Plan: no-code dogfood
@@ -302,6 +308,10 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   the anchor that are not blank, joined with newlines, so a file with no blank lines,
   such as a JSON schema, is still hashed whole. The drift error names the paragraph's
   current digest for the reviewer to record.
+- `repeated-steps`: The owner accepts [decision 0041](../decisions/0041-repeated-steps.md)
+  by merging its pull request.
+- `repeated-steps-build`: `ubiq check` reports W029 when every scenario of a feature or rule
+  starts with the same steps, in `.feature` files and in `gherkin` fences in Markdown.
 
 ### Inventory change from Markdown
 
@@ -344,13 +354,13 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write` (without `--write` it only previews).
 
-<!-- ubiq:map preset=plan-prerequisites base=34c27a63f716 -->
+<!-- ubiq:map preset=plan-prerequisites base=897c89f491e4 -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-dogfood steps wait on which?
   accDescr {
-    no-code-dogfood has 23 steps.
-    No prerequisites: constant-field-warning, evidence-anchor-hash, inventory-change-decision, maps-pre-commit, policy-lookups-decision and vale-vocabulary-export.
+    no-code-dogfood has 25 steps.
+    No prerequisites: constant-field-warning, evidence-anchor-hash, inventory-change-decision, maps-pre-commit, policy-lookups-decision, repeated-steps and vale-vocabulary-export.
     Waiting only on other plans, for frontmatter-tracking/feature-records: candidate-scope-review, fence-field-checks, readme-membership, relationship-navigation and release-adoption-smoke-test.
     cli-spec-slice waits on readme-membership.
     criterion-scenarios waits on fence-field-checks and frontmatter-tracking/feature-records.
@@ -360,11 +370,12 @@ flowchart LR
     named-policy-lookups waits on policy-lookups-decision.
     no-code-authoring-proof waits on cli-spec-slice.
     readme-generation waits on readme-membership.
+    repeated-steps-build waits on repeated-steps.
     reusable-issue-sync waits on starter and tracking-proof.
     scoped-record-maps waits on relationship-navigation.
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
-    Nothing waits on criterion-scenarios, evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, named-policy-lookups, no-code-authoring-proof, readme-generation, reusable-issue-sync and vale-vocabulary-export.
+    Nothing waits on criterion-scenarios, evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, named-policy-lookups, no-code-authoring-proof, readme-generation, repeated-steps-build, reusable-issue-sync and vale-vocabulary-export.
     Implemented by pull requests: constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), inventory-change-decision (#809), inventory-change-from-markdown (#817), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), scoped-record-maps (#220), scoped-record-maps (#246) and scoped-record-maps (#264).
   }
   ext_1["frontmatter-tracking/feature-records"]
@@ -387,11 +398,13 @@ flowchart LR
   step_16["readme-membership (#35;65)"]
   step_17["relationship-navigation (#35;174)"]
   step_18["release-adoption-smoke-test (#35;163)"]
-  step_19["reusable-issue-sync (#35;112)"]
-  step_20["scoped-record-maps (#35;218)"]
-  step_21["starter (#35;111)"]
-  step_22["tracking-proof"]
-  step_23["vale-vocabulary-export"]
+  step_19["repeated-steps"]
+  step_20["repeated-steps-build"]
+  step_21["reusable-issue-sync (#35;112)"]
+  step_22["scoped-record-maps (#35;218)"]
+  step_23["starter (#35;111)"]
+  step_24["tracking-proof"]
+  step_25["vale-vocabulary-export"]
   pr_522["Pull request #35;522"]
   pr_187["Pull request #35;187"]
   pr_524["Pull request #35;524"]
@@ -419,21 +432,22 @@ flowchart LR
   ext_1 --> step_6
   step_3 --> step_7
   step_8 --> step_9
-  step_20 --> step_10
+  step_22 --> step_10
   step_14 --> step_12
   step_2 --> step_13
   step_16 --> step_15
   ext_1 --> step_16
   ext_1 --> step_17
   ext_1 --> step_18
-  step_21 --> step_19
-  step_22 --> step_19
-  step_17 --> step_20
-  step_1 --> step_21
-  step_18 --> step_21
-  step_20 --> step_21
-  step_2 --> step_22
-  ext_2 --> step_22
+  step_19 --> step_20
+  step_23 --> step_21
+  step_24 --> step_21
+  step_17 --> step_22
+  step_1 --> step_23
+  step_18 --> step_23
+  step_22 --> step_23
+  step_2 --> step_24
+  ext_2 --> step_24
   step_3 -->|implemented by| pr_522
   step_4 -->|implemented by| pr_187
   step_5 -->|implemented by| pr_524
@@ -452,9 +466,9 @@ flowchart LR
   step_17 -->|implemented by| pr_263
   step_17 -->|implemented by| pr_271
   step_18 -->|implemented by| pr_169
-  step_20 -->|implemented by| pr_220
-  step_20 -->|implemented by| pr_246
-  step_20 -->|implemented by| pr_264
+  step_22 -->|implemented by| pr_220
+  step_22 -->|implemented by| pr_246
+  step_22 -->|implemented by| pr_264
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
@@ -466,9 +480,9 @@ flowchart LR
   click step_16 "https://github.com/Ltilak13/ubiq/issues/65"
   click step_17 "https://github.com/Ltilak13/ubiq/issues/174"
   click step_18 "https://github.com/Ltilak13/ubiq/issues/163"
-  click step_19 "https://github.com/Ltilak13/ubiq/issues/112"
-  click step_20 "https://github.com/Ltilak13/ubiq/issues/218"
-  click step_21 "https://github.com/Ltilak13/ubiq/issues/111"
+  click step_21 "https://github.com/Ltilak13/ubiq/issues/112"
+  click step_22 "https://github.com/Ltilak13/ubiq/issues/218"
+  click step_23 "https://github.com/Ltilak13/ubiq/issues/111"
   click pr_522 "https://github.com/Ltilak13/ubiq/pull/522"
   click pr_187 "https://github.com/Ltilak13/ubiq/pull/187"
   click pr_524 "https://github.com/Ltilak13/ubiq/pull/524"
