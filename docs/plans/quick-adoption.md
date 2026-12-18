@@ -113,10 +113,24 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC3}
   apply-green-before-domain:
     requires: []
+    issue: 856
+    branch: claude/jolly-bell-2izsxv-apply-green-before-domain
+    base: main
+    pr: 866
+    checks:
+      - tests/test_skill_procedures.py::test_apply_ubiq_adds_ci_before_domain_review
+      - tests/test_skill_procedures.py::test_apply_ubiq_names_ubiq_compare_in_ci
     advances:
       - {goal: quick-adoption-goal, criterion: AC2}
   maintain-short-upgrade:
     requires: []
+    issue: 857
+    branch: claude/jolly-bell-2izsxv-maintain-short-upgrade
+    base: claude/jolly-bell-2izsxv-apply-green-before-domain
+    pr: 865
+    checks:
+      - tests/test_skill_procedures.py::test_maintain_ubiq_has_a_patch_and_minor_path
+      - tests/test_skill_procedures.py::test_maintain_ubiq_keeps_the_full_procedure_for_major
     advances:
       - {goal: quick-adoption-goal, criterion: AC2}
   readme-one-sentence:
@@ -153,6 +167,13 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC4}
   first-check-budget:
     requires: []
+    issue: 861
+    branch: claude/jolly-bell-2izsxv-first-check-budget
+    base: main
+    pr: 870
+    checks:
+      - tests/test_adoption_budget.py::test_first_passing_check_within_two_commands
+      - tests/test_adoption_budget.py::test_elapsed_time_is_reported_and_not_gated
     advances:
       - {goal: quick-adoption-goal, criterion: AC5}
 ---
@@ -186,7 +207,7 @@ planned `branch`, `base`, and `checks` into the step with the `pr`. Branches are
 
 ## Step map
 
-<!-- ubiq:map preset=plan-prerequisites base=b22475fe91e5 -->
+<!-- ubiq:map preset=plan-prerequisites base=cb92c91a0488 -->
 ```mermaid
 flowchart LR
   accTitle: Which quick-adoption steps wait on which?
@@ -202,31 +223,34 @@ flowchart LR
     skill-add-budget waits on catalog-from-glob, coverage-exclusions-by-glob, derive-install-list and skill-overlay-optional.
     skill-overlay-optional waits on catalog-from-glob.
     Nothing waits on apply-green-before-domain, demo-in-ci, first-check-budget, maintain-short-upgrade, pypi-publish-job, readme-one-sentence and skill-add-budget.
-    Implemented by pull requests: catalog-from-glob (#846), coverage-exclusions-by-glob (#845), decision-0031 (#839), demo-in-ci (#867), derive-install-list (#844), first-finding-demo (#868), gherkin-extra-metadata (#863), gherkin-lazy-import (#864), pypi-publish-job (#862), readme-one-sentence (#869), skill-add-budget (#842) and skill-overlay-optional (#843).
+    Implemented by pull requests: apply-green-before-domain (#866), catalog-from-glob (#846), coverage-exclusions-by-glob (#845), decision-0031 (#839), demo-in-ci (#867), derive-install-list (#844), first-check-budget (#870), first-finding-demo (#868), gherkin-extra-metadata (#863), gherkin-lazy-import (#864), maintain-short-upgrade (#865), pypi-publish-job (#862), readme-one-sentence (#869), skill-add-budget (#842) and skill-overlay-optional (#843).
   }
-  step_1["apply-green-before-domain"]
+  step_1["apply-green-before-domain (#35;856)"]
   step_2["catalog-from-glob"]
   step_3["coverage-exclusions-by-glob"]
   step_4["decision-0031"]
   step_5["demo-in-ci (#35;860)"]
   step_6["derive-install-list"]
-  step_7["first-check-budget"]
+  step_7["first-check-budget (#35;861)"]
   step_8["first-finding-demo (#35;859)"]
   step_9["gherkin-extra-metadata (#35;854)"]
   step_10["gherkin-lazy-import (#35;853)"]
-  step_11["maintain-short-upgrade"]
+  step_11["maintain-short-upgrade (#35;857)"]
   step_12["pypi-publish-job (#35;855)"]
   step_13["readme-one-sentence (#35;858)"]
   step_14["skill-add-budget"]
   step_15["skill-overlay-optional"]
+  pr_866["Pull request #35;866"]
   pr_846["Pull request #35;846"]
   pr_845["Pull request #35;845"]
   pr_839["Pull request #35;839"]
   pr_867["Pull request #35;867"]
   pr_844["Pull request #35;844"]
+  pr_870["Pull request #35;870"]
   pr_868["Pull request #35;868"]
   pr_863["Pull request #35;863"]
   pr_864["Pull request #35;864"]
+  pr_865["Pull request #35;865"]
   pr_862["Pull request #35;862"]
   pr_869["Pull request #35;869"]
   pr_842["Pull request #35;842"]
@@ -242,32 +266,41 @@ flowchart LR
   step_6 --> step_14
   step_15 --> step_14
   step_2 --> step_15
+  step_1 -->|implemented by| pr_866
   step_2 -->|implemented by| pr_846
   step_3 -->|implemented by| pr_845
   step_4 -->|implemented by| pr_839
   step_5 -->|implemented by| pr_867
   step_6 -->|implemented by| pr_844
+  step_7 -->|implemented by| pr_870
   step_8 -->|implemented by| pr_868
   step_9 -->|implemented by| pr_863
   step_10 -->|implemented by| pr_864
+  step_11 -->|implemented by| pr_865
   step_12 -->|implemented by| pr_862
   step_13 -->|implemented by| pr_869
   step_14 -->|implemented by| pr_842
   step_15 -->|implemented by| pr_843
+  click step_1 "https://github.com/Ltilak13/ubiq/issues/856"
   click step_5 "https://github.com/Ltilak13/ubiq/issues/860"
+  click step_7 "https://github.com/Ltilak13/ubiq/issues/861"
   click step_8 "https://github.com/Ltilak13/ubiq/issues/859"
   click step_9 "https://github.com/Ltilak13/ubiq/issues/854"
   click step_10 "https://github.com/Ltilak13/ubiq/issues/853"
+  click step_11 "https://github.com/Ltilak13/ubiq/issues/857"
   click step_12 "https://github.com/Ltilak13/ubiq/issues/855"
   click step_13 "https://github.com/Ltilak13/ubiq/issues/858"
+  click pr_866 "https://github.com/Ltilak13/ubiq/pull/866"
   click pr_846 "https://github.com/Ltilak13/ubiq/pull/846"
   click pr_845 "https://github.com/Ltilak13/ubiq/pull/845"
   click pr_839 "https://github.com/Ltilak13/ubiq/pull/839"
   click pr_867 "https://github.com/Ltilak13/ubiq/pull/867"
   click pr_844 "https://github.com/Ltilak13/ubiq/pull/844"
+  click pr_870 "https://github.com/Ltilak13/ubiq/pull/870"
   click pr_868 "https://github.com/Ltilak13/ubiq/pull/868"
   click pr_863 "https://github.com/Ltilak13/ubiq/pull/863"
   click pr_864 "https://github.com/Ltilak13/ubiq/pull/864"
+  click pr_865 "https://github.com/Ltilak13/ubiq/pull/865"
   click pr_862 "https://github.com/Ltilak13/ubiq/pull/862"
   click pr_869 "https://github.com/Ltilak13/ubiq/pull/869"
   click pr_842 "https://github.com/Ltilak13/ubiq/pull/842"
@@ -276,20 +309,26 @@ flowchart LR
 
 **Open the records**
 
+- [apply-green-before-domain (#856)](https://github.com/Ltilak13/ubiq/issues/856)
 - [demo-in-ci (#860)](https://github.com/Ltilak13/ubiq/issues/860)
+- [first-check-budget (#861)](https://github.com/Ltilak13/ubiq/issues/861)
 - [first-finding-demo (#859)](https://github.com/Ltilak13/ubiq/issues/859)
 - [gherkin-extra-metadata (#854)](https://github.com/Ltilak13/ubiq/issues/854)
 - [gherkin-lazy-import (#853)](https://github.com/Ltilak13/ubiq/issues/853)
+- [maintain-short-upgrade (#857)](https://github.com/Ltilak13/ubiq/issues/857)
 - [pypi-publish-job (#855)](https://github.com/Ltilak13/ubiq/issues/855)
 - [readme-one-sentence (#858)](https://github.com/Ltilak13/ubiq/issues/858)
+- [Pull request #866](https://github.com/Ltilak13/ubiq/pull/866)
 - [Pull request #846](https://github.com/Ltilak13/ubiq/pull/846)
 - [Pull request #845](https://github.com/Ltilak13/ubiq/pull/845)
 - [Pull request #839](https://github.com/Ltilak13/ubiq/pull/839)
 - [Pull request #867](https://github.com/Ltilak13/ubiq/pull/867)
 - [Pull request #844](https://github.com/Ltilak13/ubiq/pull/844)
+- [Pull request #870](https://github.com/Ltilak13/ubiq/pull/870)
 - [Pull request #868](https://github.com/Ltilak13/ubiq/pull/868)
 - [Pull request #863](https://github.com/Ltilak13/ubiq/pull/863)
 - [Pull request #864](https://github.com/Ltilak13/ubiq/pull/864)
+- [Pull request #865](https://github.com/Ltilak13/ubiq/pull/865)
 - [Pull request #862](https://github.com/Ltilak13/ubiq/pull/862)
 - [Pull request #869](https://github.com/Ltilak13/ubiq/pull/869)
 - [Pull request #842](https://github.com/Ltilak13/ubiq/pull/842)

@@ -50,6 +50,8 @@ $defs:
         description: 'Tests that accept the criterion, as tagged scenarios do: it is met when every cited
           test passes on main, and it stores no assessment.'
         $ref: tracking.yaml#/properties/checks
+      edits:
+        $ref: tracking.yaml#/properties/edits
       assessment:
         description: '`deferred` records that the criterion is deliberately not scheduled; `gap` says
           why. The sync closes its issues as not planned.'

@@ -11,7 +11,6 @@ Run `vulture` to check; it fails on any unused code that is not listed.
 load_data  # schemas.py: reads a data file without an index, for scripts/review_freshness.py and tests; commands read through their index
 load_glossary  # glossary.py: reads through a new index; commands share one through read_glossary, and step glossary-module of plan simplification cites its signature
 popitem  # index.py: FrozenDict blocks dict.popitem, a change no module in src/ubiq makes
-strength  # proof.py: Checker.strength, the strength of each formal checker (decision 0030); step evidence-strength of plan checked-evidence puts it in the proof text
 record_parts  # proof.py: scripts/cited_test_edits.py and scripts/cited_checks_fail_on_base.py share it
 release_inclusion  # record_maps.py: one pull request's inclusion; releases() shares one history scan instead, and step scoped-record-maps of plan no-code-dogfood cites its tests
 
