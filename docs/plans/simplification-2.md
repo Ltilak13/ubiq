@@ -266,6 +266,13 @@ steps:
     requires: []
     branch: docs/tracking-package-decision
     pr: 903
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision tracking-package by merging pull request 903."
+      at: ea6e6d7734192565497ce4432c2ad930bb53d05f
+      date: 2026-12-18
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   cli-shared-setup:
     issue: 551
     requires: []

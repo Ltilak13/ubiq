@@ -1,11 +1,11 @@
 ---
 name: atomic-step-claim
 question: 832
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-17
-by: proposed in a Claude Code session on 2026-12-17, for step atomic-claim of plan checked-evidence
+decided: 2026-12-18
+by: "Ltilak13 accepted it by merging pull request 837"
 built: false
 options: [keep read then act and the contested-step note, open a draft pull request first as the claim, assign the step's issue or label it through the sync, commit a claim to the plan record on main, create a claim branch whose name the step fixes]
 outcome:
