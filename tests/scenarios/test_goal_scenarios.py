@@ -308,7 +308,7 @@ def adoption_table_keys(adoption_build, repo_check):
 def adoption_repeated_steps(adoption_build, repo_check):
     path = adoption_build.config.root / "docs/github-sync.md"
     assert path in adoption_build.docs and gherkin_text(path, adoption_build.index)
-    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W031"]
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W032"]
 
 
 @then("a use_instead word is checked in the glossary")

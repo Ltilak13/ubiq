@@ -1,4 +1,4 @@
-"""Setup steps that every scenario of a feature or rule repeats (W031)."""
+"""Setup steps that every scenario of a feature or rule repeats (W032)."""
 
 from pathlib import Path
 
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def found(root, text, name="a.feature"):
-    """(line, message) of each W031 in a file `name` of `root` that holds `text`."""
+    """(line, message) of each W032 in a file `name` of `root` that holds `text`."""
     path = root / name
     path.write_text(text)
     return [(d.line, d.message) for d in repeated_steps.check([path], Index(load_config(root)))]
@@ -106,7 +106,7 @@ def test_gherkin_fences_in_markdown_form_one_feature_with_their_own_lines(tmp_pa
     assert found(tmp_path, feature(["Given a"], ["Given a"]), "a.txt") == []
 
 
-def test_check_reports_w031_in_selected_files_without_sync(tmp_path, capsys):
+def test_check_reports_w032_in_selected_files_without_sync(tmp_path, capsys):
     (tmp_path / "ubiq.yaml").write_text('docs: ["specs/*.md", "*.feature"]\n')
     (tmp_path / "specs").mkdir()
     (tmp_path / "specs/spec.md").write_text("```gherkin\n" + feature(["Given a"], ["Given a"]) + "```\n")
@@ -116,7 +116,7 @@ def test_check_reports_w031_in_selected_files_without_sync(tmp_path, capsys):
     (tmp_path / "other/b.feature").write_text(feature(["Given c"], ["Given c"]))
     status, report = run(tmp_path, capsys, "check")
     assert status == 0
-    assert sorted((d["file"], d["line"]) for d in errors(report, "W031")) == [("a.feature", 3),
+    assert sorted((d["file"], d["line"]) for d in errors(report, "W032")) == [("a.feature", 3),
                                                                              ("specs/spec.md", 4)]
 
 
@@ -130,4 +130,4 @@ def test_without_the_gherkin_extra_nothing_is_reported(tmp_path, monkeypatch):
 @pytest.mark.repo
 def test_no_scenarios_in_this_repository_repeat_their_setup(capsys):
     _, report = run(ROOT, capsys, "check")
-    assert errors(report, "W031") == []
+    assert errors(report, "W032") == []

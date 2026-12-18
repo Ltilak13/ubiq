@@ -230,7 +230,7 @@ steps:
       - tests/test_repeated_steps.py::test_a_feature_is_reported_in_place_of_its_rules
       - tests/test_repeated_steps.py::test_a_rule_with_its_own_background_is_checked_on_its_own
       - tests/test_repeated_steps.py::test_gherkin_fences_in_markdown_form_one_feature_with_their_own_lines
-      - tests/test_repeated_steps.py::test_check_reports_w031_in_selected_files_without_sync
+      - tests/test_repeated_steps.py::test_check_reports_w032_in_selected_files_without_sync
       - tests/test_repeated_steps.py::test_without_the_gherkin_extra_nothing_is_reported
 ---
 

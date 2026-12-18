@@ -1,4 +1,4 @@
-"""Setup steps that every scenario of a feature or rule repeats (W031).
+"""Setup steps that every scenario of a feature or rule repeats (W032).
 
 When every scenario of a scope starts with the same context steps, they belong in its
 `Background`. Decision [0041](../../docs/decisions/0041-repeated-steps.md) gives the rules: which
@@ -24,7 +24,7 @@ from .scenarios import _gherkin
 if TYPE_CHECKING:
     from .index import Index
 
-CODE = "W031"
+CODE = "W032"
 _PLACEHOLDER = re.compile(r"<[^<>]+>")
 
 
@@ -96,7 +96,7 @@ def _scopes(feature: Mapping[str, Any]) -> Iterator[tuple[str, int, int, int]]:
 
 
 def check(docs: Iterable[Path], index: Index) -> list[Diagnostic]:
-    """W031 for each feature or rule in `docs`, read through `index`, whose scenarios all start
+    """W032 for each feature or rule in `docs`, read through `index`, whose scenarios all start
     with the same context steps."""
     found: list[Diagnostic] = []
     for path in docs:
