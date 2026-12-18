@@ -29,7 +29,8 @@ def test_a_copy_of_the_starter_passes_check_with_every_map_current(tmp_path, cap
 def test_an_edited_criterion_leaves_the_map_stale_until_maps_writes_it(tmp_path, capsys):
     copy = instantiate(tmp_path)
     goal = copy / "docs/goals/greeting-goal.md"
-    goal.write_text(goal.read_text().replace("assessment: partial", "assessment: unassessed", 1))
+    text = goal.read_text().replace("assessment: partial", "assessment: unassessed", 1)
+    goal.write_text(text.replace("    missing_checks: A test that covers a blank name.\n", "", 1))  # only a partial criterion has it
     main(["check", "--root", str(copy)])
     assert "W016" in capsys.readouterr().out
     assert main(["maps", "--root", str(copy), "--write"]) == 0

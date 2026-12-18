@@ -14,6 +14,7 @@ criteria:
           path: tests/test_greeting.py
           anchor: def test_greet_names_the_person(
     gap: Only the happy path has a test; a blank name is not covered.
+    missing_checks: A test that covers a blank name.
 ---
 
 # Goal: greet a person
