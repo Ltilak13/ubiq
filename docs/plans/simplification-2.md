@@ -597,6 +597,9 @@ steps:
     checks:
       - tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
       - tests/test_decision_records.py::test_a_decision_without_built_is_not_listed_as_built
+    edits:
+      - test: tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
+        why: "Decision 0038 leaves proposed decisions out of the generated list. The proposed decision in the test no longer has a row, so the test asserts that it is absent, where it asserted a `no` in its `Built` column."
   gap-fields:
     priority: P3
     requires: []
@@ -1019,6 +1022,7 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 - `long-check-functions`: `structure-lint-ratchet` set the thresholds in [pyproject.toml](../../pyproject.toml) at the maxima of its day: complexity 44, 137 statements and 11 arguments. On c93757f, `load_config` is down to complexity 17, and the functions that hold the maxima belong to no step. `assess_integrity` in [integrity.py](../../src/ubiq/integrity.py) has complexity 44 and 105 statements. `scan_file` in [scan.py](../../src/ubiq/scan.py) has complexity 41 and 122 statements. `build` in `build.py`, `discover` in `discovery.py`, `select` in `query.py` and `assemble_glossary` in `records.py` have complexity 25 or 26, and `select` takes the 11 arguments. `parser` in `cli.py` has the 137 statements. Seven per-file ignores of `PLC0415` cover whole files for the 14 lazy imports that remain, so a new lazy import in one of those files passes the lint. Split the seven functions, lower the three thresholds to the new maxima, and replace each per-file ignore with a `noqa` on the import line that says why the import is lazy.
 - `typed-work-records`: The sync reads goal, plan and feature records as raw mappings: [sync.py](../../src/ubiq/sync.py) has 285 key lookups and 54 uses of `Any` on c93757f. That is the source of the class that `malformed-record-crash` handles by turning a `KeyError`, `TypeError` or `AttributeError` into a `SyncError` (check how the merged fix does it before you start). `malformed-input-guard` finds the class through three commands, and its five parametrized cases are 5 of the 12 slowest tests, about 52 of the suite's CPU-seconds. Parse each record into a dataclass once when it loads, report a malformed field there, read attributes in `goal_desired`, `plan_desired` and `feature_desired`, and run the guard's field cases against the loader, with one case per command left to show the exit code. Do this after `sync-plan-shape` and `proof-judgment`.
 - `configured-record-paths`: Three modules of the package name this repository's layout. `measure` in `adoption.py` counts scenario files with a glob of `docs/goals/*.feature`, and `decisions.py` and [plan_index.py](../../src/ubiq/plan_index.py) fall back to `docs/decisions` and `docs/plans` for the generated README when no record matches. `scripts-into-cli` fixes the same fault in `review_freshness.py` only. Take each path from the globs in `sync.records`, and write no index when no record matches.
+- `tracking-package-decision`: tracks [decision 0040](../decisions/0040-tracking-package.md), a package `ubiq.tracking` for the modules that mirror records to GitHub.
 
 ### Tests and scripts
 
