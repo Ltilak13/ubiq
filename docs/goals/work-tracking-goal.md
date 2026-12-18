@@ -4,7 +4,11 @@ status: active
 summary: Issues, priority, order, and pull requests as frontmatter facts that GitHub mirrors
 criteria:
   AC1:
-    assessment: partial
+    checks:
+      - tests/test_tracking.py::test_schemas_reference_the_tracking_fields_instead_of_copying_them
+      - tests/test_tracking.py::test_missing_target_is_e006_at_the_field
+      - tests/test_requires_cycles.py::test_a_requires_cycle_fails_check_and_names_it
+      - tests/test_part_of.py::test_more_than_one_part_of_target_fails_check_with_its_location
     support:
     - feature: tracking-fields
       implementation:
@@ -13,10 +17,19 @@ criteria:
       check:
         path: tests/test_part_of.py
         anchor: def test_more_than_one_part_of_target_fails_check_with_its_location(
-    gap: The tracking fields have one schema home and `ubiq check` rejects a missing target, a cycle, and a second parent. No reviewer has checked this evidence against the criterion.
     issues: [120]
   AC2:
-    assessment: partial
+    checks:
+      - tests/test_priority_label.py::test_new_issue_is_created_with_its_priority_label
+      - tests/test_priority_label.py::test_changing_priority_is_one_label_change_that_leaves_other_labels
+      - tests/test_requires_links.py::test_adding_a_requires_entry_links_the_blocker_by_its_numeric_id
+      - tests/test_requires_links.py::test_removing_a_requires_entry_unlinks_it_and_a_matching_link_is_noop
+      - tests/test_plan_records.py::test_a_hand_added_blocked_by_link_on_a_step_is_drift
+      - tests/test_part_of.py::test_new_issue_carries_its_parent
+      - tests/test_part_of.py::test_tracked_issue_that_is_not_a_sub_issue_is_linked_and_it_is_drift
+      - tests/test_sync.py::test_met_criterion_closes_open_listed_and_marked_issues_only
+      - tests/test_sync.py::test_planning_is_idempotent_after_its_own_actions
+      - tests/test_priority_label.py::test_planning_is_idempotent_after_applying_the_labels
     support:
     - feature: github-sync
       implementation:
@@ -32,7 +45,6 @@ criteria:
       check:
         path: tests/test_plan_records.py
         anchor: def test_a_hand_added_blocked_by_link_on_a_step_is_drift(
-    gap: The sync mirrors priority, native blocked-by links, sub-issues, and state from records. Plan-step `requires` are mirrored as blocked-by links too, and a hand-added link on a plan step's issue is drift. No reviewer has checked this evidence against the criterion.
     issues: [119, 121, 122, 123, 124, 150]
   AC3:
     support:
@@ -63,7 +75,8 @@ criteria:
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
       - tests/test_sync.py::test_main_is_checked_for_drift_every_night_and_drift_fails_the_run
   AC4:
-    assessment: partial
+    checks:
+      - tests/test_pr_stacks.py::test_a_wrong_base_is_a_stack_finding_and_drift
     support:
     - feature: tracking-fields
       implementation:
@@ -72,7 +85,6 @@ criteria:
       check:
         path: tests/test_pr_stacks.py
         anchor: def test_a_wrong_base_is_a_stack_finding_and_drift(
-    gap: A pull request that is not stacked on the head branch of a required record's open pull request, as its base or below its base, is reported. The sync reports only and never retargets a pull request.
     issues: [125]
   AC5:
     assessment: partial
@@ -85,9 +97,12 @@ criteria:
         path: tests/test_sync.py
         anchor: def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(
     gap: "Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it."
+    untestable: "Whether `ubiq sync github --check` passes on `main` depends on the live issues on GitHub, not on code that a test runs."
     issues: [127]
   AC6:
-    assessment: partial
+    checks:
+      - tests/test_sync.py::test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix
+      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
     priority: P2
     support:
     - feature: github-sync
@@ -104,7 +119,6 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
-    gap: "`sync-check` fails a pull request only on a difference that the pull request adds and `--apply` cannot fix, and it labels a difference that the apply run on `main` has not reached as pending. A plan step's `requires` that names a step with no issue yet is a pending `warn` while a sync run will create that issue. No reviewer has checked this evidence against the criterion."
   AC7:
     checks:
       - tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
@@ -144,6 +158,12 @@ criteria:
     assessment: unassessed
     support: []
     gap: "`ubiq next` lists the plan steps an agent can start, but nothing lists what waits on the owner: decisions, pull requests to review, and judgments. The proposed decision-queue plan sequences the work."
+  AC14:
+    priority: P2
+    checks:
+      - tests/test_landed_steps.py::test_set_status_replaces_the_top_level_status_only
+      - tests/test_landed_steps.py::test_record_prs_marks_an_active_plan_done_when_every_step_is_proved
+      - tests/test_landed_steps.py::test_record_prs_ships_a_planned_feature_whose_proof_passed
 ---
 
 # Goal: work tracking from frontmatter
@@ -155,12 +175,13 @@ says it becomes a goal record so that it tracks itself. The
 GitHub issues are a checked mirror.
 
 This record is `active`; #127 asks for it. AC1–AC5 carry no `priority`, so the sync
-opens no issue for them; AC6 is scheduled, AC7, AC8, and AC10 are proved by the tests they cite, and AC9
+opens no issue for them; AC6 is scheduled, AC7, AC8, AC10, and AC14 are proved by the tests they cite, and AC9
 waits on the planned [pr-body-check](../../src/ubiq/features/pr-body-check.md) feature, whose issue the sync opens.
 See [GitHub sync](../github-sync.md) for the mirror. Step `sync-check-pr-drift` of the [init-apply plan](../plans/init-apply.md) built part of AC6; the
 criterion's `gap` names what remains.
 AC11–AC13 carry no `priority`; the proposed [decision-queue plan](../plans/decision-queue.md)
 sequences them.
+AC14 replaced AC10's rule that a person decides when a plan is finished.
 
 ## Objective
 
@@ -180,10 +201,11 @@ The goal is achieved when:
 7. AC7: Every record the sync closes is proved by tests or scenarios that CI runs, or by a review that says why no test can prove it, and `ubiq check` fails on a cited test that does not exist.
 8. AC8: A plan step can name the goal criteria it advances, and `ubiq check` rejects a goal or criterion that does not exist; when such a step is proved while a criterion it names is neither met nor deferred, the sync reports `needs-attention` with the step, the criterion, and the step's proof, and the report is never drift.
 9. AC9: The sync reports a pull request description that says it closes an issue its merge will not close, that omits an issue its merge closes through a record's `pr`, whose `Contains:` line disagrees with the open pull requests its head branch contains and its base branch does not, or that has a relative link that does not resolve on its head branch. The report never fails a check.
-10. AC10: When every step of a plan is proved and its status is not `done`, the sync names the plan so a person can decide whether it is finished, and the note is never drift: it does not fail the apply run on `main` or any pull request's check.
+10. AC10: When every step of a plan is proved and its status is not `done`, the sync names the plan until the `record-prs` job writes its `done` (AC14), and the note is never drift: it does not fail the apply run on `main` or any pull request's check.
 11. AC11: An agent files each open decision as a record with its options, the option it recommends, and the evidence for that pick, and the plan step or criterion that waits on it names it. `ubiq next --owner` presents the open decisions, most blocking first, and no `ubiq decide` command exists. The owner's merge of the pull request that proposes a decision records the pick as an accepted decision, after which `ubiq next` lists the steps that waited on it as ready. The owner writes no issue, comment, or record.
 12. AC12: `ubiq check` warns about a partial criterion that no open plan step advances, and about a stalled plan step, when neither names a filed decision.
 13. AC13: `ubiq next --owner` lists what waits on the owner, most blocking first: the decisions to make, the pull requests to review, and the judgments only the owner can make, each with the command an agent runs to act on the owner's answer.
+14. AC14: When every proof of a plan or a feature passes on `main`, a sync job writes `status: done` into the plan or `status: shipped` into the feature, as `record-prs` writes `pr`. It never writes a plan or feature again once it is `done` or `shipped`.
 
 Each evidence diagram shows what a criterion tracks and what evidence its
 record cites. The issue links track the work. The criterion's cited tests
@@ -197,12 +219,12 @@ decide whether it holds. Refresh these views with `ubiq maps --write`.
 flowchart TD
   accTitle: Does work-tracking-goal meet AC1, and what supports it?
   accDescr {
-    AC1 is partial.
+    AC1 is checked by cited tests.
     Tracked by issue #120.
     Supported by tracking-fields, which cites tests/test_part_of.py test_more_than_one_part_of_target_fails_check_with_its_location.
   }
   goal["work-tracking-goal"]
-  criterion["AC1 (partial)"]
+  criterion["AC1 (checked by cited tests)"]
   issue_120["Tracking issue #35;120"]
   feature_1["tracking-fields"]
   check_1["tests/test_part_of.py#35;def test_more_than_one_part_of_target_fails_check_with_its_location("]
@@ -232,13 +254,13 @@ flowchart TD
 flowchart TD
   accTitle: Does work-tracking-goal meet AC2, and what supports it?
   accDescr {
-    AC2 is partial.
+    AC2 is checked by cited tests.
     Tracked by issue #119, issue #121, issue #122, issue #123, issue #124 and issue #150.
     Supported by github-sync, which cites tests/test_sync.py test_planning_is_idempotent_after_its_own_actions.
     Supported by plan-records, which cites tests/test_plan_records.py test_a_hand_added_blocked_by_link_on_a_step_is_drift.
   }
   goal["work-tracking-goal"]
-  criterion["AC2 (partial)"]
+  criterion["AC2 (checked by cited tests)"]
   issue_119["Tracking issue #35;119"]
   issue_121["Tracking issue #35;121"]
   issue_122["Tracking issue #35;122"]
@@ -337,12 +359,12 @@ flowchart TD
 flowchart TD
   accTitle: Does work-tracking-goal meet AC4, and what supports it?
   accDescr {
-    AC4 is partial.
+    AC4 is checked by cited tests.
     Tracked by issue #125.
     Supported by tracking-fields, which cites tests/test_pr_stacks.py test_a_wrong_base_is_a_stack_finding_and_drift.
   }
   goal["work-tracking-goal"]
-  criterion["AC4 (partial)"]
+  criterion["AC4 (checked by cited tests)"]
   issue_125["Tracking issue #35;125"]
   feature_1["tracking-fields"]
   check_1["tests/test_pr_stacks.py#35;def test_a_wrong_base_is_a_stack_finding_and_drift("]
@@ -352,14 +374,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_125 "https://github.com/Ltilak13/ubiq/issues/125"
   click feature_1 "../../src/ubiq/features/tracking-fields.md"
-  click check_1 "../../tests/test_pr_stacks.py#L52"
+  click check_1 "../../tests/test_pr_stacks.py#L50"
 ```
 
 **Open the records**
 
 - [Tracking issue #125](https://github.com/Ltilak13/ubiq/issues/125)
 - [tracking-fields](../../src/ubiq/features/tracking-fields.md)
-- [tests/test_pr_stacks.py#def test_a_wrong_base_is_a_stack_finding_and_drift(](../../tests/test_pr_stacks.py#L52)
+- [tests/test_pr_stacks.py#def test_a_wrong_base_is_a_stack_finding_and_drift(](../../tests/test_pr_stacks.py#L50)
 <!-- /ubiq:map -->
 
 </details>
@@ -407,12 +429,12 @@ flowchart TD
 flowchart TD
   accTitle: Does work-tracking-goal meet AC6, and what supports it?
   accDescr {
-    AC6 is partial.
+    AC6 is checked by cited tests.
     Supported by github-sync, which cites tests/test_sync.py test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix.
     Supported by github-sync, which cites tests/test_sync.py test_pull_request_workflow_checks_base_code_and_previews_head_code.
   }
   goal["work-tracking-goal"]
-  criterion["AC6 (partial)"]
+  criterion["AC6 (checked by cited tests)"]
   feature_1["github-sync"]
   check_1["tests/test_sync.py#35;def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix("]
   check_2["tests/test_sync.py#35;def test_pull_request_workflow_checks_base_code_and_previews_head_code("]

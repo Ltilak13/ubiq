@@ -12,7 +12,6 @@ from .globs import Glob, first_match
 from .records import (
     InvalidRecord,
     normalize,
-    parse_frontmatter,
     parse_record,
 )
 
@@ -28,13 +27,14 @@ TECHNICAL = {'src', 'lib', 'utils', 'util', 'shared', 'common', 'types', 'tests'
 SCRIPT_SUFFIXES = {'.sh', '.bash', '.zsh', '.py', '.js', '.mjs', '.cjs', '.ts', '.ps1'}
 
 
-def discover(root: Path, index: Index) -> dict:
+def discover(index: Index) -> dict:
     """Return path groups, glossary locations, and unconfirmed context candidates.
 
     Directory names are evidence to review, not inferred business semantics.
     Never follow symlinks or inspect dependency/build directories. Directories are listed
-    and frontmatter is read through `index`, an index of `root`.
+    and frontmatter is read through `index`, under the root of `index.config`.
     """
+    root = index.config.root
     ignore = tuple(Glob.parse(f'**/{name}/**', root) for name in EXCLUDED)
     if (root / 'ubiq.yaml').exists():
         ignore += index.config.ignore
@@ -87,10 +87,10 @@ def discover(root: Path, index: Index) -> dict:
                 family = None
             metadata: dict = {}
             if path.suffix in {'.md', '.mdc'}:
-                try:
-                    metadata, _ = parse_frontmatter(path, index=index)
-                except InvalidRecord as exc:
-                    raise InvalidRecord(f'{source}: {exc}') from exc
+                loaded = index.entry(path).vocabulary  # strict YAML, whatever the configuration says
+                if isinstance(loaded, Exception):
+                    raise InvalidRecord(f'{source}: {loaded}')
+                metadata = loaded[0]
             if family or metadata:
                 schema_inputs.append((source, family, metadata))
             if family:
@@ -178,12 +178,14 @@ def skill_rules(root: Path, skills: list[str]) -> list[tuple[str, list[str]]]:
     return rules
 
 
-def init_assets(root: Path, report: dict, config: dict, index: Index) -> dict[Path, str]:
-    """Prepare linker files without writing or editing source files.
+def init_assets(report: dict, config: dict, index: Index) -> dict[Path, str]:
+    """Prepare linker files without writing or editing source files, in the repository of `index`.
 
-    Only files that already name themselves become records. Init writes no asset
-    catalog and no sidecars: the other assets stay as proposals in discovery.json.
+    `config` is the new `ubiq.yaml` mapping, which this fills in. Only files that already name
+    themselves become records. Init writes no asset catalog and no sidecars: the other assets
+    stay as proposals in discovery.json.
     """
+    root = index.config.root
     writes: dict[Path, str] = {}
     schemas = {source: schema for schema in report['schemas'] for source in schema['files']}
     skills = [source for group in report['groups'].values() for source in group.get('skills', [])]
@@ -235,9 +237,10 @@ def init_assets(root: Path, report: dict, config: dict, index: Index) -> dict[Pa
     return writes
 
 
-def markdown_files(root: Path, ignore: tuple[Glob, ...], index: Index) -> list[Path]:
-    """Every Markdown file under root that the configured ignore patterns do not exclude,
-    listing directories through `index`."""
+def markdown_files(index: Index) -> list[Path]:
+    """Every Markdown file under the root of `index.config` that its ignore patterns do not
+    exclude, listing directories through `index`."""
+    root, ignore = index.config.root, index.config.ignore
     found: list[Path] = []
     for directory, dirs, files in index.walk(root, followlinks=False):
         parent = Path(directory)
