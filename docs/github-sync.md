@@ -523,6 +523,13 @@ criteria:
   criterion, step, or feature, so its reviewer sees the edit
   ([cited_test_edits.py](../scripts/cited_test_edits.py)). Helpers and fixtures that the
   test calls are not compared.
+- A test edit that keeps its citation, such as a refactor of the call form with the same
+  assertions, is acknowledged by an `edits:` entry on the record part that cites the test:
+  `{test: NODE_ID, why: TEXT}`. Don't rename the test to change its citation. The
+  entry is for the pull request that adds it: CI reports one that names a test the record
+  doesn't cite or the pull request doesn't edit, and one left from an earlier pull request
+  when a later pull request changes the same step, criterion, or feature, so the entry
+  leaves with the next change to its record.
 - In this repository, CI runs `scripts/cited_checks_fail_on_base.py` on each pull request.
   It fails when a test that the pull request newly cites in a record's `checks:` exists at
   the merge base and passes there, because that test proves nothing about the change. A
@@ -554,6 +561,12 @@ steps:
   file, as a test's is, with the citation exactly as the record writes it as `test`. With
   no row the citation withholds the pass, and `failed` fails the record. Nothing in this
   repository writes such a row yet.
+- When a record cites a formal check, the proof text that a closing comment quotes names
+  the strength of each citation after it: ``Every cited check passed at <sha>: `tests/test_claims.py::test_a_step_has_one_owner`
+  (example), `tla:specs/claim.tla#NoDoubleClaim` (model).`` The strengths are a label for
+  each citation, which decision 0030 defines, and ubiq never merges them into one. A
+  record that cites only tests keeps the text it had before: ``Every cited test passed at
+  <sha>: `tests/test_claims.py::test_a_step_has_one_owner`.``
 - `scripts/run_sync_scenarios.py` hands pytest the cited tests only. The two pull request
   checks above read cited tests only: neither compares nor runs a cited model or proof.
 - An issue body lists every citation and tells its reader to run pytest on the tests alone.
