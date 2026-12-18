@@ -46,6 +46,9 @@ steps:
       - tests/test_cited_test_edits.py::test_an_edits_entry_for_a_test_the_record_does_not_cite_is_reported
       - tests/test_cited_test_edits.py::test_an_edits_entry_from_an_earlier_change_is_reported_when_the_record_changes
       - tests/test_cited_test_edits.py::test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
+    edits:
+      - test: tests/test_cited_test_edits.py::test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
+        why: bound_schema takes the location and the Index since index-carries-config; the call drops the root, assertions unchanged
   evidence-strength:
     requires: [cited-formal-exists]
     branch: claude/evidence-strength
@@ -70,6 +73,13 @@ steps:
     branch: claude/exciting-darwin-zu3gv9
     base: main
     pr: 891
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision testable-criteria by merging pull request 891."
+      at: 2f69e970ccdb61d53c45ea3dfe48c0beac5c5375
+      date: 2026-12-18
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   moved-citations:
     requires: [testable-criteria]
     branch: claude/exciting-darwin-zu3gv9-moved-citations
