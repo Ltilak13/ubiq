@@ -70,8 +70,7 @@ def command(attrs: dict[str, str]) -> str:
     return " ".join(parts + (["--forward"] if "forward" in attrs else []))
 
 
-def check(docs: list[Path], root: Path,
-          select: Callable[[str, str, bool], tuple[Term, list[Edge]]],
+def check(docs: list[Path], select: Callable[[str, str, bool], tuple[Term, list[Edge]]],
           inverses: dict[str, str], index: Index) -> list[Diagnostic]:
     """W013 for each marked view that is unreadable or differs from the records.
     The documents are read through `index`.
@@ -83,7 +82,7 @@ def check(docs: list[Path], root: Path,
         attrs = block.attrs
         forward = "forward" in attrs
         record, found = select(attrs["target"], attrs["edge"], forward)
-        expected = table(found, root, forward)
+        expected = table(found, index.config.root, forward)
         body = [s.rstrip() for s in block.body]
         while body and not body[0]:
             body.pop(0)

@@ -30,8 +30,9 @@ from . import (
     reference_blocks,
     related,
     review,
+    vale,
 )
-from .base import Diagnostic, display_path
+from .base import Diagnostic, GherkinMissing, display_path
 from .build import (
     Build,
     UnknownEdgeKind,
@@ -44,11 +45,7 @@ from .check import render_grouped
 from .collisions import cmd_collisions
 from .config import Config, InvalidConfig, load_config
 from .dependencies import (
-    LOAD_ERRORS,
-    Loads,
     Snapshots,
-    UnavailableDependency,
-    load_dependency,
 )
 from .discovery import discover, init_assets, markdown_files, starter_sources
 from .files import ScanTrace, fail, installed
@@ -65,7 +62,7 @@ from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schema_diagram import generated_tables, render_tables
 from .schema_diagram import render as render_schema
-from .schemas import assess_schemas, edge_inverses
+from .schemas import edge_inverses
 from .state_diagram import Problem, facts
 from .state_diagram import render as render_states
 from .support_check import load_entries, render_table, rewrite_table
@@ -130,12 +127,12 @@ def cmd_init(args) -> int:
     try:
         root.mkdir(parents=True, exist_ok=True)
         index = Index(load_config(root))
-        report = discover(root, index)
+        report = discover(index)
         config = yaml.safe_load(INIT_CONFIG)
         config['docs'], historical = starter_sources(root)
         if historical:
             config['historical'] = historical
-        writes = init_assets(root, report, config, index)
+        writes = init_assets(report, config, index)
         if args.preset == 'spec-kit':
             config['spec_kit'] = True
             config['docs'].append('specs/**/*.md')
@@ -171,7 +168,7 @@ def cmd_init(args) -> int:
         print("review .ubiq/discovery.json: directory groups are candidate contexts, not confirmed domain boundaries")
     built = build(root)
     print(_scan_text(sum(path.suffix in {".md", ".mdc"} for path in built.docs),
-                     len(markdown_files(root, built.config.ignore, built.index))))
+                     len(markdown_files(built.index))))
     print(_candidate_summary(built))
     print("next: `ubiq check` — then add one record per term your docs rely on")
     return 0
@@ -208,7 +205,7 @@ def cmd_discover(args) -> int:
         print(f"repository directory does not exist: {root}", file=sys.stderr)
         return 1
     try:
-        report = discover(root, Index(load_config(root)))
+        report = discover(Index(load_config(root)))
     except (OSError, InvalidRecord) as exc:
         print(f"cannot discover repository: {exc}", file=sys.stderr)
         return 1
@@ -282,7 +279,7 @@ def _generated(built: Build, write: bool) -> tuple[list[tuple[Path, Callable[[st
     status, applies = 0, bool(found)
     if cfg.support is not None:
         applies = True
-        entries, problems = load_entries(cfg, cfg.support, index)
+        entries, problems = load_entries(cfg.support, index)
         for d in problems:
             print(d.render(), file=sys.stderr)
         if problems:
@@ -355,23 +352,19 @@ def _record_maps(built: Build, root: Path, texts: dict[Path, tuple[str, str]]) -
         print(f"{display_path(path, root)}:{block.line}: {problem}", file=sys.stderr)
     empty: dict[tuple[str, str], list[str]] = {}
     for c in found:
-        where = display_path(c.owner.file, root)
+        where, state = display_path(c.owner.file, root), c.state
         if c.view is None:
             if c.blocks:
                 failed = True
                 print(f"{where}:{c.blocks[0].line}: {c.problem}; not generated", file=sys.stderr)
-            elif c.empty:
+            elif state == "empty":
                 empty.setdefault((c.preset.name, c.owner.qualified), []).append(c.key or "")
             else:
                 print(f"{c.preset.name} {c.name}: {c.problem}")
             continue
-        if c.missing:
-            failed = True
-            state = f"missing; add {c.marker}"
-        elif not c.blocks:
-            state = f"prospective; add {c.marker}"
-        else:
-            state = "stale" if any(record_maps.stale(c, b) for b in c.blocks) else "current"
+        failed |= state == "missing"
+        if not c.blocks:
+            state += f"; add {c.marker}"
         print(f"{c.preset.name} {c.name}: {record_maps.question(c.view, c.preset.question)} -> {where} "
               f"({len(c.view.nodes)} nodes, {len(c.view.edges)} edges, {state})")
     for (preset, owner), keys in empty.items():
@@ -425,13 +418,13 @@ def cmd_state_diagram(args) -> int:
         return failed
     try:
         term = built.resolve(args.target)
-        problems = facts(term.file, built.index)[2]
+        states, transitions, problems = facts(term.file, built.index)
     except Problem as exc:
         problems = [exc]
     except LookupError as exc:
         return fail(str(exc))
     if not problems:
-        print("\n".join(render_states(term.file, term.qualified, built.index)))
+        print("\n".join(render_states(states, transitions, term.qualified)))
         return 0
     for problem in problems:
         fail(f"{display_path(problem.file, root)}:{problem.line}: {problem.message}")
@@ -623,8 +616,8 @@ def cmd_impact(args) -> int:
     if args.markdown and not (args.features or args.collisions):
         print("error: --markdown needs --features or --collisions", file=sys.stderr)
         return 2
-    if (args.repo or args.fetch) and not args.collisions:
-        print("error: --repo and --fetch need --collisions", file=sys.stderr)
+    if (args.repo or args.fetch or args.jobs != 1) and not args.collisions:
+        print("error: --repo, --fetch and --jobs need --collisions", file=sys.stderr)
         return 2
     if args.collisions:
         return cmd_collisions(args)
@@ -812,9 +805,8 @@ def cmd_adoption(args) -> int:
             path = root / readme
             inside(path, root)
             text = path.read_text(encoding="utf-8")
-            # A report without results or a baseline is the one the README shows.
-            shown = measure(built) if args.results or args.since else report
-            status = finish([Change(path, text, replace_block(text, render(shown, root, readme)))],
+            # Results and a baseline add fields that the rendered view does not read.
+            status = finish([Change(path, text, replace_block(text, render(report, root, readme)))],
                             root, args.write)
             if not reporting:
                 for error in report["errors"]:
@@ -856,84 +848,17 @@ def cmd_adoption(args) -> int:
         return 2
 
 
-def _query_repositories(cfg: Config, args) -> dict:
-    accepted: dict[Path, query.Corpus] = {}
-    entries: list[dict] = []
-    failures: list[dict] = []
-    loads: Loads = {}  # each checkout loads once, however many dependencies name it
-
-    def unavailable(entry: dict, message: str) -> None:
-        entry.update(status='unavailable', reason=message)
-        failures.append({'code': 'Q001', 'repository': entry['root'], 'file': 'ubiq.yaml',
-                         'name': entry['name'], 'message': message})
-
-    declarations = list(cfg.edges.external)
-    if args.repository is not None:
-        declarations = [dep for dep in declarations if dep.name == args.repository]
-        if not declarations:
-            failures.append({'code': 'Q001', 'repository': str(cfg.root), 'file': 'ubiq.yaml',
-                             'message': f'unknown configured repository: {args.repository}'})
-    else:
-        entry = {'name': None, 'root': str(cfg.root), 'local': True, 'required': True,
-                 'revision': None, 'observed_revision': query._repository(cfg.root)['revision'],
-                 'status': 'available'}
-        entries.append(entry)
-        index = Index(cfg)
-        try:
-            glossary, _ = read_glossary(index)
-            bindings = assess_schemas(index, glossary, retain_scan_errors=True)
-        except LOAD_ERRORS as exc:
-            loads[cfg.root, None] = exc
-            unavailable(entry, str(exc))
-        else:
-            loads[cfg.root, None] = (index, glossary, bindings)
-            accepted[cfg.root] = query.Corpus(index, glossary, bindings)
-    for dependency in declarations:
-        entry = {'name': dependency.name, 'root': str(dependency.path), 'local': False,
-                 'required': dependency.required, 'revision': dependency.revision,
-                 'observed_revision': None, 'status': 'available'}
-        entries.append(entry)
-        loaded = load_dependency(dependency, configs={cfg.root: cfg}, assess=True,
-                                 loads=loads)
-        root = dependency.path.resolve()
-        entry['root'] = str(root)
-        if isinstance(loaded, UnavailableDependency):
-            # Only a genuinely absent optional named checkout can be skipped.
-            # Existing files, broken symlinks, and unreadable paths remain failures.
-            if (loaded.absent and dependency.name is not None and not dependency.required
-                    and args.repository is None):
-                entry.update(status='skipped_optional', reason='optional checkout is absent')
-                continue
-            if not loaded.missing:
-                entry['observed_revision'] = query._repository(root)['revision']
-            unavailable(entry, loaded.reason)
-            continue
-        entry['observed_revision'] = query._repository(root)['revision']
-        if loaded.glossary.invalid:
-            # A legacy unnamed dependency loads with an invalid glossary; query does not use it.
-            unavailable(entry, f'dependency {dependency.name!r}: {loaded.glossary.invalid}')
-            continue
-        assert loaded.bindings is not None
-        accepted[root] = query.Corpus(loaded.index, loaded.glossary, loaded.bindings)
-    entries.sort(key=lambda e: (not e['local'], e['name'] or '', e['root']))
-    return query.select_repositories(cfg.root, accepted, entries, failures,
-                                     requested_repository=args.repository, kind=args.kind,
-                                     domain=args.domain, ident=args.id, document=args.document,
-                                     direction=args.direction, relation=args.relation)
-
-
 def cmd_query(args) -> int:
     root = _root(args)
     try:
         cfg = load_config(root)
+        filters = query.Filters(args.kind, args.domain, args.id, args.document, args.direction, args.relation)
         if args.repository is not None or args.all_repositories:
-            report = _query_repositories(cfg, args)
+            report = query.select_repositories(cfg, filters, args.repository)
         else:
             index = Index(cfg)
             glossary, _ = read_glossary(index)
-            report = query.select(cfg, glossary, kind=args.kind, domain=args.domain,
-                                  ident=args.id, document=args.document,
-                                  direction=args.direction, relation=args.relation, index=index)
+            report = query.select(index, glossary, filters)
     except (*LOAD_FAILURES, OSError, UnicodeError) as exc:
         report = query.unavailable(root, str(exc))
         if args.repository is not None or args.all_repositories:
@@ -959,7 +884,7 @@ def cmd_overlap(args) -> int:
                  *(r.glob for r in (built.config.sync.records if built.config.sync else ()))]
     docs = [path for path in built.docs if path not in built.historical
             and not any(glob.matches(path) for glob in templated)]
-    install_files = installed(built.config, built.index)
+    install_files = installed(built.index)
     edges = build_edges(built.glossary, built.refs, built.config.edges, root, install_files)
     parts = {t.file.resolve() for t in built.glossary.terms
              if t.ns in built.config.edges.include_ns}
@@ -1043,6 +968,9 @@ def cmd_terms(args) -> int:
     if args.ns:
         terms = [t for t in terms if t.ns == normalize(args.ns)]
     terms = sorted(terms, key=lambda t: t.qualified)
+    if args.format in ("vale-vocab", "vale-swap"):
+        print((vale.accept_list if args.format == "vale-vocab" else vale.swap_style)(terms), end="")
+        return 0
     if args.format == "context":
         print("## Language\n")
         for t in terms:
@@ -1236,7 +1164,9 @@ def parser() -> argparse.ArgumentParser:
 
     t = sub.add_parser("terms", help="list the glossary, every use of a term (--refs), or names marked as "
                                      "vocabulary with no record (--candidates)", parents=[root_option, json_option])
-    t.add_argument("--format", choices=["list", "context"], default=None, help="the glossary list's format (default: list)")
+    t.add_argument("--format", choices=["list", "context", "vale-vocab", "vale-swap"], default=None,
+                   help="the glossary list's format (default: list); vale-vocab and vale-swap print a Vale "
+                        "vocabulary and substitution style")
     t.add_argument("--ns", default=None, help="restrict the glossary list to one namespace")
     t.add_argument("--refs", metavar="TERM", help="find every use of TERM")
     t.add_argument("--kind", action="append", choices=KINDS,
@@ -1311,7 +1241,9 @@ def parser() -> argparse.ArgumentParser:
                       help="exit 1 when GitHub differs from the records; skips without GITHUB_TOKEN")
     mode.add_argument("--record-prs", action="store_true",
                       help="write `pr:` into each plan step that landed (proved, or its issue closed) with no pr, "
-                           "from the merged pull requests that cover it; edits the plan files, never GitHub")
+                           "from the merged pull requests that cover it, and the status the proof decides: `done` for an "
+                           "active plan whose every step is proved, `shipped` for a planned feature whose proof "
+                           "passed; edits the plan and feature files, never GitHub")
     gh.add_argument("--ref", metavar="REV",
                     help="read the records and ubiq.yaml as they are at REV (a pull request's base)")
     gh.add_argument("--ignore-derived", action="store_true",
@@ -1360,6 +1292,8 @@ def parser() -> argparse.ArgumentParser:
     im.add_argument("--fetch", action="store_true",
                     help="with --collisions, first fetch from origin the commits of the open pull requests "
                          "that the repository lacks")
+    im.add_argument("--jobs", type=int, default=1, metavar="N",
+                    help="with --collisions, compare the pull requests of N merge bases at once (default: 1)")
     im.set_defaults(fn=cmd_impact)
 
     cp = sub.add_parser("compare", help="new, resolved, and unchanged findings since a baseline", parents=[root_option])
@@ -1437,6 +1371,9 @@ def main(argv: list[str] | None = None) -> int:
         return _report([Diagnostic("E005", f"cannot scan directory: {exc}",
                                    Path(exc.filename) if exc.filename else root)],
                        root, getattr(args, "json", False))
+    except GherkinMissing as exc:
+        root = _root(args)
+        return _report([Diagnostic("E016", str(exc), root)], root, getattr(args, "json", False))
     except (InvalidConfig, ConflictingGlossary) as exc:
         root = _root(args)
         return _report([Diagnostic("E008", str(exc), root / "ubiq.yaml")],

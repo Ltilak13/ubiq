@@ -88,15 +88,9 @@ def facts(path: Path, index: Index) -> tuple[list[str], list[tuple[str, str, str
     return states, transitions, problems
 
 
-def render(path: Path, qualified: str, index: Index) -> list[str]:
-    """The `stateDiagram-v2`: states and transitions in declared order, repeats dropped.
-    The record is read through `index`.
-
-    Raises the first `Problem` when a transition names an undeclared state.
-    """
-    states, transitions, problems = facts(path, index)
-    if problems:
-        raise problems[0]
+def render(states: list[str], transitions: list[tuple[str, str, str]], qualified: str) -> list[str]:
+    """The `stateDiagram-v2` of `facts` that have no problem: states and transitions in
+    declared order, repeats dropped."""
     unique = list(dict.fromkeys(transitions))
     ids = {state: f"S{i}" for i, state in enumerate(states, 1)}
     noun = "transition" if len(unique) == 1 else "transitions"

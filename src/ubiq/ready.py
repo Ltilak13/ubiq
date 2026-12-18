@@ -45,7 +45,7 @@ def ready_work(plans: Sequence[Mapping[str, Any]], open_pulls: Sequence[Pull] | 
     has `status` `unverified`, and with both read it has `ready`.
     """
     status = 'ready' if open_pulls is not None and closed_pulls is not None else 'unverified'
-    proved = {(p['name'], step): bool(proof.step_proof(p, step, results)) for p in plans for step in p['steps']}
+    proved = proof.proved_steps(plans, results)
     open_numbers = None if open_pulls is None else {pull['number'] for pull in open_pulls}
     report = []
     for p in plans:
@@ -62,8 +62,7 @@ def ready_work(plans: Sequence[Mapping[str, Any]], open_pulls: Sequence[Pull] | 
             branch = spec.get('branch')
             listed = xref.pr_numbers(spec.get('pr', []))
             issues = [spec['issue']] if spec.get('issue') else []
-            done_by = sorted(pull['number'] for pull in closed_pulls or () if landed.landed(pull) and (
-                pull['number'] in listed or landed.covers(pull, p['name'], step, branch or '', issues)))
+            done_by = landed.landed_pulls(closed_pulls or (), p['name'], step, branch or '', issues, listed)
             if done_by:
                 merged.append({'step': step, 'issue': spec.get('issue'), 'merged': done_by})
                 continue
