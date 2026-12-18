@@ -1,7 +1,7 @@
 ---
 symbols:
   ready_work:
-    id: symbol:ubiq.ready.ready_work
+    id: symbol:ubiq.tracking.ready.ready_work
     feature: github-sync
     term: ready work
     unreferenced: cmd_next prints it, and its tests run it through `ubiq next`.
@@ -18,7 +18,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[dict[str, Any]]"}
     errors: false
   cmd_next:
-    id: symbol:ubiq.ready.cmd_next
+    id: symbol:ubiq.tracking.ready.cmd_next
     feature: github-sync
     term: cmd next
     scenarios: [tests/test_ready_work.py::test_an_open_pull_request_covers_a_step_through_its_pr_or_its_branch]

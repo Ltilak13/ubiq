@@ -21,10 +21,10 @@ outcome:
 # Put the GitHub sync modules in a `tracking` package
 
 [src/ubiq](../../src/ubiq) holds 72 modules in one folder at commit a27c627, and
-[sync.py](../../src/ubiq/sync.py) is the largest, at 2,311 lines. Step
+[sync.py](../../src/ubiq/tracking/sync.py) is the largest, at 2,311 lines. Step
 `split-sync-module` of plan [simplification-2](../plans/simplification-2.md) took the
-GitHub adapter and `ubiq next` out of it, into [github.py](../../src/ubiq/github.py)
-and [ready.py](../../src/ubiq/ready.py), and both landed as top-level modules. The next
+GitHub adapter and `ubiq next` out of it, into [github.py](../../src/ubiq/tracking/github.py)
+and [ready.py](../../src/ubiq/tracking/ready.py), and both landed as top-level modules. The next
 split of `sync.py` needs a place for its pieces. This decision names that place and the
 rules for moving a module into it, so that the split after it does not choose again.
 
@@ -66,7 +66,7 @@ is a checker that reads files and gives the same answer each time. Keeping the t
 apart in the source makes that boundary one that a test can state: `github` is the only
 module that imports `urllib.request`.
 
-Inside the group the imports point one way. [landed.py](../../src/ubiq/landed.py)
+Inside the group the imports point one way. [landed.py](../../src/ubiq/tracking/landed.py)
 imports only `base` and `revision`, `github` imports `landed`, `sync` imports both, and
 `ready` imports all three. Five flat modules import the group: `cli`, `build`,
 `adoption`, `collisions`, and `proof`.

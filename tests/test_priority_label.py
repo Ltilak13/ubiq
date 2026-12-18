@@ -5,8 +5,8 @@ import pytest
 from test_sync import Fake, goal, issue, met, unmet
 
 from ubiq.config import InvalidConfig, load_config
-from ubiq.github import GitHub
-from ubiq.sync import PlanOptions, Snapshot, drift, goal_desired, plan
+from ubiq.tracking.github import GitHub
+from ubiq.tracking.sync import PlanOptions, Snapshot, drift, goal_desired, plan
 
 
 def labelled(number, *names, **kwargs):

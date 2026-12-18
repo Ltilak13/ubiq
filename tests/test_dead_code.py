@@ -64,6 +64,6 @@ def test_every_scenario_step_definition_matches_a_feature_step():
 def test_the_check_docstring_names_every_diagnostic_code_the_code_emits():
     """`ubiq.codes` is a reader's index of the codes; one it omits is stale."""
     listed = {entry.code for entry in ubiq.codes.CODES}
-    emitted = {code for path in (ROOT / "src/ubiq").glob("*.py") if path.name != "codes.py"
+    emitted = {code for path in (ROOT / "src/ubiq").rglob("*.py") if path.name != "codes.py"
                for code in re.findall(r"""["']([EW]\d{3})["']""", path.read_text(encoding="utf-8"))}
     assert emitted - listed == set()

@@ -107,11 +107,11 @@ max-statements = 137
 "tests/**" = ["PLC0415", "PLR0913", "C901", "PLR0915"]
 "src/ubiq/build.py" = ["PLC0415"]
 "src/ubiq/cli.py" = ["PLC0415"]
-"src/ubiq/ready.py" = ["PLC0415"]
 "src/ubiq/records.py" = ["PLC0415"]
 "src/ubiq/reference_blocks.py" = ["PLC0415"]
 "src/ubiq/schemas.py" = ["PLC0415"]
-"src/ubiq/sync.py" = ["PLC0415"]
+"src/ubiq/tracking/ready.py" = ["PLC0415"]
+"src/ubiq/tracking/sync.py" = ["PLC0415"]
 
 [tool.mypy]
 files = ["src/ubiq"]
