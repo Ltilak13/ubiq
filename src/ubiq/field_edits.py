@@ -188,7 +188,7 @@ def _validators(index: Index, path: Path) -> list:
     for spec in cfg.schemas:
         if spec.format == "frontmatter" and any(glob.matches(path) for glob in spec.files):
             try:
-                found.append(bound_schema(cfg.root, spec.schema, index)[2])
+                found.append(bound_schema(spec.schema, index)[2])
             except (OSError, ValueError):
                 continue
     return found
