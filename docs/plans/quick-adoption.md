@@ -113,6 +113,12 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC3}
   apply-green-before-domain:
     requires: []
+    branch: claude/jolly-bell-2izsxv-apply-green-before-domain
+    base: main
+    pr: 866
+    checks:
+      - tests/test_skill_procedures.py::test_apply_ubiq_adds_ci_before_domain_review
+      - tests/test_skill_procedures.py::test_apply_ubiq_names_ubiq_compare_in_ci
     advances:
       - {goal: quick-adoption-goal, criterion: AC2}
   maintain-short-upgrade:
@@ -186,7 +192,7 @@ planned `branch`, `base`, and `checks` into the step with the `pr`. Branches are
 
 ## Step map
 
-<!-- ubiq:map preset=plan-prerequisites base=b22475fe91e5 -->
+<!-- ubiq:map preset=plan-prerequisites base=de788d9654da -->
 ```mermaid
 flowchart LR
   accTitle: Which quick-adoption steps wait on which?
@@ -202,7 +208,7 @@ flowchart LR
     skill-add-budget waits on catalog-from-glob, coverage-exclusions-by-glob, derive-install-list and skill-overlay-optional.
     skill-overlay-optional waits on catalog-from-glob.
     Nothing waits on apply-green-before-domain, demo-in-ci, first-check-budget, maintain-short-upgrade, pypi-publish-job, readme-one-sentence and skill-add-budget.
-    Implemented by pull requests: catalog-from-glob (#846), coverage-exclusions-by-glob (#845), decision-0031 (#839), demo-in-ci (#867), derive-install-list (#844), first-finding-demo (#868), gherkin-extra-metadata (#863), gherkin-lazy-import (#864), pypi-publish-job (#862), readme-one-sentence (#869), skill-add-budget (#842) and skill-overlay-optional (#843).
+    Implemented by pull requests: apply-green-before-domain (#866), catalog-from-glob (#846), coverage-exclusions-by-glob (#845), decision-0031 (#839), demo-in-ci (#867), derive-install-list (#844), first-finding-demo (#868), gherkin-extra-metadata (#863), gherkin-lazy-import (#864), pypi-publish-job (#862), readme-one-sentence (#869), skill-add-budget (#842) and skill-overlay-optional (#843).
   }
   step_1["apply-green-before-domain"]
   step_2["catalog-from-glob"]
@@ -219,6 +225,7 @@ flowchart LR
   step_13["readme-one-sentence (#35;858)"]
   step_14["skill-add-budget"]
   step_15["skill-overlay-optional"]
+  pr_866["Pull request #35;866"]
   pr_846["Pull request #35;846"]
   pr_845["Pull request #35;845"]
   pr_839["Pull request #35;839"]
@@ -242,6 +249,7 @@ flowchart LR
   step_6 --> step_14
   step_15 --> step_14
   step_2 --> step_15
+  step_1 -->|implemented by| pr_866
   step_2 -->|implemented by| pr_846
   step_3 -->|implemented by| pr_845
   step_4 -->|implemented by| pr_839
@@ -260,6 +268,7 @@ flowchart LR
   click step_10 "https://github.com/Ltilak13/ubiq/issues/853"
   click step_12 "https://github.com/Ltilak13/ubiq/issues/855"
   click step_13 "https://github.com/Ltilak13/ubiq/issues/858"
+  click pr_866 "https://github.com/Ltilak13/ubiq/pull/866"
   click pr_846 "https://github.com/Ltilak13/ubiq/pull/846"
   click pr_845 "https://github.com/Ltilak13/ubiq/pull/845"
   click pr_839 "https://github.com/Ltilak13/ubiq/pull/839"
@@ -282,6 +291,7 @@ flowchart LR
 - [gherkin-lazy-import (#853)](https://github.com/Ltilak13/ubiq/issues/853)
 - [pypi-publish-job (#855)](https://github.com/Ltilak13/ubiq/issues/855)
 - [readme-one-sentence (#858)](https://github.com/Ltilak13/ubiq/issues/858)
+- [Pull request #866](https://github.com/Ltilak13/ubiq/pull/866)
 - [Pull request #846](https://github.com/Ltilak13/ubiq/pull/846)
 - [Pull request #845](https://github.com/Ltilak13/ubiq/pull/845)
 - [Pull request #839](https://github.com/Ltilak13/ubiq/pull/839)
