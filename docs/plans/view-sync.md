@@ -69,6 +69,9 @@ steps:
       - tests/test_readme_line_edits.py::test_a_readme_line_and_its_field_that_both_changed_conflict
   github-adoption:
     requires: [view-baseline, write-command-rule]
+    branch: claude/epic-franklin-146d26-github-adoption
+    base: main
+    pr: 921
     checks:
       - tests/test_github_adoption.py::test_a_priority_label_edited_on_github_is_a_patch_that_write_applies
       - tests/test_github_adoption.py::test_blocked_by_links_edited_on_github_become_requires_values
@@ -140,7 +143,7 @@ are the starting point for those tests.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=5f7efc560ca3 -->
+<!-- ubiq:map preset=plan-prerequisites base=8e955fe2c685 -->
 ```mermaid
 flowchart LR
   accTitle: Which view-sync steps wait on which?
@@ -152,7 +155,7 @@ flowchart LR
     github-adoption waits on view-baseline and write-command-rule.
     readme-line-edits waits on view-baseline and write-command-rule.
     Nothing waits on diagram-edits, field-link-edits, github-adoption and readme-line-edits.
-    Implemented by pull requests: diagram-edits (#514), field-link-edits (#514), readme-line-edits (#514), view-baseline (#514) and write-command-rule (#514).
+    Implemented by pull requests: diagram-edits (#514), field-link-edits (#514), github-adoption (#921), readme-line-edits (#514), view-baseline (#514) and write-command-rule (#514).
   }
   step_1["diagram-edits"]
   step_2["field-link-edits"]
@@ -161,6 +164,7 @@ flowchart LR
   step_5["view-baseline"]
   step_6["write-command-rule"]
   pr_514["Pull request #35;514"]
+  pr_921["Pull request #35;921"]
   step_5 --> step_1
   step_6 --> step_1
   step_5 --> step_2
@@ -171,15 +175,18 @@ flowchart LR
   step_6 --> step_4
   step_1 -->|implemented by| pr_514
   step_2 -->|implemented by| pr_514
+  step_3 -->|implemented by| pr_921
   step_4 -->|implemented by| pr_514
   step_5 -->|implemented by| pr_514
   step_6 -->|implemented by| pr_514
   click pr_514 "https://github.com/Ltilak13/ubiq/pull/514"
+  click pr_921 "https://github.com/Ltilak13/ubiq/pull/921"
 ```
 
 **Open the records**
 
 - [Pull request #514](https://github.com/Ltilak13/ubiq/pull/514)
+- [Pull request #921](https://github.com/Ltilak13/ubiq/pull/921)
 <!-- /ubiq:map -->
 
 </details>
