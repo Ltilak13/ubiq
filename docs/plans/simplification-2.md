@@ -16,6 +16,9 @@ steps:
       step: record-index
       reason: split
       description: Its design is settled and plan simplification is done, so the step continues in this plan.
+    edits:
+      - test: tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
+        why: "now passes the Index alone to defined, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   schema-check-once:
     issue: 494
     requires: []
@@ -67,6 +70,9 @@ steps:
     pr: 510
     checks:
       - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
+    edits:
+      - test: tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
+        why: "now passes the Index alone to load_schema, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   index-query:
     issue: 500
     requires: []
@@ -106,6 +112,9 @@ steps:
     pr: 627
     checks:
       - tests/test_sync.py::test_malformed_nested_field_is_a_sync_error_naming_the_record
+    edits:
+      - test: tests/test_sync.py::test_malformed_nested_field_is_a_sync_error_naming_the_record
+        why: "now passes the Index alone to desired_from_config, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   sync-root-flag:
     issue: 535
     requires: []
@@ -262,6 +271,9 @@ steps:
       - tests/test_module_jobs.py::test_the_github_adapter_and_ubiq_next_have_their_own_modules
       - tests/test_module_jobs.py::test_only_revision_starts_git
       - tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
+    edits:
+      - test: tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
+        why: "now passes the Index alone to load_symbols, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   cli-shared-setup:
     issue: 551
     requires: []
@@ -383,6 +395,9 @@ steps:
     pr: 750
     checks:
       - tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
+    edits:
+      - test: tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
+        why: "now passes the Index alone to desired_from_config, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   sync-check-named-pr:
     requires: []
     branch: quota/charge-named-pr
@@ -570,6 +585,9 @@ steps:
     checks:
       - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
     pr: 703
+    edits:
+      - test: tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
+        why: "now passes the Index alone to defined, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   status-follows-proof:
     issue: 576
     priority: P1
@@ -881,6 +899,11 @@ steps:
       - tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
       - tests/test_index_shape.py::test_bound_schema_takes_no_root_it_never_read
       - tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
+    edits:
+      - test: tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
+        why: "no function is held back any more: the list of exceptions is gone and the guard compares against the entry points alone (index-carries-config-cited)"
+      - test: tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
+        why: "the fallback list shrinks to the one entry point, build, now named CREATES_INDEX, so every other function takes the index it is given (index-carries-config-cited)"
   index-carries-config-cited:
     priority: P3
     requires: []
@@ -910,6 +933,9 @@ steps:
     checks:
       - tests/test_plan_records.py::test_a_plan_may_omit_its_issue
       - tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
+    edits:
+      - test: tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
+        why: "now passes the Index alone to RecordFile.read, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   plan-issue-opened:
     requires: []
     branch: pi/plan-issue-opened

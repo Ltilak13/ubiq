@@ -174,6 +174,9 @@ steps:
       - tests/test_support.py::test_this_repository_has_no_support_drift
       - tests/test_support.py::test_no_matching_records_is_drift_not_a_pass
       - tests/test_support.py::test_ubiq_check_reports_drift_as_e013
+    edits:
+      - test: tests/test_support.py::test_this_repository_has_no_support_drift
+        why: "now passes the Index alone to check_support, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   release-quick-start:
     issue: 216
     requires: []
