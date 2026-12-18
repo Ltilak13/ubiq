@@ -293,6 +293,8 @@ ubiq check                             # exit 1 on errors, 0 otherwise
 ubiq check --json                      # diagnostics for CI and agents
 ubiq terms                             # list the glossary
 ubiq terms --format context --ns repo   # emit a CONTEXT.md Language section
+ubiq terms --format vale-vocab > .vale/styles/config/vocabularies/Ubiq/accept.txt   # a Vale accept list
+ubiq terms --format vale-swap > .vale/styles/Ubiq/Swap.yml   # a Vale substitution style
 ubiq terms --refs session              # find links and ordinary mentions
 ubiq terms --refs game:session         # restrict the query to a namespace
 ubiq terms --refs session --json       # structured definitions and references

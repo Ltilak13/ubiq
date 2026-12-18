@@ -30,6 +30,7 @@ from . import (
     reference_blocks,
     related,
     review,
+    vale,
 )
 from .base import Diagnostic, GherkinMissing, display_path
 from .build import (
@@ -967,6 +968,9 @@ def cmd_terms(args) -> int:
     if args.ns:
         terms = [t for t in terms if t.ns == normalize(args.ns)]
     terms = sorted(terms, key=lambda t: t.qualified)
+    if args.format in ("vale-vocab", "vale-swap"):
+        print((vale.accept_list if args.format == "vale-vocab" else vale.swap_style)(terms), end="")
+        return 0
     if args.format == "context":
         print("## Language\n")
         for t in terms:
@@ -1160,7 +1164,9 @@ def parser() -> argparse.ArgumentParser:
 
     t = sub.add_parser("terms", help="list the glossary, every use of a term (--refs), or names marked as "
                                      "vocabulary with no record (--candidates)", parents=[root_option, json_option])
-    t.add_argument("--format", choices=["list", "context"], default=None, help="the glossary list's format (default: list)")
+    t.add_argument("--format", choices=["list", "context", "vale-vocab", "vale-swap"], default=None,
+                   help="the glossary list's format (default: list); vale-vocab and vale-swap print a Vale "
+                        "vocabulary and substitution style")
     t.add_argument("--ns", default=None, help="restrict the glossary list to one namespace")
     t.add_argument("--refs", metavar="TERM", help="find every use of TERM")
     t.add_argument("--kind", action="append", choices=KINDS,
