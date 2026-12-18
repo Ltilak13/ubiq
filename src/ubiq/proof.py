@@ -5,10 +5,10 @@ node id, such as `tests/test_sync.py::test_drift` or `tests/test_x.py::TestCase:
 a formal citation `CHECKER:PATH#NAME`, such as `tla:specs/claim.tla#NoDoubleClaim`
 (docs/decisions/0030-evidence-citations.md), or a group `{path.py: [test, ...]}` that stands
 for the node id of each test (docs/decisions/0040-grouped-checks.md); `cited` expands groups.
-Like tagged scenarios (`scenario: true`), the cited checks prove the record: it is met, done, or shipped exactly when every proof it
-declares passed in the results of a run on `main`. A record that declares no executable
-proof falls back to a person's `review`, which says why it cannot be tested
-(`review.untestable`).
+Like tagged scenarios (`scenario: true`), the cited checks prove the record: it is met, done,
+or shipped exactly when every proof it declares passed in the results of a run on `main`. A
+record that declares no executable proof falls back to a person's `review`, which says why it
+cannot be tested (`review.untestable`).
 
 The pytest plugin (`ubiq.pytest_plugin`) records the outcome of every test it runs
 beside the scenario outcomes, and `scripts/run_sync_scenarios.py` runs the tests
