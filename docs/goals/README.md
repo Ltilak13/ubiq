@@ -97,8 +97,9 @@ restating; the forms below remain for criteria that need human judgment.
 
 A criterion can instead cite `checks:`, tests that decide it
 ([cited tests](../github-sync.md#cited-tests)). A criterion that tests or scenarios can
-A criterion may cite a test that already passes: it records the state of the repository, not new work.
-A test that the criterion already cites in `support` can move into its `checks:`.
+decide takes one of these forms (decision 0039).
+Because a goal criterion records the state of the repository, it can cite in `checks:` a
+test that already passes.
 
 For the other criteria, frontmatter owns the current assessment. `unassessed` means no criterion review
 is recorded. `partial` means supporting evidence is identified but a gap remains.
