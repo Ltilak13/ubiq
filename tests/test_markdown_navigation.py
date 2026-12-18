@@ -73,7 +73,7 @@ def test_scan_and_traversal_preserve_visible_and_source_only_targets(tmp_path):
     markdown = [ref for ref in built.refs if ref.kind == "markdown"]
     assert [ref.destination for ref in markdown] == [
         p for p in expected if p and p.parent == hidden.parent] + [hidden]
-    assert set(file_link_targets(source, Index(load_config(tmp_path)))) == {
+    assert set(file_link_targets(source, tmp_path, index=Index(load_config(tmp_path)))) == {
         p for p in expected if p and p.suffix == ".md"} | {hidden}
     assert all(ref.resolve(built.glossary) for ref in built.refs)
     # Both kinds intentionally scan source-only comments by default.
@@ -86,4 +86,4 @@ def test_path_wiki_links_keep_literal_entity_names(tmp_path):
     target = tmp_path / "a&amp;b.md"
     source.write_text("[[a&amp;b.md]]\n")
     target.write_text("A literal wiki filename.\n")
-    assert file_link_targets(source, Index(load_config(tmp_path))) == [target]
+    assert file_link_targets(source, tmp_path, index=Index(load_config(tmp_path))) == [target]

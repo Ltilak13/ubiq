@@ -128,9 +128,9 @@ def _agent_imports(document):
             if not hidden(match.start()) and not escaped(document.prose, match.start()))
 
 
-def file_link_targets(path: Path, index: Index) -> list[Path]:
-    """Existing markdown files this doc points at via path wiki-links or relative md links, and
-    agent imports when `index.config` enables them, inside its repository.
+def file_link_targets(path: Path, root: Path, *, agent_imports: bool = False,
+                      index: Index) -> list[Path]:
+    """Existing markdown files this doc points at via path wiki-links or relative md links.
     The doc is read through `index`; raises `LoadError` when it cannot be read."""
     document = read(path, index)
     found: list[Path] = []
@@ -141,10 +141,10 @@ def file_link_targets(path: Path, index: Index) -> list[Path]:
         if not escaped(document.prose, m.start()) and _looks_like_path(target):
             specs.append(target)
     specs.extend(destination for _, _, destination in document.links)
-    if index.config.agent_imports:
+    if agent_imports:
         specs.extend(m.group("path") for m in _agent_imports(document))
     for spec in specs:
-        hit = resolve_doc_link(path, spec, index.config.root)
+        hit = resolve_doc_link(path, spec, root)
         if hit and hit not in seen:
             seen.add(hit)
             found.append(hit)

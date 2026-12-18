@@ -7,7 +7,6 @@ from test_sync import READ, Fake, flags
 
 from ubiq.config import load_config
 from ubiq.github import GitHub
-from ubiq.index import Index
 from ubiq.sync import (
     Snapshot,
     cmd_sync,
@@ -93,7 +92,7 @@ def test_the_marker_of_a_plan_that_mirrors_no_issue_is_no_orphan(tmp_path, capsy
 
 def assert_plan_owns_its_issue(name, borrowed):
     """The plan mirrors an issue of its own, never `borrowed`, whether or not the sync has opened it yet."""
-    desired = [d for d in desired_from_config(Index(load_config(ROOT))) if d.ident.get("plan") == name]
+    desired = [d for d in desired_from_config(load_config(ROOT)) if d.ident.get("plan") == name]
     [own] = [d for d in desired if d.kind == "plan"]
     steps = [d for d in desired if d.kind == "plan-step"]
     assert own.marker == f"ubiq-plan: {name}" and borrowed not in own.listed and len(own.listed) <= 1

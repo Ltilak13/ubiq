@@ -76,7 +76,8 @@ def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
     return digest.hexdigest()
 
 
-def criterion_inventory(goal: Path, shipped: set[str], index: Index) -> tuple[dict, list[str]]:
+def criterion_inventory(root: Path, goal: Path, shipped: set[str],
+                        index: Index) -> tuple[dict, list[str]]:
     """Validate the one-to-one relation between shipped features and criteria, reading through `index`."""
     criteria = read_frontmatter(goal, index)[0].get("criteria")
     if not isinstance(criteria, dict) or any(not isinstance(c, dict) for c in criteria.values()):
@@ -120,7 +121,7 @@ def _criteria(shipped: set[str], index: Index) -> tuple[dict, list[str]]:
     spec = index.config.adoption
     if not spec or not spec.goal:
         return {}, []
-    criteria, errors = criterion_inventory(index.config.root / spec.goal, shipped, index)
+    criteria, errors = criterion_inventory(index.config.root, index.config.root / spec.goal, shipped, index)
     return {c["adopts"]: (label, c) for label, c in criteria.items()
             if isinstance(c.get("adopts"), str)}, errors
 
@@ -161,7 +162,7 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
         scopes["composition-edges"] = {"measured": len(sources), "total": len(skill_records),
                                        "unit": "skills with edges"}
     if cfg.coverage:
-        report = coverage.measure(index, glossary)
+        report = coverage.measure(cfg, glossary, index=built.index)
         if report["complete"]:
             scopes["typed-coverage"] = {"measured": report["counts"]["typed"],
                                         "total": report["counts"]["eligible"], "unit": "typed files"}
@@ -208,8 +209,8 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     sync_records = []
     cited = []
     if cfg.sync:
-        sync_records = desired_from_config(built.index)
-        cited = all_cited(tracked_kinds_and_records(built.index))
+        sync_records = desired_from_config(cfg, index=built.index)
+        cited = all_cited(tracked_kinds_and_records(cfg, index=built.index))
     observations = {
         "criterion-scenarios": scenario_files, "cited-tests": len(cited),
         "github-sync": len(sync_records),

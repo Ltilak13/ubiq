@@ -226,10 +226,10 @@ def select_plan(plan: dict, glossary: Glossary, doc: Path, ns: str, issues: str 
 
 
 def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: str,
-                goal_ns: str = "goal", issues: str | None = None, *, index: Index) -> View:
+                root: Path, goal_ns: str = "goal", issues: str | None = None,
+                *, index: Index) -> View:
     """Select each feature once and each distinct check anchor once; check files are read
-    through `index`, inside the root of `index.config`."""
-    root = index.config.root
+    through `index`."""
     selected = (goal.get("criteria") or {}).get(criterion)
     if not isinstance(selected, dict):
         raise KeyError(f"{goal['name']}: criterion {criterion} not found")
@@ -463,7 +463,7 @@ def _select(built, candidate: Candidate) -> None:
         else:
             assert candidate.key is not None
             view = select_goal(data, candidate.key, built.glossary, doc, preset.features,
-                               preset.owner, _repo_url(built, "issues"), index=built.index)
+                               built.config.root, preset.owner, _repo_url(built, "issues"), index=built.index)
     except (ValueError, KeyError, TypeError, OSError) as exc:
         candidate.problem = f"cannot select {candidate.name}: {exc}"
         return

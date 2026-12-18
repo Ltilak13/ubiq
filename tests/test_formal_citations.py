@@ -84,7 +84,7 @@ def formal(tmp_path):
 
 
 def why(root, citation):
-    return defined(citation, Index(load_config(root)))
+    return defined(root, citation, Index(load_config(root)))
 
 
 def ran(*rows):

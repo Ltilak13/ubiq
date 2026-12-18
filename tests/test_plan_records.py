@@ -63,12 +63,12 @@ def test_repository_plans_validate(repo_check):
 def test_repository_plans_are_in_the_glossary_namespace_and_sync_records():
     cfg = load_config(ROOT)
     assert any(r.kind == "plan" for r in cfg.sync.records)
-    mirrored = {d.ident["plan"] for d in desired_from_config(Index(cfg)) if d.kind == "plan-step"}
+    mirrored = {d.ident["plan"] for d in desired_from_config(cfg) if d.kind == "plan-step"}
     active = {"frontmatter-tracking", "init-apply", "code-records-decisions", "simplification", "simplification-2", "view-sync",
               "feature-interactions", "no-code-dogfood", "no-code-spec-views", "fewer-commands", "decision-queue",
               "checked-evidence", "quick-adoption"}
     assert active <= mirrored and not any(
-        d.creates for d in desired_from_config(Index(cfg)) if d.kind == "plan-step" and d.ident["plan"] not in active)
+        d.creates for d in desired_from_config(cfg) if d.kind == "plan-step" and d.ident["plan"] not in active)
 
 
 def sync_repo(root, *plans):
@@ -88,7 +88,7 @@ def test_step_requires_resolve_to_issue_numbers_through_other_plans(tmp_path):
                     ("one", plan_text("one", 1, "  a:\n    issue: 11\n    requires: [b]\n  b:\n    issue: 12\n    requires: [two/c]\n"
                                       "  d:\n    issue: 13\n    requires: [two/e]\n")),
                     ("two", plan_text("two", 2, "  c:\n    issue: 21\n    requires: []\n  e:\n    pr: 9\n    requires: []\n")))
-    steps = {(d.ident["plan"], d.ident["step"]): d for d in desired_from_config(Index(cfg)) if d.kind == "plan-step"}
+    steps = {(d.ident["plan"], d.ident["step"]): d for d in desired_from_config(cfg) if d.kind == "plan-step"}
     assert steps["one", "a"].requires == (12,) and steps["one", "b"].requires == (21,)
     assert steps["one", "d"].requires == ()  # `two/e` has a pr and no issue
 
@@ -96,7 +96,7 @@ def test_step_requires_resolve_to_issue_numbers_through_other_plans(tmp_path):
 def test_two_plans_with_one_name_are_a_warning(tmp_path, capsys):
     steps = "  a:\n    issue: 11\n    requires: []\n"
     cfg = sync_repo(tmp_path, ("one", plan_text("same", 1, steps)), ("two", plan_text("same", 2, steps)))
-    desired_from_config(Index(cfg))
+    desired_from_config(cfg)
     assert "warning: plan name 'same' is used by" in capsys.readouterr().err
 
 
@@ -516,11 +516,11 @@ def test_apply_creates_the_step_issue():
 
 def test_load_plan_reads_frontmatter_and_rejects_unreadable(tmp_path):
     (tmp_path / "demo.md").write_text(PLAN)
-    loaded = load_plan(RecordFile.read("plan", tmp_path / "demo.md", Index(load_config(tmp_path))))
+    loaded = load_plan(RecordFile.read("plan", tmp_path / "demo.md", tmp_path, Index(load_config(tmp_path))))
     assert loaded["path"] == "demo.md" and loaded["issue"] == 10 and set(loaded["steps"]) == {"first", "second"}
     (tmp_path / "bad.md").write_text("---\nname: bad\n---\n")
     with pytest.raises(RecordError, match="bad.md: not a readable plan .missing field 'status'."):
-        load_plan(RecordFile.read("plan", tmp_path / "bad.md", Index(load_config(tmp_path))))
+        load_plan(RecordFile.read("plan", tmp_path / "bad.md", tmp_path, Index(load_config(tmp_path))))
 
 
 # -- a plan without an issue -------------------------------------------------------
@@ -535,7 +535,7 @@ def test_a_plan_may_omit_its_issue(tmp_path, capsys):
 def test_the_sync_reads_a_plan_without_an_issue(tmp_path, capsys):
     cfg = sync_repo(tmp_path, ("demo", plan_text("demo", 10, "  first:\n    requires: []\n")
                                .replace("issue: 10\n", "")))
-    loaded = load_plan(RecordFile.read("plan", tmp_path / "plans/demo.md", Index(cfg)))
+    loaded = load_plan(RecordFile.read("plan", tmp_path / "plans/demo.md", tmp_path, Index(cfg)))
     assert loaded["issue"] == 0
     assert cmd_sync(flags(cfg.root), Fake({READ: []}), 0) == 0
     [create] = [a for a in json.loads(capsys.readouterr().out) if a["action"] == "create" and "step" in a]

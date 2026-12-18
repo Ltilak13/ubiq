@@ -58,7 +58,7 @@ def test_a_check_loads_each_schema_location_once(tmp_path, capsys, monkeypatch):
     repo(tmp_path)
     with (tmp_path / "a/one.md").open("a") as doc:  # the schema view renders every binding too
         doc.write("\n<!-- ubiq:graph view=schema -->\n```mermaid\n```\n<!-- /ubiq:graph -->\n")
-    count = counting(monkeypatch, "a.json", "load_schema", lambda path: Path(path).name)
+    count = counting(monkeypatch, "a.json", "load_schema", lambda root, path: Path(path).name)
     status, report = check(tmp_path, capsys)
     assert status == 0, report
     assert count() == 1
@@ -85,12 +85,12 @@ def test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load(tmp
     (tmp_path / "mapping.json").write_text(json.dumps({"properties": {"a": {"enum": [1, 2]}}}))
     (tmp_path / "list.json").write_text(json.dumps([1, {"x": [2]}]))
     index = Index(load_config(tmp_path))
-    first = ubiq.schemas.load_schema(tmp_path / "mapping.json", index=index)
+    first = ubiq.schemas.load_schema(tmp_path, tmp_path / "mapping.json", index=index)
     first["properties"]["a"]["enum"].append(3)
-    assert ubiq.schemas.load_schema(tmp_path / "mapping.json", index=index) == {"properties": {"a": {"enum": [1, 2]}}}
-    first = ubiq.schemas.load_schema(tmp_path / "list.json", index=index)
+    assert ubiq.schemas.load_schema(tmp_path, tmp_path / "mapping.json", index=index) == {"properties": {"a": {"enum": [1, 2]}}}
+    first = ubiq.schemas.load_schema(tmp_path, tmp_path / "list.json", index=index)
     first[1]["x"].append(3)
-    assert ubiq.schemas.load_schema(tmp_path / "list.json", index=index) == [1, {"x": [2]}]
+    assert ubiq.schemas.load_schema(tmp_path, tmp_path / "list.json", index=index) == [1, {"x": [2]}]
 
 
 def test_a_check_checks_each_schema_file_against_the_metaschema_once(tmp_path, capsys, monkeypatch):

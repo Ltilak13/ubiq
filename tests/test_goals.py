@@ -15,7 +15,7 @@ GOALS = (
     "checkable-contracts-evidence", "safe-adoption-evolution", "no-code-spec",
     "code-records", "work-tracking",
 )
-SCHEMA = load_schema(ROOT / '.ubiq/schemas/goal.yaml', index=Index(load_config(ROOT)))
+SCHEMA = load_schema(ROOT, ROOT / '.ubiq/schemas/goal.yaml', index=Index(load_config(ROOT)))
 
 
 @pytest.mark.repo

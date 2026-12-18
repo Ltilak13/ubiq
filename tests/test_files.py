@@ -30,14 +30,13 @@ def test_expand_and_close_docs_record_their_reasons_in_a_trace(tmp_path):
     (tmp_path / "docs" / "a.md").write_text("[b](b.md)\n")
     (tmp_path / "docs" / "b.md").write_text("b\n")
     (tmp_path / "docs" / "skip.md").write_text("[a](a.md)\n")
-    (tmp_path / "ubiq.yaml").write_text("ignore: [docs/skip.md]\n")
-    index = Index(load_config(tmp_path))
-    ignore = index.config.ignore
+    ignore = (Glob.parse("docs/skip.md", tmp_path),)
     trace = files.ScanTrace(tmp_path)
     globs = (Glob.parse("docs/a.md", tmp_path), *ignore)
+    index = Index(load_config(tmp_path))
     seeds = files.expand(globs, ignore, trace, index=index)
     assert seeds == [tmp_path / "docs" / "a.md"]
-    closed = files.close_docs(seeds, trace, index=index)
+    closed = files.close_docs(tmp_path, seeds, ignore, trace, index=index)
     assert [path.name for path in closed] == ["a.md", "b.md"]
     result = {item["file"]: item for item in trace.result()["files"]}
     assert result["docs/skip.md"]["included"] is False

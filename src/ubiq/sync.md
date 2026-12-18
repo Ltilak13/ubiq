@@ -135,8 +135,9 @@ symbols:
       type: object
       additionalProperties: false
       properties:
-        index: {"x-python-kind": "positional-or-keyword", "x-python-type": "Index"}
-      required: ["index"]
+        cfg: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Config"}
+        index: {"x-python-kind": "keyword-only", "x-python-type": "Index | None", "x-python-default": "None"}
+      required: ["cfg"]
     result: {"type": "object", "x-python-type": "dict[str, Tracked]"}
     errors: false
   tracked_kinds_and_records:
@@ -148,8 +149,9 @@ symbols:
       type: object
       additionalProperties: false
       properties:
-        index: {"x-python-kind": "positional-or-keyword", "x-python-type": "Index"}
-      required: ["index"]
+        cfg: {"x-python-kind": "positional-or-keyword", "type": "object", "x-python-type": "Config"}
+        index: {"x-python-kind": "keyword-only", "x-python-type": "Index | None", "x-python-default": "None"}
+      required: ["cfg"]
     result: {"type": "array", "x-python-type": "list[tuple[str, dict[str, Any]]]"}
     errors: {"type": "string", "enum": ["SyncError"]}
   load_plans:
@@ -259,9 +261,10 @@ symbols:
       type: object
       additionalProperties: false
       properties:
-        index: {"x-python-kind": "positional-or-keyword", "x-python-type": "Index"}
+        cfg: {"x-python-kind": "positional-or-keyword", "x-python-type": "Config"}
         results: {"x-python-kind": "positional-or-keyword", "x-python-type": "Mapping[tuple[str, str], str] | None", "x-python-default": "None"}
-      required: ["index"]
+        index: {"x-python-kind": "keyword-only", "x-python-type": "Index | None", "x-python-default": "None"}
+      required: ["cfg"]
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: {"type": "string", "enum": ["SyncError"]}
   confirmable:

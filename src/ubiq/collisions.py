@@ -117,7 +117,7 @@ class BaseSide:
 def _records(built: Build) -> SymbolRegistry:
     """The symbol records of `built`: a footprint reads which symbols a change touches, not how
     modules use each other, so the analysis of uses that `Build.symbols` adds is not run."""
-    return load_symbols(built.index, records_only=True)
+    return load_symbols(built.config, built.index, records_only=True)
 
 
 @contextmanager

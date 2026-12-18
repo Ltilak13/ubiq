@@ -211,13 +211,15 @@ def _suggestions(spec: CoverageSpec, scope: _Scope, git: bool, index: Index) -> 
     return sorted(found)
 
 
-def measure(index: Index, glossary: Glossary, *, git: bool = True, suggest: bool = True) -> dict:
-    """The coverage report for one side, read through `index`. `git` filters files git ignores."""
-    cfg = index.config
+def measure(cfg: Config, glossary: Glossary, *, git: bool = True,
+            suggest: bool = True, index: Index | None = None) -> dict:
+    """The coverage report for one side, read through `index` (a new one when omitted).
+    `git` filters files git ignores."""
     spec = cfg.coverage
     if spec is None:
         raise MeasurementError("coverage is not configured")
     root = cfg.root
+    index = index or Index(cfg)
     scope = _Scope(spec, git, index)
     bindings = assess_schemas(index, glossary)
     via, checks, gaps = _typing(cfg, bindings, set(scope.eligible))

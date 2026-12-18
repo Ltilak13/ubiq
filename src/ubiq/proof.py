@@ -226,17 +226,16 @@ def criterion_met(goal: Mapping[str, Any], ac: str, results: Mapping[tuple[str, 
     return criterion.get("assessment") == "met"
 
 
-def defined(node: str, index: Index) -> str:
-    """Why a `checks:` entry names no test and no formal check under the root of `index.config`, or ''
-    when it names one. The cited file is read through `index`, and a test file is parsed through it."""
+def defined(root: Path, node: str, index: Index) -> str:
+    """Why a `checks:` entry names no test and no formal check under `root`, or '' when it
+    names one. The cited file is read through `index`, and a test file is parsed through it."""
     formal = None if is_test(node) else FORMAL_RE.match(node)
-    found = _formal(formal, index) if formal else _locate(node, index)
+    found = _formal(root, formal, index) if formal else _locate(root, node, index)
     return found if isinstance(found, str) else ""
 
 
-def _file(cited: str, index: Index) -> Path | str:
-    """The file that a citation names as `cited` under the root of `index.config`, or why it names none."""
-    root = index.config.root
+def _file(root: Path, cited: str) -> Path | str:
+    """The file that a citation names as `cited` under `root`, or why it names none."""
     path = (root / cited).resolve()
     try:
         path.relative_to(root.resolve())
@@ -245,14 +244,14 @@ def _file(cited: str, index: Index) -> Path | str:
     return path if path.is_file() else f"names {cited}, which does not exist"
 
 
-def _formal(citation: re.Match[str], index: Index) -> str:
-    """Why a formal citation names no definition under the root of `index.config`, or '' when it names one."""
+def _formal(root: Path, citation: re.Match[str], index: Index) -> str:
+    """Why a formal citation names no definition under `root`, or '' when it names one."""
     checker = CHECKERS.get(citation["checker"])
     if checker is None:
         return f"names checker {citation['checker']}, which is not one of {', '.join(CHECKERS)}"
     if not citation["path"].endswith(checker.suffix):
         return f"names {citation['path']}, which is not a {checker.suffix} file"
-    path = _file(citation["path"], index)
+    path = _file(root, citation["path"])
     if isinstance(path, str):
         return path
     text = index.entry(path).text
@@ -263,14 +262,14 @@ def _formal(citation: re.Match[str], index: Index) -> str:
     return f"names no {checker.what} {citation['name']} in {citation['path']}"
 
 
-def _locate(node: str, index: Index) -> tuple[str, ast.FunctionDef | ast.AsyncFunctionDef] | str:
-    """(file text, test function) that a node id names under the root of `index.config`, or why
-    it names none."""
+def _locate(root: Path, node: str, index: Index
+            ) -> tuple[str, ast.FunctionDef | ast.AsyncFunctionDef] | str:
+    """(file text, test function) that a node id names under `root`, or why it names none."""
     match = CHECK_RE.match(node)
     if not match:
         return ("is not a pytest node id (path.py::test or path.py::Class::test) "
                 "or a formal citation (CHECKER:PATH#NAME)")
-    path = _file(match["path"], index)
+    path = _file(root, match["path"])
     if isinstance(path, str):
         return path
     item = index.entry(path)
@@ -298,10 +297,10 @@ def _definition(tree: ast.Module, names: Sequence[str]) -> ast.FunctionDef | ast
     return function or f"test function {test}"
 
 
-def source(node: str, index: Index) -> str | None:
+def source(root: Path, node: str, index: Index) -> str | None:
     """The source of the test a node id names, decorators included, or None when it names none,
-    as a formal citation does. The test file is read through `index`, in its repository."""
-    found = _locate(node, index)
+    as a formal citation does. The test file is read through `index`, an index of `root`."""
+    found = _locate(root, node, index)
     if isinstance(found, str):
         return None
     text, function = found
@@ -332,7 +331,7 @@ def record_parts(index: Index) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
                 yield file.relative, label, spec
 
 
-def diagnostics(kind: str, files: Iterable[RecordFile], index: Index) -> list[Diagnostic]:
+def diagnostics(root: Path, kind: str, files: Iterable[RecordFile], index: Index) -> list[Diagnostic]:
     """E020 for each cited test that names no test function in this repository, and each formal
     citation that names no definition in it; the cited files are read through `index`."""
     found: list[Diagnostic] = []
@@ -340,7 +339,7 @@ def diagnostics(kind: str, files: Iterable[RecordFile], index: Index) -> list[Di
         path, lines = file.path, file.text.splitlines()
         for label, spec in records(kind, file.data):
             for node in cited(spec):
-                reason = defined(node, index)
+                reason = defined(root, node, index)
                 if reason:
                     line = next((number for number, text in enumerate(lines, 1) if node in text), 1)
                     found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}; update `checks:` in {file.relative}:{line}", path, line))
