@@ -110,8 +110,9 @@ restated here.
   commit it was confirmed at. `ubiq check` then reports covered code that changed later.
 - `testable-criteria`: The owner accepts [decision 0039](../decisions/0039-testable-criteria.md)
   by merging its pull request.
-- `moved-citations`: The gate that fails a newly cited test that passes on the base lets a test
-  through when the same criterion cited it in `support` at the merge base.
+- `moved-citations`: The gate that fails a newly cited test that passes on the base lets a goal
+  criterion cite one, because a goal criterion records the state of the repository, not new work.
+  A plan step or a feature still fails.
 - `criterion-untestable-reason`: A `partial` goal criterion sets `untestable` or
   `missing_checks`, a `met` one sets `untestable`, and `ubiq check` fails one that does not.
   Each `partial` criterion on `main` moves to `checks:`, gets a reason, or is split, in the
