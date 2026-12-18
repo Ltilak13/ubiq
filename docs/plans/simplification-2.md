@@ -874,6 +874,9 @@ steps:
   index-carries-config:
     priority: P3
     requires: []
+    branch: claude/ubiq-merge-order-reorient-2ss9wx
+    base: s2b/views
+    pr: 889
     checks:
       - tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
       - tests/test_index_shape.py::test_bound_schema_takes_no_root_it_never_read
