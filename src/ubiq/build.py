@@ -36,7 +36,7 @@ from . import (
     table_keys,
 )
 from .advances import advances_diagnostics
-from .base import Diagnostic, display_path
+from .base import Diagnostic, GherkinMissing, display_path
 from .catalog import (
     CatalogError,
     catalog_cover_gaps,
@@ -193,8 +193,8 @@ class Build:
                              if not path.resolve().is_relative_to(cfg.root))
         diags = run_checks(
             glossary, self.checked_refs(), cfg.external_id_patterns,
-            skip_unlinked=skip_mentions, unlinked_except=cfg.unlinked_except, lenient=cfg.lenient)
-        diags.extend(restated_values(glossary, cfg.restated_values, cfg.lenient))
+            skip_unlinked=skip_mentions, unlinked_except=cfg.unlinked_except)
+        diags.extend(restated_values(glossary, cfg.restated_values))
         return diags
 
     def resolve(self, query: str) -> Term:
@@ -279,7 +279,7 @@ def assemble_layout(index: Index, load: Callable[[Config, str], Glossary] | None
         # An unnamed dependency with an invalid glossary is still read; query marks it unavailable.
         other, glossary = loaded.config, loaded.glossary
         try:
-            files = installed(other, glossary.index)
+            files = installed(glossary.index)
         except GlobError as exc:
             if dependency.name is not None:
                 raise InvalidConfig(f"dependency {dependency.name!r} at {repo}: {exc}") from exc
@@ -290,7 +290,7 @@ def assemble_layout(index: Index, load: Callable[[Config, str], Glossary] | None
         # Records take the directory name, or the full path when two repositories share it.
         external.append(Repository(name, repo, files, glossary, dependency.name is not None,
                                    other.edges))
-    return Layout.build(installed(cfg, index), external, unread)
+    return Layout.build(installed(index), external, unread)
 
 
 def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None, *,
@@ -306,7 +306,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     index = index or Index(cfg)
     glossary, overlay_files = read_glossary(index, _namespace)
     if trace is not None:
-        glossary_sources(cfg, trace, index=index)
+        glossary_sources(index, trace)
     result = Build(glossary, [], cfg, [], [], set(), Layout([]), index, namespace=_namespace)
     loaded[root] = result
 
@@ -358,14 +358,14 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         where = catalog_anchor(spec, cfg.root)
         try:
             entry_errors: list[str] = []
-            matched, unmatched = catalog_glob_matches(spec, cfg.root, cfg.ignore, trace, index)
+            matched, unmatched = catalog_glob_matches(spec, cfg.ignore, trace, index)
             extra.extend(unmatched)
             cover = expand(spec.cover, cfg.ignore, trace, "cover", index=index)
             if spec.term == "path":
-                extra.extend(catalog_path_gaps(spec, cfg.root, set(cover), catalog, entry_errors,
+                extra.extend(catalog_path_gaps(spec, set(cover), catalog, entry_errors,
                                                index, matched))
             else:
-                catalog_entries = catalog_refs(spec, catalog, index, cfg.root, entry_errors)
+                catalog_entries = catalog_refs(spec, catalog, index, entry_errors)
                 derived, no_record = catalog_glob_refs(spec, matched, cfg.root, glossary, catalog)
                 refs.extend(catalog_entries)
                 refs.extend(derived)
@@ -399,20 +399,31 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
             # Unreadable records are skipped: their schema binding reports them (E009).
             return list(record_files(index, kind, skip_unreadable=True))
         goals = records_of("goal")
-        extra.extend(scenario_diagnostics(goals, index))
+        missing: list[Diagnostic] = []
+
+        def scenarios_of(find, *args):
+            # An install without the gherkin extra reports one error where it needs the parser.
+            try:
+                return find(*args)
+            except GherkinMissing as exc:
+                if not missing:
+                    missing.append(Diagnostic("E016", str(exc), cfg.root))
+                return []
+        extra.extend(scenarios_of(scenario_diagnostics, goals, index))
         from .scenarios import proposed_goal_diagnostics
-        extra.extend(proposed_goal_diagnostics(goals, records_of("plan")))
+        extra.extend(scenarios_of(proposed_goal_diagnostics, goals, records_of("plan")))
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         extra.extend(judged_diagnostics(goals))
         extra.extend(proof_diagnostics(cfg.root, "goal", goals, index))
         from .scenarios import record_diagnostics
         for kind in ("feature", "plan"):
             records = records_of(kind)
-            extra.extend(record_diagnostics(kind, records, index))
+            extra.extend(scenarios_of(record_diagnostics, kind, records, index))
             extra.extend(unproved_diagnostics(kind, records))
             extra.extend(proof_diagnostics(cfg.root, kind, records, index))
             if kind == "plan":
                 extra.extend(unrouted_step_diagnostics(records))
+        extra.extend(missing)
     result.refs.extend(refs)
     result.diagnostics.extend(extra)
     result.docs.extend(doc_files)
@@ -543,11 +554,11 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
                 raise LookupError(str(exc)) from exc
         if attrs.get("view") == "states":
             term = built.resolve(attrs["target"])
-            found = facts(term.file, built.index)[2]
+            states, transitions, found = facts(term.file, built.index)
             problems.update(dict.fromkeys((p.file, p.line, p.message) for p in found))
             if found:
                 raise LookupError(f"{term.qualified} has state facts that cannot be drawn")
-            return render_states(term.file, term.qualified, built.index)
+            return render_states(states, transitions, term.qualified)
         kinds = [k for k in attrs.get("kind", "").split(",") if k]
         callers = "callers" in attrs
         depth = int(attrs["depth"]) if "depth" in attrs else None
@@ -560,7 +571,7 @@ def _graph_blocks(built: Build) -> list[Diagnostic]:
 
 def _related_views(built: Build) -> list[Diagnostic]:
     """W013: marked relationship tables in this repository's live docs that differ from its records."""
-    return related.check(_live_docs(built), built.config.root, built.related, edge_inverses(built.index),
+    return related.check(_live_docs(built), built.related, edge_inverses(built.index),
                          built.index)
 
 
@@ -599,17 +610,17 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(record_maps.check(result))
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges(), result.index))
     diags.extend(checked_tables.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
-                                      result.index, result.config.lenient))
+                                      result.index))
     diags.extend(checked_lists.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
-                                     result.index, result.config.lenient))
+                                     result.index))
     diags.extend(checked_task_lists.check(_live_docs(result), result.resolve, result.glossary, result.index,
-                                          result.config.lenient, results))
-    diags.extend(checked_outlines.check(_live_docs(result), result.config.root, result.index))
+                                          results))
+    diags.extend(checked_outlines.check(_live_docs(result), result.index))
     diags.extend(table_keys.check(_live_docs(result), result.index))
     if result.config.spec_kit:
-        diags.extend(spec_kit.check(result.config.root, result.glossary.by_file, result.index))
+        diags.extend(spec_kit.check(result.glossary.by_file, result.index))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}
     diags.extend(d for d in cycles if (d.code, d.message, d.file, d.line) not in existing)
     scanned = sum(path.suffix in {".md", ".mdc"} for path in result.docs)
-    markdown = len(markdown_files(result.config.root, result.config.ignore, result.index))
+    markdown = len(markdown_files(result.index))
     return Checked(diags, len(result.glossary.terms), len(result.refs), scanned, markdown)

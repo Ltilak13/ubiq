@@ -45,6 +45,22 @@ These queries need ubiq v0.15.0 or later. The `verified_by` query resolves to th
 
 Each check deletes old reports before running Cucumber. `reports/cucumber.ndjson` is transient execution evidence. It is not included in the source snapshots. A matching snapshot shows source freshness, not semantic correctness. A passing scenario shows the tested behavior, not exhaustive correctness.
 
+## Run the examples from Markdown
+
+Every table in `specs/*.md` with the columns `Example`, `Requirement`, `Stock`, `Steps`, `Result`, and `Units left` holds one executable example in each row. `specs/release-examples.md` is the table of the release requirement. A person or an agent edits that table to change what a release must do. `npm run check` runs `scripts/examples.ts`, which does four things for each table:
+
+- It ties the table to the requirements. The `Requirement` cell is a requirement ID of `.ubiq/trace.json` and the sentences that the row shows, word for word. A cited sentence that its requirement no longer holds, and a sentence of a cited requirement that no row cites, fail at `FILE:LINE`. Refreshing the evidence hash does not hide either.
+- It interprets every row against the service, with no generated file as input. Each step must succeed unless it names its result (`reserve r1 widget 9 => insufficient_stock`), and the `Result` column is the result of the last step. The check compares the result of every step, and then the units left of the row's own item.
+- It renders the rows as `features/generated/<table name>.feature`, and the check fails when that file differs from the table.
+- Then `scripts/check.ts` runs the generated feature under cucumber, and `verifyExamplesRun` requires that every row ran once and that every step passed.
+
+```sh
+npm run examples             # tie, interpret, and check the generated files
+npm run examples -- --write  # rewrite the generated files; a second run edits nothing
+```
+
+An operation word of a row must have a binding in `scripts/bindings.ts`, and cucumber runs the same registry through the step `I run "..."`. Without a binding, the run prints `specs/release-examples.md:LINE: ... Register it in scripts/bindings.ts`, exits 1, and writes nothing. `npm run test:mutations` shows that a changed requirement sentence and a release that restores stock again each fail the examples. This is the proposed decision 0033, `markdown-example-runner`. A generated region of the service, and the new-feature and dependency cases, are later steps.
+
 ## Agent walkthrough
 
 Use an existing coding agent in this checkout. No new agent runtime is required.
