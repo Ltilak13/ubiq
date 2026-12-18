@@ -107,19 +107,30 @@ def goal_repo(tmp_path, base_criterion):
     return root
 
 
-def test_a_test_the_criterion_cited_in_support_at_the_base_may_move_into_its_checks(tmp_path):
-    root = goal_repo(tmp_path, supported("def test_old("))
-    commit(root, {"goals/demo-goal.md": goal("    checks: [tests/test_a.py::test_old]\n")}, "move")
+def test_a_goal_criterion_may_newly_cite_a_test_that_passes_at_the_base(tmp_path):
+    root = goal_repo(tmp_path, "    assessment: unassessed\n")  # no support: the criterion never cited the test
+    commit(root, {"goals/demo-goal.md": goal("    checks: [tests/test_a.py::test_old]\n")}, "cite")
     ran = []
     assert script.passing_at_base(root, "main", run=lambda base_root, node: ran.append(node) or True) == []
-    assert ran == []
+    assert ran == []  # a goal criterion records the state of the repository: the base is not asked
 
 
-def test_a_passing_test_that_another_criterion_or_no_support_cited_still_fails(tmp_path):
-    root = goal_repo(tmp_path, supported("def test_red"))
-    commit(root, {"goals/demo-goal.md": goal("    checks: [tests/test_a.py::test_red, tests/test_a.py::test_old]\n"),
+def test_a_plan_step_that_cites_the_same_passing_test_still_fails(tmp_path):
+    root = goal_repo(tmp_path, "    assessment: unassessed\n")
+    commit(root, {"goals/demo-goal.md": goal("    checks: [tests/test_a.py::test_old]\n"),
                   "plans/demo.md": plan({"one": ["tests/test_a.py::test_old"],
-                                         "two": ["tests/test_a.py::test_red"]})}, "cite")
+                                         "two": ["tests/test_a.py::test_old"]})}, "cite")
     assert script.passing_at_base(root, "main", run=lambda base_root, node: True) == [
-        ("goals/demo-goal.md", "criterion AC1", "tests/test_a.py::test_old"),
-        ("plans/demo.md", "step two", "tests/test_a.py::test_red")]
+        ("plans/demo.md", "step two", "tests/test_a.py::test_old")]
+
+
+def test_a_feature_that_cites_a_passing_test_still_fails(tmp_path):
+    root = goal_repo(tmp_path, "    assessment: unassessed\n")
+    git(root, "checkout", "-q", "main")
+    commit(root, {"ubiq.yaml": GOAL_CONFIG + '    - {glob: "features/*.md", kind: feature}\n',
+                  "features/f.md": "---\nname: f\n---\n"}, "feature")
+    git(root, "checkout", "-q", "work")
+    git(root, "merge", "-q", "main")
+    commit(root, {"features/f.md": "---\nname: f\nchecks: [tests/test_a.py::test_old]\n---\n"}, "cite")
+    assert script.passing_at_base(root, "main", run=lambda base_root, node: True) == [
+        ("features/f.md", "feature f", "tests/test_a.py::test_old")]
