@@ -1,11 +1,11 @@
 ---
 name: testable-criteria
 question: 829
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
 decided: 2026-12-18
-by: proposed in a Claude Code session on 2026-12-18, for step testable-criteria of plan checked-evidence
+by: "Ltilak13 accepted it by merging pull request 891"
 built: false
 options: [keep the hand-set assessment as an equal form, require cited tests for every criterion, lock the assessment field to the owner, require one reason that no test can decide a hand-set criterion, make the reason optional on a partial criterion, require a partial criterion to say whether it needs judgment or tests not yet built, let only a test moved from support past the base gate]
 outcome:

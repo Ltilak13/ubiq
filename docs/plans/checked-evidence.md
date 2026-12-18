@@ -73,6 +73,13 @@ steps:
     branch: claude/exciting-darwin-zu3gv9
     base: main
     pr: 891
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision testable-criteria by merging pull request 891."
+      at: 2f69e970ccdb61d53c45ea3dfe48c0beac5c5375
+      date: 2026-12-18
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   moved-citations:
     requires: [testable-criteria]
     branch: claude/exciting-darwin-zu3gv9-moved-citations
