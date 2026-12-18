@@ -36,7 +36,7 @@ def test_support_table_bytes_are_replaced_between_its_markers(tmp_path, capsys):
     capsys.readouterr()
     assert cli.main(["maps", "--root", str(tmp_path)]) == 1
     assert "-stale\n+| Runtime |" in capsys.readouterr().out
-    table = render_table(load_entries(load_config(tmp_path), load_config(tmp_path).support, Index(load_config(tmp_path)))[0]) + "\n"
+    table = render_table(load_entries(load_config(tmp_path).support, Index(load_config(tmp_path)))[0]) + "\n"
     assert table.startswith("<!-- ubiq:support-table -->\n| Runtime |")
     assert table.endswith("<!-- /ubiq:support-table -->\n")
 

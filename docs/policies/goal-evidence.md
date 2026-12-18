@@ -9,7 +9,9 @@ This policy governs the [domain-schema goal](../goals/domain-schema-goal.md)
 within the goal-assessment domain. It constrains how the goal records evidence.
 
 A partial assessment must identify implementation evidence, a check, and a
-nonempty remaining gap. Its support list must contain at least one entry.
+nonempty remaining gap. It also says why tests do not decide the criterion yet, in
+`untestable` or `missing_checks`
+(decision 0039). Its support list must contain at least one entry.
 Each implementation and check must name a repository-relative path and an anchor.
 The assessment stays provisional. A partial assessment does not establish goal completion.
 

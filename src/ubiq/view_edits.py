@@ -30,19 +30,16 @@ import yaml
 
 from . import record_maps
 from .authored_mermaid import Diagram
-from .base import FRONTMATTER_RE, LoadError
+from .base import FRONTMATTER_RE
 from .baseline import Problem, Verdict, digest, verdict
 from .blocks import Block
 from .build import build
 from .field_edits import Cannot, Edited, Edits, Rewritten, plan_field_links
 from .markdown import fence_lines
-from .schemas import load_data
 from .writes import Change, OutsideRoot, finish, inside, relative
 
 # How each labeled arrow of a map reads back: the inverse of record_maps.ARROWS.
 RELATIONS = {arrow.label: (kind, arrow.backwards) for kind, arrow in record_maps.ARROWS.items()}
-# The record field that holds each edge kind a reader may add or remove.
-CARRIED = {kind: arrow.field for kind, arrow in record_maps.ARROWS.items() if arrow.field}
 SKIPPED = re.compile(r"(flowchart\s|accTitle:|accDescr:|click\s|classDef\s|class\s|%%|style\s)")
 ENTITY = re.compile(r"#(\d+);")
 ISSUE = re.compile(r" \(#\d+\)$")
@@ -141,16 +138,16 @@ def set_requires(text: str, step: str, values: list[str]) -> Edited:
     return Rewritten(new) if written == values else Cannot(f"the edit of step {step} does not read back as {values}")
 
 
-def _adopt(candidate, block: Block, written: set[Fact], generated: set[Fact], data: dict,
+def _adopt(candidate, block: Block, written: set[Fact], generated: set[Fact],
            edits: dict[Path, Edits]) -> list[Problem]:
     """Add the edits of the owner's frontmatter that make it generate the arrows `written` shows."""
-    path, problems = candidate.owner.file, []
+    path, problems, data = candidate.owner.file, [], candidate.data
     steps = data.get("steps") or {}
     wanted: dict[str, list[str]] = {}
     for kind, source, target in sorted(written ^ generated):
         added = (kind, source, target) in written
         verb = "added" if added else "removed"
-        if kind not in CARRIED or candidate.preset.select != "plan-steps":
+        if not record_maps.ARROWS[kind].field or candidate.preset.select != "plan-steps":
             problems.append(Problem(path, block.line, (
                 f"the map for {candidate.name} {verb} a {kind} arrow from {source} to {target}, "
                 f"and no field of the record holds it; change the record or restore the arrow")))
@@ -176,14 +173,6 @@ def _adopt(candidate, block: Block, written: set[Fact], generated: set[Fact], da
         edits.setdefault(path, Edits()).fields.append(
             (f"set steps.{step}.requires to [{', '.join(values)}]", partial(set_requires, step=step, values=values)))
     return problems
-
-
-def _record_data(candidate) -> dict:
-    try:
-        data = load_data(candidate.owner.file, frontmatter=True)
-    except LoadError:
-        return {}
-    return data if isinstance(data, dict) else {}
 
 
 def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
@@ -212,7 +201,7 @@ def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
                     f"{relative(candidate.owner.file, root)} both changed since base={block.attrs['base']} "
                     "and disagree; make one match the other, then run again")))
             elif found_verdict is Verdict.ADOPT:
-                problems.extend(_adopt(candidate, block, written, generated, _record_data(candidate), edits))
+                problems.extend(_adopt(candidate, block, written, generated, edits))
     problems.extend(plan_field_links(built, edits))
     if problems:
         return [], problems
@@ -243,7 +232,7 @@ def _regenerate(root: Path, texts: dict[Path, str]) -> tuple[list[Change], list[
         found, stray = record_maps.candidates(built)
         problems = [Problem(root / relative(path, copy), block.line, problem) for path, block, problem in stray]
         problems += [Problem(root / relative(c.owner.file, copy), c.blocks[0].line, f"{c.problem}; not adopted")
-                     for c in found if c.view is None and c.blocks and not c.empty]
+                     for c in found if c.state == "unselectable" and c.blocks]
         if problems:
             return [], problems
         final = dict(texts)

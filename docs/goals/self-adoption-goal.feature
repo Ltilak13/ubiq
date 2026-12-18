@@ -145,5 +145,9 @@ Feature: Proven self-adoption
     Then a keyed table is checked in a scanned document
 
   @AC37
+  Scenario: vale-export
+    Then a use_instead word is checked in the glossary
+
+  @AC38
   Scenario: scope-review
     Then the scope review reports actual candidates and runs in CI
