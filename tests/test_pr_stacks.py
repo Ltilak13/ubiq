@@ -8,14 +8,12 @@ from ubiq.config import load_config
 from ubiq.github import GitHub, closing_numbers
 from ubiq.sync import (
     Snapshot,
-    Stack,
     Tracked,
     cmd_sync,
     desired_from_config,
     drift,
     goal_desired,
     plan,
-    record_stacks,
     tracked_records,
 )
 
@@ -95,10 +93,11 @@ def test_a_cycle_of_bases_ends_the_walk():
 
 
 def test_record_stacks_cover_records_that_mirror_no_issue():
-    stack = Stack({"record": "requires-links"}, (145,), (("tracking-fields", (135,)),))
-    [finding] = plan([], Snapshot([], [*STACK[:2], pull(145, "requires-links")], [stack]))
-    assert finding["action"] == "stack" and finding["record"] == "requires-links"
-    assert plan([], Snapshot([], STACK, [stack])) == []
+    # Record names as `tracked_records` keys them: normalized.
+    records = {"requires links": Tracked(None, (145,), ("tracking-fields",)), "tracking fields": Tracked(None, (135,), ())}
+    [finding] = plan([], Snapshot([], [*STACK[:2], pull(145, "requires-links")], records=records))
+    assert finding["action"] == "stack" and finding["record"] == "requires links"
+    assert plan([], Snapshot([], STACK, records=records)) == []
 
 
 # -- the in-review label --------------------------------------------------------------
@@ -194,9 +193,9 @@ def test_an_explicit_implementing_pr_counts_without_a_closing_reference():
     [criterion_label] = run_plan(unmet(pr=[30]), EXISTING, pulls)
     assert criterion_label["add"] == ["status: in review"]
     record = Tracked(8, (30,), ())
-    [record_label] = plan([], Snapshot([issue(8)], pulls, records=[record]))
+    [record_label] = plan([], Snapshot([issue(8)], pulls, records={"r": record}))
     assert record_label["add"] == ["status: in review"]
-    assert plan([], Snapshot([issue(8)], [], records=[record])) == []
+    assert plan([], Snapshot([issue(8)], [], records={"r": record})) == []
 
 
 def test_apply_has_no_handler_for_a_stack_finding():
@@ -219,8 +218,8 @@ def test_tracked_records_read_pr_and_requires(tmp_path):
     (tmp_path / "f" / "b.md").write_text("---\nname: b\npr: [9]\n---\n")
     records = tracked_records(load_config(tmp_path))
     assert (records["a"].issue, records["a"].prs, records["a"].requires) == (4, (10, 11), ("b", "pr: 3"))
-    [stack] = [s for s in record_stacks(records) if s.ident == {"record": "a"}]
-    assert stack.required == (("b", (9,)),)
+    [stack] = plan([], Snapshot([], [pull(9, "b"), pull(10, "a")], records=records))
+    assert (stack["action"], stack["record"], stack["pr"], stack["requires"]) == ("stack", "a", 10, ["b"])
 
 
 def test_the_command_dry_run_reports_a_stack_finding(tmp_path, capsys, monkeypatch):

@@ -178,7 +178,7 @@ def test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
         "feature": {"name": "f", "requires": [], "codes": [], "config": [], "docs": "docs/x.md", "summary": "s", "checks": [entry[0]["test"]], "edits": entry},
     }
     for name, record in cases.items():
-        validator = bound_schema(ROOT, f".ubiq/schemas/{name}.yaml", index)[2]
+        validator = bound_schema(f".ubiq/schemas/{name}.yaml", index)[2]
         assert list(validator.iter_errors(record)) == [], name
         record_with_gap = json.loads(json.dumps(record).replace("call form changed", " "))
         assert list(validator.iter_errors(record_with_gap)), name

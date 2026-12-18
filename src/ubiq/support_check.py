@@ -51,18 +51,13 @@ class Entry:
         return tuple(int(n) for n in self.version.split("."))
 
 
-def _diag(code: str, message: str, file: Path) -> Diagnostic:
-    return Diagnostic(code, message, file)
-
-
-def load_entries(cfg: Config, spec: SupportSpec,
-                 index: Index) -> tuple[list[Entry], list[Diagnostic]]:
+def load_entries(spec: SupportSpec, index: Index) -> tuple[list[Entry], list[Diagnostic]]:
     """The support records that load and carry every field; schema validation reports the rest.
 
     Records are read through `index`."""
     entries: list[Entry] = []
     diags: list[Diagnostic] = []
-    for path in sorted(spec.records.walk(cfg.ignore, index=index)):
+    for path in sorted(spec.records.walk(index.config.ignore, index=index)):
         if not path.is_file():
             continue
         try:
@@ -76,8 +71,8 @@ def load_entries(cfg: Config, spec: SupportSpec,
             continue  # the schema binding reports the malformed field
         entries.append(Entry(path, *(data[f] for f in fields)))
     if not entries and not diags:
-        diags.append(_diag("E017", f"no support records match {spec.records.pattern}",
-                           cfg.root / "ubiq.yaml"))
+        diags.append(Diagnostic("E017", f"no support records match {spec.records.pattern}",
+                           index.config.root / "ubiq.yaml"))
     return sorted(entries, key=lambda e: (e.runtime, e.key)), diags
 
 
@@ -117,7 +112,7 @@ def _read(path: Path, label: str, diags: list[Diagnostic], index: Index) -> str 
     """The text of `path`, read through `index`, or None after an E017 when it cannot be read."""
     text = index.entry(path).text
     if isinstance(text, LoadError):
-        diags.append(_diag("E017", f"cannot read {label}: {text}", index.config.root / "ubiq.yaml"))
+        diags.append(Diagnostic("E017", f"cannot read {label}: {text}", index.config.root / "ubiq.yaml"))
         return None
     return text
 
@@ -127,17 +122,17 @@ def _check_records(entries: list[Entry]) -> list[Diagnostic]:
     seen: dict[tuple[str, str], Entry] = {}
     for e in entries:
         if e.name != f"{e.runtime}-{e.version}":
-            diags.append(_diag("E017", f"support record name '{e.name}' should be "
+            diags.append(Diagnostic("E017", f"support record name '{e.name}' should be "
                                f"'{e.runtime}-{e.version}'", e.path))
         if (e.runtime, e.version) in seen:
-            diags.append(_diag("E017", f"{e.runtime} {e.version} has two support records "
+            diags.append(Diagnostic("E017", f"{e.runtime} {e.version} has two support records "
                                f"({seen[(e.runtime, e.version)].path.name}, {e.path.name})", e.path))
         seen.setdefault((e.runtime, e.version), e)
     return diags
 
 
-def _check_requires(cfg: Config, spec: SupportSpec, python: list[Entry], index: Index) -> list[Diagnostic]:
-    path = cfg.root / spec.pyproject
+def _check_requires(spec: SupportSpec, python: list[Entry], index: Index) -> list[Diagnostic]:
+    path = index.config.root / spec.pyproject
     diags: list[Diagnostic] = []
     text = _read(path, spec.pyproject, diags, index)
     if text is None:
@@ -145,27 +140,27 @@ def _check_requires(cfg: Config, spec: SupportSpec, python: list[Entry], index: 
     declared = requires_python(text)
     live = [e for e in python if e.status in LIVE]
     if declared is None:
-        return [*diags, _diag("E017", "pyproject.toml has no [project] requires-python", path)]
+        return [*diags, Diagnostic("E017", "pyproject.toml has no [project] requires-python", path)]
     try:
         clauses = parse_specifier(declared)
     except ValueError as exc:
-        return [*diags, _diag("E017", f"requires-python: {exc}", path)]
+        return [*diags, Diagnostic("E017", f"requires-python: {exc}", path)]
     if not live:
-        return [*diags, _diag("E017", "no supported or deprecated Python record", path)]
+        return [*diags, Diagnostic("E017", "no supported or deprecated Python record", path)]
     floor = min(e.key for e in live)
     lower = [v for op, v in clauses if op == ">="]
     if not lower or tuple(lower[0][:2]) != floor:
         want = ".".join(map(str, floor))
-        diags.append(_diag("E017", f'requires-python "{declared}" does not start at the lowest '
+        diags.append(Diagnostic("E017", f'requires-python "{declared}" does not start at the lowest '
                            f'supported version; the support records say ">={want}"', path))
     for e in live:
         if not satisfies(e.key, declared):
-            diags.append(_diag("E017", f'requires-python "{declared}" excludes {e.status} '
+            diags.append(Diagnostic("E017", f'requires-python "{declared}" excludes {e.status} '
                                f"Python {e.version}", path))
     top = max(e.key for e in live)
     for e in python:
         if e.status == "unsupported" and floor < e.key < top:
-            diags.append(_diag("E017", f"Python {e.version} is unsupported but sits between "
+            diags.append(Diagnostic("E017", f"Python {e.version} is unsupported but sits between "
                                "supported versions; mark it supported or deprecated", e.path))
     return diags
 
@@ -188,8 +183,8 @@ def _matrix_versions(workflow: dict, spec: SupportSpec) -> tuple[set[str], str |
     return {str(v) for v in found}, None
 
 
-def _check_workflow(cfg: Config, spec: SupportSpec, python: list[Entry], index: Index) -> list[Diagnostic]:
-    path = cfg.root / spec.workflow
+def _check_workflow(spec: SupportSpec, python: list[Entry], index: Index) -> list[Diagnostic]:
+    path = index.config.root / spec.workflow
     diags: list[Diagnostic] = []
     text = _read(path, spec.workflow, diags, index)
     if text is None:
@@ -197,26 +192,26 @@ def _check_workflow(cfg: Config, spec: SupportSpec, python: list[Entry], index: 
     try:
         workflow = yaml.safe_load(text)
     except yaml.YAMLError as exc:
-        return [*diags, _diag("E017", f"cannot parse {spec.workflow}: {exc}", path)]
+        return [*diags, Diagnostic("E017", f"cannot parse {spec.workflow}: {exc}", path)]
     if not isinstance(workflow, dict):
-        return [*diags, _diag("E017", f"{spec.workflow}: expected a mapping", path)]
+        return [*diags, Diagnostic("E017", f"{spec.workflow}: expected a mapping", path)]
     versions, problem = _matrix_versions(workflow, spec)
     if problem:
-        return [*diags, _diag("E017", f"{spec.workflow}: {problem}", path)]
+        return [*diags, Diagnostic("E017", f"{spec.workflow}: {problem}", path)]
     by_version = {e.version: e for e in python}
     for e in python:
         if e.status in LIVE and e.version not in versions:
-            diags.append(_diag("E017", f"{e.status} Python {e.version} is missing from the "
+            diags.append(Diagnostic("E017", f"{e.status} Python {e.version} is missing from the "
                                f"{spec.job} matrix in {spec.workflow}", path))
     for version in sorted(versions):
         entry = by_version.get(version)
         if entry is None:
             hint = " (quote versions such as \"3.10\" so YAML keeps them as text)" \
                 if re.fullmatch(r"3\.[0-9]", version) else ""
-            diags.append(_diag("E017", f"Python {version} in the {spec.job} matrix has no "
+            diags.append(Diagnostic("E017", f"Python {version} in the {spec.job} matrix has no "
                                f"support record{hint}", path))
         elif entry.status == "unsupported":
-            diags.append(_diag("E017", f"unsupported Python {version} is in the {spec.job} "
+            diags.append(Diagnostic("E017", f"unsupported Python {version} is in the {spec.job} "
                                "matrix", path))
     for name, job in (workflow.get("jobs") or {}).items():
         for step in (job or {}).get("steps") or []:
@@ -226,19 +221,19 @@ def _check_workflow(cfg: Config, spec: SupportSpec, python: list[Entry], index: 
                 entry = by_version.get(version)
                 if entry is None or entry.status == "unsupported":
                     why = "is unsupported" if entry else "has no support record"
-                    diags.append(_diag("E017", f"job '{name}' pins Python {version}, which {why}",
+                    diags.append(Diagnostic("E017", f"job '{name}' pins Python {version}, which {why}",
                                        path))
     return diags
 
 
-def _check_features(cfg: Config, spec: SupportSpec, index: Index) -> list[Diagnostic]:
+def _check_features(spec: SupportSpec, index: Index) -> list[Diagnostic]:
     if not spec.features:
         return []
     diags: list[Diagnostic] = []
-    text = _read(cfg.root / spec.pyproject, spec.pyproject, diags, index)
+    text = _read(index.config.root / spec.pyproject, spec.pyproject, diags, index)
     known = extras(text) if text is not None else set()
     for glob in spec.features:
-        for path in sorted(glob.walk(cfg.ignore, index=index)):
+        for path in sorted(glob.walk(index.config.ignore, index=index)):
             if not path.is_file():
                 continue
             try:
@@ -253,10 +248,10 @@ def _check_features(cfg: Config, spec: SupportSpec, index: Index) -> list[Diagno
                         raise TypeError("runtime must be a mapping with a python specifier")
                     parse_specifier(python)
                 except (TypeError, ValueError) as exc:
-                    diags.append(_diag("E017", f"runtime: {exc}", path))
+                    diags.append(Diagnostic("E017", f"runtime: {exc}", path))
             extra = data.get("extra")
             if extra is not None and extra not in known:
-                diags.append(_diag("E017", f"extra '{extra}' is not declared in "
+                diags.append(Diagnostic("E017", f"extra '{extra}' is not declared in "
                                    f"[project.optional-dependencies] of {spec.pyproject}", path))
     return diags
 
@@ -290,21 +285,21 @@ def rewrite_table(text: str, path: Path, entries: list[Entry]) -> str:
     return replace(text, block, table_rows(entries))
 
 
-def _check_table(cfg: Config, spec: SupportSpec, entries: list[Entry], index: Index) -> list[Diagnostic]:
+def _check_table(spec: SupportSpec, entries: list[Entry], index: Index) -> list[Diagnostic]:
     if spec.table is None:
         return []
-    path = cfg.root / spec.table
+    path = index.config.root / spec.table
     diags: list[Diagnostic] = []
     text = _read(path, spec.table, diags, index)
     if text is None:
         return diags
     block = _table(text)
     if block is None:
-        return [_diag("E017", f"{spec.table} has no support table block; add {BEGIN} and {END} "
-                      "and run `ubiq maps --write`", path)]
+        return [Diagnostic("E017", f"{spec.table} has no support table block; add {BEGIN} and {END} "
+                           "and run `ubiq maps --write`", path)]
     if block.body != table_rows(entries):
-        return [_diag("E017", "support table is out of date with the support records; "
-                      "run `ubiq maps --write`", path)]
+        return [Diagnostic("E017", "support table is out of date with the support records; "
+                           "run `ubiq maps --write`", path)]
     return []
 
 
@@ -316,7 +311,7 @@ def _eol(entries: list[Entry], today: datetime.date) -> list[Diagnostic]:
         except ValueError:
             continue  # the schema reports a malformed date
         if e.status == "supported" and ended:
-            diags.append(_diag("W010", f"Python {e.version} is marked supported but its end of "
+            diags.append(Diagnostic("W010", f"Python {e.version} is marked supported but its end of "
                                f"life ({e.eol}) has passed; deprecate or drop it", e.path))
     return diags
 
@@ -327,13 +322,13 @@ def check_support(cfg: Config, today: datetime.date | None = None, *,
     spec = cfg.support
     if spec is None:
         return []
-    entries, diags = load_entries(cfg, spec, index)
+    entries, diags = load_entries(spec, index)
     diags += _check_records(entries)
     python = [e for e in entries if e.runtime == "python"]
     if python:
-        diags += _check_requires(cfg, spec, python, index)
-        diags += _check_workflow(cfg, spec, python, index)
-    diags += _check_table(cfg, spec, entries, index)
-    diags += _check_features(cfg, spec, index)
+        diags += _check_requires(spec, python, index)
+        diags += _check_workflow(spec, python, index)
+    diags += _check_table(spec, entries, index)
+    diags += _check_features(spec, index)
     diags += _eol(entries, today or datetime.datetime.now(datetime.timezone.utc).date())
     return diags
