@@ -20,6 +20,9 @@ that prove it before the work starts, and let the sync close the issue when they
 - Renaming a cited test means editing the record that cites it, even in a `done` plan: change
   the id in its `checks:` and don't keep a stale name. `ubiq check` reports E020 with the
   record file and line to edit.
+- To edit a cited test and keep its name, add an `edits:` entry to the record that cites it, naming
+  the test and why it changed ([cited tests](../github-sync.md#cited-tests)). Don't rename the test to
+  change a citation.
 - Each record kind's schema in `.ubiq/schemas/` names its fields.
 - Propose a decision that needs the owner's judgment in its own pull request, and stack
   the steps that build it on that pull request. The owner's merge accepts it
