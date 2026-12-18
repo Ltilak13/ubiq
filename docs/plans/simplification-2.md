@@ -542,6 +542,9 @@ steps:
     checks:
       - tests/test_one_home.py::test_features_page_keeps_no_hand_list_of_records
       - tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
+    edits:
+      - test: tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
+        why: "Decision 0039 gives a goal criterion an `untestable` field. The test now requires each `untestable` in the plan and goal schemas to reference the one definition in tracking.yaml, where it required none."
   stability-page:
     issue: 573
     priority: P1
