@@ -14,8 +14,23 @@ Run `python3 -m ubiq.cli` if `ubiq` is not on `PATH`.
 
 ## 0. Upgrade pins and skills
 
-Run this section when revisions disagree, a pin changed, or the owner requested an upgrade. A consistent installation skips it and continues at section 1.
+Run this section when revisions disagree, a pin changed, or the owner requested an upgrade. A consistent installation skips it and continues at section 1. Start at 0.0.
 A CLI version pin does not update installed agent skills. Check both.
+
+### 0.0 Choose the path
+
+Compare the baseline version with the target. A patch or minor upgrade (same major version) takes the short path. A major upgrade, or a baseline that is unknown, takes the full procedure in 0.1 to 0.4.
+
+**Short path (patch and minor):**
+
+1. Bump each pin to the target release: package requirements, lockfiles, pre-commit revisions, CI Action pins, and installed skills.
+2. Run `ubiq check`. Fix any new error through the [diagnostic fixes](../references/fix-diagnostics.md).
+3. Read the headings of the release notes across the interval. Open a section only when a heading names a file, setting, or check this repository uses.
+4. Stop. Report the old and new versions and the check result, then continue at section 1.
+
+Leave the short path for 0.1 to 0.4 when `ubiq check` newly fails and the fix is not obvious, or a release-note heading names a breaking change.
+
+**Full procedure (major):** 0.1 to 0.4.
 
 ### 0.1 Establish the baseline
 

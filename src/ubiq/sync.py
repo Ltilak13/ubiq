@@ -31,7 +31,6 @@ import os
 import re
 import sys
 import textwrap
-import urllib.error
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from datetime import datetime, timezone
@@ -87,7 +86,7 @@ class Desired:
     `ident` is copied into every action about the item. `marker` is the text
     inside the generated body marker that finds the issue again. `state` is
     `closed` when the record is done, else `open`. `priority` (`P1`, `P2`, `P3`, or
-    empty when the record sets none) is mirrored as the label `label_prefix + priority`.
+    empty when the record sets none) is mirrored as the label `sync.label_prefix + priority`.
     A nonzero `parent_issue` identifies the issue that owns this item’s sub-issues.
     `creates` is false when an open item with no issue should stay without one.
     """
@@ -100,7 +99,6 @@ class Desired:
     listed: tuple[int, ...] = ()
     close_comment: str = ''
     priority: str = ''
-    label_prefix: str = DEFAULT_LABEL_PREFIX
     # `requires`, split: issue numbers of the tracked records it names (None when the
     # record sets no `requires`, which leaves links and the generated line unmanaged)
     # and the pull requests it lists as `pr: <n>`.
@@ -116,9 +114,8 @@ class Desired:
     # plan with no `issue` find the issue the sync opened for it (`_resolve_parent`).
     parent_marker: str = ''
     creates: bool = True
-    # How `_fact_state` closes the issues: `completed`, or `not_planned` for a deferred
-    # criterion (`deferred`, which also makes a not-planned issue expected, not drift).
-    close_reason: str = 'completed'
+    # A deferred criterion: `_fact_state` closes its issues as `not_planned`, and a
+    # not-planned issue is expected, not drift.
     deferred: bool = False
     # A scenario-bound criterion whose scenario failed on this revision: when every
     # tracked issue is closed, open a new one instead of reopening (the sync never reopens).
@@ -129,7 +126,7 @@ class Desired:
     # lists, so that marker there is no orphan, and `_fact_body` rewrites it to `marker`.
     adopts: str = ''
     # `pr`: the record's implementing pull requests, and for each record it `requires`
-    # that has a `pr`, that record's name and pull requests (see `Stack`).
+    # that has a `pr`, that record's name and pull requests (`_stack_findings`).
     prs: tuple[int, ...] = ()
     required_prs: tuple[tuple[str, tuple[int, ...]], ...] = ()
 
@@ -144,14 +141,6 @@ class Desired:
     trunk: str = ''
     # A plan whose every step is proved while the plan is not `done` (`_fact_plan_complete`).
     complete: bool = False
-
-
-@dataclass(frozen=True)
-class Stack:
-    """A record's pull requests and the pull requests of the records it requires."""
-    ident: Mapping[str, str]
-    prs: tuple[int, ...]
-    required: tuple[tuple[str, tuple[int, ...]], ...]
 
 
 @dataclass(frozen=True)
@@ -211,10 +200,6 @@ def _checks_body(goal: Mapping[str, Any], ac: str, criterion: Mapping[str, Any],
             f"<!-- {marker} -->\n")
 
 
-def _feature_path(record: Mapping[str, Any]) -> str:
-    return proof.feature_file(record['path'])
-
-
 def goal_issue_desired(goals: Sequence[Mapping[str, Any]], sha: str = '',
                        results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
     """A goal's own `issue` closes when every one of its criteria holds.
@@ -261,7 +246,6 @@ def load_goal(file: RecordFile) -> dict[str, Any]:
 
 
 def goal_desired(goal: Mapping[str, Any], sha: str = '',
-                 label_prefix: str = DEFAULT_LABEL_PREFIX,
                  numbers: Mapping[str, int] | None = None,
                  pulls: Mapping[str, tuple[int, ...]] | None = None,
                  goal_issues: Mapping[str, int] | None = None,
@@ -293,7 +277,7 @@ def goal_desired(goal: Mapping[str, Any], sha: str = '',
         bound = proof.executable(criterion)
         if not bound and criterion.get('assessment') == 'met' and not isinstance(criterion.get('review'), Mapping):
             raise KeyError('review')  # the schema requires one; _kind_desired names the record
-        judgment = proof.judge(criterion, ac, _feature_path(goal), results, sha,
+        judgment = proof.judge(criterion, ac, proof.feature_file(goal['path']), results, sha,
                                claimed=criterion.get('assessment') == 'met')
         met = proof.criterion_met(goal, ac, results) is True
         failed = judgment.outcome == 'failed'
@@ -310,18 +294,17 @@ def goal_desired(goal: Mapping[str, Any], sha: str = '',
         items.append(Desired(
             kind='goal', ident={'goal': goal['name'], 'criterion': ac}, marker=marker,
             title=textwrap.shorten(f"{goal['name']} {ac}: {title}", 200),
-            body=(_scenario_body(goal, ac, _feature_path(goal), marker, failed) if criterion.get('scenario') is True
+            body=(_scenario_body(goal, ac, proof.feature_file(goal['path']), marker, failed) if criterion.get('scenario') is True
                   else _checks_body(goal, ac, criterion, marker, failed) if bound
                   else _goal_body(goal, ac, criterion, marker)),
             state='closed' if met or deferred else 'open', regression=failed,
             # A deferred issue the owner already closed keeps its own words: no comment is added.
             confirm_closed=not deferred, deferred=deferred,
-            close_reason='not_planned' if deferred else 'completed',
             listed=tuple(dict.fromkeys([*criterion.get('issues', []), *([criterion['issue']]
                                                                        if 'issue' in criterion else [])])),
             close_comment=comment, priority=resolve_priority(criterion, goal),
             creates=failed or not prioritized_only or bool(resolve_priority(criterion, goal)),
-            label_prefix=label_prefix, parent=parent, parent_issue=goal_issues.get(normalize(parent), 0),
+            parent=parent, parent_issue=goal_issues.get(normalize(parent), 0),
             prs=xref.pr_numbers(criterion.get('pr', [])),
             required_prs=_required_prs(criterion, pulls or {}),
             **_requires(criterion, numbers or {})))
@@ -391,7 +374,7 @@ def _step_body(plan_record: Mapping[str, Any], step: str, spec: Mapping[str, Any
             f"that changes them.\n\n<!-- {marker} -->\n")
 
 
-def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX,
+def plan_desired(plan_record: Mapping[str, Any],
                  step_issues: Mapping[str, int] | None = None, *,
                  sha: str = '', results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
     """One `Desired` per plan step, a sub-issue of the plan's issue that waits on its `requires`.
@@ -415,8 +398,8 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
     proposed = plan_record['status'] == 'proposed'
     steps = plan_record['steps']
     tracked = {name: spec for name, spec in steps.items() if spec.get('issue') or not spec.get('pr')}
-    marker_of = {name: _record_marker('plan', plan_record['name'], name) for name in steps}
-    feature = _feature_path(plan_record)
+    marker_of = {name: landed.step_marker(plan_record['name'], name) for name in steps}
+    feature = proof.feature_file(plan_record['path'])
 
     def issue_of(required: str) -> int | None:
         return steps[required].get('issue') if required in steps else (step_issues or {}).get(required)
@@ -446,7 +429,7 @@ def plan_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LAB
             state=state, listed=(spec['issue'],) if spec.get('issue') else (),
             close_comment=comment, confirm_closed=bool(comment),
             creates=not proposed and (plan_record['status'] != 'done' or failed), regression=failed,
-            label_prefix=label_prefix, priority=resolve_priority(spec, plan_record),
+            priority=resolve_priority(spec, plan_record),
             requires_markers=tuple(_step_marker(r, tracked, marker_of)
                                    for r in spec.get('requires', [])
                                    # a proposed plan's step without an issue never gets one
@@ -464,14 +447,14 @@ def _adopted_marker(spec: Mapping[str, Any]) -> str:
     moved = spec.get('moved_from')
     if not spec.get('issue') or not isinstance(moved, Mapping):
         return ''
-    return _record_marker('plan', moved['plan'], moved['step'])
+    return landed.step_marker(moved['plan'], moved['step'])
 
 
 def _plan_marker(plan_record: Mapping[str, Any]) -> str:
     """The marker its steps find their parent issue by: an active plan that names no `issue` gets one."""
     if plan_record['status'] != 'active' or plan_record.get('issue'):
         return ''
-    return _record_marker('plan', plan_record['name'])
+    return landed.plan_marker(plan_record['name'])
 
 
 def _plan_body(plan_record: Mapping[str, Any], marker: str) -> str:
@@ -481,7 +464,7 @@ def _plan_body(plan_record: Mapping[str, Any], marker: str) -> str:
             f"<!-- {marker} -->\n")
 
 
-def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAULT_LABEL_PREFIX,
+def plan_issue_desired(plan_record: Mapping[str, Any],
                        sha: str = '', results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
     """The plan's own `issue`: its priority label is mirrored, and a `done` plan closes it.
 
@@ -494,7 +477,7 @@ def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAU
     if plan_record['status'] == 'abandoned':
         return []
     name = plan_record['name']
-    marker = _record_marker('plan', name)
+    marker = landed.plan_marker(name)
     proofs = {step: proof.step_proof(plan_record, step, results, sha) for step in plan_record['steps']}
     done = plan_record['status'] == 'done'
     own = plan_record.get('issue')
@@ -506,8 +489,7 @@ def plan_issue_desired(plan_record: Mapping[str, Any], label_prefix: str = DEFAU
                     listed=(own,) if own else (),
                     close_comment=(f"Plan `{name}` is done. Its steps:\n\n{lines}\n\n"
                                    f"<!-- ubiq-plan-closed: {name} -->") if done else '',
-                    label_prefix=label_prefix, priority=plan_record.get('priority', ''),
-                    creates=bool(_plan_marker(plan_record)),
+                    priority=plan_record.get('priority', ''), creates=bool(_plan_marker(plan_record)),
                     complete=not done and bool(proofs) and all(proofs.values()))]
 
 
@@ -527,8 +509,7 @@ def _decision_comment(decision: Mapping[str, Any], replacement: Mapping[str, Any
             f"<!-- /ubiq-decision: {name} -->")
 
 
-def decision_desired(decisions: Sequence[Mapping[str, Any]],
-                     label_prefix: str = DEFAULT_LABEL_PREFIX) -> list[Desired]:
+def decision_desired(decisions: Sequence[Mapping[str, Any]]) -> list[Desired]:
     """One `Desired` per decision, tracking the issue its `question` names.
 
     An `accepted`, `superseded`, or `rejected` decision is `closed` (so its question issue closes, never
@@ -543,7 +524,7 @@ def decision_desired(decisions: Sequence[Mapping[str, Any]],
         comment = _decision_comment(d, replaced_by.get(d['name'])) if done else ''
         items.append(Desired(
             kind='decision', ident={'decision': d['name']}, marker='', title=d['name'], body='',
-            state='closed' if done and d.get('closes', True) else 'open', listed=(d['question'],), label_prefix=label_prefix,
+            state='closed' if done and d.get('closes', True) else 'open', listed=(d['question'],),
             comment=comment, comment_marker=f"<!-- ubiq-decision: {d['name']} -->" if done else ''))
     return items
 
@@ -553,10 +534,10 @@ def _step_marker(required: str, tracked: Mapping[str, Any], marker_of: Mapping[s
     if required in tracked:
         return marker_of[required]
     other, _, step = required.partition('/')
-    return _record_marker('plan', other, step)
+    return landed.step_marker(other, step)
 
 
-def backed_issue_numbers(cfg: Config, *, index: Index | None = None) -> set[int]:
+def backed_issue_numbers(index: Index) -> set[int]:
     """Every issue number that a record selected by `sync.records` names as `issue`, `issues`, or `question`.
 
     This includes plan steps and criteria of any status, whether or not the sync mirrors them.
@@ -573,19 +554,12 @@ def backed_issue_numbers(cfg: Config, *, index: Index | None = None) -> set[int]
         elif type(value) is int and value > 0 and key in ('issue', 'issues', 'question'):
             found.add(value)
 
-    assert cfg.sync is not None
-    index = index or Index(cfg)
-    for kind in dict.fromkeys(record.kind for record in cfg.sync.records):
+    sync = index.config.sync
+    assert sync is not None
+    for kind in dict.fromkeys(record.kind for record in sync.records):
         for file in record_files(index, kind, skip_unreadable=True):  # E009 reports the rest
             walk(file.data)
     return found
-
-
-def record_stacks(records: Mapping[str, Tracked]) -> list[Stack]:
-    """A `Stack` for each record that lists a `pr`; a record's name is its ident."""
-    pulls = {name: t.prs for name, t in records.items()}
-    return [Stack({'record': name}, t.prs, _required_prs({'requires': t.requires}, pulls))
-            for name, t in records.items() if t.prs]
 
 
 def _load_feature(file: RecordFile) -> dict[str, Any]:
@@ -596,7 +570,6 @@ def _load_feature(file: RecordFile) -> dict[str, Any]:
 
 
 def feature_desired(feature: Mapping[str, Any], sha: str = '',
-                    label_prefix: str = DEFAULT_LABEL_PREFIX,
                     results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
     """One `Desired` for a feature record: open while `planned`, closed once `shipped`.
 
@@ -611,7 +584,7 @@ def feature_desired(feature: Mapping[str, Any], sha: str = '',
         status_shipped = feature_status(feature) == 'shipped'
     except PlanError as exc:
         raise SyncError(f"{feature['path']}: {exc}") from exc
-    where = _feature_path(feature)
+    where = proof.feature_file(feature['path'])
     bound = proof.executable(feature)
     judgment = proof.judge(feature, name, where, results, sha, claimed=status_shipped)
     shipped = judgment.proved if bound else status_shipped
@@ -634,7 +607,7 @@ def feature_desired(feature: Mapping[str, Any], sha: str = '',
         state='closed' if shipped else 'open',
         listed=(feature['issue'],) if 'issue' in feature else (),
         close_comment=comment if shipped else '', priority=feature.get('priority', ''),
-        label_prefix=label_prefix, regression=judgment.outcome == 'failed',
+        regression=judgment.outcome == 'failed',
         confirm_closed=bool(judgment.text) and shipped)]
 
 
@@ -647,7 +620,7 @@ def desired_from_config(cfg: Config, results: Mapping[tuple[str, str], str] | No
     criteria and the goals that contain them have no scenario proof.
     """
     index = index or Index(cfg)
-    return _Records(cfg, index).desired('', tracked_records(cfg, index=index), results)
+    return _Records(index).desired('', tracked_records(cfg, index=index), results)
 
 
 # -- record kinds: one adapter per kind, and the records one sync run reads -------------
@@ -656,7 +629,6 @@ def desired_from_config(cfg: Config, results: Mapping[tuple[str, str], str] | No
 class _Context:
     """What a sync run gives every kind to build its desired items."""
     sha: str
-    label_prefix: str
     numbers: Mapping[str, int]  # normalized record name -> `issue`, to resolve `requires`
     pulls: Mapping[str, tuple[int, ...]]  # normalized record name -> `pr`, for stacks
     prioritized_only: bool
@@ -696,7 +668,7 @@ class _Decisions(_Kind):
         return decision_record(file)
 
     def desired(self, records: list[dict[str, Any]], context: _Context) -> list[Desired]:
-        return decision_desired(records, context.label_prefix)
+        return decision_desired(records)
 
 
 class _Goals(_Kind):
@@ -709,7 +681,7 @@ class _Goals(_Kind):
         goal_issues = {g['name']: g['issue'] for g in records}
         items: list[Desired] = []
         for goal in records:
-            items += goal_desired(goal, context.sha, context.label_prefix, context.numbers, context.pulls,
+            items += goal_desired(goal, context.sha, context.numbers, context.pulls,
                                   goal_issues, prioritized_only=context.prioritized_only, results=context.results)
         return items + goal_issue_desired(records, context.sha, context.results)
 
@@ -736,15 +708,15 @@ class _Plans(_Kind):
                        if spec.get('issue')}
         items: list[Desired] = []
         for plan_record in records:
-            items += plan_issue_desired(plan_record, context.label_prefix, context.sha, context.results)
-            items += plan_desired(plan_record, context.label_prefix, step_issues,
+            items += plan_issue_desired(plan_record, context.sha, context.results)
+            items += plan_desired(plan_record, step_issues,
                                   sha=context.sha, results=context.results)
         return items
 
     def markers(self, records: list[dict[str, Any]]) -> set[str]:
         return {marker for p in records
-                for marker in (_record_marker('plan', p['name']),
-                               *(_record_marker('plan', p['name'], step) for step in p['steps']))}
+                for marker in (landed.plan_marker(p['name']),
+                               *(landed.step_marker(p['name'], step) for step in p['steps']))}
 
 
 class _Features(_Kind):
@@ -756,7 +728,7 @@ class _Features(_Kind):
 
     def desired(self, records: list[dict[str, Any]], context: _Context) -> list[Desired]:
         return [item for feature in records
-                for item in feature_desired(feature, context.sha, context.label_prefix, context.results)]
+                for item in feature_desired(feature, context.sha, context.results)]
 
     def markers(self, records: list[dict[str, Any]]) -> set[str]:
         return {_record_marker('feature', f['name']) for f in records}
@@ -777,10 +749,10 @@ def _fails(kind: _Kind, record: dict[str, Any], context: _Context) -> bool:
 class _Records:
     """The records `sync.records` selects for one sync run; each kind loads once."""
 
-    def __init__(self, cfg: Config, index: Index | None = None):
-        assert cfg.sync is not None
-        self.cfg = cfg
-        self.index = index or Index(cfg)
+    def __init__(self, index: Index):
+        assert index.config.sync is not None
+        self.cfg = index.config
+        self.index = index
         self._loaded: dict[str, list[dict[str, Any]]] = {}
 
     def configured(self, kind: _Kind) -> bool:
@@ -796,7 +768,7 @@ class _Records:
                 results: Mapping[tuple[str, str], str] | None) -> list[Desired]:
         sync = self.cfg.sync
         assert sync is not None
-        context = _Context(sha, sync.label_prefix,
+        context = _Context(sha,
                            {name: t.issue for name, t in tracked.items() if t.issue is not None},
                            {name: t.prs for name, t in tracked.items()},
                            sync.create == 'prioritized', results)
@@ -829,7 +801,7 @@ def load_plans(index: Index) -> list[dict[str, Any]]:
 
 def tracked_kinds_and_records(cfg: Config, *, index: Index | None = None) -> list[tuple[str, dict[str, Any]]]:
     """(kind, record) for each goal, plan, and feature record that `sync.records` selects, read through `index`."""
-    records = _Records(cfg, index)
+    records = _Records(index or Index(cfg))
     return [(kind.name, record) for kind in _KINDS if kind.name in ('goal', 'plan', 'feature')
             for record in records.of(kind)]
 
@@ -877,15 +849,15 @@ class Snapshot:
     the repository's branch names: an open issue is in progress while a plan step's
     `branch`, or a branch named `issue-<n>`, is among them.
 
-    From the records: `stacks` are further records whose pull requests are checked,
-    `records` supplies explicit issue/PR pairings, `backed` the numbers that records name
+    From the records: `records` maps each tracked record's normalized name to its issue,
+    pull requests, and `requires` (`tracked_records`), for the explicit issue/PR pairings
+    and the stack check of every record that lists a `pr`; `backed` the numbers that records name
     (`backed_issue_numbers`, None to skip the `unbacked` check), and `known_markers` the
     markers of current records that are not desired items.
     """
     issues: Sequence[Issue]
     pulls: Sequence[Pull] = ()
-    stacks: Iterable[Stack] = ()
-    records: Iterable[Tracked] = ()
+    records: Mapping[str, Tracked] = field(default_factory=dict)
     backed: Iterable[int] | None = None
     branches: Iterable[str] = ()
     known_markers: Iterable[str] = ()
@@ -895,9 +867,10 @@ class Snapshot:
 
 @dataclass(frozen=True)
 class PlanOptions:
-    """The `sync:` settings `plan` reads: whether an `unbacked` issue is drift, the labels
-    that exempt one, and the days after which a tracked open issue is `stale` (`now` is
-    the clock that measures them)."""
+    """The `sync:` settings `plan` reads: the prefix of the priority labels, whether an
+    `unbacked` issue is drift, the labels that exempt one, and the days after which a
+    tracked open issue is `stale` (`now` is the clock that measures them)."""
+    label_prefix: str = DEFAULT_LABEL_PREFIX
     unbacked_drift: bool = False
     unbacked_ignore_labels: Iterable[str] = ()
     stale_after_days: int | None = None
@@ -916,6 +889,7 @@ class _View:
     merged_pulls: Mapping[int, str]
     in_review: set[int]
     started: set[int]
+    label_prefix: str
 
 
 def _marked(snapshot: Iterable[Issue]) -> dict[str, list[Issue]]:
@@ -959,7 +933,8 @@ def _fact_exists(item: Desired, tracked: Sequence[int], view: _View) -> list[Act
         return []
     if tracked and not (item.regression and all(view.issues.get(n, {}).get('state') == 'closed' for n in tracked)):
         return []
-    labels = [item.label_prefix + item.priority] if _mirrors_priority(item) else []
+    label = _priority_label(item, view.label_prefix)
+    labels = [label] if label else []
     body = set_blocked_by(item.body, item.requires_prs)
     title = textwrap.shorten(f"Regression: {item.title}", 200) if tracked else item.title
     return [{'action': 'create', **item.ident, 'title': title, 'body': body,
@@ -974,7 +949,7 @@ def _fact_state(item: Desired, tracked: Sequence[int], view: _View) -> list[Acti
     """
     if item.state != 'closed':
         return []
-    extra = {} if item.close_reason == 'completed' else {'reason': item.close_reason}
+    extra = {'reason': 'not_planned'} if item.deferred else {}
     return [{'action': 'close', **item.ident, 'issue': n, 'comment': item.close_comment, **extra}
             for n in tracked if view.issues.get(n, {}).get('state') == 'open']
 
@@ -1060,9 +1035,10 @@ def confirmable(desired: Iterable[Desired], snapshot: Sequence[Issue]) -> list[i
     return list(dict.fromkeys(found))
 
 
-def _mirrors_priority(item: Desired) -> bool:
+def _priority_label(item: Desired, prefix: str) -> str:
+    """The label that mirrors the item's `priority`, or '' when it sets none."""
     # An empty prefix would own every label, so it owns none.
-    return bool(item.priority and item.label_prefix.strip())
+    return prefix + item.priority if item.priority and prefix.strip() else ''
 
 
 def _label_names(issue: Issue) -> list[str]:
@@ -1071,16 +1047,17 @@ def _label_names(issue: Issue) -> list[str]:
 
 
 def _fact_priority(item: Desired, tracked: Sequence[int], view: _View) -> list[Action]:
-    """An open issue carries exactly one label with the prefix: `label_prefix + priority`.
+    """An open issue carries exactly one label with the prefix: `sync.label_prefix + priority`.
 
     Only labels that start with the prefix are added or removed; every other label is
     left alone, and so is the issue when the record sets no `priority`. A label that
     someone changed on GitHub is a `label` action, which is drift. Names compare
     without regard to case, as GitHub does.
     """
-    if not _mirrors_priority(item) or item.state != 'open':
+    want = _priority_label(item, view.label_prefix)
+    if not want or item.state != 'open':
         return []
-    prefix, want = item.label_prefix.casefold(), (item.label_prefix + item.priority)
+    prefix = view.label_prefix.casefold()
     actions: list[Action] = []
     for n in tracked:
         issue = view.issues.get(n)
@@ -1187,12 +1164,8 @@ def _contested_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapp
     for item, tracked in items:
         if item.kind != 'plan-step':
             continue
-        own = _record_marker('plan', item.ident['plan'], item.ident['step'])
         working = [n for n, pull in sorted(pulls.items())
-                   if set(tracked) & {i for k in ('closes', 'keyword_closes', 'closing_intent', 'refs', 'mentions')
-                                      for i in pull.get(k, ())}
-                   or own in pull.get('markers', ())
-                   or (item.ident['plan'], item.ident['step']) in pull.get('steps', ())]
+                   if landed.covers(pull, item.ident['plan'], item.ident['step'], issues=tracked)]
         if len(working) > 1 and not set(working) <= set(item.prs):
             names = ', '.join(f'#{n}' for n in working)
             notes.append({'action': 'contested-step', **item.ident, 'prs': working,
@@ -1236,7 +1209,7 @@ def _restarted_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapp
     found: list[Action] = []
     for item, covering, working in _restart_claims(items, pulls, closed, issues):
         plan_name, step = item.ident['plan'], item.ident['step']
-        merged = sorted(p['number'] for p in covering if landed.landed(p))
+        merged = landed.landed_numbers(covering)
         if merged:
             done = ', '.join(f'#{n}' for n in merged)
             names = ', '.join(f'#{n}' for n in working)
@@ -1246,10 +1219,6 @@ def _restarted_steps(items: Iterable[tuple[Desired, Sequence[int]]], pulls: Mapp
                                     f"not list, and open pull request {names} works on it; check the merged work "
                                     f"before starting, then list {done} in the step's pr or close {names}"})
     return found
-
-
-def _stack_of(item: Desired) -> Stack:
-    return Stack(item.ident, item.prs, item.required_prs)
 
 
 def _bases_below(base: str, pulls: Mapping[int, Pull]) -> set[str]:
@@ -1265,7 +1234,8 @@ def _bases_below(base: str, pulls: Mapping[int, Pull]) -> set[str]:
     return seen
 
 
-def _stack_findings(stack: Stack, pulls: Mapping[int, Pull]) -> list[Action]:
+def _stack_findings(ident: Mapping[str, str], own: Sequence[int], required: Sequence[tuple[str, tuple[int, ...]]],
+                    pulls: Mapping[int, Pull]) -> list[Action]:
     """A `stack` action when an open pull request of the record is not stacked on the
     head branch of an open pull request of a record it requires.
 
@@ -1275,16 +1245,15 @@ def _stack_findings(stack: Stack, pulls: Mapping[int, Pull]) -> list[Action]:
     pull request targets the trunk). With several required records, the stack may hold
     any of their heads. Report only: the sync never retargets a pull request.
     """
-    wanted = {r: pulls[r]['head'] for _, prs in stack.required for r in prs
-              if r in pulls and r not in stack.prs}
+    wanted = {r: pulls[r]['head'] for _, prs in required for r in prs if r in pulls and r not in own}
     if not wanted:
         return []
     heads = set(wanted.values())
-    names = [name for name, prs in stack.required if any(r in wanted for r in prs)]
-    return [{'action': 'stack', **stack.ident, 'pr': n, 'base': pulls[n]['base'],
+    names = [name for name, prs in required if any(r in wanted for r in prs)]
+    return [{'action': 'stack', **ident, 'pr': n, 'base': pulls[n]['base'],
              'expected': sorted(heads), 'requires': names,
              'reason': "pull request is not stacked on the head branch of a required record's pull request"}
-            for n in stack.prs if n in pulls and not heads & _bases_below(pulls[n]['base'], pulls)]
+            for n in own if n in pulls and not heads & _bases_below(pulls[n]['base'], pulls)]
 
 
 def _step_landed_at(item: Desired, closed: Sequence[Pull]) -> str:
@@ -1402,7 +1371,7 @@ def _fact_status(item: Desired, tracked: Sequence[int], view: _View) -> list[Act
 
 def _fact_stack(item: Desired, tracked: Sequence[int], view: _View) -> list[Action]:
     """The record's open pull requests are stacked on those of the records it requires (`_stack_findings`)."""
-    return _stack_findings(_stack_of(item), view.pulls)
+    return _stack_findings(item.ident, item.prs, item.required_prs, view.pulls)
 
 
 def _fact_listed(item: Desired, tracked: Sequence[int], view: _View) -> list[Action]:
@@ -1438,7 +1407,7 @@ def _fact_unmarked_step(item: Desired, tracked: Sequence[int], view: _View) -> l
     return [{'action': 'warn', **item.ident, 'issue': i['number'],
              'reason': f"the step names a pr and no issue, so open issue #{i['number']} that carries its "
                        f"marker would never close; add issue: {i['number']} to the step"}
-            for i in view.by_marker.get(_record_marker('plan', item.ident['plan'], item.ident['step']), [])
+            for i in view.by_marker.get(landed.step_marker(item.ident['plan'], item.ident['step']), [])
             if i.get('state') == 'open']
 
 
@@ -1479,19 +1448,28 @@ def _fact_part_of(item: Desired, tracked: Sequence[int], view: _View) -> list[Ac
 
 
 def _keyword_warnings(items: Iterable[Desired], by_marker: Mapping[str, list[Issue]],
-                     pulls: Mapping[int, Pull]) -> list[Action]:
-    """A `warn` for an open pull request that closes an unmet goal criterion's own issue by keyword.
+                     issues: Mapping[int, Issue], pulls: Mapping[int, Pull]) -> list[Action]:
+    """A `warn` for an open pull request that closes, by keyword, an issue that only proof may close.
 
-    The criterion's own issue is the one the sync opened for it (it carries the marker).
-    GitHub would close it on merge whether or not the criterion holds; the sync closes it
-    when the criterion is met. Name it with `Refs #n` instead. Issues a criterion lists in
-    `issues:` are work items that their pull requests may close.
+    Those are the own issue of an unmet goal criterion (the one the sync opened for it, which
+    carries the marker) and every open issue of an unproved plan step (its `issue` and the one
+    carrying its marker). GitHub would close it on merge whether or not the record holds; the sync
+    closes it when the criterion is met or the step is proved. Name it with `Refs #n` instead.
+    Issues a criterion lists in `issues:` are work items that their pull requests may close.
     """
-    owned = {i['number']: item for item in items if item.confirm_closed and item.state == 'open'
-             for i in by_marker.get(item.marker, []) if i.get('state') == 'open'}
-    return [{'action': 'warn', **owned[n].ident, 'issue': n, 'pr': p,
+    owned: dict[int, tuple[Desired, str]] = {}
+    for item in items:
+        if item.state != 'open':
+            continue
+        marked = [i['number'] for i in by_marker.get(item.marker, []) if i.get('state') == 'open']
+        if item.kind == 'plan-step':
+            listed = [n for n in item.listed if issues.get(n, {}).get('state') == 'open']
+            owned.update(dict.fromkeys([*listed, *marked], (item, 'step is proved')))
+        elif item.confirm_closed:
+            owned.update(dict.fromkeys(marked, (item, 'criterion is met')))
+    return [{'action': 'warn', **owned[n][0].ident, 'issue': n, 'pr': p,
              'reason': f'pull request #{p} closes #{n} by keyword; the sync closes it when the '
-                       f'criterion is met, so write `Refs #{n}`'}
+                       f'{owned[n][1]}, so write `Refs #{n}`'}
             for p, pull in sorted(pulls.items()) for n in pull.get('keyword_closes', ()) if n in owned]
 
 
@@ -1565,10 +1543,13 @@ FACTS: tuple[Callable[[Desired, Sequence[int], _View], list[Action]], ...] = (
 
 # What a record says about an issue's priority or links. When several records track one issue
 # they must agree: the first one acts, and a disagreement is a `warn` that skips the fact.
-CLAIMS: dict[Any, tuple[str, Callable[[Desired], Any]]] = {
-    _fact_priority: ('priority', lambda item: item.label_prefix + item.priority
-                    if _mirrors_priority(item) and item.state == 'open' else None),
-    _fact_requires: ('requires', lambda item: tuple(sorted(item.requires))
+# The status labels are a constant claim: only the first record acts, so an issue gets one action.
+# A claim reads the item and `sync.label_prefix`.
+CLAIMS: dict[Any, tuple[str, Callable[[Desired, str], Any]]] = {
+    _fact_status: ('status', lambda item, prefix: True),
+    _fact_priority: ('priority', lambda item, prefix: _priority_label(item, prefix) or None
+                    if item.state == 'open' else None),
+    _fact_requires: ('requires', lambda item, prefix: tuple(sorted(item.requires))
                     if item.requires is not None and item.state == 'open' else None)}
 
 
@@ -1576,14 +1557,14 @@ CLAIMS: dict[Any, tuple[str, Callable[[Desired], Any]]] = {
 STATE_FACTS = (_fact_state, _fact_closed_unproved)
 
 
-def _disagreements(items: Sequence[tuple[Desired, Sequence[int]]]) -> tuple[list[Action], dict[Any, set[int]]]:
+def _disagreements(items: Sequence[tuple[Desired, Sequence[int]]], prefix: str) -> tuple[list[Action], dict[Any, set[int]]]:
     """A `warn` for each issue whose records claim different values, and those issues per fact."""
     warns: list[Action] = []
     skip: dict[Any, set[int]] = {fact: set() for fact in (*CLAIMS, *STATE_FACTS)}
     for fact, (name, claim) in CLAIMS.items():
         claimed: dict[int, dict[Any, list[str]]] = {}
         for item, tracked in items:
-            if (value := claim(item)) is not None:
+            if (value := claim(item, prefix)) is not None:
                 for n in tracked:
                     claimed.setdefault(n, {}).setdefault(value, []).append('/'.join(item.ident.values()))
         for n, values in claimed.items():
@@ -1670,13 +1651,13 @@ def _tracked_by(desired: Iterable[Desired], by_marker: Mapping[str, list[Issue]]
             for item in desired]
 
 
-def _view(snapshot: Snapshot, by_marker: Mapping[str, list[Issue]],
+def _view(snapshot: Snapshot, label_prefix: str, by_marker: Mapping[str, list[Issue]],
           tracked_by: Sequence[tuple[Desired, Sequence[int]]]) -> _View:
     """Index the snapshot once, and find the issues an open pull request or a branch works on."""
     open_pulls = {p['number']: p for p in snapshot.pulls}
     in_review = {n for pull in open_pulls.values()
                  for source in ('closes', 'closing_intent', 'refs') for n in pull.get(source, ())}
-    in_review.update(record.issue for record in snapshot.records
+    in_review.update(record.issue for record in snapshot.records.values()
                      if record.issue is not None and any(pr in open_pulls for pr in record.prs))
     branches = set(snapshot.branches)
     started = {n for b in branches for n in branch_numbers(b)}
@@ -1686,11 +1667,7 @@ def _view(snapshot: Snapshot, by_marker: Mapping[str, list[Issue]],
         if item.branch in branches:
             started.update(tracked)
     return _View({i['number']: i for i in snapshot.issues}, by_marker, open_pulls,
-                 snapshot.closed_pulls, snapshot.merged_pulls, in_review, started)
-
-
-# Facts that only the first record tracking an issue acts on: an issue gets one status label action.
-FIRST_ONLY = (_fact_status,)
+                 snapshot.closed_pulls, snapshot.merged_pulls, in_review, started, label_prefix)
 
 
 def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = PlanOptions()) -> list[Action]:
@@ -1709,7 +1686,7 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
     """
     by_marker = _marked(snapshot.issues)
     tracked_by = _tracked_by(desired, by_marker)
-    view = _view(snapshot, by_marker, tracked_by)
+    view = _view(snapshot, options.label_prefix, by_marker, tracked_by)
     coming = {item.marker for item, tracked in tracked_by if _fact_exists(item, tracked, view)}
     items: list[tuple[Desired, list[int]]] = []
     unresolved: list[Action] = []
@@ -1719,8 +1696,7 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
         item, warns = _resolve_parent(item, tracked, by_marker, coming)
         unresolved += warns
         items.append((item, tracked))
-    actions, skip = _disagreements(items)
-    skip.update({fact: set() for fact in FIRST_ONLY})
+    actions, skip = _disagreements(items, view.label_prefix)
     actions += unresolved
     tracked_issues: set[int] = set()
     tracker: dict[int, Mapping[str, str]] = {}
@@ -1731,21 +1707,19 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
         found = [a for fact in FACTS
                  for a in fact(item, [n for n in tracked if n not in skip[fact]] if fact in skip else tracked, view)]
         for fact, (_, claim) in CLAIMS.items():
-            if claim(item) is not None:
+            if claim(item, view.label_prefix) is not None:
                 skip[fact].update(tracked)  # the first record's say is the only one acted on
-        for fact in FIRST_ONLY:
-            skip[fact].update(tracked)
         actions += found
         if not found and (item.marker or item.kind != 'plan-step'):
             reason = ('deferred' if item.deferred else 'met') + '; no open issue' if item.state == 'closed' else 'tracked'
             actions.append({'action': 'noop', **item.ident, 'reason': reason, 'issues': tracked})
     actions += _landing_findings(view.closed_pulls, view.pulls, view.issues, tracker)
-    actions += _keyword_warnings((item for item, _ in items), by_marker, view.pulls)
+    actions += _keyword_warnings((item for item, _ in items), by_marker, view.issues, view.pulls)
     actions += _contested_steps(items, view.pulls)
     actions += _restarted_steps(items, view.pulls, view.closed_pulls, view.issues)
     current_markers = set(snapshot.known_markers) | {item.marker for item, _ in items if item.marker}
     # A step tracked by its pull request alone still owns its marker; `_fact_unmarked_step` names the issue.
-    current_markers |= {_record_marker('plan', item.ident['plan'], item.ident['step'])
+    current_markers |= {landed.step_marker(item.ident['plan'], item.ident['step'])
                         for item, _ in items if item.kind == 'plan-step' and not item.marker}
     adopted = {(item.adopts, n) for item, _ in items if item.adopts for n in item.listed}
     orphans = [{'action': 'orphan', 'issue': issue['number'], 'marker': marker,
@@ -1759,8 +1733,11 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
     untracked = [n for n in view.issues if n not in tracked_issues and n not in orphan_numbers]
     if untracked:
         actions += _status_labels({}, untracked, view, keep_manual=True)
-    for stack in snapshot.stacks:
-        actions += _stack_findings(stack, view.pulls)
+    prs_of = {name: t.prs for name, t in snapshot.records.items()}
+    for name, t in snapshot.records.items():  # records that mirror no issue are checked too
+        if t.prs:
+            actions += _stack_findings({'record': name}, t.prs, _required_prs({'requires': t.requires}, prs_of),
+                                       view.pulls)
     if snapshot.backed is not None:
         actions += _unbacked(view, tracked_issues, snapshot, options)
     if options.stale_after_days:
@@ -1773,7 +1750,7 @@ def _unbacked(view: _View, tracked_issues: set[int], snapshot: Snapshot, options
     """An `unbacked` action for each open issue that no record tracks, lists, marks, or names."""
     marked_issues = {issue['number'] for issues in view.by_marker.values() for issue in issues}
     known = (tracked_issues | marked_issues | set(snapshot.backed or ())
-             | {r.issue for r in snapshot.records if r.issue is not None})
+             | {r.issue for r in snapshot.records.values() if r.issue is not None})
     exempt = {x.casefold() for x in options.unbacked_ignore_labels}
     drifts = options.unbacked_drift
     return [{'action': 'unbacked', 'issue': n, 'title': issue.get('title', ''), 'drift': drifts,
@@ -1828,8 +1805,6 @@ ACTIONS = {
     'plan-complete': NOTE, 'contested-step': NOTE, 'needs-attention': NOTE, 'proposed-plan-proved': NOTE,
     'unbacked': UNBACKED, 'stale': LISTED, 'noop': IN_SYNC,
 }
-NOT_DRIFT = tuple(name for name, kind in ACTIONS.items() if kind in (NOTE, LISTED, IN_SYNC))
-REPORT_ONLY = tuple(name for name, kind in ACTIONS.items() if kind == REPORT)
 
 
 def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Action]:
@@ -1837,17 +1812,17 @@ def drift(actions: Iterable[Action], ignore_derived: bool = False) -> list[Actio
     `note` (`ACTIONS`), and an `unbacked` issue the settings do not make drift. With `ignore_derived`,
     also not the derived status labels (`_derived_status`) nor a "met at" comment owed to an
     issue that GitHub closed by keyword: both wait only for the next sync of `main`."""
-    return [a for a in actions if a['action'] not in NOT_DRIFT and not (a['action'] == 'unbacked' and not a.get('drift'))
+    return [a for a in actions if ACTIONS.get(a['action']) not in (NOTE, LISTED, IN_SYNC) and not (a['action'] == 'unbacked' and not a.get('drift'))
             and not (ignore_derived and (_derived_status(a) or a['action'] == 'comment'))]
 
 
-# What `--apply` cannot fix is `REPORT_ONLY`. An
+# What `--apply` cannot fix is a `report only` action. An
 # `unbacked` action is also one when the settings make it drift. A `pending` warn is
 # not: it waits on an issue that the same run creates.
 
 
 def _report_only(action: Action) -> bool:
-    return ((action['action'] in REPORT_ONLY and not action.get('pending'))
+    return ((ACTIONS.get(action['action']) == REPORT and not action.get('pending'))
             or bool(action['action'] == 'unbacked' and action.get('drift')))
 
 
@@ -1990,18 +1965,6 @@ def cmd_sync(args, transport: Transport = urllib_transport, pause: float = 1.0) 
         return fail(str(exc), code=2)
 
 
-def _report_unbacked(actions: Sequence[Action]) -> None:
-    unbacked = [a['issue'] for a in actions if a['action'] == 'unbacked']
-    if unbacked:
-        print(f"unbacked: no record names open issue(s) {', '.join(f'#{n}' for n in unbacked)}", file=sys.stderr)
-
-
-def _attention(plans: Sequence[Mapping[str, Any]], goals: Sequence[Mapping[str, Any]], sha: str,
-               results: Mapping[tuple[str, str], str] | None) -> list[Action]:
-    """`needs-attention` for each proved step whose advanced criterion is neither met nor deferred."""
-    return needs_attention(plans, goals, results, sha)
-
-
 def proposed_plans_proved(plans: Sequence[Mapping[str, Any]], sha: str,
                           results: Mapping[tuple[str, str], str] | None) -> list[Action]:
     """A `proposed-plan-proved` note for each `proposed` plan with more than half of its steps proved.
@@ -2032,228 +1995,15 @@ def report_attention(actions: Sequence[Action]) -> None:
             print(f"proposed plan: {action['plan']}: {action['reason']}", file=sys.stderr)
 
 
-def _report_stale(actions: Sequence[Action]) -> None:
+def _report(actions: Sequence[Action]) -> None:
+    """Print the `unbacked` and `stale` issues, one line each, then the notes."""
+    unbacked = [a['issue'] for a in actions if a['action'] == 'unbacked']
+    if unbacked:
+        print(f"unbacked: no record names open issue(s) {', '.join(f'#{n}' for n in unbacked)}", file=sys.stderr)
     stale = [a for a in actions if a['action'] == 'stale']
     if stale:
         print('stale: ' + ', '.join(f"#{a['issue']} ({a['idle_days']}d)" for a in stale), file=sys.stderr)
-
-
-# A cited test (`tests/x.py::test_y`), a formal citation (`tla:specs/x.tla#Name`), `scenario: true`, or
-# `status: done` line in a step: the work that proves it.
-PROOF_LINE_RE = re.compile(r'^\s+(?:-\s+(?:\S+::\S+|[\x22\x27]?[a-z][a-z0-9_]*:[^\s:#]+#\S+)|scenario:\s*true|status:\s*done)'
-                           r'\s*(?:#.*)?$')
-
-
-def _proof_commits(root: Path, path: str, step: str) -> dict[str, set[str]]:
-    """The commits that last changed each line of a step that states its proof, from `git blame`,
-    each with the lines it wrote there (stripped)."""
-    try:
-        text = (root / path).read_text(encoding='utf-8')
-    except OSError:
-        return {}
-    span = landed.step_span(text.split('\n'), step)
-    if span is None:
-        return {}
-    done = revision.run_git(root, 'blame', '--line-porcelain', '-L', f'{span[0] + 1},{span[1]}', '--', path)
-    commits: dict[str, set[str]] = {}
-    sha = ''
-    for row in done.stdout.decode('utf-8', errors='replace').splitlines():
-        if re.match(r'^[0-9a-f]{40} ', row):
-            sha = row.split(' ', 1)[0]
-        elif row.startswith('\t') and PROOF_LINE_RE.match(row[1:]) and sha.strip('0'):
-            commits.setdefault(sha, set()).add(row[1:].strip())
-    return commits
-
-
-def _adds_lines(github: GitHub, number: int, path: str, lines: set[str]) -> bool:
-    """Whether a pull request's own diff (against its base) adds one of `lines` to `path`."""
-    return any(
-        changed.get('filename') == path and any(
-            row.startswith('+') and row[1:].strip() in lines
-            for row in (changed.get('patch') or '').splitlines())
-        for changed in github._paged(f'/pulls/{number}/files'))
-
-
-def _commit_pulls(github: GitHub, sha: str, path: str, lines: set[str]) -> list[int]:
-    """The merged pull request that brought a commit's `lines` to `path`.
-
-    A squash merge names one pull request. Once a stack merges upward, every layer below the commit's
-    own holds it too, so among several only those whose own diff adds the lines count, and of those
-    the first to merge.
-    """
-    try:
-        batch = github._call('GET', f'{github.api}/commits/{sha}/pulls')
-    except urllib.error.HTTPError as exc:
-        if exc.code in (404, 422):
-            return []
-        raise
-    merged = [p for p in batch if isinstance(p, dict) and p.get('merged_at')] if isinstance(batch, list) else []
-    if len(merged) > 1:
-        merged = [p for p in merged if _adds_lines(github, p['number'], path, lines)]
-    return [min(merged, key=lambda p: (p['merged_at'], p['number']))['number']] if merged else []
-
-
-def _stacked_source(github: GitHub, closed: Sequence[Pull], number: int, path: str, lines: set[str]) -> list[int]:
-    """The layers of a stack merged into pull request `number` whose own diff adds `lines` to `path`.
-
-    A stack that merges upward lands through its bottom pull request, which GitHub may name alone
-    for the commit. The layer that wrote the lines did the work, so it is the one to record.
-    """
-    heads = {p['number']: p['head'] for p in closed}
-    found: list[int] = []
-    bases, seen = [heads.get(number)], {number}
-    while bases:
-        base = bases.pop()
-        for pull in closed:
-            if pull.get('merged') and pull['base'] == base and pull['number'] not in seen:
-                seen.add(pull['number'])
-                bases.append(pull['head'])
-                if _adds_lines(github, pull['number'], path, lines):
-                    found.append(pull['number'])
-    return sorted(found)
-
-
-_Unrecorded = tuple[Mapping[str, Any], str, str, 'int | None', list[int]]
-
-
-def _unrecorded_steps(plans: Sequence[Mapping[str, Any]], sha: str, results: Mapping[tuple[str, str], str] | None,
-                      snapshot: Sequence[Issue]) -> list[_Unrecorded]:
-    """Each step `landed.unrecorded` finds, as `(plan, step, why, opened, issues)`: `opened` is the
-    issue the sync opened for a step with no `issue`, and `issues` are those that track the step."""
-    proved = {(p['name'], step): bool(proof.step_proof(p, step, results, sha)) for p in plans for step in p['steps']}
-    closed_issues = {i['number'] for i in snapshot if i.get('state') == 'closed'}
-    marked = _marked(snapshot)
-    found: list[_Unrecorded] = []
-    for plan_record, step, why in landed.unrecorded(plans, proved, closed_issues):
-        spec = plan_record['steps'][step]
-        # The issue the sync opened for a step with no `issue`: keep tracking it once the step has a pr.
-        opened = None if spec.get('issue') else next(
-            iter(_tracking_marked(marked.get(_record_marker('plan', plan_record['name'], step), []))), None)
-        found.append((plan_record, step, why, opened, [spec['issue']] if spec.get('issue') else [opened] if opened else []))
-    return found
-
-
-def _unissued_steps(plans: Sequence[Mapping[str, Any]], snapshot: Sequence[Issue]) -> list[tuple[Mapping[str, Any], str, int]]:
-    """Each step of an active or done plan that names a `pr` and no `issue` while an issue the sync
-    opened carries its marker, with that issue's number. `unrecorded` never finds these: they have a `pr`."""
-    marked = _marked(snapshot)
-    found = []
-    for plan_record in plans:
-        if plan_record.get('status') not in ('active', 'done') or not isinstance(plan_record.get('steps'), Mapping):
-            continue
-        for step, spec in plan_record['steps'].items():
-            if not isinstance(spec, Mapping) or spec.get('issue') or not spec.get('pr'):
-                continue
-            opened = next(iter(_tracking_marked(marked.get(_record_marker('plan', plan_record['name'], step), []))), None)
-            if opened is not None:
-                found.append((plan_record, step, opened))
-    return found
-
-
-def _covering(closed: Iterable[Pull], unrecorded: _Unrecorded) -> list[Pull]:
-    """The closed pull requests that `landed.covers` an unrecorded step."""
-    plan_record, step, _, _, issues = unrecorded
-    return [p for p in closed
-            if landed.covers(p, plan_record['name'], step, plan_record['steps'][step].get('branch', ''), issues)]
-
-
-def _opened_plan_issues(plans: Sequence[Mapping[str, Any]], snapshot: Sequence[Issue]) -> list[tuple[Mapping[str, Any], int]]:
-    """Each active plan with no `issue`, with the number of the issue the sync opened for it
-    (`plan_issue_desired`), which carries its marker."""
-    marked = _marked(snapshot)
-    found = [(p, next(iter(_tracking_marked(marked.get(_record_marker('plan', p['name']), []))), None))
-             for p in plans if not p.get('issue') and p['status'] == 'active']
-    return [(p, number) for p, number in found if number is not None]
-
-
-def _finished(plans: Sequence[Mapping[str, Any]], features: Sequence[Mapping[str, Any]], sha: str,
-              results: Mapping[tuple[str, str], str] | None) -> list[tuple[Mapping[str, Any], str, str]]:
-    """`(record, status, why)` for each active plan whose every step is proved, and each `planned`
-    feature whose executable proof passed: the status `--record-prs` writes. A proposed plan keeps
-    its `proposed-plan-proved` note, and a feature with no executable proof is shipped by a person
-    (`judge` proves it only by its review when it claims `shipped`)."""
-    found: list[tuple[Mapping[str, Any], str, str]] = [
-        (p, 'done', 'every step is proved') for p in plans
-        if p['status'] == 'active' and p['steps'] and all(proof.step_proof(p, s, results, sha) for s in p['steps'])]
-    return found + [(f, 'shipped', 'its proof passed') for f in features
-                    if f.get('status') == 'planned' and proof.judge(f, f['name'], _feature_path(f), results, sha).proved]
-
-
-def _record_prs(root: Path, github: GitHub, steps: Sequence[_Unrecorded], closed_pulls: Sequence[Pull],
-                plan_issues: Sequence[tuple[Mapping[str, Any], int]] = (),
-                unissued: Sequence[tuple[Mapping[str, Any], str, int]] = (),
-                finished: Sequence[tuple[Mapping[str, Any], str, str]] = ()) -> int:
-    """`ubiq sync github --record-prs`: write `pr:` into each step `landed.unrecorded` finds.
-
-    A step's pull requests are the merged ones that reached the trunk and `landed.covers` it, read
-    from the recent closed pull requests. When none does, they are the pull requests that brought
-    the commits which last changed the step's cited tests, `scenario: true`, or `status: done` line on
-    this checkout, or the layer of a stack merged into one of them that wrote those lines.
-    A step with neither is printed as unmatched and left alone. A step with no `issue` whose marker an
-    issue the sync opened carries also gets that `issue`, since a step with a `pr` and no `issue`
-    tracks no issue. An active plan with no `issue` gets the issue the sync opened for it, which
-    carries its marker. A step that already names a `pr` and no `issue`, which an earlier run recorded
-    before the sync opened its issue, gets that issue too (`unissued`). An active plan whose every
-    step is proved gets `status: done`, and a planned feature whose proof passed `status: shipped`
-    (`finished`). Prints what it wrote as JSON: `recorded` (pull requests and issues), `finished`
-    (status), and `unmatched`.
-    """
-    recorded, unmatched, written = [], [], []
-    for plan_record, step, number in unissued:
-        entry = {'plan': plan_record['name'], 'step': step, 'path': plan_record['path'], 'issue': number,
-                 'why': "the sync opened the step's issue"}
-        path = root / plan_record['path']
-        try:
-            path.write_text(landed.set_step_issue(path.read_text(encoding='utf-8'), step, number), encoding='utf-8')
-        except (OSError, ValueError) as exc:
-            unmatched.append({**entry, 'reason': str(exc)})
-            continue
-        recorded.append(entry)
-    for plan_record, plan_issue in plan_issues:
-        entry = {'plan': plan_record['name'], 'path': plan_record['path'], 'issue': plan_issue,
-                 'why': "the sync opened the plan's issue"}
-        path = root / plan_record['path']
-        try:
-            path.write_text(landed.set_plan_issue(path.read_text(encoding='utf-8'), plan_issue), encoding='utf-8')
-        except (OSError, ValueError) as exc:
-            unmatched.append({**entry, 'reason': str(exc)})
-            continue
-        recorded.append(entry)
-    for unrecorded in steps:
-        plan_record, step, why, opened, _ = unrecorded
-        prs = sorted(p['number'] for p in _covering(closed_pulls, unrecorded) if landed.landed(p))
-        if not prs:
-            found: set[int] = set()
-            for commit, lines in _proof_commits(root, plan_record['path'], step).items():
-                for n in _commit_pulls(github, commit, plan_record['path'], lines):
-                    found.update(_stacked_source(github, closed_pulls, n, plan_record['path'], lines) or [n])
-            prs = sorted(found)
-        entry = {'plan': plan_record['name'], 'step': step, 'path': plan_record['path'], 'why': why}
-        if not prs:
-            unmatched.append({**entry, 'reason': 'no merged pull request covers the step'})
-            continue
-        path = root / plan_record['path']
-        try:
-            path.write_text(landed.set_step_pr(path.read_text(encoding='utf-8'), step, prs, opened), encoding='utf-8')
-        except (OSError, ValueError) as exc:
-            unmatched.append({**entry, 'reason': str(exc)})
-            continue
-        recorded.append({**entry, 'pr': prs, **({'issue': opened} if opened else {})})
-    for record, status, why in finished:
-        kind = 'plan' if status == 'done' else 'feature'
-        entry = {kind: record['name'], 'path': record['path'], 'status': status, 'why': why}
-        path = root / record['path']
-        try:
-            path.write_text(landed.set_status(path.read_text(encoding='utf-8'), status), encoding='utf-8')
-        except (OSError, ValueError) as exc:
-            unmatched.append({**entry, 'reason': str(exc)})
-            continue
-        written.append(entry)
-    _dump({'recorded': recorded, 'finished': written, 'unmatched': unmatched})
-    for entry in unmatched:
-        name = '/'.join(entry[k] for k in ('plan', 'step', 'feature') if k in entry)
-        print(f"unmatched: {name} ({entry['why']}): {entry['reason']}", file=sys.stderr)
-    return 0
+    report_attention(actions)
 
 
 def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github: bool,
@@ -2263,14 +2013,14 @@ def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github:
     cfg = load_config(root)
     if cfg.sync is None:
         return []
-    records = _Records(cfg)
+    records = _Records(Index(cfg))
     plans = records.of(_Plans())
     results = None
     if results_path:
         # scenarios loads gherkin (about 80 ms), which most commands do not need
         from .scenarios import load_results
         results = load_results(Path(results_path), root, plan_tags=records.named_tags())
-    proved = {(p['name'], step): bool(proof.step_proof(p, step, results)) for p in plans for step in p['steps']}
+    proved = proof.proved_steps(plans, results)
     closed: set[int] = set()
     if read_github:
         repo = cfg.sync.repo or os.environ.get('GITHUB_REPOSITORY', '')
@@ -2281,7 +2031,7 @@ def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github:
                       for spec in p['steps'].values()
                       if isinstance(spec, Mapping) and spec.get('issue') and not spec.get('pr')}
         for number in sorted(candidates):
-            issue = github._issue(number)
+            issue = github.issue(number)
             if issue and issue.get('state') == 'closed':
                 closed.add(number)
     return landed.diagnostics(root, landed.unrecorded(plans, proved, closed))
@@ -2366,11 +2116,68 @@ def _sync(options: SyncOptions, root: Path, source: Path, transport: Transport, 
             etags.save(complete=status in (0, 1))
 
 
+def _unrecorded_steps(plans: Sequence[Mapping[str, Any]], sha: str, results: Mapping[tuple[str, str], str] | None,
+                      snapshot: Sequence[Issue]) -> list[landed.Unrecorded]:
+    """Each step `landed.unrecorded` finds, as `(plan, step, why, opened, issues)`: `opened` is the
+    issue the sync opened for a step with no `issue`, and `issues` are those that track the step."""
+    closed_issues = {i['number'] for i in snapshot if i.get('state') == 'closed'}
+    marked = _marked(snapshot)
+    found: list[landed.Unrecorded] = []
+    for plan_record, step, why in landed.unrecorded(plans, proof.proved_steps(plans, results, sha), closed_issues):
+        spec = plan_record['steps'][step]
+        # The issue the sync opened for a step with no `issue`: keep tracking it once the step has a pr.
+        opened = None if spec.get('issue') else next(
+            iter(_tracking_marked(marked.get(landed.step_marker(plan_record['name'], step), []))), None)
+        found.append((plan_record, step, why, opened, [spec['issue']] if spec.get('issue') else [opened] if opened else []))
+    return found
+
+
+def _unissued_steps(plans: Sequence[Mapping[str, Any]], snapshot: Sequence[Issue]) -> list[tuple[Mapping[str, Any], str, int]]:
+    """Each step of an active or done plan that names a `pr` and no `issue` while an issue the sync
+    opened carries its marker, with that issue's number. `unrecorded` never finds these: they have a `pr`."""
+    marked = _marked(snapshot)
+    found = []
+    for plan_record in plans:
+        if plan_record.get('status') not in ('active', 'done') or not isinstance(plan_record.get('steps'), Mapping):
+            continue
+        for step, spec in plan_record['steps'].items():
+            if not isinstance(spec, Mapping) or spec.get('issue') or not spec.get('pr'):
+                continue
+            opened = next(iter(_tracking_marked(marked.get(landed.step_marker(plan_record['name'], step), []))), None)
+            if opened is not None:
+                found.append((plan_record, step, opened))
+    return found
+
+
+def _opened_plan_issues(plans: Sequence[Mapping[str, Any]], snapshot: Sequence[Issue]) -> list[tuple[Mapping[str, Any], int]]:
+    """Each active plan with no `issue`, with the number of the issue the sync opened for it
+    (`plan_issue_desired`), which carries its marker."""
+    marked = _marked(snapshot)
+    found = [(p, next(iter(_tracking_marked(marked.get(landed.plan_marker(p['name']), []))), None))
+             for p in plans if not p.get('issue') and p['status'] == 'active']
+    return [(p, number) for p, number in found if number is not None]
+
+
 def _read_and_act(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Path, source: Path, repo: str,
                   baseline: list[Action] | None, github: GitHub, shared: SharedReads | None) -> int:
     """Plan against GitHub's state and report it, or apply it; the exit status of `ubiq sync github`."""
     try:
-        planned = _plan_run(cfg, settings, options, root, source, github)
+        index = Index(cfg)
+        records = _Records(index)
+        results = None
+        if options.results:
+            # scenarios loads gherkin (about 80 ms), which most commands do not need
+            from .scenarios import load_results
+            try:
+                results = load_results(Path(options.results), root, declaration_root=source,
+                                       plan_tags=records.named_tags())
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                print(f'error: --results: {exc}', file=sys.stderr)
+                return 2
+        sha = _head(root, options)
+        if options.record_prs:
+            return _record(root, github, records, sha, results)
+        actions, pulls = _plan_run(settings, options, index, records, results, sha, github)
         if shared:
             shared.save()
     except SyncError as exc:
@@ -2383,34 +2190,48 @@ def _read_and_act(cfg: Config, settings: PlanOptions, options: SyncOptions, root
         print(f'error: a record field has the wrong type ({type(exc).__name__}: {exc}); '
               'run ubiq check for the schema error', file=sys.stderr)
         return 2
-    if isinstance(planned, int):
-        return planned
-    actions, pulls = planned
     if options.check:
         return _check(actions, baseline, options, repo, _stack_pulls(options.pull_number, pulls))
-    if not options.apply:
-        return _print_plan(actions)
+    if not options.apply:  # the default: print every action, change nothing
+        _dump(actions)
+        report_attention(actions)
+        return 0
     return _apply(actions, github)
 
 
-def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Path, source: Path,
-              github: GitHub) -> tuple[list[Action], list[Pull]] | int:
-    """Read the records and GitHub, and plan; `--record-prs` and a bad `--results` end with an exit code.
-    Returns the actions and the open pull requests."""
-    index = Index(cfg)
-    tracked = tracked_records(cfg, index=index)
-    records = _Records(cfg, index)
-    results = None
-    if options.results:
-        # scenarios loads gherkin (about 80 ms), which most commands do not need
-        from .scenarios import load_results
-        try:
-            results = load_results(Path(options.results), root, declaration_root=source,
-                                   plan_tags=records.named_tags())
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            print(f'error: --results: {exc}', file=sys.stderr)
-            return 2
-    sha = _head(root, options)
+def _finished(plans: Sequence[Mapping[str, Any]], features: Sequence[Mapping[str, Any]], sha: str,
+              results: Mapping[tuple[str, str], str] | None) -> list[tuple[Mapping[str, Any], str, str]]:
+    """`(record, status, why)` for each active plan whose every step is proved, and each `planned`
+    feature whose executable proof passed: the status `--record-prs` writes. A proposed plan keeps
+    its `proposed-plan-proved` note, and a feature with no executable proof is shipped by a person
+    (`judge` proves it only by its review when it claims `shipped`)."""
+    found: list[tuple[Mapping[str, Any], str, str]] = [
+        (p, 'done', 'every step is proved') for p in plans
+        if p['status'] == 'active' and p['steps'] and all(proof.step_proof(p, s, results, sha) for s in p['steps'])]
+    return found + [(f, 'shipped', 'its proof passed') for f in features
+                    if f.get('status') == 'planned'
+                    and proof.judge(f, f['name'], proof.feature_file(f['path']), results, sha).proved]
+
+
+def _record(root: Path, github: GitHub, records: _Records, sha: str,
+            results: Mapping[tuple[str, str], str] | None) -> int:
+    """`--record-prs`: read the issues and the closed pull requests, then write what `landed.record_prs` finds."""
+    plans, issues = records.of(_Plans()), github.snapshot()
+    unrecorded = _unrecorded_steps(plans, sha, results, issues)
+    # Whether a merged stacked pull request reached the trunk costs one compare read, so read it
+    # only for those that cover an unrecorded step.
+    closed_pulls = github.closed_pulls(used=lambda closed: {p['number'] for step in unrecorded
+                                                            for p in landed.covering(closed, step)})
+    return landed.record_prs(root, github, unrecorded, closed_pulls,
+                             _opened_plan_issues(plans, issues), _unissued_steps(plans, issues),
+                             _finished(plans, records.of(_Features()), sha, results))
+
+
+def _plan_run(settings: PlanOptions, options: SyncOptions, index: Index, records: _Records,
+              results: Mapping[tuple[str, str], str] | None, sha: str,
+              github: GitHub) -> tuple[list[Action], list[Pull]]:
+    """Read GitHub, and plan the records against it. Returns the actions and the open pull requests."""
+    tracked = tracked_records(index.config, index=index)
     desired = records.desired(sha, tracked, results)
     parents = {d.parent_issue for d in desired if d.parent_issue}
     issues = github.snapshot(parents)
@@ -2428,24 +2249,16 @@ def _plan_run(cfg: Config, settings: PlanOptions, options: SyncOptions, root: Pa
     pulls = github.pulls({p['path']: p['name'] for p in records.of(_Plans())} if options.apply else None)
     open_numbers = {pull['number'] for pull in pulls}
     # Whether a merged stacked pull request reached the trunk costs one compare read, so read it
-    # only for those whose answer this run uses: the plan's (`reachable_used`), or the unrecorded steps'.
-    unrecorded = _unrecorded_steps(records.of(_Plans()), sha, results, issues) if options.record_prs else []
-    closed_pulls = github.closed_pulls(used=lambda closed: (
-        {p['number'] for step in unrecorded for p in _covering(closed, step)} if options.record_prs
-        else reachable_used(desired, issues, pulls, closed)))
+    # only for those whose answer this run uses (`reachable_used`).
+    closed_pulls = github.closed_pulls(used=lambda closed: reachable_used(desired, issues, pulls, closed))
     # The closed list says which of these merged and into what, so only the older ones cost a read.
     merged = github.merged_pulls((n for item in desired if item.trunk and item.state == 'open'
                                   for n in item.prs if n not in open_numbers), closed_pulls)
-    if options.record_prs:
-        return _record_prs(root, github, unrecorded, closed_pulls,
-                           _opened_plan_issues(records.of(_Plans()), issues),
-                           _unissued_steps(records.of(_Plans()), issues),
-                           _finished(records.of(_Plans()), records.of(_Features()), sha, results))
-    snapshot = Snapshot(issues, pulls, record_stacks(tracked), tracked.values(),
-                        backed_issue_numbers(cfg, index=index), github.branches(), records.markers(),
+    snapshot = Snapshot(issues, pulls, tracked,
+                        backed_issue_numbers(index), github.branches(), records.markers(),
                         merged_pulls=merged, closed_pulls=closed_pulls)
     actions = plan(desired, snapshot, settings)
-    actions += _attention(records.of(_Plans()), records.of(_Goals()), sha, results)
+    actions += needs_attention(records.of(_Plans()), records.of(_Goals()), results, sha)
     return actions + proposed_plans_proved(records.of(_Plans()), sha, results), pulls
 
 
@@ -2476,24 +2289,13 @@ def _check(actions: list[Action], baseline: list[Action] | None, options: SyncOp
     if found:
         print(f'drift: {len(found)} difference(s) between the records and {repo}: {_summary(found)}',
               file=sys.stderr)
-    _report_unbacked(actions)
-    _report_stale(actions)
-    report_attention(actions)
+    _report(actions)
     return 1 if found else 0
-
-
-def _print_plan(actions: list[Action]) -> int:
-    """The default mode: print every action, change nothing."""
-    _dump(actions)
-    report_attention(actions)
-    return 0
 
 
 def _apply(actions: list[Action], github: GitHub) -> int:
     """`--apply`: perform the actions, and exit 1 when a finding needs a person."""
-    _report_unbacked(actions)
-    _report_stale(actions)
-    report_attention(actions)
+    _report(actions)
     warnings = [a for a in actions if _report_only(a)]
     done: list[Action] = []
     try:

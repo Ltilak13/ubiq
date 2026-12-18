@@ -112,7 +112,7 @@ def entries(spec: CatalogSpec, index: Index) -> list[dict]:
     return found
 
 
-def catalog_refs(spec: CatalogSpec, policy: Policy, index: Index, root: Path,
+def catalog_refs(spec: CatalogSpec, policy: Policy, index: Index,
                  errors: list[str] | None = None) -> list[Ref]:
     """Each inventory value is a catalog ref that must resolve (E006).
     Entries that cannot name a term are appended to `errors` (E005). The catalog is read
@@ -132,7 +132,7 @@ def catalog_refs(spec: CatalogSpec, policy: Policy, index: Index, root: Path,
             continue
         raw = str(item)
         name = _term_of(raw, spec.term)
-        refs.append(Ref(policy, raw, normalize(name), None, anchor(spec, root), i + 1,
+        refs.append(Ref(policy, raw, normalize(name), None, anchor(spec, index.config.root), i + 1,
                         target=name))
     return refs
 
@@ -142,7 +142,7 @@ def anchor(spec: CatalogSpec, root: Path) -> Path:
     return spec.file or root / "ubiq.yaml"
 
 
-def glob_matches(spec: CatalogSpec, root: Path, ignore, trace, index: Index) -> tuple[list[Path], list[Diagnostic]]:
+def glob_matches(spec: CatalogSpec, ignore, trace, index: Index) -> tuple[list[Path], list[Diagnostic]]:
     """The files the catalog's globs match, and E005 for each glob that matches none."""
     matched: set[Path] = set()
     diags: list[Diagnostic] = []
@@ -150,7 +150,7 @@ def glob_matches(spec: CatalogSpec, root: Path, ignore, trace, index: Index) -> 
         found = expand((glob,), ignore, trace, "catalog", index=index)
         if not found:
             diags.append(Diagnostic("E005", f"catalog glob '{glob.pattern}' matches no file",
-                                    anchor(spec, root)))
+                                    anchor(spec, index.config.root)))
         matched.update(found)
     return sorted(matched), diags
 
@@ -201,7 +201,7 @@ def catalog_cover_gaps(refs: list[Ref], file: Path, glossary: Glossary,
     return diags
 
 
-def catalog_path_gaps(spec: CatalogSpec, root: Path, cover_files: set[Path], policy: Policy,
+def catalog_path_gaps(spec: CatalogSpec, cover_files: set[Path], policy: Policy,
                       errors: list[str], index: Index, matched: Sequence[Path] = ()) -> list[Diagnostic]:
     """`term: path`: each entry names a repository file (E006 at the entry's line when it
     does not exist), and each file matching `cover` must be listed (E007).
@@ -214,7 +214,7 @@ def catalog_path_gaps(spec: CatalogSpec, root: Path, cover_files: set[Path], pol
         text = index.entry(spec.file).text
         assert isinstance(text, str)  # `_items` has read it
         lines = text.splitlines()
-    root = root.resolve()
+    root = index.config.root.resolve()
     listed: set[Path] = {p.resolve() for p in matched}
     diags: list[Diagnostic] = []
     at = 0

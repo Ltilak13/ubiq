@@ -115,6 +115,9 @@ criteria:
     adopts: table-keys
   AC37:
     scenario: true
+    adopts: vale-export
+  AC38:
+    scenario: true
     adopts: scope-review
 ---
 

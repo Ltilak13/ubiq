@@ -542,6 +542,9 @@ steps:
     checks:
       - tests/test_one_home.py::test_features_page_keeps_no_hand_list_of_records
       - tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
+    edits:
+      - test: tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
+        why: "Decision 0039 gives a goal criterion an `untestable` field. The test now requires each `untestable` in the plan and goal schemas to reference the one definition in tracking.yaml, where it required none."
   stability-page:
     issue: 573
     priority: P1
@@ -722,6 +725,175 @@ steps:
     pr: 617
     checks:
       - tests/test_release_version.py::test_release_dry_run_covers_what_the_release_pins_and_runs
+  release-wait-shared:
+    priority: P3
+    requires: []
+    branch: s2b/scripts-commands
+    base: s2b/plan
+    pr: 886
+    checks:
+      - tests/test_command_shape.py::test_the_release_script_waits_for_checks_with_the_push_script_loop
+      - tests/test_command_shape.py::test_a_failed_check_names_the_failure_text_the_caller_gives
+  adoption-measure-once:
+    priority: P3
+    requires: []
+    branch: s2b/scripts-commands
+    base: s2b/plan
+    pr: 886
+    checks:
+      - tests/test_command_shape.py::test_adoption_with_results_measures_the_repository_once
+  candidate-data:
+    priority: P3
+    requires: []
+    branch: s2b/views
+    base: s2b/records
+    pr: 882
+    checks:
+      - tests/test_views_shape.py::test_map_sync_reads_no_record_again_and_keeps_no_one_entry_tables
+  candidate-state:
+    priority: P3
+    requires: []
+    branch: s2b/views
+    base: s2b/records
+    pr: 882
+    checks:
+      - tests/test_views_shape.py::test_the_state_of_a_map_candidate_is_decided_once_on_the_candidate
+  query-filters:
+    priority: P3
+    requires: []
+    branch: s2b/views
+    base: s2b/records
+    pr: 882
+    checks:
+      - tests/test_views_shape.py::test_query_filters_travel_as_one_value_and_the_repository_query_lives_in_query
+  unreachable-branches:
+    priority: P3
+    requires: []
+    branch: s2b/check
+    base: s2b/sync
+    pr: 884
+    checks:
+      - tests/test_core_shape.py::test_unreferenced_takes_no_modules_it_never_reads
+      - tests/test_core_shape.py::test_a_delimiter_states_every_field_and_its_qualified_pattern_is_never_none
+      - tests/test_core_shape.py::test_restated_values_reads_the_document_without_a_fallback_parse
+      - tests/test_core_shape.py::test_the_tolerant_feature_reader_returns_only_its_scenarios
+      - tests/test_core_shape.py::test_support_check_builds_diagnostics_without_a_renamed_constructor
+      - tests/test_core_shape.py::test_a_state_diagram_renders_from_facts_without_reading_the_record
+  delimiter-parsed-once:
+    priority: P3
+    requires: []
+    branch: s2b/check
+    base: s2b/sync
+    pr: 884
+    checks:
+      - tests/test_core_shape.py::test_a_delimiter_compiles_from_the_values_config_validated_not_the_raw_mapping
+  config-validation-helpers:
+    priority: P3
+    requires: []
+    branch: s2b/check
+    base: s2b/sync
+    pr: 884
+    checks:
+      - tests/test_core_shape.py::test_config_tests_a_mapping_in_one_helper
+      - tests/test_core_shape.py::test_a_malformed_map_preset_is_invalid_config_with_a_typo_hint
+      - tests/test_core_shape.py::test_each_sync_default_is_stated_once_where_config_reads_it
+  lenient-vocabulary:
+    priority: P3
+    requires: []
+    branch: s2b/records
+    base: s2b/check
+    pr: 883
+    checks:
+      - tests/test_core_shape.py::test_a_lenient_repository_graph_reads_a_linked_field_as_the_scan_does
+      - tests/test_core_shape.py::test_no_reader_takes_a_lenient_flag_beside_the_index_that_holds_it
+  scan-errors-always-kept:
+    priority: P3
+    requires: []
+    branch: s2b/records
+    base: s2b/check
+    pr: 883
+    checks:
+      - tests/test_index_shape.py::test_check_reports_an_unscannable_schema_pattern_beside_the_other_diagnostics
+  sync-thin-wrappers:
+    priority: P3
+    requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_the_sync_has_no_one_line_wrappers_for_attention_stacks_printing_or_feature_paths
+      - tests/test_sync_shape.py::test_a_desired_item_derives_its_close_reason_from_deferred
+  step-pull-coverage:
+    priority: P3
+    requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_only_landed_spells_the_step_marker_and_the_issue_fields_of_a_pull_request
+      - tests/test_sync_shape.py::test_only_landed_filters_the_closed_pull_requests_that_landed_a_step
+      - tests/test_sync_shape.py::test_only_proof_maps_each_step_to_whether_it_is_proved
+  label-prefix-on-options:
+    priority: P3
+    requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_the_label_prefix_is_a_setting_of_the_run_not_of_each_desired_item
+  step-spans:
+    priority: P3
+    requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_one_parser_reads_the_step_spans_of_a_plan
+      - tests/test_sync_shape.py::test_open_and_closed_pull_requests_build_their_shared_fields_once
+  tracked-stacks:
+    priority: P3
+    requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_the_snapshot_carries_the_tracked_records_once_and_plan_derives_their_stacks
+  sync-action-table:
+    priority: P3
+    requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_one_table_classifies_each_action_for_drift_and_the_reports
+  record-prs-out-of-planner:
+    priority: P3
+    requires: []
+    branch: s2b/sync
+    base: s2b/scripts-commands
+    pr: 885
+    checks:
+      - tests/test_sync_shape.py::test_the_record_prs_mode_lives_in_landed_and_reads_github_through_public_methods
+  index-carries-config:
+    priority: P3
+    requires: []
+    branch: claude/ubiq-merge-order-reorient-2ss9wx
+    base: s2b/views
+    pr: 889
+    checks:
+      - tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
+      - tests/test_index_shape.py::test_bound_schema_takes_no_root_it_never_read
+      - tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
+    issue: 897
+  index-carries-config-cited:
+    priority: P3
+    requires: []
+  generated-block-table:
+    priority: P3
+    requires: []
+  kind-table:
+    priority: P3
+    requires: [typed-work-records]
   plan-issue-decision:
     requires: []
     branch: pi/plan-issue-decision
@@ -910,6 +1082,47 @@ A step above is proved by the tests it cites, and those tests cover that one fin
 - `status-proof-warnings`: No check reports a record whose `status` contradicts its proof. `status-follows-proof` and `decisions-log-state` list the cases that the audit found by reading: four `proposed` plans with most of their steps proved, a `proposed` goal whose plan is active, and decision 0021, which is `proposed` while `spec.md` cites it as the rule. Report each of the three cases as a warning in the command that can see it: `ubiq check` where the records alone show it, and the notes of `ubiq next --results` and the sync where it needs the proof results. Do this after `status-follows-proof`, so that the new warnings start at zero.
 - `ci-health-flag`: The Continuous integration findings came from reading the Actions history by hand on 2026-12-12: 30 of the last 100 `ci` runs failed or were cancelled, the `apply` job took 36.9 minutes at the 90th percentile, and `main` was 848 commits past the last release (`sync-check-quota`, `sync-apply-queue`, `pinned-docs-match-release`). No test can see these numbers, and no job reads them: the only scheduled trigger is the sync in [github-sync.yml](../../.github/workflows/github-sync.yml). Add a scheduled job that reads the Actions and releases APIs, writes the failure rate, the run times, the number of waiting runs, and the commits and days since the last release to its summary, and fails when one of them passes a threshold that the workflow states. The failed run is the flag; the job writes no issue.
 - `release-dry-run`: Nothing runs the steps of the Release workflow between releases. The break in `release-recipe-tag` came in 57 commits after v0.16.1 and showed only at the next dispatch, when `main` was 860 commits past that tag. [test_release_version.py](../../tests/test_release_version.py) tests the version script and the pin update on fixture repositories, and no test runs the recipe after the pin update. Add a job that runs the version, pin, validation and recipe steps for the next tag without the push, on pull requests that change the workflow, the recipe script, or a pinned file. `workflow-code-to-scripts` moves that logic into scripts, which makes the job one call.
+
+## Audit of 2026-12-14
+
+A second audit read every module of `src/ubiq` and the scripts on commit 86d176f, and looked for concepts that the code states in more than one place. Vulture reports nothing and a clone search reports one clone, so reading found each step below. The audit was checked again on commit 3df995ef: one finding was already done there and is not a step, and the steps say what changed. Unless a step says so, it changes no behavior, and the suite stays green without an edit to an assertion. A step gets `checks:` in the pull request that starts its work, and each cited test fails on `main`.
+
+The steps land in small pull requests, one for each group below: Scripts and commands; Maps and query; Check, with its two behavior fixes on top; and Sync. `index-carries-config` is left for its own pull request after the others land, because it changes how cited tests call the code; the functions that those tests call wait in `index-carries-config-cited`.
+
+Dropped: the audit also found that `diagram` in [record_maps.py](../../src/ubiq/record_maps.py) spelled each arrow label in a condition ladder and that `RELATIONS` in [view_edits.py](../../src/ubiq/view_edits.py) held the inverse by hand. `main` now keeps one `ARROWS` table and derives `RELATIONS` from it, so that step is done. Its remainder is `candidate-data`.
+
+### Scripts and commands
+
+- `release-wait-shared`: `wait_for_checks` in [release_version.py](../../scripts/release_version.py) copies `required_checks`, `latest` and `wait_for_checks` from [push_after_checks.py](../../scripts/push_after_checks.py), about 35 lines. Keep one copy, and give it the time limit, the poll interval and the failure prefix as arguments.
+- `adoption-measure-once`: `cmd_adoption` in [cli.py](../../src/ubiq/cli.py) calls `measure(built)` a second time when `--results` or `--since` is set. The second report differs only in fields that `render` in [adoption.py](../../src/ubiq/adoption.py) does not read. Render the first report.
+
+### Maps and query
+
+- `candidate-data`: `CARRIED` in `view_edits.py` restates the `field` of each entry of `record_maps.ARROWS`, and `_record_data` reads a record again that `candidates` already loaded. Carry the owner's data on `Candidate`, and read the field from `ARROWS`.
+- `candidate-state`: `cmd_maps` in `cli.py`, `check` in `record_maps.py`, and `_regenerate` in `view_edits.py` each decide whether a candidate is unselectable, empty, missing, prospective, stale or current. Decide it once, as a property of `Candidate`. Keep each message as it is.
+- `query-filters`: `select` and `select_repositories` in [query.py](../../src/ubiq/query.py) repeat the same resolve, match, direction, status and envelope code. Six filters pass by keyword through `cmd_query`, `_query_repositories`, `select`, `_resolve` and `_follow`. `_query_repositories` in `cli.py` is 64 lines of query logic and calls the private `query._repository`. Put the filters in one dataclass, share the tail, and move `_query_repositories` into `query.py`.
+
+### Check
+
+- `unreachable-branches`: Code that cannot run or that no code reads. `_unreferenced` in [symbols.py](../../src/ubiq/symbols.py) takes `modules` and never reads it. `Delimiter.qualified` in [scan.py](../../src/ubiq/scan.py) is always set, so its test for `None` is dead. The `interpret` fallback in `restated_values` in [check.py](../../src/ubiq/check.py) cannot run. `_tolerant_declarations` in [scenarios.py](../../src/ubiq/scenarios.py) returns a list that is always empty. `run_checks` compiles patterns that are compiled. `_diag` in [support_check.py](../../src/ubiq/support_check.py) is `Diagnostic` under another name. `render` in [state_diagram.py](../../src/ubiq/state_diagram.py) parses the facts again and raises a problem that both callers excluded. The audit's finding in `pytest_plugin.py` is gone on `main`.
+- `delimiter-parsed-once`: `_delimiters` in [config.py](../../src/ubiq/config.py) validates a delimiter, and `compile_delimiter` in `scan.py` reads the same mapping again with its own defaults and an error that cannot occur. Pass the validated values.
+- `config-validation-helpers`: `config.py` validates each section by hand: tests for a mapping beside calls of `_known`, identical loops over the entries of a list, and tests of a choice and of a boolean in three wordings. `presets` raises `ValueError` and `TypeError` for `load_config` to convert, and its test for an unknown key has no hint. Add helpers for a mapping, the entries of a list, a choice and a flag, and state each default once. Keep every message that a test or [spec.md](../spec.md) states.
+- `lenient-vocabulary`: `lenient` passes through the readers in [records.py](../../src/ubiq/records.py), `scan.py`, `check.py` and the authored-block checks, and the callers disagree: the scan passes `cfg.lenient`, and [graph.py](../../src/ubiq/graph.py) uses the strict default in two places and forces `True` in a third. Add one accessor on the index that chooses by `cfg.lenient`. `discovery.py` reads strictly on purpose, so keep that. This step changes behavior: a graph in a lenient repository reads the vocabulary as the scan does.
+- `scan-errors-always-kept`: `assess_schemas` in [schemas.py](../../src/ubiq/schemas.py) takes `retain_scan_errors`. Only the check passes `False`, and then one schema pattern that cannot be scanned ends the command with one E005. Always keep the errors, and remove the flag and the mapping of assessments by flag on `Index`. This step changes behavior: the check reports that E005 beside the other diagnostics.
+- `index-carries-config`: About 30 functions take `cfg` or `root` beside an `Index` that holds the same configuration, and `index or Index(cfg)` is still in several modules where only tests use the fallback. Take the index alone, except in the functions that `index-carries-config-cited` holds back. The guard in [test_index_shape.py](../../tests/test_index_shape.py) fails for any other function that takes a configuration or root beside the index, or that builds an index when the caller passes none. No cited test changes in this step.
+- `index-carries-config-cited`: The functions that cited tests call with a configuration or root beside the index keep that form, because `cited-test-edits` accepts a change to a cited test's call only when the citing record's frontmatter changes, and a plan step has no field for a note, so the change would need a rename of the test. They are `criterion_inventory` in [adoption.py](../../src/ubiq/adoption.py), `measure` in [coverage.py](../../src/ubiq/coverage.py), `close_docs` in [files.py](../../src/ubiq/files.py) with `file_link_targets` in [scan.py](../../src/ubiq/scan.py), `defined`, `source`, `diagnostics` and their helpers `_formal` and `_locate` in [proof.py](../../src/ubiq/proof.py), `select_goal` in [record_maps.py](../../src/ubiq/record_maps.py), `assemble_glossary` in [records.py](../../src/ubiq/records.py), `load_schema` and `RecordFile.read` in [schemas.py](../../src/ubiq/schemas.py), `check_support` in [support_check.py](../../src/ubiq/support_check.py), `load_symbols` in [symbols.py](../../src/ubiq/symbols.py), and `tracked_records`, `desired_from_config` and `tracked_kinds_and_records` in [sync.py](../../src/ubiq/sync.py). Take the index alone in each, remove `HELD_BACK` and `FALLBACK` from the guard, and update each cited test and the record that cites it. It waits on a fix to the `cited-test-edits` rule that lets a record sign off such an edit without a rename; `requires` stays empty until that step exists.
+
+### Sync
+
+- `sync-thin-wrappers`: `_attention`, `_stack_of` and `_print_plan` in [sync.py](../../src/ubiq/sync.py) have one caller each and add nothing, and `_feature_path` is `proof.feature_file` of one field. `Desired.close_reason` always follows from `deferred`. `FIRST_ONLY` behaves as a `CLAIMS` entry with a constant claim. `_sync` catches `SyncError` and prints what `cmd_sync` already prints. Remove each.
+- `step-pull-coverage`: Whether a pull request works on a step has one definition in [landed.py](../../src/ubiq/landed.py), and `sync.py` spells it again with a copy of `ISSUE_FIELDS`. The step marker has three spellings, and the mapping of each step to whether it is proved is built three times. Keep one function for each.
+- `label-prefix-on-options`: `label_prefix` is a parameter of the five `*_desired` functions and a field of `_Context` and of `Desired`, and it always equals `cfg.sync.label_prefix`. Carry it once for the run.
+- `step-spans`: `edited_steps` in [github.py](../../src/ubiq/github.py) and `step_span` in `landed.py` each parse the `steps:` block of a plan's frontmatter by hand. Keep one parser. `GitHub.pulls` and `closed_pulls` build the same fields of a pull request, so share that too.
+- `tracked-stacks`: `Stack` mirrors three fields of `Desired`, and `Snapshot` carries the same records twice. Keep the tracked records on `Snapshot` and derive the stacks in `plan`. Change their symbol records in [sync.md](../../src/ubiq/sync.md) in the same pull request.
+- `sync-action-table`: `main` now classifies each action in `ACTIONS`, which the audit asked for, but `NOT_DRIFT` and `REPORT_ONLY` restate two of its classes as tuples, and `_report_unbacked` and `_report_stale` each print one class that `_report` can print. Make `drift` and `_report_only` read `ACTIONS`, and print the listed classes in one function. Keep the exceptions for `unbacked` and `pending`.
+- `record-prs-out-of-planner`: The `--record-prs` mode, with the status writing that `main` added, is about 200 lines inside the planner. It calls the private `_paged`, `_call` and `_issue` of `github.py`. Give `GitHub` public reads, move the mode beside `set_step_pr` in `landed.py`, and keep the [module map](../module-map.md) true.
+- `generated-block-table`: Five generated blocks have five implementations: [decisions.py](../../src/ubiq/decisions.py) and [plan_index.py](../../src/ubiq/plan_index.py) share all but the kind and the rows, the test for exactly one readable block is written several times, and [reference_blocks.py](../../src/ubiq/reference_blocks.py) has its own check and rewrite. Keep one mechanism with a row for each block. Plan [fewer-commands](fewer-commands.md) moved these generators into `ubiq maps`, so the step can start.
+- `kind-table`: `_Kind` in `sync.py` has four subclasses, and each `desired` method only unpacks the context into a public function with the same parameters. A table with a row for each kind can replace the classes. About 140 test calls use the `*_desired` functions, and `typed-work-records` changes their arguments, so do this step after it.
 
 ## Plan issue steps
 
