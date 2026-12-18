@@ -129,7 +129,7 @@ class Build:
     def symbols(self) -> SymbolRegistry:
         """The symbol registry of this build, with W020 over its documents, analysed once."""
         if self._symbols is None:
-            self._symbols = load_symbols(self.config, self.index, self.docs)
+            self._symbols = load_symbols(self.index, self.docs)
         return self._symbols
 
     def composition(self) -> list[Build]:
@@ -336,8 +336,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     for p in [*overlay_files, *hist_files]:
         if p not in doc_files:
             doc_files.append(p)
-    doc_files = close_docs(root, doc_files, cfg.ignore, trace, agent_imports=cfg.agent_imports,
-                           index=index)
+    doc_files = close_docs(doc_files, index, trace)
     if trace is not None:
         for path in doc_files:
             trace.files[display_path(path, root)]["scanned"] = True
@@ -409,13 +408,13 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(scenarios_of(proposed_goal_diagnostics, goals, records_of("plan")))
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         extra.extend(judged_diagnostics(goals))
-        extra.extend(proof_diagnostics(cfg.root, "goal", goals, index))
+        extra.extend(proof_diagnostics("goal", goals, index))
         from .scenarios import record_diagnostics
         for kind in ("feature", "plan"):
             records = records_of(kind)
             extra.extend(scenarios_of(record_diagnostics, kind, records, index))
             extra.extend(unproved_diagnostics(kind, records))
-            extra.extend(proof_diagnostics(cfg.root, kind, records, index))
+            extra.extend(proof_diagnostics(kind, records, index))
             if kind == "plan":
                 extra.extend(unrouted_step_diagnostics(records))
         extra.extend(missing)
@@ -467,7 +466,7 @@ def _symbol_rule(item: Build) -> list[Diagnostic]:
 def _support_rule(item: Build) -> list[Diagnostic]:
     if not item.config.support:
         return []
-    return check_support(item.config, index=item.index)
+    return check_support(item.index)
 
 
 def _adoption_rule(item: Build) -> list[Diagnostic]:

@@ -128,10 +128,10 @@ def _agent_imports(document):
             if not hidden(match.start()) and not escaped(document.prose, match.start()))
 
 
-def file_link_targets(path: Path, root: Path, *, agent_imports: bool = False,
-                      index: Index) -> list[Path]:
+def file_link_targets(path: Path, index: Index) -> list[Path]:
     """Existing markdown files this doc points at via path wiki-links or relative md links.
     The doc is read through `index`; raises `LoadError` when it cannot be read."""
+    root, agent_imports = index.config.root, index.config.agent_imports
     document = read(path, index)
     found: list[Path] = []
     seen: set[Path] = set()

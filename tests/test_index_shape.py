@@ -1,6 +1,7 @@
 """An index carries its configuration, and one assessment of its schemas keeps every scan error."""
 import ast
 import errno
+import importlib
 import inspect
 import json
 import os
@@ -51,34 +52,9 @@ BOTH_ON_PURPOSE = {
     ("graph.py", "_blocked_invokes"),
 }
 
-# Functions that keep a configuration or root beside the index only because a cited test calls
-# them that way, and `cited-test-edits` cannot yet accept a change to that call without renaming
-# the test. Plan step `index-carries-config-cited` of docs/plans/simplification-2.md takes the
-# index alone in each and deletes this set.
-HELD_BACK = {
-    ("adoption.py", "criterion_inventory"),
-    ("coverage.py", "measure"),
-    ("files.py", "close_docs"),
-    ("proof.py", "defined"), ("proof.py", "_formal"), ("proof.py", "_locate"),
-    ("proof.py", "source"), ("proof.py", "diagnostics"),
-    ("record_maps.py", "select_goal"),
-    ("records.py", "assemble_glossary"),
-    ("scan.py", "file_link_targets"),  # `close_docs` passes it `root` and `agent_imports`
-    ("schemas.py", "load_schema"), ("schemas.py", "read"),  # `read` is `RecordFile.read`
-    ("support_check.py", "check_support"),
-    ("symbols.py", "load_symbols"),
-    ("sync.py", "tracked_records"), ("sync.py", "desired_from_config"),
-    ("sync.py", "tracked_kinds_and_records"),
-}
-
-# Functions that build an index of their own when the caller passes none: the held-back ones
-# whose cited tests pass a configuration alone.
-FALLBACK = {
-    ("coverage.py", "measure"),
-    ("sync.py", "tracked_records"), ("sync.py", "desired_from_config"),
-    ("sync.py", "tracked_kinds_and_records"),
-    ("build.py", "build"),
-}
+# The one function that builds an index of its own when the caller passes none: the entry point
+# that loads the configuration. Every other function takes the index it is given.
+CREATES_INDEX = {("build.py", "build")}
 
 
 def _parameters(function: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
@@ -94,7 +70,7 @@ def test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_i
             if (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
                     and "index" in _parameters(node) and _parameters(node) & {"cfg", "config", "root"}):
                 both.add((path.name, node.name))
-    assert both == BOTH_ON_PURPOSE | HELD_BACK
+    assert both == BOTH_ON_PURPOSE
 
 
 def test_bound_schema_takes_no_root_it_never_read():
@@ -108,4 +84,28 @@ def test_only_the_listed_functions_create_an_index_when_the_caller_passes_none()
         for node in ast.walk(ast.parse(path.read_text())):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and "index or Index(" in ast.unparse(node):
                 creating.add((path.name, node.name))
-    assert creating == FALLBACK
+    assert creating == CREATES_INDEX
+
+
+# The functions that cited tests call. Each takes the index alone: the index holds the root and
+# the configuration, and none builds an index of its own when the caller passes none.
+CITED_CALLS = [
+    ("ubiq.adoption", "criterion_inventory"), ("ubiq.coverage", "measure"), ("ubiq.files", "close_docs"),
+    ("ubiq.proof", "defined"), ("ubiq.proof", "_formal"), ("ubiq.proof", "_locate"),
+    ("ubiq.proof", "source"), ("ubiq.proof", "diagnostics"), ("ubiq.record_maps", "select_goal"),
+    ("ubiq.records", "assemble_glossary"), ("ubiq.scan", "file_link_targets"),
+    ("ubiq.schemas", "load_schema"), ("ubiq.schemas", "RecordFile.read"),
+    ("ubiq.support_check", "check_support"), ("ubiq.symbols", "load_symbols"),
+    ("ubiq.sync", "tracked_records"), ("ubiq.sync", "desired_from_config"),
+    ("ubiq.sync", "tracked_kinds_and_records"),
+]
+
+
+@pytest.mark.parametrize("module, name", CITED_CALLS)
+def test_the_functions_that_cited_tests_call_take_the_index_alone(module, name):
+    function = importlib.import_module(module)
+    for part in name.split("."):
+        function = getattr(function, part)
+    parameters = inspect.signature(function).parameters
+    assert "index" in parameters and parameters["index"].default is inspect.Parameter.empty
+    assert not set(parameters) & {"cfg", "config", "root"}

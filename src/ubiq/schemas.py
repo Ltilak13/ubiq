@@ -160,19 +160,19 @@ def _schema_data(path: Path, check: bool = False, *, index: Index):
 BUNDLED = "ubiq-file:"  # prefix of the $defs keys under which load_schema inlines files
 
 
-def load_schema(root: Path, path: Path, *, check: bool = False, index: Index):
+def load_schema(path: Path, *, check: bool = False, index: Index):
     """A schema with each relative-file `$ref` inlined, so every reference is same-document.
 
     `"$ref": "tracking.yaml#/properties/pr"` names a schema file next to this one. Its
     contents are copied to `$defs["ubiq-file:.ubiq/schemas/tracking.yaml"]` (the key is
     the file's repository path) and the reference is
     rewritten to point there; the copied file's own references are rewritten the same way.
-    Only files inside `root` can be referenced, and a reference with a scheme (`https:`)
+    Only files inside the root of `index` can be referenced, and a reference with a scheme (`https:`)
     stays as written, which the validator rejects (E008). With `check`, each file is
     checked against the metaschema, so the bundle conforms to it too. Files are read
     through `index`; the bundle is always a new value the caller may change.
     """
-    root = Path(root).resolve()
+    root = index.config.root.resolve()
     schema = _schema_data(path, check, index=index)
     files: dict[str, Any] = {}
 
@@ -272,8 +272,7 @@ class Schema:
         from .index import freeze
 
         filename = self.location.partition("#")[0]
-        root = self.index.config.root
-        return freeze(load_schema(root, root / filename, check=True, index=self.index))
+        return freeze(load_schema(self.index.config.root / filename, check=True, index=self.index))
 
     @cached_property
     def bound(self):
@@ -410,11 +409,11 @@ class RecordFile:
         return xref.line_of(self.frontmatter, keys)
 
     @classmethod
-    def read(cls, kind: str, path: Path, root: Path, index: Index) -> RecordFile:
-        """Read `path` as a `kind` record of the repository at `root`, through `index`; raises `RecordError`."""
+    def read(cls, kind: str, path: Path, index: Index) -> RecordFile:
+        """Read `path` as a `kind` record of the repository of `index`, through `index`; raises `RecordError`."""
         try:
             data, frontmatter = read_frontmatter(path, index)
-            relative = display_path(path, Path(root).resolve(), resolve=True)
+            relative = display_path(path, index.config.root.resolve(), resolve=True)
             if Path(relative).is_absolute():
                 raise ValueError("outside the repository")
         except ValueError as exc:  # a LoadError, or a path outside the repository
@@ -467,7 +466,7 @@ def record_files(index: Index, kind: str, *, skip_unreadable: bool = False) -> I
     """
     for path in record_paths(index, kind, skip_unreadable=skip_unreadable):
         try:
-            file = RecordFile.read(kind, path, index.config.root, index)
+            file = RecordFile.read(kind, path, index)
         except RecordError:
             if skip_unreadable:
                 continue

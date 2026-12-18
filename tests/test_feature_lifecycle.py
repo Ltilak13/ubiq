@@ -53,7 +53,7 @@ def repo(root):
 
 
 def sync_plan(root, existing):
-    return plan(desired_from_config(load_config(root)), Snapshot(existing))
+    return plan(desired_from_config(Index(load_config(root))), Snapshot(existing))
 
 
 def issue(number, state="open", name="beta"):
@@ -132,7 +132,7 @@ def test_feature_without_a_summary_is_not_readable(tmp_path):
     (root / "features").mkdir()
     (root / "features" / "bad.md").write_text("---\nname: bad\n---\n\nBody.\n")
     with pytest.raises(Exception, match="not a readable feature"):
-        desired_from_config(load_config(root))
+        desired_from_config(Index(load_config(root)))
 
 
 def test_feature_desired_rejects_an_unknown_status():
@@ -248,7 +248,7 @@ def test_bundled_feature_status_matches_implementation():
 
 @pytest.mark.repo
 def test_every_shipped_record_is_synced_as_a_feature():
-    desired = desired_from_config(load_config(ROOT))
+    desired = desired_from_config(Index(load_config(ROOT)))
     open_ = {d.ident["feature"] for d in desired if d.kind == "feature" and d.state == "open"}
     # A record with executable proof (scenarios or cited tests) ships only on passing results,
     # and none are given here; a planned record stays open; every other record is shipped by
