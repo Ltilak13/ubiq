@@ -4,7 +4,9 @@ A record closes on the tests it cites (ubiq.proof), so a cited test proves the w
 it failed before the work. For each node id that the working tree adds to a record's
 `checks:` list, compared with the same record at `git merge-base <base> HEAD`, this script
 runs the test in the merge-base tree. It exits 1 when the test exists there and passes.
-A cited test that does not exist at the merge base is new and passes this check.
+A cited test that does not exist at the merge base is new and passes this check. A goal
+criterion is exempt: it records the state of the repository, not new work, so a test that
+already passes may be its proof (decision 0039). A plan step and a feature are not.
 A formal citation (`CHECKER:PATH#NAME`) is not a test: ubiq runs no checker, so it is skipped.
 
 Records are matched by file and label (`step <name>`), so renaming a step or moving a
@@ -26,13 +28,16 @@ from ubiq.proof import cited, defined, is_test, record_parts
 from ubiq.revision import checkout, resolve_baseline
 
 ROOT = Path(__file__).resolve().parents[1]
+GOAL_LABEL = "criterion "  # the label that `ubiq.proof.records` gives a goal criterion
 Citation = tuple[str, str, str]  # (record file, record label, node id)
 
 
 def _new(root: Path, base: Index) -> list[Citation]:
-    """The citations under `root` that the same record does not make in `base`, in order."""
+    """The citations of a plan step or feature under `root` that the same record does not make in
+    `base`, in order. A goal criterion records the state of the repository, so it is left out."""
     before = {(path, label, node) for path, label, spec in record_parts(base) for node in cited(spec)}
     return [(path, label, node) for path, label, spec in record_parts(Index(load_config(root)))
+            if not label.startswith(GOAL_LABEL)
             for node in cited(spec)
             if (path, label, node) not in before]
 

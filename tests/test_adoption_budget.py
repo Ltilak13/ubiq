@@ -1,9 +1,15 @@
-"""Adoption budgets: what a contributor touches to add one record to this repository."""
+"""Adoption budgets, recorded in tests/fixtures/adoption-budget.json (counts only; time gates nothing).
+
+The skill test counts what a contributor touches to add one record to this repository.
+The first-check test counts the commands an adopter runs to a first passing `ubiq check`.
+"""
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -74,3 +80,57 @@ def test_adding_a_skill_touches_at_most_two_files(tmp_path, capsys):
     touched = {name for name, digest in snapshot(tmp_path).items() if before.get(name) != digest}
     assert len(touched) <= budget, sorted(touched)
     assert touched == contributor, sorted(touched ^ contributor)
+
+
+# The commands an adopter runs on a fresh repository, in order.
+ADOPTER_COMMANDS = [["init"], ["check"]]
+
+
+def fresh_repository(tmp_path):
+    (tmp_path / "README.md").write_text("# Shop\n\nOrders are shipped from the warehouse.\n")
+    return tmp_path
+
+
+def run_adopter_commands(root, commands):
+    """Run each command until one is a passing `check`; return (commands run, seconds)."""
+    start = time.perf_counter()
+    run = 0
+    for command in commands:
+        run += 1
+        status = main([*command, "--root", str(root)])
+        if command[0] == "check" and status == 0:
+            return run, time.perf_counter() - start
+    raise AssertionError(f"no passing check after {run} commands")
+
+
+def report(run, elapsed):
+    """Write the count and the elapsed time to the job summary, when there is one."""
+    line = f"First passing `ubiq check`: {run} commands, {elapsed:.1f} s (time is not gated)\n"
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a") as out:
+            out.write(line)
+    return line
+
+
+def test_first_passing_check_within_two_commands(tmp_path):
+    run, elapsed = run_adopter_commands(fresh_repository(tmp_path), ADOPTER_COMMANDS)
+    report(run, elapsed)
+    assert BUDGET["first_passing_check_commands"] == 2
+    assert run <= BUDGET["first_passing_check_commands"], (
+        f"{run} commands to a first passing check; the budget is "
+        f"{BUDGET['first_passing_check_commands']}")
+
+
+def test_elapsed_time_is_reported_and_not_gated(tmp_path, monkeypatch):
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    root = tmp_path / "repo"
+    root.mkdir()
+    # A very slow clock must not fail the test: the time is reported, never compared to a limit.
+    ticks = iter([0.0, 3600.0])
+    monkeypatch.setattr(time, "perf_counter", lambda: next(ticks))
+    run, elapsed = run_adopter_commands(fresh_repository(root), ADOPTER_COMMANDS)
+    report(run, elapsed)
+    assert elapsed == 3600.0
+    assert "3600.0 s (time is not gated)" in summary.read_text()

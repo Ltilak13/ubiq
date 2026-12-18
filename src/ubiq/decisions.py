@@ -91,10 +91,10 @@ def index_rows(decisions: Sequence[Mapping[str, Any]], directory: Path) -> list[
     return rows
 
 
-def index_path(cfg, index: Index) -> Path:
+def index_path(index: Index) -> Path:
     """The README beside the decision records, which holds the generated block."""
-    paths = record_paths(cfg, "decision", skip_unreadable=True, index=index)
-    return (paths[0].parent if paths else cfg.root / "docs/decisions") / "README.md"
+    paths = record_paths(index, "decision", skip_unreadable=True)
+    return (paths[0].parent if paths else index.config.root / "docs/decisions") / "README.md"
 
 
 def render_index(text: str, decisions: Sequence[Mapping[str, Any]], directory: Path) -> str | None:
@@ -109,7 +109,6 @@ def render_index(text: str, decisions: Sequence[Mapping[str, Any]], directory: P
 
 def decision_diagnostics(index: Index) -> list[Diagnostic]:
     """E009 for a broken supersession and for a missing or stale index block."""
-    cfg = index.config
     decisions = load_decisions(index)
     if not decisions:
         return []
@@ -134,7 +133,7 @@ def decision_diagnostics(index: Index) -> list[Diagnostic]:
         if d["status"] == "superseded" and d["name"] not in replaced:
             found.append(Diagnostic("E009", "status is superseded but no decision supersedes it", d["file"]))
     found.extend(_rejection_diagnostics(decisions, by_name))
-    readme = index_path(cfg, index)
+    readme = index_path(index)
     text = index.entry(readme).text
     if isinstance(text, LoadError):
         return found
@@ -159,8 +158,8 @@ def cited_proposed_diagnostics(index: Index, documents: Iterable[Path]) -> list[
     if not pending:
         return []
     records = {path.resolve() for kind in ("decision", "plan", "goal")
-               for path in record_paths(index.config, kind, skip_unreadable=True, index=index)}
-    records.add(index_path(index.config, index).resolve())
+               for path in record_paths(index, kind, skip_unreadable=True)}
+    records.add(index_path(index).resolve())
     found: list[Diagnostic] = []
     for document in documents:
         if document.resolve() in records:
@@ -214,5 +213,5 @@ def generated(index: Index) -> list[tuple[Path, Callable[[str], str | None]]]:
     decisions = load_decisions(index)
     if not decisions:
         return []
-    readme = index_path(index.config, index)
+    readme = index_path(index)
     return [(readme, lambda text: render_index(text, decisions, readme.parent))]

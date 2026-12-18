@@ -38,7 +38,7 @@ steps:
   diagram-command:
     requires: [command-surface-decision]
     checks:
-      - tests/test_command_surface.py::test_diagram_state_prints_the_state_diagram_of_a_record
+      - tests/test_command_surface.py::test_diagram_state_prints_the_state_diagram_of_a_records_facts
       - tests/test_command_surface.py::test_diagram_schema_prints_the_bound_schemas
       - tests/test_command_surface.py::test_the_two_diagram_names_print_their_replacement_and_exit_2
     branch: fc/diagram-command

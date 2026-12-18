@@ -18,7 +18,6 @@ from .globs import Glob, first_match
 from .scan import file_link_targets
 
 if TYPE_CHECKING:
-    from .config import Config
     from .index import Index
 
 
@@ -121,6 +120,8 @@ def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
     return sorted(seen, key=str)
 
 
-def installed(cfg: Config, index: Index) -> list[Path]:
-    """The files `edges.install` places once the repository is installed, walked through `index`."""
+def installed(index: Index) -> list[Path]:
+    """The files `edges.install` of `index.config` places once the repository is installed,
+    walked through `index`."""
+    cfg = index.config
     return expand(cfg.edges.install, cfg.ignore, None, "install", index=index)
