@@ -130,6 +130,8 @@ CODES: tuple[Code, ...] = (
          'a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks'),
     Code('W029', 'stale-trial-result',
          'a trial result that recorded a digest for an input of the trial that has changed since'),
+    Code('W030', 'use-instead-conflict',
+         'a glossary `use_instead` word that is also a term or alias of a record, or that two records list'),
 )
 
 def help_lines() -> list[str]:
