@@ -523,6 +523,13 @@ criteria:
   criterion, step, or feature, so its reviewer sees the edit
   ([cited_test_edits.py](../scripts/cited_test_edits.py)). Helpers and fixtures that the
   test calls are not compared.
+- A test edit that keeps its citation, such as a refactor of the call form with the same
+  assertions, is acknowledged by an `edits:` entry on the record part that cites the test:
+  `{test: NODE_ID, why: TEXT}`. Don't rename the test to change its citation. The
+  entry is for the pull request that adds it: CI reports one that names a test the record
+  doesn't cite or the pull request doesn't edit, and one left from an earlier pull request
+  when a later pull request changes the same step, criterion, or feature, so the entry
+  leaves with the next change to its record.
 - In this repository, CI runs `scripts/cited_checks_fail_on_base.py` on each pull request.
   It fails when a test that the pull request newly cites in a record's `checks:` exists at
   the merge base and passes there, because that test proves nothing about the change. A
