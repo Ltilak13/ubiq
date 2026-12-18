@@ -154,10 +154,10 @@ def relative_url(target: Path, doc: Path) -> str:
     return quote(Path(os.path.relpath(target, doc.parent)).as_posix(), safe="/")
 
 
-def anchor_line(root: Path, path: str, anchor: str, index: Index) -> int:
-    """The 1-based line of the first line in `path` that contains `anchor`, read through `index`.
-    Raises `LoadError` when `path` cannot be read."""
-    text = index.entry(root / path).text
+def anchor_line(path: str, anchor: str, index: Index) -> int:
+    """The 1-based line of the first line in `path`, relative to the root of `index.config`, that
+    contains `anchor`, read through `index`. Raises `LoadError` when `path` cannot be read."""
+    text = index.entry(index.config.root / path).text
     if isinstance(text, LoadError):
         raise LoadError(str(text))
     for number, line in enumerate(text.splitlines(), 1):
@@ -267,7 +267,7 @@ def select_goal(goal: dict, criterion: str, glossary: Glossary, doc: Path, ns: s
             raise ValueError(f"{check['path']}: check target leaves repository") from None
         check_id = f"check:{quote(local_path, safe='/')}#{check['anchor']}"
         if check_id not in checks:
-            line = anchor_line(root, check["path"], check["anchor"], index)
+            line = anchor_line(check["path"], check["anchor"], index)
             node = Node(check_id, "check", check["path"], check["path"] + "#" + check["anchor"],
                         f"check_{len(checks) + 1}", relative_url(root / check["path"], doc) + f"#L{line}",
                         check["anchor"])
@@ -406,6 +406,7 @@ class Candidate:
     preset: Preset
     owner: Term
     key: str | None
+    data: dict                       # the owner's frontmatter
     view: View | None = None
     problem: str = ""                # why the view is empty or cannot be selected
     empty: bool = False
@@ -433,9 +434,14 @@ class Candidate:
         return f"{self.marker[:-4]} base={self.base()} -->"
 
     @property
-    def missing(self) -> bool:
-        """A required preset selects this view and its owner has no managed block."""
-        return self.preset.required and self.view is not None and not self.blocks
+    def state(self) -> str:
+        """Where the view stands: "unselectable" or "empty" without a view; with one, "missing"
+        (a required preset and no managed block), "prospective" (no block), "stale" or "current"."""
+        if self.view is None:
+            return "empty" if self.empty else "unselectable"
+        if not self.blocks:
+            return "missing" if self.preset.required else "prospective"
+        return "stale" if any(stale(self, block) for block in self.blocks) else "current"
 
 
 def _repo_url(built, section: str) -> str | None:
@@ -448,16 +454,16 @@ def _local(built, term: Term) -> bool:
     return term.repository is None and term.file.resolve().is_relative_to(built.config.root.resolve())
 
 
-def _select(built, candidate: Candidate, data: dict) -> None:
-    preset, root, doc = candidate.preset, built.config.root, candidate.owner.file
+def _select(built, candidate: Candidate) -> None:
+    preset, doc, data = candidate.preset, candidate.owner.file, candidate.data
     try:
         if preset.select == "plan-steps":
             view = select_plan(data, built.glossary, doc, preset.owner, _repo_url(built, "issues"),
                                _repo_url(built, "pull"), index=built.index)
         else:
             assert candidate.key is not None
-            view = select_goal(data, candidate.key, built.glossary, doc, preset.features, root,
-                               preset.owner, _repo_url(built, "issues"), index=built.index)
+            view = select_goal(data, candidate.key, built.glossary, doc, preset.features,
+                               built.config.root, preset.owner, _repo_url(built, "issues"), index=built.index)
     except (ValueError, KeyError, TypeError, OSError) as exc:
         candidate.problem = f"cannot select {candidate.name}: {exc}"
         return
@@ -512,10 +518,10 @@ def candidates(built) -> tuple[list[Candidate], list[tuple[Path, Block, str]]]:
                 continue
             if preset.select == "plan-steps":
                 if isinstance(data.get("steps"), dict):
-                    found[(preset.name, term.qualified, None)] = Candidate(preset, term, None)
+                    found[(preset.name, term.qualified, None)] = Candidate(preset, term, None, data)
             elif isinstance(data.get("criteria"), dict):
                 for key in data["criteria"]:
-                    found[(preset.name, term.qualified, str(key))] = Candidate(preset, term, str(key))
+                    found[(preset.name, term.qualified, str(key))] = Candidate(preset, term, str(key), data)
     by_name = {preset.name: preset for preset in configured}
     stray: list[tuple[Path, Block, str]] = []
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(built.config.root)]
@@ -546,11 +552,8 @@ def candidates(built) -> tuple[list[Candidate], list[tuple[Path, Block, str]]]:
         candidate.blocks.append(block)
     # Stable: a goal's criteria keep their declared order.
     ordered = sorted(found.values(), key=lambda c: (c.preset.name, c.owner.qualified))
-    data_cache: dict[Path, dict | None] = {}
     for candidate in ordered:
-        data = data_cache.setdefault(candidate.owner.file, _record(candidate.owner, built.index))
-        if data is not None:
-            _select(built, candidate, data)
+        _select(built, candidate)
     return ordered, stray
 
 
@@ -615,7 +618,7 @@ def check(built) -> list[Diagnostic]:
             else:
                 continue
             diags.append(Diagnostic(MAP.code, message, candidate.owner.file, block.line))
-        if candidate.missing:
+        if candidate.state == "missing":
             diags.append(Diagnostic(MAP.code, (f"{MAP.label} for {candidate.name} is missing: preset "
                                                f"{candidate.preset.name} is required — add {candidate.marker} "
                                                "beside the record and run `ubiq maps --write`"),

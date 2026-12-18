@@ -14,6 +14,7 @@ criteria:
         path: tests/test_mermaid.py
         anchor: def test_matching_block_is_clean_and_stale_block_warns_with_line(
     gap: Diagrams (#59), values and contracts (schema bindings), and relationships have a home and a named check. Behavior has no `.feature.md` home inside a record yet (goal scenarios sit in a `<goal>.feature` file beside the goal), and the rationale check (Vale) runs only on the sample repository, not on Ubiq's own prose. No review has judged the whole criterion.
+    missing_checks: "A check that reads behavior from a home inside a record, and a run of the rationale check (Vale) on Ubiq's own prose."
     issues: [59]
   AC2:
     support:
@@ -55,6 +56,7 @@ criteria:
         path: tests/test_field_values.py
         anchor: def test_stale_null_and_non_text_fields_fail(
     gap: "Restated-value warnings (PR #60) and checked field links that fail when stale (PR #61) are merged. A field link cannot yet declare its own field (#63 is open), which the criterion requires."
+    missing_checks: "A test that a field link declares its own field (#63)."
     issues: [63, 65]
   AC4:
     support:
@@ -264,7 +266,7 @@ flowchart TD
   click issue_72 "https://github.com/Ltilak13/ubiq/issues/72"
   click feature_1 "../../src/ubiq/features/no-code-checks.md"
   click check_1 "../../tests/test_no_code_checks.py#L19"
-  click check_2 "../../scripts/check_no_code_recipe.sh#L38"
+  click check_2 "../../scripts/check_no_code_recipe.sh#L35"
 ```
 
 **Open the records**
@@ -272,7 +274,7 @@ flowchart TD
 - [Tracking issue #72](https://github.com/Ltilak13/ubiq/issues/72)
 - [no-code-checks](../../src/ubiq/features/no-code-checks.md)
 - [tests/test_no_code_checks.py#def test_sample_passes_ubiq_check(](../../tests/test_no_code_checks.py#L19)
-- [scripts/check_no_code_recipe.sh#npm run cucumber](../../scripts/check_no_code_recipe.sh#L38)
+- [scripts/check_no_code_recipe.sh#npm run cucumber](../../scripts/check_no_code_recipe.sh#L35)
 <!-- /ubiq:map -->
 
 </details>
