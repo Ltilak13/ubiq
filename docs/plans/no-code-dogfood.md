@@ -355,13 +355,13 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write` (without `--write` it only previews).
 
-<!-- ubiq:map preset=plan-prerequisites base=2d489fe8ca3b -->
+<!-- ubiq:map preset=plan-prerequisites base=2d37994c2978 -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-dogfood steps wait on which?
   accDescr {
     no-code-dogfood has 25 steps.
-    No prerequisites: constant-field-warning, evidence-anchor-hash, inventory-change-decision, maps-pre-commit, policy-lookups-decision, repeated-steps and vale-vocabulary-export.
+    No prerequisites: constant-field-warning, evidence-anchor-hash, inventory-change-decision, maps-pre-commit, policy-lookups-decision, repeated-steps-decision and vale-vocabulary-export.
     Waiting only on other plans, for frontmatter-tracking/feature-records: candidate-scope-review, fence-field-checks, readme-membership, relationship-navigation and release-adoption-smoke-test.
     cli-spec-slice waits on readme-membership.
     criterion-scenarios waits on fence-field-checks and frontmatter-tracking/feature-records.
@@ -371,13 +371,13 @@ flowchart LR
     named-policy-lookups waits on policy-lookups-decision.
     no-code-authoring-proof waits on cli-spec-slice.
     readme-generation waits on readme-membership.
-    repeated-steps-build waits on repeated-steps.
+    repeated-steps waits on repeated-steps-decision.
     reusable-issue-sync waits on starter and tracking-proof.
     scoped-record-maps waits on relationship-navigation.
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
-    Nothing waits on criterion-scenarios, evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, named-policy-lookups, no-code-authoring-proof, readme-generation, repeated-steps-build, reusable-issue-sync and vale-vocabulary-export.
-    Implemented by pull requests: constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), inventory-change-decision (#809), inventory-change-from-markdown (#817), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), repeated-steps (#905), scoped-record-maps (#220), scoped-record-maps (#246) and scoped-record-maps (#264).
+    Nothing waits on criterion-scenarios, evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, named-policy-lookups, no-code-authoring-proof, readme-generation, repeated-steps, reusable-issue-sync and vale-vocabulary-export.
+    Implemented by pull requests: constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), inventory-change-decision (#809), inventory-change-from-markdown (#817), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), repeated-steps-decision (#905), scoped-record-maps (#220), scoped-record-maps (#246) and scoped-record-maps (#264).
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
@@ -400,7 +400,7 @@ flowchart LR
   step_17["relationship-navigation (#35;174)"]
   step_18["release-adoption-smoke-test (#35;163)"]
   step_19["repeated-steps"]
-  step_20["repeated-steps-build"]
+  step_20["repeated-steps-decision"]
   step_21["reusable-issue-sync (#35;112)"]
   step_22["scoped-record-maps (#35;218)"]
   step_23["starter (#35;111)"]
@@ -441,7 +441,7 @@ flowchart LR
   ext_1 --> step_16
   ext_1 --> step_17
   ext_1 --> step_18
-  step_19 --> step_20
+  step_20 --> step_19
   step_23 --> step_21
   step_24 --> step_21
   step_17 --> step_22
@@ -468,7 +468,7 @@ flowchart LR
   step_17 -->|implemented by| pr_263
   step_17 -->|implemented by| pr_271
   step_18 -->|implemented by| pr_169
-  step_19 -->|implemented by| pr_905
+  step_20 -->|implemented by| pr_905
   step_22 -->|implemented by| pr_220
   step_22 -->|implemented by| pr_246
   step_22 -->|implemented by| pr_264
