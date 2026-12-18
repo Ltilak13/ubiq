@@ -66,7 +66,7 @@ Follow the repository's rule for how the owner accepts a decision and how its st
 held until then.
 
 Write `Refs #n` for each tracked issue. A closing keyword on an unmet criterion's own
-issue fails the sync check. The pull request's sync preview shows what merging will
+issue, or on an unproved plan step's issue, fails the sync check. The pull request's sync preview shows what merging will
 change; it never fails the check.
 
 ## 5. Let the run close it
