@@ -426,6 +426,8 @@ only be an issue"), so it becomes text.
   marker) by keyword, in its body or a commit message, is a `warn`, and fails
   `--check`: write `Refs #n` so that the issue closes when the criterion is met. Issues
   a criterion lists in `issues:` are work items, and their pull requests may close them.
+  A plan step's issues get the same `warn` while the step is unproved (see
+  [plan behavior](#plan-behavior)).
 - Only markers in issues opened by `github-actions[bot]` count, because anyone
   can write a marker into an issue. Listed issues are trusted.
 - An open bot-authored issue with a marker whose record no longer exists is an `orphan`
@@ -521,6 +523,13 @@ criteria:
   criterion, step, or feature, so its reviewer sees the edit
   ([cited_test_edits.py](../scripts/cited_test_edits.py)). Helpers and fixtures that the
   test calls are not compared.
+- A test edit that keeps its citation, such as a refactor of the call form with the same
+  assertions, is acknowledged by an `edits:` entry on the record part that cites the test:
+  `{test: NODE_ID, why: TEXT}`. Don't rename the test to change its citation. The
+  entry is for the pull request that adds it: CI reports one that names a test the record
+  doesn't cite or the pull request doesn't edit, and one left from an earlier pull request
+  when a later pull request changes the same step, criterion, or feature, so the entry
+  leaves with the next change to its record.
 - In this repository, CI runs `scripts/cited_checks_fail_on_base.py` on each pull request.
   It fails when a test that the pull request newly cites in a record's `checks:` exists at
   the merge base and passes there, because that test proves nothing about the change. A
@@ -552,6 +561,12 @@ steps:
   file, as a test's is, with the citation exactly as the record writes it as `test`. With
   no row the citation withholds the pass, and `failed` fails the record. Nothing in this
   repository writes such a row yet.
+- When a record cites a formal check, the proof text that a closing comment quotes names
+  the strength of each citation after it: ``Every cited check passed at <sha>: `tests/test_claims.py::test_a_step_has_one_owner`
+  (example), `tla:specs/claim.tla#NoDoubleClaim` (model).`` The strengths are a label for
+  each citation, which decision 0030 defines, and ubiq never merges them into one. A
+  record that cites only tests keeps the text it had before: ``Every cited test passed at
+  <sha>: `tests/test_claims.py::test_a_step_has_one_owner`.``
 - `scripts/run_sync_scenarios.py` hands pytest the cited tests only. The two pull request
   checks above read cited tests only: neither compares nor runs a cited model or proof.
 - An issue body lists every citation and tells its reader to run pytest on the tests alone.
@@ -594,6 +609,11 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   `note`, `at` (the reviewed commit), `date`, and why it is `untestable`. The sync comments on any tracked issue
   that lacks the proof comment, including one already closed. An exact copy of
   the proof counts, including a comment posted with a personal token.
+- An open pull request that closes an unproved step's open issue by keyword (its `issue`, or the
+  issue that carries its marker), in its body or a commit message, is a `warn`, and fails
+  `--check`: GitHub would close the issue on merge whatever the proof says. Write `Refs #n`, so
+  that the issue closes when the step is proved. A step proved at the checked revision is
+  quiet. An issue that closed anyway is `closed-unproved`; the sync does not reopen it.
 - Each unproved step with a listed PR merged into the plan's `trunk` reports
   `step-landed` drift for that PR. The sync leaves the issue's state alone. It learns whether a
   listed pull request merged, and into which base, from the closed pull requests it reads anyway;
