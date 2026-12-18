@@ -111,6 +111,9 @@ criteria:
       - tests/test_proof.py::test_a_review_cannot_stand_in_for_cited_tests
       - tests/test_proof_check.py::test_a_cited_test_that_does_not_exist_is_e020
       - tests/test_proof_check.py::test_a_review_alone_must_say_why_no_test_can_prove_it
+    edits:
+      - test: tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
+        why: The test reads each record's cited tests through proof.cited instead of the raw list, so a group in checks (decision 0040) is checked by node id. The assertion is unchanged.
   AC8:
     checks:
       - tests/test_advances.py::test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet
