@@ -4,7 +4,11 @@ status: active
 summary: Issues, priority, order, and pull requests as frontmatter facts that GitHub mirrors
 criteria:
   AC1:
-    assessment: partial
+    checks:
+      - tests/test_tracking.py::test_schemas_reference_the_tracking_fields_instead_of_copying_them
+      - tests/test_tracking.py::test_missing_target_is_e006_at_the_field
+      - tests/test_requires_cycles.py::test_a_requires_cycle_fails_check_and_names_it
+      - tests/test_part_of.py::test_more_than_one_part_of_target_fails_check_with_its_location
     support:
     - feature: tracking-fields
       implementation:
@@ -13,10 +17,19 @@ criteria:
       check:
         path: tests/test_part_of.py
         anchor: def test_more_than_one_part_of_target_fails_check_with_its_location(
-    gap: The tracking fields have one schema home and `ubiq check` rejects a missing target, a cycle, and a second parent. No reviewer has checked this evidence against the criterion.
     issues: [120]
   AC2:
-    assessment: partial
+    checks:
+      - tests/test_priority_label.py::test_new_issue_is_created_with_its_priority_label
+      - tests/test_priority_label.py::test_changing_priority_is_one_label_change_that_leaves_other_labels
+      - tests/test_requires_links.py::test_adding_a_requires_entry_links_the_blocker_by_its_numeric_id
+      - tests/test_requires_links.py::test_removing_a_requires_entry_unlinks_it_and_a_matching_link_is_noop
+      - tests/test_plan_records.py::test_a_hand_added_blocked_by_link_on_a_step_is_drift
+      - tests/test_part_of.py::test_new_issue_carries_its_parent
+      - tests/test_part_of.py::test_tracked_issue_that_is_not_a_sub_issue_is_linked_and_it_is_drift
+      - tests/test_sync.py::test_met_criterion_closes_open_listed_and_marked_issues_only
+      - tests/test_sync.py::test_planning_is_idempotent_after_its_own_actions
+      - tests/test_priority_label.py::test_planning_is_idempotent_after_applying_the_labels
     support:
     - feature: github-sync
       implementation:
@@ -32,7 +45,6 @@ criteria:
       check:
         path: tests/test_plan_records.py
         anchor: def test_a_hand_added_blocked_by_link_on_a_step_is_drift(
-    gap: The sync mirrors priority, native blocked-by links, sub-issues, and state from records. Plan-step `requires` are mirrored as blocked-by links too, and a hand-added link on a plan step's issue is drift. No reviewer has checked this evidence against the criterion.
     issues: [119, 121, 122, 123, 124, 150]
   AC3:
     support:
@@ -63,7 +75,8 @@ criteria:
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
       - tests/test_sync.py::test_main_is_checked_for_drift_every_night_and_drift_fails_the_run
   AC4:
-    assessment: partial
+    checks:
+      - tests/test_pr_stacks.py::test_a_wrong_base_is_a_stack_finding_and_drift
     support:
     - feature: tracking-fields
       implementation:
@@ -72,7 +85,6 @@ criteria:
       check:
         path: tests/test_pr_stacks.py
         anchor: def test_a_wrong_base_is_a_stack_finding_and_drift(
-    gap: A pull request that is not stacked on the head branch of a required record's open pull request, as its base or below its base, is reported. The sync reports only and never retargets a pull request.
     issues: [125]
   AC5:
     assessment: partial
@@ -85,9 +97,12 @@ criteria:
         path: tests/test_sync.py
         anchor: def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(
     gap: "Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it."
+    untestable: "Whether `ubiq sync github --check` passes on `main` depends on the live issues on GitHub, not on code that a test runs."
     issues: [127]
   AC6:
-    assessment: partial
+    checks:
+      - tests/test_sync.py::test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix
+      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
     priority: P2
     support:
     - feature: github-sync
@@ -104,7 +119,6 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
-    gap: "`sync-check` fails a pull request only on a difference that the pull request adds and `--apply` cannot fix, and it labels a difference that the apply run on `main` has not reached as pending. A plan step's `requires` that names a step with no issue yet is a pending `warn` while a sync run will create that issue. No reviewer has checked this evidence against the criterion."
   AC7:
     checks:
       - tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
@@ -208,12 +222,12 @@ decide whether it holds. Refresh these views with `ubiq maps --write`.
 flowchart TD
   accTitle: Does work-tracking-goal meet AC1, and what supports it?
   accDescr {
-    AC1 is partial.
+    AC1 is checked by cited tests.
     Tracked by issue #120.
     Supported by tracking-fields, which cites tests/test_part_of.py test_more_than_one_part_of_target_fails_check_with_its_location.
   }
   goal["work-tracking-goal"]
-  criterion["AC1 (partial)"]
+  criterion["AC1 (checked by cited tests)"]
   issue_120["Tracking issue #35;120"]
   feature_1["tracking-fields"]
   check_1["tests/test_part_of.py#35;def test_more_than_one_part_of_target_fails_check_with_its_location("]
@@ -243,13 +257,13 @@ flowchart TD
 flowchart TD
   accTitle: Does work-tracking-goal meet AC2, and what supports it?
   accDescr {
-    AC2 is partial.
+    AC2 is checked by cited tests.
     Tracked by issue #119, issue #121, issue #122, issue #123, issue #124 and issue #150.
     Supported by github-sync, which cites tests/test_sync.py test_planning_is_idempotent_after_its_own_actions.
     Supported by plan-records, which cites tests/test_plan_records.py test_a_hand_added_blocked_by_link_on_a_step_is_drift.
   }
   goal["work-tracking-goal"]
-  criterion["AC2 (partial)"]
+  criterion["AC2 (checked by cited tests)"]
   issue_119["Tracking issue #35;119"]
   issue_121["Tracking issue #35;121"]
   issue_122["Tracking issue #35;122"]
@@ -348,12 +362,12 @@ flowchart TD
 flowchart TD
   accTitle: Does work-tracking-goal meet AC4, and what supports it?
   accDescr {
-    AC4 is partial.
+    AC4 is checked by cited tests.
     Tracked by issue #125.
     Supported by tracking-fields, which cites tests/test_pr_stacks.py test_a_wrong_base_is_a_stack_finding_and_drift.
   }
   goal["work-tracking-goal"]
-  criterion["AC4 (partial)"]
+  criterion["AC4 (checked by cited tests)"]
   issue_125["Tracking issue #35;125"]
   feature_1["tracking-fields"]
   check_1["tests/test_pr_stacks.py#35;def test_a_wrong_base_is_a_stack_finding_and_drift("]
@@ -418,12 +432,12 @@ flowchart TD
 flowchart TD
   accTitle: Does work-tracking-goal meet AC6, and what supports it?
   accDescr {
-    AC6 is partial.
+    AC6 is checked by cited tests.
     Supported by github-sync, which cites tests/test_sync.py test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix.
     Supported by github-sync, which cites tests/test_sync.py test_pull_request_workflow_checks_base_code_and_previews_head_code.
   }
   goal["work-tracking-goal"]
-  criterion["AC6 (partial)"]
+  criterion["AC6 (checked by cited tests)"]
   feature_1["github-sync"]
   check_1["tests/test_sync.py#35;def test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix("]
   check_2["tests/test_sync.py#35;def test_pull_request_workflow_checks_base_code_and_previews_head_code("]

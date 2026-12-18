@@ -52,6 +52,7 @@ def test_partial_assessment_requires_provisional_evidence(field, value):
 
 REVIEW = {'by': 'Lucas', 'note': 'Checked.', 'at': 'a' * 40, 'date': '2026-11-28'}
 MET = {'assessment': 'met', 'gap': 'None remaining.', 'review': REVIEW,
+       'untestable': 'It asks whether the sentence says what ubiq does.',
        'support': [{'feature': 'f', 'implementation': {'path': 'a', 'anchor': 'x'},
                     'check': {'path': 'b', 'anchor': 'y'}}]}
 
@@ -83,6 +84,36 @@ def test_met_assessment_requires_support_and_review(fields):
         Draft202012Validator(SCHEMA).validate(_criterion(**fields))
 
 
+PARTIAL = {'assessment': 'partial', 'gap': 'g', 'support': MET['support']}
+UNTESTABLE = {'untestable': 'It waits on a release to PyPI.'}
+MISSING = {'missing_checks': 'A test that runs apply-ubiq on a fresh repository.'}
+
+
+def test_a_partial_criterion_says_whether_it_needs_judgment_or_tests_not_yet_built():
+    for good in ({**PARTIAL, **UNTESTABLE}, {**PARTIAL, **MISSING}):
+        Draft202012Validator(SCHEMA).validate(_criterion(**good))
+    for bad in (PARTIAL, {**PARTIAL, **UNTESTABLE, **MISSING}, {**PARTIAL, 'untestable': ' '},
+                {**PARTIAL, 'missing_checks': ''}):
+        with pytest.raises(ValidationError):
+            Draft202012Validator(SCHEMA).validate(_criterion(**bad))
+
+
+def test_a_met_criterion_says_why_no_test_can_decide_it():
+    for bad in ({key: value for key, value in MET.items() if key != 'untestable'}, {**MET, **MISSING}):
+        with pytest.raises(ValidationError):
+            Draft202012Validator(SCHEMA).validate(_criterion(**bad))
+
+
+def test_only_a_partial_or_met_criterion_gives_a_reason():
+    for bad in ({'assessment': 'unassessed', 'support': [], 'gap': 'g', **UNTESTABLE},
+                {**DEFERRED_FIELDS, **MISSING},
+                {'checks': ['tests/test_a.py::test_a'], **UNTESTABLE},
+                {'scenario': True, **MISSING}):
+        with pytest.raises(ValidationError):
+            Draft202012Validator(SCHEMA).validate(_criterion(**bad))
+
+
+DEFERRED_FIELDS = {'assessment': 'deferred', 'support': [], 'gap': 'Not scheduled.'}
 DEFERRED = {'assessment': 'deferred', 'support': [], 'gap': 'Not scheduled until #111 is tried.'}
 
 
