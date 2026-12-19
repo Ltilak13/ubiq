@@ -4,6 +4,9 @@ status: active
 steps:
   logical-form:
     requires: []
+    branch: claude/logical-form-decision
+    base: main
+    pr: 979
   logical-form-prototype:
     requires: [logical-form]
   logical-form-section:
@@ -49,7 +52,7 @@ that goal in `advances` yet, because AC5 is deferred and this plan does not rest
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=299fb5c59d34 -->
+<!-- ubiq:map preset=plan-prerequisites base=144c84b2c807 -->
 ```mermaid
 flowchart LR
   accTitle: Which logical-form steps wait on which?
@@ -60,15 +63,23 @@ flowchart LR
     logical-form-section waits on logical-form-prototype.
     logical-form-stale-check waits on logical-form-section.
     Nothing waits on logical-form-stale-check.
+    Implemented by pull requests: logical-form (#979).
   }
   step_1["logical-form"]
   step_2["logical-form-prototype"]
   step_3["logical-form-section"]
   step_4["logical-form-stale-check"]
+  pr_979["Pull request #35;979"]
   step_1 --> step_2
   step_2 --> step_3
   step_3 --> step_4
+  step_1 -->|implemented by| pr_979
+  click pr_979 "https://github.com/Ltilak13/ubiq/pull/979"
 ```
+
+**Open the records**
+
+- [Pull request #979](https://github.com/Ltilak13/ubiq/pull/979)
 <!-- /ubiq:map -->
 
 </details>
