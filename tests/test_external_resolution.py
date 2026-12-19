@@ -100,3 +100,17 @@ def test_single_colon_still_qualifies_and_ratio_terms_still_resolve(tmp_path):
     assert glossary.resolve("stitch:x") == [qualified]
     assert glossary.resolve("stitch:missing") == []
     assert glossary.resolve("ratio:2") == [ratio]
+
+
+def test_dependency_catalog_glob_resolves_in_its_own_glossary(tmp_path, capsys):
+    consumer, upstream = repositories(tmp_path)
+    (upstream / "skills/apply-tools").mkdir()
+    (upstream / "skills/apply-tools/SKILL.md").write_text(skill("apply-tools"))
+    config = yaml.safe_load((upstream / "ubiq.yaml").read_text())
+    config["catalogs"] = [{"glob": "skills/*/SKILL.md"}]
+    (upstream / "ubiq.yaml").write_text(yaml.safe_dump(config))
+    assert main(["check", "--root", str(upstream), "--json"]) == 0
+    capsys.readouterr()
+    # The dependency's glob refs name its records from inside it, without the consumer's prefix.
+    assert main(["check", "--root", str(consumer), "--json"]) == 0, capsys.readouterr().out
+
