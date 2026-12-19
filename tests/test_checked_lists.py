@@ -144,7 +144,7 @@ def test_the_fewer_commands_plan_lists_its_steps_in_dependency_order():
 
 
 @pytest.mark.repo
-def test_a_step_listed_before_what_it_requires_or_left_out_is_reported(tmp_path):
+def test_a_step_listed_before_what_it_requires_or_the_last_step_left_out_is_reported(tmp_path):
     shutil.copytree(ROOT, tmp_path / "r", ignore=shutil.ignore_patterns(
         ".git", ".venv", "__pycache__", "*.egg-info", ".*_cache", "tests", "node_modules"))
     plan = tmp_path / "r/docs/plans/fewer-commands.md"
@@ -154,6 +154,7 @@ def test_a_step_listed_before_what_it_requires_or_left_out_is_reported(tmp_path)
     plan.write_text(text.replace(first, "@@").replace(second, first).replace("@@", second))
     [found] = w025(tmp_path / "r")
     assert "requires path to command-surface-decision" in found["message"]
+    last = re.match(r"\d+\. `([^`]+)`", items[-1]).group(1)
     plan.write_text(text.replace(items[-1], ""))
     [found] = w025(tmp_path / "r")
-    assert "missing command-count-guard" in found["message"]
+    assert f"missing {last}" in found["message"]

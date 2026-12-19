@@ -14,7 +14,6 @@ from referencing.exceptions import Unresolvable
 
 from . import xref
 from .base import Diagnostic, LoadError, display_path
-from .config import Config
 from .globs import Glob, GlobError, first_match
 from .schemas import read_frontmatter, validate_schema
 from .support_check import _section_lines
@@ -624,7 +623,7 @@ def _unreferenced(index: Index, tables: _Tables,
     return diagnostics
 
 
-def load_symbols(cfg: Config, index: Index,
+def load_symbols(index: Index,
                  documents: Iterable[Path] | None = None, *, records_only: bool = False) -> SymbolRegistry:
     """Return the checked records for covered modules and diagnostics from static inspection.
 
@@ -633,7 +632,7 @@ def load_symbols(cfg: Config, index: Index,
     With `records_only`, it stops once the records are read: the registry has no uses, and
     its diagnostics are only those of reading the sources and sidecars. That skips the
     analysis of how each module uses the others, the most of the time."""
-    if not cfg.symbol_coverage:
+    if not index.config.symbol_coverage:
         return SymbolRegistry()
     diagnostics: list[Diagnostic] = []
     records: list[Symbol] = []

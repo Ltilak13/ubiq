@@ -10,6 +10,9 @@ A feature has a `status`: `shipped` (the default) or `planned`. A planned featur
 is work in flight, so it is not in the adoption order and `--next` never offers it;
 `ubiq adoption --plan --json` lists its name under `planned`. A planned feature may require
 planned or shipped features, but a shipped feature may not require a planned one.
+
+Each listed feature names the commands that implement it, from the command catalog
+(`ubiq.commands`), so the next feature comes with the command to try.
 """
 from __future__ import annotations
 
@@ -21,6 +24,7 @@ from pathlib import Path
 import yaml
 
 from .base import LoadError
+from .commands import Group, arrange, implementers, read
 from .config import load_config
 from .files import fail
 from .index import Index
@@ -123,6 +127,16 @@ def order(features: Iterable[Feature]) -> list[Feature]:
     return [f for f in done if f.status == "shipped"]
 
 
+def _positions(ordered: Sequence[Feature]) -> dict[str, int]:
+    """Each feature of `ordered`, an adoption order, with its 1-based place in it."""
+    return {f.name: i for i, f in enumerate(ordered, 1)}
+
+
+def command_groups(index: Index) -> list[Group]:
+    """ubiq's command catalog, its commands in the adoption order of ubiq's features, read through `index`."""
+    return arrange(read(index), _positions(order(load_features(index=index))))
+
+
 def _cycle(pending: Mapping[str, Feature]) -> str:
     """One loop among the features that never became ready, as `a -> b -> a`."""
     node = min(pending)
@@ -170,19 +184,21 @@ def next_steps(ordered: Sequence[Feature], used: set[str]) -> list[Feature]:
     return [f for f in ordered if f.name not in used and all(r in used for r in f.requires)]
 
 
-def _line(index: int, f: Feature, digits: int, width: int) -> str:
-    return f"{f'{index}.':<{digits + 1}} {f.name:<{width}}  {f.summary}"
+def _line(index: int, f: Feature, digits: int, width: int, commands: Sequence[str]) -> str:
+    run = f" Run {', '.join(f'`ubiq {name}`' for name in commands)}." if commands else ""
+    return f"{f'{index}.':<{digits + 1}} {f.name:<{width}}  {f.summary}{run}"
 
 
-def _json(index: int, f: Feature) -> dict:
+def _json(index: int, f: Feature, commands: Sequence[str]) -> dict:
     return {"position": index, "name": f.name, "summary": f.summary, "requires": list(f.requires),
-            "codes": list(f.codes), "docs": f.docs}
+            "codes": list(f.codes), "docs": f.docs, "commands": list(commands)}
 
 
 def cmd_plan(args) -> int:
     try:
         directory = Path(args.features) if args.features else BUNDLED
-        features = load_features(directory, index=Index(load_config(directory)))
+        index = Index(load_config(directory))
+        features = load_features(directory, index=index)
         ordered = order(features)
         planned = sorted(f.name for f in features if f.status == "planned")
         unplanned = sorted(set(args.used or ()) & set(planned))
@@ -198,9 +214,11 @@ def cmd_plan(args) -> int:
     if args.next:
         used = used_features(ordered, Path(args.root).resolve(), args.used or ())
         shown = next_steps(ordered, used)
-    position = {f.name: i for i, f in enumerate(ordered, 1)}
+    position = _positions(ordered)
+    commands = implementers(arrange(read(index), position))
     if args.json:
-        out: dict = {"features": [_json(position[f.name], f) for f in shown], "planned": planned}
+        out: dict = {"features": [_json(position[f.name], f, commands.get(f.name, ())) for f in shown],
+                     "planned": planned}
         if used is not None:
             out["used"] = [f.name for f in ordered if f.name in used]
         print(json.dumps(out, indent=2))
@@ -208,7 +226,7 @@ def cmd_plan(args) -> int:
     width = max((len(f.name) for f in shown), default=0)
     digits = len(str(len(ordered)))
     for f in shown:
-        print(_line(position[f.name], f, digits, width))
+        print(_line(position[f.name], f, digits, width, commands.get(f.name, ())))
     if used is not None and not shown:
         print("every feature is in use")
     return 0
