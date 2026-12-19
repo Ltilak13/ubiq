@@ -103,6 +103,16 @@ steps:
       - {goal: safe-adoption-evolution-goal, criterion: AC6}
   route-ubiquitous-meaning:
     requires: []
+    branch: claude/cool-galileo-23jary-route-ubiquitous-meaning
+    base: claude/cool-galileo-23jary-route-readability
+    pr: 938
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Routes ubiquitous meaning AC1 and AC2 (partial) and AC3 (deferred)."
+      at: 16656ba8a283b71f960b741a867d8419b784c6de
+      date: 2026-12-19
+      untestable: "The step's outcome is the route each criterion takes, a judgment of the evidence against its acceptance text; the criteria's own citations are the proof."
     advances:
       - {goal: ubiquitous-meaning-goal, criterion: AC1}
       - {goal: ubiquitous-meaning-goal, criterion: AC2}
@@ -182,7 +192,7 @@ owner signs. A step gets `checks:` in the pull request that starts its work.
 - `route-no-code-spec`: Route AC1, AC3, AC5, AC7, AC8, AC9, AC10, and AC11 of the [no-code spec goal](../goals/no-code-spec-goal.md). Each becomes a test of the check the criterion names: a named check per fact kind (AC1), the field link that declares its field (AC3), the controlled vocabulary and its Vale export (AC5), the worked example in CI (AC7), the stale generated file or section (AC8), the section that should be its own record (AC9), the agentless change from a Markdown edit through its checks (AC10), and the reader of each schema field (AC11).
 - `route-quick-adoption`: Route AC1, AC2, AC3, AC5 of the [quick adoption goal](../goals/quick-adoption-goal.md). AC1 is a test that adding a skill touches at most two files; AC2 is a test of the short upgrade path of maintain-ubiq; AC3 is a test of the install with only the parsing dependencies; AC5 is the end-to-end measure of time, commands, and files, with a budget that fails CI.
 - `route-safe-adoption-evolution`: Route AC1 and AC6 of the [safe adoption and evolution goal](../goals/safe-adoption-evolution-goal.md). AC1 is a test on an adopting fixture that keeps observed facts apart from uncertain classifications, with the owner's review of the real repository; AC6 is a test that two repositories with different domains adopt the method without a shared taxonomy.
-- `route-ubiquitous-meaning`: Route AC1, AC2, and AC3 of the [ubiquitous meaning goal](../goals/ubiquitous-meaning-goal.md). Each is a test: the term to symbol link found through an index and the report of a dead link (AC1), the rename that fails the check and names both places (AC2), and the homonym and synonym report between two repositories (AC3). The code vocabulary question, [#141](https://github.com/Ltilak13/ubiq/issues/141), comes first.
+- `route-ubiquitous-meaning`: Route AC1, AC2, and AC3 of the [ubiquitous meaning goal](../goals/ubiquitous-meaning-goal.md). Each would be a test: the term to symbol link found through an index and the report of a dead link (AC1), the rename that fails the check and names both places (AC2), and the homonym and synonym report between two repositories (AC3). The code vocabulary question, [#141](https://github.com/Ltilak13/ubiq/issues/141), is answered by [decision 0014](../decisions/0014-identifier-vocabulary.md), which no step builds yet. The prototype leaves AC1 and AC2 partial, citing the symbol-record check that reports a record whose symbol is gone, and proposes AC3 `deferred` until the term-to-symbol link exists.
 - `route-work-tracking`: Route AC1, AC2, AC4, AC5, and AC9 of the [work tracking goal](../goals/work-tracking-goal.md). AC1, AC2, AC4, and AC5 are partial with evidence that no reviewer has checked, so each cites the tests that decide it and goes to the owner's review; AC9 is a test of the pull request description report, which never fails a check.
 
 ### Criteria that no goal step routes
