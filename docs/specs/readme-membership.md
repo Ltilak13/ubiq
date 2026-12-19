@@ -80,6 +80,35 @@ at the declaration, because that is the line to change. The link may sit inside 
     And it reports E015 at "glossary/feature.md" line 3 saying "README.md has no field link"
 ```
 
+## A README needs a managed section
+
+A README with no managed section cannot hold a link, so the report names the missing
+section instead of a missing link. The author then knows to add the markers first.
+
+```gherkin
+  Scenario: A README with no managed section is reported as missing the section
+    Given the file "ubiq.yaml":
+      """
+      docs: ["README.md"]
+      glossary: ["glossary/*.md"]
+      """
+    And the file "glossary/feature.md":
+      """
+      ---
+      term: feature
+      readme: root
+      summary: A feature.
+      ---
+      """
+    And the file "README.md":
+      """
+      # Features
+      """
+    When I run "ubiq check"
+    Then it exits with status 1
+    And it reports E015 at "glossary/feature.md" line 3 saying "README.md has no managed section"
+```
+
 ## A link needs a declaration
 
 A field link in a managed section to a record that does not declare that README is
@@ -167,6 +196,38 @@ A declaration that names a file that is not there is reported at the declaration
     When I run "ubiq check"
     Then it exits with status 1
     And it reports E015 at "glossary/feature.md" line 3 saying "does not resolve to a repository README"
+```
+
+## A configured field name changes the rule
+
+`ubiq.yaml` can set `readme_field` to name the frontmatter key that declares membership.
+Changing it moves the rule from one key to another with no change to the engine: records
+that use the new key declare membership.
+
+```gherkin
+  Scenario: A configured field name declares membership
+    Given the file "ubiq.yaml":
+      """
+      docs: ["README.md"]
+      glossary: ["glossary/*.md"]
+      readme_field: lists
+      """
+    And the file "glossary/feature.md":
+      """
+      ---
+      term: feature
+      lists: root
+      summary: A feature.
+      ---
+      """
+    And the file "README.md":
+      """
+      <!-- ubiq:readme:start -->
+      <!-- ubiq:readme:end -->
+      """
+    When I run "ubiq check"
+    Then it exits with status 1
+    And it reports E015 at "glossary/feature.md" line 3 saying "README.md has no field link"
 ```
 
 ## A historical README is exempt
