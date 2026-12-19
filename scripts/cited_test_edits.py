@@ -9,6 +9,8 @@ which puts the edit in front of that record's reviewer. A change to `edits:` alo
 when it adds an entry for that test: the entry names the test and says why it changed, so a
 refactor that keeps the assertions needs no rename.
 
+A record that git sees as moved is compared with itself at its old path.
+
 An `edits:` entry is an acknowledgement for the pull request that adds it. The script reports an
 entry that names a test the record does not cite, an entry that is new and names a test this pull
 request does not edit, and an entry from an earlier pull request when this one changes the record
@@ -31,7 +33,7 @@ from typing import Any
 from ubiq.config import load_config
 from ubiq.index import Index
 from ubiq.proof import cited, record_parts, source
-from ubiq.revision import checkout, resolve_baseline
+from ubiq.revision import checkout, git, resolve_baseline
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,6 +45,18 @@ def acknowledged(spec: Mapping[str, Any] | None) -> set[tuple[str, str]]:
             if isinstance(entry, Mapping) and isinstance(entry.get("test"), str)} if isinstance(entries, list) else set()
 
 
+def renames(root: Path, commit: str) -> dict[str, str]:
+    """Each file git sees as moved since `commit`, from its old path to its new one, relative to `root`."""
+    top = Path(git(root, "rev-parse", "--show-toplevel").strip()).resolve()
+    prefix = root.resolve().relative_to(top).as_posix().replace(".", "", 1) if root.resolve() != top else ""
+    found: dict[str, str] = {}
+    for line in git(top, "diff", "--name-status", "-M", "--diff-filter=R", commit).splitlines():
+        _, old, new = line.split("\t")
+        if not prefix or old.startswith(prefix + "/"):
+            found[old.removeprefix(prefix + "/") if prefix else old] = new.removeprefix(prefix + "/") if prefix else new
+    return found
+
+
 def review(root: Path, base: str) -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:
     """(unacknowledged edits, bad acknowledgements) as (record path, label, node id or message),
     compared with the merge base of `base` and HEAD."""
@@ -52,7 +66,9 @@ def review(root: Path, base: str) -> tuple[list[tuple[str, str, str]], list[tupl
     bad: list[tuple[str, str, str]] = []
     with checkout(resolve_baseline(root, base)) as tree:
         there = Index(load_config(tree))
-        before = {(path, label): spec for path, label, spec in record_parts(there)}
+        moved = renames(root, resolve_baseline(root, base).commit)
+        # A record that moved is the same record: compare it with itself at its old path.
+        before = {(moved.get(path, path), label): spec for path, label, spec in record_parts(there)}
         changed = {node for key, spec in before.items() for node in cited(spec)
                    if (was := source(node, there)) is not None and was != source(node, here)}
         for (path, label), spec in before.items():
