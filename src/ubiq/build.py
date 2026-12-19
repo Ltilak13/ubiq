@@ -103,6 +103,7 @@ from .step_refs import step_cycle_diagnostics, within_diagnostics
 from .support_check import check_support
 from .symbols import load_symbols
 from .tracking.sync import SyncError
+from .trial_results import diagnostics as trial_result_diagnostics
 from .trials import diagnostics as trial_diagnostics
 from .workflow_diagram import render as render_workflows
 
@@ -435,6 +436,20 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     return result
 
 
+SCHEMA_ERRORS = ("E005", "E009")
+
+
+def schema_clean(root: Path) -> bool:
+    """Whether `ubiq check` reports no schema error (E005, E009) for the repository at `root`.
+    A trial's `check` grader uses it."""
+    return not any(d.code in SCHEMA_ERRORS for d in check(root).diagnostics)
+
+
+def _trial_results(built: Build) -> list[Diagnostic]:
+    """E023 and W029 for the committed trial results of the repository (decision 0023)."""
+    return trial_result_diagnostics(built.index, schema_clean) if built.config.schemas else []
+
+
 # Rules: one build in, its diagnostics out. Each reads its own configuration.
 
 def _reference_rule(item: Build) -> list[Diagnostic]:
@@ -588,6 +603,7 @@ def check(root: Path, cfg: Config | None = None,
     cycles = _include_cycles(result.edges())
     cycles = [diag for item in composition for diag in at(item.config.edges.severity.get("include"),
               [d for d in cycles if d.file in item.docs])]
+    diags.extend(_trial_results(result))
     diags.extend(_graph_blocks(result))
     diags.extend(_related_views(result))
     diags.extend(reference_blocks.check(_live_docs(result), result.index))

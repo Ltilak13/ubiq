@@ -20,6 +20,32 @@ the repository lacks, a trial that needs more passing runs than it makes, and a
 criterion whose trial proves another criterion
 ([diagnostics](../spec.md#diagnostics)).
 
+## Results
+
+An agent runs a trial outside CI and commits `NAME.result.json` beside the trial
+record ([trial_results.py](../../src/ubiq/trial_results.py) documents the format). It
+holds the commit the trial ran at, the agent command and model, one digest for each
+input, and each run's output and verdict. The inputs are the trial record, the
+persona, the skill's files, the fixture, the answer key if the grader has one, and
+the docs the persona may read. A result is fresh while every digest equals the
+digest of its input now.
+
+`ubiq check` reads only the result file and never starts an agent:
+
+- E023 for a criterion that names a trial with no result, a result that cannot
+  be read, a result that does not record each task as many times as the trial runs
+  it, and a fresh result whose recorded verdict differs from grading its output
+  again.
+- W029 for a stale result, naming the inputs that changed. A stale result decides
+  nothing, and grading it again would compare it with different inputs, so the
+  check does not grade it.
+
+A task passes when at least `pass` of its runs pass, and a trial passes when every
+task passes. The `check` grader writes the run's files into a copy of the fixture and
+passes it when `ubiq check` reports no schema error there. The `key` grader passes a
+run whose answers equal the key's, after stripping and case-folding text, for at least
+`rate` of the key's questions. The key is JSON, `{"answers": {question: answer}}`.
+
 ## Trial fields
 
 <!-- ubiq:schema-table schema=.ubiq/schemas/trial.yaml -->
