@@ -147,6 +147,26 @@ steps:
           - test_a_test_file_in_two_entries_of_checks_is_e020_at_the_repeat
           - test_a_test_file_in_two_groups_is_e020_once_per_repeat
           - test_the_same_test_file_in_two_records_is_not_a_repeat
+  grouped-checks-style:
+    requires: [grouped-checks-build]
+    branch: claude/amazing-gauss-5tlu2n
+    base: feat/grouped-checks
+    checks:
+      - tests/test_group_checks.py:
+          - test_a_canonical_record_has_no_problems
+          - test_a_group_written_as_a_flow_list_is_reported_at_its_line
+          - test_a_test_written_as_a_node_id_string_is_reported_at_its_line
+          - test_a_test_file_in_two_entries_is_reported_at_the_repeat
+          - test_a_checks_list_written_as_a_flow_list_is_reported_at_its_key
+          - test_write_makes_each_case_canonical_and_touches_nothing_else
+          - test_write_groups_by_file_in_order_of_first_appearance
+          - test_write_keeps_every_cited_node_id_and_its_order_within_its_file
+          - test_write_keeps_formal_citations_as_strings_in_place
+          - test_write_is_idempotent_and_leaves_a_canonical_file_alone
+          - test_write_leaves_a_list_with_a_comment_to_a_person
+          - test_main_checks_and_writes_the_tracked_records_of_a_repository
+          - test_every_checks_list_of_this_repository_is_in_block_groups
+          - test_ci_and_agents_md_run_the_check
 ---
 
 # Plan: checked evidence
@@ -205,6 +225,9 @@ restated here.
   merging its pull request.
 - `grouped-checks-build`: An entry of `checks:` can be a group of tests in one pytest file, and
   every reader of `checks:` sees the node ids the group stands for.
+- `grouped-checks-style`: CI fails when a `checks:` list in this repository writes a group as a
+  flow list, a test as a node id string, or one file's tests in two entries, and
+  `scripts/group_checks.py --write` rewrites the list into block groups.
 
 A step gets `checks:` in the pull request that starts its work.
 
@@ -213,12 +236,12 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=a2594987726f -->
+<!-- ubiq:map preset=plan-prerequisites base=96c0764eef0a -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
   accDescr {
-    checked-evidence has 16 steps.
+    checked-evidence has 17 steps.
     No prerequisites: atomic-claim, cited-edit-ack, evidence-citations, grouped-checks and testable-criteria.
     cited-formal-exists waits on evidence-citations.
     claim-command waits on atomic-claim.
@@ -228,10 +251,11 @@ flowchart LR
     criterion-untestable-reason waits on moved-citations.
     evidence-strength waits on cited-formal-exists.
     grouped-checks-build waits on grouped-checks.
+    grouped-checks-style waits on grouped-checks-build.
     moved-citations waits on testable-criteria.
     next-shows-claims waits on claim-command.
     unclaimed-step-check waits on claim-command.
-    Nothing waits on cited-edit-ack, claim-docs, claim-model, covered-drift, criterion-untestable-reason and grouped-checks-build.
+    Nothing waits on cited-edit-ack, claim-docs, claim-model, covered-drift, criterion-untestable-reason and grouped-checks-style.
     Implemented by pull requests: atomic-claim (#837), cited-edit-ack (#890), cited-formal-exists (#835), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), grouped-checks (#901), grouped-checks-build (#900), moved-citations (#893) and testable-criteria (#891).
   }
   step_1["atomic-claim"]
@@ -246,10 +270,11 @@ flowchart LR
   step_10["evidence-strength (#35;831)"]
   step_11["grouped-checks"]
   step_12["grouped-checks-build"]
-  step_13["moved-citations"]
-  step_14["next-shows-claims"]
-  step_15["testable-criteria"]
-  step_16["unclaimed-step-check"]
+  step_13["grouped-checks-style"]
+  step_14["moved-citations"]
+  step_15["next-shows-claims"]
+  step_16["testable-criteria"]
+  step_17["unclaimed-step-check"]
   pr_837["Pull request #35;837"]
   pr_890["Pull request #35;890"]
   pr_835["Pull request #35;835"]
@@ -262,16 +287,17 @@ flowchart LR
   pr_891["Pull request #35;891"]
   step_9 --> step_3
   step_1 --> step_4
-  step_14 --> step_5
-  step_16 --> step_5
+  step_15 --> step_5
+  step_17 --> step_5
   step_3 --> step_6
   step_10 --> step_7
-  step_13 --> step_8
+  step_14 --> step_8
   step_3 --> step_10
   step_11 --> step_12
-  step_15 --> step_13
-  step_4 --> step_14
-  step_4 --> step_16
+  step_12 --> step_13
+  step_16 --> step_14
+  step_4 --> step_15
+  step_4 --> step_17
   step_1 -->|implemented by| pr_837
   step_2 -->|implemented by| pr_890
   step_3 -->|implemented by| pr_835
@@ -280,8 +306,8 @@ flowchart LR
   step_10 -->|implemented by| pr_834
   step_11 -->|implemented by| pr_901
   step_12 -->|implemented by| pr_900
-  step_13 -->|implemented by| pr_893
-  step_15 -->|implemented by| pr_891
+  step_14 -->|implemented by| pr_893
+  step_16 -->|implemented by| pr_891
   click step_3 "https://github.com/Ltilak13/ubiq/issues/830"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/832"
   click step_10 "https://github.com/Ltilak13/ubiq/issues/831"
