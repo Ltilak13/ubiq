@@ -357,14 +357,19 @@ steps:
     base: claude/sweet-keller-nuiq4e-readme-install-first
     pr: 959
     checks:
-      - tests/test_plan_folders.py::test_a_plan_in_the_done_folder_is_done
-      - tests/test_plan_folders.py::test_a_done_plan_is_still_a_plan_record_and_is_listed_in_the_plans_readme
-      - tests/test_plan_index_subfolders.py::test_the_plan_list_stays_in_the_folder_above_every_plan_when_a_done_folder_sorts_first
-      - tests/test_plan_scripts_read_done_plans.py::test_the_acceptance_script_reads_the_plans_in_both_folders
-      - tests/test_plan_scripts_read_done_plans.py::test_the_prototype_section_script_finds_a_step_of_a_done_plan_by_its_pull_request
-      - tests/test_plan_scripts_read_done_plans.py::test_the_decision_gate_reads_the_plans_of_a_revision_in_both_folders
-      - tests/test_cited_test_edits.py::test_a_record_that_moved_to_another_folder_keeps_its_earlier_entries_without_a_report
-      - tests/test_cited_checks_fail_on_base.py::test_a_record_that_only_moved_to_another_folder_cites_nothing_new
+      - tests/test_plan_folders.py:
+          - test_a_plan_in_the_done_folder_is_done
+          - test_a_done_plan_is_still_a_plan_record_and_is_listed_in_the_plans_readme
+      - tests/test_plan_index_subfolders.py:
+          - test_the_plan_list_stays_in_the_folder_above_every_plan_when_a_done_folder_sorts_first
+      - tests/test_plan_scripts_read_done_plans.py:
+          - test_the_acceptance_script_reads_the_plans_in_both_folders
+          - test_the_prototype_section_script_finds_a_step_of_a_done_plan_by_its_pull_request
+          - test_the_decision_gate_reads_the_plans_of_a_revision_in_both_folders
+      - tests/test_cited_test_edits.py:
+          - test_a_record_that_moved_to_another_folder_keeps_its_earlier_entries_without_a_report
+      - tests/test_cited_checks_fail_on_base.py:
+          - test_a_record_that_only_moved_to_another_folder_cites_nothing_new
   readme-install-first:
     priority: P3
     requires: []
