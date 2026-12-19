@@ -325,7 +325,8 @@ steps:
     base: claude/sweet-keller-nuiq4e
     pr: 952
     checks:
-      - tests/test_module_jobs.py::test_the_checked_package_holds_exactly_the_modules_that_read_the_check_marker
+      - tests/test_module_jobs.py:
+          - test_the_checked_package_holds_exactly_the_modules_that_read_the_check_marker
   finish-command:
     priority: P3
     requires: []
@@ -333,8 +334,9 @@ steps:
     base: claude/sweet-keller-nuiq4e-checked-package
     pr: 962
     checks:
-      - tests/test_local_checks_match_ci.py::test_the_finish_script_runs_each_check_command_of_the_quality_and_test_jobs_of_ci
-      - tests/test_local_checks_match_ci.py::test_agents_md_names_the_finish_script_and_lists_the_commands_it_runs
+      - tests/test_local_checks_match_ci.py:
+          - test_the_finish_script_runs_each_check_command_of_the_quality_and_test_jobs_of_ci
+          - test_agents_md_names_the_finish_script_and_lists_the_commands_it_runs
   architecture-page:
     priority: P3
     requires: []
@@ -342,11 +344,12 @@ steps:
     base: claude/sweet-keller-nuiq4e-finish-command
     pr: 961
     checks:
-      - tests/test_architecture_page.py::test_the_page_lists_each_package_of_ubiq_with_its_docstring
-      - tests/test_architecture_page.py::test_a_package_that_the_page_lacks_fails_the_check_until_the_page_is_rewritten
-      - tests/test_architecture_page.py::test_a_package_without_a_docstring_fails_the_check
-      - tests/test_architecture_page.py::test_every_module_the_page_names_exists_and_ubiq_yaml_scans_the_page
-      - tests/test_architecture_page.py::test_agents_md_routes_to_the_architecture_page
+      - tests/test_architecture_page.py:
+          - test_the_page_lists_each_package_of_ubiq_with_its_docstring
+          - test_a_package_that_the_page_lacks_fails_the_check_until_the_page_is_rewritten
+          - test_a_package_without_a_docstring_fails_the_check
+          - test_every_module_the_page_names_exists_and_ubiq_yaml_scans_the_page
+          - test_agents_md_routes_to_the_architecture_page
   done-plans-aside:
     priority: P3
     requires: []
