@@ -9,6 +9,15 @@ steps:
     pr: 979
   logical-form-prototype:
     requires: [logical-form]
+    branch: claude/logical-form-prototype
+    base: claude/logical-form-decision
+    pr: 978
+    checks:
+      - tests/test_logical_form_prototype.py:
+          - test_each_rule_of_the_record_prints_one_formula
+          - test_a_formula_names_only_declared_terms_bound_variables_and_the_printers_fixed_words
+          - test_a_one_word_edit_to_a_rule_changes_its_formula_and_no_other
+          - test_the_output_is_deterministic_and_the_generated_file_is_current
   logical-form-section:
     requires: [logical-form-prototype]
   logical-form-stale-check:
@@ -52,7 +61,7 @@ that goal in `advances` yet, because AC5 is deferred and this plan does not rest
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=144c84b2c807 -->
+<!-- ubiq:map preset=plan-prerequisites base=7d0acc3d2f9f -->
 ```mermaid
 flowchart LR
   accTitle: Which logical-form steps wait on which?
@@ -63,23 +72,27 @@ flowchart LR
     logical-form-section waits on logical-form-prototype.
     logical-form-stale-check waits on logical-form-section.
     Nothing waits on logical-form-stale-check.
-    Implemented by pull requests: logical-form (#979).
+    Implemented by pull requests: logical-form (#979) and logical-form-prototype (#978).
   }
   step_1["logical-form"]
   step_2["logical-form-prototype"]
   step_3["logical-form-section"]
   step_4["logical-form-stale-check"]
   pr_979["Pull request #35;979"]
+  pr_978["Pull request #35;978"]
   step_1 --> step_2
   step_2 --> step_3
   step_3 --> step_4
   step_1 -->|implemented by| pr_979
+  step_2 -->|implemented by| pr_978
   click pr_979 "https://github.com/Ltilak13/ubiq/pull/979"
+  click pr_978 "https://github.com/Ltilak13/ubiq/pull/978"
 ```
 
 **Open the records**
 
 - [Pull request #979](https://github.com/Ltilak13/ubiq/pull/979)
+- [Pull request #978](https://github.com/Ltilak13/ubiq/pull/978)
 <!-- /ubiq:map -->
 
 </details>
