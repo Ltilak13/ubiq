@@ -18,6 +18,8 @@ that [inventory.md](inventory.md) uses. It is not part of the ubiq package.
 | [generated/inventory.symbols.json](generated/inventory.symbols.json) | Generated function contracts, in the shape of ubiq symbol records |
 | [generated/inventory_model.py](generated/inventory_model.py) | Generated Python model of the procedures |
 | [generated/Inventory.lean](generated/Inventory.lean) | Generated Lean 4: types, procedures, rules as theorems, and scenarios as checks |
+| [logical_form.py](logical_form.py) | Prints the logical form of each rule, for plan [logical-form](../../../plans/logical-form.md) |
+| [generated/inventory.logic.txt](generated/inventory.logic.txt) | Generated logical form of each rule |
 | [proofs/](proofs/) | Hand-written Lean proofs. `compile.py` puts each one under the theorem that its rule generates. |
 
 Do not edit the files in `generated/` or the Definitions section of the record.
@@ -49,6 +51,23 @@ and proves the release rule with
 [proofs/release_again_keeps_stock.tactics](proofs/release_again_keeps_stock.tactics).
 It warns `declaration uses 'sorry'` for the two conservation theorems, which have
 no proof yet.
+
+## Read the logical form
+
+[logical_form.py](logical_form.py) imports `compile.py`, reads the rules that it parsed, and
+prints each rule as a first-order formula. A formula names only declared terms, in snake case,
+bound variables, and the words `Reachable`, `ok`, and `empty`. Its docstring defines the
+notation. From this directory:
+
+```sh
+python logical_form.py inventory.md          # print the formulas
+python logical_form.py inventory.md --write  # write generated/inventory.logic.txt
+python logical_form.py inventory.md --check  # fail when that file is stale
+```
+
+`compile.py --write` does not write `inventory.logic.txt`. Run `logical_form.py --write` after
+you change a rule. [test_logical_form_prototype.py](../../../../tests/test_logical_form_prototype.py)
+checks the file and shows that a one-word edit to a rule changes its formula.
 
 ## Break it
 
