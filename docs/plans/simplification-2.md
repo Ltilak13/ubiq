@@ -349,6 +349,11 @@ steps:
   readme-install-first:
     priority: P3
     requires: []
+    branch: claude/sweet-keller-nuiq4e-readme-install-first
+    base: claude/sweet-keller-nuiq4e-architecture-page
+    pr: 960
+    checks:
+      - tests/test_readme.py::test_the_install_and_the_first_check_come_before_the_skill_installation
   cli-shared-setup:
     issue: 551
     requires: []
