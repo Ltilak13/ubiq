@@ -10,6 +10,14 @@ properties:
     $ref: primitives.yaml#/$defs/uniqueTextList
   routes:
     $ref: primitives.yaml#/$defs/uniqueTextList
+  needs:
+    description: Preconditions that must hold before the source record runs. Its callers provide them.
+    $ref: primitives.yaml#/$defs/uniqueTextList
+    x-ubiq-ref: {ns: precondition, edge: needs, inverse: needed by, provided_by: provides}
+  provides:
+    description: Preconditions that the source record makes true. One record provides each.
+    $ref: primitives.yaml#/$defs/uniqueTextList
+    x-ubiq-ref: {ns: precondition, edge: provides, inverse: provided by}
   readme:
     anyOf:
       - $ref: primitives.yaml#/$defs/nonBlankText

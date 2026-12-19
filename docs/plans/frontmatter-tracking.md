@@ -36,6 +36,9 @@ steps:
     requires: [sync-github]
     checks:
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+    edits:
+      - test: tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
     review:
       by: Ltilak13
       note: 'The cited test now expects the check to label a difference the base has not applied as pending on the base, where it said already on the base (Refs #489). It still proves this step.'
@@ -197,6 +200,9 @@ steps:
       - tests/test_record_scenarios.py::test_an_open_step_whose_issue_closed_is_closed_unproved_but_the_plan_issue_is_not
       - tests/test_record_scenarios.py::test_a_proved_step_whose_issue_closed_first_gets_its_comment_once
       - tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
+    edits:
+      - test: tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
     pr: 257
   unreachable-criteria:
     issue: 242
