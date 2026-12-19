@@ -78,6 +78,7 @@ another ref, such as the stack layer below. It runs these commands:
 .venv/bin/ruff check src tests scripts .codex/hooks vulture_whitelist.py && .venv/bin/python -m mypy
 .venv/bin/vulture
 .venv/bin/python scripts/module_map.py --check
+.venv/bin/python scripts/group_checks.py --check
 .venv/bin/python -m pytest -n auto --dist worksteal
 .venv/bin/ubiq check
 .venv/bin/ubiq maps

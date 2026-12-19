@@ -95,6 +95,14 @@ returns 422). Change bases in this order:
 2. Retarget each base: `gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -f base=<branch>`.
 3. Create the stack again, bottom to top.
 
+## Merge main into a stack
+
+Merge `main` into the bottom layer, then each layer into the one above it, and push all the
+layers in one atomic push. A merge can join two edits of one `checks:` list into a second
+entry for a test file or a flow list. After each merge, run
+`python scripts/group_checks.py --write` to regroup them, and commit the result
+([cited tests](../github-sync.md#cited-tests)).
+
 ## Push rewritten layers
 
 Push every layer in one atomic push, each leased to the SHA you rebased from, so a
