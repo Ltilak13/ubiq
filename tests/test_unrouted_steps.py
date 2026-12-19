@@ -115,11 +115,6 @@ CONSTANT_FIELDS = {
     # The owner signs every review of this repository under the GitHub name Ltilak13, so the field
     # has one value in all of them.
     (".ubiq/schemas/plan.yaml", "steps.*.review.by"),
-    # A decision that opts in to acceptance by merge writes the field as `true`, and no record writes
-    # `false`. It drops out of this set when one does.
-    (".ubiq/schemas/decision.yaml", "accept_on_merge"),
-    # Every decision that sets `closes` keeps a tracking issue open, so it is only ever written as false.
-    (".ubiq/schemas/decision.yaml", "closes"),
     # The two trials run the same fixture five times and need four passes, for the same goal, and both
     # personas offer only `ubiq`. They drop out of this set when a trial or persona differs.
     (".ubiq/schemas/trial.yaml", "pass"),
