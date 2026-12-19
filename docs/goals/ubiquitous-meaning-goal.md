@@ -1,6 +1,6 @@
 ---
 name: ubiquitous-meaning-goal
-status: proposed
+status: active
 summary: Terms linked to the code that implements them, and definitions compared by content
 criteria:
   AC1:

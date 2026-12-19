@@ -1,6 +1,6 @@
 ---
 name: no-code-spec-goal
-status: proposed
+status: active
 summary: Records that are the spec, docs, and tests, checked with no agent
 criteria:
   AC1:
