@@ -88,10 +88,12 @@ def test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet():
 # checked-evidence/claim-model lands one strict claim rule per pull request. Its proof is the claim
 # model's invariants, cited once step cited-formal-exists lands; citing one rule's tests sooner would
 # close its issue before the other rules hold.
+# `starter` stays unrouted until the owner's second-repository pilot supplies its evidence.
 UNROUTED_STEPS: set[tuple[str, str]] = {
     ("simplification-2", "goals-readme-trim"),
     ("checked-evidence", "claim-model"),
     ("quick-adoption", "decision-0031"),
+    ("no-code-dogfood", "starter"),
     # Decision 0040 is a proposal: the owner's merge accepts it, and the acceptance job closes the step.
     ("simplification-2", "tracking-package-decision"),
 }
