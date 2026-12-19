@@ -22,7 +22,7 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    73 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    76 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
@@ -47,6 +47,7 @@ flowchart TD
   m_cli["cli"]
   m_codes["codes"]
   m_collisions["collisions"]
+  m_commands["commands"]
   m_config["config"]
   m_coverage["coverage"]
   m_cycles["cycles"]
@@ -79,12 +80,14 @@ flowchart TD
   m_records["records"]
   m_reference_blocks["reference_blocks"]
   m_related["related"]
+  m_repeated_steps["repeated_steps"]
   m_review["review"]
   m_revision["revision"]
   m_scan["scan"]
   m_scenarios["scenarios"]
   m_schema_diagram["schema_diagram"]
   m_schemas["schemas"]
+  m_scope_review["scope_review"]
   m_spec_kit["spec_kit"]
   m_state_diagram["state_diagram"]
   m_step_refs["step_refs"]
@@ -132,6 +135,7 @@ flowchart TD
   m_build --> m_record_maps
   m_build --> m_reference_blocks
   m_build --> m_related
+  m_build --> m_repeated_steps
   m_build --> m_schema_diagram
   m_build --> m_spec_kit
   m_build --> m_state_diagram
@@ -155,10 +159,12 @@ flowchart TD
   m_cli --> m_new
   m_cli --> m_overlap
   m_cli --> m_query
+  m_cli --> m_scope_review
   m_cli --> m_tracking_ready
   m_cli --> m_view_edits
   m_collisions --> m_build
   m_collisions --> m_feature_impact
+  m_commands --> m_index
   m_config --> m_candidates
   m_config --> m_globs
   m_config --> m_scan
@@ -169,7 +175,6 @@ flowchart TD
   m_decisions --> m_index
   m_dependencies --> m_glossary
   m_dependencies --> m_readmes
-  m_dependencies --> m_revision
   m_discovery --> m_globs
   m_discovery --> m_records
   m_feature_impact --> m_interactions
@@ -194,15 +199,15 @@ flowchart TD
   m_moves --> m_schemas
   m_new --> m_index
   m_overlap --> m_graph
+  m_plan --> m_commands
   m_plan --> m_files
-  m_plan --> m_index
   m_plan_index --> m_index
   m_proof --> m_index
   m_proof --> m_tracking_landed
   m_pytest_plugin --> m_adoption
   m_query --> m_coverage
   m_query --> m_dependencies
-  m_readmes --> m_config
+  m_readmes --> m_field_edits
   m_record_maps --> m_baseline
   m_record_maps --> m_mermaid
   m_record_maps --> m_revision
@@ -211,6 +216,7 @@ flowchart TD
   m_reference_blocks --> m_codes
   m_reference_blocks --> m_plan
   m_related --> m_graph
+  m_repeated_steps --> m_scenarios
   m_review --> m_graph
   m_review --> m_revision
   m_scan --> m_blocks
@@ -219,6 +225,7 @@ flowchart TD
   m_schema_diagram --> m_schemas
   m_schemas --> m_integrity
   m_schemas --> m_xref
+  m_scope_review --> m_records
   m_spec_kit --> m_markdown
   m_state_diagram --> m_mermaid
   m_step_refs --> m_schemas
@@ -237,14 +244,12 @@ flowchart TD
   m_tracking_sync --> m_tracking_github
   m_vale --> m_records
   m_view_edits --> m_build
-  m_view_edits --> m_field_edits
   m_view_edits --> m_writes
   m_workflow_diagram --> m_catalog
   m_workflow_diagram --> m_mermaid
   m_writes --> m_base
   m_xref --> m_config
   m_build -.-> m_adoption
-  m_build -.-> m_scenarios
   m_cli -.-> m_adoption
   m_cli -.-> m_breakage
   m_records -.-> m_markdown
