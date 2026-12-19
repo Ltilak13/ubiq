@@ -37,6 +37,8 @@ jobs:
       - run: vulture
       # docs/module-map.md must match the imports; regenerate with python scripts/module_map.py
       - run: python scripts/module_map.py --check
+      # Each group in checks: is a block list, one per file; regroup with python scripts/group_checks.py --write
+      - run: python scripts/group_checks.py --check
       - name: Lint GitHub Actions workflows
         env:
           ACTIONLINT_VERSION: "1.7.12"
