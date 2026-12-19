@@ -100,7 +100,7 @@ Frontmatter stays the only store. A person or a model can change a fact in a gen
 view (a diagram arrow, a field-link label, a README line, a GitHub issue), and one run of
 `ubiq sync` turns that change into a frontmatter edit and regenerates every other view.
 
-The work used to be the `view-sync` step of [frontmatter tracking](frontmatter-tracking.md).
+The work used to be the `view-sync` step of [frontmatter tracking](done/frontmatter-tracking.md).
 It became its own plan on 2026-12-11 because it is several features, and because one part
 reverses a decision of that plan's spec (#118).
 

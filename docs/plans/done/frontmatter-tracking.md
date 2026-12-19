@@ -392,11 +392,11 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   or its tagged scenarios prove it done when they pass on `main`. A recorded review
   stands in only where no test can, and says why in `untestable`.
 - `cited-tests` lets every record cite the tests that prove it, so a review no longer
-  closes work that a test can check ([cited tests](../github-sync.md#cited-tests)).
+  closes work that a test can check ([cited tests](../../github-sync.md#cited-tests)).
 - `unrouted-steps` warns about a step whose issue no proof can close: `ubiq check` reports
-  [W017](../spec.md#diagnostics), and the sync warns about a step with a `pr` and no `issue`
+  [W017](../../spec.md#diagnostics), and the sync warns about a step with a `pr` and no `issue`
   while an open issue carries its marker. `UNROUTED_STEPS` in
-  [test_unrouted_steps.py](../../tests/test_unrouted_steps.py) lists the steps of this repository
+  [test_unrouted_steps.py](../../../tests/test_unrouted_steps.py) lists the steps of this repository
   that W017 reports today, so a new one fails the tests until it is added there on purpose.
 - `contested-step` makes `ubiq sync github` warn when two or more open pull requests
   work on the same plan step: each references the step's issue (`Refs`, a closing keyword, or
@@ -413,7 +413,7 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   For each plan it lists the open steps whose `requires` are all done, marks a step that an
   open pull request already covers (the step's `pr`, or an open pull request whose head is
   the step's `branch`), and lists the steps of proposed plans that have no issue. It is a
-  report and never fails. `ubiq query` ([query](../query.md)) cannot express it: it selects
+  report and never fails. `ubiq query` ([query](../../query.md)) cannot express it: it selects
   records from configured `x-ubiq.collections` by exact field values and follows one declared
   relationship, so it neither reads plan steps nor works out which prerequisites are done,
   and it reads no pull requests. `ubiq plan --next` is a different report: the features a
@@ -429,11 +429,11 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   `ubiq doctor` after it sets up a worktree's virtual environment, so the import check lives
   once. Outside a ubiq checkout it reports that there is nothing to compare and passes.
   Step `doctor-to-script` of plan [fewer-commands](fewer-commands.md) later moved the
-  check to [doctor.py](../../scripts/doctor.py), and its tests now cite the script.
+  check to [doctor.py](../../../scripts/doctor.py), and its tests now cite the script.
 - `unbacked-drift` (#235) advances work-tracking AC5: each open issue is named by a record,
   or the dry run lists it as unbacked. Every open issue then had a record. The plan steps
-  for #221 (`map-link-targets` of [no-code-dogfood](no-code-dogfood.md)), #224 (`diagram-accessibility`
-  of [no-code-spec-views](no-code-spec-views.md)), and #234 to #242 (this plan) were added to give
+  for #221 (`map-link-targets` of [no-code-dogfood](../no-code-dogfood.md)), #224 (`diagram-accessibility`
+  of [no-code-spec-views](../no-code-spec-views.md)), and #234 to #242 (this plan) were added to give
   each one, and the blocked-by links that someone added by hand on #59, #65, and #67 are
   `requires` entries. The criterion stays `partial` until `--check` passes on `main` and a
   reviewer judges it.
@@ -462,13 +462,13 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   request also changes that record, which puts the edit in front of its reviewer.
 - `pinned-markdownlint` advances human and agent usability AC8, markdownlint in CI and in
   the agent edit hooks. Pull request #442 lints Markdown for agents and CI through a
-  pinned hook in [.pre-commit-config.yaml](../../.pre-commit-config.yaml), so parallel runs
+  pinned hook in [.pre-commit-config.yaml](../../../.pre-commit-config.yaml), so parallel runs
   don't each fetch markdownlint from the npm registry and hang. The
-  [edit hook](../../.codex/hooks/markdownlint.sh) still runs whatever `markdownlint-cli2` is
+  [edit hook](../../../.codex/hooks/markdownlint.sh) still runs whatever `markdownlint-cli2` is
   on `PATH`, unpinned, and skips linting when none is. This step moves the edit hook onto the
   command that pre-commit hook pins. As of 2026-12-11 the edit hooks run it through the
   worktree's `.venv/bin/pre-commit`, so agents and CI lint with one version.
-- `view-sync` (#134) moved to its own plan, [view sync](view-sync.md), on 2026-12-11.
+- `view-sync` (#134) moved to its own plan, [view sync](../view-sync.md), on 2026-12-11.
 - `workflow-records-rest` (#133) finishes what `workflow-records` left out: a pinned,
   vendored GitHub workflow schema in place of the hand-written `github-config.yaml`, the
   checked diagram of features, workflows, and records, the `reads` field (records a workflow
@@ -824,7 +824,7 @@ flowchart LR
 
 ## Status of this record
 
-[The plan schema](../../.ubiq/schemas/plan.yaml) validates this record, and
+[The plan schema](../../../.ubiq/schemas/plan.yaml) validates this record, and
 `ubiq sync github` mirrors its steps. The `pr` of a step is still written by
 hand: record it in the pull request that opens it, and check merged steps
 against GitHub when the plan changes (#184 tracks deriving it).

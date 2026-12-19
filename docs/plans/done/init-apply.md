@@ -240,12 +240,12 @@ steps:
 This plan sequences the fixes found by running apply-ubiq and maintain-ubiq on the
 five trending skills repositories of 2026-12-02: Claude-BugHunter, superpowers,
 diagram-design, last30days-skill, and stitch-skills. The
-[adoption in minutes goal](../goals/quick-adoption-goal.md) owns the outcome (AC1,
+[adoption in minutes goal](../../goals/quick-adoption-goal.md) owns the outcome (AC1,
 AC2, and AC5). The trials are the repeated setup steps that the `starter` step of the
-[no-code dogfood plan](no-code-dogfood.md) (#111) asks for to scope an initializer.
+[no-code dogfood plan](../no-code-dogfood.md) (#111) asks for to scope an initializer.
 
 Each step's pull request adds the tests that prove it to the step's `checks:` before
-the work, as [track-work](../../skills/track-work/SKILL.md) describes.
+the work, as [track-work](../../../skills/track-work/SKILL.md) describes.
 
 ## What the trials found
 
@@ -338,7 +338,7 @@ Lucas decided these on 2026-12-02:
   namespace `command`. `discover` stops filing `tests/` files as hooks, counts
   extensionless executables under `scripts/`, and adds `CONCEPTS.md` as a `docs:` root.
 - `catalog-jsonpath`: a catalog's `items` takes a JSONPath such as `plugins[*].name`,
-  following [decision 0005](../decisions/0005-jsonpath-selection.md).
+  following [decision 0005](../../decisions/0005-jsonpath-selection.md).
 - `delimiter-default-ns`: a delimiter's `ns` names the namespace that an unqualified
   `/x` means, so a command and a skill with one name do not report E003.
 - `overlay-heading-source`: an overlay `source:` can name a heading

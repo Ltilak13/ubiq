@@ -83,7 +83,7 @@ ubiq adoption --plan --features DIR   # plan your own feature records instead of
 ```
 
 `ubiq plan` was the name of this report until plan
-[fewer-commands](plans/fewer-commands.md) moved it. For one minor release the old name
+[fewer-commands](plans/done/fewer-commands.md) moved it. For one minor release the old name
 prints the new command and exits 2.
 
 The order puts a feature after everything it requires; features that are ready

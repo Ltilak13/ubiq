@@ -900,7 +900,7 @@ markers. It also points there for a record that `complete=true` finds missing. U
 the list. Markers inside fenced code blocks are examples, and unmarked lists keep their existing
 behavior.
 
-This repository's [fewer-commands plan](plans/fewer-commands.md#steps) marks its list of steps this
+This repository's [fewer-commands plan](plans/done/fewer-commands.md#steps) marks its list of steps this
 way, with `within=steps`, so that a step listed before one it requires, or left out, fails
 `ubiq check`.
 

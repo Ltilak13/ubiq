@@ -182,14 +182,14 @@ criteria:
 
 This goal defines outcomes and acceptance evidence for issue #118, whose spec
 says it becomes a goal record so that it tracks itself. The
-[frontmatter-tracking](../plans/frontmatter-tracking.md) plan sequences the work. Facts about the work
+[frontmatter-tracking](../plans/done/frontmatter-tracking.md) plan sequences the work. Facts about the work
 (its issue, priority, order, parent, and pull requests) live in frontmatter, and
 GitHub issues are a checked mirror.
 
 This record is `active`; #127 asks for it. AC1–AC5 carry no `priority`, so the sync
 opens no issue for them; AC6 is scheduled, AC7, AC8, AC10, and AC14 are proved by the tests they cite, and AC9
 waits on the planned [pr-body-check](../../src/ubiq/features/pr-body-check.md) feature, whose issue the sync opens.
-See [GitHub sync](../github-sync.md) for the mirror. Step `sync-check-pr-drift` of the [init-apply plan](../plans/init-apply.md) built part of AC6; the
+See [GitHub sync](../github-sync.md) for the mirror. Step `sync-check-pr-drift` of the [init-apply plan](../plans/done/init-apply.md) built part of AC6; the
 criterion's `gap` names what remains.
 AC11–AC13 carry no `priority`; the proposed [decision-queue plan](../plans/decision-queue.md)
 sequences them.
