@@ -529,7 +529,8 @@ criteria:
   entry is for the pull request that adds it: CI reports one that names a test the record
   doesn't cite or the pull request doesn't edit, and one left from an earlier pull request
   when a later pull request changes the same step, criterion, or feature, so the entry
-  leaves with the next change to its record.
+  leaves with the next change to its record. A pull request that edits the test again
+  replaces the earlier entry with one that gives its own `why`.
 - In this repository, CI runs `scripts/cited_checks_fail_on_base.py` on each pull request.
   It fails when a test that the pull request newly cites in a record's `checks:` exists at
   the merge base and passes there, because that test proves nothing about the change. A
