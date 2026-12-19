@@ -33,7 +33,7 @@ from typing import Any
 from ubiq.config import load_config
 from ubiq.index import Index
 from ubiq.proof import cited, record_parts, source
-from ubiq.revision import checkout, git, resolve_baseline
+from ubiq.revision import checkout, renames, resolve_baseline
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,18 +45,6 @@ def acknowledged(spec: Mapping[str, Any] | None) -> set[tuple[str, str]]:
             if isinstance(entry, Mapping) and isinstance(entry.get("test"), str)} if isinstance(entries, list) else set()
 
 
-def renames(root: Path, commit: str) -> dict[str, str]:
-    """Each file git sees as moved since `commit`, from its old path to its new one, relative to `root`."""
-    top = Path(git(root, "rev-parse", "--show-toplevel").strip()).resolve()
-    prefix = root.resolve().relative_to(top).as_posix().replace(".", "", 1) if root.resolve() != top else ""
-    found: dict[str, str] = {}
-    for line in git(top, "diff", "--name-status", "-M", "--diff-filter=R", commit).splitlines():
-        _, old, new = line.split("\t")
-        if not prefix or old.startswith(prefix + "/"):
-            found[old.removeprefix(prefix + "/") if prefix else old] = new.removeprefix(prefix + "/") if prefix else new
-    return found
-
-
 def review(root: Path, base: str) -> tuple[list[tuple[str, str, str]], list[tuple[str, str, str]]]:
     """(unacknowledged edits, bad acknowledgements) as (record path, label, node id or message),
     compared with the merge base of `base` and HEAD."""
@@ -64,9 +52,10 @@ def review(root: Path, base: str) -> tuple[list[tuple[str, str, str]], list[tupl
     head = {(path, label): spec for path, label, spec in record_parts(here)}
     edited: list[tuple[str, str, str]] = []
     bad: list[tuple[str, str, str]] = []
-    with checkout(resolve_baseline(root, base)) as tree:
+    baseline = resolve_baseline(root, base)
+    with checkout(baseline) as tree:
         there = Index(load_config(tree))
-        moved = renames(root, resolve_baseline(root, base).commit)
+        moved = renames(baseline)
         # A record that moved is the same record: compare it with itself at its old path.
         before = {(moved.get(path, path), label): spec for path, label, spec in record_parts(there)}
         changed = {node for key, spec in before.items() for node in cited(spec)
