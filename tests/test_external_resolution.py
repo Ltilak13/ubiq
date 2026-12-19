@@ -114,3 +114,13 @@ def test_dependency_catalog_glob_resolves_in_its_own_glossary(tmp_path, capsys):
     # The dependency's glob refs name its records from inside it, without the consumer's prefix.
     assert main(["check", "--root", str(consumer), "--json"]) == 0, capsys.readouterr().out
 
+
+def test_dependency_adoption_block_is_checked_by_its_own_repository(tmp_path, capsys):
+    consumer, upstream = repositories(tmp_path)
+    (upstream / "ADOPTION.md").write_text("# Adoption\n\nNo scorecard yet.\n")
+    config = yaml.safe_load((upstream / "ubiq.yaml").read_text())
+    config["adoption"] = {"readme": "ADOPTION.md"}
+    (upstream / "ubiq.yaml").write_text(yaml.safe_dump(config))
+    assert main(["check", "--root", str(upstream), "--json"]) == 1
+    assert "E018" in {d["code"] for d in json.loads(capsys.readouterr().out)["diagnostics"]}
+    assert main(["check", "--root", str(consumer), "--json"]) == 0, capsys.readouterr().out
