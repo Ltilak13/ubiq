@@ -11,6 +11,7 @@ from test_tracking import ROOT, errors, repo, run
 
 from ubiq import xref
 from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.tracking.github import GitHub
 from ubiq.tracking.sync import (
     Snapshot,
@@ -337,7 +338,7 @@ def test_config_reads_the_goal_issue_and_part_of(tmp_path):
     (root / "goals/elsewhere-goal.md").write_text(
         "---\nname: elsewhere\nstatus: proposed\nissue: 12\ncriteria:\n  AC1:\n    assessment: unassessed\n"
         "    support: []\n    gap: g\n---\n\n1. AC1: Second.\n")
-    items = {(d.ident["goal"], d.ident["criterion"]): d for d in desired_from_config(load_config(root))
+    items = {(d.ident["goal"], d.ident["criterion"]): d for d in desired_from_config(Index(load_config(root)))
              if "criterion" in d.ident}
     assert items[("demo-goal", "AC1")].parent_issue == 12
     assert items[("elsewhere", "AC1")].parent_issue == 12
@@ -355,6 +356,6 @@ def test_feature_part_of_links_its_issue_to_the_parent(tmp_path):
         '\nglossary:\n  - {glob: "f/*.md", term_field: name, ns: feature}\n'
         'schemas:\n  - schema: schema.json\n    files: ["f/*.md"]\n    format: frontmatter\n'))
     (root / "schema.json").write_text(json.dumps({"properties": {"part_of": PART_OF}}))
-    desired = desired_from_config(load_config(root))
+    desired = desired_from_config(Index(load_config(root)))
     [link] = drift(plan(desired, Snapshot([gh(5, marker="AC1"), gh(11), gh(12)])))
     assert (link["record"], link["issue"], link["parent"]) == ("child", 12, 11)

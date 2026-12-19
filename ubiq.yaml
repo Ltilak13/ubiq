@@ -85,6 +85,8 @@ sync:
       kind: feature
 
 ignore:
+  # The starter is a template that its own tests check as a separate root.
+  - "examples/starter/**"
   - ".git/**"
   - ".venv/**"
   - "build/**"
@@ -138,6 +140,8 @@ schemas:
     format: frontmatter
   - schema: ".ubiq/schemas/workflow-catalog.yaml"
     files: [".ubiq/catalogs/workflows.json"]
+  - schema: ".ubiq/schemas/command-catalog.yaml"
+    files: ["src/ubiq/commands.json"]
   - schema: ".ubiq/schemas/vendor/github-workflow.json"
     files: [".github/workflows/*.yml"]
   - schema: ".ubiq/schemas/vendor/github-action.json"
@@ -185,6 +189,7 @@ coverage:
     - ".ubiq/glossary/*.md"
     - ".ubiq/overlays/*.md"
     - ".ubiq/catalogs/*.json"
+    - "src/ubiq/commands.json"
     - ".ubiq/schemas/*.yaml"
     - ".cursor/rules/*.mdc"
     - ".github/workflows/*.yml"

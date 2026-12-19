@@ -48,6 +48,21 @@ symbols:
       required: [cfg, glossary, declarations, refs, historical]
     result: {"type": "array", "x-python-type": "list[Diagnostic]"}
     errors: false
+  generated:
+    id: symbol:ubiq.readmes.generated
+    feature: field-links
+    term: generated
+    scenarios: [tests/test_readme_generation.py::test_maps_previews_then_writes_only_the_managed_section]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        cfg: {"x-python-kind": "positional-or-keyword", "x-python-type": "Config"}
+        glossary: {"x-python-kind": "positional-or-keyword", "x-python-type": "Glossary"}
+        historical: {"x-python-kind": "positional-or-keyword", "x-python-type": "set[Path]"}
+      required: [cfg, glossary, historical]
+    result: {"x-python-type": "list[tuple[Path, Callable[[str], str | None]]]"}
+    errors: false
 ---
 
 # readmes.py
@@ -63,3 +78,7 @@ Resolve record and overlay declarations and report invalid targets.
 ## `check_membership`
 
 Check managed field links against declared memberships, respecting historical pages.
+
+## `generated`
+
+List each live README with declared members and the rewrite that `ubiq maps` applies to its one managed section.
