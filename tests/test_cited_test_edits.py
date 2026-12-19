@@ -168,6 +168,18 @@ def test_an_edits_entry_from_an_earlier_change_is_reported_when_the_record_chang
     assert cited_test_edits.main(["--root", str(root), base]) == 0
 
 
+def test_a_second_edit_to_the_same_test_replaces_the_earlier_entry(tmp_path, capsys):
+    root, _ = repo(tmp_path)
+    (root / "tests/test_demo.py").write_text(TESTS.replace("1 + 1 == 2", "True"))
+    change(root, "plans/p.md", plan(ack()))
+    base = git(root, "rev-parse", "HEAD")
+    change(root, "tests/test_demo.py", (root / "tests/test_demo.py").read_text().replace("True", "not False"))
+    assert cited_test_edits.findings(root, base) == VIOLATION  # the earlier entry does not cover this edit
+    change(root, "plans/p.md", plan(ack().replace("call form changed", "second edit")))
+    assert cited_test_edits.main(["--root", str(root), base]) == 0
+    assert capsys.readouterr().out == ""
+
+
 def test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature():
     index = Index(load_config(ROOT))
     entry = [{"test": "tests/test_demo.py::test_cited", "why": "call form changed"}]
