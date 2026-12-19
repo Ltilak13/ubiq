@@ -151,6 +151,7 @@ steps:
     requires: [grouped-checks-build]
     branch: claude/amazing-gauss-5tlu2n
     base: feat/grouped-checks
+    pr: 963
     checks:
       - tests/test_group_checks.py:
           - test_a_canonical_record_has_no_problems
@@ -236,7 +237,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=96c0764eef0a -->
+<!-- ubiq:map preset=plan-prerequisites base=89b0c93ad5d3 -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
@@ -256,7 +257,7 @@ flowchart LR
     next-shows-claims waits on claim-command.
     unclaimed-step-check waits on claim-command.
     Nothing waits on cited-edit-ack, claim-docs, claim-model, covered-drift, criterion-untestable-reason and grouped-checks-style.
-    Implemented by pull requests: atomic-claim (#837), cited-edit-ack (#890), cited-formal-exists (#835), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), grouped-checks (#901), grouped-checks-build (#900), moved-citations (#893) and testable-criteria (#891).
+    Implemented by pull requests: atomic-claim (#837), cited-edit-ack (#890), cited-formal-exists (#835), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), grouped-checks (#901), grouped-checks-build (#900), grouped-checks-style (#963), moved-citations (#893) and testable-criteria (#891).
   }
   step_1["atomic-claim"]
   step_2["cited-edit-ack"]
@@ -283,6 +284,7 @@ flowchart LR
   pr_834["Pull request #35;834"]
   pr_901["Pull request #35;901"]
   pr_900["Pull request #35;900"]
+  pr_963["Pull request #35;963"]
   pr_893["Pull request #35;893"]
   pr_891["Pull request #35;891"]
   step_9 --> step_3
@@ -306,6 +308,7 @@ flowchart LR
   step_10 -->|implemented by| pr_834
   step_11 -->|implemented by| pr_901
   step_12 -->|implemented by| pr_900
+  step_13 -->|implemented by| pr_963
   step_14 -->|implemented by| pr_893
   step_16 -->|implemented by| pr_891
   click step_3 "https://github.com/Ltilak13/ubiq/issues/830"
@@ -319,6 +322,7 @@ flowchart LR
   click pr_834 "https://github.com/Ltilak13/ubiq/pull/834"
   click pr_901 "https://github.com/Ltilak13/ubiq/pull/901"
   click pr_900 "https://github.com/Ltilak13/ubiq/pull/900"
+  click pr_963 "https://github.com/Ltilak13/ubiq/pull/963"
   click pr_893 "https://github.com/Ltilak13/ubiq/pull/893"
   click pr_891 "https://github.com/Ltilak13/ubiq/pull/891"
 ```
@@ -336,6 +340,7 @@ flowchart LR
 - [Pull request #834](https://github.com/Ltilak13/ubiq/pull/834)
 - [Pull request #901](https://github.com/Ltilak13/ubiq/pull/901)
 - [Pull request #900](https://github.com/Ltilak13/ubiq/pull/900)
+- [Pull request #963](https://github.com/Ltilak13/ubiq/pull/963)
 - [Pull request #893](https://github.com/Ltilak13/ubiq/pull/893)
 - [Pull request #891](https://github.com/Ltilak13/ubiq/pull/891)
 <!-- /ubiq:map -->
