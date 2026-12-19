@@ -360,6 +360,16 @@ steps:
       - tests/test_cited_checks_fail_on_base.py::test_a_record_that_only_moved_to_another_folder_cites_nothing_new
   done-plan-move:
     requires: [done-plans-aside]
+    branch: claude/sweet-keller-nuiq4e-done-plan-move
+    base: claude/sweet-keller-nuiq4e-done-plans-aside
+    pr: 965
+    checks:
+      - tests/test_move_done_plans.py::test_a_done_plan_and_its_feature_file_move_and_a_plan_with_work_stays
+      - tests/test_move_done_plans.py::test_links_to_a_moved_plan_and_links_inside_it_reach_the_same_files
+      - tests/test_move_done_plans.py::test_a_link_in_code_is_left_alone_and_a_file_that_is_not_markdown_is_reported
+      - tests/test_move_done_plans.py::test_a_second_run_moves_nothing
+      - tests/test_move_done_plans.py::test_the_record_prs_job_moves_done_plans_before_the_maps_and_commits_both_sides_of_a_move
+      - tests/test_move_done_plans.py::test_a_plan_in_the_plans_folder_is_not_done
   readme-install-first:
     priority: P3
     requires: []
