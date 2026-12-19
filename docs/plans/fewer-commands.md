@@ -104,6 +104,13 @@ steps:
     requires: [command-count-guard]
     branch: claude/command-catalog-decision
     pr: 851
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision command-catalog by merging pull request 851."
+      at: b2d64129a895177c0c03f533c80501ca00df808c
+      date: 2026-12-19
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   command-catalog:
     requires: [command-catalog-decision]
     branch: claude/epic-franklin-146d26-command-catalog

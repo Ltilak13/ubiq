@@ -1,11 +1,11 @@
 ---
 name: command-catalog
 question: 776
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-17
-by: Proposed by an agent in a Claude Code session on 2026-12-17, for step command-catalog-decision of plan fewer-commands
+decided: 2026-12-19
+by: "Ltilak13 accepted it by merging pull request 851"
 options: [keep COMMAND_GROUPS as a hand-written dict in cli.py, add a commands field to each feature record and derive the groups from it, list the commands in a catalog whose entries name a group and the features they implement]
 outcome:
   - "One catalog file, `src/ubiq/commands.json`, lists every top-level command once. It holds an ordered list of groups, each with a `name` and the `heading` that `--help` prints, and one entry per command with its `name`, its `group`, and `implements`: the feature records that the command is the entry point for."
