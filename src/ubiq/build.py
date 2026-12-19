@@ -104,6 +104,7 @@ from .support_check import check_support
 from .symbols import load_symbols
 from .tracking.sync import SyncError
 from .trial_results import diagnostics as trial_result_diagnostics
+from .trial_results import with_trials
 from .trials import diagnostics as trial_diagnostics
 from .workflow_diagram import render as render_workflows
 
@@ -585,10 +586,10 @@ class Checked(NamedTuple):
 
 
 def load_check_results(path: Path, root: Path) -> dict[tuple[str, str], str]:
-    """The outcomes in a results file, for the boxes of a `done=proved` task list."""
+    """The outcomes in a results file, with those of fresh trial results, for the boxes of a `done=proved` task list."""
     # scenarios loads gherkin (about 80 ms), which most commands do not need
     from .scenarios import load_results
-    return load_results(path, root)
+    return with_trials(load_results(path, root), Index(load_config(root))) or {}
 
 
 def check(root: Path, cfg: Config | None = None,

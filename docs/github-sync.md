@@ -587,6 +587,23 @@ An agent proposes a `review`, and the owner signs it by merging the pull request
 adds it. The review's `by` names the owner, and an agent never puts its own name there.
 Reviews on `main` that an agent signed before this rule are history and stay as they are.
 
+## Trials
+
+A goal criterion can name a [trial](trials/README.md) in `trial:`, next to `scenario: true` and
+`checks:` ([decision 0023](decisions/0023-trials-outside-ci.md)). It stores no `assessment`, `support`,
+`gap`, or `review`, and a criterion that declares more than one kind of proof is met when each passes.
+Nothing in the sync starts an agent: it reads the committed result of the trial.
+
+- With `--results`, the criterion is met exactly when the trial's result file is fresh, records every run
+  of every task, and its runs pass at the trial's threshold. The sync closes the criterion's issues with a
+  comment that names the commit. A stale, unreadable, or missing result leaves the issue open. The sync
+  reads the recorded verdicts; `ubiq check` grades each recorded output again (E023).
+- A fresh result that fails after the issues closed opens a `Regression:` issue, as a failing scenario
+  does. The sync still never reopens an issue.
+- `ubiq next` prints a note for each criterion whose trial has no result, an unreadable one, or a stale
+  one, naming the inputs that changed. A proved step that advances such a criterion is a
+  `needs-attention` action, as for any criterion that is not met.
+
 ## Plan behavior
 
 A `plan` record (see [plan records](spec.md#plan-records)) syncs each of its steps as one
