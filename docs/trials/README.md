@@ -41,8 +41,10 @@ digest of its input now.
   check does not grade it.
 
 A task passes when at least `pass` of its runs pass, and a trial passes when every
-task passes. The `check` grader writes the run's files into a copy of the fixture and
-passes it when `ubiq check` reports no schema error there. The `key` grader passes a
+task passes. A task can `seed` files that the runner writes into the copy before the
+agent starts, and `expects` file patterns that each must match a file the run wrote. The `check` grader writes the seed and then the run's files into a copy of
+the fixture and passes it when `ubiq check` reports no schema error there. A run that wrote
+no file, or none for an `expects` pattern, fails. The `key` grader passes a
 run whose answers equal the key's, after stripping and case-folding text, for at least
 `rate` of the key's questions. The key is JSON, `{"answers": {question: answer}}`.
 
