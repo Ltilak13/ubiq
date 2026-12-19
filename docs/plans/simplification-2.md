@@ -674,6 +674,7 @@ steps:
     requires: [warning-noise]
     branch: claude/cool-galileo-23jary-default-fields
     base: claude/cool-galileo-23jary
+    pr: 934
     checks:
       - tests/test_constant_fields.py::test_a_value_that_departs_from_the_default_while_a_record_omits_the_field_does_not_warn
   record-hygiene:
