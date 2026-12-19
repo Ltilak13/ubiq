@@ -99,6 +99,14 @@ steps:
       - tests/test_trial_sync.py::test_w019_does_not_count_a_step_as_landed_by_a_trial_result
   trial-provenance-check:
     requires: [trial-results]
+    branch: claude/brave-fermi-w3v31i-trials-provenance-check
+    base: claude/brave-fermi-w3v31i-trials-w019-test
+    pr: 818
+    checks:
+      - tests/test_trial_results.py::test_a_result_at_a_commit_that_is_not_an_ancestor_is_e023_and_decides_nothing
+      - tests/test_trial_results.py::test_a_result_at_a_commit_the_repository_lacks_is_e023
+      - tests/test_trial_results.py::test_a_run_without_a_transcript_makes_the_result_unreadable
+      - tests/test_run_trial.py::test_each_run_records_the_digest_and_size_of_the_agents_transcript
 ---
 
 # Plan: trials
@@ -233,7 +241,7 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=dbef820f61b4 -->
+<!-- ubiq:map preset=plan-prerequisites base=2aba8ad4d0ae -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
@@ -249,7 +257,7 @@ flowchart LR
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
     Nothing waits on frontmatter-query-trial, schema-form-trial, step-trial-path-removed and trial-provenance-check.
-    Implemented by pull requests: frontmatter-query-decision (#812), frontmatter-query-trial (#811), schema-form-trial (#791), step-trial-path-removed (#819), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
+    Implemented by pull requests: frontmatter-query-decision (#812), frontmatter-query-trial (#811), schema-form-trial (#791), step-trial-path-removed (#819), trial-provenance-check (#818), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
   }
   step_1["frontmatter-query-decision"]
   step_2["frontmatter-query-trial"]
@@ -265,6 +273,7 @@ flowchart LR
   pr_811["Pull request #35;811"]
   pr_791["Pull request #35;791"]
   pr_819["Pull request #35;819"]
+  pr_818["Pull request #35;818"]
   pr_795["Pull request #35;795"]
   pr_794["Pull request #35;794"]
   pr_793["Pull request #35;793"]
@@ -285,6 +294,7 @@ flowchart LR
   step_2 -->|implemented by| pr_811
   step_3 -->|implemented by| pr_791
   step_4 -->|implemented by| pr_819
+  step_5 -->|implemented by| pr_818
   step_6 -->|implemented by| pr_795
   step_7 -->|implemented by| pr_794
   step_8 -->|implemented by| pr_793
@@ -294,6 +304,7 @@ flowchart LR
   click pr_811 "https://github.com/Ltilak13/ubiq/pull/811"
   click pr_791 "https://github.com/Ltilak13/ubiq/pull/791"
   click pr_819 "https://github.com/Ltilak13/ubiq/pull/819"
+  click pr_818 "https://github.com/Ltilak13/ubiq/pull/818"
   click pr_795 "https://github.com/Ltilak13/ubiq/pull/795"
   click pr_794 "https://github.com/Ltilak13/ubiq/pull/794"
   click pr_793 "https://github.com/Ltilak13/ubiq/pull/793"
@@ -307,6 +318,7 @@ flowchart LR
 - [Pull request #811](https://github.com/Ltilak13/ubiq/pull/811)
 - [Pull request #791](https://github.com/Ltilak13/ubiq/pull/791)
 - [Pull request #819](https://github.com/Ltilak13/ubiq/pull/819)
+- [Pull request #818](https://github.com/Ltilak13/ubiq/pull/818)
 - [Pull request #795](https://github.com/Ltilak13/ubiq/pull/795)
 - [Pull request #794](https://github.com/Ltilak13/ubiq/pull/794)
 - [Pull request #793](https://github.com/Ltilak13/ubiq/pull/793)

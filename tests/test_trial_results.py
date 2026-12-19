@@ -1,5 +1,6 @@
 """The committed result of a trial: its freshness, its regrading, and what it decides (E023, W029)."""
 import json
+import subprocess
 
 from test_trials import ROOT, repo
 
@@ -51,7 +52,8 @@ def write_result(root, runs, *, inputs=None, name="demo", extra=None):
 
 
 def runs(*verdicts, output=None, task="go"):
-    return [{"task": task, "run": n, "output": output or {"files": {"records/new.md": GOOD}}, "verdict": v}
+    return [{"task": task, "run": n, "output": output or {"files": {"records/new.md": GOOD}}, "verdict": v,
+             "transcript": {"sha256": f"{n:064x}", "bytes": 10 * n}}
             for n, v in enumerate(verdicts, 1)]
 
 
@@ -183,3 +185,85 @@ def test_the_spec_table_row_and_bullet_for_e023_state_the_same_causes():
     bullet = spec[spec.index("- `E023`"):].split("\n- `", 2)[0]
     for clause in ("no result file", "cannot be read", "grading its output again", "as many times as the trial runs it"):
         assert clause in row and clause in " ".join(bullet.split()), clause
+
+
+def git(root, *args):
+    done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=root, check=True,
+                          capture_output=True, text=True)
+    return done.stdout.strip()
+
+
+def history_repo(root):
+    """A trial repository in git with two commits on main and a third on a side branch that main lacks."""
+    trial_repo(root)
+    git(root, "init", "-q", "-b", "main")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "one")
+    first = git(root, "rev-parse", "HEAD")
+    git(root, "switch", "-qc", "side")
+    (root / "side.txt").write_text("side\n")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "side")
+    side = git(root, "rev-parse", "HEAD")
+    git(root, "switch", "-q", "main")
+    (root / "main.txt").write_text("main\n")
+    git(root, "add", "-A")
+    git(root, "commit", "-qm", "two")
+    return first, side
+
+
+def test_a_result_at_a_commit_in_the_history_is_accepted(tmp_path, capsys):
+    first, _ = history_repo(tmp_path)
+    for commit in (first, git(tmp_path, "rev-parse", "HEAD")):
+        write_result(tmp_path, runs("pass", "pass"), extra={"commit": commit})
+        assert check(tmp_path, capsys, "E023", "W029") == []
+        assert outcomes(index(tmp_path)) == {(TRIALS, "demo"): "passed"}
+
+
+def test_a_result_at_a_commit_that_is_not_an_ancestor_is_e023_and_decides_nothing(tmp_path, capsys):
+    _, side = history_repo(tmp_path)
+    write_result(tmp_path, runs("pass", "pass"), extra={"commit": side})
+    [(_, message)] = check(tmp_path, capsys, "E023")
+    assert f"records commit {side[:12]}, which is not an ancestor of the checked commit" in message
+    assert outcomes(index(tmp_path)) == {}
+    assert "its result records commit" in attention(index(tmp_path))[0]
+
+
+def test_a_result_at_a_commit_the_repository_lacks_is_e023(tmp_path, capsys):
+    history_repo(tmp_path)
+    write_result(tmp_path, runs("pass", "pass"))  # the commit is SHA, which no repository holds
+    [(_, message)] = check(tmp_path, capsys, "E023")
+    assert f"records commit {SHA[:12]}, which is not a commit of this repository" in message
+
+
+def test_a_shallow_clone_that_lacks_the_commit_cannot_tell_and_reports_nothing(tmp_path, capsys):
+    (tmp_path / "origin").mkdir()
+    first, _ = history_repo(tmp_path / "origin")
+    clone = tmp_path / "clone"
+    git(tmp_path, "clone", "-q", "--depth", "1", f"file://{tmp_path / 'origin'}", str(clone))
+    write_result(clone, runs("pass", "pass"), extra={"commit": first})
+    assert check(clone, capsys, "E023") == []
+
+
+def test_a_result_inside_a_larger_repository_is_not_compared_with_its_history(tmp_path, capsys):
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "outer")
+    inner = tmp_path / "inner"
+    inner.mkdir()
+    trial_repo(inner)
+    write_result(inner, runs("pass", "pass"))
+    assert check(inner, capsys, "E023") == []
+
+
+def test_a_run_without_a_transcript_makes_the_result_unreadable(tmp_path, capsys):
+    trial_repo(tmp_path)
+    for broken in (None, {"sha256": "abc", "bytes": 5}, {"sha256": "0" * 64, "bytes": 0}, {"sha256": "0" * 64}):
+        run_list = runs("pass", "pass")
+        if broken is None:
+            del run_list[0]["transcript"]
+        else:
+            run_list[0]["transcript"] = broken
+        write_result(tmp_path, run_list)
+        [(_, message)] = check(tmp_path, capsys, "E023")
+        assert "needs a `transcript` for each run" in message
+        assert outcomes(index(tmp_path)) == {}
