@@ -619,7 +619,12 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   that the issue closes when the step is proved. A step proved at the checked revision is
   quiet. An issue that closed anyway is `closed-unproved`; the sync does not reopen it.
 - Each unproved step with a listed PR merged into the plan's `trunk` reports
-  `step-landed` drift for that PR. The sync leaves the issue's state alone. It learns whether a
+  `step-landed` drift for that PR, unless the step is partial. The sync leaves the issue's state alone.
+- A step that lands in parts sets `remaining`: what its merged pull requests did not deliver
+  ([decision 0044](decisions/0044-partial-steps.md)). It needs a `pr`, and it cannot be set next
+  to `checks`, `scenario`, `status`, or `review`. The sync reports no `step-landed` for it, W017
+  skips it, and its issue stays open. The pull request that finishes the step adds its number to
+  `pr`, adds the route to proof, and removes `remaining`. It learns whether a
   listed pull request merged, and into which base, from the closed pull requests it reads anyway;
   only a listed number outside those 300 costs a read of its own.
   A proposed or abandoned plan skips step mirroring.

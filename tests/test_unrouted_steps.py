@@ -125,7 +125,9 @@ CONSTANT_FIELDS = {
 # simplification-2 accepts it; it drops out of this set when that pull request lands.
 # docs/spec.md and the repeated-steps feature cite decision 0041 in the pull request that builds it,
 # the prototype of the decision; it drops out of this set when the owner's merge accepts it.
-CITED_PROPOSED = {"view-baseline", "repeated-steps"}
+# docs/github-sync.md cites proposed decision 0044 in the pull request that builds it, its prototype;
+# it drops out of this set when the owner's merge accepts it.
+CITED_PROPOSED = {"view-baseline", "repeated-steps", "partial-steps"}
 CITED = re.compile(r"^decision (\S+) is proposed but ")
 CONSTANT = re.compile(r"^field (\S+) is .* in all \d+ records of (\S+) that set it")
 
