@@ -304,6 +304,13 @@ steps:
     branch: docs/repeated-steps-decision
     base: main
     pr: 905
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision repeated-steps by merging pull request 905."
+      at: ef20753a887fd491ed18fb2e48d3ff3b6c6179e9
+      date: 2026-12-19
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   repeated-steps:
     requires: [repeated-steps-decision]
     branch: claude/epic-franklin-146d26-repeated-steps
