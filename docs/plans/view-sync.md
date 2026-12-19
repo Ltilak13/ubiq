@@ -69,6 +69,16 @@ steps:
       - tests/test_readme_line_edits.py::test_a_readme_line_and_its_field_that_both_changed_conflict
   github-adoption:
     requires: [view-baseline, write-command-rule]
+  decision-list-conflicts:
+    requires: []
+    branch: fix/decisions-index-conflicts
+    base: main
+    pr: 880
+  decision-list-decided-only:
+    requires: [decision-list-conflicts]
+    advances:
+      - goal: human-agent-readability-goal
+        criterion: AC10
 ---
 
 # Plan: view sync
@@ -118,6 +128,11 @@ reverses a decision of that plan's spec (#118).
   and that `--apply` restores drifted facts, so it starts only after a decision record
   changes that rule. [Decision 0022](../decisions/0022-github-adoption.md) proposes that
   change; the step starts once it is accepted.
+- `decision-list-conflicts` tracks [decision 0038](../decisions/0038-decision-list-without-proposals.md),
+  which proposes that the generated decision list leave out proposed decisions, so that open
+  decision pull requests stop conflicting in `docs/decisions/README.md` each time one merges.
+- `decision-list-decided-only` builds decision 0038, stacked on its pull request: the
+  generator, the spec, the `built` description, the decisions README, and the cited test.
 - Conflicts: in every step, when a view and its frontmatter both changed and disagree, the
   run stops, names both locations, and writes nothing. Only facts carry back; layout,
   styling, and the prose around a value stay as written.
@@ -132,45 +147,53 @@ are the starting point for those tests.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=5f7efc560ca3 -->
+<!-- ubiq:map preset=plan-prerequisites base=1937a0ee09a0 -->
 ```mermaid
 flowchart LR
   accTitle: Which view-sync steps wait on which?
   accDescr {
-    view-sync has 6 steps.
-    No prerequisites: view-baseline and write-command-rule.
+    view-sync has 8 steps.
+    No prerequisites: decision-list-conflicts, view-baseline and write-command-rule.
+    decision-list-decided-only waits on decision-list-conflicts.
     diagram-edits waits on view-baseline and write-command-rule.
     field-link-edits waits on view-baseline and write-command-rule.
     github-adoption waits on view-baseline and write-command-rule.
     readme-line-edits waits on view-baseline and write-command-rule.
-    Nothing waits on diagram-edits, field-link-edits, github-adoption and readme-line-edits.
-    Implemented by pull requests: diagram-edits (#514), field-link-edits (#514), readme-line-edits (#514), view-baseline (#514) and write-command-rule (#514).
+    Nothing waits on decision-list-decided-only, diagram-edits, field-link-edits, github-adoption and readme-line-edits.
+    Implemented by pull requests: decision-list-conflicts (#880), diagram-edits (#514), field-link-edits (#514), readme-line-edits (#514), view-baseline (#514) and write-command-rule (#514).
   }
-  step_1["diagram-edits"]
-  step_2["field-link-edits"]
-  step_3["github-adoption"]
-  step_4["readme-line-edits"]
-  step_5["view-baseline"]
-  step_6["write-command-rule"]
+  step_1["decision-list-conflicts"]
+  step_2["decision-list-decided-only"]
+  step_3["diagram-edits"]
+  step_4["field-link-edits"]
+  step_5["github-adoption"]
+  step_6["readme-line-edits"]
+  step_7["view-baseline"]
+  step_8["write-command-rule"]
+  pr_880["Pull request #35;880"]
   pr_514["Pull request #35;514"]
-  step_5 --> step_1
-  step_6 --> step_1
-  step_5 --> step_2
-  step_6 --> step_2
-  step_5 --> step_3
-  step_6 --> step_3
-  step_5 --> step_4
-  step_6 --> step_4
-  step_1 -->|implemented by| pr_514
-  step_2 -->|implemented by| pr_514
+  step_1 --> step_2
+  step_7 --> step_3
+  step_8 --> step_3
+  step_7 --> step_4
+  step_8 --> step_4
+  step_7 --> step_5
+  step_8 --> step_5
+  step_7 --> step_6
+  step_8 --> step_6
+  step_1 -->|implemented by| pr_880
+  step_3 -->|implemented by| pr_514
   step_4 -->|implemented by| pr_514
-  step_5 -->|implemented by| pr_514
   step_6 -->|implemented by| pr_514
+  step_7 -->|implemented by| pr_514
+  step_8 -->|implemented by| pr_514
+  click pr_880 "https://github.com/Ltilak13/ubiq/pull/880"
   click pr_514 "https://github.com/Ltilak13/ubiq/pull/514"
 ```
 
 **Open the records**
 
+- [Pull request #880](https://github.com/Ltilak13/ubiq/pull/880)
 - [Pull request #514](https://github.com/Ltilak13/ubiq/pull/514)
 <!-- /ubiq:map -->
 
