@@ -51,6 +51,13 @@ def test_a_step_with_no_issue_that_the_sync_does_not_open_does_not_warn(tmp_path
     assert w017(tmp_path, capsys, step, status) == []
 
 
+def test_a_partial_step_does_not_warn_and_a_merged_step_without_proof_still_does(tmp_path, capsys):
+    """Decision 0044: a step that names what `remaining` keeps its issue open on purpose."""
+    assert w017(tmp_path, capsys, ", issue: 6, branch: b, pr: 9, remaining: Rule 3.") == []
+    [(_name, message)] = w017(tmp_path, capsys, ", issue: 6, branch: b, pr: 9")
+    assert "plan p step a" in message and "#6" in message
+
+
 @pytest.mark.parametrize("status", ["abandoned", "done"])
 @pytest.mark.parametrize("step", [", issue: 6, branch: b", ", branch: b"])
 def test_an_abandoned_or_done_plan_does_not_warn(tmp_path, capsys, status, step):
