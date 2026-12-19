@@ -17,40 +17,139 @@ criteria:
       check:
         path: tests/test_survey.py
         anchor: def test_public_collection_overlap_is_pinned(
-    gap: The personal repository case depends on a separate local checkout.
+    - feature: overlap
+      implementation:
+        path: src/ubiq/overlap.py
+        anchor: def find_overlap(
+      check:
+        path: tests/test_survey.py
+        anchor: def test_personal_repository_overlap_is_pinned(
+    gap: "The public collection's clusters are pinned and rerun in CI. The personal repository's pinned locations are checked only where its checkout is present; in CI that test skips."
     untestable: "The second surveyed repository is a personal checkout outside this repository, so CI cannot run overlap on it."
   AC4:
     scenario: true
   AC5:
-    assessment: unassessed
-    support: []
-    gap: Criterion needs a recorded review against its acceptance text.
+    assessment: partial
+    support:
+    - feature: overlap
+      implementation:
+        path: src/ubiq/overlap.py
+        anchor: def find_overlap(
+      check:
+        path: tests/test_routes_composable_knowledge.py
+        anchor: def test_extracting_the_tracker_part_reduces_overlap_and_adds_only_include_edges(
+    - feature: composition-edges
+      implementation:
+        path: src/ubiq/graph.py
+        anchor: def build_edges(
+      check:
+        path: tests/test_routes_composable_knowledge.py
+        anchor: def test_extracting_the_tracker_part_reduces_overlap_and_adds_only_include_edges(
+    gap: "A test replays the tracker-precondition extraction on the vendored public collection: paragraph clusters fall from 6 to 5, the 26 check findings stay the same, and the only new edges are six includes of the part. The maintainer's review of each extraction, and of each cluster left alone, is not recorded."
+    untestable: "Whether an extraction is worth an extra read, and whether a cluster is coincidental or wanted, is the maintainer's judgment, which the cluster table records."
   AC6:
     scenario: true
   AC7:
-    assessment: unassessed
-    support: []
-    gap: Broader composition needs implementation evidence and a recorded review.
+    assessment: partial
+    support:
+    - feature: record-graphs
+      implementation:
+        path: src/ubiq/integrity.py
+        anchor: def assess_integrity(
+      check:
+        path: tests/test_goal_governance.py
+        anchor: def test_registered_goal_governance_queries(
+    - feature: record-graphs
+      implementation:
+        path: src/ubiq/related.py
+        anchor: 'def lookup('
+      check:
+        path: tests/test_related.py
+        anchor: def test_an_unresolved_target_names_the_file_and_field(
+    gap: "This repository composes non-skill records through typed relationships with checked targets: a policy governs a goal, a feature names its parts, and an unresolved or wrongly typed target fails with its file and field. Declaration locations are not exact: `xref.line_of` gives every item of a list of mappings the line of the first item, so 52 of the 195 typed non-skill edges here report a line that does not name their target."
+    missing_checks: "A test that each edge from an item of a list of mappings, such as the second `supported_by` entry of a criterion, reports the line of that item."
   AC8:
-    assessment: unassessed
-    support: []
-    gap: Broader composition needs implementation evidence and a recorded review.
+    assessment: partial
+    support:
+    - feature: tracking-fields
+      implementation:
+        path: src/ubiq/xref.py
+        anchor: def groups(
+      check:
+        path: tests/test_part_of.py
+        anchor: def test_more_than_one_part_of_target_fails_check_with_its_location(
+    - feature: record-graphs
+      implementation:
+        path: src/ubiq/integrity.py
+        anchor: def assess_integrity(
+      check:
+        path: tests/test_goal_governance.py
+        anchor: def test_registered_goal_governance_queries(
+    - feature: composition-edges
+      implementation:
+        path: src/ubiq/graph.py
+        anchor: def walk(
+      check:
+        path: tests/test_graph.py
+        anchor: def test_route_edges_are_shown_but_not_followed(
+    gap: "Decomposition (`part_of`), a policy constraint (`governs`), evidence (`supported_by`), and routing apart from dependency are distinct typed edges with their own rules. No record declares a required quality, a motivation, or a skill's contribution to a goal, so no example sets all six side by side."
+    missing_checks: "A fixture that declares all six relationships of the goal's table, and a test that each keeps its own rules: motivation and evidence never complete a criterion, and a contribution is not a dependency."
   AC9:
-    assessment: unassessed
-    support: []
-    gap: Broader composition needs implementation evidence and a recorded review.
+    assessment: partial
+    support:
+    - feature: tracking-fields
+      implementation:
+        path: src/ubiq/xref.py
+        anchor: def find_cycles(
+      check:
+        path: tests/test_requires_cycles.py
+        anchor: def test_a_requires_cycle_fails_check_and_names_it(
+    - feature: plan-records
+      implementation:
+        path: src/ubiq/advances.py
+        anchor: def needs_attention(
+      check:
+        path: tests/test_advances.py
+        anchor: def test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet(
+    - feature: plan-records
+      implementation:
+        path: src/ubiq/tracking/sync.py
+        anchor: def _fact_plan_complete(
+      check:
+        path: tests/test_landed_steps.py
+        anchor: def test_record_prs_marks_an_active_plan_done_when_every_step_is_proved(
+    gap: "Declared `acyclic` edges fail on a cycle (E014), include cycles fail while invoke cycles pass (AC6), a proved step's `advances` link leaves its criterion unmet, and a plan is done only when every step is proved. No relationship declares its own completion condition: `part_of` neither completes nor is completed by its parent, and the plan rule is built in."
+    missing_checks: "A test that a completion condition declared on a decomposition edge decides its parent, and that children whose links all resolve do not complete a parent that declares none."
   AC10:
     scenario: true
     issues: [174]
   AC11:
-    assessment: unassessed
-    support: []
-    gap: Moving an external checkout can change which installed directory wins a name collision.
+    checks:
+      - tests/test_installed_collisions.py::test_configuration_order_wins_regardless_of_path
+      - tests/test_installed_collisions.py::test_winner_without_heading_reports_fragment_in_both_orderings
+      - tests/test_installed_collisions.py::test_winner_with_heading_has_no_fragment_warning
+      - tests/test_installed_collisions.py::test_local_directory_overrides_without_collision
+      - tests/test_routes_composable_knowledge.py::test_moving_either_checkout_keeps_the_winner_and_the_diagnostic
     issues: [214]
   AC12:
-    assessment: unassessed
-    support: []
-    gap: An installed field link can report W004 when its external target exists only in the installed layout.
+    assessment: partial
+    support:
+    - feature: cross-repository-composition
+      implementation:
+        path: src/ubiq/graph.py
+        anchor: def _names_field(
+      check:
+        path: tests/test_installed_fragments.py
+        anchor: def test_a_stale_or_missing_installed_field_warns(
+    - feature: cross-repository-composition
+      implementation:
+        path: src/ubiq/graph.py
+        anchor: def _names_field(
+      check:
+        path: tests/test_installed_fragments.py
+        anchor: def test_a_missing_installed_heading_warns_with_caller_and_target(
+    gap: "A field or heading fragment through the installed layout resolves against the installed record, and a renamed or missing field or a missing heading is W004 naming caller and target. The link's label is not compared with the installed record's field value: `[3](../to-tickets/SKILL.md#version)` against `version: '2'` reports nothing, though the same link by source path is E013."
+    missing_checks: "A test that a field link through the installed layout whose label differs from the installed field's value reports E013 with caller and target."
     issues: [215]
   AC13:
     checks:
@@ -94,7 +193,7 @@ and repeated text. Maintainers decide what becomes a shared part.
 
 The skill examples and AC1–AC6 retain their original scope and evidence.
 They establish a concrete foundation, not proof of support for every record type.
-AC7–AC10 define the broader outcomes and remain unassessed.
+AC7–AC10 define the broader outcomes. Scenarios accept AC10; AC7, AC8, and AC9 are partial.
 
 A [composition edge](../../glossary/composition-edge.md) must define its meaning and which constraints apply. Other relationships can organize knowledge without implying reuse or execution.
 The following relationships are proposed domain semantics, not new built-in edge kinds:
@@ -428,13 +527,16 @@ met when its scenarios pass on `main`; their frontmatter stores no assessment.
 Criterion 3 has pinned results in `tests/test_survey.py`: the public collection is
 vendored at the surveyed commit, and the personal repository is read through git at
 its surveyed commit when present, pinning locations without its text. Criterion 5 is
-the reviewed refactor above.
+the reviewed refactor above: tests/test_routes_composable_knowledge.py replays its tracker
+extraction on the vendored collection, and the maintainer's review of each extraction stays
+a judgment. Criterion 11 cites the tests that accept it.
 
 Open: a field such as `uses` cannot name another repository's record, so
 invoking an upstream skill still needs a glossary stub here, and E012 does not
 read the inputs of another repository's parts. Paths written in code spans, such
 as the public collection's `` `../retro/SKILL.md` ``, are not links, so W004 does
-not check them.
+not check them. A field link through the installed layout is not compared with the
+installed field's value, so a stale label passes (AC12).
 
 Each evidence diagram shows what a criterion tracks and what evidence its
 record cites. The issue links track the work. The criterion's cited tests
@@ -443,29 +545,237 @@ decide whether it holds. Refresh these views with `ubiq maps --write`.
 <details>
 <summary>AC3 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC3 -->
+<!-- ubiq:map preset=criterion-evidence key=AC3 base=aaa5a3ef2590 -->
 ```mermaid
 flowchart TD
   accTitle: Does composable-knowledge-goal meet AC3, and what supports it?
   accDescr {
     AC3 is partial.
     Supported by overlap, which cites tests/test_survey.py test_public_collection_overlap_is_pinned.
+    Supported by overlap, which cites tests/test_survey.py test_personal_repository_overlap_is_pinned.
   }
   goal["composable-knowledge-goal"]
   criterion["AC3 (partial)"]
   feature_1["overlap"]
   check_1["tests/test_survey.py#35;def test_public_collection_overlap_is_pinned("]
+  check_2["tests/test_survey.py#35;def test_personal_repository_overlap_is_pinned("]
   goal -->|criterion| criterion
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
   click feature_1 "../../src/ubiq/features/overlap.md"
   click check_1 "../../tests/test_survey.py#L31"
+  click check_2 "../../tests/test_survey.py#L45"
 ```
 
 **Open the records**
 
 - [overlap](../../src/ubiq/features/overlap.md)
 - [tests/test_survey.py#def test_public_collection_overlap_is_pinned(](../../tests/test_survey.py#L31)
+- [tests/test_survey.py#def test_personal_repository_overlap_is_pinned(](../../tests/test_survey.py#L45)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
+<summary>AC5 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC5 base=8c8d65dc4cf4 -->
+```mermaid
+flowchart TD
+  accTitle: Does composable-knowledge-goal meet AC5, and what supports it?
+  accDescr {
+    AC5 is partial.
+    Supported by overlap, which cites tests/test_routes_composable_knowledge.py test_extracting_the_tracker_part_reduces_overlap_and_adds_only_include_edges.
+    Supported by composition-edges, which cites tests/test_routes_composable_knowledge.py test_extracting_the_tracker_part_reduces_overlap_and_adds_only_include_edges.
+  }
+  goal["composable-knowledge-goal"]
+  criterion["AC5 (partial)"]
+  feature_1["overlap"]
+  check_1["tests/test_routes_composable_knowledge.py#35;def test_extracting_the_tracker_part_reduces_overlap_and_adds_only_include_edges("]
+  feature_2["composition-edges"]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  criterion -->|supported by| feature_2
+  feature_2 -->|cites| check_1
+  click feature_1 "../../src/ubiq/features/overlap.md"
+  click check_1 "../../tests/test_routes_composable_knowledge.py#L106"
+  click feature_2 "../../src/ubiq/features/composition-edges.md"
+```
+
+**Open the records**
+
+- [overlap](../../src/ubiq/features/overlap.md)
+- [tests/test_routes_composable_knowledge.py#def test_extracting_the_tracker_part_reduces_overlap_and_adds_only_include_edges(](../../tests/test_routes_composable_knowledge.py#L106)
+- [composition-edges](../../src/ubiq/features/composition-edges.md)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
+<summary>AC7 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC7 base=36b05e2a9f16 -->
+```mermaid
+flowchart TD
+  accTitle: Does composable-knowledge-goal meet AC7, and what supports it?
+  accDescr {
+    AC7 is partial.
+    Supported by record-graphs, which cites tests/test_goal_governance.py test_registered_goal_governance_queries.
+    Supported by record-graphs, which cites tests/test_related.py test_an_unresolved_target_names_the_file_and_field.
+  }
+  goal["composable-knowledge-goal"]
+  criterion["AC7 (partial)"]
+  feature_1["record-graphs"]
+  check_1["tests/test_goal_governance.py#35;def test_registered_goal_governance_queries("]
+  check_2["tests/test_related.py#35;def test_an_unresolved_target_names_the_file_and_field("]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
+  click feature_1 "../../src/ubiq/features/record-graphs.md"
+  click check_1 "../../tests/test_goal_governance.py#L21"
+  click check_2 "../../tests/test_related.py#L66"
+```
+
+**Open the records**
+
+- [record-graphs](../../src/ubiq/features/record-graphs.md)
+- [tests/test_goal_governance.py#def test_registered_goal_governance_queries(](../../tests/test_goal_governance.py#L21)
+- [tests/test_related.py#def test_an_unresolved_target_names_the_file_and_field(](../../tests/test_related.py#L66)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
+<summary>AC8 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC8 base=d2d67298a633 -->
+```mermaid
+flowchart TD
+  accTitle: Does composable-knowledge-goal meet AC8, and what supports it?
+  accDescr {
+    AC8 is partial.
+    Supported by tracking-fields, which cites tests/test_part_of.py test_more_than_one_part_of_target_fails_check_with_its_location.
+    Supported by record-graphs, which cites tests/test_goal_governance.py test_registered_goal_governance_queries.
+    Supported by composition-edges, which cites tests/test_graph.py test_route_edges_are_shown_but_not_followed.
+  }
+  goal["composable-knowledge-goal"]
+  criterion["AC8 (partial)"]
+  feature_1["tracking-fields"]
+  check_1["tests/test_part_of.py#35;def test_more_than_one_part_of_target_fails_check_with_its_location("]
+  feature_2["record-graphs"]
+  check_2["tests/test_goal_governance.py#35;def test_registered_goal_governance_queries("]
+  feature_3["composition-edges"]
+  check_3["tests/test_graph.py#35;def test_route_edges_are_shown_but_not_followed("]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  criterion -->|supported by| feature_2
+  feature_2 -->|cites| check_2
+  criterion -->|supported by| feature_3
+  feature_3 -->|cites| check_3
+  click feature_1 "../../src/ubiq/features/tracking-fields.md"
+  click check_1 "../../tests/test_part_of.py#L48"
+  click feature_2 "../../src/ubiq/features/record-graphs.md"
+  click check_2 "../../tests/test_goal_governance.py#L21"
+  click feature_3 "../../src/ubiq/features/composition-edges.md"
+  click check_3 "../../tests/test_graph.py#L227"
+```
+
+**Open the records**
+
+- [tracking-fields](../../src/ubiq/features/tracking-fields.md)
+- [tests/test_part_of.py#def test_more_than_one_part_of_target_fails_check_with_its_location(](../../tests/test_part_of.py#L48)
+- [record-graphs](../../src/ubiq/features/record-graphs.md)
+- [tests/test_goal_governance.py#def test_registered_goal_governance_queries(](../../tests/test_goal_governance.py#L21)
+- [composition-edges](../../src/ubiq/features/composition-edges.md)
+- [tests/test_graph.py#def test_route_edges_are_shown_but_not_followed(](../../tests/test_graph.py#L227)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
+<summary>AC9 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC9 base=5716b44ed103 -->
+```mermaid
+flowchart TD
+  accTitle: Does composable-knowledge-goal meet AC9, and what supports it?
+  accDescr {
+    AC9 is partial.
+    Supported by tracking-fields, which cites tests/test_requires_cycles.py test_a_requires_cycle_fails_check_and_names_it.
+    Supported by plan-records, which cites tests/test_advances.py test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet.
+    Supported by plan-records, which cites tests/test_landed_steps.py test_record_prs_marks_an_active_plan_done_when_every_step_is_proved.
+  }
+  goal["composable-knowledge-goal"]
+  criterion["AC9 (partial)"]
+  feature_1["tracking-fields"]
+  check_1["tests/test_requires_cycles.py#35;def test_a_requires_cycle_fails_check_and_names_it("]
+  feature_2["plan-records"]
+  check_2["tests/test_advances.py#35;def test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet("]
+  check_3["tests/test_landed_steps.py#35;def test_record_prs_marks_an_active_plan_done_when_every_step_is_proved("]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  criterion -->|supported by| feature_2
+  feature_2 -->|cites| check_2
+  feature_2 -->|cites| check_3
+  click feature_1 "../../src/ubiq/features/tracking-fields.md"
+  click check_1 "../../tests/test_requires_cycles.py#L33"
+  click feature_2 "../../src/ubiq/features/plan-records.md"
+  click check_2 "../../tests/test_advances.py#L60"
+  click check_3 "../../tests/test_landed_steps.py#L314"
+```
+
+**Open the records**
+
+- [tracking-fields](../../src/ubiq/features/tracking-fields.md)
+- [tests/test_requires_cycles.py#def test_a_requires_cycle_fails_check_and_names_it(](../../tests/test_requires_cycles.py#L33)
+- [plan-records](../../src/ubiq/features/plan-records.md)
+- [tests/test_advances.py#def test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet(](../../tests/test_advances.py#L60)
+- [tests/test_landed_steps.py#def test_record_prs_marks_an_active_plan_done_when_every_step_is_proved(](../../tests/test_landed_steps.py#L314)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
+<summary>AC12 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC12 base=7b5c23658931 -->
+```mermaid
+flowchart TD
+  accTitle: Does composable-knowledge-goal meet AC12, and what supports it?
+  accDescr {
+    AC12 is partial.
+    Tracked by issue #215.
+    Supported by cross-repository-composition, which cites tests/test_installed_fragments.py test_a_stale_or_missing_installed_field_warns.
+    Supported by cross-repository-composition, which cites tests/test_installed_fragments.py test_a_missing_installed_heading_warns_with_caller_and_target.
+  }
+  goal["composable-knowledge-goal"]
+  criterion["AC12 (partial)"]
+  issue_215["Tracking issue #35;215"]
+  feature_1["cross-repository-composition"]
+  check_1["tests/test_installed_fragments.py#35;def test_a_stale_or_missing_installed_field_warns("]
+  check_2["tests/test_installed_fragments.py#35;def test_a_missing_installed_heading_warns_with_caller_and_target("]
+  goal -->|criterion| criterion
+  criterion -->|tracked by| issue_215
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
+  click issue_215 "https://github.com/Ltilak13/ubiq/issues/215"
+  click feature_1 "../../src/ubiq/features/cross-repository-composition.md"
+  click check_1 "../../tests/test_installed_fragments.py#L39"
+  click check_2 "../../tests/test_installed_fragments.py#L46"
+```
+
+**Open the records**
+
+- [Tracking issue #215](https://github.com/Ltilak13/ubiq/issues/215)
+- [cross-repository-composition](../../src/ubiq/features/cross-repository-composition.md)
+- [tests/test_installed_fragments.py#def test_a_stale_or_missing_installed_field_warns(](../../tests/test_installed_fragments.py#L39)
+- [tests/test_installed_fragments.py#def test_a_missing_installed_heading_warns_with_caller_and_target(](../../tests/test_installed_fragments.py#L46)
 <!-- /ubiq:map -->
 
 </details>

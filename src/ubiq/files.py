@@ -95,17 +95,16 @@ def expand(globs: tuple[Glob, ...], ignore: tuple[Glob, ...],
     return sorted(out)
 
 
-def close_docs(root: Path, seeds: list[Path], ignore: tuple[Glob, ...],
-               trace: ScanTrace | None = None, *, agent_imports: bool = False,
-               index: Index) -> list[Path]:
+def close_docs(seeds: list[Path], index: Index, trace: ScanTrace | None = None) -> list[Path]:
     """Follow existing in-repo links while recording all encountered reasons; each
-    document is read through `index`."""
+    document is read through `index`, and `index.config` gives the ignored files."""
+    ignore = index.config.ignore
     seen = {path.resolve() for path in seeds}
     queue = sorted(seen)
     while queue:
         path = queue.pop()
         try:
-            linked = file_link_targets(path, root, agent_imports=agent_imports, index=index)
+            linked = file_link_targets(path, index)
         except LoadError:
             continue
         for target in linked:

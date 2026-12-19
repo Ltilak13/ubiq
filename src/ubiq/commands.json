@@ -1,0 +1,29 @@
+{
+  "groups": [
+    {"name": "get-started", "heading": "Get started"},
+    {"name": "check", "heading": "Check"},
+    {"name": "write", "heading": "Write"},
+    {"name": "explore", "heading": "Explore"}
+  ],
+  "commands": [
+    {"name": "init", "group": "get-started", "implements": ["glossary", "frontmatter-schemas"]},
+    {"name": "discover", "group": "get-started"},
+    {"name": "explain", "group": "get-started"},
+    {"name": "coverage", "group": "get-started", "implements": ["typed-coverage"]},
+    {"name": "adoption", "group": "get-started", "implements": ["adoption-scorecard", "feature-planning"]},
+    {"name": "check", "group": "check", "implements": ["glossary", "catalogs", "field-refs", "frontmatter-schemas",
+      "id-references", "markdown-references", "checked-tables", "checked-lists", "checked-outlines",
+      "checked-task-lists"]},
+    {"name": "compare", "group": "check", "implements": ["change-review"]},
+    {"name": "terms", "group": "check", "implements": ["glossary"]},
+    {"name": "overlap", "group": "check", "implements": ["overlap"]},
+    {"name": "new", "group": "write", "implements": ["frontmatter-schemas"]},
+    {"name": "maps", "group": "write", "implements": ["graph-blocks"]},
+    {"name": "sync", "group": "write", "implements": ["github-sync"]},
+    {"name": "query", "group": "explore", "implements": ["query", "record-graphs"]},
+    {"name": "graph", "group": "explore", "implements": ["composition-edges"]},
+    {"name": "impact", "group": "explore", "implements": ["change-review"]},
+    {"name": "diagram", "group": "explore", "implements": ["graph-blocks"]},
+    {"name": "next", "group": "explore", "implements": ["plan-records"]}
+  ]
+}

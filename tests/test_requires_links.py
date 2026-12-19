@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from test_sync import Fake, goal, issue, unmet
 
 from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.tracking.github import GitHub
 from ubiq.tracking.sync import (
     BLOCKED_BEGIN,
@@ -153,7 +154,7 @@ def test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same(t
     stale = [{"number": 99, "id": 1099}]
     open_links, closed_links = (("GET", f"/{n}/dependencies/blocked_by?per_page=100&page=1") for n in (7, 8))
     # What the plan gave when the snapshot read the links of the closed issue too.
-    before = plan(desired_from_config(load_config(tmp_path)),
+    before = plan(desired_from_config(Index(load_config(tmp_path))),
                   Snapshot([{**listed[0], "blocked_by": stale}, {**listed[1], "blocked_by": stale}, listed[2]]))
     assert [(a["action"], a["issue"]) for a in before] == [
         ("closed-unproved", 8), ("link", 7), ("unlink", 7), ("body", 7)]
@@ -216,7 +217,7 @@ def write_records(root):
 
 def test_records_resolve_names_through_their_issue_and_pr_entries(tmp_path):
     write_records(tmp_path)
-    [item] = desired_from_config(load_config(tmp_path))
+    [item] = desired_from_config(Index(load_config(tmp_path)))
     assert item.requires == (11,) and item.requires_prs == (30,)
 
 
@@ -247,5 +248,5 @@ def test_revision_root_keeps_schema_bound_blockers(tmp_path):
                     "commit", "-qm", "Add records"], cwd=tmp_path, check=True)
     (tmp_path / "f/alpha.md").unlink()
     with revision_root(tmp_path, "HEAD") as source:
-        [item] = desired_from_config(load_config(source))
+        [item] = desired_from_config(Index(load_config(source)))
         assert item.requires == (11,)

@@ -32,6 +32,7 @@ from . import (
     record_maps,
     reference_blocks,
     related,
+    repeated_steps,
     spec_kit,
     table_keys,
 )
@@ -48,7 +49,7 @@ from .catalog import anchor as catalog_anchor
 from .catalog import glob_matches as catalog_glob_matches
 from .check import at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
-from .cycles import check_cycles, check_symmetric
+from .cycles import check_criterion_cycles, check_cycles, check_symmetric
 from .decisions import cited_proposed_diagnostics, decision_diagnostics
 from .dependencies import UnavailableDependency, load_dependency
 from .discovery import markdown_files
@@ -130,7 +131,7 @@ class Build:
     def symbols(self) -> SymbolRegistry:
         """The symbol registry of this build, with W020 over its documents, analysed once."""
         if self._symbols is None:
-            self._symbols = load_symbols(self.config, self.index, self.docs)
+            self._symbols = load_symbols(self.index, self.docs)
         return self._symbols
 
     def composition(self) -> list[Build]:
@@ -337,8 +338,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     for p in [*overlay_files, *hist_files]:
         if p not in doc_files:
             doc_files.append(p)
-    doc_files = close_docs(root, doc_files, cfg.ignore, trace, agent_imports=cfg.agent_imports,
-                           index=index)
+    doc_files = close_docs(doc_files, index, trace)
     if trace is not None:
         for path in doc_files:
             trace.files[display_path(path, root)]["scanned"] = True
@@ -410,13 +410,13 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
         extra.extend(scenarios_of(proposed_goal_diagnostics, goals, records_of("plan")))
         extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
         extra.extend(judged_diagnostics(goals))
-        extra.extend(proof_diagnostics(cfg.root, "goal", goals, index))
+        extra.extend(proof_diagnostics("goal", goals, index))
         from .scenarios import record_diagnostics
         for kind in ("feature", "plan"):
             records = records_of(kind)
             extra.extend(scenarios_of(record_diagnostics, kind, records, index))
             extra.extend(unproved_diagnostics(kind, records))
-            extra.extend(proof_diagnostics(cfg.root, kind, records, index))
+            extra.extend(proof_diagnostics(kind, records, index))
             if kind == "plan":
                 extra.extend(unrouted_step_diagnostics(records))
         extra.extend(missing)
@@ -455,7 +455,7 @@ def _schema_rule(item: Build) -> list[Diagnostic]:
     def symbols() -> set[str]:
         return {record.id for record in item.symbols().records}
     return [*check_schemas(item.index, item.glossary), *check_cycles(item.index, item.glossary),
-            *check_symmetric(item.index, item.glossary),
+            *check_symmetric(item.index, item.glossary), *check_criterion_cycles(item.index),
             *constant_field_diagnostics(item.index), *field_reader_diagnostics(item.index, symbols)]
 
 
@@ -468,7 +468,7 @@ def _symbol_rule(item: Build) -> list[Diagnostic]:
 def _support_rule(item: Build) -> list[Diagnostic]:
     if not item.config.support:
         return []
-    return check_support(item.config, index=item.index)
+    return check_support(item.index)
 
 
 def _adoption_rule(item: Build) -> list[Diagnostic]:
@@ -599,6 +599,7 @@ def check(root: Path, cfg: Config | None = None,
                                           results))
     diags.extend(checked_outlines.check(_live_docs(result), result.index))
     diags.extend(table_keys.check(_live_docs(result), result.index))
+    diags.extend(repeated_steps.check(_live_docs(result), result.index))
     if result.config.spec_kit:
         diags.extend(spec_kit.check(result.glossary.by_file, result.index))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}

@@ -29,11 +29,15 @@ def test_root_and_json_options_share_one_definition():
 
 
 def test_help_groups_every_command_exactly_once():
-    from ubiq.cli import COMMAND_GROUPS
+    from ubiq.config import load_config
+    from ubiq.index import Index
+    from ubiq.plan import BUNDLED, command_groups
+    groups = command_groups(Index(load_config(BUNDLED)))
     sub = next(a for a in parser()._actions if isinstance(a, argparse._SubParsersAction))
-    grouped = [name for names in COMMAND_GROUPS.values() for name in names]
-    assert sorted(grouped) == sorted(sub.choices)
+    names = [command.name for group in groups for command in group.commands]
+    assert sorted(names) == sorted(sub.choices)
     text = parser().format_help()
-    positions = [text.index(f"{heading}:") for heading in COMMAND_GROUPS]
+    lines = [line for group in groups for line in (f"\n{group.heading}:", *(f"\n  {c.name} " for c in group.commands))]
+    positions = [text.index(line) for line in lines]
     assert positions == sorted(positions)
     assert "{init," not in text
