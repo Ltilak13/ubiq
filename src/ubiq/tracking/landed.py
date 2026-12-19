@@ -16,8 +16,8 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from . import revision
-from .base import Diagnostic
+from .. import revision
+from ..base import Diagnostic
 
 if TYPE_CHECKING:
     from .github import GitHub

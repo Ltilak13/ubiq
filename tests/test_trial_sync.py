@@ -8,7 +8,7 @@ from test_trial_results import index, runs, trial_repo, write_result
 from ubiq.build import load_check_results
 from ubiq.cli import main
 from ubiq.proof import TRIALS
-from ubiq.sync import cmd_sync
+from ubiq.tracking.sync import cmd_sync
 from ubiq.trial_results import with_trials
 
 MARK = "<!-- ubiq-goal: demo-goal AC2 -->"
