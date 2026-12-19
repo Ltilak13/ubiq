@@ -68,7 +68,19 @@ steps:
       - tests/test_readme_line_edits.py::test_a_changed_field_rewrites_each_readme_line
       - tests/test_readme_line_edits.py::test_a_readme_line_and_its_field_that_both_changed_conflict
   github-adoption:
+    issue: 531
     requires: [view-baseline, write-command-rule]
+    branch: claude/epic-franklin-146d26-github-adoption
+    base: main
+    pr: 921
+    checks:
+      - tests/test_github_adoption.py::test_a_priority_label_edited_on_github_is_a_patch_that_write_applies
+      - tests/test_github_adoption.py::test_blocked_by_links_edited_on_github_become_requires_values
+      - tests/test_github_adoption.py::test_a_sub_issue_moved_on_github_becomes_the_part_of_of_its_record
+      - tests/test_github_adoption.py::test_a_record_that_changed_since_main_conflicts_and_nothing_is_written
+      - tests/test_github_adoption.py::test_a_working_tree_that_already_holds_githubs_value_needs_no_patch
+      - tests/test_github_adoption.py::test_only_a_fact_that_a_facts_entry_mirrors_is_adopted
+      - tests/test_github_adoption.py::test_the_drift_job_prints_the_patch_that_adopts_the_drift_in_its_summary
   decision-list-conflicts:
     requires: []
     branch: fix/decisions-index-conflicts
@@ -138,8 +150,8 @@ reverses a decision of that plan's spec (#118).
   adopt a hand edit on GitHub (a priority label, a blocked-by link, a sub-issue). CI never
   writes to git. This step reverses #118's rule that the GitHub mirror is one-directional
   and that `--apply` restores drifted facts, so it starts only after a decision record
-  changes that rule. [Decision 0022](../decisions/0022-github-adoption.md) proposes that
-  change; the step starts once it is accepted.
+  changes that rule. [Decision 0022](../decisions/0022-github-adoption.md) made that
+  change.
 - `decision-list-conflicts` tracks [decision 0038](../decisions/0038-decision-list-without-proposals.md),
   which proposes that the generated decision list leave out proposed decisions, so that open
   decision pull requests stop conflicting in `docs/decisions/README.md` each time one merges.
@@ -159,7 +171,7 @@ are the starting point for those tests.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=1583e64e7df9 -->
+<!-- ubiq:map preset=plan-prerequisites base=ca941e62a8e2 -->
 ```mermaid
 flowchart LR
   accTitle: Which view-sync steps wait on which?
@@ -172,19 +184,20 @@ flowchart LR
     github-adoption waits on view-baseline and write-command-rule.
     readme-line-edits waits on view-baseline and write-command-rule.
     Nothing waits on decision-list-decided-only, diagram-edits, field-link-edits, github-adoption and readme-line-edits.
-    Implemented by pull requests: decision-list-conflicts (#880), decision-list-decided-only (#916), diagram-edits (#514), field-link-edits (#514), readme-line-edits (#514), view-baseline (#514) and write-command-rule (#514).
+    Implemented by pull requests: decision-list-conflicts (#880), decision-list-decided-only (#916), diagram-edits (#514), field-link-edits (#514), github-adoption (#921), readme-line-edits (#514), view-baseline (#514) and write-command-rule (#514).
   }
   step_1["decision-list-conflicts"]
   step_2["decision-list-decided-only"]
   step_3["diagram-edits"]
   step_4["field-link-edits"]
-  step_5["github-adoption"]
+  step_5["github-adoption (#35;531)"]
   step_6["readme-line-edits"]
   step_7["view-baseline"]
   step_8["write-command-rule"]
   pr_880["Pull request #35;880"]
   pr_916["Pull request #35;916"]
   pr_514["Pull request #35;514"]
+  pr_921["Pull request #35;921"]
   step_1 --> step_2
   step_7 --> step_3
   step_8 --> step_3
@@ -198,19 +211,24 @@ flowchart LR
   step_2 -->|implemented by| pr_916
   step_3 -->|implemented by| pr_514
   step_4 -->|implemented by| pr_514
+  step_5 -->|implemented by| pr_921
   step_6 -->|implemented by| pr_514
   step_7 -->|implemented by| pr_514
   step_8 -->|implemented by| pr_514
+  click step_5 "https://github.com/Ltilak13/ubiq/issues/531"
   click pr_880 "https://github.com/Ltilak13/ubiq/pull/880"
   click pr_916 "https://github.com/Ltilak13/ubiq/pull/916"
   click pr_514 "https://github.com/Ltilak13/ubiq/pull/514"
+  click pr_921 "https://github.com/Ltilak13/ubiq/pull/921"
 ```
 
 **Open the records**
 
+- [github-adoption (#531)](https://github.com/Ltilak13/ubiq/issues/531)
 - [Pull request #880](https://github.com/Ltilak13/ubiq/pull/880)
 - [Pull request #916](https://github.com/Ltilak13/ubiq/pull/916)
 - [Pull request #514](https://github.com/Ltilak13/ubiq/pull/514)
+- [Pull request #921](https://github.com/Ltilak13/ubiq/pull/921)
 <!-- /ubiq:map -->
 
 </details>

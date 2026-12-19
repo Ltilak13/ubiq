@@ -89,6 +89,40 @@ def read_arrows(block: Block, path: Path, labels: dict[str, str]) -> tuple[set[F
     return facts, problems
 
 
+# The mappings whose entries a run edits in place, and the noun that names one of their entries.
+ENTRIES = {"steps": "step", "criteria": "criterion"}
+
+
+def _entry(text: str, section: str, key: str) -> tuple[list[str], int, int, list[int]] | Cannot:
+    """`text`'s lines, the line of entry `key` under top-level mapping `section`, its indent, and
+    the lines of its block below it; Cannot when the frontmatter or the entry is missing."""
+    match = FRONTMATTER_RE.match(text)
+    if not match:
+        return Cannot("no frontmatter")
+    lines = text.splitlines(keepends=True)
+    end = match.group(0).count("\n")
+    try:
+        start = next(i for i in range(end) if re.match(rf"{section}:\s*$", lines[i]))
+        own = next(i for i in range(start + 1, end) if re.match(rf"\s+{re.escape(key)}:(\s|$)", lines[i]))
+    except StopIteration:
+        return Cannot(f"no {ENTRIES[section]} {key} under {section}")
+    indent = len(lines[own]) - len(lines[own].lstrip())
+    body = [i for i in range(own + 1, end)
+            if lines[i].strip() and len(lines[i]) - len(lines[i].lstrip()) > indent]
+    return lines, own, indent, body[:next((n for n, i in enumerate(body) if i != body[0] + n), len(body))]
+
+
+def _reads_back(new: str, section: str, key: str, name: str, value: object) -> Edited:
+    """`new` when its frontmatter parses and gives `section.key.name` the value `value`."""
+    try:
+        front = yaml.safe_load(FRONTMATTER_RE.match(new).group(1))  # type: ignore[union-attr]
+        written = front[section][key].get(name, [] if isinstance(value, list) else None)
+    except (yaml.YAMLError, AttributeError, KeyError, TypeError):
+        return Cannot(f"the frontmatter does not parse after the edit of {ENTRIES[section]} {key}")
+    return Rewritten(new) if written == value else Cannot(
+        f"the edit of {ENTRIES[section]} {key} does not read back as {value}")
+
+
 def set_requires(text: str, step: str, values: list[str]) -> Edited:
     """`text`, a record file, with step `step`'s `requires` set to `values`, its layout kept.
 
@@ -97,24 +131,14 @@ def set_requires(text: str, step: str, values: list[str]) -> Edited:
     its layout, or when the result does not parse to `values`, so the caller reports the
     step instead of guessing.
     """
-    match = FRONTMATTER_RE.match(text)
-    if not match:
-        return Cannot("no frontmatter")
-    lines = text.splitlines(keepends=True)
+    found = _entry(text, "steps", step)
+    if isinstance(found, Cannot):
+        return found
+    lines, own, _, body = found
     flow = f"[{', '.join(values)}]"
-    end = match.group(0).count("\n")
-    try:
-        steps = next(i for i in range(end) if re.match(r"steps:\s*$", lines[i]))
-        own = next(i for i in range(steps + 1, end) if re.match(rf"\s+{re.escape(step)}:(\s|$)", lines[i]))
-    except StopIteration:
-        return Cannot(f"no step {step} under steps")
-    indent = len(lines[own]) - len(lines[own].lstrip())
     if re.search(r"requires:\s*\[[^\]]*\]", lines[own]):
         lines[own] = re.sub(r"requires:\s*\[[^\]]*\]", f"requires: {flow}", lines[own], count=1)
     else:
-        body = [i for i in range(own + 1, end)
-                if lines[i].strip() and len(lines[i]) - len(lines[i].lstrip()) > indent]
-        body = body[:next((n for n, i in enumerate(body) if i != body[0] + n), len(body))]
         at = next((i for i in body if re.match(r"\s+requires:", lines[i])), None)
         if at is None:
             return Cannot(f"step {step} has no requires field")
@@ -129,13 +153,31 @@ def set_requires(text: str, step: str, values: list[str]) -> Edited:
             lines[at + 1:at + 1 + len(items)] = [f"{prefix}- {value}\n" for value in values]
         else:
             return Cannot(f"the requires of step {step} is neither a flow nor a block list")
-    new = "".join(lines)
-    try:
-        front = yaml.safe_load(FRONTMATTER_RE.match(new).group(1))  # type: ignore[union-attr]
-        written = front["steps"][step].get("requires", [])
-    except (yaml.YAMLError, AttributeError, KeyError, TypeError):
-        return Cannot(f"the frontmatter does not parse after the edit of step {step}")
-    return Rewritten(new) if written == values else Cannot(f"the edit of step {step} does not read back as {values}")
+    return _reads_back("".join(lines), "steps", step, "requires", values)
+
+
+def set_scalar(text: str, section: str, key: str, name: str, value: str) -> Edited:
+    """`text` with field `name` of entry `key` under `section` set to the plain scalar `value`.
+
+    The field is replaced where it is, in a flow mapping on the entry's line or on its own
+    line, or added as the entry's first line when the entry is a block that lacks it.
+    """
+    found = _entry(text, section, key)
+    if isinstance(found, Cannot):
+        return found
+    lines, own, indent, body = found
+    field = re.compile(rf"(?<![\w-]){re.escape(name)}:[ \t]*[^,}}\s][^,}}\n]*")
+    at = next((i for i in body if re.match(rf"\s+{re.escape(name)}:", lines[i])), None)
+    if "{" in lines[own]:
+        if not field.search(lines[own]):
+            return Cannot(f"{ENTRIES[section]} {key} is a flow mapping without {name}")
+        lines[own] = field.sub(f"{name}: {value}", lines[own], count=1)
+    elif at is not None:
+        lines[at] = field.sub(f"{name}: {value}", lines[at], count=1)
+    else:
+        inner = len(lines[body[0]]) - len(lines[body[0]].lstrip()) if body else indent + 2
+        lines.insert(own + 1, f"{' ' * inner}{name}: {value}\n")
+    return _reads_back("".join(lines), section, key, name, value)
 
 
 def _adopt(candidate, block: Block, written: set[Fact], generated: set[Fact],
@@ -215,10 +257,10 @@ def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
     if not texts:
         return [Change(path, path.read_text(encoding="utf-8"), text)
                 for path, text in record_maps.rewrite(found).items()], []
-    return _regenerate(root, texts)
+    return regenerate(root, texts)
 
 
-def _regenerate(root: Path, texts: dict[Path, str]) -> tuple[list[Change], list[Problem]]:
+def regenerate(root: Path, texts: dict[Path, str]) -> tuple[list[Change], list[Problem]]:
     """The adopted frontmatter and every map it regenerates, worked out in a scratch copy of
     the repository, so that a dry run writes nothing to the repository itself."""
 
@@ -241,19 +283,23 @@ def _regenerate(root: Path, texts: dict[Path, str]) -> tuple[list[Change], list[
     return [Change(path, path.read_text(encoding="utf-8"), text) for path, text in sorted(final.items())], []
 
 
-def cmd_view_sync(args) -> int:
-    """`ubiq sync`: carry edited views back to frontmatter and regenerate the rest."""
-    root = Path(args.root).resolve()
-    changes, problems = plan_sync(root)
+def conclude(root: Path, changes: list[Change], problems: list[Problem], write: bool, command: str = "ubiq sync") -> int:
+    """Report what stops a run that adopts edits, or finish its changes by the writing-command rule."""
     for problem in problems:
         print(problem.render(root), file=sys.stderr)
     if problems:
-        print("ubiq sync: nothing written", file=sys.stderr)
+        print(f"{command}: nothing written", file=sys.stderr)
         return 2
     try:
         for change in changes:
             inside(change.path, root)
-        return finish(changes, root, args.write)
+        return finish(changes, root, write)
     except OutsideRoot as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+
+
+def cmd_view_sync(args) -> int:
+    """`ubiq sync`: carry edited views back to frontmatter and regenerate the rest."""
+    root = Path(args.root).resolve()
+    return conclude(root, *plan_sync(root), args.write)

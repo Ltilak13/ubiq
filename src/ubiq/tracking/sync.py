@@ -17,6 +17,8 @@ not change. `_fact_priority` is the model: it mirrors `priority` as one
 and `status: in progress` labels from the open pull requests and branches, and
 `_fact_stack` reports a pull request whose base is not its required record's
 branch (a `stack` action; the sync reports and never retargets).
+`ADOPTED` names the facts whose hand edit on GitHub `ubiq sync --from github`
+(module `github_adoption`) carries back to frontmatter, each by its `FACTS` entry.
 
 Current behavior, from the goal-issue script this generalizes: the sync creates
 issues and closes issues that a criterion lists in `issues:` or that carry its
@@ -1550,6 +1552,34 @@ CLAIMS: dict[Any, tuple[str, Callable[[Desired, str], Any]]] = {
                     if item.requires is not None and item.state == 'open' else None)}
 
 
+def _github_priority(n: int, view: _View) -> str | None:
+    """The priority an issue's labels say: its one label with the prefix, without the prefix."""
+    prefix = view.label_prefix
+    found = [x[len(prefix):] for x in _label_names(view.issues[n]) if x.casefold().startswith(prefix.casefold())]
+    return found[0] if len(found) == 1 else None
+
+
+def _github_requires(n: int, view: _View) -> tuple[int, ...]:
+    """The issues that block an issue."""
+    return tuple(sorted(b['number'] for b in view.issues[n].get('blocked_by') or [] if b['number'] != n))
+
+
+def _github_parent(n: int, view: _View) -> int | None:
+    """The issue that holds an issue as its sub-issue."""
+    parents = [p for p, issue in view.issues.items() if n in (issue.get('sub_issues') or ())]
+    return parents[0] if len(parents) == 1 else None
+
+
+# The facts a hand edit on GitHub can be adopted from (decision 0022), each through the entry of
+# `FACTS` that mirrors it: the field it maps back to, what GitHub says about an issue, and what
+# the record says.
+ADOPTED: dict[Any, tuple[str, Callable[[int, _View], Any], Callable[[Desired], Any]]] = {
+    _fact_priority: ('priority', _github_priority, lambda item: item.priority),
+    _fact_requires: ('requires', _github_requires,
+                     lambda item: (item.requires, item.requires_markers, item.requires_prs)),
+    _fact_part_of: ('part_of', _github_parent, lambda item: (item.parent, item.parent_issue))}
+
+
 # The facts a state disagreement skips: the close, and the warning that the close is unproved.
 STATE_FACTS = (_fact_state, _fact_closed_unproved)
 
@@ -1667,6 +1697,44 @@ def _view(snapshot: Snapshot, label_prefix: str, by_marker: Mapping[str, list[Is
                  snapshot.closed_pulls, snapshot.merged_pulls, in_review, started, label_prefix)
 
 
+def _items(desired: Iterable[Desired], snapshot: Snapshot,
+           options: PlanOptions) -> tuple[list[tuple[Desired, list[int]]], _View, list[Action]]:
+    """Each desired item with the issues that track it and its links resolved, the snapshot
+    indexed once, and the warnings of the links that could not be resolved."""
+    by_marker = _marked(snapshot.issues)
+    tracked_by = _tracked_by(desired, by_marker)
+    view = _view(snapshot, options.label_prefix, by_marker, tracked_by)
+    coming = {item.marker for item, tracked in tracked_by if _fact_exists(item, tracked, view)}
+    items: list[tuple[Desired, list[int]]] = []
+    unresolved: list[Action] = []
+    for item, tracked in tracked_by:
+        item, warns = _resolve_requires(item, by_marker, coming)
+        unresolved += warns
+        item, warns = _resolve_parent(item, tracked, by_marker, coming)
+        unresolved += warns
+        items.append((item, tracked))
+    return items, view, unresolved
+
+
+_Fact = Callable[[Desired, Sequence[int], _View], list[Action]]
+
+
+def _facts_of(items: Sequence[tuple[Desired, list[int]]],
+              view: _View) -> tuple[list[Action], list[list[tuple[_Fact, list[Action]]]]]:
+    """The warnings of records that disagree, and for each item the actions of each of `FACTS`.
+
+    Where several records claim one fact of an issue (`CLAIMS`), only the first acts on it."""
+    actions, skip = _disagreements(items, view.label_prefix)
+    per_item = []
+    for item, tracked in items:
+        per_item.append([(fact, fact(item, [n for n in tracked if n not in skip[fact]] if fact in skip else tracked,
+                                     view)) for fact in FACTS])
+        for fact, (_, claim) in CLAIMS.items():
+            if claim(item, view.label_prefix) is not None:
+                skip[fact].update(tracked)  # the first record's say is the only one acted on
+    return actions, per_item
+
+
 def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = PlanOptions()) -> list[Action]:
     """Return actions for desired items and orphaned trusted markers.
 
@@ -1681,31 +1749,17 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
     `BOT`. Issues that are neither listed by a record nor marked by `BOT` only receive derived
     status updates. Applying the result and planning again returns only `noop` actions.
     """
-    by_marker = _marked(snapshot.issues)
-    tracked_by = _tracked_by(desired, by_marker)
-    view = _view(snapshot, options.label_prefix, by_marker, tracked_by)
-    coming = {item.marker for item, tracked in tracked_by if _fact_exists(item, tracked, view)}
-    items: list[tuple[Desired, list[int]]] = []
-    unresolved: list[Action] = []
-    for item, tracked in tracked_by:
-        item, warns = _resolve_requires(item, by_marker, coming)
-        unresolved += warns
-        item, warns = _resolve_parent(item, tracked, by_marker, coming)
-        unresolved += warns
-        items.append((item, tracked))
-    actions, skip = _disagreements(items, view.label_prefix)
+    items, view, unresolved = _items(desired, snapshot, options)
+    by_marker = view.by_marker
+    actions, per_item = _facts_of(items, view)
     actions += unresolved
     tracked_issues: set[int] = set()
     tracker: dict[int, Mapping[str, str]] = {}
-    for item, tracked in items:
+    for (item, tracked), facts in zip(items, per_item):
         for n in tracked:
             tracker.setdefault(n, item.ident)
         tracked_issues.update(tracked)
-        found = [a for fact in FACTS
-                 for a in fact(item, [n for n in tracked if n not in skip[fact]] if fact in skip else tracked, view)]
-        for fact, (_, claim) in CLAIMS.items():
-            if claim(item, view.label_prefix) is not None:
-                skip[fact].update(tracked)  # the first record's say is the only one acted on
+        found = [a for _, acts in facts for a in acts]
         actions += found
         if not found and (item.marker or item.kind != 'plan-step'):
             reason = ('deferred' if item.deferred else 'met') + '; no open issue' if item.state == 'closed' else 'tracked'
@@ -1741,6 +1795,43 @@ def plan(desired: Iterable[Desired], snapshot: Snapshot, options: PlanOptions = 
         actions += _stale(view.issues, tracked_issues - view.in_review - view.started, options.stale_after_days,
                           options.now or datetime.now(timezone.utc))
     return actions
+
+
+@dataclass(frozen=True)
+class GitHubEdit:
+    """A fact that GitHub holds and the record does not: an edit made on GitHub (decision 0022).
+
+    `item` is the desired item, its links resolved, and `issue` the issue that differs. `field`
+    names the fact (`ADOPTED`), `github` is GitHub's value (a priority, blocker numbers, or the
+    parent issue; None when no one value can be read), and `record` what the record says.
+    """
+    item: Desired
+    issue: int
+    field: str
+    github: Any
+    record: Any
+
+
+def github_edits(desired: Iterable[Desired], issues: Sequence[Issue], options: PlanOptions = PlanOptions(),
+                 ) -> tuple[list[GitHubEdit], dict[int, Mapping[str, str]]]:
+    """Each adoptable fact where GitHub differs from `desired`, and the ident of the item that
+    tracks each issue. The facts come from the same `FACTS` entries that `plan` runs."""
+    items, view, _ = _items(desired, Snapshot(issues), options)
+    _, per_item = _facts_of(items, view)
+    found: dict[tuple[Any, ...], GitHubEdit] = {}
+    for (item, _), facts in zip(items, per_item):
+        for fact, actions in facts:
+            if fact not in ADOPTED:
+                continue
+            field_name, github, record = ADOPTED[fact]
+            for n in dict.fromkeys(a['issue'] for a in actions if a['action'] in ('label', 'link', 'unlink')):
+                found.setdefault((tuple(item.ident.items()), field_name, n),
+                                 GitHubEdit(item, n, field_name, github(n, view), record(item)))
+    trackers: dict[int, Mapping[str, str]] = {}
+    for item, tracked in items:
+        for n in tracked:
+            trackers.setdefault(n, item.ident)
+    return list(found.values()), trackers
 
 
 def _unbacked(view: _View, tracked_issues: set[int], snapshot: Snapshot, options: PlanOptions) -> list[Action]:
@@ -2224,18 +2315,23 @@ def _record(root: Path, github: GitHub, records: _Records, sha: str,
                              _finished(plans, records.of(_Features()), sha, results))
 
 
+def read_issues(github: GitHub, desired: Sequence[Desired]) -> list[Issue]:
+    """Every issue, with the sub-issues of each issue that a desired item is a child of."""
+    parents = {d.parent_issue for d in desired if d.parent_issue}
+    issues = github.snapshot(parents)
+    # A plan with no `issue` is the parent of its steps through the issue that carries its marker.
+    marked = _marked(issues)
+    return github.with_sub_issues(issues, {n for d in desired if d.parent_marker and not d.parent_issue
+                                           for n in _tracking_marked(marked.get(d.parent_marker, []))[:1]} - parents)
+
+
 def _plan_run(settings: PlanOptions, options: SyncOptions, index: Index, records: _Records,
               results: Mapping[tuple[str, str], str] | None, sha: str,
               github: GitHub) -> tuple[list[Action], list[Pull]]:
     """Read GitHub, and plan the records against it. Returns the actions and the open pull requests."""
     tracked = tracked_records(index)
     desired = records.desired(sha, tracked, results)
-    parents = {d.parent_issue for d in desired if d.parent_issue}
-    issues = github.snapshot(parents)
-    # A plan with no `issue` is the parent of its steps through the issue that carries its marker.
-    marked = _marked(issues)
-    issues = github.with_sub_issues(issues, {n for d in desired if d.parent_marker and not d.parent_issue
-                                             for n in _tracking_marked(marked.get(d.parent_marker, []))[:1]} - parents)
+    issues = read_issues(github, desired)
     comment_issues = [n for d in desired if d.comment for n in d.listed]
     # `drift` drops the proof comment a closed issue still lacks from a check that ignores derived
     # facts, so that check does not read the comments of those issues: one read for each.

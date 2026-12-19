@@ -378,8 +378,8 @@ jobs:
           python scripts/push_after_checks.py --branch ubiq/accept-decisions \
             --message "docs(decisions): record the owner's acceptance of merged decisions" "${files[@]}"
 
-  # Reports edits made on GitHub (a closed or deleted issue, a stray number).
-  # Read-only: it never applies. A difference fails the run.
+  # Reports edits made on GitHub (a closed or deleted issue, a stray number), and the frontmatter
+  # patch that would adopt them. Read-only: it never applies or commits. A difference fails the run.
   drift:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
@@ -445,6 +445,15 @@ jobs:
           export GITHUB_SHA
           ubiq sync github --check --ignore-derived --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/drift.json" || status=$?
           { echo "Drift between \`main\` and GitHub issues:"; echo "${FENCE}json"; cat "$RUNNER_TEMP/drift.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          # The frontmatter patch that adopts the edits made on GitHub (decision 0022). CI only prints it.
+          adopt=0
+          ubiq sync --from github > "$RUNNER_TEMP/adopt.diff" || adopt=$?
+          if [ "$adopt" -eq 1 ]; then
+            { echo "To keep these edits, apply this patch to the records in a pull request (\`ubiq sync --from github --write\`); otherwise the next \`--apply\` restores the records' values:"
+              echo "${FENCE}diff"; cat "$RUNNER_TEMP/adopt.diff"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          elif [ "$adopt" -ne 0 ]; then
+            echo "::warning::ubiq sync --from github exited $adopt, so the summary has no patch that adopts the drift"
+          fi
           exit "$status"
       # Named by the file's content, so an unchanged store makes no new cache entry. The nightly run
       # is on `main`, so pull requests can restore what it saves.

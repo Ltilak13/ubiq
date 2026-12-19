@@ -15,5 +15,5 @@ record_parts  # proof.py: scripts/cited_test_edits.py and scripts/cited_checks_f
 release_inclusion  # record_maps.py: one pull request's inclusion; releases() shares one history scan instead, and step scoped-record-maps of plan no-code-dogfood cites its tests
 
 # Kept for a reason the call graph cannot see.
-clear, insert, reverse  # index.py FrozenDict and FrozenList: overrides that make a change raise TypeError
+clear, reverse  # index.py FrozenDict and FrozenList: overrides that make a change raise TypeError
 call  # pytest_runtest_makereport: pytest passes `call` to the hook by name

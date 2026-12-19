@@ -51,6 +51,7 @@ from .dependencies import (
 )
 from .discovery import discover, init_assets, markdown_files, starter_sources
 from .files import ScanTrace, fail, installed
+from .github_adoption import DEFAULT_BASE, cmd_adopt
 from .globs import GlobError
 from .glossary import read_glossary
 from .graph import build_edges, owners
@@ -850,6 +851,11 @@ def cmd_adoption(args) -> int:
         return 2
 
 
+def _cmd_sync(args) -> int:
+    """`ubiq sync`: carry edited views back to frontmatter, or with `--from github`, GitHub's edits."""
+    return cmd_adopt(args) if args.source else cmd_view_sync(args)
+
+
 def cmd_query(args) -> int:
     root = _root(args)
     try:
@@ -1249,7 +1255,12 @@ def parser() -> argparse.ArgumentParser:
     sy = sub.add_parser("sync", help="carry edited views back to frontmatter, or mirror records to a tracker", parents=[root_option])
     sy.add_argument("--write", action="store_true",
                     help="write the adopted frontmatter and the regenerated views (default: print the diff)")
-    sy.set_defaults(fn=cmd_view_sync)
+    sy.add_argument("--from", dest="source", choices=["github"],
+                    help="adopt the edits made on GitHub instead: print the frontmatter patch that makes the "
+                         "records match GitHub's priority labels, blocked-by links and sub-issues (decision 0022)")
+    sy.add_argument("--base", metavar="REV",
+                    help=f"with --from github, the revision whose records GitHub mirrors (default: {DEFAULT_BASE})")
+    sy.set_defaults(fn=_cmd_sync)
     targets = sy.add_subparsers(dest="target")
     gh = targets.add_parser("github", help="mirror records to GitHub issues, or check that they match")
     gh.add_argument("--root", default=argparse.SUPPRESS)
@@ -1383,6 +1394,8 @@ def main(argv: list[str] | None = None) -> int:
         p.error("relationship queries require --id")
     if args.cmd == "sync" and getattr(args, "target", None) == "github" and args.write:
         p.error("--write does not apply to `sync github`")
+    if args.cmd == "sync" and getattr(args, "target", None) and args.source:
+        p.error("--from github reads GitHub into the records; `sync github` writes the records to GitHub")
     try:
         return args.fn(args)
     except GlobError as exc:
