@@ -19,7 +19,7 @@ from ubiq import proof
 from ubiq.config import load_config
 from ubiq.index import Index
 from ubiq.proof import CHECKS, Judgment, defined, describe, judge, outcome, strength
-from ubiq.sync import cmd_sync, goal_desired, plan_desired
+from ubiq.tracking.sync import cmd_sync, goal_desired, plan_desired
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
