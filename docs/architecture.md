@@ -78,8 +78,9 @@ A block is a list or table that a document keeps between `<!-- ubiq:... -->` mar
 
 ### A new command
 
-1. Write `cmd_<name>(args)` in the module that owns the work and import it into
-   [cli.py](../src/ubiq/cli.py). Return the exit status.
+1. Write `cmd_<name>(args)` in [cli.py](../src/ubiq/cli.py), where most handlers are. A
+   handler that needs much of one module's code can live in that module, as `cmd_next` does in
+   [ready.py](../src/ubiq/tracking/ready.py). Return the exit status.
 2. Add the subparser to `parser()` in [cli.py](../src/ubiq/cli.py) with
    `set_defaults(fn=cmd_<name>)`.
 3. Add the command to [commands.json](../src/ubiq/commands.json) with its group and the
