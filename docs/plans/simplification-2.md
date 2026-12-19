@@ -604,6 +604,9 @@ steps:
     checks:
       - tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
       - tests/test_decision_records.py::test_a_decision_without_built_is_not_listed_as_built
+    edits:
+      - test: tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
+        why: "Decision 0038 leaves proposed decisions out of the generated list. The proposed decision in the test no longer has a row, so the test asserts that it is absent, where it asserted a `no` in its `Built` column."
   gap-fields:
     priority: P3
     requires: []
