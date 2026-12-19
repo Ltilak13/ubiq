@@ -13,8 +13,9 @@ outcome:
   - "A group means the node ids `PATH::NAME` for each of its names, in the order listed, at the place of the group in `checks:`. Every reader of `checks:` sees those node ids, so outcomes, the proof text, E020, the base gate, and issue bodies are the same as for the same tests written in full."
   - "A formal citation (`CHECKER:PATH#NAME`, [decision 0030](0030-evidence-citations.md)) stays a string. A group key must end in `.py`."
   - "`ubiq check` reports E020 when a record cites the same node id twice, in any mix of strings and groups, as the schema already rejects for two equal strings."
+  - "`ubiq check` reports E020 when one `checks:` list names the same test file in more than one entry, a group or a node id, so each file's tests are one group. Two records may cite the same file."
   - "`edits:` entries keep the full node id in `test`, because each entry names one test."
-  - "No record has to change. A record may move to groups in any pull request that touches it."
+  - "Every record in this repository moves to groups in the pull request that builds the decision, one group per test file. A full node id stays valid as a string entry for other repositories."
 ---
 
 # Cite many tests in one file without repeating the path
@@ -54,7 +55,11 @@ checks:
   - tla:specs/claim.tla#NoDoubleClaim
 ```
 
-The tracking schema accepts a group as an entry. [proof.py](../../src/ubiq/proof.py) expands
+The tracking schema accepts a group as an entry. The pull request that builds the decision
+rewrites every record in this repository so the tests of one file are one group, in the
+order the file first appears, and E020 reports a file that a second entry of the same list
+names again. A test that is the only one cited from its file is a group of one:
+`tests/test_advances.py: [test_a_missing_goal_is_e006_at_the_goal_field]`. [proof.py](../../src/ubiq/proof.py) expands
 groups in the one function that reads `checks:`, and the readers that read the field directly
 use that function. E020 names the full node id and points at the line of the test name inside
 the group.
@@ -67,7 +72,8 @@ cites no new test, so neither gate reports it.
 
 ## What this does not settle
 
-- **A bulk rewrite.** Records move to groups when a pull request touches them. A script that
-  rewrites every record at once would conflict with the open stacks that edit plans.
+- **Open stacks.** The bulk rewrite conflicts with open pull requests that edit the same
+  `checks:` lists. Those resolve the conflict when they next merge `main`, and E020 tells them
+  when a file they add is already grouped.
 - **Grouping by class.** A group key is a file. `Class::test` names a test in a class inside
   the group; a class key is not added until a record needs it.
