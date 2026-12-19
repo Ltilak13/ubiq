@@ -1,6 +1,7 @@
 ---
 name: restate-and-split
 status: active
+issue: 945
 steps:
   restate-criteria:
     issue: 186
