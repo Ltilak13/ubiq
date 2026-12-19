@@ -30,6 +30,16 @@ steps:
       - {goal: checked-examples-goal, criterion: AC5}
   route-code-records:
     requires: []
+    branch: claude/cool-galileo-23jary-route-code-records
+    base: claude/cool-galileo-23jary-activate-restate
+    pr: 940
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Routes code records AC4 (deferred) and AC9 (partial, citing the interaction, impact, breakage, collision, and conflict tests)."
+      at: 16656ba8a283b71f960b741a867d8419b784c6de
+      date: 2026-12-19
+      untestable: "The step's outcome is the route each criterion takes, a judgment of the evidence against its acceptance text; the criteria's own citations are the proof."
     advances:
       - {goal: code-records-goal, criterion: AC4}
       - {goal: code-records-goal, criterion: AC9}
@@ -155,7 +165,7 @@ scenario that its goal cites, or, where no test can decide it, a `met` review th
 owner signs. A step gets `checks:` in the pull request that starts its work.
 
 - `route-checked-examples`: Route AC1 to AC5 of the [checked examples goal](../goals/checked-examples-goal.md). AC1 and AC2 are tests of a fence that declares reference patterns and of a fence bound to a source region; AC3 is a test of the evidence record for a fence; AC4 is a test of the query; AC5 is the recorded run on an agent-configuration repository, which decides whether AC2 and AC3 are scheduled.
-- `route-code-records`: Route AC4 and AC9 of the [code records goal](../goals/code-records-goal.md). AC4 is a failing and then passing run for one diagnostic that a record defines; AC9 is a test of the interactions derived from shared symbols, keys, codes, and record kinds, and of the collisions between open pull requests.
+- `route-code-records`: Route AC4 and AC9 of the [code records goal](../goals/code-records-goal.md). AC4 is a failing and then passing run for one diagnostic that a record defines; no plan step builds the rule engine yet, so the prototype proposes it `deferred`. AC9 is a test of the interactions derived from shared symbols, keys, codes, and record kinds, and of the collisions between open pull requests; the prototype cites the tests of all but record kinds, which no code derives yet, so AC9 is `partial`.
 - `route-composable-knowledge`: Route AC3, AC5, AC7, AC8, AC9, AC11, and AC12 of the [composable knowledge goal](../goals/composable-knowledge-goal.md). AC3 is a test that overlap reports the same clusters on both surveyed repositories. AC5, AC7, AC8, and AC9 name implementation evidence and a review: the tests cover typed relationships, relationship semantics, and cycle and completion rules, and the review stays only where the criterion judges the maintainer's extractions. AC11 and AC12 are tests of the installed-directory collision and of a field link into an installed skill.
 - `route-domain-schema`: Route AC1, AC3, AC5, AC7, AC8, AC9, and AC10 of the [domain schema goal](../goals/domain-schema-goal.md). Each becomes a test on a fixture repository: the proposal of evidenced domains (AC1), the review before migration (AC3), the record and relationship checks with their quality measures (AC5), maintenance that does not reclassify silently (AC7), migration that keeps content, identities, aliases, and references (AC8), the multi-domain cases (AC9), and staged candidates (AC10). The numerical coverage targets and the representative repositories are set when each test is designed.
 - `route-human-agent-readability`: Route AC10 and AC11 of the [human and agent readability goal](../goals/human-agent-readability-goal.md). AC10 is a test that a generated view in a hand-edited file changes only when the records it renders change; AC11 is a test of the language server's hover and go-to-definition, and needs the server to exist first.
