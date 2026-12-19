@@ -7,9 +7,9 @@ import pytest
 from test_plan_records import plan_text, sync_repo
 from test_sync import Fake
 
-from ubiq.landed import covers, set_plan_issue, set_step_pr, step_line
-from ubiq.ready import cmd_next
-from ubiq.sync import (
+from ubiq.tracking.landed import covers, set_plan_issue, set_step_pr, step_line
+from ubiq.tracking.ready import cmd_next
+from ubiq.tracking.sync import (
     Desired,
     Snapshot,
     cmd_sync,
@@ -277,7 +277,7 @@ def test_record_prs_backfills_the_issue_for_a_step_that_already_names_its_pr(tmp
 
 
 def test_set_step_issue_adds_the_field_last_and_refuses_a_second():
-    from ubiq.landed import set_step_issue
+    from ubiq.tracking.landed import set_step_issue
     text = plan_text("p", 1, "  a:\n    requires: []\n    pr: 31\n")
     assert "    pr: 31\n    issue: 90\n---" in set_step_issue(text, "a", 90)
     with pytest.raises(ValueError):
@@ -301,7 +301,7 @@ def results_with(root):
 
 
 def test_set_status_replaces_the_top_level_status_only():
-    from ubiq.landed import set_status
+    from ubiq.tracking.landed import set_status
     text = plan_text("p", 1, "  a:\n    requires: []\n    status: done\n")
     assert set_status(text, "done") == text.replace("status: active", "status: done", 1)
     commented = text.replace("status: active", "status: active  # set by hand")

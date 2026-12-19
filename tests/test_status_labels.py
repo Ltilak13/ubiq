@@ -1,8 +1,8 @@
 """Derived `status: in progress` (a branch exists) and the priority of a plan's own issue."""
 from dataclasses import replace
 
-from ubiq.github import GitHub
-from ubiq.sync import Snapshot, drift, plan, plan_desired, plan_issue_desired
+from ubiq.tracking.github import GitHub
+from ubiq.tracking.sync import Snapshot, drift, plan, plan_desired, plan_issue_desired
 
 BRANCH = "claude/work-step"
 
