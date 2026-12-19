@@ -39,11 +39,15 @@ def _pattern(definition: ast.expr) -> re.Pattern[str] | None:
     return None
 
 
-def test_every_scenario_step_definition_matches_a_feature_step():
-    """A step definition that no feature file uses is dead code that still reads as coverage."""
-    steps = {match.group(1).strip()
-             for feature in ROOT.glob("**/*.feature") if ".venv" not in feature.parts
-             for line in feature.read_text(encoding="utf-8").splitlines()
+def test_every_scenario_step_definition_matches_a_feature_or_spec_step():
+    """A step definition that no feature file or Markdown spec uses is dead code that still reads as coverage."""
+    # A Markdown spec keeps its scenarios in fenced `gherkin` blocks (docs/specs).
+    texts = [feature.read_text(encoding="utf-8") for feature in ROOT.glob("**/*.feature")
+             if ".venv" not in feature.parts]
+    texts += [fence for spec in (ROOT / "docs/specs").glob("*.md")
+              for fence in re.findall(r"^```gherkin\n(.*?)^```$", spec.read_text(encoding="utf-8"),
+                                      re.DOTALL | re.MULTILINE)]
+    steps = {match.group(1).strip() for text in texts for line in text.splitlines()
              if (match := re.match(r"\s*(?:Given|When|Then|And|But|\*)\s+(.*)$", line))}
     unused = []
     for module in sorted((ROOT / "tests/scenarios").glob("test_*.py")):
