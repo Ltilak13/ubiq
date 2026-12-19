@@ -7,7 +7,7 @@ import pytest
 
 from ubiq.cli import main
 from ubiq.scenarios import load_results
-from ubiq.sync import (
+from ubiq.tracking.sync import (
     Snapshot,
     drift,
     feature_desired,

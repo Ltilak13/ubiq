@@ -40,7 +40,7 @@ criteria:
     support:
     - feature: criterion-scenarios
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def goal_issue_desired(
       check:
         path: tests/test_criterion_scenarios.py

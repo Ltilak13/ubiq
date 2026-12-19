@@ -33,7 +33,7 @@ docs:
   - "skills/**/*.md"
   - ".ubiq/**/*.md"
   - "src/ubiq/features/*.md"
-  - "src/ubiq/sync.md"
+  - "src/ubiq/tracking/sync.md"
   - "src/ubiq/plan.md"
   - "src/ubiq/readmes.md"
 overlays:
@@ -95,7 +95,7 @@ edges:
 
 # Typed contracts for each owned asset family.
 symbols:
-  coverage: ["src/ubiq/sync.py", "src/ubiq/github.py", "src/ubiq/ready.py", "src/ubiq/plan.py", "src/ubiq/readmes.py"]
+  coverage: ["src/ubiq/tracking/sync.py", "src/ubiq/tracking/github.py", "src/ubiq/tracking/ready.py", "src/ubiq/plan.py", "src/ubiq/readmes.py"]
 
 schemas:
   - schema: ".ubiq/schemas/goal-governance.yaml"
@@ -113,7 +113,7 @@ schemas:
     files: ["docs/plans/[a-z]*.md"]
     format: frontmatter
   - schema: ".ubiq/schemas/symbol.yaml"
-    files: ["src/ubiq/sync.md", "src/ubiq/github.md", "src/ubiq/ready.md", "src/ubiq/plan.md", "src/ubiq/readmes.md"]
+    files: ["src/ubiq/tracking/sync.md", "src/ubiq/tracking/github.md", "src/ubiq/tracking/ready.md", "src/ubiq/plan.md", "src/ubiq/readmes.md"]
     format: frontmatter
   - schema: ".ubiq/schemas/decision.yaml"
     files: ["docs/decisions/[0-9]*.md"]
@@ -167,7 +167,7 @@ coverage:
     - ".ubiq/support/*.md"
     - "glossary/*.md"
     - "src/ubiq/features/*.md"
-    - "src/ubiq/sync.md"
+    - "src/ubiq/tracking/sync.md"
     - "src/ubiq/plan.md"
     - "src/ubiq/readmes.md"
     - "docs/plans/[a-z]*.md"

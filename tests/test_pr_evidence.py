@@ -2,8 +2,8 @@
 import itertools
 import urllib.error
 
-from ubiq.github import GitHub, relanded_numbers
-from ubiq.sync import Desired, Snapshot, plan, reachable_used
+from ubiq.tracking.github import GitHub, relanded_numbers
+from ubiq.tracking.sync import Desired, Snapshot, plan, reachable_used
 
 ISSUE = {'number': 21, 'state': 'open', 'body': '', 'labels': [], 'user': {'login': 'x'}}
 
