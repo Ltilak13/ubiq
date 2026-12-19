@@ -232,6 +232,7 @@ give the detail of each code.
 | `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
 | `E022` | trial-record | error | a trial or persona record names a fixture, answer key, or file that is missing, a trial needs more passing runs than it makes, or a criterion names a trial that proves another criterion |
 | `E023` | trial-result | error | a goal criterion's trial has no result file, a result cannot be read, or a fresh result records a verdict that grading its output again does not give, or does not record each task as many times as the trial runs it |
+| `E024` | unprovided-precondition | error | a precondition (a target of an `x-ubiq-ref` edge with `provided_by`) that no record or several records provide, or an invoke or include edge to a record that needs it from a caller that does not provide it, need it, or reach its provider |
 | `W001` | orphan-term | warning | defined but never referenced or mentioned outside its own record |
 | `W002` | unlinked-mention | warning | a section mentions a term but never links it (once per term per section; `unlinked_mentions: warn` enables it) |
 | `W003` | blocked-invoke | warning | an invoke edge the model cannot follow |
@@ -262,6 +263,7 @@ give the detail of each code.
 | `W028` | duplicate-key | warning | a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks |
 | `W029` | stale-trial-result | warning | a trial result that recorded a digest for an input of the trial that has changed since |
 | `W030` | use-instead-conflict | warning | a glossary `use_instead` word that is also a term or alias of a record, or that two records list |
+| `W031` | unneeded-precondition | warning | a record provides a precondition that no record needs |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -428,6 +430,11 @@ give the detail of each code.
   names its own. A schema that declares no readers is not checked. Reported in the
   schema file, on the first line that names the field. A declared reader does not prove
   that the code reads the field; a scenario of that symbol does.
+- `E024` unprovided precondition — a precondition that no record or several records
+  provide, or a caller that reaches a record needing it without its provider. See
+  [Preconditions](#preconditions).
+- `W031` unneeded precondition — a record provides a precondition that no record needs.
+  See [Preconditions](#preconditions).
 - `W018` constant field — a field of a frontmatter schema binding has the same value in
   every record that sets it, so it holds no information. A field at any depth counts
   (`steps.*.priority`), and each bound file is one record. A field that fewer than two
@@ -481,7 +488,7 @@ Documents with no owner contribute no edges.
 | `route` | a value in an `edges.route.fields` field (default: none) | W005 when the source's text never names the target |
 | `reference` | a value in an `edges.reference.fields` field (default: none) | W005 when the source's text never names the target |
 | `include` | a Markdown link to a record in an `edges.include.ns` namespace (default: `part`), or one that lands on another repository's record once installed | E011 on a cycle; E012 on a part input |
-| *edge name* | a value of a schema property annotated [x-ubiq-ref](../glossary/x-ubiq-ref.md); the kind is the annotation's `edge` | E006 when the target is not in its namespace |
+| *edge name* | a value of a schema property annotated [x-ubiq-ref](../glossary/x-ubiq-ref.md); the kind is the annotation's `edge` | E006 when the target is not in its namespace; E024 and W031 when the annotation sets `provided_by` ([preconditions](#preconditions)) |
 
 Invoke and include edges are dependencies: the source needs the target to run.
 A route edge points elsewhere without depending on the target, as in "not for X;
@@ -1539,6 +1546,7 @@ requires:
 | `symmetric` | optional boolean, on a top-level field; the record each value names must name the source back in the same field |
 | `within` | optional; the name of a top-level property whose keys are the valid values, so the values resolve inside the file, not through the glossary (see [plan records](#plan-records)) |
 | `inverse` | optional; the phrase the target uses for the relationship (`required by`, `introduces`), shown by `ubiq graph --edge`; without it the phrase is `inverse of <edge>` |
+| `provided_by` | optional; the edge name of the field that provides each value, which makes the values preconditions ([preconditions](#preconditions)) |
 
 `x-ubiq-ref` sits on a property whose value is a string or a list of strings, anywhere
 a schema reaches (nested properties, `patternProperties`, `items`, `allOf`, `$ref`
@@ -1570,6 +1578,26 @@ github` mirrors `requires` as blocked-by links and the `pr:` entries as a genera
 (see [GitHub sync](github-sync.md)). A record's `pr` lists its pull requests: the sync
 reports a pull request that is not based on the head ref of a required record's open pull
 request, and derives the `status: in review` label (see [GitHub sync](github-sync.md)).
+
+#### Preconditions
+
+An edge whose annotation sets `provided_by` names preconditions: states that must hold
+before its source runs. The edge that `provided_by` names says which record makes each
+one true. This repository's overlay schema declares both on a skill's overlay, `needs`
+and `provides`, with targets in the `precondition` namespace.
+
+Each precondition has exactly one provider. A precondition that no record provides is
+E024 at each record that needs it, and one that two records provide is E024 at each
+provider. A precondition that no record needs is W031 at its provider.
+
+For each invoke or include edge from a caller to a record that needs a precondition, the
+caller must provide it, need it itself (its own callers then answer for it), or reach its
+provider through its other invoke and include edges. Otherwise the edge is E024:
+`skill:push slices uses skill:push branch, which needs precondition:committed branch, and
+no record on that route provides it (skill:commit slices does)`. Route and reference
+edges neither carry nor satisfy a precondition. Edges are a set, so a caller that runs
+the provider after the record that needs it passes. The check proves that the route
+includes the provider, not that the provider ran.
 
 ### Plan records
 
@@ -1628,8 +1656,8 @@ different plans never join a loop.
 module has a Markdown sidecar with the same stem. Bind the sidecar frontmatter
 to the [symbol schema](../.ubiq/schemas/symbol.yaml) to check its shape and resolve
 each `feature` in the feature namespace. See the records for
-[`sync.py`](../src/ubiq/sync.md), [`github.py`](../src/ubiq/github.md),
-[`ready.py`](../src/ubiq/ready.md), [`plan.py`](../src/ubiq/plan.md), and
+[`sync.py`](../src/ubiq/tracking/sync.md), [`github.py`](../src/ubiq/tracking/github.md),
+[`ready.py`](../src/ubiq/tracking/ready.md), [`plan.py`](../src/ubiq/plan.md), and
 [`readmes.py`](../src/ubiq/readmes.md).
 
 The `symbols` map uses the declaration name as its key, including `Class.method`
@@ -1699,7 +1727,7 @@ frontmatter holds the facts and the body the rationale. The fields are listed in
 | `decided`, `by` | the date (`YYYY-MM-DD`) and who decided |
 | `options`, `outcome` | the options considered; what was decided |
 | `closes` | optional boolean, default `true`; `false` keeps the question issue open (a tracking issue) while its comment is still posted |
-| `built` | optional boolean, default `false`; `true` marks a decision whose outcome something builds, and the generated list shows `yes` for it and `no` for a decision without it |
+| `built` | optional boolean, default `false`; `true` marks a decision whose outcome something builds, and the generated list shows `yes` for it and `no` for an accepted decision without it |
 | `accept_on_merge` | optional boolean, default `false`; `true` says that merging the pull request that proposes the decision accepts it. ubiq only validates it; a repository's own workflow records the acceptance |
 | `supersedes` | optional name of the decision this one replaces; `x-ubiq-ref` (`ns: decision`, edge `supersedes`), so an unknown name is E006 |
 | `rejects` | optional name of the `rejected` decision this one turns down; `x-ubiq-ref` (`ns: decision`, edge `rejects`, `inverse: rejected by`), so an unknown name is E006 |
@@ -1712,13 +1740,14 @@ named by no `accepted` or `superseded` decision, or by more than one. A decision
 rejects another keeps rejecting it after a later decision supersedes it. It also reports
 E009 when the generated list
 between `<!-- ubiq-decisions:start -->` and `<!-- ubiq-decisions:end -->` in
-`docs/decisions/README.md` differs from the records; `ubiq maps --write` rewrites it,
+`docs/decisions/README.md` differs from the records, on every branch; `ubiq maps --write` rewrites it,
 and `ubiq maps` prints the diff it would make ([writing commands](#writing-commands)). `question` is a number, so offline `ubiq check` verifies
 that it is present and valid; that the issue exists is checked by `ubiq sync github`
 (a `warn` action, which is drift).
 
-The generated list links each decision to its file with a relative Markdown link, so that
-GitHub opens it. A plans README may hold a list too, a table of the plan records between
+The generated list has a row for each `accepted`, `superseded`, or `rejected` decision, and
+none for a `proposed` one, so a pull request that proposes a decision does not change it. It links
+each decision to its file with a relative Markdown link, so that GitHub opens it. A plans README may hold a list too, a table of the plan records between
 `<!-- ubiq-plans:start -->` and `<!-- ubiq-plans:end -->`, each plan a relative link.
 `ubiq check` reports E009 when that list differs from the records, and a README without the
 markers opts out; `ubiq maps --write` rewrites it and `ubiq maps` prints the diff it would

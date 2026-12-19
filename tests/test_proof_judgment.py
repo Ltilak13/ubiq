@@ -3,7 +3,7 @@
 from test_record_scenarios import REVIEW, SHA, STEPS, codes, repo
 
 from ubiq.proof import Judgment, judge
-from ubiq.sync import feature_desired, goal_desired, plan_desired
+from ubiq.tracking.sync import feature_desired, goal_desired, plan_desired
 
 FEATURE = "docs/x.feature"
 
