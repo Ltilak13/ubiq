@@ -12,7 +12,7 @@ outcome:
   - Each namespace is a registry. A symbol is public when its record is registered with an ID; anything else is private, and a link to it from outside its module fails ubiq check.
   - IDs take the form symbol:<qualified name>, exported as $id with the package version.
   - Python comes first; shell scripts follow (#151).
-  - Each module has one sidecar record (for example src/ubiq/sync.md) whose frontmatter holds a symbols map keyed by name, with a prose section per symbol. A symbol that needs long prose may move to its own file.
+  - Each module has one sidecar record (for example src/ubiq/tracking/sync.md) whose frontmatter holds a symbols map keyed by name, with a prose section per symbol. A symbol that needs long prose may move to its own file.
   - The export version is the package version. Removing a registered symbol, adding a required param, narrowing a param, widening a result, or adding an error is a breaking change, reported by ubiq export schema --since <tag>.
   - Imports pin a version through the exported $id. maintain-ubiq moves pins and runs the breaking-change report.
   - Records are required for modules in a coverage glob that widens module by module, starting with sync.py and plan.py.
