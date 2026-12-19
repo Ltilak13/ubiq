@@ -110,7 +110,7 @@ def test_this_repository_catalogs_and_types_every_workflow_the_action_and_the_ho
                                                          built.config.external_id_patterns)
                if d.file.name == "workflows.json"]
     assert catalog == []
-    files = {f["file"]: f for f in measure(built.config, built.glossary, git=False)["files"]}
+    files = {f["file"]: f for f in measure(built.glossary, built.index, git=False)["files"]}
     expected = [p.relative_to(ROOT).as_posix() for p in sorted(ROOT.glob(".github/workflows/*.yml"))]
     for name in [*expected, "action.yml", ".pre-commit-hooks.yaml"]:
         assert files[name]["classification"] == "typed", name

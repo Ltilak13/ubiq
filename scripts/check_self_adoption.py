@@ -16,7 +16,7 @@ def inventory(root: Path) -> tuple[dict, list[str]]:
     goal = root / GOAL.relative_to(ROOT)
     index = Index(load_config(root))
     shipped = {f.name for f in load_features(root / "src/ubiq/features", index=index) if f.status == "shipped"}
-    return criterion_inventory(root, goal, shipped, index)
+    return criterion_inventory(goal, shipped, index)
 
 
 def report(root: Path, results: Path, recipe_passed: bool) -> tuple[list[dict], list[str]]:

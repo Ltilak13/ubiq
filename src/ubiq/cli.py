@@ -567,7 +567,7 @@ def _feature_impact(args, root: Path) -> int:
             with _unbuildable("baseline", "built"):
                 base_config = _baseline_config(base_root, root)
                 base_index = Index(base_config)
-                base_symbols = load_symbols(base_config, base_index)
+                base_symbols = load_symbols(base_index)
                 base_contracts = breakage.contracts(base_symbols, base_index)
             with _unbuildable("head", "built"):
                 head = build(root)
@@ -737,7 +737,7 @@ def _coverage_baseline(root: Path, rev: str) -> tuple[dict, dict | None]:
             return {**summary, "status": "unconfigured"}, None
         try:
             built = build(base_root, cfg=replace(cfg, edges=replace(cfg.edges, external=())))
-            report = coverage.measure(built.config, built.glossary, git=False, suggest=False, index=built.index)
+            report = coverage.measure(built.glossary, built.index, git=False, suggest=False)
         except (*LOAD_FAILURES, coverage.MeasurementError) as exc:
             raise RevisionError(f"baseline cannot be measured: {exc}") from exc
         _as_head(report["diagnostics"], base_root, baseline, root, renamed)
@@ -758,7 +758,7 @@ def cmd_coverage(args) -> int:
             report = coverage.unavailable("coverage is not configured", coverage.GUIDANCE)
         else:
             built = build(root, cfg=replace(cfg, edges=replace(cfg.edges, external=())))
-            report = coverage.measure(built.config, built.glossary, index=built.index)
+            report = coverage.measure(built.glossary, built.index)
             if args.since:
                 summary, base = _coverage_baseline(root, args.since)
                 coverage.attach_baseline(report, summary, base)
