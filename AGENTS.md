@@ -69,7 +69,10 @@ checkout or worktree, run [dev-env.sh](scripts/dev-env.sh) once. It creates
 `.venv` in that worktree and runs [doctor.py](scripts/doctor.py), which fails if
 `ubiq` imports from another one; a shared venv tests whichever worktree installed last. Then run the tools from
 `.venv/bin`, because an activated venv does not carry over between agent shell
-calls:
+calls. Run [finish_checks.py](scripts/finish_checks.py) to run the commands below in order. It prints
+one status line per command and the output of a command that fails, and exits 1 if any failed.
+It lints the Markdown files that differ from `origin/main`; pass `--base REF` to compare with
+another ref, such as the stack layer below. It runs these commands:
 
 ```sh
 .venv/bin/ruff check src tests scripts .codex/hooks vulture_whitelist.py && .venv/bin/python -m mypy
