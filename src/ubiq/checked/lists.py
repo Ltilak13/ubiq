@@ -25,14 +25,14 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..base import Diagnostic
+from ..blocks import Block
+from ..graph import Edge
+from ..records import Glossary
 from .authored import Names, Resolve, Structure, edge_targets, list_items, reachable
-from .base import Diagnostic
-from .blocks import Block
-from .graph import Edge
-from .records import Glossary
 
 if TYPE_CHECKING:
-    from .index import Index
+    from ..index import Index
 
 _ITEM = re.compile(r"^\d{1,9}[.)][ \t]+(\S.*)$")
 _BULLET = re.compile(r"^[-*+][ \t]")
