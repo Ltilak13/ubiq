@@ -42,7 +42,7 @@ def namespace_files(index: Index, namespace: str) -> Iterator[RecordFile]:
             continue
     for path in sorted(paths):
         try:
-            yield RecordFile.read(namespace, path, cfg.root, index)
+            yield RecordFile.read(namespace, path, index)
         except RecordError:
             continue
 
