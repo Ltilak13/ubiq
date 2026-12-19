@@ -16,6 +16,16 @@ steps:
       untestable: Accepting a decision is a judgment; no executable test can decide it.
   trial-records:
     requires: [trials-decision]
+    branch: claude/brave-fermi-w3v31i-trials-trial-records
+    pr: 795
+    base: claude/brave-fermi-w3v31i-trials-trials-decision
+    checks:
+      - tests/test_trials.py::test_a_consistent_trial_and_criterion_report_nothing
+      - tests/test_trials.py::test_a_trial_that_proves_a_missing_criterion_is_e006
+      - tests/test_trials.py::test_a_criterion_that_names_a_missing_trial_is_e006
+      - tests/test_trials.py::test_a_trial_that_names_a_missing_persona_or_skill_is_e006
+      - tests/test_trials.py::test_a_missing_fixture_or_answer_key_is_e022
+      - tests/test_trials.py::test_a_criterion_with_a_trial_stores_no_assessment
   trial-results:
     requires: [trial-records]
     advances:
@@ -94,7 +104,9 @@ declare more than one kind of proof, and then each must pass.
   and the criterion field that names a trial, through the
   [schema change workflow](../schema-workflow.md). `ubiq check` fails on a
   trial that names a missing criterion, persona, skill, fixture, or grader,
-  and on a criterion that names a missing trial.
+  and on a criterion that names a missing trial. The step also adds the first
+  persona and the `schema-form` trial record, because a schema binding must
+  select a file; [trials](../trials/README.md) describes the records.
 - `trial-results`: define the committed result file and its freshness rule.
   A result is fresh while every input it names has the digest it recorded: the
   trial record, the persona, the skill's files, the fixture, the answer key, and
@@ -115,9 +127,9 @@ declare more than one kind of proof, and then each must pass.
   failing result after the issues closed opens a `Regression:` issue, as a
   failing scenario does. `ubiq next` and the needs-attention report list a
   criterion whose trial result is missing or stale.
-- `schema-form-trial`: prove domain model AC4, that a record author can use
-  schema descriptions and constraints as a form, with actionable field-level
-  errors. A new adopter uses track-work on the skills fixture with one of
+- `schema-form-trial`: run the [schema-form trial](../trials/schema-form.md) to
+  prove domain model AC4, that a record author can use schema descriptions and
+  constraints as a form, with actionable field-level errors. A new adopter uses track-work on the skills fixture with one of
   ubiq's record schemas bound. One task writes a new record from the schema
   alone. Another starts from a record with field errors and fixes it from
   `ubiq check` output alone. A run passes when the record passes `ubiq check`
@@ -149,7 +161,7 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=1ea03d3c2885 -->
+<!-- ubiq:map preset=plan-prerequisites base=ced723451fb2 -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
@@ -163,7 +175,7 @@ flowchart LR
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
     Nothing waits on frontmatter-query-trial and schema-form-trial.
-    Implemented by pull requests: trials-decision (#796).
+    Implemented by pull requests: trial-records (#795) and trials-decision (#796).
   }
   step_1["frontmatter-query-trial"]
   step_2["schema-form-trial"]
@@ -172,6 +184,7 @@ flowchart LR
   step_5["trial-runner"]
   step_6["trial-sync"]
   step_7["trials-decision"]
+  pr_795["Pull request #35;795"]
   pr_796["Pull request #35;796"]
   step_5 --> step_1
   step_6 --> step_1
@@ -181,12 +194,15 @@ flowchart LR
   step_3 --> step_4
   step_4 --> step_5
   step_4 --> step_6
+  step_3 -->|implemented by| pr_795
   step_7 -->|implemented by| pr_796
+  click pr_795 "https://github.com/Ltilak13/ubiq/pull/795"
   click pr_796 "https://github.com/Ltilak13/ubiq/pull/796"
 ```
 
 **Open the records**
 
+- [Pull request #795](https://github.com/Ltilak13/ubiq/pull/795)
 - [Pull request #796](https://github.com/Ltilak13/ubiq/pull/796)
 <!-- /ubiq:map -->
 

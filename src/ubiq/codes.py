@@ -68,6 +68,8 @@ CODES: tuple[Code, ...] = (
          'a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file'),
     Code('E021', 'field-reader',
          'a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record'),
+    Code('E022', 'trial-record',
+         'a trial or persona record names a fixture, answer key, or file that is missing, a trial needs more passing runs than it makes, or a criterion names a trial that proves another criterion'),
     Code('E024', 'unprovided-precondition',
          'a precondition (a target of an `x-ubiq-ref` edge with `provided_by`) that no record or several records provide, or an invoke or include edge to a record that needs it from a caller that does not provide it, need it, or reach its provider'),
     Code('W001', 'orphan-term',

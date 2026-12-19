@@ -25,6 +25,12 @@ glossary:
   - glob: "docs/decisions/[0-9]*.md"
     term_field: name
     ns: decision
+  - glob: "docs/trials/[a-z]*.md"
+    term_field: name
+    ns: trial
+  - glob: "docs/personas/[a-z]*.md"
+    term_field: name
+    ns: persona
 docs:
   - "README.md"
   - "AGENTS.md"
@@ -119,6 +125,12 @@ schemas:
     format: frontmatter
   - schema: ".ubiq/schemas/decision.yaml"
     files: ["docs/decisions/[0-9]*.md"]
+    format: frontmatter
+  - schema: ".ubiq/schemas/trial.yaml"
+    files: ["docs/trials/[a-z]*.md"]
+    format: frontmatter
+  - schema: ".ubiq/schemas/persona.yaml"
+    files: ["docs/personas/[a-z]*.md"]
     format: frontmatter
   - schema: ".ubiq/schemas/skill.yaml"
     files: ["skills/*/SKILL.md"]
