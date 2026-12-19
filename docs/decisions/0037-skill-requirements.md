@@ -6,7 +6,7 @@ closes: false
 accept_on_merge: true
 built: false
 decided: 2026-12-15
-by: Claude Code proposed it for Ltilak13 in a Claude Code session on 2026-12-15
+by: Claude Code proposed it for Ltilak13, for step skill-requirements-decision of plan no-code-dogfood, in a Claude Code session on 2026-12-15
 options: [keep the preconditions as prose in each skill, declare requires and provides in each skill's overlay and check the declaration, declare requires and provides in the overlay and check that every route reaches the provider, declare them in SKILL.md frontmatter, state each requirement in a shared part that skills include]
 outcome:
   - A skill overlay may declare `requires`, a list of precondition terms, and `provides`, a list of precondition terms. A precondition is a glossary term in a new namespace, and its record states the condition once. `SKILL.md` frontmatter keeps only the keys that agent harnesses read ([decision 0015](0015-skill-procedures.md)).
