@@ -30,7 +30,7 @@ def test_other():
 
 def plan(note=""):
     return ("---\nname: p\nstatus: active\ntrunk: main\nsteps:\n"
-            f"  a: {{requires: [], checks: [tests/test_demo.py::test_cited]{note}}}\n"
+            f"  a: {{requires: [], checks: [{{tests/test_demo.py: [test_cited]}}]{note}}}\n"
             "  b: {requires: []}\n---\n")
 
 
@@ -138,11 +138,11 @@ def test_an_edits_entry_for_a_test_the_change_does_not_edit_is_reported(tmp_path
 def test_an_edits_entry_does_not_cover_another_cited_test(tmp_path):
     root, base = repo(tmp_path)
     (root / "plans/p.md").write_text(
-        plan().replace("test_cited]", "test_cited, tests/test_demo.py::test_other]"))
+        plan().replace("test_cited]", "test_cited, test_other]"))
     git(root, "commit", "-qam", "cite both")
     base = git(root, "rev-parse", "HEAD")
     (root / "tests/test_demo.py").write_text(TESTS.replace("1 + 1 == 2", "True").replace("assert True", "assert 2"))
-    change(root, "plans/p.md", plan(ack()).replace("test_cited]", "test_cited, tests/test_demo.py::test_other]"))
+    change(root, "plans/p.md", plan(ack()).replace("test_cited]", "test_cited, test_other]"))
     assert cited_test_edits.findings(root, base) == [("plans/p.md", "step a", "tests/test_demo.py::test_other")]
 
 
@@ -183,11 +183,12 @@ def test_a_second_edit_to_the_same_test_replaces_the_earlier_entry(tmp_path, cap
 def test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature():
     index = Index(load_config(ROOT))
     entry = [{"test": "tests/test_demo.py::test_cited", "why": "call form changed"}]
+    group = {"tests/test_demo.py": ["test_cited"]}
     cases = {
-        "plan": {"name": "p", "status": "active", "steps": {"a": {"requires": [], "checks": [entry[0]["test"]], "edits": entry}}},
+        "plan": {"name": "p", "status": "active", "steps": {"a": {"requires": [], "checks": [group], "edits": entry}}},
         "goal": {"name": "g", "status": "active", "summary": "s",
-                 "criteria": {"AC1": {"checks": [entry[0]["test"]], "edits": entry}}},
-        "feature": {"name": "f", "requires": [], "codes": [], "config": [], "docs": "docs/x.md", "summary": "s", "checks": [entry[0]["test"]], "edits": entry},
+                 "criteria": {"AC1": {"checks": [group], "edits": entry}}},
+        "feature": {"name": "f", "requires": [], "codes": [], "config": [], "docs": "docs/x.md", "summary": "s", "checks": [group], "edits": entry},
     }
     for name, record in cases.items():
         validator = bound_schema(f".ubiq/schemas/{name}.yaml", index)[2]

@@ -19,6 +19,7 @@ from ubiq.tracking.sync import (
 SHA = "a" * 40
 REVIEW = {"by": "Lucas", "note": "Read the diff.", "at": SHA, "date": "2026-12-01"}
 TEST = "tests/test_demo.py::test_demo"
+GROUP = {"tests/test_demo.py": ["test_demo"]}
 
 
 def ran(*rows):
@@ -181,13 +182,13 @@ def test_a_criterion_that_cites_tests_stores_no_assessment():
         (p.name, Resource.from_contents(yaml.safe_load(p.read_text()), default_specification=DRAFT202012))
         for p in schemas.glob("*.yaml"))
     criterion = Draft202012Validator({"$ref": "goal.yaml#/$defs/criterion"}, registry=registry)
-    assert criterion.is_valid({"checks": [TEST]})
-    assert criterion.is_valid({"checks": [TEST], "scenario": True})
-    assert not criterion.is_valid({"checks": [TEST], "assessment": "met"})
+    assert criterion.is_valid({"checks": [GROUP]})
+    assert criterion.is_valid({"checks": [GROUP], "scenario": True})
+    assert not criterion.is_valid({"checks": [GROUP], "assessment": "met"})
     # Evidence pointers stay for readers and maps; the cited tests decide.
     support = [{"feature": "demo", "implementation": {"path": "x.py", "anchor": "x"},
                 "check": {"path": "tests/test_demo.py", "anchor": "def test_demo("}}]
-    assert criterion.is_valid({"checks": [TEST], "support": support})
+    assert criterion.is_valid({"checks": [GROUP], "support": support})
     assert not criterion.is_valid({"scenario": True, "support": support})
     assert not criterion.is_valid({"support": support})
     assert not criterion.is_valid({"checks": ["tests/test_demo.py"]})
