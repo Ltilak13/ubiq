@@ -1,6 +1,6 @@
 ---
 name: fewer-commands
-status: done
+status: active
 issue: 776
 priority: P2
 steps:
@@ -21,6 +21,9 @@ steps:
       - tests/test_command_surface.py::test_maps_writes_every_generated_list_in_one_run
       - tests/test_command_surface.py::test_check_names_maps_for_each_stale_generated_list
       - tests/test_command_surface.py::test_the_four_generators_print_maps_and_exit_2
+    edits:
+      - test: tests/test_command_surface.py::test_the_four_generators_print_maps_and_exit_2
+        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog, so the test reads the catalog's command names, and requires the removed name to be in none of its groups, where it required the old heading to be gone."
     branch: fc/generators-into-maps
     base: fc/related-into-graph
     pr: 667
@@ -41,6 +44,9 @@ steps:
       - tests/test_command_surface.py::test_diagram_state_prints_the_state_diagram_of_a_records_facts
       - tests/test_command_surface.py::test_diagram_schema_prints_the_bound_schemas
       - tests/test_command_surface.py::test_the_two_diagram_names_print_their_replacement_and_exit_2
+    edits:
+      - test: tests/test_command_surface.py::test_the_two_diagram_names_print_their_replacement_and_exit_2
+        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog, so the test reads the catalog's command names, and no longer names the group that holds `diagram`."
     branch: fc/diagram-command
     base: fc/adoption-plan
     pr: 658
@@ -61,6 +67,9 @@ steps:
       - tests/test_command_surface.py::test_adoption_plan_options_need_plan
       - tests/test_command_surface.py::test_ubiq_plan_prints_its_replacement_and_exits_2
       - tests/test_command_surface.py::test_a_removed_name_runs_nothing_whatever_its_options
+    edits:
+      - test: tests/test_command_surface.py::test_ubiq_plan_prints_its_replacement_and_exits_2
+        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog, so the test reads the catalog's command names; the assertion is unchanged."
     branch: fc/adoption-plan
     base: fc/doctor-to-script
     pr: 657
@@ -85,9 +94,31 @@ steps:
     checks:
       - tests/test_command_surface.py::test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum
       - tests/test_command_surface.py::test_each_removed_name_points_at_a_command_that_stays
+    edits:
+      - test: tests/test_command_surface.py::test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum
+        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog. The count assertion is unchanged; the check that each command is in exactly one group moved to tests/test_cli_options.py::test_help_groups_every_command_exactly_once, which reads the catalog."
     branch: fc/command-count-guard
     base: fc/generators-into-maps
     pr: 668
+  command-catalog-decision:
+    requires: [command-count-guard]
+    branch: claude/command-catalog-decision
+    pr: 851
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision command-catalog by merging pull request 851."
+      at: b2d64129a895177c0c03f533c80501ca00df808c
+      date: 2026-12-19
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
+  command-catalog:
+    requires: [command-catalog-decision]
+    branch: claude/epic-franklin-146d26-command-catalog
+    base: claude/command-catalog-decision
+    pr: 923
+    checks:
+      - tests/test_command_catalog.py::test_commands_sort_by_the_adoption_position_of_their_earliest_feature_then_by_name
+      - tests/test_command_catalog.py::test_adoption_plan_names_the_commands_that_implement_each_feature
 ---
 
 # Reduce the number of ubiq commands
@@ -181,6 +212,15 @@ that comes before one it requires or that the list leaves out
    then needs a change to that number in the same pull request, which a reviewer sees.
    [test_reference_blocks.py](../../tests/test_reference_blocks.py) already fails when a
    command is missing from the generated command list.
+9. `command-catalog-decision`: Propose [decision 0035](../decisions/0035-command-catalog.md),
+   which lists the 17 commands in a catalog that names each command's `--help` group and
+   the features it implements, so that `--help`, the generated command list and
+   `ubiq adoption --plan` share one grouping and order. The steps that build it follow
+   the decision.
+10. `command-catalog`: Build decision 0035. Add `src/ubiq/commands.json`, bind it to a
+    schema whose `implements` names features, and make `--help`, the `view=commands`
+    block of the guide and `ubiq adoption --plan` read its groups and order. Remove
+    `COMMAND_GROUPS`.
 <!-- /ubiq:check -->
 
 Each step that removes a command also regenerates the command list in the docs
@@ -208,32 +248,38 @@ and updates `COMMAND_GROUPS`, the [guide](../guide.md), and the skills that name
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=d1d656f313dd -->
+<!-- ubiq:map preset=plan-prerequisites base=8f8d11ced3d0 -->
 ```mermaid
 flowchart LR
   accTitle: Which fewer-commands steps wait on which?
   accDescr {
-    fewer-commands has 8 steps.
+    fewer-commands has 10 steps.
     No prerequisites: command-surface-decision.
     adoption-plan waits on command-surface-decision.
+    command-catalog waits on command-catalog-decision.
+    command-catalog-decision waits on command-count-guard.
     command-count-guard waits on adoption-plan, diagram-command, doctor-to-script, generators-into-maps, related-into-graph and vocabulary-lookup.
     diagram-command waits on command-surface-decision.
     doctor-to-script waits on command-surface-decision.
     generators-into-maps waits on command-surface-decision.
     related-into-graph waits on command-surface-decision.
     vocabulary-lookup waits on command-surface-decision.
-    Nothing waits on command-count-guard.
-    Implemented by pull requests: adoption-plan (#657), command-count-guard (#668), command-surface-decision (#652), diagram-command (#658), doctor-to-script (#655), generators-into-maps (#667), related-into-graph (#661) and vocabulary-lookup (#660).
+    Nothing waits on command-catalog.
+    Implemented by pull requests: adoption-plan (#657), command-catalog (#923), command-catalog-decision (#851), command-count-guard (#668), command-surface-decision (#652), diagram-command (#658), doctor-to-script (#655), generators-into-maps (#667), related-into-graph (#661) and vocabulary-lookup (#660).
   }
   step_1["adoption-plan"]
-  step_2["command-count-guard"]
-  step_3["command-surface-decision"]
-  step_4["diagram-command"]
-  step_5["doctor-to-script"]
-  step_6["generators-into-maps"]
-  step_7["related-into-graph"]
-  step_8["vocabulary-lookup"]
+  step_2["command-catalog"]
+  step_3["command-catalog-decision"]
+  step_4["command-count-guard"]
+  step_5["command-surface-decision"]
+  step_6["diagram-command"]
+  step_7["doctor-to-script"]
+  step_8["generators-into-maps"]
+  step_9["related-into-graph"]
+  step_10["vocabulary-lookup"]
   pr_657["Pull request #35;657"]
+  pr_923["Pull request #35;923"]
+  pr_851["Pull request #35;851"]
   pr_668["Pull request #35;668"]
   pr_652["Pull request #35;652"]
   pr_658["Pull request #35;658"]
@@ -241,27 +287,33 @@ flowchart LR
   pr_667["Pull request #35;667"]
   pr_661["Pull request #35;661"]
   pr_660["Pull request #35;660"]
-  step_3 --> step_1
-  step_1 --> step_2
-  step_4 --> step_2
-  step_5 --> step_2
-  step_6 --> step_2
-  step_7 --> step_2
-  step_8 --> step_2
-  step_3 --> step_4
-  step_3 --> step_5
-  step_3 --> step_6
-  step_3 --> step_7
-  step_3 --> step_8
+  step_5 --> step_1
+  step_3 --> step_2
+  step_4 --> step_3
+  step_1 --> step_4
+  step_6 --> step_4
+  step_7 --> step_4
+  step_8 --> step_4
+  step_9 --> step_4
+  step_10 --> step_4
+  step_5 --> step_6
+  step_5 --> step_7
+  step_5 --> step_8
+  step_5 --> step_9
+  step_5 --> step_10
   step_1 -->|implemented by| pr_657
-  step_2 -->|implemented by| pr_668
-  step_3 -->|implemented by| pr_652
-  step_4 -->|implemented by| pr_658
-  step_5 -->|implemented by| pr_655
-  step_6 -->|implemented by| pr_667
-  step_7 -->|implemented by| pr_661
-  step_8 -->|implemented by| pr_660
+  step_2 -->|implemented by| pr_923
+  step_3 -->|implemented by| pr_851
+  step_4 -->|implemented by| pr_668
+  step_5 -->|implemented by| pr_652
+  step_6 -->|implemented by| pr_658
+  step_7 -->|implemented by| pr_655
+  step_8 -->|implemented by| pr_667
+  step_9 -->|implemented by| pr_661
+  step_10 -->|implemented by| pr_660
   click pr_657 "https://github.com/Ltilak13/ubiq/pull/657"
+  click pr_923 "https://github.com/Ltilak13/ubiq/pull/923"
+  click pr_851 "https://github.com/Ltilak13/ubiq/pull/851"
   click pr_668 "https://github.com/Ltilak13/ubiq/pull/668"
   click pr_652 "https://github.com/Ltilak13/ubiq/pull/652"
   click pr_658 "https://github.com/Ltilak13/ubiq/pull/658"
@@ -274,6 +326,8 @@ flowchart LR
 **Open the records**
 
 - [Pull request #657](https://github.com/Ltilak13/ubiq/pull/657)
+- [Pull request #923](https://github.com/Ltilak13/ubiq/pull/923)
+- [Pull request #851](https://github.com/Ltilak13/ubiq/pull/851)
 - [Pull request #668](https://github.com/Ltilak13/ubiq/pull/668)
 - [Pull request #652](https://github.com/Ltilak13/ubiq/pull/652)
 - [Pull request #658](https://github.com/Ltilak13/ubiq/pull/658)

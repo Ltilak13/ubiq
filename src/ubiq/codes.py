@@ -130,6 +130,8 @@ CODES: tuple[Code, ...] = (
          'a glossary `use_instead` word that is also a term or alias of a record, or that two records list'),
     Code('W031', 'unneeded-precondition',
          'a record provides a precondition that no record needs'),
+    Code('W032', 'repeated-steps',
+         'every scenario of a feature or rule starts with the same context steps, which belong in a `Background`'),
 )
 
 def help_lines() -> list[str]:

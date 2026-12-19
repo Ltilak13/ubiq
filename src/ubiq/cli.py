@@ -59,7 +59,7 @@ from .index import Index
 from .interactions import derive, feature_facts
 from .kinds import KINDS
 from .overlap import find_overlap
-from .plan import cmd_plan
+from .plan import BUNDLED, cmd_plan, command_groups
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schema_diagram import generated_tables, render_tables
@@ -1117,15 +1117,6 @@ def _fraction(value: str) -> float:
 JSON_HELP = "print JSON instead of text"
 
 
-# `ubiq --help` lists the commands under these headings; a test requires each command in one group.
-COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
-    "Check a repository": ("init", "discover", "check", "terms", "explain", "new", "coverage", "overlap"),
-    "Explore records": ("query", "graph", "impact", "compare", "maps", "diagram"),
-    "Adopt ubiq": ("adoption",),
-    "Track work on GitHub": ("sync", "next"),
-}
-
-
 # Decision 0024: a removed name stays for one minor release, then goes. `--help` does not list it,
 # and it runs nothing: it prints the command that replaced it and exits 2, whatever its options.
 REMOVED: dict[str, str] = {
@@ -1149,17 +1140,17 @@ def _removed(name: str) -> int:
 
 
 class _GroupedHelp(argparse.HelpFormatter):
-    """Print the subcommands under COMMAND_GROUPS headings instead of one flat list."""
+    """Print the subcommands under the command catalog's group headings instead of one flat list."""
 
     def _format_action(self, action: argparse.Action) -> str:
         if not isinstance(action, argparse._SubParsersAction):
             return super()._format_action(action)
         helps = {choice.dest: choice for choice in action._choices_actions}
         parts = []
-        for heading, names in COMMAND_GROUPS.items():
-            parts.append(f"{heading}:\n")
-            for name in names:
-                parts.append(super()._format_action(helps[name]))
+        for group in command_groups(Index(load_config(BUNDLED))):
+            parts.append(f"{group.heading}:\n")
+            for command in group.commands:
+                parts.append(super()._format_action(helps[command.name]))
             parts.append("\n")
         return "".join(parts)
 

@@ -119,6 +119,9 @@ criteria:
   AC38:
     scenario: true
     adopts: scope-review
+  AC39:
+    scenario: true
+    adopts: repeated-steps
 ---
 
 # Goal: proven self-adoption

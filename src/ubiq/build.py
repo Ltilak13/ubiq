@@ -32,6 +32,7 @@ from . import (
     record_maps,
     reference_blocks,
     related,
+    repeated_steps,
     spec_kit,
     table_keys,
 )
@@ -598,6 +599,7 @@ def check(root: Path, cfg: Config | None = None,
                                           results))
     diags.extend(checked_outlines.check(_live_docs(result), result.index))
     diags.extend(table_keys.check(_live_docs(result), result.index))
+    diags.extend(repeated_steps.check(_live_docs(result), result.index))
     if result.config.spec_kit:
         diags.extend(spec_kit.check(result.glossary.by_file, result.index))
     existing = {(d.code, d.message, d.file, d.line) for d in diags}

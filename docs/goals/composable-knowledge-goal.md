@@ -677,7 +677,7 @@ flowchart TD
   criterion -->|supported by| feature_3
   feature_3 -->|cites| check_3
   click feature_1 "../../src/ubiq/features/tracking-fields.md"
-  click check_1 "../../tests/test_part_of.py#L47"
+  click check_1 "../../tests/test_part_of.py#L48"
   click feature_2 "../../src/ubiq/features/record-graphs.md"
   click check_2 "../../tests/test_goal_governance.py#L21"
   click feature_3 "../../src/ubiq/features/composition-edges.md"
@@ -687,7 +687,7 @@ flowchart TD
 **Open the records**
 
 - [tracking-fields](../../src/ubiq/features/tracking-fields.md)
-- [tests/test_part_of.py#def test_more_than_one_part_of_target_fails_check_with_its_location(](../../tests/test_part_of.py#L47)
+- [tests/test_part_of.py#def test_more_than_one_part_of_target_fails_check_with_its_location(](../../tests/test_part_of.py#L48)
 - [record-graphs](../../src/ubiq/features/record-graphs.md)
 - [tests/test_goal_governance.py#def test_registered_goal_governance_queries(](../../tests/test_goal_governance.py#L21)
 - [composition-edges](../../src/ubiq/features/composition-edges.md)
