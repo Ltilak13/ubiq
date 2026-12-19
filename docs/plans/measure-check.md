@@ -11,6 +11,7 @@ steps:
     requires: [measure-check-decision]
     branch: claude/measure-check-prototype
     base: claude/measure-check-decision
+    pr: 972
     checks:
       - tests/test_measure_check_prototype.py:
           - test_a_repeat_while_loop_that_lowers_its_measure_behind_a_guard_on_every_path_passes
@@ -63,7 +64,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=3a6e50c4ebe9 -->
+<!-- ubiq:map preset=plan-prerequisites base=b6f82288bc30 -->
 ```mermaid
 flowchart LR
   accTitle: Which measure-check steps wait on which?
@@ -74,21 +75,25 @@ flowchart LR
     lean-measure-output waits on compiler-loop-forms.
     measure-check-prototype waits on measure-check-decision.
     Nothing waits on lean-measure-output.
-    Implemented by pull requests: measure-check-decision (#973).
+    Implemented by pull requests: measure-check-decision (#973) and measure-check-prototype (#972).
   }
   step_1["compiler-loop-forms"]
   step_2["lean-measure-output"]
   step_3["measure-check-decision"]
   step_4["measure-check-prototype"]
   pr_973["Pull request #35;973"]
+  pr_972["Pull request #35;972"]
   step_4 --> step_1
   step_1 --> step_2
   step_3 --> step_4
   step_3 -->|implemented by| pr_973
+  step_4 -->|implemented by| pr_972
   click pr_973 "https://github.com/Ltilak13/ubiq/pull/973"
+  click pr_972 "https://github.com/Ltilak13/ubiq/pull/972"
 ```
 
 **Open the records**
 
 - [Pull request #973](https://github.com/Ltilak13/ubiq/pull/973)
+- [Pull request #972](https://github.com/Ltilak13/ubiq/pull/972)
 <!-- /ubiq:map -->
