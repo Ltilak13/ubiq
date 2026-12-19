@@ -42,7 +42,7 @@ def test_support_table_bytes_are_replaced_between_its_markers(tmp_path, capsys):
 
     assert cli.main(["maps", "--root", str(tmp_path), "--write"]) == 0
     assert guide.read_text() == "# Guide\n\n" + table + "after\n"
-    assert not [d for d in check_support(load_config(tmp_path), index=Index(load_config(tmp_path))) if "support table" in d.message]
+    assert not [d for d in check_support(Index(load_config(tmp_path))) if "support table" in d.message]
 
 
 def test_adoption_section_bytes_are_replaced_between_its_markers():

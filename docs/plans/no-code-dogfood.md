@@ -39,12 +39,24 @@ steps:
       - tests/test_readme_composition.py::test_configured_field_explicit_path_and_invalid_target
       - tests/test_readme_composition.py::test_only_managed_links_are_memberships
       - tests/test_readme_composition.py::test_overlay_membership_uses_source_location_and_overlay_line
+      - tests/test_readme_composition.py::test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
       - tests/test_readme_composition.py::test_historical_readmes_are_exempt_from_membership
       - tests/test_readme_composition.py::test_collapsed_readme_section_uses_the_same_checks
     pr: 167
   readme-generation:
     issue: 173
     requires: [readme-membership]
+    scenario: true
+    branch: claude/brave-fermi-w3v31i-ncd-readme-generation-v2
+    base: claude/brave-fermi-w3v31i-ncd-candidate-scope-review-v2
+    pr: 802
+    checks:
+      - tests/test_readme_generation.py::test_maps_previews_then_writes_only_the_managed_section
+      - tests/test_readme_generation.py::test_generation_is_idempotent
+      - tests/test_readme_generation.py::test_a_collapsed_section_reports_a_missing_member_and_a_stale_value
+      - tests/test_readme_generation.py::test_a_stale_field_link_outside_the_markers_is_reported
+      - tests/test_readme_generation.py::test_a_claim_links_to_a_goal_criterion
+      - tests/test_readme_generation.py::test_criteria_that_assess_each_other_are_one_reported_cycle
   relationship-navigation:
     issue: 174
     requires: [frontmatter-tracking/feature-records]
@@ -86,6 +98,9 @@ steps:
       date: 2026-12-14
       untestable: GitHub renders Mermaid in its hosted viewer, which no repository test can run.
     pr: [220, 246, 264]
+    edits:
+      - test: tests/test_dogfood_diagrams.py::test_a_criterion_needs_a_feature_that_cites_a_check
+        why: "now passes the Index alone to select_goal, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   map-link-targets:
     issue: 221
     requires: [scoped-record-maps]
@@ -94,18 +109,55 @@ steps:
       - tests/test_dogfood_diagrams.py::test_goal_check_targets_link_to_the_anchor_line
       - tests/test_dogfood_diagrams.py::test_plan_targets_give_each_prerequisite_node_its_own_plan_link
     pr: [225, 264, 265]
+    edits:
+      - test: tests/test_dogfood_diagrams.py::test_goal_check_targets_link_to_the_anchor_line
+        why: "now passes the Index alone to select_goal, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   candidate-scope-review:
     issue: 219
     priority: P1
     requires: [frontmatter-tracking/feature-records]
+    scenario: true
+    branch: claude/brave-fermi-w3v31i-ncd-candidate-scope-review-v2
+    base: main
+    pr: 803
+    checks:
+      - tests/test_scope_review.py::test_each_candidate_lists_uses_owners_and_the_repeated_text
+      - tests/test_scope_review.py::test_missing_evidence_is_marked_unavailable_with_a_reason
+      - tests/test_scope_review.py::test_a_candidate_names_the_defined_terms_it_resembles
+      - tests/test_scope_review.py::test_the_report_is_identical_on_every_run_and_needs_no_credentials
+      - tests/test_scope_review.py::test_discovery_advises_and_a_broken_declaration_fails_the_check
+    review:
+      by: Ltilak13
+      note: >-
+        The classification checklist in docs/guide.md#review-a-candidates-scope and its worked example
+        hold, where the reusable unit is the repeated paragraph, not the token. Adopted:
+        `ubiq terms --candidates --scope` and its advisory CI step. Staged: a README-level link from
+        the scorecard row to the report output. Deferred: promoting any candidate on volume alone.
+      at: 228c275600be628be2bcb9bbbe26877ca1671d69
+      date: 2026-12-16
   starter:
     issue: 111
     priority: P1
     requires: [release-adoption-smoke-test, scoped-record-maps, candidate-scope-review]
+    branch: claude/brave-fermi-w3v31i-ncd-starter
+    base: claude/brave-fermi-w3v31i-ncd-scope-review-record-v2
+    pr: 822
   cli-spec-slice:
     requires: [readme-membership]
+    branch: claude/brave-fermi-w3v31i-ncd-cli-spec-slice-v2
+    base: claude/brave-fermi-w3v31i-ncd-readme-generation-v2
+    pr: 801
+    checks:
+      - tests/test_markdown_specs.py::test_every_scenario_of_the_readme_membership_spec_passes
+    issue: 647
   no-code-authoring-proof:
     requires: [cli-spec-slice]
+    branch: claude/brave-fermi-w3v31i-ncd-no-code-authoring-proof
+    base: claude/brave-fermi-w3v31i-ncd-starter
+    pr: 821
+    checks:
+      - tests/test_readme_composition.py::test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
+    issue: 648
   inventory-change-decision:
     requires: []
     branch: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-decision
@@ -130,7 +182,11 @@ steps:
       - tests/test_inventory_examples.py::test_the_generated_feature_is_parsed_and_run_by_cucumber_with_every_step_passing
       - tests/test_inventory_examples.py::test_a_changed_requirement_sentence_and_a_faulty_rewrite_fail_the_examples
   tracking-proof:
+    issue: 649
     requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]
+    branch: claude/brave-fermi-w3v31i-ncd-tracking-proof
+    base: claude/brave-fermi-w3v31i-ncd-no-code-authoring-proof
+    pr: 820
   reusable-issue-sync:
     issue: 112
     requires: [tracking-proof, starter]
@@ -406,7 +462,7 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write` (without `--write` it only previews).
 
-<!-- ubiq:map preset=plan-prerequisites base=eb570154471b -->
+<!-- ubiq:map preset=plan-prerequisites base=38d8412568f1 -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-dogfood steps wait on which?
@@ -429,12 +485,12 @@ flowchart LR
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
     vale-vocabulary-export waits on vale-vocabulary-decision.
     Nothing waits on criterion-scenarios, evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, named-policy-lookups, no-code-authoring-proof, readme-generation, reusable-issue-sync, skill-requirements and vale-vocabulary-export.
-    Implemented by pull requests: constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), inventory-change-decision (#809), inventory-change-from-markdown (#817), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), scoped-record-maps (#220), scoped-record-maps (#246), scoped-record-maps (#264), skill-requirements (#920), skill-requirements-decision (#764), vale-vocabulary-decision (#806), vale-vocabulary-export (#805) and vale-vocabulary-export (#816).
+    Implemented by pull requests: candidate-scope-review (#803), cli-spec-slice (#801), constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), inventory-change-decision (#809), inventory-change-from-markdown (#817), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), no-code-authoring-proof (#821), policy-lookups-decision (#760), readme-generation (#802), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), scoped-record-maps (#220), scoped-record-maps (#246), scoped-record-maps (#264), skill-requirements (#920), skill-requirements-decision (#764), starter (#822), tracking-proof (#820), vale-vocabulary-decision (#806), vale-vocabulary-export (#805) and vale-vocabulary-export (#816).
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
   step_1["candidate-scope-review (#35;219)"]
-  step_2["cli-spec-slice"]
+  step_2["cli-spec-slice (#35;647)"]
   step_3["constant-field-warning"]
   step_4["criterion-scenarios (#35;67)"]
   step_5["evidence-anchor-hash"]
@@ -445,7 +501,7 @@ flowchart LR
   step_10["map-link-targets (#35;221)"]
   step_11["maps-pre-commit"]
   step_12["named-policy-lookups"]
-  step_13["no-code-authoring-proof"]
+  step_13["no-code-authoring-proof (#35;648)"]
   step_14["policy-lookups-decision"]
   step_15["readme-generation (#35;173)"]
   step_16["readme-membership (#35;65)"]
@@ -456,9 +512,11 @@ flowchart LR
   step_21["skill-requirements"]
   step_22["skill-requirements-decision"]
   step_23["starter (#35;111)"]
-  step_24["tracking-proof"]
+  step_24["tracking-proof (#35;649)"]
   step_25["vale-vocabulary-decision"]
   step_26["vale-vocabulary-export (#35;650)"]
+  pr_803["Pull request #35;803"]
+  pr_801["Pull request #35;801"]
   pr_522["Pull request #35;522"]
   pr_187["Pull request #35;187"]
   pr_524["Pull request #35;524"]
@@ -472,7 +530,9 @@ flowchart LR
   pr_265["Pull request #35;265"]
   pr_525["Pull request #35;525"]
   pr_761["Pull request #35;761"]
+  pr_821["Pull request #35;821"]
   pr_760["Pull request #35;760"]
+  pr_802["Pull request #35;802"]
   pr_167["Pull request #35;167"]
   pr_263["Pull request #35;263"]
   pr_271["Pull request #35;271"]
@@ -481,6 +541,8 @@ flowchart LR
   pr_246["Pull request #35;246"]
   pr_920["Pull request #35;920"]
   pr_764["Pull request #35;764"]
+  pr_822["Pull request #35;822"]
+  pr_820["Pull request #35;820"]
   pr_806["Pull request #35;806"]
   pr_805["Pull request #35;805"]
   pr_816["Pull request #35;816"]
@@ -508,6 +570,8 @@ flowchart LR
   step_2 --> step_24
   ext_2 --> step_24
   step_25 --> step_26
+  step_1 -->|implemented by| pr_803
+  step_2 -->|implemented by| pr_801
   step_3 -->|implemented by| pr_522
   step_4 -->|implemented by| pr_187
   step_5 -->|implemented by| pr_524
@@ -521,7 +585,9 @@ flowchart LR
   step_10 -->|implemented by| pr_265
   step_11 -->|implemented by| pr_525
   step_12 -->|implemented by| pr_761
+  step_13 -->|implemented by| pr_821
   step_14 -->|implemented by| pr_760
+  step_15 -->|implemented by| pr_802
   step_16 -->|implemented by| pr_167
   step_17 -->|implemented by| pr_263
   step_17 -->|implemented by| pr_271
@@ -531,16 +597,20 @@ flowchart LR
   step_20 -->|implemented by| pr_264
   step_21 -->|implemented by| pr_920
   step_22 -->|implemented by| pr_764
+  step_23 -->|implemented by| pr_822
+  step_24 -->|implemented by| pr_820
   step_25 -->|implemented by| pr_806
   step_26 -->|implemented by| pr_805
   step_26 -->|implemented by| pr_816
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
+  click step_2 "https://github.com/Ltilak13/ubiq/issues/647"
   click step_4 "https://github.com/Ltilak13/ubiq/issues/67"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/66"
   click step_9 "https://github.com/Ltilak13/ubiq/issues/213"
   click step_10 "https://github.com/Ltilak13/ubiq/issues/221"
+  click step_13 "https://github.com/Ltilak13/ubiq/issues/648"
   click step_15 "https://github.com/Ltilak13/ubiq/issues/173"
   click step_16 "https://github.com/Ltilak13/ubiq/issues/65"
   click step_17 "https://github.com/Ltilak13/ubiq/issues/174"
@@ -548,7 +618,10 @@ flowchart LR
   click step_19 "https://github.com/Ltilak13/ubiq/issues/112"
   click step_20 "https://github.com/Ltilak13/ubiq/issues/218"
   click step_23 "https://github.com/Ltilak13/ubiq/issues/111"
+  click step_24 "https://github.com/Ltilak13/ubiq/issues/649"
   click step_26 "https://github.com/Ltilak13/ubiq/issues/650"
+  click pr_803 "https://github.com/Ltilak13/ubiq/pull/803"
+  click pr_801 "https://github.com/Ltilak13/ubiq/pull/801"
   click pr_522 "https://github.com/Ltilak13/ubiq/pull/522"
   click pr_187 "https://github.com/Ltilak13/ubiq/pull/187"
   click pr_524 "https://github.com/Ltilak13/ubiq/pull/524"
@@ -562,7 +635,9 @@ flowchart LR
   click pr_265 "https://github.com/Ltilak13/ubiq/pull/265"
   click pr_525 "https://github.com/Ltilak13/ubiq/pull/525"
   click pr_761 "https://github.com/Ltilak13/ubiq/pull/761"
+  click pr_821 "https://github.com/Ltilak13/ubiq/pull/821"
   click pr_760 "https://github.com/Ltilak13/ubiq/pull/760"
+  click pr_802 "https://github.com/Ltilak13/ubiq/pull/802"
   click pr_167 "https://github.com/Ltilak13/ubiq/pull/167"
   click pr_263 "https://github.com/Ltilak13/ubiq/pull/263"
   click pr_271 "https://github.com/Ltilak13/ubiq/pull/271"
@@ -571,6 +646,8 @@ flowchart LR
   click pr_246 "https://github.com/Ltilak13/ubiq/pull/246"
   click pr_920 "https://github.com/Ltilak13/ubiq/pull/920"
   click pr_764 "https://github.com/Ltilak13/ubiq/pull/764"
+  click pr_822 "https://github.com/Ltilak13/ubiq/pull/822"
+  click pr_820 "https://github.com/Ltilak13/ubiq/pull/820"
   click pr_806 "https://github.com/Ltilak13/ubiq/pull/806"
   click pr_805 "https://github.com/Ltilak13/ubiq/pull/805"
   click pr_816 "https://github.com/Ltilak13/ubiq/pull/816"
@@ -581,10 +658,12 @@ flowchart LR
 - [frontmatter-tracking/feature-records](frontmatter-tracking.md)
 - [frontmatter-tracking/mermaid-blocks](frontmatter-tracking.md)
 - [candidate-scope-review (#219)](https://github.com/Ltilak13/ubiq/issues/219)
+- [cli-spec-slice (#647)](https://github.com/Ltilak13/ubiq/issues/647)
 - [criterion-scenarios (#67)](https://github.com/Ltilak13/ubiq/issues/67)
 - [fence-field-checks (#66)](https://github.com/Ltilak13/ubiq/issues/66)
 - [inventory-change-from-markdown (#213)](https://github.com/Ltilak13/ubiq/issues/213)
 - [map-link-targets (#221)](https://github.com/Ltilak13/ubiq/issues/221)
+- [no-code-authoring-proof (#648)](https://github.com/Ltilak13/ubiq/issues/648)
 - [readme-generation (#173)](https://github.com/Ltilak13/ubiq/issues/173)
 - [readme-membership (#65)](https://github.com/Ltilak13/ubiq/issues/65)
 - [relationship-navigation (#174)](https://github.com/Ltilak13/ubiq/issues/174)
@@ -592,7 +671,10 @@ flowchart LR
 - [reusable-issue-sync (#112)](https://github.com/Ltilak13/ubiq/issues/112)
 - [scoped-record-maps (#218)](https://github.com/Ltilak13/ubiq/issues/218)
 - [starter (#111)](https://github.com/Ltilak13/ubiq/issues/111)
+- [tracking-proof (#649)](https://github.com/Ltilak13/ubiq/issues/649)
 - [vale-vocabulary-export (#650)](https://github.com/Ltilak13/ubiq/issues/650)
+- [Pull request #803](https://github.com/Ltilak13/ubiq/pull/803)
+- [Pull request #801](https://github.com/Ltilak13/ubiq/pull/801)
 - [Pull request #522](https://github.com/Ltilak13/ubiq/pull/522)
 - [Pull request #187](https://github.com/Ltilak13/ubiq/pull/187)
 - [Pull request #524](https://github.com/Ltilak13/ubiq/pull/524)
@@ -606,7 +688,9 @@ flowchart LR
 - [Pull request #265](https://github.com/Ltilak13/ubiq/pull/265)
 - [Pull request #525](https://github.com/Ltilak13/ubiq/pull/525)
 - [Pull request #761](https://github.com/Ltilak13/ubiq/pull/761)
+- [Pull request #821](https://github.com/Ltilak13/ubiq/pull/821)
 - [Pull request #760](https://github.com/Ltilak13/ubiq/pull/760)
+- [Pull request #802](https://github.com/Ltilak13/ubiq/pull/802)
 - [Pull request #167](https://github.com/Ltilak13/ubiq/pull/167)
 - [Pull request #263](https://github.com/Ltilak13/ubiq/pull/263)
 - [Pull request #271](https://github.com/Ltilak13/ubiq/pull/271)
@@ -615,6 +699,8 @@ flowchart LR
 - [Pull request #246](https://github.com/Ltilak13/ubiq/pull/246)
 - [Pull request #920](https://github.com/Ltilak13/ubiq/pull/920)
 - [Pull request #764](https://github.com/Ltilak13/ubiq/pull/764)
+- [Pull request #822](https://github.com/Ltilak13/ubiq/pull/822)
+- [Pull request #820](https://github.com/Ltilak13/ubiq/pull/820)
 - [Pull request #806](https://github.com/Ltilak13/ubiq/pull/806)
 - [Pull request #805](https://github.com/Ltilak13/ubiq/pull/805)
 - [Pull request #816](https://github.com/Ltilak13/ubiq/pull/816)

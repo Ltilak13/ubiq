@@ -24,15 +24,15 @@ def test_ruff_states_its_rule_selection():
     assert re.search(r"^select = \[", _section("tool.ruff.lint"), re.MULTILINE)
 
 
-def test_ci_lints_every_python_file_outside_the_research_prototypes():
-    """The quality job's `ruff check` paths cover each tracked Python file but the throwaway prototypes."""
+def test_ci_lints_every_python_file_outside_the_research_prototypes_and_the_starter():
+    """The quality job's `ruff check` paths cover each tracked Python file but the throwaway prototypes and the starter's sample code, which is copied into other repositories."""
     ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     [command] = re.findall(r"run: (ruff check[^\n]*)", ci)
     paths = [PurePosixPath(arg) for arg in shlex.split(command)[2:] if not arg.startswith("-")]
     tracked = subprocess.run(["git", "ls-files", "*.py"], cwd=ROOT, capture_output=True, text=True,
                              check=True).stdout.split()
     unlinted = [name for name in tracked
-                if not name.startswith("docs/research/")
+                if not name.startswith(("docs/research/", "examples/starter/"))
                 and not any(PurePosixPath(name) == path or path in PurePosixPath(name).parents for path in paths)]
     assert unlinted == []
 

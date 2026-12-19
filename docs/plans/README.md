@@ -22,7 +22,7 @@ add or schedule a step.
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
 | [no-code-spec-views](no-code-spec-views.md) | active | #64 |
 | [quick-adoption](quick-adoption.md) | active | #852 |
-| [restate-and-split](restate-and-split.md) | proposed | - |
+| [restate-and-split](restate-and-split.md) | active | - |
 | [schema-authoring](schema-authoring.md) | proposed | #89 |
 | [simplification-2](simplification-2.md) | active | #460 |
 | [simplification](simplification.md) | done | #373 |
@@ -32,6 +32,32 @@ add or schedule a step.
 
 The list above is generated from the records by `ubiq maps --write`, and `ubiq check` fails when
 it is stale.
+
+## Prototype a proposed plan
+
+Build the steps of a `proposed` plan without waiting for the owner to set it `active`. The owner
+wants this: a working prototype shows what the plan means better than its prose, and the owner
+accepts or rejects it by merging. Build it the way a decision-first stack builds a decision
+([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)):
+
+1. Open the bottom layer. It sets the plan `status: active`, and each goal that a step advances `active` too, as
+   W024 asks, and changes nothing else but their own words about their status. The owner's
+   merge of it is the plan's acceptance; the sync then opens the plan's issue and the issues of
+   its steps that name none ([decision 0026](../decisions/0026-sync-opens-plan-issues.md)).
+2. Build each step as a layer above it, one step per pull request
+   ([build a stack](../agents/stacks.md#build-a-stack)). Give each step its `branch`, `base`, `pr`,
+   and `checks` as for any step ([adding work](../agents/add-work.md)), and route the criteria it
+   `advances` on their goals ([goal evidence policy](../policies/goal-evidence.md)). Steps of the
+   plan that the prototype leaves out stay unstarted, so their issues open on activation.
+3. A `review` or an assessment that an agent writes in a layer is a proposal: the owner signs it by
+   merging, as for a decision's prototype ([cited tests](../github-sync.md#cited-tests)). Where no
+   test can decide a criterion and the work is not built, propose `deferred` with a `gap` that says
+   why, and leave the call to the owner.
+4. Keep the top of the stack green, and write the prototype into the bottom pull request's body: a
+   list of the layers, the step each one builds, and what it routes.
+
+Closing the bottom pull request without merging rejects the prototype. Close the layers above it,
+or rebase onto `main` the ones that do not need the plan active.
 
 ## Picking free work
 
