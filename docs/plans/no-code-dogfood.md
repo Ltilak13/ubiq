@@ -232,6 +232,13 @@ steps:
     branch: claude/requires-provides
     base: main
     pr: 764
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision skill-requirements by merging pull request 764."
+      at: b9d034c1c43942295a7b4de1de6de8295ff8ace0
+      date: 2026-12-19
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   skill-requirements:
     requires: [skill-requirements-decision]
     branch: claude/epic-franklin-146d26-skill-requirements

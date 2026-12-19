@@ -9,7 +9,7 @@ import re
 import pytest
 from test_record_scenarios import codes, repo
 
-from ubiq.sync import Snapshot, drift, plan, plan_desired
+from ubiq.tracking.sync import Snapshot, drift, plan, plan_desired
 
 PLAN = "---\nname: p\nstatus: {status}\nissue: 1\ntrunk: main\nsteps:\n  a: {{requires: []{step}}}\n---\n"
 
@@ -94,7 +94,7 @@ UNROUTED_STEPS: set[tuple[str, str]] = {
     ("quick-adoption", "decision-0031"),
     # Decision 0040 is a proposal: the owner's merge accepts it, and the acceptance job closes the step.
     ("simplification-2", "tracking-package-decision"),
-    # checked-evidence/grouped-checks tracks proposed decision 0040; the owner's merge accepts it and
+    # checked-evidence/grouped-checks tracks proposed decision 0042; the owner's merge accepts it and
     # the acceptance job closes the step with a review.
     ("checked-evidence", "grouped-checks"),
 }
@@ -107,22 +107,14 @@ STEP = re.compile(r"^plan (\S+) step (\S+) ")
 # value or loses its field drops out without an edit here.
 CONSTANT_FIELDS = {
     (".ubiq/schemas/feature.yaml", "priority"),
-    (".ubiq/schemas/skill.yaml", "disable-model-invocation"),
     (".ubiq/schemas/overlay.yaml", "routes"),
-    # A second proposed decision opts in to merge-accept, and the field is only ever written as true.
-    (".ubiq/schemas/decision.yaml", "accept_on_merge"),
     # The owner signs every review of this repository under the GitHub name Ltilak13, so the field
     # has one value in all of them.
     (".ubiq/schemas/plan.yaml", "steps.*.review.by"),
-    # A decision that opts in to acceptance by merge writes the field as `true`, and no record writes
-    # `false`. It drops out of this set when one does.
-    (".ubiq/schemas/decision.yaml", "accept_on_merge"),
-    # Every decision that sets `closes` keeps a tracking issue open, so it is only ever written as false.
-    (".ubiq/schemas/decision.yaml", "closes"),
 }
 # W022: decision 0021 shipped and spec.md cites it, so step decisions-log-state of plan
 # simplification-2 accepts it; it drops out of this set when that pull request lands.
-# docs/github-sync.md cites decision 0040 in the pull request that builds it, the prototype of the
+# docs/github-sync.md cites decision 0042 in the pull request that builds it, the prototype of the
 # decision; it drops out of this set when the owner's merge accepts it.
 CITED_PROPOSED = {"view-baseline", "grouped-checks"}
 CITED = re.compile(r"^decision (\S+) is proposed but ")

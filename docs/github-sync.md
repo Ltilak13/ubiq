@@ -95,9 +95,9 @@ Every entry in its `warnings` output fails the run, and a failed run ends with o
 counts them by action and names the first few, such as
 `apply failed: 2 findings a sync cannot fix: 1 step-pr: simplification/file-helpers (#458); 1 unbacked: #460`.
 The `drift:` line of a failed `--check` names its differences the same way.
-Each mirrored fact is one small function in `FACTS` (`src/ubiq/sync.py`); a new
+Each mirrored fact is one small function in `FACTS` (`src/ubiq/tracking/sync.py`); a new
 fact adds a function and an adapter handler (`GitHub.handlers` in
-`src/ubiq/github.py`), and the planner, drift check, and command stay as they are.
+`src/ubiq/tracking/github.py`), and the planner, drift check, and command stay as they are.
 
 ## Priority
 
@@ -127,7 +127,7 @@ function in `FACTS` plans it, and one `GitHub` handler performs it.
 A plan's `priority`, and a goal's top-level `priority`, is the default for the items it
 contains. A step or criterion without its own `priority` takes its container's; an
 explicit value on the item wins. The resolved value (`resolve_priority` in
-`src/ubiq/sync.py`) goes through the same `_fact_priority` as any other priority, so the
+`src/ubiq/tracking/sync.py`) goes through the same `_fact_priority` as any other priority, so the
 dry run shows each resulting change as a `label` or `create` action.
 
 - Adding `priority` to a plan or goal that already tracks issues relabels every
@@ -270,7 +270,7 @@ stays the source, so prove it or add one.
 Whether the head of a merged stacked pull request is on the trunk costs one read each
 (`GET repos/{o}/{r}/compare/{default}...{sha}`). The reply names the trunk's newest commit, so it
 changes with every push to the trunk and a stored ETag rarely answers it. The sync makes the read
-only where the answer decides a finding (`reachable_used` in `src/ubiq/sync.py`): for a pull
+only where the answer decides a finding (`reachable_used` in `src/ubiq/tracking/sync.py`): for a pull
 request that says it closes an issue that is still open (`pr-landed`), for one whose base landed
 and that no pull request re-lands (`stranded`), and for one that covers a landed step which an
 open pull request works on and whose `pr` does not list it (`restarted-step`). `--record-prs`
@@ -319,7 +319,7 @@ replaces it once a pull request opens.
 - A `status: in review` label always wins; the two are never both present. Every other
   `status: ` label (`blocked`, `ready`, and so on) is left alone.
 - Both labels apply to all issues in the repository. A draft pull request counts. On a tracked issue, a hand-added or hand-removed label is drift that `--apply` restores.
-- The label name is fixed (`STATUS_PREFIX` in `src/ubiq/sync.py`) and is independent of
+- The label name is fixed (`STATUS_PREFIX` in `src/ubiq/tracking/sync.py`) and is independent of
   `sync.label_prefix`.
 - The `github-sync` workflow runs on pull request events (opened, reopened, edited,
   synchronized, closed, ready for review, converted to draft) for pull requests from this
@@ -499,7 +499,7 @@ the review of the scenario text in the pull request that adds it.
 A goal criterion, a plan step, or a feature record can be proved by the tests it cites in
 `checks:`. They work like tagged scenarios, with a test function as the unit of proof instead
 of a Gherkin case. Each entry is a group: the path of a pytest file, mapped to the names of the
-tests in it, so the path is written once ([decision 0040](decisions/0040-grouped-checks.md)):
+tests in it, so the path is written once ([decision 0042](decisions/0042-grouped-checks.md)):
 
 ```yaml
 criteria:
@@ -544,7 +544,8 @@ cite the same file.
   entry is for the pull request that adds it: CI reports one that names a test the record
   doesn't cite or the pull request doesn't edit, and one left from an earlier pull request
   when a later pull request changes the same step, criterion, or feature, so the entry
-  leaves with the next change to its record.
+  leaves with the next change to its record. A pull request that edits the test again
+  replaces the earlier entry with one that gives its own `why`.
 - In this repository, CI runs `scripts/cited_checks_fail_on_base.py` on each pull request.
   It fails when a test that the pull request newly cites in a record's `checks:` exists at
   the merge base and passes there, because that test proves nothing about the change. A

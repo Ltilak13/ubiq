@@ -8,7 +8,13 @@ import yaml
 from ubiq.config import load_config
 from ubiq.index import Index
 from ubiq.proof import CHECKS, all_cited, cited, defined, describe, executable, outcome
-from ubiq.sync import Snapshot, feature_desired, goal_desired, plan, plan_desired
+from ubiq.tracking.sync import (
+    Snapshot,
+    feature_desired,
+    goal_desired,
+    plan,
+    plan_desired,
+)
 
 SHA = "a" * 40
 REVIEW = {"by": "Lucas", "note": "Read the diff.", "at": SHA, "date": "2026-12-01"}
@@ -212,7 +218,7 @@ def test_a_citation_that_names_no_test_is_e020_at_its_line(suite):
 def test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can():
     from ubiq.config import load_config
     from ubiq.proof import records
-    from ubiq.sync import tracked_kinds_and_records
+    from ubiq.tracking.sync import tracked_kinds_and_records
 
     root = Path(__file__).resolve().parents[1]
     index = Index(load_config(root))

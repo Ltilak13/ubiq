@@ -1,4 +1,4 @@
-"""A group in `checks:` cites many tests in one file without repeating the path (decision 0040)."""
+"""A group in `checks:` cites many tests in one file without repeating the path (decision 0042)."""
 from pathlib import Path
 
 import pytest

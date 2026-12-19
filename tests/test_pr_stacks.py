@@ -5,8 +5,8 @@ from types import SimpleNamespace
 from test_sync import Fake, goal, issue, unmet
 
 from ubiq.config import load_config
-from ubiq.github import GitHub, closing_numbers
-from ubiq.sync import (
+from ubiq.tracking.github import GitHub, closing_numbers
+from ubiq.tracking.sync import (
     Snapshot,
     Tracked,
     cmd_sync,

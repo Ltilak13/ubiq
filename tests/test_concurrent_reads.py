@@ -9,7 +9,7 @@ import pytest
 from test_landed_steps import CLOSED, OPEN, REPO, STEPS, merged
 from test_plan_records import plan_text, sync_repo
 
-from ubiq.github import (
+from ubiq.tracking.github import (
     MAX_READ_WORKERS,
     READ_WORKERS,
     ETagReads,
@@ -17,7 +17,7 @@ from ubiq.github import (
     SharedReads,
     read_workers,
 )
-from ubiq.sync import cmd_sync
+from ubiq.tracking.sync import cmd_sync
 
 API = 'https://api.github.com/repos/o/r'
 WAIT = 5  # seconds a test waits for another thread before it fails instead of hanging

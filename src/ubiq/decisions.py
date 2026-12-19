@@ -15,7 +15,7 @@ cannot see across files, and generates the list of decisions that the map shows 
   a stale block as E009 at the marker.
 
 The block is plain Markdown in a repository file. Mirroring it into the body of a
-tracking issue is a later step and needs one more fact in `ubiq.sync.FACTS`.
+tracking issue is a later step and needs one more fact in `ubiq.tracking.sync.FACTS`.
 """
 from __future__ import annotations
 

@@ -41,14 +41,14 @@ criteria:
     support:
     - feature: github-sync
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def plan(
       check:
         path: tests/test_sync.py
         anchor: def test_planning_is_idempotent_after_its_own_actions(
     - feature: plan-records
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def _fact_requires(
       check:
         path: tests/test_plan_records.py
@@ -58,7 +58,7 @@ criteria:
     support:
     - feature: github-sync
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def drift(
       check:
         path: tests/test_sync.py
@@ -72,7 +72,7 @@ criteria:
         anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
     - feature: github-sync
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: "('pending on the base',"
       check:
         path: tests/test_sync.py
@@ -90,7 +90,7 @@ criteria:
     support:
     - feature: tracking-fields
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def _stack_findings(
       check:
         path: tests/test_pr_stacks.py
@@ -101,7 +101,7 @@ criteria:
     support:
     - feature: github-sync
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def backed_issue_numbers(
       check:
         path: tests/test_sync.py
@@ -118,7 +118,7 @@ criteria:
     support:
     - feature: github-sync
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def _compare_drift(
       check:
         path: tests/test_sync.py
@@ -140,7 +140,7 @@ criteria:
           - test_a_review_alone_must_say_why_no_test_can_prove_it
     edits:
       - test: tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
-        why: The test reads each record's cited tests through proof.cited instead of the raw list, so a group in checks (decision 0040) is checked by node id. The assertion is unchanged.
+        why: The test reads each record's cited tests through proof.cited instead of the raw list, so a group in checks (decision 0042) is checked by node id. The assertion is unchanged.
   AC8:
     checks:
       - tests/test_advances.py:

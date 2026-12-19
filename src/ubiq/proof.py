@@ -4,7 +4,7 @@ A goal criterion, a plan step, or a feature record can list `checks:`. An entry 
 node id, such as `tests/test_sync.py::test_drift` or `tests/test_x.py::TestCase::test_y`, or
 a formal citation `CHECKER:PATH#NAME`, such as `tla:specs/claim.tla#NoDoubleClaim`
 (docs/decisions/0030-evidence-citations.md), or a group `{path.py: [test, ...]}` that stands
-for the node id of each test (docs/decisions/0040-grouped-checks.md); `cited` expands groups.
+for the node id of each test (docs/decisions/0042-grouped-checks.md); `cited` expands groups.
 Like tagged scenarios (`scenario: true`), the cited checks prove the record: it is met, done,
 or shipped exactly when every proof it declares passed in the results of a run on `main`. A
 record that declares no executable proof falls back to a person's `review`, which says why it
@@ -32,8 +32,8 @@ from typing import Any
 
 from .base import Diagnostic
 from .index import Index
-from .landed import step_marker
 from .schemas import RecordFile, record_files
+from .tracking.landed import step_marker
 
 CHECK_RE = re.compile(r"^(?P<path>[^\s:]+\.py)(?P<names>(?:::[A-Za-z_][A-Za-z0-9_]*){1,2})$")
 # A formal citation, CHECKER:PATH#NAME. Which checkers exist is `CHECKERS`, not this pattern.
@@ -105,7 +105,7 @@ def is_test(node: str) -> bool:
 def cited(spec: Any) -> tuple[str, ...]:
     """The checks a record cites, node ids and formal citations, in order, or () when it cites none.
     A group `{path.py: [name, ...]}` stands for `path.py::name` for each name, in its place
-    (decision 0040)."""
+    (decision 0042)."""
     if not isinstance(spec, Mapping):
         return ()
     value = spec.get("checks")

@@ -79,6 +79,13 @@ steps:
     branch: fix/decisions-index-conflicts
     base: main
     pr: 880
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision decision-list-without-proposals by merging pull request 880."
+      at: 83c6230d6f47ba813261be7b05480b9b51e70032
+      date: 2026-12-19
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   decision-list-decided-only:
     requires: [decision-list-conflicts]
     branch: claude/epic-franklin-146d26-decided-only-list

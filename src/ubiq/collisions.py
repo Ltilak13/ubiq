@@ -23,13 +23,13 @@ from . import feature_impact, review
 from .base import display_path
 from .build import Build, build
 from .config import InvalidConfig, load_config
-from .github import GitHub, Pull, Transport, urllib_transport
 from .globs import GlobError, first_match
 from .interactions import derive, feature_facts
 from .records import ConflictingGlossary
 from .revision import Baseline, RevisionError, checkout, git, resolve_baseline
 from .symbols import SymbolRegistry, load_symbols
-from .sync import SyncError
+from .tracking.github import GitHub, Pull, Transport, urllib_transport
+from .tracking.sync import SyncError
 
 KINDS = ("code", "feature", "symbol")  # the order a report lists the shared items in
 _CODE_ENTRY = re.compile(r"^\+\s*Code\(\s*['\"]([A-Z][0-9]{3})['\"]", re.MULTILINE)

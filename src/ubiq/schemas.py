@@ -582,6 +582,20 @@ def _default(nodes: list[dict], value: str) -> bool:
                for node in nodes)
 
 
+def _departs(nodes: list[dict], value: str, data: list[Any], steps: tuple[xref.Step, ...]) -> bool:
+    """Whether `value` (JSON) departs from a `default` the schema declares, and a record omits the field.
+
+    A record that omits the field takes the default, so the field has two values across the records:
+    the one set, and the default where it is absent.
+    """
+    defaults = [json.dumps(node["default"], sort_keys=True) for node in nodes if "default" in node]
+    if not defaults or value in defaults:
+        return False
+    *parent, (_, name) = steps
+    return any(isinstance(holder, dict) and name not in holder
+               for record in data for _, holder in xref.instances(record, tuple(parent)))
+
+
 def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
     """W018 for a frontmatter schema field that has one value in every record that sets it.
 
@@ -589,7 +603,8 @@ def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
     bound file is one record, so two steps of one plan that set `priority` are one record.
     A field that fewer than two records set is exempt, and so is one whose schema fixes its
     value (`const` or a one-item `enum`): there, setting the field is the information. A boolean
-    that holds its schema `default` is an opt-out flag and is exempt too.
+    that holds its schema `default` is an opt-out flag and is exempt too, and so is a value that departs
+    from the schema `default` while a record omits the field: that record takes the default.
     Reported once per binding and field, at the first record that sets it. A schema that
     cannot load is E008 elsewhere.
     """
@@ -613,7 +628,7 @@ def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
             if len(records) < 2 or len({value for _, _, value in seen}) > 1:
                 continue
             file, keys, value = seen[0]
-            if _default(nodes, value):
+            if _default(nodes, value) or _departs(nodes, value, [f.data for f in files[id(spec)]], steps):
                 continue
             found.append(Diagnostic(
                 "W018", f"field {xref.field_path(steps)} is {value} in all {len(records)} records of "
