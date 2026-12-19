@@ -310,6 +310,25 @@ steps:
     checks:
       - tests/test_module_jobs.py::test_only_the_github_adapter_opens_a_network_connection
       - tests/test_module_map.py::test_a_module_in_a_package_is_drawn_by_its_dotted_name_inside_its_package
+  checked-package-decision:
+    requires: []
+    branch: claude/sweet-keller-nuiq4e
+    base: main
+    pr: 953
+  checked-package:
+    requires: [checked-package-decision]
+  finish-command:
+    priority: P3
+    requires: []
+  architecture-page:
+    priority: P3
+    requires: []
+  done-plans-aside:
+    priority: P3
+    requires: []
+  readme-install-first:
+    priority: P3
+    requires: []
   cli-shared-setup:
     issue: 551
     requires: []
@@ -1245,6 +1264,17 @@ Dropped: the audit also found that `diagram` in [record_maps.py](../../src/ubiq/
 - `generated-block-table`: Five generated blocks have five implementations: [decisions.py](../../src/ubiq/decisions.py) and [plan_index.py](../../src/ubiq/plan_index.py) share all but the kind and the rows, the test for exactly one readable block is written several times, and [reference_blocks.py](../../src/ubiq/reference_blocks.py) has its own check and rewrite. Keep one mechanism with a row for each block. Plan [fewer-commands](fewer-commands.md) moved these generators into `ubiq maps`, so the step can start.
 - `kind-table`: `_Kind` in `sync.py` has four subclasses, and each `desired` method only unpacks the context into a public function with the same parameters. A table with a row for each kind can replace the classes. About 140 test calls use the `*_desired` functions, and `typed-work-records` changes their arguments, so do this step after it.
 - `tracking-package`: Move `sync`, `github`, `landed`, and `ready` into the package [src/ubiq/tracking](../../src/ubiq/tracking) as [decision 0040](../decisions/0040-tracking-package.md) says, and make the module map and the tests that list the modules walk the package.
+- `checked-package-decision`: Accept or reject [decision 0043](../decisions/0043-checked-package.md), which puts the six modules that check an author-written structure in the package `ubiq.checked`. A decision is a judgment, so the step is done with a `review` when the owner accepts it.
+- `checked-package`: Move `authored`, `checked_lists`, `checked_outlines`, `checked_tables`, `checked_task_lists`, and `table_keys` into the package `src/ubiq/checked` as decision 0043 says, drop the `checked_` prefix, and add the test that pins which modules belong.
+
+## Navigation steps
+
+A review on 2026-12-19 asked what a person or an agent has to read before changing this repository. The structure steps above cover the code. These four cover the way in, and none of them needs a decision.
+
+- `finish-command`: [AGENTS.md](../../AGENTS.md#before-you-finish) lists seven commands to run before a change is finished, and `local-checks-match-ci` made that list match CI. An agent still runs seven commands in every session and reads seven outputs. Add one script that runs them in order, prints only the output of a command that fails, and exits with its status, and make `AGENTS.md` name that script. A test asserts that the script runs each command that the `quality` and `test` jobs of [ci.yml](../../.github/workflows/ci.yml) run.
+- `architecture-page`: No page says how the code is laid out. The [module map](../module-map.md) is a generated graph of 76 modules, and it shows imports, not jobs. Add a page of about a hundred lines that names the load path from `config` through `records` and `schemas` to `build`, says what each package holds, and says where a new check, a new generated block, and a new command go. Link it from `AGENTS.md` and the README. Generate the list of packages from their docstrings, so that the page fails `ubiq check` when a package is added.
+- `done-plans-aside`: `docs/plans` holds 16 plans in one folder, six of them `done`, and this record has more than 1,200 lines. A reader who opens the folder cannot tell the six from the rest without the generated list. Decide where a `done` plan lives, for example `docs/plans/done/`, and move the six. Count first what cites them: a cited test of a `done` plan still has to resolve, and the glossary rule in [ubiq.yaml](../../ubiq.yaml) matches `docs/plans/[a-z]*.md`.
+- `readme-install-first`: The install command in [README.md](../../README.md) is at line 101, after the skill directory layout. A reader who wants to try ubiq reads how to copy five skill directories first. Put the install and a first `ubiq check` directly under "How it works", and move the skill layout below it or into [guide.md](../guide.md). Criterion AC4 of the [quick adoption goal](../goals/quick-adoption-goal.md) owns the one-sentence statement and the demo, so this step changes the order only.
 
 ## Plan issue steps
 

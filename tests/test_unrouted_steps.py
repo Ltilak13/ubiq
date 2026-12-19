@@ -98,6 +98,8 @@ UNROUTED_STEPS: set[tuple[str, str]] = {
     ("no-code-dogfood", "tracking-proof"),
     # Decision 0040 is a proposal: the owner's merge accepts it, and the acceptance job closes the step.
     ("simplification-2", "tracking-package-decision"),
+    # Decision 0043 is a proposal: the owner's merge accepts it, and the acceptance job closes the step.
+    ("simplification-2", "checked-package-decision"),
     # no-code-dogfood/repeated-steps-decision tracks proposed decision 0041; the owner's merge accepts
     # it and the acceptance job closes the step with a review.
     ("no-code-dogfood", "repeated-steps-decision"),
