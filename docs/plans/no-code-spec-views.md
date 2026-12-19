@@ -118,14 +118,15 @@ steps:
     branch: claude/pensive-davinci-6qfx60-check-ordered-lists
     base: dq/decision-pull-lookup
     checks:
-      - tests/test_checked_lists.py::test_items_resolve_by_link_code_emphasis_or_text_and_a_requirement_comes_first
-      - tests/test_checked_lists.py::test_an_item_that_comes_before_what_it_requires_is_reported_at_its_line
-      - tests/test_checked_lists.py::test_a_path_through_a_record_the_list_omits_still_counts
-      - tests/test_checked_lists.py::test_complete_reports_a_record_that_the_list_omits_at_the_marker
-      - tests/test_checked_lists.py::test_items_may_name_the_entries_of_a_mapping_in_the_host_file
-      - tests/test_checked_lists.py::test_an_unreadable_list_is_reported_and_a_fenced_marker_is_an_example
-      - tests/test_checked_lists.py::test_the_fewer_commands_plan_lists_its_steps_in_dependency_order
-      - tests/test_checked_lists.py::test_a_step_listed_before_what_it_requires_or_the_last_step_left_out_is_reported
+      - tests/test_checked_lists.py:
+          - test_items_resolve_by_link_code_emphasis_or_text_and_a_requirement_comes_first
+          - test_an_item_that_comes_before_what_it_requires_is_reported_at_its_line
+          - test_a_path_through_a_record_the_list_omits_still_counts
+          - test_complete_reports_a_record_that_the_list_omits_at_the_marker
+          - test_items_may_name_the_entries_of_a_mapping_in_the_host_file
+          - test_an_unreadable_list_is_reported_and_a_fenced_marker_is_an_example
+          - test_the_fewer_commands_plan_lists_its_steps_in_dependency_order
+          - test_a_step_listed_before_what_it_requires_or_the_last_step_left_out_is_reported
     pr: 719
   check-task-lists:
     requires: [structure-types-decision]
@@ -183,9 +184,10 @@ steps:
     requires: []
     pr: 164
     checks:
-      - tests/test_support.py::test_this_repository_has_no_support_drift
-      - tests/test_support.py::test_no_matching_records_is_drift_not_a_pass
-      - tests/test_support.py::test_ubiq_check_reports_drift_as_e013
+      - tests/test_support.py:
+          - test_this_repository_has_no_support_drift
+          - test_no_matching_records_is_drift_not_a_pass
+          - test_ubiq_check_reports_drift_as_e013
     edits:
       - test: tests/test_support.py::test_this_repository_has_no_support_drift
         why: "now passes the Index alone to check_support, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"

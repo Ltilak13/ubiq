@@ -125,11 +125,13 @@ criteria:
     issues: [174]
   AC11:
     checks:
-      - tests/test_installed_collisions.py::test_configuration_order_wins_regardless_of_path
-      - tests/test_installed_collisions.py::test_winner_without_heading_reports_fragment_in_both_orderings
-      - tests/test_installed_collisions.py::test_winner_with_heading_has_no_fragment_warning
-      - tests/test_installed_collisions.py::test_local_directory_overrides_without_collision
-      - tests/test_routes_composable_knowledge.py::test_moving_either_checkout_keeps_the_winner_and_the_diagnostic
+      - tests/test_installed_collisions.py:
+          - test_configuration_order_wins_regardless_of_path
+          - test_winner_without_heading_reports_fragment_in_both_orderings
+          - test_winner_with_heading_has_no_fragment_warning
+          - test_local_directory_overrides_without_collision
+      - tests/test_routes_composable_knowledge.py:
+          - test_moving_either_checkout_keeps_the_winner_and_the_diagnostic
     issues: [214]
   AC12:
     assessment: partial

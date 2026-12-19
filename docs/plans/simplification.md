@@ -23,8 +23,9 @@ steps:
     base: claude/simplification-load-data-errors
     pr: 404
     checks:
-      - tests/test_schemas.py::test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annotations
-      - tests/test_schemas.py::test_check_and_sync_parse_each_bound_file_once
+      - tests/test_schemas.py:
+          - test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annotations
+          - test_check_and_sync_parse_each_bound_file_once
     edits:
       - test: tests/test_schemas.py::test_check_and_sync_parse_each_bound_file_once
         why: "now passes the Index alone to desired_from_config, tracked_records, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
@@ -35,8 +36,9 @@ steps:
     base: claude/simplification-schema-file-walk
     pr: 405
     checks:
-      - tests/test_record_kinds.py::test_every_record_reader_shares_the_schema_walk_parse
-      - tests/test_record_kinds.py::test_every_record_kind_reports_an_unreadable_record_the_same_way
+      - tests/test_record_kinds.py:
+          - test_every_record_reader_shares_the_schema_walk_parse
+          - test_every_record_kind_reports_an_unreadable_record_the_same_way
     edits:
       - test: tests/test_record_kinds.py::test_every_record_reader_shares_the_schema_walk_parse
         why: "now passes the Index alone to criterion_inventory, desired_from_config, tracked_kinds_and_records, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
@@ -102,8 +104,9 @@ steps:
     requires: []
     pr: 447
     checks:
-      - tests/test_files.py::test_file_helpers_are_defined_in_files_and_not_in_build
-      - tests/test_files.py::test_expand_and_close_docs_record_their_reasons_in_a_trace
+      - tests/test_files.py:
+          - test_file_helpers_are_defined_in_files_and_not_in_build
+          - test_expand_and_close_docs_record_their_reasons_in_a_trace
     edits:
       - test: tests/test_files.py::test_expand_and_close_docs_record_their_reasons_in_a_trace
         why: "close_docs takes the Index alone; the ignored file now comes from the ubiq.yaml of the test repository instead of an argument; assertions unchanged (index-carries-config-cited)"
@@ -149,11 +152,12 @@ steps:
     base: claude/simplification-plan
     pr: 406
     checks:
-      - tests/test_schema_cache.py::test_a_check_parses_each_schema_file_once
-      - tests/test_schema_cache.py::test_an_edited_schema_is_read_again_by_the_next_check
-      - tests/test_schema_cache.py::test_a_same_size_edit_made_right_after_a_check_is_still_seen
-      - tests/test_schema_cache.py::test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load
-      - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
+      - tests/test_schema_cache.py:
+          - test_a_check_parses_each_schema_file_once
+          - test_an_edited_schema_is_read_again_by_the_next_check
+          - test_a_same_size_edit_made_right_after_a_check_is_still_seen
+          - test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load
+          - test_a_check_loads_each_schema_location_once
     edits:
       - test: tests/test_schema_cache.py::test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load
         why: "now passes the Index alone to load_schema, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
@@ -165,10 +169,12 @@ steps:
     base: claude/simplification-record-kind-readers
     pr: 408
     checks:
-      - tests/test_support.py::test_support_and_feature_records_share_the_schema_walk_parse
-      - tests/test_symbols.py::test_a_check_parses_each_symbol_sidecar_once
-      - tests/test_symbols.py::test_a_sidecar_without_symbols_names_the_module_and_the_missing_key
-      - tests/test_symbols.py::test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error
+      - tests/test_support.py:
+          - test_support_and_feature_records_share_the_schema_walk_parse
+      - tests/test_symbols.py:
+          - test_a_check_parses_each_symbol_sidecar_once
+          - test_a_sidecar_without_symbols_names_the_module_and_the_missing_key
+          - test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error
     edits:
       - test: tests/test_support.py::test_support_and_feature_records_share_the_schema_walk_parse
         why: "now passes the Index alone to check_support, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"

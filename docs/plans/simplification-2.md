@@ -75,7 +75,8 @@ steps:
     base: main
     pr: 510
     checks:
-      - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
+      - tests/test_schema_cache.py:
+          - test_a_check_loads_each_schema_location_once
     edits:
       - test: tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
         why: "now passes the Index alone to load_schema, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
@@ -121,7 +122,8 @@ steps:
     base: s2/pinned-docs-match-release
     pr: 627
     checks:
-      - tests/test_sync.py::test_malformed_nested_field_is_a_sync_error_naming_the_record
+      - tests/test_sync.py:
+          - test_malformed_nested_field_is_a_sync_error_naming_the_record
     edits:
       - test: tests/test_sync.py::test_malformed_nested_field_is_a_sync_error_naming_the_record
         why: "now passes the Index alone to desired_from_config, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
@@ -295,9 +297,11 @@ steps:
     base: s2/sync-plan-shape
     pr: 642
     checks:
-      - tests/test_module_jobs.py::test_the_github_adapter_and_ubiq_next_have_their_own_modules
-      - tests/test_module_jobs.py::test_only_revision_starts_git
-      - tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
+      - tests/test_module_jobs.py:
+          - test_the_github_adapter_and_ubiq_next_have_their_own_modules
+          - test_only_revision_starts_git
+      - tests/test_symbols.py:
+          - test_shipped_contracts_resolve_and_their_test_references_exist
     edits:
       - test: tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
         why: "now passes the Index alone to load_symbols, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
@@ -318,8 +322,10 @@ steps:
     base: main
     pr: 915
     checks:
-      - tests/test_module_jobs.py::test_only_the_github_adapter_opens_a_network_connection
-      - tests/test_module_map.py::test_a_module_in_a_package_is_drawn_by_its_dotted_name_inside_its_package
+      - tests/test_module_jobs.py:
+          - test_only_the_github_adapter_opens_a_network_connection
+      - tests/test_module_map.py:
+          - test_a_module_in_a_package_is_drawn_by_its_dotted_name_inside_its_package
   cli-shared-setup:
     issue: 551
     requires: []
@@ -349,9 +355,10 @@ steps:
     base: main
     pr: 653
     checks:
-      - tests/test_dead_code.py::test_each_vulture_whitelist_entry_names_a_name_vulture_reports
-      - tests/test_dead_code.py::test_every_scenario_step_definition_matches_a_feature_or_spec_step
-      - tests/test_dead_code.py::test_the_check_docstring_names_every_diagnostic_code_the_code_emits
+      - tests/test_dead_code.py:
+          - test_each_vulture_whitelist_entry_names_a_name_vulture_reports
+          - test_every_scenario_step_definition_matches_a_feature_or_spec_step
+          - test_the_check_docstring_names_every_diagnostic_code_the_code_emits
     edits:
       - test: tests/test_dead_code.py::test_the_check_docstring_names_every_diagnostic_code_the_code_emits
         why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
@@ -455,7 +462,8 @@ steps:
     base: perf/sync-github-reads
     pr: 750
     checks:
-      - tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
+      - tests/test_requires_links.py:
+          - test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
     edits:
       - test: tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
         why: "now passes the Index alone to desired_from_config, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
@@ -560,9 +568,10 @@ steps:
     base: s2/dead-code-sweep
     pr: 654
     checks:
-      - tests/test_lint_type_scope.py::test_ruff_states_its_rule_selection
-      - tests/test_lint_type_scope.py::test_ci_lints_every_python_file_outside_the_research_prototypes_and_the_starter
-      - tests/test_lint_type_scope.py::test_the_package_ships_the_typed_marker
+      - tests/test_lint_type_scope.py:
+          - test_ruff_states_its_rule_selection
+          - test_ci_lints_every_python_file_outside_the_research_prototypes_and_the_starter
+          - test_the_package_ships_the_typed_marker
   commit-author-check:
     issue: 566
     requires: []
@@ -641,7 +650,8 @@ steps:
     base: s2/cli-error-contract
     pr: 611
     checks:
-      - tests/test_cli_options.py::test_help_groups_every_command_exactly_once
+      - tests/test_cli_options.py:
+          - test_help_groups_every_command_exactly_once
     edits:
       - test: tests/test_cli_options.py::test_help_groups_every_command_exactly_once
         why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog. The test reads the groups from the catalog and now also requires `--help` to print each command in the catalog's order."
@@ -722,7 +732,8 @@ steps:
     base: claude/cool-galileo-23jary
     pr: 934
     checks:
-      - tests/test_constant_fields.py::test_a_value_that_departs_from_the_default_while_a_record_omits_the_field_does_not_warn
+      - tests/test_constant_fields.py:
+          - test_a_value_that_departs_from_the_default_while_a_record_omits_the_field_does_not_warn
   record-hygiene:
     priority: P3
     requires: []
@@ -1018,9 +1029,10 @@ steps:
     base: s2b/views
     pr: 889
     checks:
-      - tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
-      - tests/test_index_shape.py::test_bound_schema_takes_no_root_it_never_read
-      - tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
+      - tests/test_index_shape.py:
+          - test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
+          - test_bound_schema_takes_no_root_it_never_read
+          - test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
     issue: 897
     edits:
       - test: tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
@@ -1035,7 +1047,8 @@ steps:
     base: claude/ubiq-merge-order-reorient-2ss9wx
     pr: 895
     checks:
-      - tests/test_index_shape.py::test_the_functions_that_cited_tests_call_take_the_index_alone
+      - tests/test_index_shape.py:
+          - test_the_functions_that_cited_tests_call_take_the_index_alone
   generated-block-table:
     priority: P3
     requires: []
@@ -1060,8 +1073,9 @@ steps:
     base: pi/plan-issue-decision
     pr: 681
     checks:
-      - tests/test_plan_records.py::test_a_plan_may_omit_its_issue
-      - tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
+      - tests/test_plan_records.py:
+          - test_a_plan_may_omit_its_issue
+          - test_the_sync_reads_a_plan_without_an_issue
     edits:
       - test: tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
         why: "now passes the Index alone to RecordFile.read, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"

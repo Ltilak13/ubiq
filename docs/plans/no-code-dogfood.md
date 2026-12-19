@@ -38,13 +38,14 @@ steps:
     issue: 65
     requires: [frontmatter-tracking/feature-records]
     checks:
-      - tests/test_readme_composition.py::test_two_readmes_with_nested_parent
-      - tests/test_readme_composition.py::test_configured_field_explicit_path_and_invalid_target
-      - tests/test_readme_composition.py::test_only_managed_links_are_memberships
-      - tests/test_readme_composition.py::test_overlay_membership_uses_source_location_and_overlay_line
-      - tests/test_readme_composition.py::test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
-      - tests/test_readme_composition.py::test_historical_readmes_are_exempt_from_membership
-      - tests/test_readme_composition.py::test_collapsed_readme_section_uses_the_same_checks
+      - tests/test_readme_composition.py:
+          - test_two_readmes_with_nested_parent
+          - test_configured_field_explicit_path_and_invalid_target
+          - test_only_managed_links_are_memberships
+          - test_overlay_membership_uses_source_location_and_overlay_line
+          - test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
+          - test_historical_readmes_are_exempt_from_membership
+          - test_collapsed_readme_section_uses_the_same_checks
     pr: 167
   readme-generation:
     issue: 173
@@ -54,12 +55,13 @@ steps:
     base: claude/brave-fermi-w3v31i-ncd-candidate-scope-review-v2
     pr: 802
     checks:
-      - tests/test_readme_generation.py::test_maps_previews_then_writes_only_the_managed_section
-      - tests/test_readme_generation.py::test_generation_is_idempotent
-      - tests/test_readme_generation.py::test_a_collapsed_section_reports_a_missing_member_and_a_stale_value
-      - tests/test_readme_generation.py::test_a_stale_field_link_outside_the_markers_is_reported
-      - tests/test_readme_generation.py::test_a_claim_links_to_a_goal_criterion
-      - tests/test_readme_generation.py::test_criteria_that_assess_each_other_are_one_reported_cycle
+      - tests/test_readme_generation.py:
+          - test_maps_previews_then_writes_only_the_managed_section
+          - test_generation_is_idempotent
+          - test_a_collapsed_section_reports_a_missing_member_and_a_stale_value
+          - test_a_stale_field_link_outside_the_markers_is_reported
+          - test_a_claim_links_to_a_goal_criterion
+          - test_criteria_that_assess_each_other_are_one_reported_cycle
   relationship-navigation:
     issue: 174
     requires: [frontmatter-tracking/feature-records]
@@ -127,11 +129,12 @@ steps:
     base: main
     pr: 803
     checks:
-      - tests/test_scope_review.py::test_each_candidate_lists_uses_owners_and_the_repeated_text
-      - tests/test_scope_review.py::test_missing_evidence_is_marked_unavailable_with_a_reason
-      - tests/test_scope_review.py::test_a_candidate_names_the_defined_terms_it_resembles
-      - tests/test_scope_review.py::test_the_report_is_identical_on_every_run_and_needs_no_credentials
-      - tests/test_scope_review.py::test_discovery_advises_and_a_broken_declaration_fails_the_check
+      - tests/test_scope_review.py:
+          - test_each_candidate_lists_uses_owners_and_the_repeated_text
+          - test_missing_evidence_is_marked_unavailable_with_a_reason
+          - test_a_candidate_names_the_defined_terms_it_resembles
+          - test_the_report_is_identical_on_every_run_and_needs_no_credentials
+          - test_discovery_advises_and_a_broken_declaration_fails_the_check
     review:
       by: Ltilak13
       note: >-
@@ -154,7 +157,8 @@ steps:
     base: claude/brave-fermi-w3v31i-ncd-readme-generation-v2
     pr: 801
     checks:
-      - tests/test_markdown_specs.py::test_every_scenario_of_the_readme_membership_spec_passes
+      - tests/test_markdown_specs.py:
+          - test_every_scenario_of_the_readme_membership_spec_passes
     issue: 647
   no-code-authoring-proof:
     requires: [cli-spec-slice]
@@ -162,7 +166,8 @@ steps:
     base: claude/brave-fermi-w3v31i-ncd-starter
     pr: 821
     checks:
-      - tests/test_readme_composition.py::test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
+      - tests/test_readme_composition.py:
+          - test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
     issue: 648
   inventory-change-decision:
     requires: []
@@ -300,16 +305,17 @@ steps:
     base: claude/requires-provides
     pr: 920
     checks:
-      - tests/test_preconditions.py::test_a_caller_that_does_not_reach_the_provider_is_e024_at_the_caller
-      - tests/test_preconditions.py::test_a_caller_that_also_uses_the_provider_passes
-      - tests/test_preconditions.py::test_the_provider_may_be_reached_through_another_skill
-      - tests/test_preconditions.py::test_a_caller_that_provides_or_needs_the_precondition_passes
-      - tests/test_preconditions.py::test_a_route_edge_does_not_carry_a_precondition
-      - tests/test_preconditions.py::test_a_precondition_no_record_provides_is_e024_at_the_skill_that_needs_it
-      - tests/test_preconditions.py::test_a_precondition_two_records_provide_is_e024_at_each
-      - tests/test_preconditions.py::test_a_precondition_that_nothing_needs_is_w031
-      - tests/test_preconditions.py::test_a_need_must_name_a_precondition_record
-      - tests/test_preconditions.py::test_provided_by_must_name_an_edge
+      - tests/test_preconditions.py:
+          - test_a_caller_that_does_not_reach_the_provider_is_e024_at_the_caller
+          - test_a_caller_that_also_uses_the_provider_passes
+          - test_the_provider_may_be_reached_through_another_skill
+          - test_a_caller_that_provides_or_needs_the_precondition_passes
+          - test_a_route_edge_does_not_carry_a_precondition
+          - test_a_precondition_no_record_provides_is_e024_at_the_skill_that_needs_it
+          - test_a_precondition_two_records_provide_is_e024_at_each
+          - test_a_precondition_that_nothing_needs_is_w031
+          - test_a_need_must_name_a_precondition_record
+          - test_provided_by_must_name_an_edge
   repeated-steps-decision:
     requires: []
     branch: docs/repeated-steps-decision
@@ -328,15 +334,16 @@ steps:
     base: docs/repeated-steps-decision
     pr: 918
     checks:
-      - tests/test_repeated_steps.py::test_a_shared_first_step_is_reported_at_the_first_scenario
-      - tests/test_repeated_steps.py::test_scenarios_that_differ_are_not_reported
-      - tests/test_repeated_steps.py::test_a_shared_when_step_is_not_reported
-      - tests/test_repeated_steps.py::test_an_outline_step_with_a_placeholder_ends_the_shared_run
-      - tests/test_repeated_steps.py::test_a_feature_is_reported_in_place_of_its_rules
-      - tests/test_repeated_steps.py::test_a_rule_with_its_own_background_is_checked_on_its_own
-      - tests/test_repeated_steps.py::test_gherkin_fences_in_markdown_form_one_feature_with_their_own_lines
-      - tests/test_repeated_steps.py::test_check_reports_w032_in_selected_files_without_sync
-      - tests/test_repeated_steps.py::test_without_the_gherkin_extra_nothing_is_reported
+      - tests/test_repeated_steps.py:
+          - test_a_shared_first_step_is_reported_at_the_first_scenario
+          - test_scenarios_that_differ_are_not_reported
+          - test_a_shared_when_step_is_not_reported
+          - test_an_outline_step_with_a_placeholder_ends_the_shared_run
+          - test_a_feature_is_reported_in_place_of_its_rules
+          - test_a_rule_with_its_own_background_is_checked_on_its_own
+          - test_gherkin_fences_in_markdown_form_one_feature_with_their_own_lines
+          - test_check_reports_w032_in_selected_files_without_sync
+          - test_without_the_gherkin_extra_nothing_is_reported
 ---
 
 # Plan: no-code dogfood
