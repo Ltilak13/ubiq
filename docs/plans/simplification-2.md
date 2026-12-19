@@ -314,6 +314,7 @@ steps:
     requires: []
     branch: claude/sweet-keller-nuiq4e
     base: main
+    pr: 953
   checked-package:
     requires: [checked-package-decision]
   finish-command:
