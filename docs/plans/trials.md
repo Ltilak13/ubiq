@@ -44,6 +44,15 @@ steps:
         criterion: AC4
   trial-runner:
     requires: [trial-results]
+    branch: claude/brave-fermi-w3v31i-trials-trial-runner
+    pr: 793
+    base: claude/brave-fermi-w3v31i-trials-trial-results
+    checks:
+      - tests/test_run_trial.py::test_a_passing_trial_writes_a_result_that_ubiq_check_accepts
+      - tests/test_run_trial.py::test_each_run_works_in_a_fresh_copy_of_the_fixture_outside_the_checkout
+      - tests/test_run_trial.py::test_a_failing_trial_still_writes_its_result_and_exits_1
+      - tests/test_run_trial.py::test_a_key_trial_reads_the_answers_the_agent_writes
+      - tests/test_run_trial.py::test_a_scratch_directory_inside_the_checkout_is_refused
   trial-sync:
     requires: [trial-results]
   schema-form-trial:
@@ -124,7 +133,7 @@ declare more than one kind of proof, and then each must pass.
   scenario. It reports a stale result as a warning, and grades each recorded
   output again and fails when a verdict differs from the recorded one. The new
   codes take the next free numbers when the step lands.
-- `trial-runner`: add a script under `scripts/` that runs a trial outside CI.
+- `trial-runner`: add [run_trial.py](../../scripts/run_trial.py), a script that runs a trial outside CI.
   It copies the fixture to a fresh directory outside the checkout with no git
   history, installs ubiq there, gives the agent the persona, the skill, and the
   task, runs it the declared number of times, grades each run, and writes the
@@ -170,7 +179,7 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=f0626bd557e7 -->
+<!-- ubiq:map preset=plan-prerequisites base=5d4957489ce3 -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
@@ -184,7 +193,7 @@ flowchart LR
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
     Nothing waits on frontmatter-query-trial and schema-form-trial.
-    Implemented by pull requests: trial-records (#795), trial-results (#794) and trials-decision (#796).
+    Implemented by pull requests: trial-records (#795), trial-results (#794), trial-runner (#793) and trials-decision (#796).
   }
   step_1["frontmatter-query-trial"]
   step_2["schema-form-trial"]
@@ -195,6 +204,7 @@ flowchart LR
   step_7["trials-decision"]
   pr_795["Pull request #35;795"]
   pr_794["Pull request #35;794"]
+  pr_793["Pull request #35;793"]
   pr_796["Pull request #35;796"]
   step_5 --> step_1
   step_6 --> step_1
@@ -206,9 +216,11 @@ flowchart LR
   step_4 --> step_6
   step_3 -->|implemented by| pr_795
   step_4 -->|implemented by| pr_794
+  step_5 -->|implemented by| pr_793
   step_7 -->|implemented by| pr_796
   click pr_795 "https://github.com/Ltilak13/ubiq/pull/795"
   click pr_794 "https://github.com/Ltilak13/ubiq/pull/794"
+  click pr_793 "https://github.com/Ltilak13/ubiq/pull/793"
   click pr_796 "https://github.com/Ltilak13/ubiq/pull/796"
 ```
 
@@ -216,6 +228,7 @@ flowchart LR
 
 - [Pull request #795](https://github.com/Ltilak13/ubiq/pull/795)
 - [Pull request #794](https://github.com/Ltilak13/ubiq/pull/794)
+- [Pull request #793](https://github.com/Ltilak13/ubiq/pull/793)
 - [Pull request #796](https://github.com/Ltilak13/ubiq/pull/796)
 <!-- /ubiq:map -->
 
