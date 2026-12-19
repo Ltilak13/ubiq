@@ -14,7 +14,7 @@ from pathlib import Path
 
 from ubiq.config import load_config
 from ubiq.proof import all_cited, is_test
-from ubiq.sync import tracked_kinds_and_records
+from ubiq.tracking.sync import tracked_kinds_and_records
 
 
 def cited_checks(root: Path) -> list[str]:

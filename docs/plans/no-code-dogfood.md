@@ -154,6 +154,9 @@ steps:
       - tests/test_field_readers.py::test_a_schema_that_declares_no_readers_is_not_checked
       - tests/test_field_readers.py::test_a_nested_field_takes_the_readers_of_the_field_that_contains_it
       - tests/test_field_readers.py::test_the_feature_schema_names_a_reader_for_every_field
+    edits:
+      - test: tests/test_field_readers.py::test_the_feature_schema_names_a_reader_for_every_field
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   policy-lookups-decision:
     requires: []
     branch: claude/sharp-bohr-i5561b-resolvers-decision

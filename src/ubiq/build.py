@@ -101,7 +101,7 @@ from .state_diagram import render as render_states
 from .step_refs import step_cycle_diagnostics, within_diagnostics
 from .support_check import check_support
 from .symbols import load_symbols
-from .sync import SyncError
+from .tracking.sync import SyncError
 from .workflow_diagram import render as render_workflows
 
 if TYPE_CHECKING:

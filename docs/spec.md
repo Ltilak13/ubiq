@@ -1644,8 +1644,8 @@ different plans never join a loop.
 module has a Markdown sidecar with the same stem. Bind the sidecar frontmatter
 to the [symbol schema](../.ubiq/schemas/symbol.yaml) to check its shape and resolve
 each `feature` in the feature namespace. See the records for
-[`sync.py`](../src/ubiq/sync.md), [`github.py`](../src/ubiq/github.md),
-[`ready.py`](../src/ubiq/ready.md), [`plan.py`](../src/ubiq/plan.md), and
+[`sync.py`](../src/ubiq/tracking/sync.md), [`github.py`](../src/ubiq/tracking/github.md),
+[`ready.py`](../src/ubiq/tracking/ready.md), [`plan.py`](../src/ubiq/plan.md), and
 [`readmes.py`](../src/ubiq/readmes.md).
 
 The `symbols` map uses the declaration name as its key, including `Class.method`

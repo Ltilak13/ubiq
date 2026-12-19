@@ -251,7 +251,7 @@ decide whether it holds. Refresh these views with `ubiq maps --write`.
 <details>
 <summary>AC2 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC2 -->
+<!-- ubiq:map preset=criterion-evidence key=AC2 base=6ab7cf86b161 -->
 ```mermaid
 flowchart TD
   accTitle: Does domain-schema-goal meet AC2, and what supports it?
@@ -267,13 +267,13 @@ flowchart TD
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
   click feature_1 "../../src/ubiq/features/frontmatter-schemas.md"
-  click check_1 "../../tests/test_schemas.py#L28"
+  click check_1 "../../tests/test_schemas.py#L29"
 ```
 
 **Open the records**
 
 - [frontmatter-schemas](../../src/ubiq/features/frontmatter-schemas.md)
-- [tests/test_schemas.py#def test_native_schema_validates_domain_contract_and_reports_pointer(](../../tests/test_schemas.py#L28)
+- [tests/test_schemas.py#def test_native_schema_validates_domain_contract_and_reports_pointer(](../../tests/test_schemas.py#L29)
 <!-- /ubiq:map -->
 
 </details>
