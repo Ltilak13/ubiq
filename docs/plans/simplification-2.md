@@ -325,7 +325,8 @@ steps:
     base: claude/sweet-keller-nuiq4e
     pr: 952
     checks:
-      - tests/test_module_jobs.py::test_the_checked_package_holds_exactly_the_modules_that_read_the_check_marker
+      - tests/test_module_jobs.py:
+          - test_the_checked_package_holds_exactly_the_modules_that_read_the_check_marker
   finish-command:
     priority: P3
     requires: []
@@ -333,8 +334,9 @@ steps:
     base: claude/sweet-keller-nuiq4e-checked-package
     pr: 962
     checks:
-      - tests/test_local_checks_match_ci.py::test_the_finish_script_runs_each_check_command_of_the_quality_and_test_jobs_of_ci
-      - tests/test_local_checks_match_ci.py::test_agents_md_names_the_finish_script_and_lists_the_commands_it_runs
+      - tests/test_local_checks_match_ci.py:
+          - test_the_finish_script_runs_each_check_command_of_the_quality_and_test_jobs_of_ci
+          - test_agents_md_names_the_finish_script_and_lists_the_commands_it_runs
   architecture-page:
     priority: P3
     requires: []
