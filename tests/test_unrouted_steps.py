@@ -115,12 +115,21 @@ CONSTANT_FIELDS = {
     # The owner signs every review of this repository under the GitHub name Ltilak13, so the field
     # has one value in all of them.
     (".ubiq/schemas/plan.yaml", "steps.*.review.by"),
+    # The two trials run the same fixture five times and need four passes, for the same goal, and both
+    # personas offer only `ubiq`. They drop out of this set when a trial or persona differs.
+    (".ubiq/schemas/trial.yaml", "pass"),
+    (".ubiq/schemas/trial.yaml", "runs"),
+    (".ubiq/schemas/trial.yaml", "fixture"),
+    (".ubiq/schemas/trial.yaml", "proves.goal"),
+    (".ubiq/schemas/persona.yaml", "commands"),
 }
 # W022: decision 0021 shipped and spec.md cites it, so step decisions-log-state of plan
 # simplification-2 accepts it; it drops out of this set when that pull request lands.
+# W022: the frontmatter-query trial and docs/query.md cite decision 0036, which the prototype above it
+# builds; it drops out of this set when the owner accepts it.
 # docs/spec.md and the repeated-steps feature cite decision 0041 in the pull request that builds it,
 # the prototype of the decision; it drops out of this set when the owner's merge accepts it.
-CITED_PROPOSED = {"view-baseline", "repeated-steps"}
+CITED_PROPOSED = {"view-baseline", "frontmatter-query-fixture", "repeated-steps"}
 CITED = re.compile(r"^decision (\S+) is proposed but ")
 CONSTANT = re.compile(r"^field (\S+) is .* in all \d+ records of (\S+) that set it")
 

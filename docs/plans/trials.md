@@ -77,7 +77,16 @@ steps:
     base: claude/brave-fermi-w3v31i-trials-schema-form-trial
     pr: 812
   frontmatter-query-trial:
-    requires: [trial-runner, trial-sync]
+    requires: [trial-runner, trial-sync, frontmatter-query-decision]
+    branch: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-prototype
+    base: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-decision
+    pr: 811
+    checks:
+      - tests/test_frontmatter_query.py::test_a_frontmatter_file_is_one_record_with_its_name_as_id_and_no_body
+      - tests/test_frontmatter_query.py::test_an_entry_without_records_is_not_a_query_input
+      - tests/test_frontmatter_query.py::test_the_fixture_answers_as_a_record_per_skill
+      - tests/test_frontmatter_query.py::test_every_answer_of_the_key_follows_from_the_fixtures_frontmatter
+      - tests/test_frontmatter_query.py::test_a_run_passes_at_eight_right_answers_and_fails_at_seven
     advances:
       - goal: domain-schema-goal
         criterion: AC6
@@ -179,14 +188,14 @@ declare more than one kind of proof, and then each must pass.
 - `frontmatter-query-decision`: propose [decision 0036](../decisions/0036-frontmatter-query-fixture.md),
   which settles how `ubiq query` reads frontmatter, the answer key, and the rate for the step below. The owner accepts
   it by merging its pull request ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
-- `frontmatter-query-trial`: prove domain model AC6, that representative
-  queries answer most agreed facts about each file from frontmatter. A new
-  adopter answers questions about the fixture's records with `ubiq query` and
-  may not read the Markdown bodies. A run passes when its answers match the
-  key at the rate that the trial record sets. The key and the rate are the
-  agreed facts and the "most" of the criterion, and the pull request that adds
-  them is where they get reviewed. The step sets AC6 to the trial in the same
-  pull request.
+- `frontmatter-query-trial`: run the [frontmatter-query trial](../trials/frontmatter-query.md) to prove domain
+  model AC6, that representative queries answer most agreed facts about each file from frontmatter. A new
+  adopter answers questions about the fixture's records with `ubiq query` and may not read the Markdown
+  bodies. A run passes when its answers match the key at the rate that the trial record sets. The
+  [decision 0036](../decisions/0036-frontmatter-query-fixture.md) settles the query model, the key, and the
+  rate: a frontmatter-bound file is a query record, the key holds ten questions, and the rate is 0.8. The
+  prototype adds the trial and the query support. The step sets AC6 to the trial in the pull request that
+  commits the result of a run, which needs an agent command that this plan does not name.
 - `trial-w019-test`: test the W019 path for a trial. `unrecorded_pr_diagnostics`
   in `src/ubiq/sync.py` applies `with_trials` to the results it reads, so a
   step that a fresh passing trial result proves counts as landed. No test
@@ -218,14 +227,14 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=0772aace9e3d -->
+<!-- ubiq:map preset=plan-prerequisites base=131cac6f6a36 -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
   accDescr {
     trials has 10 steps.
     No prerequisites: frontmatter-query-decision and trials-decision.
-    frontmatter-query-trial waits on trial-runner and trial-sync.
+    frontmatter-query-trial waits on frontmatter-query-decision, trial-runner and trial-sync.
     schema-form-trial waits on trial-runner and trial-sync.
     trial-provenance-check waits on trial-results.
     trial-records waits on trials-decision.
@@ -233,8 +242,8 @@ flowchart LR
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
     trial-w019-test waits on trial-sync.
-    Nothing waits on frontmatter-query-decision, frontmatter-query-trial, schema-form-trial, trial-provenance-check and trial-w019-test.
-    Implemented by pull requests: frontmatter-query-decision (#812), schema-form-trial (#791), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
+    Nothing waits on frontmatter-query-trial, schema-form-trial, trial-provenance-check and trial-w019-test.
+    Implemented by pull requests: frontmatter-query-decision (#812), frontmatter-query-trial (#811), schema-form-trial (#791), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
   }
   step_1["frontmatter-query-decision"]
   step_2["frontmatter-query-trial"]
@@ -247,12 +256,14 @@ flowchart LR
   step_9["trial-w019-test"]
   step_10["trials-decision"]
   pr_812["Pull request #35;812"]
+  pr_811["Pull request #35;811"]
   pr_791["Pull request #35;791"]
   pr_795["Pull request #35;795"]
   pr_794["Pull request #35;794"]
   pr_793["Pull request #35;793"]
   pr_792["Pull request #35;792"]
   pr_796["Pull request #35;796"]
+  step_1 --> step_2
   step_7 --> step_2
   step_8 --> step_2
   step_7 --> step_3
@@ -264,6 +275,7 @@ flowchart LR
   step_6 --> step_8
   step_8 --> step_9
   step_1 -->|implemented by| pr_812
+  step_2 -->|implemented by| pr_811
   step_3 -->|implemented by| pr_791
   step_5 -->|implemented by| pr_795
   step_6 -->|implemented by| pr_794
@@ -271,6 +283,7 @@ flowchart LR
   step_8 -->|implemented by| pr_792
   step_10 -->|implemented by| pr_796
   click pr_812 "https://github.com/Ltilak13/ubiq/pull/812"
+  click pr_811 "https://github.com/Ltilak13/ubiq/pull/811"
   click pr_791 "https://github.com/Ltilak13/ubiq/pull/791"
   click pr_795 "https://github.com/Ltilak13/ubiq/pull/795"
   click pr_794 "https://github.com/Ltilak13/ubiq/pull/794"
@@ -282,6 +295,7 @@ flowchart LR
 **Open the records**
 
 - [Pull request #812](https://github.com/Ltilak13/ubiq/pull/812)
+- [Pull request #811](https://github.com/Ltilak13/ubiq/pull/811)
 - [Pull request #791](https://github.com/Ltilak13/ubiq/pull/791)
 - [Pull request #795](https://github.com/Ltilak13/ubiq/pull/795)
 - [Pull request #794](https://github.com/Ltilak13/ubiq/pull/794)
