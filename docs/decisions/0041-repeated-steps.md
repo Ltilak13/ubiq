@@ -6,7 +6,7 @@ closes: false
 accept_on_merge: true
 decided: 2026-12-18
 by: proposed in a Claude Code session on 2026-12-18, for step repeated-steps-decision of plan no-code-dogfood
-built: false
+built: true
 options: [leave repeated setup to review, report it in the overlap report, report it in ubiq check as a warning, add a separate command]
 outcome:
   - "`ubiq check` reports a new warning, `repeated-steps`, when every scenario in a scope starts with the same context steps. The fix is to move those steps to the scope's `Background`. The code number is assigned when the rule is built, because open pull requests already claim the next free one."
