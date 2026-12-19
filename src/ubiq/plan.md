@@ -82,6 +82,19 @@ symbols:
       required: ["features"]
     result: {"type": "array", "x-python-type": "list[Feature]"}
     errors: {"type": "string", "enum": ["PlanError"]}
+  command_groups:
+    id: symbol:ubiq.plan.command_groups
+    feature: feature-planning
+    term: command groups
+    scenarios: [tests/test_cli_options.py::test_help_groups_every_command_exactly_once]
+    params:
+      type: object
+      additionalProperties: false
+      properties:
+        index: {"x-python-kind": "positional-or-keyword", "x-python-type": "Index"}
+      required: ["index"]
+    result: {"type": "array", "x-python-type": "list[Group]"}
+    errors: {"type": "string", "enum": ["PlanError"]}
   used_features:
     id: symbol:ubiq.plan.used_features
     feature: feature-planning

@@ -1,0 +1,34 @@
+# Starter configuration: goals and features as checked records.
+# Copy this directory's contents into a repository, then edit the records.
+glossary:
+  - glob: "docs/goals/*-goal.md"
+    term_field: name
+    ns: goal
+  - glob: "docs/features/*.md"
+    term_field: name
+    ns: feature
+docs:
+  - "README.md"
+  - "docs/**/*.md"
+# A broken relative link fails the build.
+references:
+  link: {severity: error}
+
+schemas:
+  - schema: ".ubiq/schemas/goal.yaml"
+    files: ["docs/goals/*-goal.md"]
+    format: frontmatter
+  - schema: ".ubiq/schemas/feature.yaml"
+    files: ["docs/features/*.md"]
+    format: frontmatter
+
+# One map per criterion that a feature supports with a check. A criterion without
+# one stays a link or a table.
+maps:
+  criterion-evidence:
+    select: criterion-support
+    owner: goal
+    features: feature
+    question: "Does {owner} meet {key}, and what supports it?"
+    edges: [part_of, tracked_by, supported_by, cites]
+    required: true

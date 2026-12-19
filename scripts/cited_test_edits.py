@@ -12,7 +12,9 @@ refactor that keeps the assertions needs no rename.
 An `edits:` entry is an acknowledgement for the pull request that adds it. The script reports an
 entry that names a test the record does not cite, an entry that is new and names a test this pull
 request does not edit, and an entry from an earlier pull request when this one changes the record
-part, so a stale entry leaves with the next change to its record.
+part, so a stale entry leaves with the next change to its record. An entry is its test and its
+`why` together: a pull request that edits a test again replaces the earlier entry with one that
+gives its own reason.
 
 The unit is the test function: helpers and fixtures it calls are not compared. A formal
 citation (`CHECKER:PATH#NAME`) names no test function, so the file it cites is not compared.
@@ -34,10 +36,10 @@ from ubiq.revision import checkout, resolve_baseline
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def acknowledged(spec: Mapping[str, Any] | None) -> set[str]:
-    """The tests that the `edits:` entries of a record part name."""
+def acknowledged(spec: Mapping[str, Any] | None) -> set[tuple[str, str]]:
+    """The `edits:` entries of a record part, each as (test, why)."""
     entries = spec.get("edits") if spec else None
-    return {entry["test"] for entry in entries
+    return {(entry["test"], str(entry.get("why"))) for entry in entries
             if isinstance(entry, Mapping) and isinstance(entry.get("test"), str)} if isinstance(entries, list) else set()
 
 
@@ -52,22 +54,23 @@ def review(root: Path, base: str) -> tuple[list[tuple[str, str, str]], list[tupl
         there = Index(load_config(tree))
         before = {(path, label): spec for path, label, spec in record_parts(there)}
         changed = {node for key, spec in before.items() for node in cited(spec)
-                   if (was := source(tree, node, there)) is not None and was != source(root, node, here)}
+                   if (was := source(node, there)) is not None and was != source(node, here)}
         for (path, label), spec in before.items():
             now = head.get((path, label))
             same = now is not None and {k: v for k, v in now.items() if k != "edits"} == {
                 k: v for k, v in spec.items() if k != "edits"}
-            fresh = acknowledged(now) - acknowledged(spec)
+            fresh = {test for test, _ in acknowledged(now) - acknowledged(spec)}
             edited += [(path, label, node) for node in cited(spec)
                        if node in changed and same and node not in fresh]
         for (path, label), now in head.items():
             old = before.get((path, label), {})
-            for node in sorted(acknowledged(now)):
+            for entry in sorted(acknowledged(now)):
+                node, kept = entry[0], entry in acknowledged(old)
                 if node not in cited(now):
                     bad.append((path, label, f"edits names {node}, which {label} does not cite in `checks:`"))
-                elif node not in acknowledged(old) and node not in changed:
+                elif not kept and node not in changed:
                     bad.append((path, label, f"edits names {node}, which this change does not edit; remove the entry"))
-                elif node in acknowledged(old) and now != old:
+                elif kept and now != old:
                     bad.append((path, label, f"edits names {node} from an earlier change; remove the entry"))
     return edited, bad
 

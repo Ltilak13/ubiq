@@ -92,7 +92,7 @@ def class_repository(repository):
 def test_valid_registry_has_a_stable_id_owner_and_scenario(repository, capsys):
     status, findings = run_check(repository, capsys)
     assert status == 0, findings
-    registry = load_symbols(load_config(repository), Index(load_config(repository)))
+    registry = load_symbols(Index(load_config(repository)))
     [record] = registry.records
     assert record.id == "symbol:demo.api.command"
     assert record.feature == "owner"
@@ -147,7 +147,7 @@ def test_signature_drift_keeps_a_canonical_symbol_registered(repository, capsys)
     assert status == 1
     [finding] = [found for found in findings if found["code"] == "E010"]
     assert "src/demo/api.md:3" in finding["message"]
-    assert load_symbols(load_config(repository), Index(load_config(repository))).records == ()
+    assert load_symbols(Index(load_config(repository))).records == ()
 
 
 def test_public_symbol_without_record_and_record_without_definition(repository, capsys):
@@ -374,7 +374,7 @@ def test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error(r
 
 @pytest.mark.repo
 def test_shipped_contracts_resolve_and_their_test_references_exist():
-    registry = load_symbols(load_config(ROOT), Index(load_config(ROOT)))
+    registry = load_symbols(Index(load_config(ROOT)))
     assert not registry.diagnostics
     assert {record.module.name for record in registry.records} == {"github.py", "plan.py", "readmes.py", "ready.py", "sync.py"}
     ids = [record.id for record in registry.records]

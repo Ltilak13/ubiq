@@ -4,11 +4,12 @@ A document keeps a generated list between markers, as the record maps and the de
 do, and `ubiq maps` writes it with them:
 
     <!-- ubiq:reference view=commands -->
-    | Command | What it does |
-    | --- | --- |
+    | Command | Group | What it does |
+    | --- | --- | --- |
     <!-- /ubiq:reference -->
 
-`view=commands` lists every subcommand of `ubiq.cli.parser()` with its help text.
+`view=commands` lists every subcommand of `ubiq.cli.parser()` with its help text, under its group
+and in the order of the command catalog (`ubiq.commands`), as `ubiq --help` prints them.
 `view=features` links every feature record in `ubiq/features/` with its summary.
 `view=diagnostics` lists every code of `ubiq.codes` with its name, default severity, and meaning.
 A new subcommand, feature record, or code makes `ubiq check` report W021 until `ubiq maps --write`
@@ -26,7 +27,7 @@ from .base import Diagnostic
 from .blocks import Block, Marker, replace
 from .codes import table_rows
 from .index import Index
-from .plan import BUNDLED, load_features
+from .plan import BUNDLED, command_groups, load_features
 
 VIEWS = ("commands", "features", "diagnostics")
 
@@ -38,11 +39,13 @@ def _view(attrs: dict[str, str]) -> str:
 REFERENCE = Marker("reference", "W021", "reference block", ("view",), required=("view",), validate=_view)
 
 
-def _commands() -> list[str]:
+def _commands(index: Index) -> list[str]:
     from .cli import parser  # cli imports this module for `ubiq maps`
     actions = [a for a in parser()._actions if isinstance(a, argparse._SubParsersAction)]
-    rows = ["| Command | What it does |", "| --- | --- |"]
-    rows.extend(f"| `ubiq {choice.dest}` | {choice.help} |" for choice in actions[0]._choices_actions)
+    helps = {choice.dest: choice.help for choice in actions[0]._choices_actions}
+    rows = ["| Command | Group | What it does |", "| --- | --- | --- |"]
+    rows.extend(f"| `ubiq {command.name}` | {group.heading} | {helps[command.name]} |"
+                for group in command_groups(index) for command in group.commands)
     return rows
 
 
@@ -58,7 +61,7 @@ def generate(view: str, document: Path, index: Index) -> list[str]:
     """The lines a `view` block holds in `document`; the feature records are read through `index`."""
     if view == "diagnostics":
         return table_rows()
-    return _commands() if view == "commands" else _features(document, index)
+    return _commands(index) if view == "commands" else _features(document, index)
 
 
 def check(docs: Iterable[Path], index: Index) -> list[Diagnostic]:
