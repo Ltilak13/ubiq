@@ -22,6 +22,7 @@ add or schedule a step.
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
 | [no-code-spec-views](no-code-spec-views.md) | active | #64 |
 | [quick-adoption](quick-adoption.md) | active | #852 |
+| [reference-interpreter](reference-interpreter.md) | active | - |
 | [restate-and-split](restate-and-split.md) | active | #945 |
 | [schema-authoring](schema-authoring.md) | proposed | #89 |
 | [simplification-2](simplification-2.md) | active | #460 |
