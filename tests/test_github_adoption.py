@@ -12,7 +12,7 @@ from test_sync import READ, Fake, issue
 
 from ubiq.base import FRONTMATTER_RE
 from ubiq.github_adoption import cmd_adopt
-from ubiq.sync import ADOPTED, FACTS
+from ubiq.tracking.sync import ADOPTED, FACTS
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = "plans/demo.md"

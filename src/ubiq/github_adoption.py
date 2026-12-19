@@ -29,10 +29,10 @@ from . import xref
 from .baseline import Problem
 from .config import load_config
 from .field_edits import Edited, Edits, assign
-from .github import GitHub, Transport, read_workers, urllib_transport
 from .index import Index
 from .schemas import record_files, schema_files
-from .sync import (
+from .tracking.github import GitHub, Transport, read_workers, urllib_transport
+from .tracking.sync import (
     Desired,
     GitHubEdit,
     PlanOptions,
