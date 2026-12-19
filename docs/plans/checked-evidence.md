@@ -21,17 +21,18 @@ steps:
     base: main
     pr: 835
     checks:
-      - tests/test_formal_citations.py::test_a_cited_invariant_that_the_model_does_not_define_is_e020
-      - tests/test_formal_citations.py::test_a_cited_model_file_that_does_not_exist_is_e020
-      - tests/test_formal_citations.py::test_a_cited_model_outside_the_repository_is_e020
-      - tests/test_formal_citations.py::test_an_unknown_checker_is_e020
-      - tests/test_formal_citations.py::test_each_checker_finds_a_definition_that_is_present
-      - tests/test_formal_citations.py::test_each_checker_misses_a_definition_that_is_absent
-      - tests/test_formal_citations.py::test_a_name_in_a_comment_or_inside_another_name_is_not_found
-      - tests/test_formal_citations.py::test_an_unprefixed_entry_is_still_judged_as_a_pytest_node_id
-      - tests/test_formal_citations.py::test_a_record_may_cite_a_test_and_a_model_together
-      - tests/test_formal_citations.py::test_a_formal_citation_is_judged_by_the_result_keyed_by_the_citation_as_written
-      - tests/test_formal_citations.py::test_the_runner_hands_pytest_the_cited_tests_and_no_formal_citation
+      - tests/test_formal_citations.py:
+          - test_a_cited_invariant_that_the_model_does_not_define_is_e020
+          - test_a_cited_model_file_that_does_not_exist_is_e020
+          - test_a_cited_model_outside_the_repository_is_e020
+          - test_an_unknown_checker_is_e020
+          - test_each_checker_finds_a_definition_that_is_present
+          - test_each_checker_misses_a_definition_that_is_absent
+          - test_a_name_in_a_comment_or_inside_another_name_is_not_found
+          - test_an_unprefixed_entry_is_still_judged_as_a_pytest_node_id
+          - test_a_record_may_cite_a_test_and_a_model_together
+          - test_a_formal_citation_is_judged_by_the_result_keyed_by_the_citation_as_written
+          - test_the_runner_hands_pytest_the_cited_tests_and_no_formal_citation
     issue: 830
   cited-edit-ack:
     requires: []
@@ -39,28 +40,27 @@ steps:
     base: main
     pr: 890
     checks:
-      - tests/test_cited_test_edits.py::test_an_edits_entry_for_the_edited_test_passes_without_a_rename
-      - tests/test_cited_test_edits.py::test_the_edit_without_an_edits_entry_still_fails
-      - tests/test_cited_test_edits.py::test_an_edits_entry_for_a_test_the_change_does_not_edit_is_reported
-      - tests/test_cited_test_edits.py::test_an_edits_entry_does_not_cover_another_cited_test
-      - tests/test_cited_test_edits.py::test_an_edits_entry_for_a_test_the_record_does_not_cite_is_reported
-      - tests/test_cited_test_edits.py::test_an_edits_entry_from_an_earlier_change_is_reported_when_the_record_changes
-      - tests/test_cited_test_edits.py::test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
-    edits:
-      - test: tests/test_cited_test_edits.py::test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
-        why: bound_schema takes the location and the Index since index-carries-config; the call drops the root, assertions unchanged
+      - tests/test_cited_test_edits.py:
+          - test_an_edits_entry_for_the_edited_test_passes_without_a_rename
+          - test_the_edit_without_an_edits_entry_still_fails
+          - test_an_edits_entry_for_a_test_the_change_does_not_edit_is_reported
+          - test_an_edits_entry_does_not_cover_another_cited_test
+          - test_an_edits_entry_for_a_test_the_record_does_not_cite_is_reported
+          - test_an_edits_entry_from_an_earlier_change_is_reported_when_the_record_changes
+          - test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
   evidence-strength:
     requires: [cited-formal-exists]
     branch: claude/evidence-strength
     base: main
     pr: 834
     checks:
-      - tests/test_formal_citations.py::test_each_kind_of_citation_has_one_strength
-      - tests/test_formal_citations.py::test_a_record_that_cites_only_tests_keeps_the_proof_text_it_had_before_strengths
-      - tests/test_formal_citations.py::test_the_proof_text_names_the_strength_of_each_citation
-      - tests/test_formal_citations.py::test_strengths_are_listed_for_each_citation_and_never_merged_into_one
-      - tests/test_formal_citations.py::test_judge_quotes_the_strengths_and_a_formal_citation_with_no_result_withholds_the_pass
-      - tests/test_formal_citations.py::test_the_closing_comment_of_a_step_names_the_strength_of_each_citation
+      - tests/test_formal_citations.py:
+          - test_each_kind_of_citation_has_one_strength
+          - test_a_record_that_cites_only_tests_keeps_the_proof_text_it_had_before_strengths
+          - test_the_proof_text_names_the_strength_of_each_citation
+          - test_strengths_are_listed_for_each_citation_and_never_merged_into_one
+          - test_judge_quotes_the_strengths_and_a_formal_citation_with_no_result_withholds_the_pass
+          - test_the_closing_comment_of_a_step_names_the_strength_of_each_citation
     issue: 831
   claim-model:
     requires: [cited-formal-exists]
@@ -85,18 +85,21 @@ steps:
     base: claude/exciting-darwin-zu3gv9
     pr: 893
     checks:
-      - tests/test_cited_checks_fail_on_base.py::test_a_goal_criterion_may_newly_cite_a_test_that_passes_at_the_base
-      - tests/test_cited_checks_fail_on_base.py::test_a_plan_step_that_cites_the_same_passing_test_still_fails
-      - tests/test_cited_checks_fail_on_base.py::test_a_feature_that_cites_a_passing_test_still_fails
+      - tests/test_cited_checks_fail_on_base.py:
+          - test_a_goal_criterion_may_newly_cite_a_test_that_passes_at_the_base
+          - test_a_plan_step_that_cites_the_same_passing_test_still_fails
+          - test_a_feature_that_cites_a_passing_test_still_fails
   criterion-untestable-reason:
     requires: [moved-citations]
     branch: claude/exciting-darwin-zu3gv9-untestable-reason
     base: claude/exciting-darwin-zu3gv9-moved-citations
     pr: 892
     checks:
-      - tests/test_goals.py::test_a_partial_criterion_says_whether_it_needs_judgment_or_tests_not_yet_built
-      - tests/test_goals.py::test_a_met_criterion_says_why_no_test_can_decide_it
-      - tests/test_proof_check.py::test_a_met_criterion_gives_its_reason_on_the_criterion_not_the_review
+      - tests/test_goals.py:
+          - test_a_partial_criterion_says_whether_it_needs_judgment_or_tests_not_yet_built
+          - test_a_met_criterion_says_why_no_test_can_decide_it
+      - tests/test_proof_check.py:
+          - test_a_met_criterion_gives_its_reason_on_the_criterion_not_the_review
   atomic-claim:
     requires: []
     branch: claude/atomic-claim-decision
@@ -127,6 +130,23 @@ steps:
     branch: feat/grouped-checks
     base: docs/grouped-checks-decision
     pr: 900
+    checks:
+      - tests/test_grouped_checks.py:
+          - test_a_group_stands_for_the_node_ids_of_its_names_in_place
+          - test_a_grouped_citation_of_tests_that_exist_passes
+          - test_a_grouped_citation_of_a_missing_test_is_e020_at_the_line_of_its_name
+          - test_a_group_whose_key_is_not_a_test_file_is_e020
+          - test_a_node_id_written_as_a_string_is_e020_with_the_group_to_write
+          - test_the_schema_rejects_a_node_id_written_as_a_string
+          - test_a_feature_record_reads_the_node_ids_of_its_groups
+          - test_the_schema_accepts_a_group_beside_strings
+          - test_the_schema_rejects_a_malformed_group
+          - test_a_malformed_group_is_e020_without_a_schema
+          - test_e020_names_the_line_of_the_citation_not_a_longer_name_that_contains_it
+          - test_a_test_cited_twice_is_reported_at_the_repeat
+          - test_a_test_file_in_two_entries_of_checks_is_e020_at_the_repeat
+          - test_a_test_file_in_two_groups_is_e020_once_per_repeat
+          - test_the_same_test_file_in_two_records_is_not_a_repeat
 ---
 
 # Plan: checked evidence
