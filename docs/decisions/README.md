@@ -1,7 +1,7 @@
 # Decisions
 
 Each decision is a record in this folder, numbered in the order it was
-proposed; the list below shows when each was decided. Its frontmatter holds the facts: the question it answers, its status,
+proposed; the list below shows when each decided one was decided. Its frontmatter holds the facts: the question it answers, its status,
 when and by whom it was decided, the options considered, and the outcome. The
 body holds the rationale.
 
@@ -44,21 +44,22 @@ earlier record's `status` becomes `superseded`.
 | [command-surface](0024-command-surface.md) | #460 | accepted | 2026-12-14 | yes |
 | [decision-first-stack](0025-decision-first-stack.md) | #118 | accepted | 2026-12-14 | yes |
 | [sync-opens-plan-issues](0026-sync-opens-plan-issues.md) | #460 | accepted | 2026-12-14 | yes |
-| [markdown-structure-types](0027-markdown-structure-types.md) | #64 | proposed | 2026-12-14 | no |
 | [named-policy-lookups](0028-named-policy-lookups.md) | #113 | accepted | 2026-12-16 | no |
 | [table-keys](0029-table-keys.md) | #64 | accepted | 2026-12-15 | no |
 | [evidence-citations](0030-evidence-citations.md) | #73 | accepted | 2026-12-17 | no |
-| [glob-derived-registrations](0031-glob-derived-registrations.md) | #291 | proposed | 2026-12-17 | no |
 | [vale-vocabulary](0032-vale-vocabulary.md) | #68 | accepted | 2026-12-18 | no |
 | [markdown-example-runner](0033-markdown-example-runner.md) | #213 | accepted | 2026-12-17 | no |
 | [atomic-step-claim](0034-atomic-step-claim.md) | #832 | accepted | 2026-12-18 | no |
 | [testable-criteria](0039-testable-criteria.md) | #829 | accepted | 2026-12-18 | no |
-| [grouped-checks](0040-grouped-checks.md) | #829 | proposed | 2026-12-18 | no |
 | [tracking-package](0040-tracking-package.md) | #460 | accepted | 2026-12-18 | no |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and
-`ubiq check` fails when it is stale. The wayfinder map's "Decisions so far"
+`ubiq check` fails when it is stale. It has a row only for an `accepted`, `superseded`, or
+`rejected` decision, so a pull request that proposes a decision does not change this file
+([decision 0038](0038-decision-list-without-proposals.md)). A proposal is a record in this
+folder with `status: proposed`, linked from the plan that tracks it, and reviewed in its pull
+request. The wayfinder map's "Decisions so far"
 section can show the same list; mirroring it into that issue body is follow-up
 work.
 
@@ -73,14 +74,16 @@ acceptance ([decision 0025](0025-decision-first-stack.md)). A decision made befo
 written lands in one pull request, already `accepted`.
 
 1. Propose. Add the record with `status: proposed` and `accept_on_merge: true`, run
-   `ubiq new PATH` for the stub, and run `ubiq maps --write`. `decided` holds the
+   `ubiq new PATH` for the stub, and run `ubiq maps --write` for the plan's map: the decision
+   list has no row for a proposal. `decided` holds the
    date of the proposal, because the schema requires a date, and `by` says who proposed
    it. A proposed decision mirrors nothing, so it can name its `question` issue before
    anyone agrees. Open the pull request with the record alone, plus the plan steps it
    starts: when the plan starts with this decision, the same pull request sets the plan
    `active`. The sync acts on `main` only, so the step issues open when the decision
    merges. Add the step that tracks the decision and commit its `branch`, `base`, and
-   `pr` ([integration pull request](../agents/add-work.md#integration-pull-request)).
+   `pr` ([integration pull request](../agents/add-work.md#integration-pull-request)),
+   and link the record from the plan's description of that step: no list links a proposal.
    Name that step in `by` ("for step NAME of plan NAME"): the gate and the acceptance job read
    the decision's pull request from the step's `pr`.
 2. Build the prototype. Open each plan step that builds the decision as a pull request
@@ -153,7 +156,7 @@ accepted it and where, close the tracking step the same way, and run
 | Field | Type | Required | Expected values | Description | Links to |
 | --- | --- | --- | --- | --- | --- |
 | `accept_on_merge` | boolean | no | | Optional, default `false`. Set `true` on a proposed decision whose pull request is accepted by its merge. A job on the default branch records the acceptance. | |
-| `built` | boolean | no | | Optional, default `false`, so a decision without it is not listed as built. Set `true` once a goal criterion, plan step, or code builds its outcome. The decision list shows it in the `Built` column, where `-` means the status is `superseded` or `rejected`. | |
+| `built` | boolean | no | | Optional, default `false`, so a decision without it is not listed as built. Set `true` once a goal criterion, plan step, or code builds its outcome. The decision list shows it in the `Built` column for an accepted decision, and `-` for a superseded or rejected one. A proposed decision has no row. | |
 | `by` | string | yes | pattern `\S` | Who decided. | |
 | `closes` | boolean | no | | Optional, and `true` when absent. Set `false` when `question` is a tracking issue that must stay open. The sync still posts the comment but does not close the issue. | |
 | `decided` | string | yes | pattern `^\d{4}-\d{2}-\d{2}$` | Date accepted. | |

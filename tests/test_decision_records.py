@@ -369,7 +369,8 @@ def test_index_shows_whether_an_accepted_decision_is_built():
                         "supersedes": "", "built": False, "file": DECISIONS / "0003-c.md"},
                        {"name": "d", "question": 4, "status": "rejected", "decided": "2026-01-01",
                         "supersedes": "", "file": DECISIONS / "0004-d.md"}], DECISIONS)
-    assert [r.rsplit("|", 2)[-2].strip() for r in rows[4:]] == ["no", "yes", "no", "-"]
+    assert [r.rsplit("|", 2)[-2].strip() for r in rows[4:]] == ["no", "yes", "-"]
+    assert not any("[c]" in r for r in rows), "a proposed decision has a row"
     assert "| Built |" in rows[2]
 
 
@@ -377,6 +378,18 @@ def test_a_decision_without_built_is_not_listed_as_built(tmp_path):
     repo(tmp_path, {"0001-alpha.md": text("alpha"), "0002-beta.md": text("beta", extra="built: true\n")})
     rows = (tmp_path / "d/README.md").read_text().splitlines()
     assert [r.rsplit("|", 2)[-2].strip() for r in rows if r.startswith("| [")] == ["no", "yes"]
+
+
+def test_proposing_a_decision_leaves_the_decision_list_unchanged(tmp_path, capsys):
+    repo(tmp_path, {"0001-alpha.md": text("alpha")})
+    readme = tmp_path / "d/README.md"
+    before = readme.read_text()
+    (tmp_path / "d/0002-beta.md").write_text(text("beta", status="proposed"))
+    status, found = check(tmp_path, capsys)
+    assert status == 0 and not any(d["code"] == "E009" for d in found) and readme.read_text() == before
+    (tmp_path / "d/0002-beta.md").write_text(text("beta"))
+    status, found = check(tmp_path, capsys)
+    assert status == 1 and "out of date" in " ".join(d["message"] for d in found), "accepting it adds its row"
 
 
 # -- the decision-first stack rule -----------------------------------------------------

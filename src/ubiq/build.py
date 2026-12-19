@@ -90,6 +90,7 @@ from .schemas import (
     constant_field_diagnostics,
     edge_inverses,
     edge_names,
+    edge_providers,
     field_reader_diagnostics,
     record_files,
     single_diagnostics,
@@ -501,7 +502,8 @@ def _adoption_rule(item: Build) -> list[Diagnostic]:
 def _edge_rule(item: Build) -> list[Diagnostic]:
     cfg = item.config
     live = [path for path in item.docs if path not in item.historical]
-    return check_edges(item.glossary, item.checked_refs(), cfg.edges, cfg.root, live, item.layout)
+    return check_edges(item.glossary, item.checked_refs(), cfg.edges, cfg.root, live, item.layout,
+                       edge_providers(item.index))
 
 
 RULES: tuple[Callable[[Build], list[Diagnostic]], ...] = (

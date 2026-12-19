@@ -68,6 +68,8 @@ CODES: tuple[Code, ...] = (
          'a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file, cites the same check twice, names one test file in more than one entry, or has a malformed group of tests'),
     Code('E021', 'field-reader',
          'a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record'),
+    Code('E024', 'unprovided-precondition',
+         'a precondition (a target of an `x-ubiq-ref` edge with `provided_by`) that no record or several records provide, or an invoke or include edge to a record that needs it from a caller that does not provide it, need it, or reach its provider'),
     Code('W001', 'orphan-term',
          'defined but never referenced or mentioned outside its own record'),
     Code('W002', 'unlinked-mention',
@@ -126,6 +128,8 @@ CODES: tuple[Code, ...] = (
          'a row of a generated or `<!-- ubiq:check -->` table whose key (the first column, or the columns `key=` names) an earlier row already has, or a `key=` column the table lacks'),
     Code('W030', 'use-instead-conflict',
          'a glossary `use_instead` word that is also a term or alias of a record, or that two records list'),
+    Code('W031', 'unneeded-precondition',
+         'a record provides a precondition that no record needs'),
 )
 
 def help_lines() -> list[str]:
