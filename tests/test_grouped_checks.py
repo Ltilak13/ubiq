@@ -24,6 +24,7 @@ def suite(root):
     (root / "tests/test_demo.py").write_text(
         "def test_one():\n    pass\n\n\ndef test_two():\n    pass\n\n\n"
         "class TestGroup:\n    def test_inside(self):\n        pass\n")
+    (root / "tests/test_more.py").write_text("def test_three():\n    pass\n")
 
 
 def test_a_group_stands_for_the_node_ids_of_its_names_in_place():
@@ -38,7 +39,7 @@ def test_a_grouped_citation_of_tests_that_exist_passes(tmp_path, capsys):
     suite(tmp_path)
     repo(tmp_path, plan_text=plan_text(
         "      - tests/test_demo.py:\n          - test_one\n          - TestGroup::test_inside\n"
-        "      - tests/test_demo.py::test_two\n"))
+        "      - tests/test_more.py::test_three\n"))
     assert codes(tmp_path, capsys, "E020") == []
 
 
@@ -63,8 +64,34 @@ def test_a_test_cited_twice_across_a_string_and_a_group_is_e020(tmp_path, capsys
     suite(tmp_path)
     repo(tmp_path, plan_text=plan_text(
         "      - tests/test_demo.py::test_one\n      - tests/test_demo.py: [test_one, test_two]\n"))
+    messages = [message for _, message in codes(tmp_path, capsys, "E020")]
+    assert any("step a cites tests/test_demo.py::test_one twice" in message for message in messages)
+
+
+def test_a_test_file_in_two_entries_of_checks_is_e020_at_the_repeat(tmp_path, capsys):
+    suite(tmp_path)
+    repo(tmp_path, plan_text=plan_text(
+        "      - tests/test_demo.py: [test_one]\n      - tests/test_more.py: [test_three]\n"
+        "      - tests/test_demo.py::test_two\n"))
     [(_, message)] = codes(tmp_path, capsys, "E020")
-    assert "step a cites tests/test_demo.py::test_one twice" in message
+    assert "step a cites tests/test_demo.py in more than one entry" in message
+    assert message.endswith("p.md:13")
+
+
+def test_a_test_file_in_two_groups_is_e020_once_per_repeat(tmp_path, capsys):
+    suite(tmp_path)
+    repo(tmp_path, plan_text=plan_text(
+        "      - tests/test_demo.py: [test_one]\n      - tests/test_demo.py:\n          - test_two\n"
+        "      - tests/test_demo.py: [TestGroup::test_inside]\n"))
+    lines = [message.rsplit(":", 1)[1] for _, message in codes(tmp_path, capsys, "E020")]
+    assert lines == ["12", "14"]
+
+
+def test_the_same_test_file_in_two_records_is_not_a_repeat(tmp_path, capsys):
+    suite(tmp_path)
+    second = "  b:\n    issue: 7\n    requires: []\n    checks:\n      - tests/test_demo.py: [test_two]\n"
+    repo(tmp_path, plan_text=plan_text("      - tests/test_demo.py: [test_one]\n" + second))
+    assert codes(tmp_path, capsys, "E020") == []
 
 
 def test_a_feature_record_reads_the_node_ids_of_its_groups(tmp_path):
@@ -108,7 +135,7 @@ def test_the_schema_rejects_a_malformed_group(checks):
                                    "tests/test_demo.py::TestGroup: [test_inside]"])
 def test_a_malformed_group_is_e020_without_a_schema(tmp_path, capsys, group):
     suite(tmp_path)
-    repo(tmp_path, plan_text=plan_text(f"      - {group}\n      - tests/test_demo.py::test_one\n"))
+    repo(tmp_path, plan_text=plan_text(f"      - {group}\n      - tests/test_more.py::test_three\n"))
     [(_, message)] = codes(tmp_path, capsys, "E020")
     assert "step a has a group that is not one test file with a list of test names" in message
     assert message.endswith("p.md:11")
@@ -117,7 +144,7 @@ def test_a_malformed_group_is_e020_without_a_schema(tmp_path, capsys, group):
 def test_e020_names_the_line_of_the_citation_not_a_longer_name_that_contains_it(tmp_path, capsys):
     suite(tmp_path)
     repo(tmp_path, plan_text=plan_text(
-        "      - tests/test_demo.py::test_gone_too\n      - tests/test_demo.py: [test_gone]\n"))
+        "      - tests/test_demo.py::test_gone_too\n      - tests/test_more.py: [test_gone]\n"))
     lines = sorted(message.rsplit(":", 1)[1] for _, message in codes(tmp_path, capsys, "E020"))
     assert lines == ["11", "12"]
 
@@ -125,6 +152,6 @@ def test_e020_names_the_line_of_the_citation_not_a_longer_name_that_contains_it(
 def test_a_test_cited_twice_is_reported_at_the_repeat(tmp_path, capsys):
     suite(tmp_path)
     repo(tmp_path, plan_text=plan_text(
-        "      - tests/test_demo.py: [test_one]\n      - tests/test_demo.py: [test_two, test_one]\n"))
+        "      - tests/test_demo.py:\n          - test_one\n          - test_two\n          - test_one\n"))
     [(_, message)] = codes(tmp_path, capsys, "E020")
-    assert "twice" in message and message.endswith("p.md:12")
+    assert "twice" in message and message.endswith("p.md:14")

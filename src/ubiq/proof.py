@@ -334,16 +334,23 @@ def source(root: Path, node: str, index: Index) -> str | None:
 
 def records(kind: str, data: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[str, Any]]]:
     """(label, spec) for each part of a record file that can cite tests."""
+    yield from ((label, spec) for label, _, spec in _parts(kind, data))
+
+
+def _parts(kind: str, data: Mapping[str, Any]) -> Iterator[tuple[str, tuple[str, ...], Mapping[str, Any]]]:
+    """(label, keys of its `checks:` field, spec) for each part of a record file that can cite tests."""
     if kind == "goal":
         criteria = data.get("criteria")
         if isinstance(criteria, Mapping):
-            yield from ((f"criterion {ac}", spec) for ac, spec in criteria.items() if isinstance(spec, Mapping))
+            yield from ((f"criterion {ac}", ("criteria", str(ac), "checks"), spec)
+                        for ac, spec in criteria.items() if isinstance(spec, Mapping))
     elif kind == "plan":
         steps = data.get("steps")
         if isinstance(steps, Mapping):
-            yield from ((f"step {name}", spec) for name, spec in steps.items() if isinstance(spec, Mapping))
+            yield from ((f"step {name}", ("steps", str(name), "checks"), spec)
+                        for name, spec in steps.items() if isinstance(spec, Mapping))
     elif kind == "feature":
-        yield f"feature {data.get('name', '')}", data
+        yield f"feature {data.get('name', '')}", ("checks",), data
 
 
 def record_parts(index: Index) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
@@ -356,30 +363,86 @@ def record_parts(index: Index) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
 
 
 def diagnostics(root: Path, kind: str, files: Iterable[RecordFile], index: Index) -> list[Diagnostic]:
-    """E020 for each cited test that names no test function in this repository, and each formal
-    citation that names no definition in it; the cited files are read through `index`."""
+    """E020 for each cited test that names no test function in this repository, each formal
+    citation that names no definition in it, each node id cited twice, and each test file
+    named by more than one entry of one `checks:` list; the cited files are read through `index`."""
     found: list[Diagnostic] = []
     for file in files:
         path, lines = file.path, file.text.splitlines()
-        for label, spec in records(kind, file.data):
+        for label, keys, spec in _parts(kind, file.data):
             raw = spec.get("checks")
-            for group in (item for item in raw if isinstance(item, Mapping)) if isinstance(raw, list) else ():
-                if not _group(group):
-                    line = _line(lines, f"{next(iter(group), '')}:")
-                    found.append(Diagnostic("E020", f"{label} has a group that is not one test file with a list of test names; update `checks:` in {file.relative}:{line}", path, line))
+            if not isinstance(raw, list):
+                continue
+            where = f"update `checks:` in {file.relative}"
+            entries = _entries(raw, _items(lines, file.line(*keys)))
+            files_seen: set[str] = set()
+            for item, test_file, first, _ in entries:
+                if isinstance(item, Mapping) and not _group(item):
+                    line = first or _line(lines, f"{next(iter(item), '')}:")
+                    found.append(Diagnostic("E020", f"{label} has a group that is not one test file with a list of test names; {where}:{line}", path, line))
+                if test_file is None:
+                    continue
+                if test_file in files_seen:
+                    line = first or _line(lines, test_file)
+                    found.append(Diagnostic("E020", f"{label} cites {test_file} in more than one entry; put its tests in one group; {where}:{line}", path, line))
+                files_seen.add(test_file)
             seen: dict[str, int] = {}
-            for node in cited(spec):
+            for node, at in _cites(entries):
                 if node in seen:
                     seen[node] += 1
-                    line = _line(lines, node, seen[node])
-                    found.append(Diagnostic("E020", f"{label} cites {node} twice; update `checks:` in {file.relative}:{line}", path, line))
+                    line = at or _line(lines, node, seen[node])
+                    found.append(Diagnostic("E020", f"{label} cites {node} twice; {where}:{line}", path, line))
                     continue
                 seen[node] = 0
                 reason = defined(root, node, index)
                 if reason:
-                    line = _line(lines, node)
-                    found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}; update `checks:` in {file.relative}:{line}", path, line))
+                    line = at or _line(lines, node)
+                    found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}; {where}:{line}", path, line))
     return found
+
+
+def _items(lines: Sequence[str], start: int) -> list[list[int]]:
+    """The lines of each item of the block list under the `checks:` key on line `start`: the
+    item's own line, then its deeper lines. [] for a flow list such as `checks: [a, b]`."""
+    def depth(text: str) -> int:
+        return len(text) - len(text.lstrip())
+    base, items, inner = depth(lines[start - 1]) if 0 < start <= len(lines) else 0, [], -1
+    for number in range(start + 1, len(lines) + 1):
+        text = lines[number - 1]
+        if not text.strip():
+            continue
+        dashed = text.lstrip().startswith("- ")
+        if text.strip() == "---" or depth(text) < max(base, inner) or (depth(text) == base and not dashed):
+            break
+        if dashed and (inner < 0 or depth(text) == inner):
+            inner = depth(text)
+            items.append([number])
+        elif items:
+            items[-1].append(number)
+    return items
+
+
+def _entries(raw: Sequence[Any], items: list[list[int]]) -> list[tuple[Any, str | None, int, list[int]]]:
+    """(entry, its test file or None, its line or 0, the lines of its names) for each entry of
+    `checks:`. Lines are 0 where the list's layout does not match its items."""
+    fits = len(items) == len(raw)
+    found: list[tuple[Any, str | None, int, list[int]]] = []
+    for at, item in enumerate(raw):
+        lines = items[at] if fits else []
+        test_file = None
+        if isinstance(item, str) and is_test(item):
+            test_file = item.split("::", 1)[0]
+        elif isinstance(item, Mapping) and _group(item):
+            test_file = next(iter(item))
+        found.append((item, test_file, lines[0] if lines else 0, lines))
+    return found
+
+
+def _cites(entries: list[tuple[Any, str | None, int, list[int]]]) -> Iterator[tuple[str, int]]:
+    """(node id, line or 0) for each check the entries cite, in the order `cited` reads them."""
+    for item, _, first, lines in entries:
+        nodes = cited({"checks": [item]})
+        yield from zip(nodes, lines[1:] if len(lines) - 1 == len(nodes) else [first] * len(nodes), strict=True)
 
 
 def _group(item: Mapping[Any, Any]) -> bool:

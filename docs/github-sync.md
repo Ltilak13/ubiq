@@ -517,7 +517,9 @@ still accepted as a string entry and means the same test, but the records in thi
 use groups.
 
 A name in a group is `test` or `Class::test`. A formal citation stays a string. `ubiq check`
-reports E020 for a node id cited twice, in strings or groups.
+reports E020 for a node id cited twice, in strings or groups, and for a test file that more
+than one entry of one `checks:` list names: each file's tests are one group. Two records may
+cite the same file.
 
 - The record is met, done, or shipped exactly when every cited test passed on `main`.
   A node id covers each of its parametrized cases. A test that was not run, was skipped,

@@ -146,6 +146,9 @@ steps:
           - test_a_malformed_group_is_e020_without_a_schema
           - test_e020_names_the_line_of_the_citation_not_a_longer_name_that_contains_it
           - test_a_test_cited_twice_is_reported_at_the_repeat
+          - test_a_test_file_in_two_entries_of_checks_is_e020_at_the_repeat
+          - test_a_test_file_in_two_groups_is_e020_once_per_repeat
+          - test_the_same_test_file_in_two_records_is_not_a_repeat
 ---
 
 # Plan: checked evidence
