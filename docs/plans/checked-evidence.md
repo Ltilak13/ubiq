@@ -99,7 +99,8 @@ steps:
       - tests/test_goals.py:
           - test_a_partial_criterion_says_whether_it_needs_judgment_or_tests_not_yet_built
           - test_a_met_criterion_says_why_no_test_can_decide_it
-      - tests/test_proof_check.py: [test_a_met_criterion_gives_its_reason_on_the_criterion_not_the_review]
+      - tests/test_proof_check.py:
+          - test_a_met_criterion_gives_its_reason_on_the_criterion_not_the_review
   atomic-claim:
     requires: []
     branch: claude/atomic-claim-decision

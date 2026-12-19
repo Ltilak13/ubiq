@@ -12,11 +12,13 @@ criteria:
   AC2:
     priority: P2
     checks:
-      - tests/test_cli_features.py: [test_spec_kit_tracks_feature_local_requirements_and_terms]
+      - tests/test_cli_features.py:
+          - test_spec_kit_tracks_feature_local_requirements_and_terms
   AC3:
     priority: P3
     checks:
-      - tests/test_executable_prose_comparison.py: [test_same_repositories_reproduce_comparison]
+      - tests/test_executable_prose_comparison.py:
+          - test_same_repositories_reproduce_comparison
 ---
 
 # Goal: executable prose

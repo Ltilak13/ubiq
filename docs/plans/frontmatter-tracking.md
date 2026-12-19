@@ -35,7 +35,8 @@ steps:
     issue: 171
     requires: [sync-github]
     checks:
-      - tests/test_sync.py: [test_pull_request_workflow_checks_base_code_and_previews_head_code]
+      - tests/test_sync.py:
+          - test_pull_request_workflow_checks_base_code_and_previews_head_code
     review:
       by: Ltilak13
       note: 'The cited test now expects the check to label a difference the base has not applied as pending on the base, where it said already on the base (Refs #489). It still proves this step.'
@@ -184,7 +185,8 @@ steps:
     requires: []
     pr: 260
     checks:
-      - tests/test_pr_evidence.py: [test_landed_stacked_pull_request_leaves_its_issue_open]
+      - tests/test_pr_evidence.py:
+          - test_landed_stacked_pull_request_leaves_its_issue_open
   landed-base-check:
     issue: 240
     priority: P2
@@ -204,7 +206,8 @@ steps:
           - test_a_done_record_with_a_closed_issue_is_not_closed_unproved
           - test_an_open_step_whose_issue_closed_is_closed_unproved_but_the_plan_issue_is_not
           - test_a_proved_step_whose_issue_closed_first_gets_its_comment_once
-      - tests/test_sync.py: [test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once]
+      - tests/test_sync.py:
+          - test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
     pr: 257
   unreachable-criteria:
     issue: 242
@@ -219,7 +222,8 @@ steps:
   cited-tests:
     requires: [step-proof-closing]
     checks:
-      - tests/test_proof.py: [test_a_plan_step_closes_on_its_own_cited_tests]
+      - tests/test_proof.py:
+          - test_a_plan_step_closes_on_its_own_cited_tests
       - tests/test_proof_check.py:
           - test_the_results_file_holds_every_test_outcome
           - test_the_runner_runs_the_tests_that_records_cite
@@ -294,8 +298,10 @@ steps:
     priority: P2
     requires: []
     checks:
-      - tests/test_sync.py: [test_check_baseline_labels_differences_that_a_sync_fixes_as_pending]
-      - tests/test_plan_records.py: [test_a_required_step_without_an_issue_fails_the_check_only_when_no_run_creates_one]
+      - tests/test_sync.py:
+          - test_check_baseline_labels_differences_that_a_sync_fixes_as_pending
+      - tests/test_plan_records.py:
+          - test_a_required_step_without_an_issue_fails_the_check_only_when_no_run_creates_one
     advances:
       - goal: work-tracking-goal
         criterion: AC6

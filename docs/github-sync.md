@@ -508,13 +508,15 @@ criteria:
       - tests/test_sync.py:
           - test_check_exits_nonzero_on_drift_and_zero_when_in_sync
           - test_pull_request_workflow_checks_base_code_and_previews_head_code
-      - tests/test_index.py: [test_a_check_reads_each_schema_bound_file_once]
+      - tests/test_index.py:
+          - test_a_check_reads_each_schema_bound_file_once
 ```
 
 A group stands for the pytest node id `PATH::NAME` of each name, in its place, and every reader
 of `checks:` sees those node ids. A full node id such as `tests/test_sync.py::test_drift` is
 still accepted as a string entry and means the same test, but the records in this repository
-use groups.
+use groups. Write each group as a block list, one test name per line, even a group of one, so
+adding or removing a test changes one line of the diff.
 
 A name in a group is `test` or `Class::test`. A formal citation stays a string. `ubiq check`
 reports E020 for a node id cited twice, in strings or groups, and for a test file that more
@@ -565,7 +567,8 @@ An entry of `checks:` can also cite a model check or a proof as `CHECKER:PATH#NA
 steps:
   claim-model:
     checks:
-      - tests/test_claims.py: [test_a_step_has_one_owner]
+      - tests/test_claims.py:
+          - test_a_step_has_one_owner
       - tla:specs/claim.tla#NoDoubleClaim
 ```
 

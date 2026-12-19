@@ -8,8 +8,10 @@ criteria:
       - tests/test_tracking.py:
           - test_schemas_reference_the_tracking_fields_instead_of_copying_them
           - test_missing_target_is_e006_at_the_field
-      - tests/test_requires_cycles.py: [test_a_requires_cycle_fails_check_and_names_it]
-      - tests/test_part_of.py: [test_more_than_one_part_of_target_fails_check_with_its_location]
+      - tests/test_requires_cycles.py:
+          - test_a_requires_cycle_fails_check_and_names_it
+      - tests/test_part_of.py:
+          - test_more_than_one_part_of_target_fails_check_with_its_location
     support:
     - feature: tracking-fields
       implementation:
@@ -28,7 +30,8 @@ criteria:
       - tests/test_requires_links.py:
           - test_adding_a_requires_entry_links_the_blocker_by_its_numeric_id
           - test_removing_a_requires_entry_unlinks_it_and_a_matching_link_is_noop
-      - tests/test_plan_records.py: [test_a_hand_added_blocked_by_link_on_a_step_is_drift]
+      - tests/test_plan_records.py:
+          - test_a_hand_added_blocked_by_link_on_a_step_is_drift
       - tests/test_part_of.py:
           - test_new_issue_carries_its_parent
           - test_tracked_issue_that_is_not_a_sub_issue_is_linked_and_it_is_drift
@@ -82,7 +85,8 @@ criteria:
           - test_main_is_checked_for_drift_every_night_and_drift_fails_the_run
   AC4:
     checks:
-      - tests/test_pr_stacks.py: [test_a_wrong_base_is_a_stack_finding_and_drift]
+      - tests/test_pr_stacks.py:
+          - test_a_wrong_base_is_a_stack_finding_and_drift
     support:
     - feature: tracking-fields
       implementation:

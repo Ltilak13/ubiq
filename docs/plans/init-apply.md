@@ -29,7 +29,8 @@ steps:
       - tests/test_external_resolution.py:
           - test_double_colon_is_one_name_even_when_its_prefix_is_a_namespace
           - test_single_colon_still_qualifies_and_ratio_terms_still_resolve
-      - tests/test_kinds.py: [test_double_colon_names_resolve_while_single_colon_qualifies]
+      - tests/test_kinds.py:
+          - test_double_colon_names_resolve_while_single_colon_qualifies
   init-family-globs:
     requires: []
     branch: init-family-globs
@@ -143,7 +144,8 @@ steps:
     base: main
     pr: 342
     checks:
-      - tests/test_skill_install.py: [test_upgrade_ubiq_is_folded_into_maintain_ubiq]
+      - tests/test_skill_install.py:
+          - test_upgrade_ubiq_is_folded_into_maintain_ubiq
   skill-references:
     requires: [apply-thin, fold-upgrade]
     branch: step-skill-references
@@ -194,7 +196,8 @@ steps:
     branch: step-rejected-candidates
     base: init-apply
     checks:
-      - tests/test_candidates.py: [test_rejected_names_are_not_proposed_again]
+      - tests/test_candidates.py:
+          - test_rejected_names_are_not_proposed_again
     issue: 336
     pr: 430
   adoption-since-noise:

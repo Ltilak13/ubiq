@@ -10,7 +10,8 @@ steps:
     requires: []
     pr: [461, 508, 509, 511, 512, 703]
     checks:
-      - tests/test_record_index_proof.py: [test_the_seven_record_index_steps_are_proved]
+      - tests/test_record_index_proof.py:
+          - test_the_seven_record_index_steps_are_proved
     moved_from:
       plan: simplification
       step: record-index
@@ -23,7 +24,8 @@ steps:
     base: main
     pr: 501
     checks:
-      - tests/test_schema_cache.py: [test_a_check_checks_each_schema_file_against_the_metaschema_once]
+      - tests/test_schema_cache.py:
+          - test_a_check_checks_each_schema_file_against_the_metaschema_once
   index-frontmatter:
     issue: 495
     requires: []
@@ -41,7 +43,8 @@ steps:
     base: main
     pr: 508
     checks:
-      - tests/test_index.py: [test_a_check_parses_each_frontmatter_once_per_loader]
+      - tests/test_index.py:
+          - test_a_check_parses_each_frontmatter_once_per_loader
   index-documents:
     issue: 497
     requires: []
@@ -60,7 +63,8 @@ steps:
     base: s2/index-documents
     pr: 515
     checks:
-      - tests/test_index.py: [test_a_check_walks_each_repository_once]
+      - tests/test_index.py:
+          - test_a_check_walks_each_repository_once
   index-schemas:
     issue: 499
     requires: []
@@ -68,7 +72,8 @@ steps:
     base: main
     pr: 510
     checks:
-      - tests/test_schema_cache.py: [test_a_check_loads_each_schema_location_once]
+      - tests/test_schema_cache.py:
+          - test_a_check_loads_each_schema_location_once
   index-query:
     issue: 500
     requires: []
@@ -76,7 +81,8 @@ steps:
     base: main
     pr: 511
     checks:
-      - tests/test_query_repositories.py: [test_query_of_all_repositories_reads_each_file_once]
+      - tests/test_query_repositories.py:
+          - test_query_of_all_repositories_reads_each_file_once
   unreferenced-symbols:
     issue: 440
     requires: [record-index]
@@ -101,7 +107,8 @@ steps:
       - tests/test_sync.py:
           - test_a_closed_issue_is_confirmed_only_from_its_fetched_comments
           - test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
-      - tests/test_plan_records.py: [test_reviewed_step_closes_only_its_issue_and_records_proof]
+      - tests/test_plan_records.py:
+          - test_reviewed_step_closes_only_its_issue_and_records_proof
   malformed-record-crash:
     issue: 534
     requires: []
@@ -109,7 +116,8 @@ steps:
     base: s2/pinned-docs-match-release
     pr: 627
     checks:
-      - tests/test_sync.py: [test_malformed_nested_field_is_a_sync_error_naming_the_record]
+      - tests/test_sync.py:
+          - test_malformed_nested_field_is_a_sync_error_naming_the_record
   sync-root-flag:
     issue: 535
     requires: []
@@ -127,8 +135,10 @@ steps:
     base: s2/malformed-input-guard
     pr: 629
     checks:
-      - tests/test_adoption_results.py: [test_adoption_reports_a_malformed_results_file_without_a_traceback]
-      - tests/test_contested_step.py: [test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback]
+      - tests/test_adoption_results.py:
+          - test_adoption_reports_a_malformed_results_file_without_a_traceback
+      - tests/test_contested_step.py:
+          - test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback
   github-paging:
     issue: 537
     requires: []
@@ -136,7 +146,8 @@ steps:
     base: s2/results-and-apply-errors
     pr: 630
     checks:
-      - tests/test_contested_step.py: [test_github_pulls_read_every_page_of_a_pull_requests_commits]
+      - tests/test_contested_step.py:
+          - test_github_pulls_read_every_page_of_a_pull_requests_commits
   symbols-once:
     issue: 538
     requires: []
@@ -144,7 +155,8 @@ steps:
     base: s2/github-paging
     pr: 631
     checks:
-      - tests/test_index.py: [test_a_check_analyses_the_python_sources_once]
+      - tests/test_index.py:
+          - test_a_check_analyses_the_python_sources_once
   check-hot-paths:
     issue: 539
     requires: []
@@ -188,7 +200,8 @@ steps:
           - test_the_leaf_module_imports_only_kinds
           - test_no_leaf_symbol_is_imported_inside_a_function
           - test_each_leaf_symbol_has_one_home
-      - tests/test_module_map.py: [test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy]
+      - tests/test_module_map.py:
+          - test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
   index-only-reads:
     issue: 543
     requires: []
@@ -217,7 +230,8 @@ steps:
     base: s2/load-config-sections
     pr: 637
     checks:
-      - tests/test_blocks.py: [test_every_reader_of_fences_agrees]
+      - tests/test_blocks.py:
+          - test_every_reader_of_fences_agrees
   frontmatter-key-lines:
     issue: 546
     requires: []
@@ -225,7 +239,8 @@ steps:
     base: s2/one-fence-reader
     pr: 638
     checks:
-      - tests/test_tracking.py: [test_step_prs_ignores_a_bool]
+      - tests/test_tracking.py:
+          - test_step_prs_ignores_a_bool
   module-jobs:
     issue: 547
     requires: []
@@ -276,7 +291,8 @@ steps:
       - tests/test_module_jobs.py:
           - test_the_github_adapter_and_ubiq_next_have_their_own_modules
           - test_only_revision_starts_git
-      - tests/test_symbols.py: [test_shipped_contracts_resolve_and_their_test_references_exist]
+      - tests/test_symbols.py:
+          - test_shipped_contracts_resolve_and_their_test_references_exist
   tracking-package-decision:
     requires: []
     branch: docs/tracking-package-decision
@@ -295,7 +311,8 @@ steps:
     base: s2/cli-parser-guard
     pr: 609
     checks:
-      - tests/test_cli_options.py: [test_root_and_json_options_share_one_definition]
+      - tests/test_cli_options.py:
+          - test_root_and_json_options_share_one_definition
   cli-error-contract:
     issue: 552
     requires: []
@@ -356,7 +373,8 @@ steps:
     base: s2/repo-tests-marker
     pr: 616
     checks:
-      - tests/test_sync.py: [test_pull_request_workflow_checks_base_code_and_previews_head_code]
+      - tests/test_sync.py:
+          - test_pull_request_workflow_checks_base_code_and_previews_head_code
       - tests/test_release_version.py:
           - test_release_workflow_runs_its_logic_from_the_script
           - test_release_version_update
@@ -367,7 +385,8 @@ steps:
     base: s2/release-dry-run
     pr: 618
     checks:
-      - tests/test_workflow_concurrency.py: [test_pull_request_runs_are_grouped_per_pull_request_and_cancelled_when_superseded]
+      - tests/test_workflow_concurrency.py:
+          - test_pull_request_runs_are_grouped_per_pull_request_and_cancelled_when_superseded
   sync-check-quota:
     issue: 560
     requires: []
@@ -375,7 +394,8 @@ steps:
     base: s2/cancel-superseded-runs
     pr: 619
     checks:
-      - tests/test_sync.py: [test_pull_request_workflow_checks_base_code_and_previews_head_code]
+      - tests/test_sync.py:
+          - test_pull_request_workflow_checks_base_code_and_previews_head_code
   sync-apply-queue:
     issue: 561
     requires: []
@@ -392,7 +412,8 @@ steps:
     base: main
     pr: 706
     checks:
-      - tests/test_sync.py: [test_an_edited_pull_request_syncs_only_when_its_base_changes]
+      - tests/test_sync.py:
+          - test_an_edited_pull_request_syncs_only_when_its_base_changes
   sync-check-shared-reads:
     requires: []
     branch: quota/shared-reads
@@ -408,28 +429,32 @@ steps:
     base: perf/schema-validation
     pr: 749
     checks:
-      - tests/test_sync.py: [test_a_check_that_ignores_derived_facts_does_not_read_the_comments_of_closed_issues]
+      - tests/test_sync.py:
+          - test_a_check_that_ignores_derived_facts_does_not_read_the_comments_of_closed_issues
   snapshot-skips-closed-links:
     requires: []
     branch: perf/skip-closed-blocked-by
     base: perf/sync-github-reads
     pr: 750
     checks:
-      - tests/test_requires_links.py: [test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same]
+      - tests/test_requires_links.py:
+          - test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
   sync-check-named-pr:
     requires: []
     branch: quota/charge-named-pr
     base: quota/shared-reads
     pr: 708
     checks:
-      - tests/test_sync.py: [test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names]
+      - tests/test_sync.py:
+          - test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names
   apply-reports-errors:
     requires: []
     branch: quota/apply-errors
     base: main
     pr: 721
     checks:
-      - tests/test_sync.py: [test_pull_request_apply_reports_main_findings_without_failing]
+      - tests/test_sync.py:
+          - test_pull_request_apply_reports_main_findings_without_failing
   github-etags:
     requires: []
     branch: quota/etag-reads
@@ -447,15 +472,18 @@ steps:
     base: quota/etag-reads
     pr: 723
     checks:
-      - tests/test_sync.py: [test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own]
+      - tests/test_sync.py:
+          - test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own
   compare-reads-used:
     requires: []
     branch: perf/fewer-compare-reads
     base: quota/fewer-reads
     pr: 752
     checks:
-      - tests/test_landed_steps.py: [test_a_sync_reads_whether_a_stacked_pull_request_reached_the_trunk_only_when_that_decides_something]
-      - tests/test_pr_evidence.py: [test_no_plan_changes_with_the_reachability_that_reachable_used_leaves_out]
+      - tests/test_landed_steps.py:
+          - test_a_sync_reads_whether_a_stacked_pull_request_reached_the_trunk_only_when_that_decides_something
+      - tests/test_pr_evidence.py:
+          - test_no_plan_changes_with_the_reachability_that_reachable_used_leaves_out
   concurrent-reads:
     requires: []
     branch: perf/concurrent-reads
@@ -478,7 +506,8 @@ steps:
     base: main
     pr: 714
     checks:
-      - tests/test_adoption_workflow.py: [test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top]
+      - tests/test_adoption_workflow.py:
+          - test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
   macos-test-timeout:
     requires: []
   toolchain-deadlines:
@@ -593,7 +622,8 @@ steps:
     base: s2/cli-error-contract
     pr: 611
     checks:
-      - tests/test_cli_options.py: [test_help_groups_every_command_exactly_once]
+      - tests/test_cli_options.py:
+          - test_help_groups_every_command_exactly_once
   reachable-indexes:
     issue: 574
     requires: []
@@ -612,7 +642,8 @@ steps:
     issue: 575
     requires: []
     checks:
-      - tests/test_record_index_proof.py: [test_the_seven_record_index_steps_are_proved]
+      - tests/test_record_index_proof.py:
+          - test_the_seven_record_index_steps_are_proved
     pr: 703
   status-follows-proof:
     issue: 576
@@ -646,7 +677,8 @@ steps:
     base: s2/decisions-log-state
     pr: 598
     checks:
-      - tests/test_goal_governance.py: [test_query_baseline_note_lives_with_the_research_notes]
+      - tests/test_goal_governance.py:
+          - test_query_baseline_note_lives_with_the_research_notes
   warning-noise:
     issue: 581
     requires: []
@@ -654,9 +686,12 @@ steps:
     base: main
     pr: 594
     checks:
-      - tests/test_unrouted_steps.py: [test_a_step_that_has_not_started_does_not_warn]
-      - tests/test_constant_fields.py: [test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_from_it_does]
-      - tests/test_plan_records.py: [test_a_plan_may_omit_its_trunk_and_defaults_to_main]
+      - tests/test_unrouted_steps.py:
+          - test_a_step_that_has_not_started_does_not_warn
+      - tests/test_constant_fields.py:
+          - test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_from_it_does
+      - tests/test_plan_records.py:
+          - test_a_plan_may_omit_its_trunk_and_defaults_to_main
   record-hygiene:
     priority: P3
     requires: []
@@ -681,7 +716,8 @@ steps:
     base: s2/ci-health-flag
     pr: 625
     checks:
-      - tests/test_release_version.py: [test_pinned_docs_cannot_name_what_their_tag_lacks]
+      - tests/test_release_version.py:
+          - test_pinned_docs_cannot_name_what_their_tag_lacks
   first-run-finding:
     issue: 585
     priority: P1
@@ -703,7 +739,8 @@ steps:
     base: s2/malformed-record-crash
     pr: 628
     checks:
-      - tests/test_malformed_input_guard.py: [test_a_malformed_record_field_never_ends_a_command_in_a_traceback]
+      - tests/test_malformed_input_guard.py:
+          - test_a_malformed_record_field_never_ends_a_command_in_a_traceback
   cli-parser-guard:
     issue: 587
     requires: []
@@ -721,7 +758,8 @@ steps:
     base: s2/split-sync-module
     pr: 643
     checks:
-      - tests/test_lint_structure.py: [test_new_structure_violation_fails_lint]
+      - tests/test_lint_structure.py:
+          - test_new_structure_violation_fails_lint
   generated-reference-blocks:
     issue: 589
     requires: []
@@ -774,7 +812,8 @@ steps:
     base: s2/workflow-code-to-scripts
     pr: 617
     checks:
-      - tests/test_release_version.py: [test_release_dry_run_covers_what_the_release_pins_and_runs]
+      - tests/test_release_version.py:
+          - test_release_dry_run_covers_what_the_release_pins_and_runs
   release-wait-shared:
     priority: P3
     requires: []
@@ -792,7 +831,8 @@ steps:
     base: s2b/plan
     pr: 886
     checks:
-      - tests/test_command_shape.py: [test_adoption_with_results_measures_the_repository_once]
+      - tests/test_command_shape.py:
+          - test_adoption_with_results_measures_the_repository_once
   candidate-data:
     priority: P3
     requires: []
@@ -800,7 +840,8 @@ steps:
     base: s2b/records
     pr: 882
     checks:
-      - tests/test_views_shape.py: [test_map_sync_reads_no_record_again_and_keeps_no_one_entry_tables]
+      - tests/test_views_shape.py:
+          - test_map_sync_reads_no_record_again_and_keeps_no_one_entry_tables
   candidate-state:
     priority: P3
     requires: []
@@ -808,7 +849,8 @@ steps:
     base: s2b/records
     pr: 882
     checks:
-      - tests/test_views_shape.py: [test_the_state_of_a_map_candidate_is_decided_once_on_the_candidate]
+      - tests/test_views_shape.py:
+          - test_the_state_of_a_map_candidate_is_decided_once_on_the_candidate
   query-filters:
     priority: P3
     requires: []
@@ -816,7 +858,8 @@ steps:
     base: s2b/records
     pr: 882
     checks:
-      - tests/test_views_shape.py: [test_query_filters_travel_as_one_value_and_the_repository_query_lives_in_query]
+      - tests/test_views_shape.py:
+          - test_query_filters_travel_as_one_value_and_the_repository_query_lives_in_query
   unreachable-branches:
     priority: P3
     requires: []
@@ -838,7 +881,8 @@ steps:
     base: s2b/sync
     pr: 884
     checks:
-      - tests/test_core_shape.py: [test_a_delimiter_compiles_from_the_values_config_validated_not_the_raw_mapping]
+      - tests/test_core_shape.py:
+          - test_a_delimiter_compiles_from_the_values_config_validated_not_the_raw_mapping
   config-validation-helpers:
     priority: P3
     requires: []
@@ -867,7 +911,8 @@ steps:
     base: s2b/check
     pr: 883
     checks:
-      - tests/test_index_shape.py: [test_check_reports_an_unscannable_schema_pattern_beside_the_other_diagnostics]
+      - tests/test_index_shape.py:
+          - test_check_reports_an_unscannable_schema_pattern_beside_the_other_diagnostics
   sync-thin-wrappers:
     priority: P3
     requires: []
@@ -896,7 +941,8 @@ steps:
     base: s2b/scripts-commands
     pr: 885
     checks:
-      - tests/test_sync_shape.py: [test_the_label_prefix_is_a_setting_of_the_run_not_of_each_desired_item]
+      - tests/test_sync_shape.py:
+          - test_the_label_prefix_is_a_setting_of_the_run_not_of_each_desired_item
   step-spans:
     priority: P3
     requires: []
@@ -914,7 +960,8 @@ steps:
     base: s2b/scripts-commands
     pr: 885
     checks:
-      - tests/test_sync_shape.py: [test_the_snapshot_carries_the_tracked_records_once_and_plan_derives_their_stacks]
+      - tests/test_sync_shape.py:
+          - test_the_snapshot_carries_the_tracked_records_once_and_plan_derives_their_stacks
   sync-action-table:
     priority: P3
     requires: []
@@ -922,7 +969,8 @@ steps:
     base: s2b/scripts-commands
     pr: 885
     checks:
-      - tests/test_sync_shape.py: [test_one_table_classifies_each_action_for_drift_and_the_reports]
+      - tests/test_sync_shape.py:
+          - test_one_table_classifies_each_action_for_drift_and_the_reports
   record-prs-out-of-planner:
     priority: P3
     requires: []
@@ -930,7 +978,8 @@ steps:
     base: s2b/scripts-commands
     pr: 885
     checks:
-      - tests/test_sync_shape.py: [test_the_record_prs_mode_lives_in_landed_and_reads_github_through_public_methods]
+      - tests/test_sync_shape.py:
+          - test_the_record_prs_mode_lives_in_landed_and_reads_github_through_public_methods
   index-carries-config:
     priority: P3
     requires: []
@@ -1001,14 +1050,16 @@ steps:
     base: pi/plan-issue-write-back
     pr: 678
     checks:
-      - tests/test_plan_issue.py: [test_plan_fewer_commands_never_borrows_issue_460]
+      - tests/test_plan_issue.py:
+          - test_plan_fewer_commands_never_borrows_issue_460
   decision-queue-own-issue:
     requires: []
     branch: pi/decision-queue-own-issue
     base: pi/accept-plan-issue-decision
     pr: 754
     checks:
-      - tests/test_plan_issue.py: [test_plan_decision_queue_never_borrows_issue_118]
+      - tests/test_plan_issue.py:
+          - test_plan_decision_queue_never_borrows_issue_118
 ---
 
 # Simplify ubiq's internals, part 2

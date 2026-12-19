@@ -203,9 +203,12 @@ steps:
     requires: []
     pr: 254
     checks:
-      - tests/test_mermaid_accessibility.py: [test_repository_mermaid_blocks_have_accessible_title_and_description]
-      - tests/test_mermaid.py: [test_title_names_callers_and_empty_selection_says_so]
-      - tests/test_dogfood_diagrams.py: [test_accessibility_text_cannot_break_out_of_its_block]
+      - tests/test_mermaid_accessibility.py:
+          - test_repository_mermaid_blocks_have_accessible_title_and_description
+      - tests/test_mermaid.py:
+          - test_title_names_callers_and_empty_selection_says_so
+      - tests/test_dogfood_diagrams.py:
+          - test_accessibility_text_cannot_break_out_of_its_block
   required-maps:
     requires: []
     pr: 478

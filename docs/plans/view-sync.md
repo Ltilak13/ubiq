@@ -85,7 +85,8 @@ steps:
     base: fix/decisions-index-conflicts
     pr: 916
     checks:
-      - tests/test_decision_records.py: [test_proposing_a_decision_leaves_the_decision_list_unchanged]
+      - tests/test_decision_records.py:
+          - test_proposing_a_decision_leaves_the_decision_list_unchanged
     advances:
       - goal: human-agent-readability-goal
         criterion: AC10

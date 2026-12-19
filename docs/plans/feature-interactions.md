@@ -63,7 +63,8 @@ steps:
       - tests/test_feature_conflicts.py:
           - test_a_one_sided_conflicts_with_fails_check
           - test_a_conflict_must_name_a_feature
-      - tests/test_feature_impact.py: [test_impact_flags_a_change_that_involves_both_conflicting_features]
+      - tests/test_feature_impact.py:
+          - test_impact_flags_a_change_that_involves_both_conflicting_features
   show-failing-scenarios-in-ci:
     requires: [map-breaking-changes]
     branch: claude/brave-fermi-w3v31i-fi-show-failing-scenarios-in-ci

@@ -72,7 +72,8 @@ criteria:
           - test_a_step_the_old_plan_still_has_did_not_move
           - test_renamed_stays_in_its_plan_and_the_other_reasons_leave_it
           - test_a_plan_merged_into_another_is_done_or_abandoned
-      - tests/test_plan_records.py: [test_an_old_step_marker_stays_an_orphan_unless_moved_from_names_it_on_that_issue]
+      - tests/test_plan_records.py:
+          - test_an_old_step_marker_stays_an_orphan_unless_moved_from_names_it_on_that_issue
 ---
 
 # Goal: composable knowledge

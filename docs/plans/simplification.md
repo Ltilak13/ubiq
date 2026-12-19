@@ -12,8 +12,10 @@ steps:
     base: claude/simplification-plan
     pr: 402
     checks:
-      - tests/test_adoption.py: [test_unreadable_schema_bound_record_is_e009_not_a_crash]
-      - tests/test_schemas.py: [test_load_data_raises_one_error_type]
+      - tests/test_adoption.py:
+          - test_unreadable_schema_bound_record_is_e009_not_a_crash
+      - tests/test_schemas.py:
+          - test_load_data_raises_one_error_type
   schema-file-walk:
     issue: 376
     requires: [load-data-errors]
@@ -55,15 +57,19 @@ steps:
   dependency-loader:
     requires: []
     checks:
-      - tests/test_dependencies.py: [test_dirty_pinned_input_fails_check_and_query]
+      - tests/test_dependencies.py:
+          - test_dirty_pinned_input_fails_check_and_query
     issue: 379
     pr: [400, 423, 431]
   diagnostic-shape:
     requires: []
     checks:
-      - tests/test_ubiq.py: [test_a_diagnostic_severity_is_the_policy_severity_type]
-      - tests/test_review.py: [test_compare_and_check_report_a_diagnostic_in_one_json_form]
-      - tests/test_query.py: [test_query_reports_the_schema_diagnostics_that_check_reports]
+      - tests/test_ubiq.py:
+          - test_a_diagnostic_severity_is_the_policy_severity_type
+      - tests/test_review.py:
+          - test_compare_and_check_report_a_diagnostic_in_one_json_form
+      - tests/test_query.py:
+          - test_query_reports_the_schema_diagnostics_that_check_reports
     issue: 380
     pr: 403
   edge-field-kinds:
@@ -72,14 +78,17 @@ steps:
       - tests/test_graph.py:
           - test_edge_fields_map_each_field_to_its_kind
           - test_an_edge_field_declares_one_kind
-      - tests/test_tracking.py: [test_annotation_cannot_reuse_a_built_in_edge_kind]
+      - tests/test_tracking.py:
+          - test_annotation_cannot_reuse_a_built_in_edge_kind
     issue: 381
     pr: 399
   build-namespace:
     requires: []
     checks:
-      - tests/test_external_traversal.py: [test_dependency_without_records_keeps_its_namespace]
-      - tests/test_external_review.py: [test_transitive_pin_upgrade_reaches_local_caller]
+      - tests/test_external_traversal.py:
+          - test_dependency_without_records_keeps_its_namespace
+      - tests/test_external_review.py:
+          - test_transitive_pin_upgrade_reaches_local_caller
     issue: 382
     pr: 398
   file-helpers:
@@ -124,7 +133,8 @@ steps:
     base: claude/simplification-schema-file-walk
     pr: 407
     checks:
-      - tests/test_schemas.py: [test_non_mapping_properties_is_a_schema_error_not_a_crash]
+      - tests/test_schemas.py:
+          - test_non_mapping_properties_is_a_schema_error_not_a_crash
   schema-cache:
     requires: []
     branch: claude/simplification-schema-cache
@@ -143,7 +153,8 @@ steps:
     base: claude/simplification-record-kind-readers
     pr: 408
     checks:
-      - tests/test_support.py: [test_support_and_feature_records_share_the_schema_walk_parse]
+      - tests/test_support.py:
+          - test_support_and_feature_records_share_the_schema_walk_parse
       - tests/test_symbols.py:
           - test_a_check_parses_each_symbol_sidecar_once
           - test_a_sidecar_without_symbols_names_the_module_and_the_missing_key

@@ -63,7 +63,8 @@ steps:
     base: claude/jolly-bell-2izsxv-derive-install-list
     pr: 843
     checks:
-      - tests/test_overlays.py: [test_a_skill_without_an_overlay_is_listed_in_the_readme]
+      - tests/test_overlays.py:
+          - test_a_skill_without_an_overlay_is_listed_in_the_readme
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
   skill-add-budget:
@@ -72,7 +73,8 @@ steps:
     base: claude/jolly-bell-2izsxv-skill-overlay-optional
     pr: 842
     checks:
-      - tests/test_adoption_budget.py: [test_adding_a_skill_touches_at_most_two_files]
+      - tests/test_adoption_budget.py:
+          - test_adding_a_skill_touches_at_most_two_files
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
       - {goal: quick-adoption-goal, criterion: AC5}
@@ -149,7 +151,8 @@ steps:
     base: main
     pr: 869
     checks:
-      - tests/test_readme.py: [test_readme_opens_with_a_single_sentence_statement]
+      - tests/test_readme.py:
+          - test_readme_opens_with_a_single_sentence_statement
     advances:
       - {goal: quick-adoption-goal, criterion: AC4}
   first-finding-demo:
@@ -172,7 +175,8 @@ steps:
     base: claude/jolly-bell-2izsxv-first-finding-demo
     pr: 867
     checks:
-      - tests/test_adoption_workflow.py: [test_ci_runs_the_first_finding_demo]
+      - tests/test_adoption_workflow.py:
+          - test_ci_runs_the_first_finding_demo
     advances:
       - {goal: quick-adoption-goal, criterion: AC4}
   first-check-budget:
