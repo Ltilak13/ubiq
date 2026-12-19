@@ -10,46 +10,51 @@ steps:
     base: main
     pr: 304
     checks:
-      - tests/test_regressions.py::test_qualified_delimiter_resolves_within_its_namespace
-      - tests/test_regressions.py::test_qualified_delimiter_does_not_fall_back_to_a_same_named_term
-      - tests/test_regressions.py::test_unqualified_delimiter_is_unchanged
-      - tests/test_regressions.py::test_a_delimiter_skips_link_destinations_and_html_attributes
-      - tests/test_regressions.py::test_a_delimiter_skips_bare_url_paths_and_queries
-      - tests/test_regressions.py::test_comments_hide_mentions_but_not_delimiters
-      - tests/test_regressions.py::test_colon_after_an_unknown_namespace_keeps_the_old_reading
-      - tests/test_regressions.py::test_only_known_checks_the_qualified_name
-      - tests/test_regressions.py::test_except_applies_to_the_name_of_a_qualified_delimiter
+      - tests/test_regressions.py:
+          - test_qualified_delimiter_resolves_within_its_namespace
+          - test_qualified_delimiter_does_not_fall_back_to_a_same_named_term
+          - test_unqualified_delimiter_is_unchanged
+          - test_a_delimiter_skips_link_destinations_and_html_attributes
+          - test_a_delimiter_skips_bare_url_paths_and_queries
+          - test_comments_hide_mentions_but_not_delimiters
+          - test_colon_after_an_unknown_namespace_keeps_the_old_reading
+          - test_only_known_checks_the_qualified_name
+          - test_except_applies_to_the_name_of_a_qualified_delimiter
   double-colon-split:
     requires: []
     branch: fix-split-double-colon
     base: main
     pr: 305
     checks:
-      - tests/test_external_resolution.py::test_double_colon_is_one_name_even_when_its_prefix_is_a_namespace
-      - tests/test_external_resolution.py::test_single_colon_still_qualifies_and_ratio_terms_still_resolve
-      - tests/test_kinds.py::test_double_colon_names_resolve_while_single_colon_qualifies
+      - tests/test_external_resolution.py:
+          - test_double_colon_is_one_name_even_when_its_prefix_is_a_namespace
+          - test_single_colon_still_qualifies_and_ratio_terms_still_resolve
+      - tests/test_kinds.py:
+          - test_double_colon_names_resolve_while_single_colon_qualifies
   init-family-globs:
     requires: []
     branch: init-family-globs
     base: main
     pr: 309
     checks:
-      - tests/test_discovery.py::test_init_registers_one_glob_for_a_flat_skill_root
-      - tests/test_discovery.py::test_init_uses_a_recursive_glob_when_skill_depths_vary
-      - tests/test_discovery.py::test_init_gives_each_skill_root_its_own_rule_without_double_registration
-      - tests/test_discovery.py::test_init_gives_a_root_level_skill_its_own_rule
-      - tests/test_discovery.py::test_init_limits_root_skill_docs_to_the_skills_own_files
-      - tests/test_discovery.py::test_init_docs_list_only_guides_and_folders_that_exist
-      - tests/test_discovery.py::test_init_writes_historical_only_for_changelogs_that_exist
-      - tests/test_discovery.py::test_init_sets_slash_delimiter_when_skills_exist
-      - tests/test_discovery.py::test_init_and_check_scan_every_skill_file
+      - tests/test_discovery.py:
+          - test_init_registers_one_glob_for_a_flat_skill_root
+          - test_init_uses_a_recursive_glob_when_skill_depths_vary
+          - test_init_gives_each_skill_root_its_own_rule_without_double_registration
+          - test_init_gives_a_root_level_skill_its_own_rule
+          - test_init_limits_root_skill_docs_to_the_skills_own_files
+          - test_init_docs_list_only_guides_and_folders_that_exist
+          - test_init_writes_historical_only_for_changelogs_that_exist
+          - test_init_sets_slash_delimiter_when_skills_exist
+          - test_init_and_check_scan_every_skill_file
   init-no-invented-inventory:
     requires: []
     branch: step-init-no-invented-inventory
     base: init-apply
     checks:
-      - tests/test_discovery.py::test_init_writes_no_asset_catalog_or_sidecars
-      - tests/test_discovery.py::test_init_keeps_unnamed_assets_as_proposals_in_discovery_json
+      - tests/test_discovery.py:
+          - test_init_writes_no_asset_catalog_or_sidecars
+          - test_init_keeps_unnamed_assets_as_proposals_in_discovery_json
     issue: 325
     pr: 430
   term-from-stem:
@@ -58,26 +63,28 @@ steps:
     base: main
     pr: 308
     checks:
-      - tests/test_term_from_stem.py::test_stem_names_a_record_without_a_name_field
-      - tests/test_term_from_stem.py::test_stem_record_takes_the_rule_namespace
-      - tests/test_term_from_stem.py::test_term_from_with_term_field_is_e008_naming_the_rule
-      - tests/test_term_from_stem.py::test_unknown_term_from_value_is_e008
-      - tests/test_term_from_stem.py::test_frontmatter_aliases_and_overlay_aliases_apply_to_stem_records
-      - tests/test_term_from_stem.py::test_ref_fields_in_stem_record_frontmatter_are_checked
-      - tests/test_term_from_stem.py::test_colliding_stems_in_one_namespace_are_e001
-      - tests/test_term_from_stem.py::test_same_stem_in_different_namespaces_does_not_collide
-      - tests/test_term_from_stem.py::test_stem_rule_and_plain_rule_on_one_file_conflict_as_e008
+      - tests/test_term_from_stem.py:
+          - test_stem_names_a_record_without_a_name_field
+          - test_stem_record_takes_the_rule_namespace
+          - test_term_from_with_term_field_is_e008_naming_the_rule
+          - test_unknown_term_from_value_is_e008
+          - test_frontmatter_aliases_and_overlay_aliases_apply_to_stem_records
+          - test_ref_fields_in_stem_record_frontmatter_are_checked
+          - test_colliding_stems_in_one_namespace_are_e001
+          - test_same_stem_in_different_namespaces_does_not_collide
+          - test_stem_rule_and_plain_rule_on_one_file_conflict_as_e008
   commands-family:
     requires: [term-from-stem]
     branch: step-commands-family
     base: init-apply
     checks:
-      - tests/test_discovery.py::test_discover_groups_command_files_in_the_command_namespace
-      - tests/test_discovery.py::test_init_names_commands_by_their_file_stem_with_one_rule_per_folder
-      - tests/test_discovery.py::test_discover_does_not_file_test_files_as_hooks_or_scripts
-      - tests/test_discovery.py::test_discover_counts_extensionless_executables_under_scripts
-      - tests/test_discovery.py::test_init_adds_concepts_md_as_a_docs_root
-      - tests/test_discovery.py::test_a_command_folders_own_ns_overrides_the_command_namespace
+      - tests/test_discovery.py:
+          - test_discover_groups_command_files_in_the_command_namespace
+          - test_init_names_commands_by_their_file_stem_with_one_rule_per_folder
+          - test_discover_does_not_file_test_files_as_hooks_or_scripts
+          - test_discover_counts_extensionless_executables_under_scripts
+          - test_init_adds_concepts_md_as_a_docs_root
+          - test_a_command_folders_own_ns_overrides_the_command_namespace
     issue: 326
     pr: 430
   catalog-jsonpath:
@@ -87,20 +94,22 @@ steps:
     branch: catalog-jsonpath
     base: main
     checks:
-      - tests/test_catalog.py::test_jsonpath_items_select_values_from_object_arrays
-      - tests/test_catalog.py::test_jsonpath_items_accept_root_prefix
-      - tests/test_catalog.py::test_unsupported_items_syntax_is_config_error
-      - tests/test_catalog.py::test_jsonpath_items_selecting_nothing_is_e005
+      - tests/test_catalog.py:
+          - test_jsonpath_items_select_values_from_object_arrays
+          - test_jsonpath_items_accept_root_prefix
+          - test_unsupported_items_syntax_is_config_error
+          - test_jsonpath_items_selecting_nothing_is_e005
   delimiter-default-ns:
     requires: [delimiter-qualified-refs]
     branch: step-delimiter-default-ns
     base: init-apply
     checks:
-      - tests/test_regressions.py::test_delimiter_ns_names_the_namespace_of_an_unqualified_ref
-      - tests/test_regressions.py::test_qualified_ref_overrides_the_delimiter_ns
-      - tests/test_regressions.py::test_unqualified_ref_outside_the_delimiter_ns_is_unresolved
-      - tests/test_regressions.py::test_delimiter_ns_must_be_a_string
-      - tests/test_regressions.py::test_delimiter_ns_naming_no_namespace_is_reported
+      - tests/test_regressions.py:
+          - test_delimiter_ns_names_the_namespace_of_an_unqualified_ref
+          - test_qualified_ref_overrides_the_delimiter_ns
+          - test_unqualified_ref_outside_the_delimiter_ns_is_unresolved
+          - test_delimiter_ns_must_be_a_string
+          - test_delimiter_ns_naming_no_namespace_is_reported
     issue: 328
     pr: 430
   overlay-heading-source:
@@ -108,25 +117,24 @@ steps:
     branch: step-overlay-heading-source
     base: init-apply
     checks:
-      - tests/test_overlay_heading_source.py::test_heading_source_defines_a_record_named_after_the_heading
-      - tests/test_overlay_heading_source.py::test_link_to_the_heading_resolves_to_its_section_record
-      - tests/test_overlay_heading_source.py::test_heading_source_naming_no_heading_is_e005
-      - tests/test_overlay_heading_source.py::test_two_overlays_on_one_heading_are_e005
-      - tests/test_overlay_heading_source.py::test_a_section_record_and_its_file_record_resolve_apart
-      - tests/test_overlay_heading_source.py::test_a_section_record_does_not_take_its_files_ownership
+      - tests/test_overlay_heading_source.py:
+          - test_heading_source_defines_a_record_named_after_the_heading
+          - test_link_to_the_heading_resolves_to_its_section_record
+          - test_heading_source_naming_no_heading_is_e005
+          - test_two_overlays_on_one_heading_are_e005
+          - test_a_section_record_and_its_file_record_resolve_apart
+          - test_a_section_record_does_not_take_its_files_ownership
     issue: 329
     pr: 430
-    edits:
-      - test: tests/test_overlay_heading_source.py::test_a_section_record_does_not_take_its_files_ownership
-        why: "now passes the Index alone to assemble_glossary, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   apply-thin:
     requires: [init-family-globs, init-no-invented-inventory, commands-family, catalog-jsonpath]
     branch: step-apply-thin
     base: init-apply
     checks:
-      - tests/test_apply_ubiq_skill.py::test_apply_ubiq_runs_init_and_restates_no_starter_config
-      - tests/test_apply_ubiq_skill.py::test_apply_ubiq_catalog_example_reads_a_real_plugin_manifest
-      - tests/test_apply_ubiq_skill.py::test_apply_ubiq_offers_unlinked_mentions_only_to_owners_who_want_prose_links
+      - tests/test_apply_ubiq_skill.py:
+          - test_apply_ubiq_runs_init_and_restates_no_starter_config
+          - test_apply_ubiq_catalog_example_reads_a_real_plugin_manifest
+          - test_apply_ubiq_offers_unlinked_mentions_only_to_owners_who_want_prose_links
     issue: 330
     pr: 430
   fold-upgrade:
@@ -135,15 +143,18 @@ steps:
     branch: fold-upgrade
     base: main
     pr: 342
-    checks: [tests/test_skill_install.py::test_upgrade_ubiq_is_folded_into_maintain_ubiq]
+    checks:
+      - tests/test_skill_install.py:
+          - test_upgrade_ubiq_is_folded_into_maintain_ubiq
   skill-references:
     requires: [apply-thin, fold-upgrade]
     branch: step-skill-references
     base: init-apply
     checks:
-      - tests/test_skill_references.py::test_unlinked_mention_triage_lives_once_in_references
-      - tests/test_skill_references.py::test_diagnostic_fixes_live_once_in_references
-      - tests/test_skill_references.py::test_domain_context_rule_lives_once_in_references
+      - tests/test_skill_references.py:
+          - test_unlinked_mention_triage_lives_once_in_references
+          - test_diagnostic_fixes_live_once_in_references
+          - test_domain_context_rule_lives_once_in_references
     issue: 332
     pr: 430
   trial-rerun:
@@ -151,10 +162,12 @@ steps:
     branch: step-trial-rerun
     base: init-apply
     checks:
-      - tests/test_trial_layouts.py::test_first_init_and_check_scan_every_skill_and_command
-      - tests/test_regressions.py::test_a_qualified_ref_under_two_delimiters_counts_once
-      - tests/test_trial_layouts.py::test_a_name_shared_by_a_skill_and_a_command_resolves_once_to_the_skill
-      - tests/test_regressions.py::test_an_ordered_delimiter_ns_resolves_in_the_first_namespace_that_has_the_name
+      - tests/test_trial_layouts.py:
+          - test_first_init_and_check_scan_every_skill_and_command
+          - test_a_name_shared_by_a_skill_and_a_command_resolves_once_to_the_skill
+      - tests/test_regressions.py:
+          - test_a_qualified_ref_under_two_delimiters_counts_once
+          - test_an_ordered_delimiter_ns_resolves_in_the_first_namespace_that_has_the_name
     issue: 333
     pr: 430
   unlinked-mention-false-positives:
@@ -162,9 +175,10 @@ steps:
     branch: step-unlinked-mention-false-positives
     base: init-apply
     checks:
-      - tests/test_unlinked.py::test_path_tokens_are_not_mentions
-      - tests/test_unlinked.py::test_html_code_is_not_a_mention
-      - tests/test_unlinked.py::test_image_destinations_are_not_mentions
+      - tests/test_unlinked.py:
+          - test_path_tokens_are_not_mentions
+          - test_html_code_is_not_a_mention
+          - test_image_destinations_are_not_mentions
     issue: 334
     pr: 430
   path-term-names:
@@ -172,8 +186,9 @@ steps:
     branch: step-path-term-names
     base: init-apply
     checks:
-      - tests/test_path_term_names.py::test_path_term_keeps_its_underscores_in_its_name
-      - tests/test_path_term_names.py::test_path_term_matches_only_its_own_separators
+      - tests/test_path_term_names.py:
+          - test_path_term_keeps_its_underscores_in_its_name
+          - test_path_term_matches_only_its_own_separators
     issue: 335
     pr: 430
   rejected-candidates:
@@ -181,7 +196,8 @@ steps:
     branch: step-rejected-candidates
     base: init-apply
     checks:
-      - tests/test_candidates.py::test_rejected_names_are_not_proposed_again
+      - tests/test_candidates.py:
+          - test_rejected_names_are_not_proposed_again
     issue: 336
     pr: 430
   adoption-since-noise:
@@ -189,10 +205,11 @@ steps:
     branch: step-adoption-since-noise
     base: init-apply
     checks:
-      - tests/test_adoption.py::test_since_ignores_features_whose_counts_alone_changed
-      - tests/test_adoption.py::test_since_lists_a_feature_whose_configuration_changed
-      - tests/test_adoption.py::test_since_lists_a_feature_whose_status_changed
-      - tests/test_adoption.py::test_since_ignores_a_feature_whose_exemption_reason_alone_changed
+      - tests/test_adoption.py:
+          - test_since_ignores_features_whose_counts_alone_changed
+          - test_since_lists_a_feature_whose_configuration_changed
+          - test_since_lists_a_feature_whose_status_changed
+          - test_since_ignores_a_feature_whose_exemption_reason_alone_changed
     issue: 337
     pr: 430
   overlap-own-records:
@@ -200,8 +217,9 @@ steps:
     branch: step-overlap-own-records
     base: init-apply
     checks:
-      - tests/test_graph.py::test_overlap_skips_tracked_records
-      - tests/test_graph.py::test_overlap_skips_overlay_prose
+      - tests/test_graph.py:
+          - test_overlap_skips_tracked_records
+          - test_overlap_skips_overlay_prose
     issue: 338
     pr: 430
   sync-check-pr-drift:
@@ -214,11 +232,9 @@ steps:
     base: main
     pr: 348
     checks:
-      - tests/test_sync.py::test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix
-      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
-    edits:
-      - test: tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync.py:
+          - test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix
+          - test_pull_request_workflow_checks_base_code_and_previews_head_code
     review:
       by: Ltilak13
       note: 'The cited test now expects the check to label a difference the base has not applied as pending on the base, where it said already on the base (Refs #489). It still proves this step.'
@@ -231,8 +247,9 @@ steps:
     base: main
     requires: []
     checks:
-      - tests/test_plan_records.py::test_plan_without_status_is_a_schema_diagnostic_not_a_crash
-      - tests/test_plan_records.py::test_sync_names_the_file_and_missing_field_of_a_plan_without_status
+      - tests/test_plan_records.py:
+          - test_plan_without_status_is_a_schema_diagnostic_not_a_crash
+          - test_sync_names_the_file_and_missing_field_of_a_plan_without_status
 ---
 
 # Plan: init and apply

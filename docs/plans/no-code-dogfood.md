@@ -8,8 +8,9 @@ steps:
     issue: 66
     requires: [frontmatter-tracking/feature-records]
     checks:
-      - tests/test_fences.py::test_configured_fences_check_field_names_and_count_term_uses
-      - tests/test_fences.py::test_commented_fences_do_not_report_fields_or_count_terms
+      - tests/test_fences.py:
+          - test_configured_fences_check_field_names_and_count_term_uses
+          - test_commented_fences_do_not_report_fields_or_count_terms
     pr: [168, 262]
   criterion-scenarios:
     issue: 67
@@ -18,30 +19,33 @@ steps:
     pr: 187
     base: claude/amazing-knuth-c905vh
     checks:
-      - tests/test_criterion_scenarios.py::test_a_bound_criterion_without_a_scenario_is_e016
-      - tests/test_criterion_scenarios.py::test_a_tag_that_names_no_bound_criterion_is_e016_at_the_scenario
-      - tests/test_criterion_scenarios.py::test_a_passing_scenario_closes_the_criterion_issue
-      - tests/test_criterion_scenarios.py::test_without_a_passing_result_the_criterion_stays_open
+      - tests/test_criterion_scenarios.py:
+          - test_a_bound_criterion_without_a_scenario_is_e016
+          - test_a_tag_that_names_no_bound_criterion_is_e016_at_the_scenario
+          - test_a_passing_scenario_closes_the_criterion_issue
+          - test_without_a_passing_result_the_criterion_stays_open
   release-adoption-smoke-test:
     issue: 163
     requires: [frontmatter-tracking/feature-records]
     pr: 169
     checks:
-      - tests/test_smoke_release_wheel.py::test_next_steps_skip_adopted_features_and_hold_back_unmet_prerequisites
-      - tests/test_smoke_release_wheel.py::test_a_wheel_missing_a_feature_record_fails_before_publishing
-      - tests/test_smoke_release_wheel.py::test_one_adoption_step_advances_the_next_steps
-      - tests/test_smoke_release_wheel.py::test_a_regressed_recommendation_fails_the_release
+      - tests/test_smoke_release_wheel.py:
+          - test_next_steps_skip_adopted_features_and_hold_back_unmet_prerequisites
+          - test_a_wheel_missing_a_feature_record_fails_before_publishing
+          - test_one_adoption_step_advances_the_next_steps
+          - test_a_regressed_recommendation_fails_the_release
   readme-membership:
     issue: 65
     requires: [frontmatter-tracking/feature-records]
     checks:
-      - tests/test_readme_composition.py::test_two_readmes_with_nested_parent
-      - tests/test_readme_composition.py::test_configured_field_explicit_path_and_invalid_target
-      - tests/test_readme_composition.py::test_only_managed_links_are_memberships
-      - tests/test_readme_composition.py::test_overlay_membership_uses_source_location_and_overlay_line
-      - tests/test_readme_composition.py::test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
-      - tests/test_readme_composition.py::test_historical_readmes_are_exempt_from_membership
-      - tests/test_readme_composition.py::test_collapsed_readme_section_uses_the_same_checks
+      - tests/test_readme_composition.py:
+          - test_two_readmes_with_nested_parent
+          - test_configured_field_explicit_path_and_invalid_target
+          - test_only_managed_links_are_memberships
+          - test_overlay_membership_uses_source_location_and_overlay_line
+          - test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
+          - test_historical_readmes_are_exempt_from_membership
+          - test_collapsed_readme_section_uses_the_same_checks
     pr: 167
   readme-generation:
     issue: 173
@@ -51,19 +55,21 @@ steps:
     base: claude/brave-fermi-w3v31i-ncd-candidate-scope-review-v2
     pr: 802
     checks:
-      - tests/test_readme_generation.py::test_maps_previews_then_writes_only_the_managed_section
-      - tests/test_readme_generation.py::test_generation_is_idempotent
-      - tests/test_readme_generation.py::test_a_collapsed_section_reports_a_missing_member_and_a_stale_value
-      - tests/test_readme_generation.py::test_a_stale_field_link_outside_the_markers_is_reported
-      - tests/test_readme_generation.py::test_a_claim_links_to_a_goal_criterion
-      - tests/test_readme_generation.py::test_criteria_that_assess_each_other_are_one_reported_cycle
+      - tests/test_readme_generation.py:
+          - test_maps_previews_then_writes_only_the_managed_section
+          - test_generation_is_idempotent
+          - test_a_collapsed_section_reports_a_missing_member_and_a_stale_value
+          - test_a_stale_field_link_outside_the_markers_is_reported
+          - test_a_claim_links_to_a_goal_criterion
+          - test_criteria_that_assess_each_other_are_one_reported_cycle
   relationship-navigation:
     issue: 174
     requires: [frontmatter-tracking/feature-records]
     pr: [263, 271]
     checks:
-      - tests/test_related.py::test_forward_and_inverse_lookup_and_moving_the_feature
-      - tests/test_related.py::test_a_stale_related_view_names_the_view_and_declaration_and_passes_after_regeneration
+      - tests/test_related.py:
+          - test_forward_and_inverse_lookup_and_moving_the_feature
+          - test_a_stale_related_view_names_the_view_and_declaration_and_passes_after_regeneration
   scoped-record-maps:
     issue: 218
     priority: P1
@@ -72,20 +78,21 @@ steps:
     base: mermaid-finish
     scenario: true
     checks:
-      - tests/test_dogfood_diagrams.py::test_dogfood_diagrams_match_records
-      - tests/test_dogfood_diagrams.py::test_a_plan_with_no_prerequisites_is_reported_empty_and_not_generated
-      - tests/test_dogfood_diagrams.py::test_empty_selection_is_reported_and_writes_no_diagram
-      - tests/test_dogfood_diagrams.py::test_preview_lists_each_view_and_writes_nothing_without_write
-      - tests/test_dogfood_diagrams.py::test_release_inclusion_reads_squash_subjects_and_not_longer_numbers
-      - tests/test_dogfood_diagrams.py::test_release_inclusion_reads_subject_lines_reachable_from_the_tag_only
-      - tests/test_dogfood_diagrams.py::test_a_missing_tag_is_an_error_and_a_shallow_clone_is_unknown
-      - tests/test_dogfood_diagrams.py::test_maps_release_with_a_missing_tag_exits_non_zero
-      - tests/test_dogfood_diagrams.py::test_a_malformed_preset_is_e008_in_check_and_maps
-      - tests/test_dogfood_diagrams.py::test_a_map_in_a_plan_without_steps_names_the_missing_steps
-      - tests/test_dogfood_diagrams.py::test_a_single_link_or_a_flat_list_of_steps_stays_a_list
-      - tests/test_dogfood_diagrams.py::test_a_preset_without_the_chain_edge_kinds_still_selects_its_views
-      - tests/test_dogfood_diagrams.py::test_a_criterion_needs_a_feature_that_cites_a_check
-      - tests/test_dogfood_diagrams.py::test_a_plan_map_draws_the_implementing_pull_requests
+      - tests/test_dogfood_diagrams.py:
+          - test_dogfood_diagrams_match_records
+          - test_a_plan_with_no_prerequisites_is_reported_empty_and_not_generated
+          - test_empty_selection_is_reported_and_writes_no_diagram
+          - test_preview_lists_each_view_and_writes_nothing_without_write
+          - test_release_inclusion_reads_squash_subjects_and_not_longer_numbers
+          - test_release_inclusion_reads_subject_lines_reachable_from_the_tag_only
+          - test_a_missing_tag_is_an_error_and_a_shallow_clone_is_unknown
+          - test_maps_release_with_a_missing_tag_exits_non_zero
+          - test_a_malformed_preset_is_e008_in_check_and_maps
+          - test_a_map_in_a_plan_without_steps_names_the_missing_steps
+          - test_a_single_link_or_a_flat_list_of_steps_stays_a_list
+          - test_a_preset_without_the_chain_edge_kinds_still_selects_its_views
+          - test_a_criterion_needs_a_feature_that_cites_a_check
+          - test_a_plan_map_draws_the_implementing_pull_requests
     review:
       by: Ltilak13
       note: >-
@@ -98,16 +105,14 @@ steps:
       date: 2026-12-14
       untestable: GitHub renders Mermaid in its hosted viewer, which no repository test can run.
     pr: [220, 246, 264]
-    edits:
-      - test: tests/test_dogfood_diagrams.py::test_a_criterion_needs_a_feature_that_cites_a_check
-        why: "now passes the Index alone to select_goal, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   map-link-targets:
     issue: 221
     requires: [scoped-record-maps]
     checks:
-      - tests/test_dogfood_diagrams.py::test_pilot_map_links_are_the_diagram_click_targets
-      - tests/test_dogfood_diagrams.py::test_goal_check_targets_link_to_the_anchor_line
-      - tests/test_dogfood_diagrams.py::test_plan_targets_give_each_prerequisite_node_its_own_plan_link
+      - tests/test_dogfood_diagrams.py:
+          - test_pilot_map_links_are_the_diagram_click_targets
+          - test_goal_check_targets_link_to_the_anchor_line
+          - test_plan_targets_give_each_prerequisite_node_its_own_plan_link
     pr: [225, 264, 265]
     edits:
       - test: tests/test_dogfood_diagrams.py::test_pilot_map_links_are_the_diagram_click_targets
@@ -121,11 +126,12 @@ steps:
     base: main
     pr: 803
     checks:
-      - tests/test_scope_review.py::test_each_candidate_lists_uses_owners_and_the_repeated_text
-      - tests/test_scope_review.py::test_missing_evidence_is_marked_unavailable_with_a_reason
-      - tests/test_scope_review.py::test_a_candidate_names_the_defined_terms_it_resembles
-      - tests/test_scope_review.py::test_the_report_is_identical_on_every_run_and_needs_no_credentials
-      - tests/test_scope_review.py::test_discovery_advises_and_a_broken_declaration_fails_the_check
+      - tests/test_scope_review.py:
+          - test_each_candidate_lists_uses_owners_and_the_repeated_text
+          - test_missing_evidence_is_marked_unavailable_with_a_reason
+          - test_a_candidate_names_the_defined_terms_it_resembles
+          - test_the_report_is_identical_on_every_run_and_needs_no_credentials
+          - test_discovery_advises_and_a_broken_declaration_fails_the_check
     review:
       by: Ltilak13
       note: >-
@@ -148,7 +154,8 @@ steps:
     base: claude/brave-fermi-w3v31i-ncd-readme-generation-v2
     pr: 801
     checks:
-      - tests/test_markdown_specs.py::test_every_scenario_of_the_readme_membership_spec_passes
+      - tests/test_markdown_specs.py:
+          - test_every_scenario_of_the_readme_membership_spec_passes
     issue: 647
   no-code-authoring-proof:
     requires: [cli-spec-slice]
@@ -156,7 +163,8 @@ steps:
     base: claude/brave-fermi-w3v31i-ncd-starter
     pr: 821
     checks:
-      - tests/test_readme_composition.py::test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
+      - tests/test_readme_composition.py:
+          - test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
     issue: 648
   inventory-change-decision:
     requires: []
@@ -177,10 +185,11 @@ steps:
     base: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-prototype
     pr: 817
     checks:
-      - tests/test_inventory_examples.py::test_the_table_runs_against_the_service_and_agrees_with_its_requirement
-      - tests/test_inventory_examples.py::test_the_unit_tests_of_the_runner_and_the_generator_pass
-      - tests/test_inventory_examples.py::test_the_generated_feature_is_parsed_and_run_by_cucumber_with_every_step_passing
-      - tests/test_inventory_examples.py::test_a_changed_requirement_sentence_and_a_faulty_rewrite_fail_the_examples
+      - tests/test_inventory_examples.py:
+          - test_the_table_runs_against_the_service_and_agrees_with_its_requirement
+          - test_the_unit_tests_of_the_runner_and_the_generator_pass
+          - test_the_generated_feature_is_parsed_and_run_by_cucumber_with_every_step_passing
+          - test_a_changed_requirement_sentence_and_a_faulty_rewrite_fail_the_examples
   tracking-proof:
     issue: 649
     requires: [frontmatter-tracking/mermaid-blocks, cli-spec-slice]
@@ -194,25 +203,24 @@ steps:
     requires: []
     pr: 522
     checks:
-      - tests/test_constant_fields.py::test_a_field_with_one_value_in_every_record_that_sets_it_warns_at_the_first
-      - tests/test_constant_fields.py::test_a_field_with_two_values_or_set_by_one_record_does_not_warn
-      - tests/test_constant_fields.py::test_a_field_whose_schema_fixes_its_value_does_not_warn
-      - tests/test_constant_fields.py::test_a_nested_field_counts_each_file_as_one_record
+      - tests/test_constant_fields.py:
+          - test_a_field_with_one_value_in_every_record_that_sets_it_warns_at_the_first
+          - test_a_field_with_two_values_or_set_by_one_record_does_not_warn
+          - test_a_field_whose_schema_fixes_its_value_does_not_warn
+          - test_a_nested_field_counts_each_file_as_one_record
   field-readers:
     requires: [constant-field-warning]
     branch: claude/no-code-field-readers
     base: claude/no-code-constant-field-warning
     pr: 523
     checks:
-      - tests/test_field_readers.py::test_every_field_with_a_symbol_or_people_reader_passes
-      - tests/test_field_readers.py::test_a_field_with_no_reader_fails_at_its_line_in_the_schema
-      - tests/test_field_readers.py::test_a_reader_that_names_no_symbol_fails
-      - tests/test_field_readers.py::test_a_schema_that_declares_no_readers_is_not_checked
-      - tests/test_field_readers.py::test_a_nested_field_takes_the_readers_of_the_field_that_contains_it
-      - tests/test_field_readers.py::test_the_feature_schema_names_a_reader_for_every_field
-    edits:
-      - test: tests/test_field_readers.py::test_the_feature_schema_names_a_reader_for_every_field
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_field_readers.py:
+          - test_every_field_with_a_symbol_or_people_reader_passes
+          - test_a_field_with_no_reader_fails_at_its_line_in_the_schema
+          - test_a_reader_that_names_no_symbol_fails
+          - test_a_schema_that_declares_no_readers_is_not_checked
+          - test_a_nested_field_takes_the_readers_of_the_field_that_contains_it
+          - test_the_feature_schema_names_a_reader_for_every_field
   policy-lookups-decision:
     requires: []
     branch: claude/sharp-bohr-i5561b-resolvers-decision
@@ -231,7 +239,8 @@ steps:
     base: claude/sharp-bohr-i5561b-resolvers-decision
     pr: 761
     checks:
-      - tests/test_kinds.py::test_every_policy_names_its_lookups_from_the_closed_set
+      - tests/test_kinds.py:
+          - test_every_policy_names_its_lookups_from_the_closed_set
   vale-vocabulary-decision:
     requires: []
     branch: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-decision
@@ -251,26 +260,30 @@ steps:
     base: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-prototype
     pr: [805, 816]
     checks:
-      - tests/test_vale_export.py::test_a_use_instead_word_that_is_an_alias_or_term_is_reported
-      - tests/test_vale_export.py::test_a_use_instead_word_that_two_records_list_is_reported_once_whatever_its_case
-      - tests/test_vale_ci.py::test_one_file_pins_vale_and_no_script_names_a_version_or_checksum_of_its_own
-      - tests/test_vale_ci.py::test_the_vale_job_runs_the_script_on_the_top_of_a_stack_after_ubiq_check
-      - tests/test_vale_ci.py::test_the_ini_runs_the_generated_style_on_live_docs_and_the_hedging_style_on_the_spec
+      - tests/test_vale_export.py:
+          - test_a_use_instead_word_that_is_an_alias_or_term_is_reported
+          - test_a_use_instead_word_that_two_records_list_is_reported_once_whatever_its_case
+      - tests/test_vale_ci.py:
+          - test_one_file_pins_vale_and_no_script_names_a_version_or_checksum_of_its_own
+          - test_the_vale_job_runs_the_script_on_the_top_of_a_stack_after_ubiq_check
+          - test_the_ini_runs_the_generated_style_on_live_docs_and_the_hedging_style_on_the_spec
   maps-pre-commit:
     requires: []
     pr: 525
     checks:
-      - tests/test_pre_commit_config.py::test_commits_rewrite_stale_record_maps_before_ubiq_check
-      - tests/test_pre_commit_config.py::test_ci_fails_on_a_stale_record_map
-      - tests/test_pre_commit_config.py::test_the_hook_rewrites_a_stale_map_that_the_ci_command_reports
+      - tests/test_pre_commit_config.py:
+          - test_commits_rewrite_stale_record_maps_before_ubiq_check
+          - test_ci_fails_on_a_stale_record_map
+          - test_the_hook_rewrites_a_stale_map_that_the_ci_command_reports
   evidence-anchor-hash:
     requires: []
     pr: 524
     checks:
-      - tests/test_integrity.py::test_the_anchored_paragraph_is_the_run_of_lines_around_the_anchor_that_are_not_blank
-      - tests/test_integrity.py::test_an_edit_outside_the_anchored_paragraph_is_not_drift
-      - tests/test_integrity.py::test_an_edit_inside_the_anchored_paragraph_is_drift_that_names_the_new_digest
-      - tests/test_integrity.py::test_ubiq_check_never_refreshes_the_digest
+      - tests/test_integrity.py:
+          - test_the_anchored_paragraph_is_the_run_of_lines_around_the_anchor_that_are_not_blank
+          - test_an_edit_outside_the_anchored_paragraph_is_not_drift
+          - test_an_edit_inside_the_anchored_paragraph_is_drift_that_names_the_new_digest
+          - test_ubiq_check_never_refreshes_the_digest
   skill-requirements-decision:
     requires: []
     branch: claude/requires-provides
@@ -289,16 +302,17 @@ steps:
     base: claude/requires-provides
     pr: 920
     checks:
-      - tests/test_preconditions.py::test_a_caller_that_does_not_reach_the_provider_is_e024_at_the_caller
-      - tests/test_preconditions.py::test_a_caller_that_also_uses_the_provider_passes
-      - tests/test_preconditions.py::test_the_provider_may_be_reached_through_another_skill
-      - tests/test_preconditions.py::test_a_caller_that_provides_or_needs_the_precondition_passes
-      - tests/test_preconditions.py::test_a_route_edge_does_not_carry_a_precondition
-      - tests/test_preconditions.py::test_a_precondition_no_record_provides_is_e024_at_the_skill_that_needs_it
-      - tests/test_preconditions.py::test_a_precondition_two_records_provide_is_e024_at_each
-      - tests/test_preconditions.py::test_a_precondition_that_nothing_needs_is_w031
-      - tests/test_preconditions.py::test_a_need_must_name_a_precondition_record
-      - tests/test_preconditions.py::test_provided_by_must_name_an_edge
+      - tests/test_preconditions.py:
+          - test_a_caller_that_does_not_reach_the_provider_is_e024_at_the_caller
+          - test_a_caller_that_also_uses_the_provider_passes
+          - test_the_provider_may_be_reached_through_another_skill
+          - test_a_caller_that_provides_or_needs_the_precondition_passes
+          - test_a_route_edge_does_not_carry_a_precondition
+          - test_a_precondition_no_record_provides_is_e024_at_the_skill_that_needs_it
+          - test_a_precondition_two_records_provide_is_e024_at_each
+          - test_a_precondition_that_nothing_needs_is_w031
+          - test_a_need_must_name_a_precondition_record
+          - test_provided_by_must_name_an_edge
   repeated-steps-decision:
     requires: []
     branch: docs/repeated-steps-decision
@@ -317,15 +331,16 @@ steps:
     base: docs/repeated-steps-decision
     pr: 918
     checks:
-      - tests/test_repeated_steps.py::test_a_shared_first_step_is_reported_at_the_first_scenario
-      - tests/test_repeated_steps.py::test_scenarios_that_differ_are_not_reported
-      - tests/test_repeated_steps.py::test_a_shared_when_step_is_not_reported
-      - tests/test_repeated_steps.py::test_an_outline_step_with_a_placeholder_ends_the_shared_run
-      - tests/test_repeated_steps.py::test_a_feature_is_reported_in_place_of_its_rules
-      - tests/test_repeated_steps.py::test_a_rule_with_its_own_background_is_checked_on_its_own
-      - tests/test_repeated_steps.py::test_gherkin_fences_in_markdown_form_one_feature_with_their_own_lines
-      - tests/test_repeated_steps.py::test_check_reports_w032_in_selected_files_without_sync
-      - tests/test_repeated_steps.py::test_without_the_gherkin_extra_nothing_is_reported
+      - tests/test_repeated_steps.py:
+          - test_a_shared_first_step_is_reported_at_the_first_scenario
+          - test_scenarios_that_differ_are_not_reported
+          - test_a_shared_when_step_is_not_reported
+          - test_an_outline_step_with_a_placeholder_ends_the_shared_run
+          - test_a_feature_is_reported_in_place_of_its_rules
+          - test_a_rule_with_its_own_background_is_checked_on_its_own
+          - test_gherkin_fences_in_markdown_form_one_feature_with_their_own_lines
+          - test_check_reports_w032_in_selected_files_without_sync
+          - test_without_the_gherkin_extra_nothing_is_reported
 ---
 
 # Plan: no-code dogfood

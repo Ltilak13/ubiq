@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import xref
+from . import proof, xref
 from .base import LoadError
 from .graph import Edge
 from .records import Glossary, Term, normalize
@@ -66,7 +66,7 @@ def feature_facts(glossary: Glossary, index: Index) -> dict[str, FeatureFacts]:
         facts[normalize(term.term)] = FeatureFacts(
             term, _strings(meta.get("codes")), _strings(meta.get("config")), lines,
             name if isinstance(name, str) else term.term, _strings(meta.get("requires")),
-            _strings(meta.get("checks")), meta.get("scenario") is True,
+            proof.cited(meta), meta.get("scenario") is True,
             _strings(meta.get("conflicts_with")))
     return facts
 

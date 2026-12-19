@@ -41,12 +41,14 @@ criteria:
   AC8:
     priority: P2
     checks:
-      - tests/test_markdownlint_config.py::test_ci_lints_all_markdown_on_main_and_at_the_top_of_each_pull_request_stack
-      - tests/test_adoption_workflow.py::test_adoption_check_is_unfiltered_and_required
-      - tests/test_adoption_workflow.py::test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
-      - tests/test_markdownlint_config.py::test_the_agent_edit_hooks_run_the_markdownlint_hook
-      - tests/test_markdownlint_config.py::test_the_hook_lints_changed_markdown_through_the_pinned_pre_commit_hook_and_blocks_on_a_finding
-      - tests/test_markdownlint_config.py::test_every_relaxed_markdownlint_rule_states_its_reason
+      - tests/test_markdownlint_config.py:
+          - test_ci_lints_all_markdown_on_main_and_at_the_top_of_each_pull_request_stack
+          - test_the_agent_edit_hooks_run_the_markdownlint_hook
+          - test_the_hook_lints_changed_markdown_through_the_pinned_pre_commit_hook_and_blocks_on_a_finding
+          - test_every_relaxed_markdownlint_rule_states_its_reason
+      - tests/test_adoption_workflow.py:
+          - test_adoption_check_is_unfiltered_and_required
+          - test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
   AC9:
     assessment: partial
     priority: P2
