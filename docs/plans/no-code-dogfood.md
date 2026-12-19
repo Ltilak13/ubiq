@@ -105,9 +105,6 @@ steps:
       date: 2026-12-14
       untestable: GitHub renders Mermaid in its hosted viewer, which no repository test can run.
     pr: [220, 246, 264]
-    edits:
-      - test: tests/test_dogfood_diagrams.py::test_a_criterion_needs_a_feature_that_cites_a_check
-        why: "now passes the Index alone to select_goal, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   map-link-targets:
     issue: 221
     requires: [scoped-record-maps]
@@ -117,9 +114,6 @@ steps:
           - test_goal_check_targets_link_to_the_anchor_line
           - test_plan_targets_give_each_prerequisite_node_its_own_plan_link
     pr: [225, 264, 265]
-    edits:
-      - test: tests/test_dogfood_diagrams.py::test_goal_check_targets_link_to_the_anchor_line
-        why: "now passes the Index alone to select_goal, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   candidate-scope-review:
     issue: 219
     priority: P1

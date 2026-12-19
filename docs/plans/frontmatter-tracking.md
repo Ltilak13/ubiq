@@ -115,9 +115,6 @@ steps:
     branch: frontmatter-tracking-finish
     base: main
     pr: 502
-    edits:
-      - test: tests/test_workflow_records.py::test_this_repository_catalogs_and_types_every_workflow_the_action_and_the_hooks
-        why: "now passes the Index alone to measure, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   backfill:
     issue: 127
     priority: P1

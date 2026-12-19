@@ -22,9 +22,6 @@ steps:
           - test_maps_writes_every_generated_list_in_one_run
           - test_check_names_maps_for_each_stale_generated_list
           - test_the_four_generators_print_maps_and_exit_2
-    edits:
-      - test: tests/test_command_surface.py::test_the_four_generators_print_maps_and_exit_2
-        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog, so the test reads the catalog's command names, and requires the removed name to be in none of its groups, where it required the old heading to be gone."
     branch: fc/generators-into-maps
     base: fc/related-into-graph
     pr: 667
@@ -47,9 +44,6 @@ steps:
           - test_diagram_state_prints_the_state_diagram_of_a_records_facts
           - test_diagram_schema_prints_the_bound_schemas
           - test_the_two_diagram_names_print_their_replacement_and_exit_2
-    edits:
-      - test: tests/test_command_surface.py::test_the_two_diagram_names_print_their_replacement_and_exit_2
-        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog, so the test reads the catalog's command names, and no longer names the group that holds `diagram`."
     branch: fc/diagram-command
     base: fc/adoption-plan
     pr: 658
@@ -72,9 +66,6 @@ steps:
           - test_adoption_plan_options_need_plan
           - test_ubiq_plan_prints_its_replacement_and_exits_2
           - test_a_removed_name_runs_nothing_whatever_its_options
-    edits:
-      - test: tests/test_command_surface.py::test_ubiq_plan_prints_its_replacement_and_exits_2
-        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog, so the test reads the catalog's command names; the assertion is unchanged."
     branch: fc/adoption-plan
     base: fc/doctor-to-script
     pr: 657
@@ -101,9 +92,6 @@ steps:
       - tests/test_command_surface.py:
           - test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum
           - test_each_removed_name_points_at_a_command_that_stays
-    edits:
-      - test: tests/test_command_surface.py::test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum
-        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog. The count assertion is unchanged; the check that each command is in exactly one group moved to tests/test_cli_options.py::test_help_groups_every_command_exactly_once, which reads the catalog."
     branch: fc/command-count-guard
     base: fc/generators-into-maps
     pr: 668
