@@ -325,7 +325,8 @@ steps:
     base: claude/sweet-keller-nuiq4e
     pr: 952
     checks:
-      - tests/test_module_jobs.py::test_the_checked_package_holds_exactly_the_modules_that_read_the_check_marker
+      - tests/test_module_jobs.py:
+          - test_the_checked_package_holds_exactly_the_modules_that_read_the_check_marker
   finish-command:
     priority: P3
     requires: []
@@ -333,8 +334,9 @@ steps:
     base: claude/sweet-keller-nuiq4e-checked-package
     pr: 962
     checks:
-      - tests/test_local_checks_match_ci.py::test_the_finish_script_runs_each_check_command_of_the_quality_and_test_jobs_of_ci
-      - tests/test_local_checks_match_ci.py::test_agents_md_names_the_finish_script_and_lists_the_commands_it_runs
+      - tests/test_local_checks_match_ci.py:
+          - test_the_finish_script_runs_each_check_command_of_the_quality_and_test_jobs_of_ci
+          - test_agents_md_names_the_finish_script_and_lists_the_commands_it_runs
   architecture-page:
     priority: P3
     requires: []
@@ -342,11 +344,12 @@ steps:
     base: claude/sweet-keller-nuiq4e-finish-command
     pr: 961
     checks:
-      - tests/test_architecture_page.py::test_the_page_lists_each_package_of_ubiq_with_its_docstring
-      - tests/test_architecture_page.py::test_a_package_that_the_page_lacks_fails_the_check_until_the_page_is_rewritten
-      - tests/test_architecture_page.py::test_a_package_without_a_docstring_fails_the_check
-      - tests/test_architecture_page.py::test_every_module_the_page_names_exists_and_ubiq_yaml_scans_the_page
-      - tests/test_architecture_page.py::test_agents_md_routes_to_the_architecture_page
+      - tests/test_architecture_page.py:
+          - test_the_page_lists_each_package_of_ubiq_with_its_docstring
+          - test_a_package_that_the_page_lacks_fails_the_check_until_the_page_is_rewritten
+          - test_a_package_without_a_docstring_fails_the_check
+          - test_every_module_the_page_names_exists_and_ubiq_yaml_scans_the_page
+          - test_agents_md_routes_to_the_architecture_page
   done-plans-aside:
     priority: P3
     requires: []
@@ -354,26 +357,32 @@ steps:
     base: claude/sweet-keller-nuiq4e-readme-install-first
     pr: 959
     checks:
-      - tests/test_plan_folders.py::test_a_plan_in_the_done_folder_is_done
-      - tests/test_plan_folders.py::test_a_done_plan_is_still_a_plan_record_and_is_listed_in_the_plans_readme
-      - tests/test_plan_index_subfolders.py::test_the_plan_list_stays_in_the_folder_above_every_plan_when_a_done_folder_sorts_first
-      - tests/test_plan_scripts_read_done_plans.py::test_the_acceptance_script_reads_the_plans_in_both_folders
-      - tests/test_plan_scripts_read_done_plans.py::test_the_prototype_section_script_finds_a_step_of_a_done_plan_by_its_pull_request
-      - tests/test_plan_scripts_read_done_plans.py::test_the_decision_gate_reads_the_plans_of_a_revision_in_both_folders
-      - tests/test_cited_test_edits.py::test_a_record_that_moved_to_another_folder_keeps_its_earlier_entries_without_a_report
-      - tests/test_cited_checks_fail_on_base.py::test_a_record_that_only_moved_to_another_folder_cites_nothing_new
+      - tests/test_plan_folders.py:
+          - test_a_plan_in_the_done_folder_is_done
+          - test_a_done_plan_is_still_a_plan_record_and_is_listed_in_the_plans_readme
+      - tests/test_plan_index_subfolders.py:
+          - test_the_plan_list_stays_in_the_folder_above_every_plan_when_a_done_folder_sorts_first
+      - tests/test_plan_scripts_read_done_plans.py:
+          - test_the_acceptance_script_reads_the_plans_in_both_folders
+          - test_the_prototype_section_script_finds_a_step_of_a_done_plan_by_its_pull_request
+          - test_the_decision_gate_reads_the_plans_of_a_revision_in_both_folders
+      - tests/test_cited_test_edits.py:
+          - test_a_record_that_moved_to_another_folder_keeps_its_earlier_entries_without_a_report
+      - tests/test_cited_checks_fail_on_base.py:
+          - test_a_record_that_only_moved_to_another_folder_cites_nothing_new
   done-plan-move:
     requires: [done-plans-aside]
     branch: claude/sweet-keller-nuiq4e-done-plan-move
     base: claude/sweet-keller-nuiq4e-done-plans-aside
     pr: 965
     checks:
-      - tests/test_move_done_plans.py::test_a_done_plan_and_its_feature_file_move_and_a_plan_with_work_stays
-      - tests/test_move_done_plans.py::test_links_to_a_moved_plan_and_links_inside_it_reach_the_same_files
-      - tests/test_move_done_plans.py::test_a_link_in_code_is_left_alone_and_a_file_that_is_not_markdown_is_reported
-      - tests/test_move_done_plans.py::test_a_second_run_moves_nothing
-      - tests/test_move_done_plans.py::test_the_record_prs_job_moves_done_plans_before_the_maps_and_commits_both_sides_of_a_move
-      - tests/test_move_done_plans.py::test_a_plan_in_the_plans_folder_is_not_done
+      - tests/test_move_done_plans.py:
+          - test_a_done_plan_and_its_feature_file_move_and_a_plan_with_work_stays
+          - test_links_to_a_moved_plan_and_links_inside_it_reach_the_same_files
+          - test_a_link_in_code_is_left_alone_and_a_file_that_is_not_markdown_is_reported
+          - test_a_second_run_moves_nothing
+          - test_the_record_prs_job_moves_done_plans_before_the_maps_and_commits_both_sides_of_a_move
+          - test_a_plan_in_the_plans_folder_is_not_done
   readme-install-first:
     priority: P3
     requires: []
@@ -381,7 +390,8 @@ steps:
     base: claude/sweet-keller-nuiq4e-architecture-page
     pr: 960
     checks:
-      - tests/test_readme.py::test_the_install_and_the_first_check_come_before_the_skill_installation
+      - tests/test_readme.py:
+          - test_the_install_and_the_first_check_come_before_the_skill_installation
   cli-shared-setup:
     issue: 551
     requires: []
