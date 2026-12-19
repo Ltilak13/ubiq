@@ -117,6 +117,14 @@ steps:
     requires: [claim-command]
   claim-docs:
     requires: [next-shows-claims, unclaimed-step-check]
+  partial-steps:
+    requires: []
+    branch: claude/quirky-volta-9u8n2m-partial-steps-decision
+    base: main
+  partial-steps-build:
+    requires: [partial-steps]
+    branch: claude/quirky-volta-9u8n2m-partial-steps
+    base: claude/quirky-volta-9u8n2m-partial-steps-decision
 ---
 
 # Plan: checked evidence
@@ -171,6 +179,11 @@ restated here.
   not the step's claim branch.
 - `claim-docs`: Picking free work, the stacks guide, and AGENTS.md say to claim a step before
   starting it.
+- `partial-steps`: The owner accepts [decision 0044](../decisions/0044-partial-steps.md) by
+  merging its pull request.
+- `partial-steps-build`: A step can set `remaining` to say that its merged pull requests
+  delivered part of it. The sync reports no `step-landed` for it, W017 skips it, and step
+  `claim-model` uses it.
 
 A step gets `checks:` in the pull request that starts its work.
 
@@ -179,13 +192,13 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=c38c4ca662ee -->
+<!-- ubiq:map preset=plan-prerequisites base=70864b47dcae -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
   accDescr {
-    checked-evidence has 14 steps.
-    No prerequisites: atomic-claim, cited-edit-ack, evidence-citations and testable-criteria.
+    checked-evidence has 16 steps.
+    No prerequisites: atomic-claim, cited-edit-ack, evidence-citations, partial-steps and testable-criteria.
     cited-formal-exists waits on evidence-citations.
     claim-command waits on atomic-claim.
     claim-docs waits on next-shows-claims and unclaimed-step-check.
@@ -195,8 +208,9 @@ flowchart LR
     evidence-strength waits on cited-formal-exists.
     moved-citations waits on testable-criteria.
     next-shows-claims waits on claim-command.
+    partial-steps-build waits on partial-steps.
     unclaimed-step-check waits on claim-command.
-    Nothing waits on cited-edit-ack, claim-docs, claim-model, covered-drift and criterion-untestable-reason.
+    Nothing waits on cited-edit-ack, claim-docs, claim-model, covered-drift, criterion-untestable-reason and partial-steps-build.
     Implemented by pull requests: atomic-claim (#837), cited-edit-ack (#890), cited-formal-exists (#835), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), moved-citations (#893) and testable-criteria (#891).
   }
   step_1["atomic-claim"]
@@ -211,8 +225,10 @@ flowchart LR
   step_10["evidence-strength (#35;831)"]
   step_11["moved-citations"]
   step_12["next-shows-claims"]
-  step_13["testable-criteria"]
-  step_14["unclaimed-step-check"]
+  step_13["partial-steps"]
+  step_14["partial-steps-build"]
+  step_15["testable-criteria"]
+  step_16["unclaimed-step-check"]
   pr_837["Pull request #35;837"]
   pr_890["Pull request #35;890"]
   pr_835["Pull request #35;835"]
@@ -224,14 +240,15 @@ flowchart LR
   step_9 --> step_3
   step_1 --> step_4
   step_12 --> step_5
-  step_14 --> step_5
+  step_16 --> step_5
   step_3 --> step_6
   step_10 --> step_7
   step_11 --> step_8
   step_3 --> step_10
-  step_13 --> step_11
+  step_15 --> step_11
   step_4 --> step_12
-  step_4 --> step_14
+  step_13 --> step_14
+  step_4 --> step_16
   step_1 -->|implemented by| pr_837
   step_2 -->|implemented by| pr_890
   step_3 -->|implemented by| pr_835
@@ -239,7 +256,7 @@ flowchart LR
   step_9 -->|implemented by| pr_826
   step_10 -->|implemented by| pr_834
   step_11 -->|implemented by| pr_893
-  step_13 -->|implemented by| pr_891
+  step_15 -->|implemented by| pr_891
   click step_3 "https://github.com/Ltilak13/ubiq/issues/830"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/832"
   click step_10 "https://github.com/Ltilak13/ubiq/issues/831"
