@@ -486,14 +486,25 @@ def edge_names(index: Index) -> set[str]:
     return names
 
 
-def edge_inverses(index: Index) -> dict[str, str]:
-    """The phrase each `x-ubiq-ref` edge's target uses for it (`inverse`), by edge name."""
-    names: dict[str, str] = {}
+def _edge_members(index: Index, member: str) -> dict[str, str]:
+    """A text member of each `x-ubiq-ref` annotation that sets it, by edge name; the first wins."""
+    values: dict[str, str] = {}
     for spec in index.config.schemas:
         for annotation in readable_annotations(index, spec.schema):
-            if annotation.ref.inverse:
-                names.setdefault(annotation.ref.edge, annotation.ref.inverse)
-    return names
+            value = getattr(annotation.ref, member)
+            if value:
+                values.setdefault(annotation.ref.edge, value)
+    return values
+
+
+def edge_inverses(index: Index) -> dict[str, str]:
+    """The phrase each `x-ubiq-ref` edge's target uses for it (`inverse`), by edge name."""
+    return _edge_members(index, "inverse")
+
+
+def edge_providers(index: Index) -> dict[str, str]:
+    """The edge that provides each `x-ubiq-ref` edge's targets (`provided_by`), by edge name."""
+    return _edge_members(index, "provided_by")
 
 
 def xref_refs(index: Index) -> list[Ref]:

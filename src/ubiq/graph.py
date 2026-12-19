@@ -9,7 +9,8 @@ Edge kinds:
               Walks show it but stop there.
   <edge>   — a schema property annotated `x-ubiq-ref` names a record in a namespace;
              the edge kind is the annotation's `edge` name (xref.py). Shown in walks,
-             not followed.
+             not followed. An edge with `provided_by` names preconditions, which the
+             walk of invoke and include edges must reach (E024, W031).
   include  — a Markdown link to a record in a shared-part namespace, or one that
              lands, once installed, on another repository's record. Derived from
              the link, so authors don't declare the dependency twice.
@@ -21,7 +22,7 @@ from __future__ import annotations
 import os
 import re
 from collections import Counter
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, NamedTuple
@@ -521,8 +522,77 @@ def across_repositories(refs: list[Ref], layout: Layout,
     return kept
 
 
+def _reaches(out: Mapping[int, list[Edge]], start: Term, goal: Term, avoid: Term) -> bool:
+    """True when a walk of `out` from `start` reaches `goal` without passing through `avoid`."""
+    seen, frontier = {id(start), id(avoid)}, [start]
+    while frontier:
+        node = frontier.pop()
+        if node is goal:
+            return True
+        for e in out.get(id(node), []):
+            if id(e.target) not in seen:
+                seen.add(id(e.target))
+                frontier.append(e.target)
+    return False
+
+
+def _preconditions(edges: Sequence[Edge], providers: Mapping[str, str]) -> list[Diagnostic]:
+    """E024 and W031 for each `x-ubiq-ref` edge whose annotation sets `provided_by`.
+
+    Each target of such an edge (a precondition) needs exactly one record that names it in
+    the providing edge. A record that invokes or includes one that needs a precondition must
+    provide it, need it too (its own callers then answer for it), or reach its provider
+    through its other invoke and include edges. The edges are a set, so the order of the
+    calls is not checked. A precondition that nothing needs is W031.
+    """
+    out: dict[int, list[Edge]] = {}
+    for e in edges:
+        if e.kind in DEPENDS:
+            out.setdefault(id(e.source), []).append(e)
+    diags: list[Diagnostic] = []
+    for need, provide in sorted(providers.items()):
+        needs = [e for e in edges if e.kind == need]
+        given: dict[int, list[Edge]] = {}
+        for e in edges:
+            if e.kind == provide:
+                given.setdefault(id(e.target), []).append(e)
+        needed = {id(e.target) for e in needs}
+        provider: dict[int, Term] = {}
+        for term_id, found in given.items():
+            sources = sorted({e.source.qualified: e.source for e in found}.items())
+            if len(sources) == 1:
+                provider[term_id] = sources[0][1]
+                continue
+            names = ", ".join(name for name, _ in sources)
+            diags += [Diagnostic("E024", f"{e.target.qualified} has {len(sources)} providers ({names}); "
+                                 f"keep one record that {provide} it", e.file, e.line) for e in found]
+        diags += [Diagnostic("W031", f"{e.source.qualified} {provide} {e.target.qualified}, which no record "
+                             f"{need}", e.file, e.line) for e in edges
+                  if e.kind == provide and id(e.target) not in needed]
+        held: dict[int, list[Term]] = {}
+        for e in needs:
+            held.setdefault(id(e.source), []).append(e.target)
+            if id(e.target) not in given:
+                diags.append(Diagnostic("E024", f"{e.source.qualified} {need} {e.target.qualified}, which no "
+                                        f"record {provide}", e.file, e.line))
+        reported: set[tuple[int, int, int]] = set()
+        for e in (e for found in out.values() for e in found):
+            for target in held.get(id(e.target), []):
+                source = provider.get(id(target))
+                key = (id(e.source), id(e.target), id(target))
+                if (source is None or key in reported or source is e.source
+                        or target in held.get(id(e.source), []) or _reaches(out, e.source, source, e.target)):
+                    continue
+                reported.add(key)
+                diags.append(Diagnostic(
+                    "E024", f"{e.source.qualified} {e.name or e.kind + 's'} {e.target.qualified}, which {need} "
+                    f"{target.qualified}, and no record on that route {provide} it ({source.qualified} does)",
+                    e.file, e.line))
+    return diags
+
+
 def check_edges(glossary: Glossary, refs: list[Ref], cfg: EdgeConfig, root: Path,
-                docs: list[Path], layout: Layout) -> list[Diagnostic]:
+                docs: list[Path], layout: Layout, providers: Mapping[str, str]) -> list[Diagnostic]:
     owner = owners(glossary, root, layout.local)
     edges = build_edges(glossary, refs, cfg, root, layout.local) + cross_edges(docs, layout, owner, glossary.index)
     # W004 and a missing-edge W005 check links, not edges, so no edge kind sets them.
@@ -530,7 +600,8 @@ def check_edges(glossary: Glossary, refs: list[Ref], cfg: EdgeConfig, root: Path
                _include_cycles(edges) + _part_inputs(glossary, edges, cfg, layout))
             + at(cfg.severity.get("invoke"), _blocked_invokes(edges, cfg, layout, index=glossary.index))
             + _install_layout(docs, layout, glossary.index)
-            + _drift(glossary, refs, edges, cfg, owner))
+            + _drift(glossary, refs, edges, cfg, owner)
+            + _preconditions(edges, providers))
 
 
 def walk(edges: Sequence[Edge], start: Term | None, callers: bool, depth: int | None) -> list[Edge]:

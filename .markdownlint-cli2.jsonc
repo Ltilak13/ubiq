@@ -52,7 +52,7 @@
       }
     },
     {
-      "filter": ["src/ubiq/sync.md"],
+      "filter": ["src/ubiq/tracking/sync.md"],
       "combine": "merge",
       "config": {
         "MD025": false // the symbol record carries a second H1 for its module; restructuring it is a separate change
