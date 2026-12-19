@@ -149,5 +149,9 @@ Feature: Proven self-adoption
     Then a use_instead word is checked in the glossary
 
   @AC38
+  Scenario: scope-review
+    Then the scope review reports actual candidates and runs in CI
+
+  @AC39
   Scenario: repeated-steps
     Then the Gherkin in a scanned document is checked for repeated setup

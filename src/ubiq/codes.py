@@ -53,7 +53,7 @@ CODES: tuple[Code, ...] = (
     Code('E013', 'field-value',
          'a link to #field whose field is absent, null, not text, or not its label (in any file with frontmatter, a fragment that names no heading or anchor names a field)'),
     Code('E014', 'edge-cycle',
-         'records loop through an `acyclic` x-ubiq-ref edge'),
+         'records loop through an `acyclic` x-ubiq-ref edge, or goal criteria through `assessed_in`'),
     Code('E015', 'readme-membership',
          'invalid README target or membership declaration/link mismatch'),
     Code('E016', 'criterion-scenario',

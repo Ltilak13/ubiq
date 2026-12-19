@@ -118,6 +118,9 @@ criteria:
     adopts: vale-export
   AC38:
     scenario: true
+    adopts: scope-review
+  AC39:
+    scenario: true
     adopts: repeated-steps
 ---
 
