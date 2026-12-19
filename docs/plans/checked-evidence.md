@@ -125,6 +125,13 @@ steps:
     branch: docs/grouped-checks-decision
     base: main
     pr: 901
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision grouped-checks by merging pull request 901."
+      at: 137294bf9e7811e7709096b7172c647d88820f0c
+      date: 2026-12-19
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   grouped-checks-build:
     requires: [grouped-checks]
     branch: feat/grouped-checks

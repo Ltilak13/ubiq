@@ -56,6 +56,7 @@ earlier record's `status` becomes `superseded`.
 | [testable-criteria](0039-testable-criteria.md) | #829 | accepted | 2026-12-18 | no |
 | [tracking-package](0040-tracking-package.md) | #460 | accepted | 2026-12-18 | no |
 | [repeated-steps](0041-repeated-steps.md) | #113 | accepted | 2026-12-19 | yes |
+| [grouped-checks](0042-grouped-checks.md) | #829 | accepted | 2026-12-19 | no |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and

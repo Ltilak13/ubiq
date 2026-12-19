@@ -1,11 +1,11 @@
 ---
 name: grouped-checks
 question: 829
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-18
-by: proposed in a Claude Code session on 2026-12-18, for step grouped-checks of plan checked-evidence
+decided: 2026-12-19
+by: "Ltilak13 accepted it by merging pull request 901"
 built: false
 options: [keep one full node id per entry, make checks a mapping from test file to test names, let an entry of checks be a node id or a group of tests in one file, let an entry of checks be a group of tests in one file or a formal citation]
 outcome:
