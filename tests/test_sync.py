@@ -16,10 +16,10 @@ import yaml
 
 from ubiq.cli import main
 from ubiq.config import InvalidConfig, load_config
-from ubiq.github import ETagReads, GitHub, SharedReads, urllib_fetch
 from ubiq.index import Index
 from ubiq.schemas import RecordFile, record_files
-from ubiq.sync import (
+from ubiq.tracking.github import ETagReads, GitHub, SharedReads, urllib_fetch
+from ubiq.tracking.sync import (
     Snapshot,
     SyncError,
     cmd_sync,
@@ -263,7 +263,7 @@ def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_dri
 
 
 def test_every_issue_number_a_record_names_is_backed(tmp_path):
-    from ubiq.sync import backed_issue_numbers
+    from ubiq.tracking.sync import backed_issue_numbers
     (tmp_path / 'ubiq.yaml').write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "r/*.md", kind: plan}\n')
     (tmp_path / 'r').mkdir()
     (tmp_path / 'r/a.md').write_text(
@@ -578,7 +578,7 @@ def test_pull_request_workflow_checks_base_code_and_previews_head_code(tmp_path)
     git('add', '.')
     git('commit', '-q', '-m', 'base')
     base_sha = git('rev-parse', 'HEAD')
-    with (root / 'src/ubiq/sync.py').open('a') as planner:
+    with (root / 'src/ubiq/tracking/sync.py').open('a') as planner:
         planner.write("""
 
 def extra_label(item, tracked, issues):
@@ -806,7 +806,7 @@ def test_check_baseline_labels_differences_that_a_sync_fixes_as_pending(tmp_path
 def test_baseline_matches_pr_landed_after_a_record_names_its_issue(tmp_path, monkeypatch, capsys):
     before = {'action': 'pr-landed', 'issue': 7, 'pr': 9, 'record': None}
     monkeypatch.setenv('GITHUB_TOKEN', 't')
-    monkeypatch.setattr('ubiq.sync.plan', lambda *args, **kwargs: [{**before, 'record': {'feature': 'x'}}])
+    monkeypatch.setattr('ubiq.tracking.sync.plan', lambda *args, **kwargs: [{**before, 'record': {'feature': 'x'}}])
     baseline = tmp_path / 'base.json'
     baseline.write_text(json.dumps([before]))
     assert cmd_sync(flags(write_repo(tmp_path), check=True, baseline=str(baseline)), Fake({READ: []}), 0) == 0
@@ -995,7 +995,7 @@ def test_ubiq_github_etags_makes_a_check_send_conditional_reads_and_a_second_one
     monkeypatch.setenv('GITHUB_TOKEN', 'secret-token')
     monkeypatch.setenv('UBIQ_GITHUB_ETAGS', str(store))
     fetch = Conditional({'https://api.github.com/repos/o/r/issues?state=all&per_page=100&page=1': ('"i"', [])})
-    monkeypatch.setattr('ubiq.sync.urllib_fetch', fetch)
+    monkeypatch.setattr('ubiq.tracking.sync.urllib_fetch', fetch)
     plain = Fake()
     assert cmd_sync(flags(root, check=True), plain, 0) == 1
     first = json.loads(capsys.readouterr().out)
@@ -1104,7 +1104,7 @@ def test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names(t
     stacked = {'action': 'stack', 'plan': 'p', 'step': 't', 'pr': 9, 'base': 'main', 'expected': ['x']}
     monkeypatch.setenv('GITHUB_TOKEN', 't')
     monkeypatch.setenv('GITHUB_REF', ref)
-    monkeypatch.setattr('ubiq.sync.plan', lambda *args, **kwargs: [restarted, stacked])
+    monkeypatch.setattr('ubiq.tracking.sync.plan', lambda *args, **kwargs: [restarted, stacked])
     baseline = tmp_path / 'base.json'
     baseline.write_text(json.dumps([restarted, stacked]))
     pulls = [{'number': n, 'head': {'ref': head, 'repo': {'full_name': 'o/r'}},
@@ -1117,7 +1117,7 @@ def test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names(t
 
 
 def test_ignore_derived_drops_only_the_derived_status_labels():
-    from ubiq.sync import drift
+    from ubiq.tracking.sync import drift
     review = {'action': 'label', 'issue': 1, 'add': ['status: in review'], 'remove': ['status: in progress']}
     unreview = {'action': 'label', 'issue': 2, 'add': [], 'remove': ['Status: In Review']}
     priority = {'action': 'label', 'issue': 3, 'add': ['priority: P1'], 'remove': []}
@@ -1145,7 +1145,7 @@ def test_check_ignore_derived_passes_when_only_in_review_labels_lag(tmp_path, mo
             return snapshot if 'page=1' in url else []
         return {}
     monkeypatch.setenv('GITHUB_TOKEN', 't')
-    from ubiq.sync import cmd_sync
+    from ubiq.tracking.sync import cmd_sync
     assert cmd_sync(flags(root, check=True), transport, pause=0) == 1
     capsys.readouterr()
     assert cmd_sync(flags(root, check=True, ignore_derived=True), transport, pause=0) == 0
@@ -1185,7 +1185,7 @@ def test_a_check_that_ignores_derived_facts_does_not_read_the_comments_of_closed
 # -- issue references and "met at" ---------------------------------------------------
 
 def test_commit_messages_and_branch_names_name_issues():
-    from ubiq.github import branch_numbers, referenced_numbers
+    from ubiq.tracking.github import branch_numbers, referenced_numbers
     assert referenced_numbers("feat: x\n\nRefs #12\nPart of o/r#13, closes #14\nrefs other/r#15", "o/r") == (12, 13, 14)
     assert referenced_numbers("`Refs #9` in code is not a reference") == ()
     assert branch_numbers("claude/x-issue-70") == (70,)
@@ -1222,7 +1222,7 @@ def test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once():
     assert not [a for a in plan([item], Snapshot([done])) if a['action'] == 'comment']
     # Without the comments read, nothing is known and nothing is posted.
     assert not [a for a in plan([item], Snapshot([issue(7, state='closed')])) if a['action'] == 'comment']
-    from ubiq.sync import confirmable, drift
+    from ubiq.tracking.sync import confirmable, drift
     assert confirmable([item], [issue(7, state='closed')]) == [7]
     assert drift([comment], ignore_derived=True) == [] and drift([comment]) == [comment]
 

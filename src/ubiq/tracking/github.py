@@ -26,8 +26,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TypeVar
 
+from ..markdown import HTML_COMMENT_RE, blank_code
 from .landed import step_spans
-from .markdown import HTML_COMMENT_RE, blank_code
 
 # Anyone can write a marker into an issue; only the workflow's own issues count.
 BOT = 'github-actions[bot]'
