@@ -33,10 +33,11 @@ add or schedule a step.
 The list above is generated from the records by `ubiq maps --write`, and `ubiq check` fails when
 it is stale.
 
-A finished plan lives in [done](done/). The `record-prs` job sets a plan's `status: done` on `main`
-when its last step is proved, and no job moves the file, so a `done` plan can sit in this folder until
-someone moves it. Move it, and its `.feature` file if it has one, to `done/` with `git mv` in your next
-pull request that touches the plans.
+A finished plan lives in [done](done/), so this folder holds only plans that still have work. The
+`record-prs` job sets a plan's `status: done` on `main` when its last step is proved, and the same
+commit moves the plan with [move_done_plans.py](../../scripts/move_done_plans.py), which also moves
+its `.feature` file and rewrites every relative link to it and inside it. When you set `status: done`
+by hand, run that script in the same pull request.
 
 ## Prototype a proposed plan
 
