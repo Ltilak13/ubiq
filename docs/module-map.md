@@ -86,6 +86,7 @@ flowchart TD
   m_scenarios["scenarios"]
   m_schema_diagram["schema_diagram"]
   m_schemas["schemas"]
+  m_scope_review["scope_review"]
   m_spec_kit["spec_kit"]
   m_state_diagram["state_diagram"]
   m_step_refs["step_refs"]
@@ -157,6 +158,7 @@ flowchart TD
   m_cli --> m_new
   m_cli --> m_overlap
   m_cli --> m_query
+  m_cli --> m_scope_review
   m_cli --> m_tracking_ready
   m_collisions --> m_build
   m_collisions --> m_feature_impact
@@ -170,7 +172,6 @@ flowchart TD
   m_decisions --> m_index
   m_dependencies --> m_glossary
   m_dependencies --> m_readmes
-  m_dependencies --> m_revision
   m_discovery --> m_globs
   m_discovery --> m_records
   m_feature_impact --> m_interactions
@@ -204,7 +205,7 @@ flowchart TD
   m_pytest_plugin --> m_adoption
   m_query --> m_coverage
   m_query --> m_dependencies
-  m_readmes --> m_config
+  m_readmes --> m_field_edits
   m_record_maps --> m_baseline
   m_record_maps --> m_mermaid
   m_record_maps --> m_revision
@@ -221,6 +222,7 @@ flowchart TD
   m_schema_diagram --> m_schemas
   m_schemas --> m_integrity
   m_schemas --> m_xref
+  m_scope_review --> m_records
   m_spec_kit --> m_markdown
   m_state_diagram --> m_mermaid
   m_step_refs --> m_schemas
@@ -239,7 +241,6 @@ flowchart TD
   m_tracking_sync --> m_tracking_github
   m_vale --> m_records
   m_view_edits --> m_build
-  m_view_edits --> m_field_edits
   m_view_edits --> m_writes
   m_workflow_diagram --> m_catalog
   m_workflow_diagram --> m_mermaid

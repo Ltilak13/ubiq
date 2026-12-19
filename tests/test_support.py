@@ -150,7 +150,7 @@ def repo(tmp_path, statuses=STATUSES, *, pyproject=PYPROJECT, workflow=WORKFLOW,
 
 
 def drift(root):
-    return [d for d in check_support(load_config(root), TODAY, index=Index(load_config(root)))]
+    return [d for d in check_support(Index(load_config(root)), TODAY)]
 
 
 def messages(root):
@@ -163,7 +163,7 @@ def test_consistent_records_and_views_report_nothing(tmp_path):
 
 @pytest.mark.repo
 def test_this_repository_has_no_support_drift():
-    diags = check_support(load_config(REPO), TODAY, index=Index(load_config(REPO)))
+    diags = check_support(Index(load_config(REPO)), TODAY)
     assert diags == []
     statuses = {p.stem: p.read_text() for p in (REPO / ".ubiq/support").glob("*.md")}
     assert sorted(statuses) == [f"python-3.{n}" for n in range(10, 15)]
@@ -371,7 +371,7 @@ def test_support_and_feature_records_share_the_schema_walk_parse(tmp_path, monke
     paths = [*(root / ".ubiq/support").glob("*.md"), root / "features/jsonpath.md"]
     for path in paths:  # what the schema walk of `ubiq check` has already read
         schemas.read_frontmatter(path, index)
-    assert check_support(cfg, TODAY, index=index) == []
+    assert check_support(index, TODAY) == []
     assert len(parsed) == len(paths)
     assert set(parsed.values()) == {1}
 

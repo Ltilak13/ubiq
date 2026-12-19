@@ -124,6 +124,57 @@ The maintenance report should say what changed, what was checked, and what
 still needs a decision. Linking mentions inside existing prose is opt-in.
 Commits and pushes are separate actions.
 
+#### Review a candidate's scope
+
+`ubiq terms --candidates --scope` joins each candidate name with the evidence for
+deciding what it should become: every use with the record that owns that file, the
+defined terms it resembles (local or imported), and the near-duplicate paragraphs around
+it from `ubiq overlap`. Evidence the repository cannot give reads `unavailable` and says
+why. The report is deterministic, needs no agent, and runs in CI as advice. `ubiq check`
+fails only on the references and views the repository declares. Candidate volume never
+promotes a record.
+
+Read each candidate against this checklist before you promote it:
+
+| Finding | Becomes |
+| --- | --- |
+| A resembling term has the same meaning | An alias of the existing definition |
+| The name has one meaning that no record states | A new term |
+| The repeated paragraph is a rule or a procedure | A shared part that the owners link to |
+| The name is something an agent or a person calls | A callable artifact, such as a skill |
+| The overlap runs through ordered steps that several records follow | A workflow record |
+| The uses share only the word | Incidental wording: add it to `candidate_except` |
+
+The right unit is often larger than the repeated token. In a repository where two
+skills both say "label the issue `ready-for-agent`, assign it to the next free agent,
+and post the summary comment", the report shows the same paragraph under both owners.
+The repeated unit is that procedure, and one shared part replaces both copies. A term
+for `ready-for-agent` alone would leave the two copies in place.
+
+Record what you adopted, staged, and deferred in the plan step that ran the review,
+so the next review starts from it.
+
+## Start from the goal and feature starter
+
+[examples/starter](../examples/starter) is a small repository that `ubiq check` passes: one
+[goal](../examples/starter/docs/goals/greeting-goal.md) whose criterion a
+[feature](../examples/starter/docs/features/greeting.md) supports with a cited test, the
+schemas that validate both, and the generated evidence map that
+[decision 0020](decisions/0020-record-map-coverage.md) asks for. Take it at a release tag, so
+the schemas match that release. To adopt it, copy the starter's files into your repository, then
+rename the goal and feature, replace the sample code and test with your own, and run:
+
+```sh
+ubiq maps --write   # refresh the evidence map after you edit a record
+ubiq check          # schemas, references, the cited test, and the map
+```
+
+The starter's schemas are copies of this repository's goal, feature, tracking, and primitives
+schemas without the reader annotations that name this repository's code.
+`scripts/sync_starter_schemas.py` rewrites them, and a test fails when they drift. The
+[starter tests](../tests/test_starter.py) copy the starter to a new directory and check it.
+Whether a second repository keeps the checks enabled is not yet measured.
+
 ## Link records and prose
 
 Install and initialize with the [README quick start](../README.md#quick-start-with-the-cli).
