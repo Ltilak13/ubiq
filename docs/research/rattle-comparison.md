@@ -151,6 +151,119 @@ These are candidates, not decisions:
    not end." is like a Rattle program built without proofs. The check output
    could list such procedures, so that a reader sees where tests alone stand.
 
+## Logic notation
+
+A rule in a record is a proposition. Three symbols of logic separate what the
+checks of the Markdown compiler establish:
+
+| Symbol | Reading | Level | In ubiq |
+| --- | --- | --- | --- |
+| `φ → ψ` | If φ, then ψ. | In a sentence | A rule's English. The [Attempto research](attempto-controlled-english.md#construct-table) maps "if … then", "every", "no", and "a" to `→`, `∀`, `¬`, and `∃`. |
+| `Γ ⊢ φ` | φ follows from the assumptions Γ by the rules of a proof. | About a proof | A Lean theorem. Γ holds the rules that the record states and the contracts of its adapters. |
+| `M ⊨ φ` | φ is true in the model M. | About truth | A check that runs: a scenario, a bounded check, or a property test |
+
+`→` is also the arrow of a Lean signature, such as
+`Stock → Item → Except Failure Stock`. The
+[Markdown compiler](markdown-compiler.md#functions-are-values) uses this link,
+the Curry–Howard correspondence.
+
+The strengths of [decision 0030](../decisions/0030-evidence-citations.md) map
+to these symbols:
+
+| Strength in decision 0030 | Judgment |
+| --- | --- |
+| `example`, a pytest node id | `M ⊨ φ` for the models that the test builds |
+| `bounded`, a Kani harness | `M ⊨ φ` for every model up to a bound |
+| `model`, a TLA+ model | `M ⊨ φ` for every state of a finite model |
+| `proof`, a Lean theorem or a Bend law | `Γ ⊢ φ`, so φ is true in every model of Γ |
+
+The notation also says what Lean found in the
+[prototype](markdown-compiler.md#what-lean-found). Conservation was true in
+every state that the bounded check reached, but `Γ ⊬ φ`: the property is not
+inductive. The rule "each label names at most one reservation" was missing
+from Γ, and a proof attempt asked for it.
+
+The symbols are a printed view, not an edited source. The English stays the
+source ([decision 0008](../decisions/0008-english-source.md)), and the IR
+already has one meaning and several notations
+([one model, several notations](markdown-compiler.md#one-model-several-notations)).
+A printed logical form under each rule lets a reviewer check that the
+compiler read the sentence as its author meant it.
+
+Three kinds of logic are outside the current design:
+
+- Temporal logic. "Never" and "always" are safety properties (`□`), which a
+  rule can state. "Eventually" (`◇`) is liveness, which no rule can state.
+  Rattle lists liveness as an open question too.
+- Deontic logic: "must", "may", and "should". The Attempto pages give no rules
+  for modal words, but most of this repository's agent instructions use them.
+- Hoare triples, `{P} f {Q}`. These are Rattle's `requires` and `ensures`. A
+  precondition step ("If …, fail with …") and the rules of a record already
+  give a function this shape.
+
+## Ubiq as the interface to Rattle
+
+Ubiq could be the readable source of a Rattle crate, and Rattle could prove
+the code against it. The interface is the compiled form of
+[decision 0011](../decisions/0011-compiled-form.md). A Rattle backend adds an
+emitter on one side of it and a reader on the other:
+
+```mermaid
+flowchart LR
+    accTitle: How would ubiq records reach Rattle and come back?
+    accDescr: Ubiq parses an English record into the compiled form. An emitter writes a Rattle crate from it. The Rattle build verifies the crate. A reader turns the verdict into diagnostics on English lines and evidence on criteria.
+    R["English record"] -->|ubiq| IR["Compiled form, JSON"]
+    IR -->|emitter| C["Rattle crate"]
+    C -->|Rattle build| V["Verdict"]
+    V -->|reader| D["Diagnostics and evidence"]
+    D -.-> R
+```
+
+The [Rattle guide](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md)
+describes a crate in terms that match a module record:
+
+| Module record | Rattle crate |
+| --- | --- |
+| Glossary terms and their definitions | `specs/*.antt`, where a crate defines the vocabulary of its contracts |
+| Types and limits, such as `minimum` | Structs and enums, with a `ghost` invariant field |
+| A signature and its declared errors | A `fn` signature that returns a `Result` |
+| Rules | `ensures` clauses, type invariants, or lemmas |
+| Total by default, or "This procedure may not end." | `#![total]`, or `#[partial]` |
+| "The X decreases each time." | A measure in `proofs/Invariants.antt` |
+| Scenarios | `#[test]` functions, which a Rattle build verifies |
+| A `generated` procedure | The function body |
+| A `bound` function | Hand-written code. Ubiq writes only its contract. |
+
+The layer has four parts:
+
+1. An emitter that writes `src/` contracts, `specs/`, tests, and
+   `BUILD.bazel` from the compiled form. It is one more target of the
+   generator.
+2. A source map from each generated name to the record and line that it comes
+   from, so that a failed goal names an English sentence.
+3. A reader of the verdict. A Rattle build prints each open goal with what is
+   known there, and the axioms that the program depends on. The reader turns
+   them into diagnostics and into evidence with the strength `proof`, under
+   Rattle's trusted base and the printed axioms.
+4. An ownership rule. Generated files are read-only, by the
+   [fact homes policy](../policies/fact-homes.md#derived-files). People and
+   agents own `proofs/` and hand-written bodies. An edit to the English
+   changes the statements, and AnTT then rejects a proof that no longer fits.
+
+The hard parts:
+
+- A rule of a module holds for every reachable state, but a Rattle contract
+  belongs to one function. An invariant becomes a type invariant on the state
+  and an `ensures` clause on each action. A rule about two calls, such as
+  idempotence, needs a lemma.
+- In a contract, a `u8` is a natural number, and each operator in the code
+  creates an obligation against overflow. The IR must define each operation
+  once (candidate 1 above).
+- Two front ends are trusted: English to the IR, and Rattle source to MIR. A
+  printed logical form is how a person checks the first one.
+- Rattle is a research preview that runs only on x86-64 Linux, needs Bazel,
+  and takes hours to build. It stays an optional backend, as Lean is.
+
 ## Not decided here
 
 - Whether any candidate above becomes a step of a plan.
