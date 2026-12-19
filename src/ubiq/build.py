@@ -48,7 +48,7 @@ from .catalog import anchor as catalog_anchor
 from .catalog import glob_matches as catalog_glob_matches
 from .check import at, restated_values, run_checks
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
-from .cycles import check_cycles, check_symmetric
+from .cycles import check_criterion_cycles, check_cycles, check_symmetric
 from .decisions import cited_proposed_diagnostics, decision_diagnostics
 from .dependencies import UnavailableDependency, load_dependency
 from .discovery import markdown_files
@@ -455,7 +455,7 @@ def _schema_rule(item: Build) -> list[Diagnostic]:
     def symbols() -> set[str]:
         return {record.id for record in item.symbols().records}
     return [*check_schemas(item.index, item.glossary), *check_cycles(item.index, item.glossary),
-            *check_symmetric(item.index, item.glossary),
+            *check_symmetric(item.index, item.glossary), *check_criterion_cycles(item.index),
             *constant_field_diagnostics(item.index), *field_reader_diagnostics(item.index, symbols)]
 
 

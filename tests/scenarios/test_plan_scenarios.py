@@ -848,3 +848,134 @@ def _(repo):
     assert row["observations"] >= 1 and row["status"] == "observed"
     readme = (repo["scorecard_root"] / "docs/adoption.md").read_text()
     assert "[scope-review](../src/ubiq/features/scope-review.md#name) | observed | " in readme
+
+
+# -- README generation ---------------------------------------------------------------
+
+README_CONFIG = ('docs: ["**/*.md"]\n'
+                 'glossary: [{glob: "skills/*/SKILL.md", term_field: name, ns: skill},'
+                 ' {glob: "docs/goals/*.md", term_field: name, ns: goal}]\n')
+README_START = "<!-- ubiq:readme:start -->\n"
+README_END = "<!-- ubiq:readme:end -->\n"
+
+
+def readme_skill(name, summary):
+    return f"---\nname: {name}\nreadme: root\nsummary: {summary}\n---\nBody.\n"
+
+
+def readme_fixture(repo, body, details=False):
+    write(repo, "ubiq.yaml", README_CONFIG)
+    write(repo, "skills/a/SKILL.md", readme_skill("a", "Fresh words."))
+    write(repo, "skills/b/SKILL.md", readme_skill("b", "The B thing."))
+    section = README_START + body + README_END
+    if details:
+        section = "<details>\n<summary>Skills</summary>\n\n" + section + "\n</details>\n"
+    write(repo, "README.md", "# Demo\n\nProse before.\n\n" + section + "\nProse after.\n")
+
+
+def reported(repo):
+    """The (code, file, line) of each diagnostic that `ubiq check` printed."""
+    root = str(repo["root"]) + "/"
+    return {(m["code"], m["file"], int(m["line"])) for m in re.finditer(
+        r"^(?P<file>\S+?):(?P<line>\d+): (?P<code>[EW]\d+) ", repo["out"].replace(root, ""), re.MULTILINE)}
+
+
+@given("a README with prose around a managed feature section")
+def _(repo):
+    readme_fixture(repo, "- **a**: [Stale words.](skills/a/SKILL.md#summary)\n")
+
+
+@when("I run the generator")
+def _(repo):
+    repo["before"] = snapshot(repo["root"])
+    run_maps(repo)
+
+
+@then("it prints a diff and writes nothing")
+def _(repo):
+    assert "+- **b**: [The B thing.](skills/b/SKILL.md#summary)" in repo["out"]
+    assert "+- **a**: [Fresh words.](skills/a/SKILL.md#summary)" in repo["out"]
+    assert snapshot(repo["root"]) == repo["before"]
+
+
+@then('with "--write" only the text between the markers changes')
+def _(repo):
+    run_maps(repo, "--write")
+    before = repo["before"]["README.md"]
+    after = (repo["root"] / "README.md").read_text()
+    head, _, rest = before.partition(README_START)
+    _, _, tail = rest.partition(README_END)
+    assert after.startswith(head + README_START) and after.endswith(README_END + tail)
+    assert after != before and "[Fresh words.]" in after and "- **b**" in after
+    assert {k: v for k, v in snapshot(repo["root"]).items() if k != "README.md"} == {
+        k: v for k, v in repo["before"].items() if k != "README.md"}
+
+
+@given(parsers.parse('the managed section inside a "<details>" block with a missing member and a stale value'))
+def _(repo):
+    readme_fixture(repo, "- **a**: [Stale words.](skills/a/SKILL.md#summary)\n", details=True)
+
+
+@then("it reports both with their source locations")
+def _(repo):
+    assert repo["status"] == 1, repo["out"]
+    assert {("E013", "README.md", 9), ("E015", "skills/b/SKILL.md", 3)} <= reported(repo)
+
+
+@given("a stale field link in README prose outside the markers")
+def _(repo):
+    readme_fixture(repo, "- **a**: [Fresh words.](skills/a/SKILL.md#summary)\n"
+                         "- **b**: [The B thing.](skills/b/SKILL.md#summary)\n")
+    text = (repo["root"] / "README.md").read_text()
+    write(repo, "README.md", text + "\nSee [old words](skills/a/SKILL.md#summary).\n")
+
+
+@then("it reports the link")
+def _(repo):
+    assert repo["status"] == 1, repo["out"]
+    assert [item for item in reported(repo) if item[0] == "E013"] == [("E013", "README.md", 12)]
+
+
+@given(parsers.parse('a README link to a goal record and its "{label}"'))
+def _(repo, label):
+    goal = "---\nname: {name}\ncriteria:\n  {label}:\n    text: One.\n    assessed_in: {{goal: {other}, criterion: {label}}}\n---\n# Goal\n"
+    schema = {"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {
+        "name": {"type": "string"},
+        "criteria": {"type": "object", "patternProperties": {"^AC[1-9][0-9]*$": {"type": "object", "properties": {
+            "assessed_in": {"type": "object", "properties": {
+                "goal": {"type": "string", "x-ubiq-ref": {"ns": "goal", "edge": "assessed_in"}},
+                "criterion": {"type": "string"}}}}}}}}}
+    write(repo, "ubiq.yaml", README_CONFIG + 'schemas:\n  - schema: goal.json\n    files: ["docs/goals/*.md"]\n'
+                                              "    format: frontmatter\n")
+    write(repo, "goal.json", json.dumps(schema))
+    write(repo, "docs/goals/a.md", goal.format(name="a", other="b", label=label))
+    write(repo, "docs/goals/b.md", goal.format(name="b", other="a", label=label))
+    write(repo, "README.md", f"A claim: [it works](docs/goals/a.md#{label}).\n")
+
+
+@then("the link resolves")
+def _(repo):
+    assert not [item for item in reported(repo) if item[0] == "E013"], repo["out"]
+
+
+@then("a reference cycle between criteria is reported, not followed")
+def _(repo):
+    assert [item for item in reported(repo) if item[0] == "E014"] == [("E014", "docs/goals/a.md", 6)]
+    assert "assessed_in cycle: a/AC6 (a.md:6) -> b/AC6 (b.md:6) -> a/AC6" in repo["out"]
+
+
+@given(parsers.parse('the README after one "{flag}"'))
+def _(repo, flag):
+    readme_fixture(repo, "- **a**: [Stale words.](skills/a/SKILL.md#summary)\n")
+    run_maps(repo, flag)
+    assert repo["status"] == 0 and "updated: README.md" in repo["out"]
+
+
+@when("I run the generator again")
+def _(repo):
+    run_maps(repo)
+
+
+@then("it reports no changes")
+def _(repo):
+    assert repo["status"] == 0 and repo["out"] == ""

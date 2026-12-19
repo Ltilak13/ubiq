@@ -199,6 +199,19 @@ membership. `ubiq check` reports discrepancies without editing the README.
 A README line is a field link, so `ubiq sync` carries an edited line back to its field
 and rewrites the record's other README lines ([editing a field link](#editing-a-field-link)).
 
+`ubiq maps` generates the managed section of each live README that records declare. Without
+`--write` it prints the diff, and with `--write` it changes only the lines between the markers.
+A line that links to a declaring record keeps its place and its text around the link, and the
+label becomes the field's value. A declaring record with no line gets
+`- **name**: [value](path#field)` after the others, in order of name, showing its `summary` or
+else its `description`. A line that links to no declaring record stays, so `ubiq check` still
+reports it. A README with declarations needs exactly one managed section, and a record that
+sets neither field is an error that writes nothing. A second run reports no change.
+
+A link to a goal record whose fragment names one of its criteria (`goals/a.md#AC6`) names that
+criterion and is not a field link. A fragment that names neither a heading, a field, nor a
+criterion is still E013.
+
 ## Diagnostics
 
 Every code is defined once, in [codes.py](../src/ubiq/codes.py), and `ubiq check --help` lists them.
@@ -222,7 +235,7 @@ give the detail of each code.
 | `E011` | include-cycle | error | a shared part includes itself through other parts |
 | `E012` | part-input | error | an include names no value, or an undeclared one, for a part input |
 | `E013` | field-value | error | a link to #field whose field is absent, null, not text, or not its label (in any file with frontmatter, a fragment that names no heading or anchor names a field) |
-| `E014` | edge-cycle | error | records loop through an `acyclic` x-ubiq-ref edge |
+| `E014` | edge-cycle | error | records loop through an `acyclic` x-ubiq-ref edge, or goal criteria through `assessed_in` |
 | `E015` | readme-membership | error | invalid README target or membership declaration/link mismatch |
 | `E016` | criterion-scenario | error | a `scenario: true` criterion, feature or plan step has no tagged scenario, or a tag names no such record |
 | `E017` | support-drift | error | a view disagrees with the support records |
@@ -389,7 +402,9 @@ give the detail of each code.
   field. Only a top-level annotated field of a frontmatter-bound record is a node,
   because a nested field (a goal criterion's `requires`) has a source that is not a
   record of the namespace. A `within` annotation (plan step `requires`) is checked per
-  file and the message gives each step's line.
+  file and the message gives each step's line. Goal criteria that point at one another
+  through `assessed_in` loop the same way (`assessed_in cycle: a/AC1 (a.md:6) -> b/AC1
+  (b.md:6) -> a/AC1`), and the message sits at the first criterion.
 - `E019` unproved plan step — a plan with `status: done` has a step with no executable
   proof (`checks:` or `scenario: true`) and not `status: done` with a `review`. The sync closes the plan's issue with a comment that
   lists each step and its proof, so each step needs one.
