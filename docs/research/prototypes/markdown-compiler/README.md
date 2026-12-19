@@ -82,6 +82,17 @@ python compile.py /tmp/m4.md
 [trusted-base.md](trusted-base.md) lists each part that the compiler trusts and does not
 check, and what a bug in each part would let through.
 
+[assumptions.py](assumptions.py) lists what one module assumes, as JSON: the contract of each
+`bound` function, each procedure that says "This procedure may not end.", and the depth and
+values of the bounded check. It imports `compile.py` and does not change it:
+
+```sh
+python assumptions.py inventory.md --depth 3
+```
+
+The worked example has no adapter and no procedure that may not end. The
+[test fixture](../../../../tests/fixtures/assumption-report/inventory.md) adds one of each.
+
 ## What it does not do
 
 - It runs no scenario against a hand-written service. The

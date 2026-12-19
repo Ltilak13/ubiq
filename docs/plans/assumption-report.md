@@ -19,6 +19,16 @@ steps:
           - test_a_page_that_omits_an_imported_module_is_caught
   assumption-json:
     requires: [assumption-report-decision]
+    checks:
+      - tests/test_assumption_report_prototype.py:
+          - test_a_bound_function_is_listed_with_its_contract_taken_as_given
+          - test_an_adapter_names_the_scenarios_that_call_it_and_the_rules_over_every_action
+          - test_a_procedure_that_may_not_end_is_listed_with_no_termination_proof
+          - test_the_search_does_not_run_an_adapter_and_each_rule_says_so
+          - test_the_bounded_check_reports_the_depth_and_cases_that_compile_py_explores
+          - test_the_worked_example_assumes_no_adapter_and_no_procedure_that_may_not_end
+          - test_a_function_without_a_procedure_that_is_not_bound_is_still_an_error
+          - test_the_command_writes_the_report_as_json
   assumptions-in-compiled-form:
     requires: [assumption-json]
 ---
