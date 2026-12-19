@@ -65,6 +65,16 @@ steps:
       - {goal: domain-schema-goal, criterion: AC10}
   route-human-agent-readability:
     requires: []
+    branch: claude/cool-galileo-23jary-route-readability
+    base: claude/cool-galileo-23jary-route-code-records
+    pr: 939
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Routes human and agent readability AC8 (checks), AC9 and AC10 (partial), and AC11 (deferred)."
+      at: 16656ba8a283b71f960b741a867d8419b784c6de
+      date: 2026-12-19
+      untestable: "The step's outcome is the route each criterion takes, a judgment of the evidence against its acceptance text; the criteria's own citations are the proof."
     advances:
       - {goal: human-agent-readability-goal, criterion: AC10}
       - {goal: human-agent-readability-goal, criterion: AC11}
@@ -168,7 +178,7 @@ owner signs. A step gets `checks:` in the pull request that starts its work.
 - `route-code-records`: Route AC4 and AC9 of the [code records goal](../goals/code-records-goal.md). AC4 is a failing and then passing run for one diagnostic that a record defines; no plan step builds the rule engine yet, so the prototype proposes it `deferred`. AC9 is a test of the interactions derived from shared symbols, keys, codes, and record kinds, and of the collisions between open pull requests; the prototype cites the tests of all but record kinds, which no code derives yet, so AC9 is `partial`.
 - `route-composable-knowledge`: Route AC3, AC5, AC7, AC8, AC9, AC11, and AC12 of the [composable knowledge goal](../goals/composable-knowledge-goal.md). AC3 is a test that overlap reports the same clusters on both surveyed repositories. AC5, AC7, AC8, and AC9 name implementation evidence and a review: the tests cover typed relationships, relationship semantics, and cycle and completion rules, and the review stays only where the criterion judges the maintainer's extractions. AC11 and AC12 are tests of the installed-directory collision and of a field link into an installed skill.
 - `route-domain-schema`: Route AC1, AC3, AC5, AC7, AC8, AC9, and AC10 of the [domain schema goal](../goals/domain-schema-goal.md). Each becomes a test on a fixture repository: the proposal of evidenced domains (AC1), the review before migration (AC3), the record and relationship checks with their quality measures (AC5), maintenance that does not reclassify silently (AC7), migration that keeps content, identities, aliases, and references (AC8), the multi-domain cases (AC9), and staged candidates (AC10). The numerical coverage targets and the representative repositories are set when each test is designed.
-- `route-human-agent-readability`: Route AC10 and AC11 of the [human and agent readability goal](../goals/human-agent-readability-goal.md). AC10 is a test that a generated view in a hand-edited file changes only when the records it renders change; AC11 is a test of the language server's hover and go-to-definition, and needs the server to exist first.
+- `route-human-agent-readability`: Route AC10 and AC11 of the [human and agent readability goal](../goals/human-agent-readability-goal.md). AC10 is a test that a generated view in a hand-edited file changes only when the records it renders change; AC11 is a test of the language server's hover and go-to-definition, and needs the server to exist first. The prototype leaves AC10 partial, because a record map links cited tests by line number and so changes when a test file does, and proposes AC11 `deferred`, because nothing schedules the server.
 - `route-no-code-spec`: Route AC1, AC3, AC5, AC7, AC8, AC9, AC10, and AC11 of the [no-code spec goal](../goals/no-code-spec-goal.md). Each becomes a test of the check the criterion names: a named check per fact kind (AC1), the field link that declares its field (AC3), the controlled vocabulary and its Vale export (AC5), the worked example in CI (AC7), the stale generated file or section (AC8), the section that should be its own record (AC9), the agentless change from a Markdown edit through its checks (AC10), and the reader of each schema field (AC11).
 - `route-quick-adoption`: Route AC1, AC2, AC3, AC5 of the [quick adoption goal](../goals/quick-adoption-goal.md). AC1 is a test that adding a skill touches at most two files; AC2 is a test of the short upgrade path of maintain-ubiq; AC3 is a test of the install with only the parsing dependencies; AC5 is the end-to-end measure of time, commands, and files, with a budget that fails CI.
 - `route-safe-adoption-evolution`: Route AC1 and AC6 of the [safe adoption and evolution goal](../goals/safe-adoption-evolution-goal.md). AC1 is a test on an adopting fixture that keeps observed facts apart from uncertain classifications, with the owner's review of the real repository; AC6 is a test that two repositories with different domains adopt the method without a shared taxonomy.
@@ -181,7 +191,7 @@ Another plan already advances these criteria, so no step here lists them:
 
 - Work tracking AC6 (partial) and AC11 to AC13 (unrouted) are advanced by steps of plans [decision-queue](decision-queue.md), [frontmatter-tracking](frontmatter-tracking.md), and [init-apply](init-apply.md); AC11 to AC13 wait on `decision-queue`.
 - Domain schema AC2 and AC4 (proved steps of plan [schema-authoring](schema-authoring.md)) and AC6 (plan [trials](trials.md)).
-- Human and agent readability AC8 and AC9, and quick adoption AC4, are advanced by proved steps of plans [frontmatter-tracking](frontmatter-tracking.md) and [simplification-2](simplification-2.md). Each is a reassessment of a criterion whose proof exists, which the sync reports as `needs-attention`, not new work.
+- Human and agent readability AC8 and AC9, and quick adoption AC4, are advanced by proved steps of plans [frontmatter-tracking](frontmatter-tracking.md) and [simplification-2](simplification-2.md). Each is a reassessment of a criterion whose proof exists, which the sync reports as `needs-attention`, not new work. Step `route-human-agent-readability` routes AC8, whose proof exists, and AC9, whose proof covers only decisions and plans, so it stays partial.
 
 ## Check frontmatter values that a comment cuts
 
