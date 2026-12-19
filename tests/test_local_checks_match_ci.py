@@ -34,3 +34,56 @@ def test_recipe_script_installs_into_its_own_environment_with_the_pinned_pre_com
     assert "-m venv" in script
     pin = re.search(r'"(pre-commit==[\d.]+)"', (ROOT / "pyproject.toml").read_text()).group(1)
     assert pin in script
+
+
+def _ci_commands():
+    """The single-line `run:` commands of the `quality` and `test` jobs of ci.yml that are checks."""
+    import yaml
+
+    jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+    runs = [step["run"].strip() for job in ("quality", "test") for step in jobs[job]["steps"] if "run" in step]
+    return [run for run in runs if "\n" not in run and "pip" not in run.split()[:3]]
+
+
+def _check_prefix(command):
+    """The program and its module or subcommand: the tokens before the first option or `tests/`."""
+    tokens = command.split()
+    prefix = []
+    for i, token in enumerate(tokens):
+        if token == "tests/":
+            continue
+        if token.startswith("-") and not (token == "-m" and i == 1):
+            break
+        prefix.append(token)
+    return prefix
+
+
+def test_the_finish_script_runs_each_check_command_of_the_quality_and_test_jobs_of_ci():
+    import sys
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        import finish_checks
+    finally:
+        sys.path.remove(str(ROOT / "scripts"))
+    script = [list(command) for command in finish_checks.COMMANDS]
+    ci = _ci_commands()
+    assert len(ci) >= 6
+    for command in ci:
+        prefix = _check_prefix(command)
+        assert any(run[: len(prefix)] == prefix for run in script), f"{command!r} is not run by finish_checks.py"
+
+
+def test_agents_md_names_the_finish_script_and_lists_the_commands_it_runs():
+    import sys
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        import finish_checks
+    finally:
+        sys.path.remove(str(ROOT / "scripts"))
+    text = (ROOT / "AGENTS.md").read_text()
+    assert "[finish_checks.py](scripts/finish_checks.py)" in text
+    listed = _agents_commands().replace("&&", "\n").replace(".venv/bin/", "")
+    for command in finish_checks.COMMANDS:
+        assert " ".join(command) in listed
