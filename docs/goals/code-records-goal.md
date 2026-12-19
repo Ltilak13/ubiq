@@ -1,17 +1,53 @@
 ---
 name: code-records-goal
-status: proposed
+status: active
 summary: One rule defined as data (AC4) and change impact derived from records (AC9)
 priority: P3
 criteria:
   AC4:
-    assessment: unassessed
+    assessment: deferred
     support: []
-    gap: Every diagnostic is implemented in Python. No rule is defined as record data.
+    gap: Every diagnostic is implemented in Python. Decision 0001 chose the rule language (JSON Schema plus selectors over a facts document, with W003 or E006 as the first rule), but no plan step builds the engine that runs it, so no test can show a record edit changing `ubiq check` yet.
   AC9:
-    assessment: unassessed
-    support: []
-    gap: Feature interactions, change impact, and collisions between open pull requests are not derived from records.
+    assessment: partial
+    support:
+      - feature: change-review
+        implementation:
+          path: src/ubiq/interactions.py
+          anchor: 'def derive('
+        check:
+          path: tests/test_interactions.py
+          anchor: 'def test_interaction_edges_are_derived_and_name_what_is_shared('
+      - feature: change-review
+        implementation:
+          path: src/ubiq/feature_impact.py
+          anchor: 'def involved('
+        check:
+          path: tests/test_feature_impact.py
+          anchor: 'def test_ci_shows_the_feature_report_on_pull_requests_without_failing_the_job('
+      - feature: change-review
+        implementation:
+          path: src/ubiq/breakage.py
+          anchor: 'def breaking('
+        check:
+          path: tests/test_breaking_changes.py
+          anchor: 'def test_a_removed_required_parameter_is_breaking_under_its_feature_and_its_dependents('
+      - feature: change-review
+        implementation:
+          path: src/ubiq/collisions.py
+          anchor: 'def collide('
+        check:
+          path: tests/test_collisions.py
+          anchor: 'def test_two_pull_requests_adding_the_same_code_are_reported_with_both_numbers('
+      - feature: change-review
+        implementation:
+          path: src/ubiq/feature_impact.py
+          anchor: 'def conflicts('
+        check:
+          path: tests/test_feature_conflicts.py
+          anchor: 'def test_a_one_sided_conflicts_with_fails_check('
+    gap: Interactions are derived from shared symbols, configuration keys, and diagnostic codes, never declared; CI reports the features each pull request involves and breaks, and collisions between open pull requests; only `conflicts_with` is declared. A shared record kind does not make two features interact (`interactions.py` derives from three sources, decision 0004 names four). No review has judged the whole criterion.
+    missing_checks: A test that two feature records sharing a record kind are reported as interacting, once interactions derive from record kinds.
     issues: [156]
 ---
 
@@ -22,7 +58,7 @@ supports these outcomes today. It extends the [no-code specs goal](no-code-spec-
 from specs and tests to the code itself.
 
 The [code-records-decisions](../plans/code-records-decisions.md) plan records the answers to its design questions.
-The [feature-interactions](../plans/feature-interactions.md) plan tracks implementation of AC9.
+The [feature-interactions](../plans/feature-interactions.md) plan built AC9 except interactions derived from record kinds.
 
 ## Objective
 
@@ -97,6 +133,65 @@ The goal is achieved when:
 
 1. AC4: At least one diagnostic's rule is defined entirely as record data, and a change to that record changes `ubiq check` behavior with no code edit, shown by a failing and then passing CI run.
 2. AC9: Feature interactions are derived from shared symbols, configuration keys, diagnostic codes, and record kinds; every pull request reports the features it involves and breaks; and collisions between open pull requests are reported. Only semantic conflicts are declared.
+
+Each evidence diagram shows what a criterion tracks and what evidence its
+record cites. The issue links track the work. Refresh these views with
+`ubiq maps --write`.
+
+<details>
+<summary>AC9 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC9 base=eca861e5d757 -->
+```mermaid
+flowchart TD
+  accTitle: Does code-records-goal meet AC9, and what supports it?
+  accDescr {
+    AC9 is partial.
+    Tracked by issue #156.
+    Supported by change-review, which cites tests/test_interactions.py test_interaction_edges_are_derived_and_name_what_is_shared.
+    Supported by change-review, which cites tests/test_feature_impact.py test_ci_shows_the_feature_report_on_pull_requests_without_failing_the_job.
+    Supported by change-review, which cites tests/test_breaking_changes.py test_a_removed_required_parameter_is_breaking_under_its_feature_and_its_dependents.
+    Supported by change-review, which cites tests/test_collisions.py test_two_pull_requests_adding_the_same_code_are_reported_with_both_numbers.
+    Supported by change-review, which cites tests/test_feature_conflicts.py test_a_one_sided_conflicts_with_fails_check.
+  }
+  goal["code-records-goal"]
+  criterion["AC9 (partial)"]
+  issue_156["Tracking issue #35;156"]
+  feature_1["change-review"]
+  check_1["tests/test_interactions.py#35;def test_interaction_edges_are_derived_and_name_what_is_shared("]
+  check_2["tests/test_feature_impact.py#35;def test_ci_shows_the_feature_report_on_pull_requests_without_failing_the_job("]
+  check_3["tests/test_breaking_changes.py#35;def test_a_removed_required_parameter_is_breaking_under_its_feature_and_its_dependents("]
+  check_4["tests/test_collisions.py#35;def test_two_pull_requests_adding_the_same_code_are_reported_with_both_numbers("]
+  check_5["tests/test_feature_conflicts.py#35;def test_a_one_sided_conflicts_with_fails_check("]
+  goal -->|criterion| criterion
+  criterion -->|tracked by| issue_156
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
+  feature_1 -->|cites| check_3
+  feature_1 -->|cites| check_4
+  feature_1 -->|cites| check_5
+  click issue_156 "https://github.com/Ltilak13/ubiq/issues/156"
+  click feature_1 "../../src/ubiq/features/change-review.md"
+  click check_1 "../../tests/test_interactions.py#L66"
+  click check_2 "../../tests/test_feature_impact.py#L130"
+  click check_3 "../../tests/test_breaking_changes.py#L47"
+  click check_4 "../../tests/test_collisions.py#L47"
+  click check_5 "../../tests/test_feature_conflicts.py#L40"
+```
+
+**Open the records**
+
+- [Tracking issue #156](https://github.com/Ltilak13/ubiq/issues/156)
+- [change-review](../../src/ubiq/features/change-review.md)
+- [tests/test_interactions.py#def test_interaction_edges_are_derived_and_name_what_is_shared(](../../tests/test_interactions.py#L66)
+- [tests/test_feature_impact.py#def test_ci_shows_the_feature_report_on_pull_requests_without_failing_the_job(](../../tests/test_feature_impact.py#L130)
+- [tests/test_breaking_changes.py#def test_a_removed_required_parameter_is_breaking_under_its_feature_and_its_dependents(](../../tests/test_breaking_changes.py#L47)
+- [tests/test_collisions.py#def test_two_pull_requests_adding_the_same_code_are_reported_with_both_numbers(](../../tests/test_collisions.py#L47)
+- [tests/test_feature_conflicts.py#def test_a_one_sided_conflicts_with_fails_check(](../../tests/test_feature_conflicts.py#L40)
+<!-- /ubiq:map -->
+
+</details>
 
 ## Exploration
 
