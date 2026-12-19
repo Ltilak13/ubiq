@@ -325,15 +325,35 @@ steps:
   finish-command:
     priority: P3
     requires: []
+    branch: claude/sweet-keller-nuiq4e-finish-command
+    base: claude/sweet-keller-nuiq4e-checked-package
+    pr: 962
+    checks:
+      - tests/test_local_checks_match_ci.py::test_the_finish_script_runs_each_check_command_of_the_quality_and_test_jobs_of_ci
+      - tests/test_local_checks_match_ci.py::test_agents_md_names_the_finish_script_and_lists_the_commands_it_runs
   architecture-page:
     priority: P3
     requires: []
+    branch: claude/sweet-keller-nuiq4e-architecture-page
+    base: claude/sweet-keller-nuiq4e-finish-command
+    pr: 961
+    checks:
+      - tests/test_architecture_page.py::test_the_page_lists_each_package_of_ubiq_with_its_docstring
+      - tests/test_architecture_page.py::test_a_package_that_the_page_lacks_fails_the_check_until_the_page_is_rewritten
+      - tests/test_architecture_page.py::test_a_package_without_a_docstring_fails_the_check
+      - tests/test_architecture_page.py::test_every_module_the_page_names_exists_and_ubiq_yaml_scans_the_page
+      - tests/test_architecture_page.py::test_agents_md_routes_to_the_architecture_page
   done-plans-aside:
     priority: P3
     requires: []
   readme-install-first:
     priority: P3
     requires: []
+    branch: claude/sweet-keller-nuiq4e-readme-install-first
+    base: claude/sweet-keller-nuiq4e-architecture-page
+    pr: 960
+    checks:
+      - tests/test_readme.py::test_the_install_and_the_first_check_come_before_the_skill_installation
   cli-shared-setup:
     issue: 551
     requires: []
