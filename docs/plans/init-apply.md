@@ -213,6 +213,9 @@ steps:
     checks:
       - tests/test_sync.py::test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+    edits:
+      - test: tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
     review:
       by: Ltilak13
       note: 'The cited test now expects the check to label a difference the base has not applied as pending on the base, where it said already on the base (Refs #489). It still proves this step.'

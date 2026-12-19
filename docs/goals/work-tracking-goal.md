@@ -33,14 +33,14 @@ criteria:
     support:
     - feature: github-sync
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def plan(
       check:
         path: tests/test_sync.py
         anchor: def test_planning_is_idempotent_after_its_own_actions(
     - feature: plan-records
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def _fact_requires(
       check:
         path: tests/test_plan_records.py
@@ -50,7 +50,7 @@ criteria:
     support:
     - feature: github-sync
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def drift(
       check:
         path: tests/test_sync.py
@@ -64,7 +64,7 @@ criteria:
         anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
     - feature: github-sync
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: "('pending on the base',"
       check:
         path: tests/test_sync.py
@@ -80,7 +80,7 @@ criteria:
     support:
     - feature: tracking-fields
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def _stack_findings(
       check:
         path: tests/test_pr_stacks.py
@@ -91,7 +91,7 @@ criteria:
     support:
     - feature: github-sync
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def backed_issue_numbers(
       check:
         path: tests/test_sync.py
@@ -107,7 +107,7 @@ criteria:
     support:
     - feature: github-sync
       implementation:
-        path: src/ubiq/sync.py
+        path: src/ubiq/tracking/sync.py
         anchor: def _compare_drift(
       check:
         path: tests/test_sync.py
@@ -125,6 +125,9 @@ criteria:
       - tests/test_proof.py::test_a_review_cannot_stand_in_for_cited_tests
       - tests/test_proof_check.py::test_a_cited_test_that_does_not_exist_is_e020
       - tests/test_proof_check.py::test_a_review_alone_must_say_why_no_test_can_prove_it
+    edits:
+      - test: tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   AC8:
     checks:
       - tests/test_advances.py::test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet
@@ -136,11 +139,17 @@ criteria:
       - tests/test_advances.py::test_apply_does_not_exit_one_for_needs_attention
       - tests/test_advances.py::test_a_missing_goal_is_e006_at_the_goal_field
       - tests/test_advances.py::test_a_missing_criterion_is_e006_at_the_entry
+    edits:
+      - test: tests/test_advances.py::test_apply_does_not_exit_one_for_needs_attention
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   AC10:
     checks:
       - tests/test_plan_closes_issue.py::test_a_finished_plan_left_active_is_a_note_and_not_drift
       - tests/test_plan_closes_issue.py::test_check_names_a_finished_plan_left_active_without_counting_it
       - tests/test_plan_closes_issue.py::test_apply_does_not_exit_one_for_a_finished_plan_left_active
+    edits:
+      - test: tests/test_plan_closes_issue.py::test_apply_does_not_exit_one_for_a_finished_plan_left_active
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   AC9:
     assessment: unassessed
     requires: [pr-body-check]
@@ -164,6 +173,9 @@ criteria:
       - tests/test_landed_steps.py::test_set_status_replaces_the_top_level_status_only
       - tests/test_landed_steps.py::test_record_prs_marks_an_active_plan_done_when_every_step_is_proved
       - tests/test_landed_steps.py::test_record_prs_ships_a_planned_feature_whose_proof_passed
+    edits:
+      - test: tests/test_landed_steps.py::test_set_status_replaces_the_top_level_status_only
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
 ---
 
 # Goal: work tracking from frontmatter

@@ -9,7 +9,7 @@ import re
 import pytest
 from test_record_scenarios import codes, repo
 
-from ubiq.sync import Snapshot, drift, plan, plan_desired
+from ubiq.tracking.sync import Snapshot, drift, plan, plan_desired
 
 PLAN = "---\nname: p\nstatus: {status}\nissue: 1\ntrunk: main\nsteps:\n  a: {{requires: []{step}}}\n---\n"
 

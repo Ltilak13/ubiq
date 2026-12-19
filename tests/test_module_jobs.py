@@ -19,7 +19,7 @@ def test_run_git_returns_the_process_for_any_exit_code(tmp_path):
 
 def test_only_revision_starts_git():
     starters = []
-    for path in sorted(SRC.glob("*.py")):
+    for path in sorted(SRC.rglob("*.py")):
         if path.name == "revision.py":
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -30,8 +30,24 @@ def test_only_revision_starts_git():
     assert starters == []
 
 
+# The standard-library modules that open a network connection.
+NETWORK = {"urllib.request", "http.client", "socket", "ssl"}
+
+
+def test_only_the_github_adapter_opens_a_network_connection():
+    openers = set()
+    for path in sorted(SRC.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            names = ([alias.name for alias in node.names] if isinstance(node, ast.Import)
+                     else [node.module, *(f"{node.module}.{alias.name}" for alias in node.names)]
+                     if isinstance(node, ast.ImportFrom) and not node.level else [])
+            if NETWORK & set(names):
+                openers.add(path.relative_to(SRC).as_posix())
+    assert openers == {"tracking/github.py"}
+
+
 def test_no_module_writes_the_relative_path_display_again():
-    copies = [p.name for p in sorted(SRC.glob("*.py"))
+    copies = [p.name for p in sorted(SRC.rglob("*.py"))
               if p.name != "base.py" and ".resolve().relative_to(root.resolve()).as_posix()" in p.read_text(encoding="utf-8")]
     assert copies == []
 
@@ -46,7 +62,7 @@ def test_the_names_other_modules_import_are_public():
 
 def test_the_github_adapter_and_ubiq_next_have_their_own_modules():
     def imported(name):
-        tree = ast.parse((SRC / f"{name}.py").read_text(encoding="utf-8"))
+        tree = ast.parse((SRC / "tracking" / f"{name}.py").read_text(encoding="utf-8"))
         defined = {node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
         modules = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.level}
         return defined, modules

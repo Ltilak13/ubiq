@@ -10,11 +10,11 @@ from test_sync import READ, Fake
 
 from ubiq.cli import main
 from ubiq.config import load_config
-from ubiq.github import GitHub
 from ubiq.index import Index
 from ubiq.plan import BUNDLED, PlanError, load_features, order
 from ubiq.schemas import load_data
-from ubiq.sync import (
+from ubiq.tracking.github import GitHub
+from ubiq.tracking.sync import (
     Snapshot,
     SyncError,
     cmd_sync,
