@@ -149,6 +149,7 @@ steps:
     pr: 801
     checks:
       - tests/test_markdown_specs.py::test_every_scenario_of_the_readme_membership_spec_passes
+    issue: 647
   no-code-authoring-proof:
     requires: [cli-spec-slice]
     branch: claude/brave-fermi-w3v31i-ncd-no-code-authoring-proof
@@ -156,6 +157,7 @@ steps:
     pr: 821
     checks:
       - tests/test_readme_composition.py::test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
+    issue: 648
   inventory-change-decision:
     requires: []
     branch: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-decision
@@ -488,7 +490,7 @@ flowchart LR
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
   step_1["candidate-scope-review (#35;219)"]
-  step_2["cli-spec-slice"]
+  step_2["cli-spec-slice (#35;647)"]
   step_3["constant-field-warning"]
   step_4["criterion-scenarios (#35;67)"]
   step_5["evidence-anchor-hash"]
@@ -499,7 +501,7 @@ flowchart LR
   step_10["map-link-targets (#35;221)"]
   step_11["maps-pre-commit"]
   step_12["named-policy-lookups"]
-  step_13["no-code-authoring-proof"]
+  step_13["no-code-authoring-proof (#35;648)"]
   step_14["policy-lookups-decision"]
   step_15["readme-generation (#35;173)"]
   step_16["readme-membership (#35;65)"]
@@ -603,10 +605,12 @@ flowchart LR
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
+  click step_2 "https://github.com/Ltilak13/ubiq/issues/647"
   click step_4 "https://github.com/Ltilak13/ubiq/issues/67"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/66"
   click step_9 "https://github.com/Ltilak13/ubiq/issues/213"
   click step_10 "https://github.com/Ltilak13/ubiq/issues/221"
+  click step_13 "https://github.com/Ltilak13/ubiq/issues/648"
   click step_15 "https://github.com/Ltilak13/ubiq/issues/173"
   click step_16 "https://github.com/Ltilak13/ubiq/issues/65"
   click step_17 "https://github.com/Ltilak13/ubiq/issues/174"
@@ -654,10 +658,12 @@ flowchart LR
 - [frontmatter-tracking/feature-records](frontmatter-tracking.md)
 - [frontmatter-tracking/mermaid-blocks](frontmatter-tracking.md)
 - [candidate-scope-review (#219)](https://github.com/Ltilak13/ubiq/issues/219)
+- [cli-spec-slice (#647)](https://github.com/Ltilak13/ubiq/issues/647)
 - [criterion-scenarios (#67)](https://github.com/Ltilak13/ubiq/issues/67)
 - [fence-field-checks (#66)](https://github.com/Ltilak13/ubiq/issues/66)
 - [inventory-change-from-markdown (#213)](https://github.com/Ltilak13/ubiq/issues/213)
 - [map-link-targets (#221)](https://github.com/Ltilak13/ubiq/issues/221)
+- [no-code-authoring-proof (#648)](https://github.com/Ltilak13/ubiq/issues/648)
 - [readme-generation (#173)](https://github.com/Ltilak13/ubiq/issues/173)
 - [readme-membership (#65)](https://github.com/Ltilak13/ubiq/issues/65)
 - [relationship-navigation (#174)](https://github.com/Ltilak13/ubiq/issues/174)
