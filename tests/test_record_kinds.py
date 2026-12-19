@@ -14,7 +14,7 @@ from ubiq.config import load_config
 from ubiq.decisions import load_decisions
 from ubiq.index import Index
 from ubiq.plan import load_features
-from ubiq.sync import SyncError, desired_from_config, tracked_kinds_and_records
+from ubiq.tracking.sync import SyncError, desired_from_config, tracked_kinds_and_records
 
 GOAL = ("name: demo-goal\nstatus: proposed\ncriteria:\n  AC1:\n    adopts: alpha\n"
         "    assessment: unassessed\n    support: []\n    gap: g\n")
