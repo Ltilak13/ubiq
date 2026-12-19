@@ -52,15 +52,30 @@ properties:
     $ref: primitives.yaml#/$defs/nonBlankText
   checks:
     description: The checks whose passing run on main proves the record, as tagged scenarios do. An entry
-      is a pytest node id (path.py::test or path.py::Class::test) or a formal citation CHECKER:PATH#NAME,
-      such as tla:specs/claim.tla#NoDoubleClaim (decision 0030). ubiq check reports E020 for one that
-      names no test, an unknown checker, or no definition of that name in the cited file.
+      is a pytest node id (path.py::test or path.py::Class::test), a formal citation CHECKER:PATH#NAME,
+      such as tla:specs/claim.tla#NoDoubleClaim (decision 0030), or a group of tests in one file, a mapping
+      from path.py to a list of test or Class::test, which stands for the node id of each (decision 0040).
+      ubiq check reports E020 for one that names no test, an unknown checker, or no definition of that
+      name in the cited file, and for a node id cited twice.
     type: array
     minItems: 1
     uniqueItems: true
     items:
-      type: string
-      pattern: ^([^\s:]+\.py(::[A-Za-z_][A-Za-z0-9_]*){1,2}|[a-z][a-z0-9_]*:[^\s:#]+#[^\s:#]+)$
+      oneOf:
+      - type: string
+        pattern: ^([^\s:]+\.py(::[A-Za-z_][A-Za-z0-9_]*){1,2}|[a-z][a-z0-9_]*:[^\s:#]+#[^\s:#]+)$
+      - type: object
+        minProperties: 1
+        maxProperties: 1
+        propertyNames:
+          pattern: ^[^\s:]+\.py$
+        additionalProperties:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            pattern: ^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)?$
   edits:
     description: The cited tests that a pull request edits on purpose, and why, so a reviewer of this
       record sees the edit without a rename. Add an entry in the pull request that edits the test, and
