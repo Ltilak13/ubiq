@@ -160,19 +160,19 @@ def _schema_data(path: Path, check: bool = False, *, index: Index):
 BUNDLED = "ubiq-file:"  # prefix of the $defs keys under which load_schema inlines files
 
 
-def load_schema(root: Path, path: Path, *, check: bool = False, index: Index):
+def load_schema(path: Path, *, check: bool = False, index: Index):
     """A schema with each relative-file `$ref` inlined, so every reference is same-document.
 
     `"$ref": "tracking.yaml#/properties/pr"` names a schema file next to this one. Its
     contents are copied to `$defs["ubiq-file:.ubiq/schemas/tracking.yaml"]` (the key is
     the file's repository path) and the reference is
     rewritten to point there; the copied file's own references are rewritten the same way.
-    Only files inside `root` can be referenced, and a reference with a scheme (`https:`)
+    Only files inside the root of `index` can be referenced, and a reference with a scheme (`https:`)
     stays as written, which the validator rejects (E008). With `check`, each file is
     checked against the metaschema, so the bundle conforms to it too. Files are read
     through `index`; the bundle is always a new value the caller may change.
     """
-    root = Path(root).resolve()
+    root = index.config.root.resolve()
     schema = _schema_data(path, check, index=index)
     files: dict[str, Any] = {}
 
@@ -272,8 +272,7 @@ class Schema:
         from .index import freeze
 
         filename = self.location.partition("#")[0]
-        root = self.index.config.root
-        return freeze(load_schema(root, root / filename, check=True, index=self.index))
+        return freeze(load_schema(self.index.config.root / filename, check=True, index=self.index))
 
     @cached_property
     def bound(self):
@@ -410,11 +409,11 @@ class RecordFile:
         return xref.line_of(self.frontmatter, keys)
 
     @classmethod
-    def read(cls, kind: str, path: Path, root: Path, index: Index) -> RecordFile:
-        """Read `path` as a `kind` record of the repository at `root`, through `index`; raises `RecordError`."""
+    def read(cls, kind: str, path: Path, index: Index) -> RecordFile:
+        """Read `path` as a `kind` record of the repository of `index`, through `index`; raises `RecordError`."""
         try:
             data, frontmatter = read_frontmatter(path, index)
-            relative = display_path(path, Path(root).resolve(), resolve=True)
+            relative = display_path(path, index.config.root.resolve(), resolve=True)
             if Path(relative).is_absolute():
                 raise ValueError("outside the repository")
         except ValueError as exc:  # a LoadError, or a path outside the repository
@@ -467,7 +466,7 @@ def record_files(index: Index, kind: str, *, skip_unreadable: bool = False) -> I
     """
     for path in record_paths(index, kind, skip_unreadable=skip_unreadable):
         try:
-            file = RecordFile.read(kind, path, index.config.root, index)
+            file = RecordFile.read(kind, path, index)
         except RecordError:
             if skip_unreadable:
                 continue
@@ -582,6 +581,20 @@ def _default(nodes: list[dict], value: str) -> bool:
                for node in nodes)
 
 
+def _departs(nodes: list[dict], value: str, data: list[Any], steps: tuple[xref.Step, ...]) -> bool:
+    """Whether `value` (JSON) departs from a `default` the schema declares, and a record omits the field.
+
+    A record that omits the field takes the default, so the field has two values across the records:
+    the one set, and the default where it is absent.
+    """
+    defaults = [json.dumps(node["default"], sort_keys=True) for node in nodes if "default" in node]
+    if not defaults or value in defaults:
+        return False
+    *parent, (_, name) = steps
+    return any(isinstance(holder, dict) and name not in holder
+               for record in data for _, holder in xref.instances(record, tuple(parent)))
+
+
 def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
     """W018 for a frontmatter schema field that has one value in every record that sets it.
 
@@ -589,7 +602,8 @@ def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
     bound file is one record, so two steps of one plan that set `priority` are one record.
     A field that fewer than two records set is exempt, and so is one whose schema fixes its
     value (`const` or a one-item `enum`): there, setting the field is the information. A boolean
-    that holds its schema `default` is an opt-out flag and is exempt too.
+    that holds its schema `default` is an opt-out flag and is exempt too, and so is a value that departs
+    from the schema `default` while a record omits the field: that record takes the default.
     Reported once per binding and field, at the first record that sets it. A schema that
     cannot load is E008 elsewhere.
     """
@@ -613,7 +627,7 @@ def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
             if len(records) < 2 or len({value for _, _, value in seen}) > 1:
                 continue
             file, keys, value = seen[0]
-            if _default(nodes, value):
+            if _default(nodes, value) or _departs(nodes, value, [f.data for f in files[id(spec)]], steps):
                 continue
             found.append(Diagnostic(
                 "W018", f"field {xref.field_path(steps)} is {value} in all {len(records)} records of "

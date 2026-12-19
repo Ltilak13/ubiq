@@ -1,0 +1,265 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Goal frontmatter
+type: object
+required:
+- name
+- status
+- summary
+- criteria
+properties:
+  name:
+    type: string
+    pattern: \S
+  status:
+    $ref: tracking.yaml#/properties/status
+  summary:
+    description: One phrase for what the goal owns, which the goals README lists.
+    $ref: primitives.yaml#/$defs/nonBlankText
+  issue:
+    $ref: tracking.yaml#/properties/issue
+  priority:
+    $ref: tracking.yaml#/properties/priority
+  criteria:
+    type: object
+    minProperties: 1
+    patternProperties:
+      ^AC[1-9][0-9]*$:
+        $ref: '#/$defs/criterion'
+    additionalProperties: false
+additionalProperties: false
+$defs:
+  criterion:
+    type: object
+    properties:
+      adopts:
+        description: The feature whose internal adoption this scenario establishes.
+        type: string
+        pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+        x-ubiq-ref:
+          ns: feature
+          edge: adopts
+          single: true
+      exemption_reason:
+        type: string
+        pattern: \S
+      scenario:
+        description: 'True when scenarios tagged with this label in <goal>.feature accept the criterion.
+          The criterion then stores no assessment: it is met when every tagged scenario passes on main.'
+        const: true
+      checks:
+        description: 'Tests that accept the criterion, as tagged scenarios do: it is met when every cited
+          test passes on main, and it stores no assessment.'
+        $ref: tracking.yaml#/properties/checks
+      edits:
+        $ref: tracking.yaml#/properties/edits
+      assessment:
+        description: '`deferred` records that the criterion is deliberately not scheduled; `gap` says
+          why. The sync closes its issues as not planned.'
+        enum:
+        - unassessed
+        - partial
+        - met
+        - deferred
+      support:
+        type: array
+        items:
+          type: object
+          required:
+          - feature
+          - implementation
+          - check
+          properties:
+            feature:
+              description: The feature record that supplies this evidence, by name.
+              type: string
+              pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+              x-ubiq-ref:
+                ns: feature
+                edge: supported_by
+            implementation:
+              $ref: '#/$defs/location'
+            check:
+              $ref: '#/$defs/location'
+          additionalProperties: false
+      gap:
+        type: string
+        pattern: \S
+      untestable:
+        $ref: tracking.yaml#/properties/untestable
+      missing_checks:
+        description: The tests that would decide the criterion and are not built yet. A `partial` criterion
+          sets this or `untestable`, and moves to `checks:` when the tests exist (decision 0039).
+        $ref: primitives.yaml#/$defs/nonBlankText
+      assessed_in:
+        description: The criterion that owns this obligation and its assessment. This criterion keeps
+          its label and gets no evidence or issue of its own.
+        type: object
+        required:
+        - goal
+        - criterion
+        properties:
+          goal:
+            type: string
+            pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+            x-ubiq-ref:
+              ns: goal
+              edge: assessed_in
+          criterion:
+            type: string
+            pattern: ^AC[1-9][0-9]*$
+        additionalProperties: false
+      review:
+        $ref: tracking.yaml#/properties/review
+      issues:
+        type: array
+        items:
+          type: integer
+          minimum: 1
+        uniqueItems: true
+      issue:
+        $ref: tracking.yaml#/properties/issue
+      priority:
+        $ref: tracking.yaml#/properties/priority
+      requires:
+        $ref: tracking.yaml#/properties/requires
+        x-ubiq-ref:
+          ns: feature
+          edge: requires
+          acyclic: true
+      part_of:
+        $ref: tracking.yaml#/properties/part_of
+        x-ubiq-ref:
+          ns: goal
+          edge: part_of
+          single: true
+      pr:
+        $ref: tracking.yaml#/properties/pr
+    additionalProperties: false
+    dependentRequired:
+      adopts:
+      - scenario
+      exemption_reason:
+      - adopts
+    allOf:
+    - if:
+        required:
+        - scenario
+      then:
+        not:
+          anyOf:
+          - required:
+            - assessment
+          - required:
+            - support
+          - required:
+            - gap
+          - required:
+            - review
+          - required:
+            - assessed_in
+          - required:
+            - untestable
+          - required:
+            - missing_checks
+    - if:
+        required:
+        - checks
+      then:
+        not:
+          anyOf:
+          - required:
+            - assessment
+          - required:
+            - gap
+          - required:
+            - review
+          - required:
+            - assessed_in
+          - required:
+            - untestable
+          - required:
+            - missing_checks
+    - if:
+        not:
+          anyOf:
+          - required:
+            - scenario
+          - required:
+            - checks
+      then:
+        required:
+        - assessment
+        - support
+        - gap
+    - if:
+        properties:
+          assessment:
+            const: partial
+        required:
+        - assessment
+      then:
+        properties:
+          support:
+            minItems: 1
+        oneOf:
+        - required:
+          - untestable
+        - required:
+          - missing_checks
+    - if:
+        properties:
+          assessment:
+            const: met
+        required:
+        - assessment
+      then:
+        required:
+        - review
+        - untestable
+        not:
+          required:
+          - missing_checks
+        properties:
+          support:
+            minItems: 1
+      else:
+        not:
+          required:
+          - review
+    - if:
+        properties:
+          assessment:
+            enum:
+            - unassessed
+            - deferred
+        required:
+        - assessment
+      then:
+        not:
+          anyOf:
+          - required:
+            - untestable
+          - required:
+            - missing_checks
+    - if:
+        required:
+        - assessed_in
+      then:
+        properties:
+          assessment:
+            const: unassessed
+          support:
+            maxItems: 0
+  location:
+    type: object
+    required:
+    - path
+    - anchor
+    properties:
+      path:
+        type: string
+        pattern: ^(?!/)(?!.*(?:^|/)\.\.(?:/|$)).+
+      anchor:
+        type: string
+        pattern: \S
+    additionalProperties: false
