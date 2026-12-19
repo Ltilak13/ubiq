@@ -19,6 +19,7 @@ add or schedule a step.
 | [fewer-commands](fewer-commands.md) | done | #776 |
 | [frontmatter-tracking](frontmatter-tracking.md) | done | #118 |
 | [init-apply](init-apply.md) | done | #306 |
+| [logical-form](logical-form.md) | active | - |
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
 | [no-code-spec-views](no-code-spec-views.md) | active | #64 |
 | [quick-adoption](quick-adoption.md) | active | #852 |
