@@ -23,7 +23,7 @@ import yaml
 
 from .base import Diagnostic, LoadError
 from .blocks import Block, Marker, replace
-from .config import Config, SupportSpec
+from .config import SupportSpec
 from .schemas import read_frontmatter
 from .support import parse_specifier, satisfies
 
@@ -316,10 +316,9 @@ def _eol(entries: list[Entry], today: datetime.date) -> list[Diagnostic]:
     return diags
 
 
-def check_support(cfg: Config, today: datetime.date | None = None, *,
-                  index: Index) -> list[Diagnostic]:
+def check_support(index: Index, today: datetime.date | None = None) -> list[Diagnostic]:
     """Drift between support records and the views derived from them, read through `index`."""
-    spec = cfg.support
+    spec = index.config.support
     if spec is None:
         return []
     entries, diags = load_entries(spec, index)
