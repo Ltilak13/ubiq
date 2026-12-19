@@ -279,7 +279,7 @@ cites the tests that prove it in the pull request that starts it.
 - `sync-action-table`: the Action table in [github-sync.md](../github-sync.md#how-it-plans) had
   each action's class (drift, a note, or only reported) in its cell prose, and the paragraph below
   it said so again. The table now has a `Counts as` column, and `ACTIONS` in
-  [sync.py](../../src/ubiq/sync.py) holds the class that the drift check reads. A test fails when
+  [sync.py](../../src/ubiq/tracking/sync.py) holds the class that the drift check reads. A test fails when
   the table and `ACTIONS` disagree, or when the code builds an action that `ACTIONS` omits.
 - `schema-field-tables`: the Field | Meaning table in
   [the decisions README](../decisions/README.md) restated
