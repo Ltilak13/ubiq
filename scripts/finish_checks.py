@@ -25,6 +25,7 @@ COMMANDS: tuple[tuple[str, ...], ...] = (
     ("python", "-m", "mypy"),
     ("vulture",),
     ("python", "scripts/module_map.py", "--check"),
+    ("python", "scripts/group_checks.py", "--check"),
     ("python", "-m", "pytest", "-n", "auto", "--dist", "worksteal"),
     ("ubiq", "check"),
     ("ubiq", "maps"),
