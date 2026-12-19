@@ -94,7 +94,7 @@ UNROUTED_STEPS: set[tuple[str, str]] = {
     ("quick-adoption", "decision-0031"),
     # Decision 0040 is a proposal: the owner's merge accepts it, and the acceptance job closes the step.
     ("simplification-2", "tracking-package-decision"),
-    # checked-evidence/grouped-checks tracks proposed decision 0040; the owner's merge accepts it and
+    # checked-evidence/grouped-checks tracks proposed decision 0042; the owner's merge accepts it and
     # the acceptance job closes the step with a review. grouped-checks-build cites its tests in the
     # pull request that builds it.
     ("checked-evidence", "grouped-checks"),

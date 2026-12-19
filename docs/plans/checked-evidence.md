@@ -182,7 +182,7 @@ restated here.
   not the step's claim branch.
 - `claim-docs`: Picking free work, the stacks guide, and AGENTS.md say to claim a step before
   starting it.
-- `grouped-checks`: The owner accepts [decision 0040](../decisions/0040-grouped-checks.md) by
+- `grouped-checks`: The owner accepts [decision 0042](../decisions/0042-grouped-checks.md) by
   merging its pull request.
 - `grouped-checks-build`: An entry of `checks:` can be a group of tests in one pytest file, and
   every reader of `checks:` sees the node ids the group stands for.
