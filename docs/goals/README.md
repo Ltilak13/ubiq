@@ -10,17 +10,17 @@ Ubiq helps repositories make their knowledge explicit, connected, and checkable.
 | Goal | Status | Owns |
 | --- | --- | --- |
 | [Checkable contracts and evidence](checkable-contracts-evidence-goal.md) | active | Validation outcomes, assessment evidence, and limits of judgment |
-| [Checked examples](checked-examples-goal.md) | proposed | Fenced code examples as records: resolved references, source drift, and run evidence |
-| [Code as records](code-records-goal.md) | proposed | One rule defined as data (AC4) and change impact derived from records (AC9) |
+| [Checked examples](checked-examples-goal.md) | active | Fenced code examples as records: resolved references, source drift, and run evidence |
+| [Code as records](code-records-goal.md) | active | One rule defined as data (AC4) and change impact derived from records (AC9) |
 | [Composable knowledge](composable-knowledge-goal.md) | active | Reuse and relationships with explicit semantics |
 | [Explicit domain models](domain-schema-goal.md) | active | Concepts, identities, types, schemas, and supported formats |
 | [Executable prose](executable-prose-goal.md) | done | Agent context and spec-driven development artifacts as one checked graph |
 | [Human and agent usability](human-agent-readability-goal.md) | active | A shared interface for people and agents: finding, understanding, navigating, and correctly using information |
-| [No-code specs](no-code-spec-goal.md) | proposed | Records that are the spec, docs, and tests, checked with no agent |
+| [No-code specs](no-code-spec-goal.md) | active | Records that are the spec, docs, and tests, checked with no agent |
 | [Adoption in minutes](quick-adoption-goal.md) | active | The cost of starting and of each later record: derived registrations, fast paths, light installs |
-| [Safe adoption and evolution](safe-adoption-evolution-goal.md) | proposed | Setup, migration, maintenance, and recovery |
+| [Safe adoption and evolution](safe-adoption-evolution-goal.md) | active | Setup, migration, maintenance, and recovery |
 | [Proven self-adoption](self-adoption-goal.md) | done | Ubiq's own records checked by ubiq, with scenarios as the evidence |
-| [Ubiquitous meaning](ubiquitous-meaning-goal.md) | proposed | Terms linked to the code that implements them, and definitions compared by content |
+| [Ubiquitous meaning](ubiquitous-meaning-goal.md) | active | Terms linked to the code that implements them, and definitions compared by content |
 | [Work tracking from frontmatter](work-tracking-goal.md) | active | Issues, priority, order, and pull requests as frontmatter facts that GitHub mirrors |
 <!-- ubiq-goals:end -->
 

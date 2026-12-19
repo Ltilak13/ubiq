@@ -127,7 +127,7 @@ criteria:
       - tests/test_proof_check.py::test_a_review_alone_must_say_why_no_test_can_prove_it
     edits:
       - test: tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+        why: "now passes the Index alone to defined, tracked_kinds_and_records, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   AC8:
     checks:
       - tests/test_advances.py::test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet
@@ -246,14 +246,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_120 "https://github.com/Ltilak13/ubiq/issues/120"
   click feature_1 "../../src/ubiq/features/tracking-fields.md"
-  click check_1 "../../tests/test_part_of.py#L47"
+  click check_1 "../../tests/test_part_of.py#L48"
 ```
 
 **Open the records**
 
 - [Tracking issue #120](https://github.com/Ltilak13/ubiq/issues/120)
 - [tracking-fields](../../src/ubiq/features/tracking-fields.md)
-- [tests/test_part_of.py#def test_more_than_one_part_of_target_fails_check_with_its_location(](../../tests/test_part_of.py#L47)
+- [tests/test_part_of.py#def test_more_than_one_part_of_target_fails_check_with_its_location(](../../tests/test_part_of.py#L48)
 <!-- /ubiq:map -->
 
 </details>
@@ -386,14 +386,14 @@ flowchart TD
   feature_1 -->|cites| check_1
   click issue_125 "https://github.com/Ltilak13/ubiq/issues/125"
   click feature_1 "../../src/ubiq/features/tracking-fields.md"
-  click check_1 "../../tests/test_pr_stacks.py#L50"
+  click check_1 "../../tests/test_pr_stacks.py#L51"
 ```
 
 **Open the records**
 
 - [Tracking issue #125](https://github.com/Ltilak13/ubiq/issues/125)
 - [tracking-fields](../../src/ubiq/features/tracking-fields.md)
-- [tests/test_pr_stacks.py#def test_a_wrong_base_is_a_stack_finding_and_drift(](../../tests/test_pr_stacks.py#L50)
+- [tests/test_pr_stacks.py#def test_a_wrong_base_is_a_stack_finding_and_drift(](../../tests/test_pr_stacks.py#L51)
 <!-- /ubiq:map -->
 
 </details>

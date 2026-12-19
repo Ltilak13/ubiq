@@ -40,7 +40,7 @@ UNITS = {
     "query": "records", "record-graphs": "records", "graph-blocks": "files with graph blocks",
     "checked-tables": "files with checked tables", "checked-lists": "files with checked lists",
     "checked-task-lists": "files with checked task lists", "checked-outlines": "files with checked outlines",
-    "table-keys": "files with keyed tables",
+    "table-keys": "files with keyed tables", "scope-review": "CI scope-review steps",
     "cross-repository-composition": "external references and dependencies", "change-review": "CI compare steps",
     "glossary": "terms", "catalogs": "catalog references", "field-refs": "field references",
     "id-references": "ID references", "markdown-references": "Markdown references",
@@ -76,8 +76,7 @@ def source_stamp(root: Path, exclude: Path | None = None) -> str | None:
     return digest.hexdigest()
 
 
-def criterion_inventory(root: Path, goal: Path, shipped: set[str],
-                        index: Index) -> tuple[dict, list[str]]:
+def criterion_inventory(goal: Path, shipped: set[str], index: Index) -> tuple[dict, list[str]]:
     """Validate the one-to-one relation between shipped features and criteria, reading through `index`."""
     criteria = read_frontmatter(goal, index)[0].get("criteria")
     if not isinstance(criteria, dict) or any(not isinstance(c, dict) for c in criteria.values()):
@@ -121,7 +120,7 @@ def _criteria(shipped: set[str], index: Index) -> tuple[dict, list[str]]:
     spec = index.config.adoption
     if not spec or not spec.goal:
         return {}, []
-    criteria, errors = criterion_inventory(index.config.root, index.config.root / spec.goal, shipped, index)
+    criteria, errors = criterion_inventory(index.config.root / spec.goal, shipped, index)
     return {c["adopts"]: (label, c) for label, c in criteria.items()
             if isinstance(c.get("adopts"), str)}, errors
 
@@ -162,7 +161,7 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
         scopes["composition-edges"] = {"measured": len(sources), "total": len(skill_records),
                                        "unit": "skills with edges"}
     if cfg.coverage:
-        report = coverage.measure(cfg, glossary, index=built.index)
+        report = coverage.measure(glossary, built.index)
         if report["complete"]:
             scopes["typed-coverage"] = {"measured": report["counts"]["typed"],
                                         "total": report["counts"]["eligible"], "unit": "typed files"}
@@ -180,6 +179,7 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     outline_files = {path for path, _ in OUTLINE.find(built.docs, built.index)}
     workflow = root / ".github/workflows"
     compare = 0
+    scope_steps = 0
     if workflow.is_dir():
         def runs(node):
             if isinstance(node, dict):
@@ -198,6 +198,9 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
             compare += sum(bool(re.search(r"(?:\bubiq|\bpython3?\s+-m\s+ubiq\.cli)\s+compare\s+--since\b", line))
                            for command in runs(document) for line in command.splitlines()
                            if not line.lstrip().startswith("#"))
+            scope_steps += sum(bool(re.search(r"(?:\bubiq|\bpython3?\s+-m\s+ubiq\.cli)\s+terms\s+--candidates\s+--scope\b", line))
+                         for command in runs(document) for line in command.splitlines()
+                         if not line.lstrip().startswith("#"))
     warnings = Counter(d.code for d in built.reference_diagnostics())
     warning_counts = {}
     if cfg.policies["mention"].severity.value != "off":
@@ -209,8 +212,8 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     sync_records = []
     cited = []
     if cfg.sync:
-        sync_records = desired_from_config(cfg, index=built.index)
-        cited = all_cited(tracked_kinds_and_records(cfg, index=built.index))
+        sync_records = desired_from_config(built.index)
+        cited = all_cited(tracked_kinds_and_records(built.index))
     observations = {
         "criterion-scenarios": scenario_files, "cited-tests": len(cited),
         "github-sync": len(sync_records),
@@ -221,7 +224,7 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
         "checked-tables": len(table_files), "checked-lists": len(list_files),
         "checked-task-lists": len(task_files), "checked-outlines": len(outline_files),
         "table-keys": len(keyed_files),
-        "cross-repository-composition": external_refs + len(built.dependencies), "change-review": compare,
+        "cross-repository-composition": external_refs + len(built.dependencies), "change-review": compare, "scope-review": scope_steps,
         "glossary": len(glossary.terms), "catalogs": kinds["catalog"],
         "field-refs": kinds["field"], "id-references": kinds["id"],
         "markdown-references": kinds["markdown"], "field-links": kinds["value"],

@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from test_sync import Fake, goal, issue, unmet
 
 from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.tracking.github import GitHub, closing_numbers
 from ubiq.tracking.sync import (
     Snapshot,
@@ -216,7 +217,7 @@ def test_tracked_records_read_pr_and_requires(tmp_path):
     (tmp_path / "f").mkdir()
     (tmp_path / "f" / "a.md").write_text("---\nname: a\nissue: 4\npr: [10, 11]\nrequires: [b, 'pr: 3']\n---\n")
     (tmp_path / "f" / "b.md").write_text("---\nname: b\npr: [9]\n---\n")
-    records = tracked_records(load_config(tmp_path))
+    records = tracked_records(Index(load_config(tmp_path)))
     assert (records["a"].issue, records["a"].prs, records["a"].requires) == (4, (10, 11), ("b", "pr: 3"))
     [stack] = plan([], Snapshot([], [pull(9, "b"), pull(10, "a")], records=records))
     assert (stack["action"], stack["record"], stack["pr"], stack["requires"]) == ("stack", "a", 10, ["b"])
@@ -245,4 +246,4 @@ def test_the_command_dry_run_reports_a_stack_finding(tmp_path, capsys, monkeypat
     assert [(a["action"], a["record"], a["pr"], a["expected"]) for a in out] == [("stack", "a", 2, ["bb"])]
     args.check = False
     assert cmd_sync(args, transport, 0) == 0
-    assert desired_from_config(load_config(tmp_path)) == []
+    assert desired_from_config(Index(load_config(tmp_path))) == []
