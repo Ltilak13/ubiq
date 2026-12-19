@@ -90,6 +90,7 @@ from .schemas import (
     constant_field_diagnostics,
     edge_inverses,
     edge_names,
+    edge_providers,
     field_reader_diagnostics,
     record_files,
     single_diagnostics,
@@ -100,7 +101,7 @@ from .state_diagram import render as render_states
 from .step_refs import step_cycle_diagnostics, within_diagnostics
 from .support_check import check_support
 from .symbols import load_symbols
-from .sync import SyncError
+from .tracking.sync import SyncError
 from .trial_results import diagnostics as trial_result_diagnostics
 from .trials import diagnostics as trial_diagnostics
 from .workflow_diagram import render as render_workflows
@@ -519,7 +520,8 @@ def _adoption_rule(item: Build) -> list[Diagnostic]:
 def _edge_rule(item: Build) -> list[Diagnostic]:
     cfg = item.config
     live = [path for path in item.docs if path not in item.historical]
-    return check_edges(item.glossary, item.checked_refs(), cfg.edges, cfg.root, live, item.layout)
+    return check_edges(item.glossary, item.checked_refs(), cfg.edges, cfg.root, live, item.layout,
+                       edge_providers(item.index))
 
 
 RULES: tuple[Callable[[Build], list[Diagnostic]], ...] = (

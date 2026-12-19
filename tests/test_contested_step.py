@@ -1,8 +1,8 @@
 """Contested steps: two or more open pull requests that work on one plan step get a note."""
 import base64
 
-from ubiq.github import GitHub, edited_steps
-from ubiq.sync import Desired, Snapshot, drift, plan
+from ubiq.tracking.github import GitHub, edited_steps
+from ubiq.tracking.sync import Desired, Snapshot, drift, plan
 
 MARKER = 'ubiq-plan: p s'
 ISSUE = {'number': 21, 'state': 'open', 'body': f'text\n<!-- {MARKER} -->',
@@ -95,7 +95,7 @@ def test_only_an_apply_run_reads_each_pull_requests_files(tmp_path, monkeypatch)
     """The frontmatter-edit signal costs calls per open pull request, so check and preview runs skip it."""
     from types import SimpleNamespace
 
-    from ubiq.sync import cmd_sync
+    from ubiq.tracking.sync import cmd_sync
     (tmp_path / 'docs/plans').mkdir(parents=True)
     (tmp_path / 'docs/plans/p.md').write_text(PLAN.replace('name: p\n', 'name: p\nissue: 20\n'))
     (tmp_path / 'ubiq.yaml').write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "docs/plans/*.md", kind: plan}\n')
@@ -124,7 +124,7 @@ def test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback(tmp_path, 
     from types import SimpleNamespace
     from urllib.error import HTTPError
 
-    from ubiq.sync import cmd_sync
+    from ubiq.tracking.sync import cmd_sync
     (tmp_path / 'docs/plans').mkdir(parents=True)
     (tmp_path / 'docs/plans/p.md').write_text(PLAN.replace('name: p\n', 'name: p\nissue: 20\n'))
     (tmp_path / 'ubiq.yaml').write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "docs/plans/*.md", kind: plan}\n')

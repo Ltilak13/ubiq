@@ -18,7 +18,7 @@ def test_the_leaf_module_imports_only_kinds():
 
 def test_no_leaf_symbol_is_imported_inside_a_function():
     late = []
-    for path in sorted(SRC.glob("*.py")):
+    for path in sorted(SRC.rglob("*.py")):
         for func in ast.walk(ast.parse(path.read_text())):
             if isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 for node in ast.walk(func):

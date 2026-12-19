@@ -11,8 +11,8 @@ from test_tracking import ROOT, errors, repo, run
 
 from ubiq import xref
 from ubiq.config import load_config
-from ubiq.github import GitHub
-from ubiq.sync import (
+from ubiq.tracking.github import GitHub
+from ubiq.tracking.sync import (
     Snapshot,
     cmd_sync,
     desired_from_config,
