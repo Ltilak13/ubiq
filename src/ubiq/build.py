@@ -469,7 +469,8 @@ def _support_rule(item: Build) -> list[Diagnostic]:
 
 def _adoption_rule(item: Build) -> list[Diagnostic]:
     cfg = item.config
-    if not cfg.adoption:
+    # A dependency's scorecard belongs to its own `ubiq check`, like its tracking records.
+    if not cfg.adoption or item.namespace is not None:
         return []
     # adoption imports scenarios, which loads gherkin (about 80 ms) that other commands need not pay for
     from .adoption import measure, render, replace_block, stable
