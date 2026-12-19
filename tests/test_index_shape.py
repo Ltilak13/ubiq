@@ -65,7 +65,7 @@ def _parameters(function: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
 @pytest.mark.repo
 def test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it():
     both = set()
-    for path in sorted(SRC.glob("*.py")):
+    for path in sorted(SRC.rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text())):
             if (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
                     and "index" in _parameters(node) and _parameters(node) & {"cfg", "config", "root"}):
@@ -80,7 +80,7 @@ def test_bound_schema_takes_no_root_it_never_read():
 @pytest.mark.repo
 def test_only_the_listed_functions_create_an_index_when_the_caller_passes_none():
     creating = set()
-    for path in sorted(SRC.glob("*.py")):
+    for path in sorted(SRC.rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text())):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and "index or Index(" in ast.unparse(node):
                 creating.add((path.name, node.name))
@@ -96,8 +96,8 @@ CITED_CALLS = [
     ("ubiq.records", "assemble_glossary"), ("ubiq.scan", "file_link_targets"),
     ("ubiq.schemas", "load_schema"), ("ubiq.schemas", "RecordFile.read"),
     ("ubiq.support_check", "check_support"), ("ubiq.symbols", "load_symbols"),
-    ("ubiq.sync", "tracked_records"), ("ubiq.sync", "desired_from_config"),
-    ("ubiq.sync", "tracked_kinds_and_records"),
+    ("ubiq.tracking.sync", "tracked_records"), ("ubiq.tracking.sync", "desired_from_config"),
+    ("ubiq.tracking.sync", "tracked_kinds_and_records"),
 ]
 
 

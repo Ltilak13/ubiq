@@ -15,8 +15,8 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from ubiq import markdown, xref
-from ubiq.ready import ready_work
 from ubiq.records import normalize
+from ubiq.tracking.ready import ready_work
 
 NODES = st.sampled_from("abcdef")
 GRAPHS = st.dictionaries(NODES, st.lists(NODES, max_size=4), max_size=6)

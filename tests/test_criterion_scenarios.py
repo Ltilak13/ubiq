@@ -14,7 +14,7 @@ from ubiq.index import Index
 from ubiq.proof import CHECKS
 from ubiq.scenarios import load_results, parse
 from ubiq.schemas import load_schema
-from ubiq.sync import Snapshot, goal_desired, goal_issue_desired, plan
+from ubiq.tracking.sync import Snapshot, goal_desired, goal_issue_desired, plan
 from ubiq.xref import collect, values
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -416,7 +416,7 @@ def test_outline_values_preserve_unknown_backslash_escapes(tmp_path):
 
 
 def test_revision_root_includes_feature_beside_non_md_record(tmp_path):
-    from ubiq.sync import revision_root
+    from ubiq.tracking.sync import revision_root
 
     (tmp_path / "goals").mkdir()
     (tmp_path / "ubiq.yaml").write_text('sync:\n  repo: o/r\n  records:\n    - {glob: "goals/*.goal", kind: goal}\n')

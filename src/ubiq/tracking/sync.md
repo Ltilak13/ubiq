@@ -1,7 +1,7 @@
 ---
 symbols:
   SyncError:
-    id: symbol:ubiq.sync.SyncError
+    id: symbol:ubiq.tracking.sync.SyncError
     feature: github-sync
     term: SyncError
     scenarios: [tests/test_sync.py::test_unreadable_goal_is_a_sync_error]
@@ -12,7 +12,7 @@ symbols:
     result: {}
     errors: false
   Desired:
-    id: symbol:ubiq.sync.Desired
+    id: symbol:ubiq.tracking.sync.Desired
     feature: github-sync
     term: Desired
     scenarios: [tests/test_plan_records.py::test_each_step_is_an_item_with_its_links]
@@ -51,7 +51,7 @@ symbols:
     result: {}
     errors: false
   Tracked:
-    id: symbol:ubiq.sync.Tracked
+    id: symbol:ubiq.tracking.sync.Tracked
     feature: tracking-fields
     term: Tracked
     scenarios: [tests/test_pr_stacks.py::test_an_explicit_implementing_pr_counts_without_a_closing_reference]
@@ -66,7 +66,7 @@ symbols:
     result: {}
     errors: false
   goal_issue_desired:
-    id: symbol:ubiq.sync.goal_issue_desired
+    id: symbol:ubiq.tracking.sync.goal_issue_desired
     feature: criterion-scenarios
     term: goal issue desired
     scenarios: [tests/test_criterion_scenarios.py::test_the_goal_issue_closes_when_every_criterion_holds]
@@ -81,7 +81,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: false
   resolve_priority:
-    id: symbol:ubiq.sync.resolve_priority
+    id: symbol:ubiq.tracking.sync.resolve_priority
     feature: tracking-fields
     term: resolve priority
     scenarios: [tests/test_priority_inheritance.py::test_resolve_priority_prefers_the_item]
@@ -95,7 +95,7 @@ symbols:
     result: {"type": "string", "x-python-type": "str"}
     errors: false
   load_goal:
-    id: symbol:ubiq.sync.load_goal
+    id: symbol:ubiq.tracking.sync.load_goal
     feature: github-sync
     term: load goal
     scenarios: [tests/test_sync.py::test_wrapped_criterion_is_read_whole]
@@ -108,7 +108,7 @@ symbols:
     result: {"type": "object", "x-python-type": "dict[str, Any]"}
     errors: {"type": "string", "enum": ["RecordError"]}
   goal_desired:
-    id: symbol:ubiq.sync.goal_desired
+    id: symbol:ubiq.tracking.sync.goal_desired
     feature: github-sync
     term: goal desired
     scenarios: [tests/test_sync.py::test_unmet_criterion_without_issue_is_created_with_verifiable_body]
@@ -127,7 +127,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: false
   tracked_records:
-    id: symbol:ubiq.sync.tracked_records
+    id: symbol:ubiq.tracking.sync.tracked_records
     feature: tracking-fields
     term: tracked records
     scenarios: [tests/test_pr_stacks.py::test_tracked_records_read_pr_and_requires]
@@ -140,7 +140,7 @@ symbols:
     result: {"type": "object", "x-python-type": "dict[str, Tracked]"}
     errors: false
   tracked_kinds_and_records:
-    id: symbol:ubiq.sync.tracked_kinds_and_records
+    id: symbol:ubiq.tracking.sync.tracked_kinds_and_records
     feature: cited-tests
     term: tracked kinds and records
     scenarios: [tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can]
@@ -153,7 +153,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[tuple[str, dict[str, Any]]]"}
     errors: {"type": "string", "enum": ["SyncError"]}
   load_plans:
-    id: symbol:ubiq.sync.load_plans
+    id: symbol:ubiq.tracking.sync.load_plans
     feature: github-sync
     term: load plans
     scenarios: [tests/test_ready_work.py::test_ready_steps_are_open_steps_whose_requires_are_all_proved]
@@ -166,7 +166,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[dict[str, Any]]"}
     errors: {"type": "string", "enum": ["SyncError"]}
   load_plan:
-    id: symbol:ubiq.sync.load_plan
+    id: symbol:ubiq.tracking.sync.load_plan
     feature: plan-records
     term: load plan
     scenarios: [tests/test_plan_records.py::test_load_plan_reads_frontmatter_and_rejects_unreadable]
@@ -179,7 +179,7 @@ symbols:
     result: {"type": "object", "x-python-type": "dict[str, Any]"}
     errors: {"type": "string", "enum": ["RecordError"]}
   plan_desired:
-    id: symbol:ubiq.sync.plan_desired
+    id: symbol:ubiq.tracking.sync.plan_desired
     feature: plan-records
     term: plan desired
     scenarios: [tests/test_plan_records.py::test_each_step_is_an_item_with_its_links, tests/test_plan_records.py::test_step_requires_become_blocked_by_links_through_fact_requires]
@@ -195,7 +195,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: false
   plan_issue_desired:
-    id: symbol:ubiq.sync.plan_issue_desired
+    id: symbol:ubiq.tracking.sync.plan_issue_desired
     feature: plan-records
     term: plan issue desired
     scenarios: [tests/test_status_labels.py::test_a_plans_own_issue_follows_the_plans_priority_even_when_proposed, tests/test_plan_closes_issue.py::test_a_done_plan_closes_its_issue_with_each_step_and_its_proof, tests/test_plan_issue.py::test_an_active_plan_without_an_issue_opens_one_with_its_marker]
@@ -210,7 +210,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: false
   decision_desired:
-    id: symbol:ubiq.sync.decision_desired
+    id: symbol:ubiq.tracking.sync.decision_desired
     feature: decision-records
     term: decision desired
     scenarios: [tests/test_decision_records.py::test_accepted_decision_gets_one_comment_and_closes_the_question]
@@ -223,7 +223,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: false
   backed_issue_numbers:
-    id: symbol:ubiq.sync.backed_issue_numbers
+    id: symbol:ubiq.tracking.sync.backed_issue_numbers
     feature: github-sync
     term: backed issue numbers
     scenarios: [tests/test_sync.py::test_every_issue_number_a_record_names_is_backed]
@@ -236,7 +236,7 @@ symbols:
     result: {"type": "array", "x-python-type": "set[int]"}
     errors: false
   feature_desired:
-    id: symbol:ubiq.sync.feature_desired
+    id: symbol:ubiq.tracking.sync.feature_desired
     feature: github-sync
     term: feature desired
     scenarios: [tests/test_feature_lifecycle.py::test_feature_desired_rejects_an_unknown_status]
@@ -251,7 +251,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: false
   desired_from_config:
-    id: symbol:ubiq.sync.desired_from_config
+    id: symbol:ubiq.tracking.sync.desired_from_config
     feature: github-sync
     term: desired from config
     scenarios: [tests/test_sync.py::test_this_repository_creates_only_for_untracked_criteria]
@@ -265,7 +265,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Desired]"}
     errors: {"type": "string", "enum": ["SyncError"]}
   confirmable:
-    id: symbol:ubiq.sync.confirmable
+    id: symbol:ubiq.tracking.sync.confirmable
     feature: github-sync
     term: confirmable
     scenarios: [tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once]
@@ -279,7 +279,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[int]"}
     errors: false
   reachable_used:
-    id: symbol:ubiq.sync.reachable_used
+    id: symbol:ubiq.tracking.sync.reachable_used
     feature: github-sync
     term: reachable used
     scenarios: [tests/test_pr_evidence.py::test_no_plan_changes_with_the_reachability_that_reachable_used_leaves_out]
@@ -295,7 +295,7 @@ symbols:
     result: {"type": "array", "x-python-type": "set[int]"}
     errors: false
   BLOCKED_BEGIN:
-    id: symbol:ubiq.sync.BLOCKED_BEGIN
+    id: symbol:ubiq.tracking.sync.BLOCKED_BEGIN
     feature: tracking-fields
     term: BLOCKED BEGIN
     scenarios: [tests/test_requires_links.py::test_removing_the_requires_field_clears_its_generated_section]
@@ -306,7 +306,7 @@ symbols:
     result: {}
     errors: false
   BLOCKED_END:
-    id: symbol:ubiq.sync.BLOCKED_END
+    id: symbol:ubiq.tracking.sync.BLOCKED_END
     feature: tracking-fields
     term: BLOCKED END
     scenarios: [tests/test_requires_links.py::test_removing_the_requires_field_clears_its_generated_section]
@@ -317,7 +317,7 @@ symbols:
     result: {}
     errors: false
   ACTIONS:
-    id: symbol:ubiq.sync.ACTIONS
+    id: symbol:ubiq.tracking.sync.ACTIONS
     feature: github-sync
     term: ACTIONS
     scenarios: [tests/test_sync_action_table.py::test_table_classes_are_the_classes_of_the_code]
@@ -328,7 +328,7 @@ symbols:
     result: {}
     errors: false
   DRIFT:
-    id: symbol:ubiq.sync.DRIFT
+    id: symbol:ubiq.tracking.sync.DRIFT
     feature: github-sync
     term: DRIFT
     scenarios: [tests/test_sync_action_table.py::test_table_classes_are_the_classes_of_the_code]
@@ -339,7 +339,7 @@ symbols:
     result: {}
     errors: false
   REPORT:
-    id: symbol:ubiq.sync.REPORT
+    id: symbol:ubiq.tracking.sync.REPORT
     feature: github-sync
     term: REPORT
     scenarios: [tests/test_sync_action_table.py::test_table_classes_are_the_classes_of_the_code]
@@ -350,7 +350,7 @@ symbols:
     result: {}
     errors: false
   set_blocked_by:
-    id: symbol:ubiq.sync.set_blocked_by
+    id: symbol:ubiq.tracking.sync.set_blocked_by
     feature: tracking-fields
     term: set blocked by
     scenarios: [tests/test_requires_links.py::test_changing_and_dropping_a_pr_rewrites_only_between_the_markers]
@@ -364,7 +364,7 @@ symbols:
     result: {"type": "string", "x-python-type": "str"}
     errors: false
   Snapshot:
-    id: symbol:ubiq.sync.Snapshot
+    id: symbol:ubiq.tracking.sync.Snapshot
     feature: github-sync
     term: Snapshot
     scenarios: [tests/test_sync_plan_shape.py::test_plan_reads_github_from_one_snapshot_and_settings_from_one_options]
@@ -384,7 +384,7 @@ symbols:
     result: {}
     errors: false
   PlanOptions:
-    id: symbol:ubiq.sync.PlanOptions
+    id: symbol:ubiq.tracking.sync.PlanOptions
     feature: github-sync
     term: PlanOptions
     scenarios: [tests/test_sync_plan_shape.py::test_plan_reads_github_from_one_snapshot_and_settings_from_one_options]
@@ -401,7 +401,7 @@ symbols:
     result: {}
     errors: false
   plan:
-    id: symbol:ubiq.sync.plan
+    id: symbol:ubiq.tracking.sync.plan
     feature: github-sync
     term: plan
     scenarios: [tests/test_sync.py::test_planning_is_idempotent_after_its_own_actions, tests/test_sync_plan_shape.py::test_every_finding_about_an_item_comes_from_a_fact]
@@ -416,7 +416,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
   drift:
-    id: symbol:ubiq.sync.drift
+    id: symbol:ubiq.tracking.sync.drift
     feature: github-sync
     term: drift
     scenarios: [tests/test_sync.py::test_drift_is_every_action_but_noop]
@@ -430,7 +430,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
   revision_root:
-    id: symbol:ubiq.sync.revision_root
+    id: symbol:ubiq.tracking.sync.revision_root
     feature: github-sync
     term: revision root
     scenarios: [tests/test_sync.py::test_ref_reads_only_the_records_and_ignores_symlinks]
@@ -444,7 +444,7 @@ symbols:
     result: {"x-python-type": "Iterator[Path]"}
     errors: {"type": "string", "enum": ["SyncError"]}
   SyncOptions:
-    id: symbol:ubiq.sync.SyncOptions
+    id: symbol:ubiq.tracking.sync.SyncOptions
     feature: github-sync
     term: SyncOptions
     scenarios: [tests/test_sync_plan_shape.py::test_sync_options_read_the_flags_and_the_environment_in_one_place]
@@ -473,7 +473,7 @@ symbols:
     result: {}
     errors: false
   SyncOptions.from_args:
-    id: symbol:ubiq.sync.SyncOptions.from_args
+    id: symbol:ubiq.tracking.sync.SyncOptions.from_args
     feature: github-sync
     term: SyncOptions from_args
     scenarios: [tests/test_sync_plan_shape.py::test_sync_options_read_the_flags_and_the_environment_in_one_place]
@@ -487,7 +487,7 @@ symbols:
     result: {"type": "object", "x-python-type": "SyncOptions"}
     errors: false
   cmd_sync:
-    id: symbol:ubiq.sync.cmd_sync
+    id: symbol:ubiq.tracking.sync.cmd_sync
     feature: github-sync
     term: cmd sync
     scenarios: [tests/test_sync.py::test_dry_run_prints_the_plan_and_never_writes]
@@ -502,7 +502,7 @@ symbols:
     result: {"type": "integer", "x-python-type": "int"}
     errors: false
   unrecorded_pr_diagnostics:
-    id: symbol:ubiq.sync.unrecorded_pr_diagnostics
+    id: symbol:ubiq.tracking.sync.unrecorded_pr_diagnostics
     feature: github-sync
     term: unrecorded pr diagnostics
     scenarios: [tests/test_landed_steps.py::test_w019_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr]
@@ -518,7 +518,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Any]"}
     errors: false
   proposed_plans_proved:
-    id: symbol:ubiq.sync.proposed_plans_proved
+    id: symbol:ubiq.tracking.sync.proposed_plans_proved
     feature: github-sync
     term: proposed plans proved
     scenarios: [tests/test_status_proof_warnings.py::test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved]
@@ -533,7 +533,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Action]"}
     errors: false
   report_attention:
-    id: symbol:ubiq.sync.report_attention
+    id: symbol:ubiq.tracking.sync.report_attention
     feature: github-sync
     term: report attention
     scenarios: [tests/test_status_proof_warnings.py::test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved]

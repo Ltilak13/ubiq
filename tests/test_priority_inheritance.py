@@ -10,7 +10,7 @@ from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.index import Index
 from ubiq.schemas import RecordFile
-from ubiq.sync import (
+from ubiq.tracking.sync import (
     Snapshot,
     desired_from_config,
     goal_desired,

@@ -1,4 +1,4 @@
-"""The action table in docs/github-sync.md is pinned to the classes in `ubiq.sync`."""
+"""The action table in docs/github-sync.md is pinned to the classes in `ubiq.tracking.sync`."""
 
 import ast
 import re
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ubiq import sync
+from ubiq.tracking import sync
 
 pytestmark = pytest.mark.repo
 
@@ -34,7 +34,7 @@ def table() -> dict[str, str]:
 def emitted() -> set[str]:
     """Every action name a dict literal in `src/ubiq` builds under the `action` key."""
     names: set[str] = set()
-    for path in (ROOT / "src" / "ubiq").glob("*.py"):
+    for path in (ROOT / "src" / "ubiq").rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Dict):
                 for key, value in zip(node.keys, node.values):
