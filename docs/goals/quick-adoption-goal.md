@@ -5,13 +5,19 @@ summary: 'The cost of starting and of each later record: derived registrations, 
 criteria:
   AC1:
     checks:
-      - tests/test_term_from_stem.py::test_stem_names_a_record_without_a_name_field
-      - tests/test_catalogs.py::test_catalog_items_derive_from_a_glob
-      - tests/test_catalogs.py::test_a_new_file_under_the_glob_needs_no_catalog_edit
-      - tests/test_skill_install.py::test_bundled_skills_follow_the_skill_glob
-      - tests/test_coverage.py::test_exclusion_globs_cover_new_files
-      - tests/test_overlays.py::test_a_skill_without_an_overlay_is_listed_in_the_readme
-      - tests/test_adoption_budget.py::test_adding_a_skill_touches_at_most_two_files
+      - tests/test_term_from_stem.py:
+          - test_stem_names_a_record_without_a_name_field
+      - tests/test_catalogs.py:
+          - test_catalog_items_derive_from_a_glob
+          - test_a_new_file_under_the_glob_needs_no_catalog_edit
+      - tests/test_skill_install.py:
+          - test_bundled_skills_follow_the_skill_glob
+      - tests/test_coverage.py:
+          - test_exclusion_globs_cover_new_files
+      - tests/test_overlays.py:
+          - test_a_skill_without_an_overlay_is_listed_in_the_readme
+      - tests/test_adoption_budget.py:
+          - test_adding_a_skill_touches_at_most_two_files
     priority: P2
     support:
       - feature: glossary
@@ -88,9 +94,10 @@ criteria:
     untestable: "Whether the README's first sentence says what ubiq does is a judgment. The tests check only that it is one sentence and that the demo reaches a finding in time."
   AC5:
     checks:
-      - tests/test_adoption_budget.py::test_first_passing_check_within_two_commands
-      - tests/test_adoption_budget.py::test_elapsed_time_is_reported_and_not_gated
-      - tests/test_adoption_budget.py::test_adding_a_skill_touches_at_most_two_files
+      - tests/test_adoption_budget.py:
+          - test_first_passing_check_within_two_commands
+          - test_elapsed_time_is_reported_and_not_gated
+          - test_adding_a_skill_touches_at_most_two_files
     priority: P2
     support:
       - feature: adoption-scorecard

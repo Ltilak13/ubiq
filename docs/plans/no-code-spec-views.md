@@ -7,9 +7,10 @@ steps:
     issue: 128
     requires: []
     checks:
-      - tests/test_authored_mermaid.py::test_supported_diagrams_resolve_labels_and_arrows
-      - tests/test_authored_mermaid.py::test_wrong_direction_and_unknown_record_have_source_lines
-      - tests/test_authored_mermaid.py::test_complete_reports_missing_typed_edge_between_visible_records
+      - tests/test_authored_mermaid.py:
+          - test_supported_diagrams_resolve_labels_and_arrows
+          - test_wrong_direction_and_unknown_record_have_source_lines
+          - test_complete_reports_missing_typed_edge_between_visible_records
     pr: 384
   generate-record-diagrams:
     issue: 129
@@ -17,17 +18,19 @@ steps:
     branch: step-generate-record-diagrams
     base: mermaid-finish
     checks:
-      - tests/test_state_diagram.py::test_sample_record_renders_deterministic_state_diagram
-      - tests/test_state_diagram.py::test_undeclared_state_is_reported_at_its_transition
-      - tests/test_state_diagram.py::test_marked_state_diagram_drift_names_diagram_state
-      - tests/test_state_diagram.py::test_the_state_machine_schema_catches_a_malformed_transition
+      - tests/test_state_diagram.py:
+          - test_sample_record_renders_deterministic_state_diagram
+          - test_undeclared_state_is_reported_at_its_transition
+          - test_marked_state_diagram_drift_names_diagram_state
+          - test_the_state_machine_schema_catches_a_malformed_transition
     pr: 445
   generate-schema-diagrams:
     issue: 130
     requires: []
     checks:
-      - tests/test_schema_diagram.py::test_bound_types_fields_and_associations
-      - tests/test_schema_diagram.py::test_marked_schema_drift_names_diagram_schema
+      - tests/test_schema_diagram.py:
+          - test_bound_types_fields_and_associations
+          - test_marked_schema_drift_names_diagram_schema
     pr: 385
   diagnostic-table:
     issue: 144
@@ -36,67 +39,74 @@ steps:
     branch: claude/pensive-davinci-6qfx60-diagnostic-table
     base: claude/pensive-davinci-6qfx60-schema-field-tables
     checks:
-      - tests/test_diagnostic_table.py::test_every_emitted_code_is_registered_and_every_registered_code_is_emitted
-      - tests/test_diagnostic_table.py::test_every_code_a_feature_lists_is_registered_and_every_code_has_an_owner
-      - tests/test_diagnostic_table.py::test_the_spec_table_is_the_registry
-      - tests/test_diagnostic_table.py::test_check_help_lists_every_code
+      - tests/test_diagnostic_table.py:
+          - test_every_emitted_code_is_registered_and_every_registered_code_is_emitted
+          - test_every_code_a_feature_lists_is_registered_and_every_code_has_an_owner
+          - test_the_spec_table_is_the_registry
+          - test_check_help_lists_every_code
     pr: 710
   check-authored-tables:
     requires: []
     branch: claude/pensive-davinci-6qfx60-check-authored-tables
     base: claude/pensive-davinci-6qfx60-fact-homes-table
     checks:
-      - tests/test_checked_tables.py::test_rows_resolve_records_field_values_and_edges
-      - tests/test_checked_tables.py::test_a_wrong_value_a_missing_edge_and_an_unknown_record_point_at_their_rows
-      - tests/test_checked_tables.py::test_complete_reports_a_recorded_edge_that_the_row_omits
-      - tests/test_checked_tables.py::test_an_unreadable_table_is_reported_and_a_fenced_marker_is_an_example
+      - tests/test_checked_tables.py:
+          - test_rows_resolve_records_field_values_and_edges
+          - test_a_wrong_value_a_missing_edge_and_an_unknown_record_point_at_their_rows
+          - test_complete_reports_a_recorded_edge_that_the_row_omits
+          - test_an_unreadable_table_is_reported_and_a_fenced_marker_is_an_example
     pr: 694
   agents-routes-table:
     requires: [check-authored-tables]
     branch: claude/pensive-davinci-6qfx60-agents-routes-table
     base: claude/pensive-davinci-6qfx60-diagnostic-table
     checks:
-      - tests/test_checked_tables.py::test_a_fixed_source_rows_resolve_and_ignore_links_to_non_records
-      - tests/test_checked_tables.py::test_a_fixed_source_row_with_an_edge_the_record_lacks_is_reported_at_the_row
-      - tests/test_checked_tables.py::test_a_fixed_source_complete_reports_a_missing_target_at_the_marker
-      - tests/test_checked_tables.py::test_a_source_with_a_record_or_without_one_is_an_unreadable_table
-      - tests/test_agents_routes_table.py::test_the_agents_table_is_marked_and_current
-      - tests/test_agents_routes_table.py::test_a_route_the_table_lacks_and_a_row_the_frontmatter_lacks_are_reported
+      - tests/test_checked_tables.py:
+          - test_a_fixed_source_rows_resolve_and_ignore_links_to_non_records
+          - test_a_fixed_source_row_with_an_edge_the_record_lacks_is_reported_at_the_row
+          - test_a_fixed_source_complete_reports_a_missing_target_at_the_marker
+          - test_a_source_with_a_record_or_without_one_is_an_unreadable_table
+      - tests/test_agents_routes_table.py:
+          - test_the_agents_table_is_marked_and_current
+          - test_a_route_the_table_lacks_and_a_row_the_frontmatter_lacks_are_reported
     pr: 711
   sync-action-table:
     requires: []
     branch: claude/pensive-davinci-6qfx60-sync-action-table
     base: claude/pensive-davinci-6qfx60-structure-types-decision
     checks:
-      - tests/test_sync_action_table.py::test_every_emitted_action_has_a_class
-      - tests/test_sync_action_table.py::test_table_rows_are_the_actions_of_the_code
-      - tests/test_sync_action_table.py::test_table_classes_are_the_classes_of_the_code
-      - tests/test_sync_action_table.py::test_the_drift_check_reads_the_classes
+      - tests/test_sync_action_table.py:
+          - test_every_emitted_action_has_a_class
+          - test_table_rows_are_the_actions_of_the_code
+          - test_table_classes_are_the_classes_of_the_code
+          - test_the_drift_check_reads_the_classes
     pr: 698
   schema-field-tables:
     requires: []
     branch: claude/pensive-davinci-6qfx60-schema-field-tables
     base: claude/pensive-davinci-6qfx60-sync-action-table
     checks:
-      - tests/test_schema_table_blocks.py::test_the_block_holds_the_field_table_of_the_one_schema_it_names
-      - tests/test_schema_table_blocks.py::test_a_stale_block_is_reported_at_its_marker_and_maps_write_repairs_it
-      - tests/test_schema_table_blocks.py::test_a_marker_in_a_fenced_block_is_an_example
-      - tests/test_schema_table_blocks.py::test_the_decisions_readme_holds_the_current_decision_field_table
-      - tests/test_schema_table_blocks.py::test_every_decision_field_says_what_it_means
+      - tests/test_schema_table_blocks.py:
+          - test_the_block_holds_the_field_table_of_the_one_schema_it_names
+          - test_a_stale_block_is_reported_at_its_marker_and_maps_write_repairs_it
+          - test_a_marker_in_a_fenced_block_is_an_example
+          - test_the_decisions_readme_holds_the_current_decision_field_table
+          - test_every_decision_field_says_what_it_means
     pr: 700
   goals-index:
     requires: []
     branch: claude/pensive-davinci-6qfx60-goals-index
     base: claude/pensive-davinci-6qfx60-agents-routes-table
     checks:
-      - tests/test_goal_index.py::test_the_list_renders_each_goal_from_its_record
-      - tests/test_goal_index.py::test_a_goal_without_a_heading_is_titled_by_its_name
-      - tests/test_goal_index.py::test_a_stale_list_is_reported_and_maps_write_repairs_it
-      - tests/test_goal_index.py::test_a_summary_edit_makes_the_list_stale
-      - tests/test_goal_index.py::test_without_goal_records_nothing_is_generated_or_reported
-      - tests/test_goal_index.py::test_a_readme_without_markers_opts_out
-      - tests/test_goal_index.py::test_this_repositorys_goals_readme_is_current
-      - tests/test_goal_index.py::test_every_goal_has_a_summary_and_the_goal_schema_requires_it
+      - tests/test_goal_index.py:
+          - test_the_list_renders_each_goal_from_its_record
+          - test_a_goal_without_a_heading_is_titled_by_its_name
+          - test_a_stale_list_is_reported_and_maps_write_repairs_it
+          - test_a_summary_edit_makes_the_list_stale
+          - test_without_goal_records_nothing_is_generated_or_reported
+          - test_a_readme_without_markers_opts_out
+          - test_this_repositorys_goals_readme_is_current
+          - test_every_goal_has_a_summary_and_the_goal_schema_requires_it
     pr: 712
   structure-types-decision:
     requires: []
@@ -108,14 +118,15 @@ steps:
     branch: claude/pensive-davinci-6qfx60-check-ordered-lists
     base: dq/decision-pull-lookup
     checks:
-      - tests/test_checked_lists.py::test_items_resolve_by_link_code_emphasis_or_text_and_a_requirement_comes_first
-      - tests/test_checked_lists.py::test_an_item_that_comes_before_what_it_requires_is_reported_at_its_line
-      - tests/test_checked_lists.py::test_a_path_through_a_record_the_list_omits_still_counts
-      - tests/test_checked_lists.py::test_complete_reports_a_record_that_the_list_omits_at_the_marker
-      - tests/test_checked_lists.py::test_items_may_name_the_entries_of_a_mapping_in_the_host_file
-      - tests/test_checked_lists.py::test_an_unreadable_list_is_reported_and_a_fenced_marker_is_an_example
-      - tests/test_checked_lists.py::test_the_fewer_commands_plan_lists_its_steps_in_dependency_order
-      - tests/test_checked_lists.py::test_a_step_listed_before_what_it_requires_or_the_last_step_left_out_is_reported
+      - tests/test_checked_lists.py:
+          - test_items_resolve_by_link_code_emphasis_or_text_and_a_requirement_comes_first
+          - test_an_item_that_comes_before_what_it_requires_is_reported_at_its_line
+          - test_a_path_through_a_record_the_list_omits_still_counts
+          - test_complete_reports_a_record_that_the_list_omits_at_the_marker
+          - test_items_may_name_the_entries_of_a_mapping_in_the_host_file
+          - test_an_unreadable_list_is_reported_and_a_fenced_marker_is_an_example
+          - test_the_fewer_commands_plan_lists_its_steps_in_dependency_order
+          - test_a_step_listed_before_what_it_requires_or_the_last_step_left_out_is_reported
     edits:
       - test: tests/test_checked_lists.py::test_the_fewer_commands_plan_lists_its_steps_in_dependency_order
         why: "the plan moved to docs/plans/done (done-plans-aside), so the test reads the new path; assertions unchanged"
@@ -127,25 +138,27 @@ steps:
     branch: claude/pensive-davinci-6qfx60-check-task-lists
     base: claude/pensive-davinci-6qfx60-check-ordered-lists
     checks:
-      - tests/test_checked_task_lists.py::test_a_box_that_agrees_with_its_record_passes_whatever_the_item_marker
-      - tests/test_checked_task_lists.py::test_a_box_that_disagrees_with_its_record_is_reported_at_its_line
-      - tests/test_checked_task_lists.py::test_without_done_a_box_asks_only_that_the_field_is_set
-      - tests/test_checked_task_lists.py::test_items_may_name_the_entries_of_a_mapping_in_the_host_file
-      - tests/test_checked_task_lists.py::test_an_unreadable_task_list_is_reported_and_a_fenced_marker_is_an_example
-      - tests/test_checked_task_lists.py::test_the_structure_types_steps_are_a_marked_task_list_that_is_current
-      - tests/test_checked_task_lists.py::test_a_box_that_the_step_contradicts_is_reported
+      - tests/test_checked_task_lists.py:
+          - test_a_box_that_agrees_with_its_record_passes_whatever_the_item_marker
+          - test_a_box_that_disagrees_with_its_record_is_reported_at_its_line
+          - test_without_done_a_box_asks_only_that_the_field_is_set
+          - test_items_may_name_the_entries_of_a_mapping_in_the_host_file
+          - test_an_unreadable_task_list_is_reported_and_a_fenced_marker_is_an_example
+          - test_the_structure_types_steps_are_a_marked_task_list_that_is_current
+          - test_a_box_that_the_step_contradicts_is_reported
     pr: 720
   check-outlines:
     requires: [structure-types-decision]
     branch: claude/pensive-davinci-6qfx60-check-outlines
     base: claude/pensive-davinci-6qfx60-check-task-lists
     checks:
-      - tests/test_checked_outlines.py::test_a_document_with_the_sections_in_order_passes_and_other_sections_may_stand_between
-      - tests/test_checked_outlines.py::test_a_missing_section_is_reported_at_the_document_and_a_misordered_one_at_its_heading
-      - tests/test_checked_outlines.py::test_level_selects_the_headings_and_fenced_or_other_headings_are_not_sections
-      - tests/test_checked_outlines.py::test_an_unreadable_outline_marker_is_reported_at_the_marker_and_a_fenced_one_is_an_example
-      - tests/test_checked_outlines.py::test_the_goals_readme_requires_the_sections_of_every_goal_and_they_are_current
-      - tests/test_checked_outlines.py::test_a_goal_that_lacks_or_misorders_a_section_is_reported_at_the_goal
+      - tests/test_checked_outlines.py:
+          - test_a_document_with_the_sections_in_order_passes_and_other_sections_may_stand_between
+          - test_a_missing_section_is_reported_at_the_document_and_a_misordered_one_at_its_heading
+          - test_level_selects_the_headings_and_fenced_or_other_headings_are_not_sections
+          - test_an_unreadable_outline_marker_is_reported_at_the_marker_and_a_fenced_one_is_an_example
+          - test_the_goals_readme_requires_the_sections_of_every_goal_and_they_are_current
+          - test_a_goal_that_lacks_or_misorders_a_section_is_reported_at_the_goal
     pr: 725
   check-footnotes:
     requires: [structure-types-decision]
@@ -176,56 +189,61 @@ steps:
     requires: []
     pr: 164
     checks:
-      - tests/test_support.py::test_this_repository_has_no_support_drift
-      - tests/test_support.py::test_no_matching_records_is_drift_not_a_pass
-      - tests/test_support.py::test_ubiq_check_reports_drift_as_e013
-    edits:
-      - test: tests/test_support.py::test_this_repository_has_no_support_drift
-        why: "now passes the Index alone to check_support, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
+      - tests/test_support.py:
+          - test_this_repository_has_no_support_drift
+          - test_no_matching_records_is_drift_not_a_pass
+          - test_ubiq_check_reports_drift_as_e013
   release-quick-start:
     issue: 216
     requires: []
     pr: 232
     checks:
-      - tests/test_release_version.py::test_release_docs_reject_stale_pin
-      - tests/test_release_version.py::test_release_docs_reject_unreleased_claims
-      - tests/test_release_version.py::test_repository_docs_match_the_package_version
-      - tests/test_release_version.py::test_the_documented_relationship_query_resolves_to_the_acceptance_record
+      - tests/test_release_version.py:
+          - test_release_docs_reject_stale_pin
+          - test_release_docs_reject_unreleased_claims
+          - test_repository_docs_match_the_package_version
+          - test_the_documented_relationship_query_resolves_to_the_acceptance_record
   diagram-accessibility:
     issue: 224
     requires: []
     pr: 254
     checks:
-      - tests/test_mermaid_accessibility.py::test_repository_mermaid_blocks_have_accessible_title_and_description
-      - tests/test_mermaid.py::test_title_names_callers_and_empty_selection_says_so
-      - tests/test_dogfood_diagrams.py::test_accessibility_text_cannot_break_out_of_its_block
+      - tests/test_mermaid_accessibility.py:
+          - test_repository_mermaid_blocks_have_accessible_title_and_description
+      - tests/test_mermaid.py:
+          - test_title_names_callers_and_empty_selection_says_so
+      - tests/test_dogfood_diagrams.py:
+          - test_accessibility_text_cannot_break_out_of_its_block
   required-maps:
     requires: []
     pr: 478
     checks:
-      - tests/test_dogfood_diagrams.py::test_a_required_preset_reports_a_view_without_a_block_as_missing
-      - tests/test_dogfood_diagrams.py::test_without_required_a_view_without_a_block_stays_prospective
-      - tests/test_dogfood_diagrams.py::test_a_required_setting_that_is_not_a_boolean_is_e008
+      - tests/test_dogfood_diagrams.py:
+          - test_a_required_preset_reports_a_view_without_a_block_as_missing
+          - test_without_required_a_view_without_a_block_stays_prospective
+          - test_a_required_setting_that_is_not_a_boolean_is_e008
   table-keys:
     requires: []
     branch: claude/table-keys
     base: claude/table-keys-decision
     checks:
-      - tests/test_table_keys.py::test_a_repeated_first_column_is_reported_at_the_later_row
-      - tests/test_table_keys.py::test_a_declared_key_of_several_columns_allows_a_repeated_first_column
-      - tests/test_table_keys.py::test_generated_blocks_pairs_and_the_support_table_use_their_own_key
-      - tests/test_table_keys.py::test_lists_unmarked_tables_fenced_markers_and_unclosed_blocks_are_not_checked
-      - tests/test_table_keys.py::test_check_reports_w028_in_a_repository
-      - tests/test_table_keys.py::test_no_marked_table_in_this_repository_repeats_a_key
+      - tests/test_table_keys.py:
+          - test_a_repeated_first_column_is_reported_at_the_later_row
+          - test_a_declared_key_of_several_columns_allows_a_repeated_first_column
+          - test_generated_blocks_pairs_and_the_support_table_use_their_own_key
+          - test_lists_unmarked_tables_fenced_markers_and_unclosed_blocks_are_not_checked
+          - test_check_reports_w028_in_a_repository
+          - test_no_marked_table_in_this_repository_repeats_a_key
     pr: 768
   proved-task-lists:
     requires: [table-keys]
     branch: claude/proved-task-lists
     base: claude/stack-ci-fix
     checks:
-      - tests/test_checked_task_lists.py::test_done_proved_checks_a_box_against_the_cited_tests_in_the_results
-      - tests/test_checked_task_lists.py::test_without_results_a_proved_box_is_not_decided_but_its_item_must_resolve
-      - tests/test_checked_task_lists.py::test_done_proved_takes_no_field_and_no_other_value
+      - tests/test_checked_task_lists.py:
+          - test_done_proved_checks_a_box_against_the_cited_tests_in_the_results
+          - test_without_results_a_proved_box_is_not_decided_but_its_item_must_resolve
+          - test_done_proved_takes_no_field_and_no_other_value
     pr: 770
 ---
 
