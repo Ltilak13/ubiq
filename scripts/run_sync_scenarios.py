@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from ubiq.config import load_config
+from ubiq.index import Index
 from ubiq.proof import all_cited, is_test
 from ubiq.tracking.sync import tracked_kinds_and_records
 
@@ -23,7 +24,7 @@ def cited_checks(root: Path) -> list[str]:
     cfg = load_config(root)
     if cfg.sync is None:
         return []
-    return [node for node in all_cited(tracked_kinds_and_records(cfg)) if is_test(node)]
+    return [node for node in all_cited(tracked_kinds_and_records(Index(cfg))) if is_test(node)]
 
 
 def portable(report: dict, root: Path) -> dict:

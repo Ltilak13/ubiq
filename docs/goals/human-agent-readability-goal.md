@@ -39,33 +39,65 @@ criteria:
     gap: "Deferred under the work-in-progress limit in `docs/goals/README.md`: this goal is `proposed`, so no work on it is scheduled. Issue #104 is closed as not planned. To schedule it, reopen the issue, set a `priority`, and replace this gap with the specific missing evidence."
     issues: [104]
   AC8:
-    assessment: unassessed
     priority: P2
-    support: []
-    gap: "tests/test_markdownlint_config.py shows that CI runs markdownlint-cli2 on all Markdown on main and at the top of each pull request stack, that the Codex and Claude Code edit hooks lint changed Markdown and block on a finding, and that each relaxed rule and inline disable states its reason. Two parts are unproved. The markdownlint CI job is not a required check in .github/rulesets/main-required-checks.json, so Markdown that fails it can still merge. The edit hooks run the markdownlint-cli2 hook that .pre-commit-config.yaml pins, through the worktree's .venv/bin/pre-commit, so agents and CI lint with one version. Where that pre-commit is missing, or pre-commit itself fails (such as a failed linter install), the hook prints a notice on stderr and lets the edit stand. The hook exits 0 then, and Claude Code does not show the agent the stderr of a hook that exits 0, so the agent is not told that its Markdown went unlinted. No check makes agent environments set up the worktree venv."
+    checks:
+      - tests/test_markdownlint_config.py::test_ci_lints_all_markdown_on_main_and_at_the_top_of_each_pull_request_stack
+      - tests/test_adoption_workflow.py::test_adoption_check_is_unfiltered_and_required
+      - tests/test_adoption_workflow.py::test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
+      - tests/test_markdownlint_config.py::test_the_agent_edit_hooks_run_the_markdownlint_hook
+      - tests/test_markdownlint_config.py::test_the_hook_lints_changed_markdown_through_the_pinned_pre_commit_hook_and_blocks_on_a_finding
+      - tests/test_markdownlint_config.py::test_every_relaxed_markdownlint_rule_states_its_reason
   AC9:
-    assessment: unassessed
+    assessment: partial
     priority: P2
-    support: []
-    gap: "No check proves click-through reachability. Ubiq follows Markdown links from its doc roots, but nothing reports a record that only `[[term]]` references or `ubiq.yaml` globs reach, and GitHub and Obsidian cannot open those by clicking."
+    support:
+      - feature: decision-records
+        implementation:
+          path: src/ubiq/decisions.py
+          anchor: def index_rows(
+        check:
+          path: tests/test_reachable_indexes.py
+          anchor: def test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links(
+      - feature: plan-records
+        implementation:
+          path: src/ubiq/plan_index.py
+          anchor: def index_rows(
+        check:
+          path: tests/test_reachable_indexes.py
+          anchor: def test_a_stale_plan_list_fails_the_check_and_maps_write_fixes_it(
+    gap: "Only decisions and plans are proved reachable from the README by relative links. glossary/contract.md, .ubiq/glossary/domain-modeling.md and .ubiq/glossary/validate-change.md are not reachable that way today, and no check reports a record that only `[[term]]` references or `ubiq.yaml` globs reach."
+    missing_checks: "A test that walks relative Markdown links from README.md and finds every record that a `ubiq.yaml` glossary or sync glob selects, which fails today on the three glossary records above."
   AC10:
     assessment: partial
     priority: P3
     support:
-    - feature: adoption-scorecard
-      implementation:
-        path: src/ubiq/adoption.py
-        anchor: def render(
-      check:
-        path: tests/test_adoption.py
-        anchor: def test_view_shows_counts_but_stays_stable_across_them(
-    gap: "The adoption view prints no pinned revisions (#274, #419). It prints counts and warning totals, but `ubiq check` compares the view with digits masked, so it goes stale only when a feature's status or scope word changes. No check covers other generated views in hand-edited files, such as the README skill list and feature sections (#173). No reviewer has judged the whole criterion."
-    missing_checks: "A check that the generated views in other hand-edited files, such as the README skill list and the feature sections, change only when their records change (#173)."
+      - feature: adoption-scorecard
+        implementation:
+          path: src/ubiq/adoption.py
+          anchor: def render(
+        check:
+          path: tests/test_adoption.py
+          anchor: def test_view_shows_counts_but_stays_stable_across_them(
+      - feature: decision-records
+        implementation:
+          path: src/ubiq/decisions.py
+          anchor: def index_rows(
+        check:
+          path: tests/test_decision_records.py
+          anchor: def test_proposing_a_decision_leaves_the_decision_list_unchanged(
+      - feature: graph-blocks
+        implementation:
+          path: src/ubiq/record_maps.py
+          anchor: def base(self)
+        check:
+          path: tests/test_view_baseline.py
+          anchor: def test_a_digest_covers_the_facts_not_their_order_or_repeats(
+    gap: "A record map links each cited test by line number, such as `tests/test_adoption.py#L87`, so an unrelated edit above that test makes the map stale (W016) and parallel pull requests conflict in it. No check covers the other generated views in hand-edited files, such as the README skill list and the feature sections (#173)."
+    missing_checks: "A test that adds an unrelated record, or shifts lines in a cited test file, and asserts that `ubiq maps --write` leaves every generated view in a hand-edited file unchanged."
   AC11:
-    assessment: unassessed
-    priority: P3
+    assessment: deferred
     support: []
-    gap: "Ubiq has no editor integration. A reader sees `[[term]]` as plain text and finds its record by searching."
+    gap: "Ubiq has no language server: no module, dependency, plan step, or decision builds one, so no test of hover or go to definition can exist. To schedule it, plan the server, set a `priority`, and replace this with the missing checks."
 
 ---
 
@@ -102,7 +134,7 @@ care a user interface gets.
 
 The checks run on the files people and agents edit: markdownlint for structure,
 Ubiq for links, fields, and diagram accessibility, and Vale for prose where a
-repository configures it. AC8–AC11 are scheduled; AC1–AC7 stay deferred.
+repository configures it. AC8–AC10 are scheduled; AC1–AC7 and AC11 stay deferred.
 
 | Environment | Role | Links that open on click |
 | --- | --- | --- |
@@ -241,31 +273,88 @@ record cites. The issue links track the work. The criterion's cited tests
 decide whether it holds. Refresh these views with `ubiq maps --write`.
 
 <details>
+<summary>AC9 evidence diagram</summary>
+
+<!-- ubiq:map preset=criterion-evidence key=AC9 base=7d75b2494fd2 -->
+```mermaid
+flowchart TD
+  accTitle: Does human-agent-readability-goal meet AC9, and what supports it?
+  accDescr {
+    AC9 is partial.
+    Supported by decision-records, which cites tests/test_reachable_indexes.py test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links.
+    Supported by plan-records, which cites tests/test_reachable_indexes.py test_a_stale_plan_list_fails_the_check_and_maps_write_fixes_it.
+  }
+  goal["human-agent-readability-goal"]
+  criterion["AC9 (partial)"]
+  feature_1["decision-records"]
+  check_1["tests/test_reachable_indexes.py#35;def test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links("]
+  feature_2["plan-records"]
+  check_2["tests/test_reachable_indexes.py#35;def test_a_stale_plan_list_fails_the_check_and_maps_write_fixes_it("]
+  goal -->|criterion| criterion
+  criterion -->|supported by| feature_1
+  feature_1 -->|cites| check_1
+  criterion -->|supported by| feature_2
+  feature_2 -->|cites| check_2
+  click feature_1 "../../src/ubiq/features/decision-records.md"
+  click check_1 "../../tests/test_reachable_indexes.py#L28"
+  click feature_2 "../../src/ubiq/features/plan-records.md"
+  click check_2 "../../tests/test_reachable_indexes.py#L41"
+```
+
+**Open the records**
+
+- [decision-records](../../src/ubiq/features/decision-records.md)
+- [tests/test_reachable_indexes.py#def test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links(](../../tests/test_reachable_indexes.py#L28)
+- [plan-records](../../src/ubiq/features/plan-records.md)
+- [tests/test_reachable_indexes.py#def test_a_stale_plan_list_fails_the_check_and_maps_write_fixes_it(](../../tests/test_reachable_indexes.py#L41)
+<!-- /ubiq:map -->
+
+</details>
+
+<details>
 <summary>AC10 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC10 base=5a3b80998722 -->
+<!-- ubiq:map preset=criterion-evidence key=AC10 base=d427a38af609 -->
 ```mermaid
 flowchart TD
   accTitle: Does human-agent-readability-goal meet AC10, and what supports it?
   accDescr {
     AC10 is partial.
     Supported by adoption-scorecard, which cites tests/test_adoption.py test_view_shows_counts_but_stays_stable_across_them.
+    Supported by decision-records, which cites tests/test_decision_records.py test_proposing_a_decision_leaves_the_decision_list_unchanged.
+    Supported by graph-blocks, which cites tests/test_view_baseline.py test_a_digest_covers_the_facts_not_their_order_or_repeats.
   }
   goal["human-agent-readability-goal"]
   criterion["AC10 (partial)"]
   feature_1["adoption-scorecard"]
   check_1["tests/test_adoption.py#35;def test_view_shows_counts_but_stays_stable_across_them("]
+  feature_2["decision-records"]
+  check_2["tests/test_decision_records.py#35;def test_proposing_a_decision_leaves_the_decision_list_unchanged("]
+  feature_3["graph-blocks"]
+  check_3["tests/test_view_baseline.py#35;def test_a_digest_covers_the_facts_not_their_order_or_repeats("]
   goal -->|criterion| criterion
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
+  criterion -->|supported by| feature_2
+  feature_2 -->|cites| check_2
+  criterion -->|supported by| feature_3
+  feature_3 -->|cites| check_3
   click feature_1 "../../src/ubiq/features/adoption-scorecard.md"
   click check_1 "../../tests/test_adoption.py#L87"
+  click feature_2 "../../src/ubiq/features/decision-records.md"
+  click check_2 "../../tests/test_decision_records.py#L383"
+  click feature_3 "../../src/ubiq/features/graph-blocks.md"
+  click check_3 "../../tests/test_view_baseline.py#L23"
 ```
 
 **Open the records**
 
 - [adoption-scorecard](../../src/ubiq/features/adoption-scorecard.md)
 - [tests/test_adoption.py#def test_view_shows_counts_but_stays_stable_across_them(](../../tests/test_adoption.py#L87)
+- [decision-records](../../src/ubiq/features/decision-records.md)
+- [tests/test_decision_records.py#def test_proposing_a_decision_leaves_the_decision_list_unchanged(](../../tests/test_decision_records.py#L383)
+- [graph-blocks](../../src/ubiq/features/graph-blocks.md)
+- [tests/test_view_baseline.py#def test_a_digest_covers_the_facts_not_their_order_or_repeats(](../../tests/test_view_baseline.py#L23)
 <!-- /ubiq:map -->
 
 </details>

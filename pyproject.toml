@@ -38,7 +38,7 @@ ubiq = "ubiq.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-ubiq = ["features/*.md", "py.typed"]
+ubiq = ["commands.json", "features/*.md", "py.typed"]
 
 [tool.ruff.lint]
 # The default rule set of the pinned ruff 0.17.6, stated so that a ruff upgrade

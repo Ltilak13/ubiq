@@ -41,7 +41,7 @@ def read_glossary(index: Index, namespace: str | None = None) -> tuple[Glossary,
     overlay_files, rule_files = glossary_sources(index)
     sources = [(path, rule.term_field, rule.ns, rule.label, rule.term_from)
                for path, rule in rule_files]
-    glossary = assemble_glossary(index.config.root, sources, overlay_files, index.config.term_field,
+    glossary = assemble_glossary(sources, overlay_files, index.config.term_field,
                                  ref_fields=index.config.ref_fields, index=index)
     for term in glossary.terms:
         term.repository = namespace
