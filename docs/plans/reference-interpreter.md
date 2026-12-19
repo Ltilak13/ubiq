@@ -11,6 +11,7 @@ steps:
     requires: [reference-interpreter]
     branch: claude/reference-interpreter-prototype
     base: claude/reference-interpreter-decision
+    pr: 969
     checks:
       - tests/test_reference_interpreter_prototype.py:
           - test_the_interpreter_agrees_with_the_generated_model_on_every_sequence_up_to_depth_3
