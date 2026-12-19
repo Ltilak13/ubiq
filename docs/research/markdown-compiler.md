@@ -503,6 +503,7 @@ The direction settles the questions of approach. This work remains:
 - Cucumber, [Markdown with Gherkin](https://github.com/cucumber/gherkin/blob/main/MARKDOWN_WITH_GHERKIN.md). Supported only by the JavaScript parser.
 - [Gauge: writing specifications](https://docs.gauge.org/writing-specifications). Markdown specs whose bullet points are steps.
 - [Attempto Controlled English](https://en.wikipedia.org/wiki/Attempto_Controlled_English) and its parser APE.
+- [Temporal and deontic words in records](temporal-and-deontic-logic.md). Which "never", "until", and "must" sentences the current checks can decide.
 - [Spec Kit](https://github.github.com/spec-kit/), [Kiro specs](https://kiro.dev/docs/specs/), and [Understanding spec-driven development](https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html) (Böckeler).
 - [leanblueprint](https://github.com/PatrickMassot/leanblueprint). Informal statements linked to Lean declarations.
 - [The Lean type system](https://lean-lang.org/doc/reference/latest/The-Type-System/) and [universes](https://lean-lang.org/doc/reference/latest/The-Type-System/Universes/).
