@@ -22,12 +22,13 @@ steps:
     base: dq/decision-first-stack
     pr: 666
     checks:
-      - tests/test_decision_gate.py::test_a_pull_request_stacked_above_an_unmerged_decision_is_noticed_and_does_not_fail
-      - tests/test_decision_gate.py::test_the_decision_pull_request_passes_while_proposed_and_the_layer_passes_once_it_merges
-      - tests/test_decision_gate.py::test_a_decision_on_the_old_route_holds_nothing
-      - tests/test_decision_gate.py::test_opting_in_a_decision_already_on_main_holds_the_layers_above_it
-      - tests/test_decision_gate.py::test_a_decision_pull_request_still_fails_when_work_was_merged_into_its_branch
-      - tests/test_decision_gate.py::test_the_gate_runs_on_every_pull_request_and_reruns_when_its_base_changes
+      - tests/test_decision_gate.py:
+          - test_a_pull_request_stacked_above_an_unmerged_decision_is_noticed_and_does_not_fail
+          - test_the_decision_pull_request_passes_while_proposed_and_the_layer_passes_once_it_merges
+          - test_a_decision_on_the_old_route_holds_nothing
+          - test_opting_in_a_decision_already_on_main_holds_the_layers_above_it
+          - test_a_decision_pull_request_still_fails_when_work_was_merged_into_its_branch
+          - test_the_gate_runs_on_every_pull_request_and_reruns_when_its_base_changes
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   accept-on-merge:
@@ -37,13 +38,14 @@ steps:
     base: dq/decision-gate
     pr: 670
     checks:
-      - tests/test_accept_merged_decisions.py::test_a_decision_merged_by_the_owner_is_accepted_with_who_merged_it_and_where
-      - tests/test_accept_merged_decisions.py::test_the_step_that_tracks_the_decision_is_done_with_a_review_and_tested_steps_are_left_alone
-      - tests/test_accept_merged_decisions.py::test_a_merge_by_anyone_but_the_owner_accepts_nothing
-      - tests/test_accept_merged_decisions.py::test_a_decision_whose_pull_request_did_not_merge_into_the_trunk_stays_proposed
-      - tests/test_accept_merged_decisions.py::test_a_decision_without_accept_on_merge_is_left_alone
-      - tests/test_accept_merged_decisions.py::test_the_sync_workflow_records_acceptances_on_main_after_the_checks_pass
-      - tests/test_accept_merged_decisions.py::test_the_acceptance_job_runs_only_commands_that_ubiq_has
+      - tests/test_accept_merged_decisions.py:
+          - test_a_decision_merged_by_the_owner_is_accepted_with_who_merged_it_and_where
+          - test_the_step_that_tracks_the_decision_is_done_with_a_review_and_tested_steps_are_left_alone
+          - test_a_merge_by_anyone_but_the_owner_accepts_nothing
+          - test_a_decision_whose_pull_request_did_not_merge_into_the_trunk_stays_proposed
+          - test_a_decision_without_accept_on_merge_is_left_alone
+          - test_the_sync_workflow_records_acceptances_on_main_after_the_checks_pass
+          - test_the_acceptance_job_runs_only_commands_that_ubiq_has
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   decision-first-docs:
@@ -53,7 +55,8 @@ steps:
     base: dq/accept-on-merge
     pr: 671
     checks:
-      - tests/test_decision_records.py::test_the_decision_first_stack_rule_has_one_home_that_the_guides_link_to
+      - tests/test_decision_records.py:
+          - test_the_decision_first_stack_rule_has_one_home_that_the_guides_link_to
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   prototype-proposal:
@@ -62,7 +65,8 @@ steps:
     base: main
     pr: 689
     checks:
-      - tests/test_decision_records.py::test_the_decision_first_stack_record_holds_the_owners_answers
+      - tests/test_decision_records.py:
+          - test_the_decision_first_stack_record_holds_the_owners_answers
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   prototype-gate:
@@ -71,9 +75,10 @@ steps:
     base: dq/prototype-proposal
     pr: 688
     checks:
-      - tests/test_decision_gate.py::test_a_layer_is_a_prototype_of_the_decision_and_the_notice_names_the_decision_and_its_pull_request
-      - tests/test_decision_gate.py::test_the_gate_runs_again_when_a_layers_base_changes_and_never_reports_a_skip
-      - tests/test_decision_gate.py::test_the_notice_names_the_pull_request_of_the_step_that_tracks_the_decision_not_the_layer_that_opted_it_in
+      - tests/test_decision_gate.py:
+          - test_a_layer_is_a_prototype_of_the_decision_and_the_notice_names_the_decision_and_its_pull_request
+          - test_the_gate_runs_again_when_a_layers_base_changes_and_never_reports_a_skip
+          - test_the_notice_names_the_pull_request_of_the_step_that_tracks_the_decision_not_the_layer_that_opted_it_in
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   stack-merge-accept:
@@ -82,7 +87,8 @@ steps:
     base: dq/prototype-gate
     pr: 687
     checks:
-      - tests/test_accept_merged_decisions.py::test_a_decision_inside_a_stack_merged_in_one_action_is_accepted_by_its_own_pull_request
+      - tests/test_accept_merged_decisions.py:
+          - test_a_decision_inside_a_stack_merged_in_one_action_is_accepted_by_its_own_pull_request
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   prototype-section:
@@ -91,14 +97,15 @@ steps:
     base: dq/stack-merge-accept
     pr: 686
     checks:
-      - tests/test_prototype_section.py::test_the_section_lists_each_open_layer_above_the_decision_with_its_step_and_the_tops_ci
-      - tests/test_prototype_section.py::test_writing_replaces_only_the_section_and_reads_the_api_four_times
-      - tests/test_prototype_section.py::test_a_dry_run_reads_and_writes_nothing_but_the_stack_and_the_checks
-      - tests/test_prototype_section.py::test_a_decision_with_nothing_stacked_on_it_says_so
-      - tests/test_prototype_section.py::test_the_gate_is_counted_with_the_passes_and_nothing_is_expected_to_fail
-      - tests/test_prototype_section.py::test_cancelled_skipped_and_neutral_runs_are_not_failures
-      - tests/test_prototype_section.py::test_a_check_with_several_runs_uses_the_latest_and_a_cancelled_rerun_never_hides_a_finished_one
-      - tests/test_prototype_section.py::test_the_top_is_reported_at_its_current_head_not_the_stack_apis_stale_one
+      - tests/test_prototype_section.py:
+          - test_the_section_lists_each_open_layer_above_the_decision_with_its_step_and_the_tops_ci
+          - test_writing_replaces_only_the_section_and_reads_the_api_four_times
+          - test_a_dry_run_reads_and_writes_nothing_but_the_stack_and_the_checks
+          - test_a_decision_with_nothing_stacked_on_it_says_so
+          - test_the_gate_is_counted_with_the_passes_and_nothing_is_expected_to_fail
+          - test_cancelled_skipped_and_neutral_runs_are_not_failures
+          - test_a_check_with_several_runs_uses_the_latest_and_a_cancelled_rerun_never_hides_a_finished_one
+          - test_the_top_is_reported_at_its_current_head_not_the_stack_apis_stale_one
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   prototype-rule:
@@ -107,8 +114,10 @@ steps:
     base: dq/prototype-section
     pr: 685
     checks:
-      - tests/test_decision_records.py::test_the_rule_makes_the_stack_a_prototype_that_agents_keep_green_and_build_top_down
-      - tests/test_decision_gate.py::test_the_workflow_does_not_describe_the_gate_as_failing_or_required
+      - tests/test_decision_records.py:
+          - test_the_rule_makes_the_stack_a_prototype_that_agents_keep_green_and_build_top_down
+      - tests/test_decision_gate.py:
+          - test_the_workflow_does_not_describe_the_gate_as_failing_or_required
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   owner-signs-reviews:
@@ -117,7 +126,8 @@ steps:
     base: dq/prototype-rule
     pr: 684
     checks:
-      - tests/test_review_signatures.py::test_the_rule_lives_where_reviews_are_defined_and_the_decision_rule_links_to_it
+      - tests/test_review_signatures.py:
+          - test_the_rule_lives_where_reviews_are_defined_and_the_decision_rule_links_to_it
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   queue-without-decide:
@@ -126,7 +136,8 @@ steps:
     base: dq/owner-signs-reviews
     pr: 683
     checks:
-      - tests/test_decision_records.py::test_the_decision_queue_shows_the_queue_through_next_owner_and_adds_no_decide_command
+      - tests/test_decision_records.py:
+          - test_the_decision_queue_shows_the_queue_through_next_owner_and_adds_no_decide_command
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   gate-notice:
@@ -135,9 +146,10 @@ steps:
     base: claude/pensive-davinci-6qfx60-goals-index
     pr: 699
     checks:
-      - tests/test_decision_gate.py::test_the_prototype_outcome_exits_zero_and_says_so_in_a_notice_the_log_and_the_summary
-      - tests/test_decision_gate.py::test_a_real_error_still_fails_the_gate
-      - tests/test_decision_gate.py::test_work_merged_into_a_decision_branch_still_exits_nonzero
+      - tests/test_decision_gate.py:
+          - test_the_prototype_outcome_exits_zero_and_says_so_in_a_notice_the_log_and_the_summary
+          - test_a_real_error_still_fails_the_gate
+          - test_work_merged_into_a_decision_branch_still_exits_nonzero
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   decision-pull-lookup:
@@ -146,11 +158,14 @@ steps:
     base: dq/gate-notice
     pr: 716
     checks:
-      - tests/test_decision_pull.py::test_the_by_line_names_the_step_and_its_pull_request_is_the_decisions
-      - tests/test_decision_pull.py::test_a_decision_that_names_no_step_is_tracked_by_the_step_with_its_own_name_when_one_has_it
-      - tests/test_decision_pull.py::test_decision_first_stack_resolves_to_its_own_proposal_pull_request_in_the_repository_records
-      - tests/test_decision_gate.py::test_the_notice_names_the_pull_request_of_the_step_that_tracks_the_decision_not_the_layer_that_opted_it_in
-      - tests/test_accept_merged_decisions.py::test_a_decision_opted_in_by_a_later_layer_is_accepted_by_the_pull_request_that_proposes_it
+      - tests/test_decision_pull.py:
+          - test_the_by_line_names_the_step_and_its_pull_request_is_the_decisions
+          - test_a_decision_that_names_no_step_is_tracked_by_the_step_with_its_own_name_when_one_has_it
+          - test_decision_first_stack_resolves_to_its_own_proposal_pull_request_in_the_repository_records
+      - tests/test_decision_gate.py:
+          - test_the_notice_names_the_pull_request_of_the_step_that_tracks_the_decision_not_the_layer_that_opted_it_in
+      - tests/test_accept_merged_decisions.py:
+          - test_a_decision_opted_in_by_a_later_layer_is_accepted_by_the_pull_request_that_proposes_it
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   queue-design:
