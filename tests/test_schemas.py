@@ -5,11 +5,12 @@ from collections import Counter
 
 import pytest
 
-from ubiq import schemas, sync
+from ubiq import schemas
 from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.index import Index
 from ubiq.schemas import LoadError, load_data, schema_files
+from ubiq.tracking import sync
 
 
 def run(root, capsys):

@@ -31,8 +31,8 @@ from typing import Any
 
 from .base import Diagnostic
 from .index import Index
-from .landed import step_marker
 from .schemas import RecordFile, record_files
+from .tracking.landed import step_marker
 
 CHECK_RE = re.compile(r"^(?P<path>[^\s:]+\.py)(?P<names>(?:::[A-Za-z_][A-Za-z0-9_]*){1,2})$")
 # A formal citation, CHECKER:PATH#NAME. Which checkers exist is `CHECKERS`, not this pattern.
