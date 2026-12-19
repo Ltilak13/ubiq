@@ -7,15 +7,15 @@ accept_on_merge: true
 decided: 2026-12-18
 by: proposed in a Claude Code session on 2026-12-18, for step grouped-checks of plan checked-evidence
 built: false
-options: [keep one full node id per entry, make checks a mapping from test file to test names, let an entry of checks be a node id or a group of tests in one file]
+options: [keep one full node id per entry, make checks a mapping from test file to test names, let an entry of checks be a node id or a group of tests in one file, let an entry of checks be a group of tests in one file or a formal citation]
 outcome:
-  - "An entry of `checks:` is a string, as before, or a group: a mapping with exactly one key, the path of a pytest file, whose value is a list of the tests in that file, each `test` or `Class::test`."
+  - "An entry of `checks:` is a group or a formal citation. A group is a mapping with exactly one key, the path of a pytest file, whose value is a list of the tests in that file, each `test` or `Class::test`. A pytest test is cited only in the group of its file: the schema rejects a node id `PATH::NAME` written as a string entry, and `ubiq check` reports it as E020 with the group to write instead."
   - "A group means the node ids `PATH::NAME` for each of its names, in the order listed, at the place of the group in `checks:`. Every reader of `checks:` sees those node ids, so outcomes, the proof text, E020, the base gate, and issue bodies are the same as for the same tests written in full."
-  - "A formal citation (`CHECKER:PATH#NAME`, [decision 0030](0030-evidence-citations.md)) stays a string. A group key must end in `.py`."
-  - "`ubiq check` reports E020 when a record cites the same node id twice, in any mix of strings and groups, as the schema already rejects for two equal strings."
-  - "`ubiq check` reports E020 when one `checks:` list names the same test file in more than one entry, a group or a node id, so each file's tests are one group. Two records may cite the same file."
+  - "A formal citation (`CHECKER:PATH#NAME`, [decision 0030](0030-evidence-citations.md)) is the only string entry. A group key must end in `.py`."
+  - "`ubiq check` reports E020 when a record cites the same node id twice, in one group or across groups."
+  - "`ubiq check` reports E020 when one `checks:` list has two groups for the same test file, so each file's tests are one group. Two records may cite the same file."
   - "`edits:` entries keep the full node id in `test`, because each entry names one test."
-  - "Every record in this repository moves to groups in the pull request that builds the decision, one group per test file, each written as a block list with one test name per line, even a group of one. A full node id stays valid as a string entry for other repositories."
+  - "Every record in this repository moves to groups in the pull request that builds the decision, one group per test file, each written as a block list with one test name per line, even a group of one. A repository that cites node ids as strings fails `ubiq check` until it rewrites them as groups."
 ---
 
 # Cite many tests in one file without repeating the path
@@ -39,9 +39,14 @@ of a diff view.
   type of the field, so every record on `main` fails until it is rewritten, and a formal
   citation has no natural key: `tla:specs/claim.tla` would be a key that is not a test file.
   The order of entries across files is also lost to readers that sort keys.
-- **Let an entry be a node id or a group of tests in one file.** This is the outcome. Existing
-  records stay valid, a formal citation stays a string, and the order of `checks:` is kept. A
-  record can mix both forms, so a single test needs no group.
+- **Let an entry be a node id or a group of tests in one file.** Existing records stay valid,
+  but one test has two spellings. Records drift between them, a single test written in full
+  repeats the path that groups remove, and a reader has to look for a file's tests in both
+  forms.
+- **Let an entry be a group of tests in one file or a formal citation.** This is the outcome.
+  A pytest test has one spelling, a formal citation stays a string, and the order of
+  `checks:` is kept. Every record that cites a test as a string has to be rewritten, in this
+  repository and in any other that uses ubiq.
 
 ## What changes
 
@@ -57,7 +62,8 @@ checks:
   - tla:specs/claim.tla#NoDoubleClaim
 ```
 
-The tracking schema accepts a group as an entry. The pull request that builds the decision
+The tracking schema accepts a group or a formal citation as an entry, and rejects a string
+that is a pytest node id. The pull request that builds the decision
 rewrites every record in this repository so the tests of one file are one group, in the
 order the file first appears, and E020 reports a file that a second entry of the same list
 names again. A test that is the only one cited from its file is a group of one.
@@ -75,13 +81,13 @@ the group.
 Because the expansion happens once, the results file, the base gate
 ([cited_checks_fail_on_base.py](../../scripts/cited_checks_fail_on_base.py)), the edit gate
 ([cited_test_edits.py](../../scripts/cited_test_edits.py)), and the generated issue bodies see
-the same node ids for a group as for the full form. Moving a record from one form to the other
-cites no new test, so neither gate reports it.
+the same node ids for a group as for the full form did. Rewriting a record from strings to
+groups cites no new test, so neither gate reports it.
 
 ## What this does not settle
 
-- **Open stacks.** The bulk rewrite conflicts with open pull requests that edit the same
-  `checks:` lists. Those resolve the conflict when they next merge `main`, and E020 tells them
-  when a file they add is already grouped.
+- **Open stacks and other repositories.** The bulk rewrite conflicts with open pull requests
+  that edit the same `checks:` lists, and a repository that upgrades ubiq must rewrite its
+  string node ids. E020 names the group to write for each, so the fix is mechanical.
 - **Grouping by class.** A group key is a file. `Class::test` names a test in a class inside
   the group; a class key is not added until a record needs it.
