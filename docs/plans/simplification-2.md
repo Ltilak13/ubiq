@@ -325,7 +325,8 @@ steps:
     base: claude/sweet-keller-nuiq4e
     pr: 952
     checks:
-      - tests/test_module_jobs.py::test_the_checked_package_holds_exactly_the_modules_that_read_the_check_marker
+      - tests/test_module_jobs.py:
+          - test_the_checked_package_holds_exactly_the_modules_that_read_the_check_marker
   finish-command:
     priority: P3
     requires: []
