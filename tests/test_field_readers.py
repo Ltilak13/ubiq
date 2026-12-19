@@ -98,18 +98,18 @@ def test_the_feature_schema_names_a_reader_for_every_field(tmp_path, capsys):
     shutil.copytree(ROOT / ".ubiq/schemas", tmp_path / ".ubiq/schemas")
     shutil.copytree(ROOT / "src/ubiq", tmp_path / "src/ubiq", ignore=shutil.ignore_patterns("__pycache__"))
     (tmp_path / "ubiq.yaml").write_text(
-        "glossary: []\ndocs: []\nsymbols:\n  coverage: [src/ubiq/sync.py, src/ubiq/plan.py, src/ubiq/readmes.py]\n"
+        "glossary: []\ndocs: []\nsymbols:\n  coverage: [src/ubiq/tracking/sync.py, src/ubiq/plan.py, src/ubiq/readmes.py]\n"
         "schemas:\n  - schema: .ubiq/schemas/feature.yaml\n    files: [\"src/ubiq/features/*.md\"]\n"
         "    format: frontmatter\n")
     assert e021(tmp_path, capsys)[1] == []
     schema = tmp_path / ".ubiq/schemas/feature.yaml"
     data = yaml.safe_load(schema.read_text())
     del data["properties"]["config"]["x-ubiq"]
-    data["properties"]["pr"]["x-ubiq"]["readers"] = ["symbol:ubiq.sync.no_such_reader"]
+    data["properties"]["pr"]["x-ubiq"]["readers"] = ["symbol:ubiq.tracking.sync.no_such_reader"]
     schema.write_text(yaml.safe_dump(data, sort_keys=False))
     status, found = e021(tmp_path, capsys)
     assert status == 1 and [message.split(",")[0].split(";")[0] for _, message in found] == [
         "field config of .ubiq/schemas/feature.yaml names no reader",
-        "field pr of .ubiq/schemas/feature.yaml names reader symbol:ubiq.sync.no_such_reader"]
+        "field pr of .ubiq/schemas/feature.yaml names reader symbol:ubiq.tracking.sync.no_such_reader"]
     lines = schema.read_text().splitlines()
     assert [lines[line - 1].strip() for line, _ in found] == ["config:", "pr:"]

@@ -1,6 +1,7 @@
 """Draw the import hierarchy of the modules in src/ubiq as a Mermaid flowchart.
 
-Each `.py` file directly under the package is one node. An arrow `a --> b` means that
+Each `.py` file under the package, in a subpackage too, is one node, named by its
+dotted path below `src/ubiq`; a subpackage's modules are drawn in one box. An arrow `a --> b` means that
 `a` imports `b` when `a` loads. An import that a longer path of load-time imports
 already implies is left out, so the chart shows the hierarchy and not every edge.
 A dashed arrow is an import inside a function: it runs on call and can point back up
@@ -35,12 +36,15 @@ class Imports:
     lazy: frozenset[tuple[str, str]]    # (importer, imported) inside a function
 
 
-def _targets(node: ast.ImportFrom, modules: set[str]) -> set[str]:
-    """The package modules that a relative `from . import` statement names."""
-    if node.level != 1:
+def _targets(module: str, node: ast.ImportFrom, modules: set[str]) -> set[str]:
+    """The package modules that a relative import in `module` names, as dotted paths."""
+    base = module.split(".")[:-node.level]
+    if not node.level or node.level > module.count(".") + 1:
         return set()
-    names = [node.module.split(".")[0]] if node.module else [alias.name for alias in node.names]
-    return {name for name in names if name in modules}
+    stem = ".".join([*base, *(node.module or "").split(".")]).strip(".")
+    if stem in modules:
+        return {stem}
+    return {name for name in (f"{stem}.{alias.name}".strip(".") for alias in node.names) if name in modules}
 
 
 def _type_checking(node: ast.If) -> bool:
@@ -50,8 +54,9 @@ def _type_checking(node: ast.If) -> bool:
 
 
 def read_imports(package: Path) -> Imports:
-    """Every relative import between the top-level modules of `package`, by when it runs."""
-    modules = sorted(path.stem for path in package.glob("*.py") if path.stem != "__init__")
+    """Every relative import between the modules of `package` and its subpackages, by when it runs."""
+    modules = sorted(path.relative_to(package).with_suffix("").as_posix().replace("/", ".")
+                     for path in package.rglob("*.py") if path.stem != "__init__")
     known = set(modules)
     eager: set[tuple[str, str]] = set()
     lazy: set[tuple[str, str]] = set()
@@ -64,11 +69,11 @@ def read_imports(package: Path) -> Imports:
                 continue
             if isinstance(child, ast.ImportFrom):
                 found = lazy if in_function else eager
-                found.update((module, target) for target in _targets(child, known) - {module})
+                found.update((module, target) for target in _targets(module, child, known) - {module})
             visit(module, child, in_function or isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)))
 
     for module in modules:
-        path = package / f"{module}.py"
+        path = package / f"{module.replace('.', '/')}.py"
         visit(module, ast.parse(path.read_text(encoding="utf-8"), str(path)), False)
     return Imports(tuple(modules), frozenset(eager), frozenset(lazy - eager))
 
@@ -99,7 +104,7 @@ def hierarchy(imports: Imports) -> tuple[list[tuple[str, str]], list[tuple[str, 
 
 
 def _id(module: str) -> str:
-    return f"m_{module}"
+    return f"m_{module.replace('.', '_')}"
 
 
 def diagram(imports: Imports) -> list[str]:
@@ -118,7 +123,9 @@ def diagram(imports: Imports) -> list[str]:
         f"    These modules import no other ubiq module: {', '.join(leaves)}.",
         "  }",
     ]
-    lines += [f'  {_id(module)}["{module}"]' for module in imports.modules]
+    for package in sorted({module.rpartition(".")[0] for module in imports.modules}):
+        nodes = [f'  {_id(module)}["{module}"]' for module in imports.modules if module.rpartition(".")[0] == package]
+        lines += [f"  subgraph {package}", *(f"  {node}" for node in nodes), "  end"] if package else nodes
     lines += [f"  {_id(source)} --> {_id(target)}" for source, target in direct]
     lines += [f"  {_id(source)} -.-> {_id(target)}" for source, target in deferred]
     if core:

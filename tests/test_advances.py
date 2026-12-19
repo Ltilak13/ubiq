@@ -7,7 +7,7 @@ from test_sync import READ, Fake, flags
 
 from ubiq.advances import needs_attention
 from ubiq.cli import main
-from ubiq.sync import cmd_sync, drift
+from ubiq.tracking.sync import cmd_sync, drift
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST = "tests/test_demo.py::test_demo"
@@ -152,7 +152,7 @@ def test_the_baseline_comparison_does_not_count_needs_attention(tmp_path, token,
 
 
 def test_apply_does_not_exit_one_for_needs_attention(tmp_path, token, capsys, monkeypatch):
-    monkeypatch.setattr("ubiq.github.GitHub.apply", lambda self, actions, done: None)
+    monkeypatch.setattr("ubiq.tracking.github.GitHub.apply", lambda self, actions, done: None)
     code = synced(write_repo(tmp_path), apply=True)
     out = capsys.readouterr()
     assert code == 0 and "needs attention: " in out.err

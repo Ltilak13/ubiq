@@ -13,13 +13,13 @@ properties:
     x-ubiq:
       readers:
         - symbol:ubiq.plan.load_features
-        - symbol:ubiq.sync.feature_desired
+        - symbol:ubiq.tracking.sync.feature_desired
     $ref: primitives.yaml#/$defs/slug
   requires:
     x-ubiq:
       readers:
         - symbol:ubiq.plan.order
-        - symbol:ubiq.sync.feature_desired
+        - symbol:ubiq.tracking.sync.feature_desired
     type: array
     uniqueItems: true
     items:
@@ -66,14 +66,14 @@ properties:
     x-ubiq:
       readers:
         - symbol:ubiq.plan.cmd_plan
-        - symbol:ubiq.sync.feature_desired
+        - symbol:ubiq.tracking.sync.feature_desired
     type: string
     pattern: ^docs/[A-Za-z0-9_./-]+\.md(#[a-z0-9-]+)?$
   summary:
     x-ubiq:
       readers:
         - symbol:ubiq.plan.load_features
-        - symbol:ubiq.sync.feature_desired
+        - symbol:ubiq.tracking.sync.feature_desired
     $ref: primitives.yaml#/$defs/nonBlankText
   status:
     x-ubiq:
@@ -88,14 +88,14 @@ properties:
   scenario:
     x-ubiq:
       readers:
-        - symbol:ubiq.sync.feature_desired
+        - symbol:ubiq.tracking.sync.feature_desired
     const: true
     description: 'True when scenarios tagged with this feature''s name in <feature>.feature prove it:
       the feature ships when every one passes on main.'
   checks:
     x-ubiq:
       readers:
-        - symbol:ubiq.sync.feature_desired
+        - symbol:ubiq.tracking.sync.feature_desired
     $ref: tracking.yaml#/properties/checks
   edits:
     x-ubiq:
@@ -105,23 +105,23 @@ properties:
   review:
     x-ubiq:
       readers:
-        - symbol:ubiq.sync.feature_desired
+        - symbol:ubiq.tracking.sync.feature_desired
     $ref: tracking.yaml#/properties/review
   issue:
     x-ubiq:
       readers:
         - symbol:ubiq.plan.load_features
-        - symbol:ubiq.sync.feature_desired
+        - symbol:ubiq.tracking.sync.feature_desired
     $ref: tracking.yaml#/properties/issue
   priority:
     x-ubiq:
       readers:
-        - symbol:ubiq.sync.feature_desired
+        - symbol:ubiq.tracking.sync.feature_desired
     $ref: tracking.yaml#/properties/priority
   part_of:
     x-ubiq:
       readers:
-        - symbol:ubiq.sync.desired_from_config
+        - symbol:ubiq.tracking.sync.desired_from_config
     $ref: tracking.yaml#/properties/part_of
     x-ubiq-ref:
       ns: feature
@@ -130,6 +130,6 @@ properties:
   pr:
     x-ubiq:
       readers:
-        - symbol:ubiq.sync.tracked_records
+        - symbol:ubiq.tracking.sync.tracked_records
     $ref: tracking.yaml#/properties/pr
 additionalProperties: false

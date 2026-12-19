@@ -154,6 +154,9 @@ steps:
       - tests/test_field_readers.py::test_a_schema_that_declares_no_readers_is_not_checked
       - tests/test_field_readers.py::test_a_nested_field_takes_the_readers_of_the_field_that_contains_it
       - tests/test_field_readers.py::test_the_feature_schema_names_a_reader_for_every_field
+    edits:
+      - test: tests/test_field_readers.py::test_the_feature_schema_names_a_reader_for_every_field
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   policy-lookups-decision:
     requires: []
     branch: claude/sharp-bohr-i5561b-resolvers-decision
@@ -217,6 +220,13 @@ steps:
     branch: claude/requires-provides
     base: main
     pr: 764
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision skill-requirements by merging pull request 764."
+      at: b9d034c1c43942295a7b4de1de6de8295ff8ace0
+      date: 2026-12-19
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   skill-requirements:
     requires: [skill-requirements-decision]
     branch: claude/epic-franklin-146d26-skill-requirements
