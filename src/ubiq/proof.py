@@ -467,7 +467,8 @@ def unrouted_step_diagnostics(plans: Iterable[RecordFile]) -> list[Diagnostic]:
     pull request that starts it, and a test it cites must exist. Routes are
     `checks:`, `scenario: true`, and `status: done` (W011 and W014 judge its review). A step
     tracked by its `pr` alone is not reported, nor is a step of a proposed plan with no `issue`,
-    which gets none. An abandoned plan mirrors nothing, and a done plan is left to E019.
+    which gets none, nor a partial step, whose `remaining` keeps its issue open on purpose
+    (decision 0044). An abandoned plan mirrors nothing, and a done plan is left to E019.
     """
     found: list[Diagnostic] = []
     for file in plans:
@@ -480,7 +481,7 @@ def unrouted_step_diagnostics(plans: Iterable[RecordFile]) -> list[Diagnostic]:
         for name, spec in steps.items():
             if not isinstance(spec, Mapping) or executable(spec) or spec.get("status") == "done":
                 continue
-            if not (spec.get("branch") or spec.get("pr")):
+            if not (spec.get("branch") or spec.get("pr")) or "remaining" in spec:
                 continue
             if spec.get("issue"):
                 tracked = f"tracks issue #{spec['issue']}"
