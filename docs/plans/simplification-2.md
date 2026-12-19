@@ -617,6 +617,9 @@ steps:
     pr: 611
     checks:
       - tests/test_cli_options.py::test_help_groups_every_command_exactly_once
+    edits:
+      - test: tests/test_cli_options.py::test_help_groups_every_command_exactly_once
+        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog. The test reads the groups from the catalog and now also requires `--help` to print each command in the catalog's order."
   reachable-indexes:
     issue: 574
     requires: []

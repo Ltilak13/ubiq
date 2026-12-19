@@ -1,0 +1,45 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Command catalog
+description: The groups that `ubiq --help` prints, in order, and one entry per top-level command with its
+  group and the features it is the entry point for (decision 0035).
+type: object
+required:
+  - groups
+  - commands
+properties:
+  groups:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required:
+        - name
+        - heading
+      properties:
+        name:
+          $ref: primitives.yaml#/$defs/slug
+        heading:
+          $ref: primitives.yaml#/$defs/nonBlankText
+      additionalProperties: false
+  commands:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required:
+        - name
+        - group
+      properties:
+        name:
+          $ref: primitives.yaml#/$defs/slug
+        group:
+          $ref: primitives.yaml#/$defs/slug
+        implements:
+          $ref: primitives.yaml#/$defs/uniqueTextList
+          minItems: 1
+          x-ubiq-ref:
+            ns: feature
+            edge: implements
+            inverse: implemented by
+      additionalProperties: false
+additionalProperties: false
