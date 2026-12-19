@@ -112,10 +112,10 @@ def plan_adoption(root: Path, base: str, github: GitHub) -> tuple[list[Change], 
     """The changes one `ubiq sync --from github --write` makes, the conflicts that stop it, and
     the edits on GitHub it does not adopt."""
     with revision_root(root, base) as snapshot:
-        before = desired_from_config(load_config(snapshot))
+        before = desired_from_config(Index(load_config(snapshot)))
     cfg = load_config(root)
     index = Index(cfg)
-    now = desired_from_config(cfg, index=index)
+    now = desired_from_config(index)
     names: dict[int, set[str]] = {}
     for bound in schema_files(index):
         if type(bound.data.get("issue")) is int and isinstance(bound.data.get("name"), str):
