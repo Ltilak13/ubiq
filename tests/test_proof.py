@@ -198,7 +198,7 @@ def test_a_citation_that_names_no_test_is_e020_at_its_line(suite):
     from ubiq.schemas import RecordFile
 
     record = suite / "p.md"
-    record.write_text("---\nsteps:\n  a:\n    checks: [tests/test_demo.py::test_demo, tests/test_demo.py::test_gone]\n---\n")
+    record.write_text("---\nsteps:\n  a:\n    checks: [{tests/test_demo.py: [test_demo, test_gone]}]\n---\n")
     index = Index(load_config(suite))
     [found] = diagnostics(suite, "plan", [RecordFile.read("plan", record, suite, index)], index)
     assert (found.code, found.line) == ("E020", 4)
