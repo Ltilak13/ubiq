@@ -1,6 +1,6 @@
 ---
 name: restate-and-split
-status: proposed
+status: active
 steps:
   restate-criteria:
     issue: 186
@@ -134,10 +134,9 @@ none. Of 119 criteria on this branch, 44 are `unassessed` with no `scenario`, `c
 `assessed_in`, and 11 are `partial`. No criterion is `met`, so most open criterion issues cannot close by
 a run ([`criteria-without-route`](#criteria-steps)).
 
-This plan is `proposed`. The owner settled its scope on 2026-12-14, and merging the pull request that
-adds it is the owner's acceptance of it as proposed work. It starts nothing: a proposed plan mirrors
-no issue for a step without one ([plan behavior](../github-sync.md#plan-behavior)), and its steps carry no `pr` and
-no `checks` until a step starts. The owner sets the plan `active` when the work should begin.
+The owner settled the plan's scope on 2026-12-14 and asked for a prototype of it, so it is `active`
+([prototype a proposed plan](README.md#prototype-a-proposed-plan)). Its steps carry no `pr` and no
+`checks` until a step starts.
 
 ## Criteria steps
 
@@ -155,15 +154,15 @@ scenario that its goal cites, or, where no test can decide it, a `met` review th
 ([goal evidence policy](../policies/goal-evidence.md)). An agent never signs a review, so each step ends at the review the
 owner signs. A step gets `checks:` in the pull request that starts its work.
 
-- `route-checked-examples`: Route AC1 to AC5 of the [checked examples goal](../goals/checked-examples-goal.md), which is `proposed`. AC1 and AC2 are tests of a fence that declares reference patterns and of a fence bound to a source region; AC3 is a test of the evidence record for a fence; AC4 is a test of the query; AC5 is the recorded run on an agent-configuration repository, which decides whether AC2 and AC3 are scheduled.
-- `route-code-records`: Route AC4 and AC9 of the [code records goal](../goals/code-records-goal.md), which is `proposed`. AC4 is a failing and then passing run for one diagnostic that a record defines; AC9 is a test of the interactions derived from shared symbols, keys, codes, and record kinds, and of the collisions between open pull requests.
+- `route-checked-examples`: Route AC1 to AC5 of the [checked examples goal](../goals/checked-examples-goal.md). AC1 and AC2 are tests of a fence that declares reference patterns and of a fence bound to a source region; AC3 is a test of the evidence record for a fence; AC4 is a test of the query; AC5 is the recorded run on an agent-configuration repository, which decides whether AC2 and AC3 are scheduled.
+- `route-code-records`: Route AC4 and AC9 of the [code records goal](../goals/code-records-goal.md). AC4 is a failing and then passing run for one diagnostic that a record defines; AC9 is a test of the interactions derived from shared symbols, keys, codes, and record kinds, and of the collisions between open pull requests.
 - `route-composable-knowledge`: Route AC3, AC5, AC7, AC8, AC9, AC11, and AC12 of the [composable knowledge goal](../goals/composable-knowledge-goal.md). AC3 is a test that overlap reports the same clusters on both surveyed repositories. AC5, AC7, AC8, and AC9 name implementation evidence and a review: the tests cover typed relationships, relationship semantics, and cycle and completion rules, and the review stays only where the criterion judges the maintainer's extractions. AC11 and AC12 are tests of the installed-directory collision and of a field link into an installed skill.
 - `route-domain-schema`: Route AC1, AC3, AC5, AC7, AC8, AC9, and AC10 of the [domain schema goal](../goals/domain-schema-goal.md). Each becomes a test on a fixture repository: the proposal of evidenced domains (AC1), the review before migration (AC3), the record and relationship checks with their quality measures (AC5), maintenance that does not reclassify silently (AC7), migration that keeps content, identities, aliases, and references (AC8), the multi-domain cases (AC9), and staged candidates (AC10). The numerical coverage targets and the representative repositories are set when each test is designed.
 - `route-human-agent-readability`: Route AC10 and AC11 of the [human and agent readability goal](../goals/human-agent-readability-goal.md). AC10 is a test that a generated view in a hand-edited file changes only when the records it renders change; AC11 is a test of the language server's hover and go-to-definition, and needs the server to exist first.
-- `route-no-code-spec`: Route AC1, AC3, AC5, AC7, AC8, AC9, AC10, and AC11 of the [no-code spec goal](../goals/no-code-spec-goal.md), which is `proposed`. Each becomes a test of the check the criterion names: a named check per fact kind (AC1), the field link that declares its field (AC3), the controlled vocabulary and its Vale export (AC5), the worked example in CI (AC7), the stale generated file or section (AC8), the section that should be its own record (AC9), the agentless change from a Markdown edit through its checks (AC10), and the reader of each schema field (AC11).
+- `route-no-code-spec`: Route AC1, AC3, AC5, AC7, AC8, AC9, AC10, and AC11 of the [no-code spec goal](../goals/no-code-spec-goal.md). Each becomes a test of the check the criterion names: a named check per fact kind (AC1), the field link that declares its field (AC3), the controlled vocabulary and its Vale export (AC5), the worked example in CI (AC7), the stale generated file or section (AC8), the section that should be its own record (AC9), the agentless change from a Markdown edit through its checks (AC10), and the reader of each schema field (AC11).
 - `route-quick-adoption`: Route AC1, AC2, AC3, AC5 of the [quick adoption goal](../goals/quick-adoption-goal.md). AC1 is a test that adding a skill touches at most two files; AC2 is a test of the short upgrade path of maintain-ubiq; AC3 is a test of the install with only the parsing dependencies; AC5 is the end-to-end measure of time, commands, and files, with a budget that fails CI.
-- `route-safe-adoption-evolution`: Route AC1 and AC6 of the [safe adoption and evolution goal](../goals/safe-adoption-evolution-goal.md), which is `proposed`. AC1 is a test on an adopting fixture that keeps observed facts apart from uncertain classifications, with the owner's review of the real repository; AC6 is a test that two repositories with different domains adopt the method without a shared taxonomy.
-- `route-ubiquitous-meaning`: Route AC1, AC2, and AC3 of the [ubiquitous meaning goal](../goals/ubiquitous-meaning-goal.md), which is `proposed`. Each is a test: the term to symbol link found through an index and the report of a dead link (AC1), the rename that fails the check and names both places (AC2), and the homonym and synonym report between two repositories (AC3). The code vocabulary question, [#141](https://github.com/Ltilak13/ubiq/issues/141), comes first.
+- `route-safe-adoption-evolution`: Route AC1 and AC6 of the [safe adoption and evolution goal](../goals/safe-adoption-evolution-goal.md). AC1 is a test on an adopting fixture that keeps observed facts apart from uncertain classifications, with the owner's review of the real repository; AC6 is a test that two repositories with different domains adopt the method without a shared taxonomy.
+- `route-ubiquitous-meaning`: Route AC1, AC2, and AC3 of the [ubiquitous meaning goal](../goals/ubiquitous-meaning-goal.md). Each is a test: the term to symbol link found through an index and the report of a dead link (AC1), the rename that fails the check and names both places (AC2), and the homonym and synonym report between two repositories (AC3). The code vocabulary question, [#141](https://github.com/Ltilak13/ubiq/issues/141), comes first.
 - `route-work-tracking`: Route AC1, AC2, AC4, AC5, and AC9 of the [work tracking goal](../goals/work-tracking-goal.md). AC1, AC2, AC4, and AC5 are partial with evidence that no reviewer has checked, so each cites the tests that decide it and goes to the owner's review; AC9 is a test of the pull request description report, which never fails a check.
 
 ### Criteria that no goal step routes
@@ -194,5 +193,5 @@ decision-first rule. Each has its own plan or decision.
 
 ## The plan's own issue
 
-The plan names no `issue` and is `proposed`, so the sync opens none. When the owner sets it `active`, the sync opens the plan's issue
+The plan names no `issue`. Once it is `active`, the sync opens the plan's issue
 ([decision 0026](../decisions/0026-sync-opens-plan-issues.md)) and the issues of its steps become sub-issues of it.

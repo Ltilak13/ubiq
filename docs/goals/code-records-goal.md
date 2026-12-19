@@ -1,6 +1,6 @@
 ---
 name: code-records-goal
-status: proposed
+status: active
 summary: One rule defined as data (AC4) and change impact derived from records (AC9)
 priority: P3
 criteria:
