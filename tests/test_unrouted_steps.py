@@ -104,18 +104,10 @@ STEP = re.compile(r"^plan (\S+) step (\S+) ")
 # value or loses its field drops out without an edit here.
 CONSTANT_FIELDS = {
     (".ubiq/schemas/feature.yaml", "priority"),
-    (".ubiq/schemas/skill.yaml", "disable-model-invocation"),
     (".ubiq/schemas/overlay.yaml", "routes"),
-    # A second proposed decision opts in to merge-accept, and the field is only ever written as true.
-    (".ubiq/schemas/decision.yaml", "accept_on_merge"),
     # The owner signs every review of this repository under the GitHub name Ltilak13, so the field
     # has one value in all of them.
     (".ubiq/schemas/plan.yaml", "steps.*.review.by"),
-    # A decision that opts in to acceptance by merge writes the field as `true`, and no record writes
-    # `false`. It drops out of this set when one does.
-    (".ubiq/schemas/decision.yaml", "accept_on_merge"),
-    # Every decision that sets `closes` keeps a tracking issue open, so it is only ever written as false.
-    (".ubiq/schemas/decision.yaml", "closes"),
 }
 # W022: decision 0021 shipped and spec.md cites it, so step decisions-log-state of plan
 # simplification-2 accepts it; it drops out of this set when that pull request lands.
