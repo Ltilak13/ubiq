@@ -116,6 +116,9 @@ criteria:
   AC37:
     scenario: true
     adopts: vale-export
+  AC38:
+    scenario: true
+    adopts: scope-review
 ---
 
 # Goal: proven self-adoption

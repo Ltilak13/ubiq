@@ -79,6 +79,8 @@ sync:
       kind: feature
 
 ignore:
+  # The starter is a template that its own tests check as a separate root.
+  - "examples/starter/**"
   - ".git/**"
   - ".venv/**"
   - "build/**"

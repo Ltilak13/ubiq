@@ -90,9 +90,9 @@ def test_goal_without_priority_is_unchanged():
 def test_loaders_read_the_container_priority(tmp_path):
     (tmp_path / "plan.md").write_text("---\nname: demo\nstatus: active\nissue: 1\npriority: P2\ntrunk: main\n"
                                       "steps:\n  a:\n    requires: []\n---\n")
-    assert load_plan(RecordFile.read("plan", tmp_path / "plan.md", tmp_path, Index(load_config(tmp_path))))["priority"] == "P2"
+    assert load_plan(RecordFile.read("plan", tmp_path / "plan.md", Index(load_config(tmp_path))))["priority"] == "P2"
     (tmp_path / "goal.md").write_text("---\nname: g\nstatus: proposed\npriority: P3\ncriteria: {}\n---\n")
-    assert load_goal(RecordFile.read("goal", tmp_path / "goal.md", tmp_path, Index(load_config(tmp_path))))["priority"] == "P3"
+    assert load_goal(RecordFile.read("goal", tmp_path / "goal.md", Index(load_config(tmp_path))))["priority"] == "P3"
 
 
 @pytest.mark.repo
@@ -103,7 +103,7 @@ def test_goal_schema_takes_priority_from_the_tracking_fields():
 
 @pytest.mark.repo
 def test_repository_frontmatter_tracking_steps_inherit_p1_unless_they_set_their_own():
-    items = {d.ident["step"]: d.priority for d in desired_from_config(load_config(ROOT)) if d.kind == "plan-step"}
+    items = {d.ident["step"]: d.priority for d in desired_from_config(Index(load_config(ROOT))) if d.kind == "plan-step"}
     assert items["feature-records"] == "P1"
     assert (items["backfill"], items["schema-edge-diagrams"], items["plan-issue-closing"]) == ("P1", "P2", "P3")
 
