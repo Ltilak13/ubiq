@@ -342,7 +342,7 @@ left unread.
   `within=steps` makes the items name the steps of the plan that holds the list and reads each
   step's `requires`. The [fewer-commands plan](fewer-commands.md#steps) marks its list of steps
   this way. The [checked-lists](../../src/ubiq/features/checked-lists.md) feature record owns the
-  structure, and [authored.py](../../src/ubiq/authored.py) holds what it shares with checked tables.
+  structure, and [authored.py](../../src/ubiq/checked/authored.py) holds what it shares with checked tables.
 - `check-task-lists`: a marked task list states whether each record is done. Each item names one
   record, or with `within=steps` one step of the plan that holds the list, and its box claims that
   a field of it is set, or holds one of the `done=` values. `ubiq check` reports W026 at a checked
