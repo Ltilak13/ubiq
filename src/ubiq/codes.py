@@ -53,7 +53,7 @@ CODES: tuple[Code, ...] = (
     Code('E013', 'field-value',
          'a link to #field whose field is absent, null, not text, or not its label (in any file with frontmatter, a fragment that names no heading or anchor names a field)'),
     Code('E014', 'edge-cycle',
-         'records loop through an `acyclic` x-ubiq-ref edge'),
+         'records loop through an `acyclic` x-ubiq-ref edge, or goal criteria through `assessed_in`'),
     Code('E015', 'readme-membership',
          'invalid README target or membership declaration/link mismatch'),
     Code('E016', 'criterion-scenario',
@@ -130,6 +130,8 @@ CODES: tuple[Code, ...] = (
          'a glossary `use_instead` word that is also a term or alias of a record, or that two records list'),
     Code('W031', 'unneeded-precondition',
          'a record provides a precondition that no record needs'),
+    Code('W032', 'repeated-steps',
+         'every scenario of a feature or rule starts with the same context steps, which belong in a `Background`'),
 )
 
 def help_lines() -> list[str]:

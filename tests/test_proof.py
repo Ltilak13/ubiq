@@ -72,7 +72,7 @@ def suite(tmp_path):
 
 @pytest.mark.parametrize("node", [TEST, "tests/test_demo.py::TestGroup::test_inside"])
 def test_a_function_or_class_method_is_a_test(suite, node):
-    assert defined(suite, node, Index(load_config(suite))) == ""
+    assert defined(node, Index(load_config(suite))) == ""
 
 
 @pytest.mark.parametrize("node, reason", [
@@ -83,7 +83,7 @@ def test_a_function_or_class_method_is_a_test(suite, node):
     ("../outside.py::test_x", "is outside the repository"),
 ])
 def test_a_citation_that_names_no_test_says_why(suite, node, reason):
-    assert reason in defined(suite, node, Index(load_config(suite)))
+    assert reason in defined(node, Index(load_config(suite)))
 
 
 def test_a_run_includes_every_cited_test_once():
@@ -206,7 +206,7 @@ def test_a_citation_that_names_no_test_is_e020_at_its_line(suite):
     record = suite / "p.md"
     record.write_text("---\nsteps:\n  a:\n    checks: [{tests/test_demo.py: [test_demo, test_gone]}]\n---\n")
     index = Index(load_config(suite))
-    [found] = diagnostics(suite, "plan", [RecordFile.read("plan", record, suite, index)], index)
+    [found] = diagnostics("plan", [RecordFile.read("plan", record, index)], index)
     assert (found.code, found.line) == ("E020", 4)
     assert found.message == ("step a cites tests/test_demo.py::test_gone, which names no test function "
                              "test_gone in tests/test_demo.py; update `checks:` in p.md:4")
@@ -223,11 +223,11 @@ def test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_tes
     root = Path(__file__).resolve().parents[1]
     index = Index(load_config(root))
     problems = []
-    for kind, record in tracked_kinds_and_records(index.config, index=index):
+    for kind, record in tracked_kinds_and_records(index):
         for label, spec in records(kind, record):
             where = f"{record.get('path', record.get('name'))} {label}"
             problems += [f"{where}: {node} {reason}" for node in cited(spec)
-                         if (reason := defined(root, node, index))]
+                         if (reason := defined(node, index))]
             review = spec.get("review")
             if isinstance(review, dict) and not executable(spec) and not review.get("untestable"):
                 problems.append(f"{where}: proved by a review that does not say why no test can prove it")

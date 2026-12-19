@@ -17,6 +17,9 @@ steps:
       step: record-index
       reason: split
       description: Its design is settled and plan simplification is done, so the step continues in this plan.
+    edits:
+      - test: tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
+        why: "now passes the Index alone to defined, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   schema-check-once:
     issue: 494
     requires: []
@@ -72,8 +75,10 @@ steps:
     base: main
     pr: 510
     checks:
-      - tests/test_schema_cache.py:
-          - test_a_check_loads_each_schema_location_once
+      - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
+    edits:
+      - test: tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
+        why: "now passes the Index alone to load_schema, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   index-query:
     issue: 500
     requires: []
@@ -116,8 +121,10 @@ steps:
     base: s2/pinned-docs-match-release
     pr: 627
     checks:
-      - tests/test_sync.py:
-          - test_malformed_nested_field_is_a_sync_error_naming_the_record
+      - tests/test_sync.py::test_malformed_nested_field_is_a_sync_error_naming_the_record
+    edits:
+      - test: tests/test_sync.py::test_malformed_nested_field_is_a_sync_error_naming_the_record
+        why: "now passes the Index alone to desired_from_config, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   sync-root-flag:
     issue: 535
     requires: []
@@ -288,11 +295,12 @@ steps:
     base: s2/sync-plan-shape
     pr: 642
     checks:
-      - tests/test_module_jobs.py:
-          - test_the_github_adapter_and_ubiq_next_have_their_own_modules
-          - test_only_revision_starts_git
-      - tests/test_symbols.py:
-          - test_shipped_contracts_resolve_and_their_test_references_exist
+      - tests/test_module_jobs.py::test_the_github_adapter_and_ubiq_next_have_their_own_modules
+      - tests/test_module_jobs.py::test_only_revision_starts_git
+      - tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
+    edits:
+      - test: tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
+        why: "now passes the Index alone to load_symbols, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   tracking-package-decision:
     requires: []
     branch: docs/tracking-package-decision
@@ -341,10 +349,12 @@ steps:
     base: main
     pr: 653
     checks:
-      - tests/test_dead_code.py:
-          - test_each_vulture_whitelist_entry_names_a_name_vulture_reports
-          - test_every_scenario_step_definition_matches_a_feature_step
-          - test_the_check_docstring_names_every_diagnostic_code_the_code_emits
+      - tests/test_dead_code.py::test_each_vulture_whitelist_entry_names_a_name_vulture_reports
+      - tests/test_dead_code.py::test_every_scenario_step_definition_matches_a_feature_or_spec_step
+      - tests/test_dead_code.py::test_the_check_docstring_names_every_diagnostic_code_the_code_emits
+    edits:
+      - test: tests/test_dead_code.py::test_the_check_docstring_names_every_diagnostic_code_the_code_emits
+        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
   long-check-functions:
     priority: P3
     requires: []
@@ -445,8 +455,10 @@ steps:
     base: perf/sync-github-reads
     pr: 750
     checks:
-      - tests/test_requires_links.py:
-          - test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
+      - tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
+    edits:
+      - test: tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
+        why: "now passes the Index alone to desired_from_config, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   sync-check-named-pr:
     requires: []
     branch: quota/charge-named-pr
@@ -548,10 +560,9 @@ steps:
     base: s2/dead-code-sweep
     pr: 654
     checks:
-      - tests/test_lint_type_scope.py:
-          - test_ruff_states_its_rule_selection
-          - test_ci_lints_every_python_file_outside_the_research_prototypes
-          - test_the_package_ships_the_typed_marker
+      - tests/test_lint_type_scope.py::test_ruff_states_its_rule_selection
+      - tests/test_lint_type_scope.py::test_ci_lints_every_python_file_outside_the_research_prototypes_and_the_starter
+      - tests/test_lint_type_scope.py::test_the_package_ships_the_typed_marker
   commit-author-check:
     issue: 566
     requires: []
@@ -630,8 +641,10 @@ steps:
     base: s2/cli-error-contract
     pr: 611
     checks:
-      - tests/test_cli_options.py:
-          - test_help_groups_every_command_exactly_once
+      - tests/test_cli_options.py::test_help_groups_every_command_exactly_once
+    edits:
+      - test: tests/test_cli_options.py::test_help_groups_every_command_exactly_once
+        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog. The test reads the groups from the catalog and now also requires `--help` to print each command in the catalog's order."
   reachable-indexes:
     issue: 574
     requires: []
@@ -653,6 +666,9 @@ steps:
       - tests/test_record_index_proof.py:
           - test_the_seven_record_index_steps_are_proved
     pr: 703
+    edits:
+      - test: tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
+        why: "now passes the Index alone to defined, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   status-follows-proof:
     issue: 576
     priority: P1
@@ -1002,14 +1018,24 @@ steps:
     base: s2b/views
     pr: 889
     checks:
-      - tests/test_index_shape.py:
-          - test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
-          - test_bound_schema_takes_no_root_it_never_read
-          - test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
+      - tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
+      - tests/test_index_shape.py::test_bound_schema_takes_no_root_it_never_read
+      - tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
     issue: 897
+    edits:
+      - test: tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
+        why: "no function is held back any more: the list of exceptions is gone and the guard compares against the entry points alone (index-carries-config-cited)"
+      - test: tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
+        why: "the fallback list shrinks to the one entry point, build, now named CREATES_INDEX, so every other function takes the index it is given (index-carries-config-cited)"
   index-carries-config-cited:
+    issue: 907
     priority: P3
     requires: []
+    branch: claude/ubiq-merge-order-reorient-2ss9wx-index-cited
+    base: claude/ubiq-merge-order-reorient-2ss9wx
+    pr: 895
+    checks:
+      - tests/test_index_shape.py::test_the_functions_that_cited_tests_call_take_the_index_alone
   generated-block-table:
     priority: P3
     requires: []
@@ -1034,9 +1060,11 @@ steps:
     base: pi/plan-issue-decision
     pr: 681
     checks:
-      - tests/test_plan_records.py:
-          - test_a_plan_may_omit_its_issue
-          - test_the_sync_reads_a_plan_without_an_issue
+      - tests/test_plan_records.py::test_a_plan_may_omit_its_issue
+      - tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
+    edits:
+      - test: tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
+        why: "now passes the Index alone to RecordFile.read, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   plan-issue-opened:
     requires: []
     branch: pi/plan-issue-opened
@@ -1215,7 +1243,7 @@ A step above is proved by the tests it cites, and those tests cover that one fin
 
 A second audit read every module of `src/ubiq` and the scripts on commit 86d176f, and looked for concepts that the code states in more than one place. Vulture reports nothing and a clone search reports one clone, so reading found each step below. The audit was checked again on commit 3df995ef: one finding was already done there and is not a step, and the steps say what changed. Unless a step says so, it changes no behavior, and the suite stays green without an edit to an assertion. A step gets `checks:` in the pull request that starts its work, and each cited test fails on `main`.
 
-The steps land in small pull requests, one for each group below: Scripts and commands; Maps and query; Check, with its two behavior fixes on top; and Sync. `index-carries-config` is left for its own pull request after the others land, because it changes how cited tests call the code; the functions that those tests call wait in `index-carries-config-cited`.
+The steps land in small pull requests, one for each group below: Scripts and commands; Maps and query; Check, with its two behavior fixes on top; and Sync. `index-carries-config` is left for its own pull request after the others land, because it changes how cited tests call the code; the functions that those tests call are left for `index-carries-config-cited`, which acknowledges each edit with an `edits:` entry.
 
 Dropped: the audit also found that `diagram` in [record_maps.py](../../src/ubiq/record_maps.py) spelled each arrow label in a condition ladder and that `RELATIONS` in [view_edits.py](../../src/ubiq/view_edits.py) held the inverse by hand. `main` now keeps one `ARROWS` table and derives `RELATIONS` from it, so that step is done. Its remainder is `candidate-data`.
 
@@ -1237,8 +1265,8 @@ Dropped: the audit also found that `diagram` in [record_maps.py](../../src/ubiq/
 - `config-validation-helpers`: `config.py` validates each section by hand: tests for a mapping beside calls of `_known`, identical loops over the entries of a list, and tests of a choice and of a boolean in three wordings. `presets` raises `ValueError` and `TypeError` for `load_config` to convert, and its test for an unknown key has no hint. Add helpers for a mapping, the entries of a list, a choice and a flag, and state each default once. Keep every message that a test or [spec.md](../spec.md) states.
 - `lenient-vocabulary`: `lenient` passes through the readers in [records.py](../../src/ubiq/records.py), `scan.py`, `check.py` and the authored-block checks, and the callers disagree: the scan passes `cfg.lenient`, and [graph.py](../../src/ubiq/graph.py) uses the strict default in two places and forces `True` in a third. Add one accessor on the index that chooses by `cfg.lenient`. `discovery.py` reads strictly on purpose, so keep that. This step changes behavior: a graph in a lenient repository reads the vocabulary as the scan does.
 - `scan-errors-always-kept`: `assess_schemas` in [schemas.py](../../src/ubiq/schemas.py) takes `retain_scan_errors`. Only the check passes `False`, and then one schema pattern that cannot be scanned ends the command with one E005. Always keep the errors, and remove the flag and the mapping of assessments by flag on `Index`. This step changes behavior: the check reports that E005 beside the other diagnostics.
-- `index-carries-config`: About 30 functions take `cfg` or `root` beside an `Index` that holds the same configuration, and `index or Index(cfg)` is still in several modules where only tests use the fallback. Take the index alone, except in the functions that `index-carries-config-cited` holds back. The guard in [test_index_shape.py](../../tests/test_index_shape.py) fails for any other function that takes a configuration or root beside the index, or that builds an index when the caller passes none. No cited test changes in this step.
-- `index-carries-config-cited`: The functions that cited tests call with a configuration or root beside the index keep that form, because `cited-test-edits` accepts a change to a cited test's call only when the citing record's frontmatter changes, and a plan step has no field for a note, so the change would need a rename of the test. They are `criterion_inventory` in [adoption.py](../../src/ubiq/adoption.py), `measure` in [coverage.py](../../src/ubiq/coverage.py), `close_docs` in [files.py](../../src/ubiq/files.py) with `file_link_targets` in [scan.py](../../src/ubiq/scan.py), `defined`, `source`, `diagnostics` and their helpers `_formal` and `_locate` in [proof.py](../../src/ubiq/proof.py), `select_goal` in [record_maps.py](../../src/ubiq/record_maps.py), `assemble_glossary` in [records.py](../../src/ubiq/records.py), `load_schema` and `RecordFile.read` in [schemas.py](../../src/ubiq/schemas.py), `check_support` in [support_check.py](../../src/ubiq/support_check.py), `load_symbols` in [symbols.py](../../src/ubiq/symbols.py), and `tracked_records`, `desired_from_config` and `tracked_kinds_and_records` in [sync.py](../../src/ubiq/tracking/sync.py). Take the index alone in each, remove `HELD_BACK` and `FALLBACK` from the guard, and update each cited test and the record that cites it. It waits on a fix to the `cited-test-edits` rule that lets a record sign off such an edit without a rename; `requires` stays empty until that step exists.
+- `index-carries-config`: About 30 functions take `cfg` or `root` beside an `Index` that holds the same configuration, and `index or Index(cfg)` is still in several modules where only tests use the fallback. Take the index alone, except in the functions that `index-carries-config-cited` takes next. The guard in [test_index_shape.py](../../tests/test_index_shape.py) fails for any other function that takes a configuration or root beside the index, or that builds an index when the caller passes none. No cited test changes in this step.
+- `index-carries-config-cited`: The functions that cited tests call keep a configuration or root beside the index after `index-carries-config`, because changing their call edits those tests. `cited-test-edits` accepts the edit through an `edits:` entry on the record that cites the test ([cited tests](../github-sync.md#cited-tests)), so no test is renamed. They are `criterion_inventory` in [adoption.py](../../src/ubiq/adoption.py), `measure` in [coverage.py](../../src/ubiq/coverage.py), `close_docs` in [files.py](../../src/ubiq/files.py) with `file_link_targets` in [scan.py](../../src/ubiq/scan.py), `defined`, `source`, `diagnostics` and their helpers `_formal` and `_locate` in [proof.py](../../src/ubiq/proof.py), `select_goal` in [record_maps.py](../../src/ubiq/record_maps.py), `assemble_glossary` in [records.py](../../src/ubiq/records.py), `load_schema` and `RecordFile.read` in [schemas.py](../../src/ubiq/schemas.py), `check_support` in [support_check.py](../../src/ubiq/support_check.py), `load_symbols` in [symbols.py](../../src/ubiq/symbols.py), and `tracked_records`, `desired_from_config` and `tracked_kinds_and_records` in [sync.py](../../src/ubiq/tracking/sync.py). Take the index alone in each, delete the guard's list of held-back functions and its list of fallbacks, and update each cited test with an `edits:` entry on its record. Only `build` keeps an index of its own, as the entry point that loads the configuration.
 
 ### Sync
 

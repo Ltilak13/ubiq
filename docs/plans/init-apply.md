@@ -126,6 +126,9 @@ steps:
           - test_a_section_record_does_not_take_its_files_ownership
     issue: 329
     pr: 430
+    edits:
+      - test: tests/test_overlay_heading_source.py::test_a_section_record_does_not_take_its_files_ownership
+        why: "now passes the Index alone to assemble_glossary, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   apply-thin:
     requires: [init-family-globs, init-no-invented-inventory, commands-family, catalog-jsonpath]
     branch: step-apply-thin

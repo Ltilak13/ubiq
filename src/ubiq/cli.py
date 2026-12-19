@@ -26,10 +26,12 @@ from . import (
     new,
     plan_index,
     query,
+    readmes,
     record_maps,
     reference_blocks,
     related,
     review,
+    scope_review,
     vale,
 )
 from .base import Diagnostic, GherkinMissing, display_path
@@ -56,7 +58,7 @@ from .index import Index
 from .interactions import derive, feature_facts
 from .kinds import KINDS
 from .overlap import find_overlap
-from .plan import cmd_plan
+from .plan import BUNDLED, cmd_plan, command_groups
 from .records import ConflictingGlossary, InvalidRecord, normalize
 from .revision import Baseline, RevisionError, checkout, resolve_baseline
 from .schema_diagram import generated_tables, render_tables
@@ -275,7 +277,7 @@ def _generated(built: Build, write: bool) -> tuple[list[tuple[Path, Callable[[st
     live = [p for p in built.docs if p not in built.historical and p.is_relative_to(cfg.root.resolve())]
     found: list[tuple[Path, Callable[[str], str | None]]] = [
         *decisions.generated(index), *plan_index.generated(index), *goal_index.generated(index), *reference_blocks.generated(live, index),
-        *generated_tables(live, index)]
+        *generated_tables(live, index), *readmes.generated(cfg, built.glossary, built.historical)]
     status, applies = 0, bool(found)
     if cfg.support is not None:
         applies = True
@@ -565,7 +567,7 @@ def _feature_impact(args, root: Path) -> int:
             with _unbuildable("baseline", "built"):
                 base_config = _baseline_config(base_root, root)
                 base_index = Index(base_config)
-                base_symbols = load_symbols(base_config, base_index)
+                base_symbols = load_symbols(base_index)
                 base_contracts = breakage.contracts(base_symbols, base_index)
             with _unbuildable("head", "built"):
                 head = build(root)
@@ -735,7 +737,7 @@ def _coverage_baseline(root: Path, rev: str) -> tuple[dict, dict | None]:
             return {**summary, "status": "unconfigured"}, None
         try:
             built = build(base_root, cfg=replace(cfg, edges=replace(cfg.edges, external=())))
-            report = coverage.measure(built.config, built.glossary, git=False, suggest=False, index=built.index)
+            report = coverage.measure(built.glossary, built.index, git=False, suggest=False)
         except (*LOAD_FAILURES, coverage.MeasurementError) as exc:
             raise RevisionError(f"baseline cannot be measured: {exc}") from exc
         _as_head(report["diagnostics"], base_root, baseline, root, renamed)
@@ -756,7 +758,7 @@ def cmd_coverage(args) -> int:
             report = coverage.unavailable("coverage is not configured", coverage.GUIDANCE)
         else:
             built = build(root, cfg=replace(cfg, edges=replace(cfg.edges, external=())))
-            report = coverage.measure(built.config, built.glossary, index=built.index)
+            report = coverage.measure(built.glossary, built.index)
             if args.since:
                 summary, base = _coverage_baseline(root, args.since)
                 coverage.attach_baseline(report, summary, base)
@@ -873,11 +875,8 @@ def cmd_query(args) -> int:
     return query.exit_code(report)
 
 
-def cmd_overlap(args) -> int:
-    root = _root(args)
-    built, failed = _assembled(root, args.json)
-    if failed is not None:
-        return failed
+def _overlap_clusters(built: Build, root: Path, similarity: float, unit: str) -> tuple[list[dict], str | None]:
+    """The overlap clusters of the live docs, with each block's file still a path, and the `blocked_by` field."""
     # Tracked records follow ubiq's templates and overlays are linker metadata, so
     # neither is prose that a shared part could replace.
     templated = [*built.config.overlays,
@@ -890,8 +889,17 @@ def cmd_overlap(args) -> int:
              if t.ns in built.config.edges.include_ns}
     blocked_by = built.config.edges.blocked_by
     found = find_overlap(docs, owners(built.glossary, root, install_files), edges,
-                         args.min_similarity, args.unit, parts=parts, blocked_by=blocked_by,
+                         similarity, unit, parts=parts, blocked_by=blocked_by,
                          index=built.index)
+    return found, blocked_by
+
+
+def cmd_overlap(args) -> int:
+    root = _root(args)
+    built, failed = _assembled(root, args.json)
+    if failed is not None:
+        return failed
+    found, blocked_by = _overlap_clusters(built, root, args.min_similarity, args.unit)
     for c in found:
         for b in c["blocks"]:
             b["file"] = display_path(b["file"], root)
@@ -939,7 +947,8 @@ def cmd_explain(args) -> int:
 
 # The options that belong to one mode of `ubiq terms`: (attribute, flag, the modes that take it).
 TERMS_OPTIONS = (("json", "--json", ("refs", "candidates")), ("kind", "--kind", ("refs",)),
-                 ("min_files", "--min-files", ("candidates",)), ("format", "--format", ("list",)),
+                 ("min_files", "--min-files", ("candidates",)), ("scope", "--scope", ("candidates",)),
+                 ("format", "--format", ("list",)),
                  ("ns", "--ns", ("list",)))
 
 
@@ -1031,12 +1040,29 @@ def cmd_refs(args) -> int:
     return 0 if wanted else 1
 
 
+def _print_scope_review(built: Build, root: Path, found: list[dict], args) -> int:
+    """`terms --candidates --scope`: each candidate with its owners, similar terms, and overlapping text."""
+    clusters, _ = _overlap_clusters(built, root, 0.5, "paragraph")
+    for cluster in clusters:
+        for block in cluster["blocks"]:
+            block["file"] = display_path(block["file"], root)
+    owner = owners(built.glossary, root, installed(built.index))
+    report = scope_review.review(found, built.glossary, clusters, owner, lambda path: display_path(path, root))
+    if args.json:
+        print(json.dumps({"min_files": args.min_files, "count": len(report), "candidates": report}, indent=2))
+    else:
+        print("\n".join(scope_review.render(report)))
+    return 0
+
+
 def cmd_candidates(args) -> int:
     root = _root(args)
     built, failed = _assembled(root, args.json)
     if failed is not None:
         return failed
     found = _live_candidates(built, args.min_files)
+    if args.scope:
+        return _print_scope_review(built, root, found, args)
     if args.json:
         print(json.dumps({"min_files": args.min_files, "count": len(found), "candidates": [
             {"name": c["name"], "files": c["files"], "occurrences": c["occurrences"],
@@ -1085,15 +1111,6 @@ def _fraction(value: str) -> float:
 JSON_HELP = "print JSON instead of text"
 
 
-# `ubiq --help` lists the commands under these headings; a test requires each command in one group.
-COMMAND_GROUPS: dict[str, tuple[str, ...]] = {
-    "Check a repository": ("init", "discover", "check", "terms", "explain", "new", "coverage", "overlap"),
-    "Explore records": ("query", "graph", "impact", "compare", "maps", "diagram"),
-    "Adopt ubiq": ("adoption",),
-    "Track work on GitHub": ("sync", "next"),
-}
-
-
 # Decision 0024: a removed name stays for one minor release, then goes. `--help` does not list it,
 # and it runs nothing: it prints the command that replaced it and exits 2, whatever its options.
 REMOVED: dict[str, str] = {
@@ -1117,17 +1134,17 @@ def _removed(name: str) -> int:
 
 
 class _GroupedHelp(argparse.HelpFormatter):
-    """Print the subcommands under COMMAND_GROUPS headings instead of one flat list."""
+    """Print the subcommands under the command catalog's group headings instead of one flat list."""
 
     def _format_action(self, action: argparse.Action) -> str:
         if not isinstance(action, argparse._SubParsersAction):
             return super()._format_action(action)
         helps = {choice.dest: choice for choice in action._choices_actions}
         parts = []
-        for heading, names in COMMAND_GROUPS.items():
-            parts.append(f"{heading}:\n")
-            for name in names:
-                parts.append(super()._format_action(helps[name]))
+        for group in command_groups(Index(load_config(BUNDLED))):
+            parts.append(f"{group.heading}:\n")
+            for command in group.commands:
+                parts.append(super()._format_action(helps[command.name]))
             parts.append("\n")
         return "".join(parts)
 
@@ -1175,6 +1192,8 @@ def parser() -> argparse.ArgumentParser:
                    help="list names marked as vocabulary across docs with no record")
     t.add_argument("--min-files", type=_positive, default=None,
                    help="with --candidates, report names used in at least this many docs (default 2)")
+    t.add_argument("--scope", action="store_true",
+                   help="with --candidates, add each name's owners, similar terms, and overlapping text")
     t.set_defaults(fn=cmd_terms)
 
     e = sub.add_parser("explain", help="explain discovered files and their inclusion rules", parents=[root_option, json_option])

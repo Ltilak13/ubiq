@@ -84,12 +84,27 @@ def test_overlay_membership_uses_source_location_and_overlay_line(tmp_path, caps
     assert status == 1
     [diag] = membership(diags)
     assert (diag["file"], diag["line"]) == (".ubiq/overlays/feature.md", 4)
-    assert "README.md has no field link" in diag["message"]
+    assert "README.md has no managed section" in diag["message"]
 
     (tmp_path / "README.md").write_text(START + "[A feature.](glossary/feature.md#summary)\n" + END)
     status, diags = check(tmp_path, capsys)
     assert status == 0, diags
 
+
+
+def test_a_readme_with_no_managed_section_is_reported_as_missing_the_section(tmp_path, capsys):
+    make_repo(tmp_path, {"feature.md": "---\nterm: feature\nreadme: root\nsummary: A feature.\n---\n"},
+              {"README.md": "# Feature list\n"}, "")
+    status, diags = check(tmp_path, capsys)
+    assert status == 1
+    [diag] = membership(diags)
+    assert "README.md has no managed section" in diag["message"]
+
+    (tmp_path / "README.md").write_text(START + END)
+    status, diags = check(tmp_path, capsys)
+    assert status == 1
+    [diag] = membership(diags)
+    assert "has no field link to this record in a managed section" in diag["message"]
 
 
 def test_historical_readmes_are_exempt_from_membership(tmp_path, capsys):
