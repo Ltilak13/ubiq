@@ -2,8 +2,8 @@
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-from ubiq import sync
-from ubiq.sync import Desired, PlanOptions, Snapshot, SyncOptions, plan
+from ubiq.tracking import sync
+from ubiq.tracking.sync import Desired, PlanOptions, Snapshot, SyncOptions, plan
 
 BOT = {'login': 'github-actions[bot]'}
 

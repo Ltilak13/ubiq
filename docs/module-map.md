@@ -6,7 +6,8 @@ longer path of solid arrows already implies is left out, so the chart shows the
 hierarchy. A dashed arrow is an import inside a function: it runs when the
 function is called, and it can point back up the hierarchy. The thick outlines
 mark the core load path, from `config` through the records and schemas to
-`build`.
+`build`. A box holds the modules of one package, such as `tracking`, and each of
+them is named by its path below `src/ubiq`.
 
 [module_map.py](../scripts/module_map.py) generates the chart from the Python
 imports, and CI fails when the chart differs from the code. After you change an
@@ -55,7 +56,6 @@ flowchart TD
   m_feature_impact["feature_impact"]
   m_field_edits["field_edits"]
   m_files["files"]
-  m_github["github"]
   m_globs["globs"]
   m_glossary["glossary"]
   m_goal_index["goal_index"]
@@ -64,7 +64,6 @@ flowchart TD
   m_integrity["integrity"]
   m_interactions["interactions"]
   m_kinds["kinds"]
-  m_landed["landed"]
   m_markdown["markdown"]
   m_mermaid["mermaid"]
   m_moves["moves"]
@@ -76,7 +75,6 @@ flowchart TD
   m_pytest_plugin["pytest_plugin"]
   m_query["query"]
   m_readmes["readmes"]
-  m_ready["ready"]
   m_record_maps["record_maps"]
   m_records["records"]
   m_reference_blocks["reference_blocks"]
@@ -94,21 +92,26 @@ flowchart TD
   m_support["support"]
   m_support_check["support_check"]
   m_symbols["symbols"]
-  m_sync["sync"]
   m_table_keys["table_keys"]
   m_vale["vale"]
   m_view_edits["view_edits"]
   m_workflow_diagram["workflow_diagram"]
   m_writes["writes"]
   m_xref["xref"]
+  subgraph tracking
+    m_tracking_github["tracking.github"]
+    m_tracking_landed["tracking.landed"]
+    m_tracking_ready["tracking.ready"]
+    m_tracking_sync["tracking.sync"]
+  end
   m_adoption --> m_checked_lists
   m_adoption --> m_checked_outlines
   m_adoption --> m_checked_task_lists
   m_adoption --> m_mermaid
   m_adoption --> m_query
   m_adoption --> m_scenarios
-  m_adoption --> m_sync
   m_adoption --> m_table_keys
+  m_adoption --> m_tracking_sync
   m_advances --> m_proof
   m_authored --> m_graph
   m_authored_mermaid --> m_graph
@@ -134,8 +137,8 @@ flowchart TD
   m_build --> m_spec_kit
   m_build --> m_state_diagram
   m_build --> m_step_refs
-  m_build --> m_sync
   m_build --> m_table_keys
+  m_build --> m_tracking_sync
   m_build --> m_workflow_diagram
   m_candidates --> m_markdown
   m_candidates --> m_records
@@ -153,8 +156,8 @@ flowchart TD
   m_cli --> m_new
   m_cli --> m_overlap
   m_cli --> m_query
-  m_cli --> m_ready
   m_cli --> m_scope_review
+  m_cli --> m_tracking_ready
   m_cli --> m_view_edits
   m_collisions --> m_build
   m_collisions --> m_feature_impact
@@ -177,8 +180,6 @@ flowchart TD
   m_field_edits --> m_revision
   m_files --> m_globs
   m_files --> m_scan
-  m_github --> m_landed
-  m_github --> m_markdown
   m_glossary --> m_files
   m_glossary --> m_index
   m_goal_index --> m_index
@@ -189,8 +190,6 @@ flowchart TD
   m_integrity --> m_records
   m_interactions --> m_graph
   m_interactions --> m_symbols
-  m_landed --> m_base
-  m_landed --> m_revision
   m_markdown --> m_base
   m_mermaid --> m_graph
   m_moves --> m_schemas
@@ -200,12 +199,11 @@ flowchart TD
   m_plan --> m_index
   m_plan_index --> m_index
   m_proof --> m_index
-  m_proof --> m_landed
+  m_proof --> m_tracking_landed
   m_pytest_plugin --> m_adoption
   m_query --> m_coverage
   m_query --> m_dependencies
   m_readmes --> m_field_edits
-  m_ready --> m_sync
   m_record_maps --> m_baseline
   m_record_maps --> m_mermaid
   m_record_maps --> m_revision
@@ -229,11 +227,16 @@ flowchart TD
   m_support_check --> m_schemas
   m_support_check --> m_support
   m_symbols --> m_support_check
-  m_sync --> m_advances
-  m_sync --> m_decisions
-  m_sync --> m_github
-  m_sync --> m_plan
   m_table_keys --> m_checked_tables
+  m_tracking_github --> m_markdown
+  m_tracking_github --> m_tracking_landed
+  m_tracking_landed --> m_base
+  m_tracking_landed --> m_revision
+  m_tracking_ready --> m_tracking_sync
+  m_tracking_sync --> m_advances
+  m_tracking_sync --> m_decisions
+  m_tracking_sync --> m_plan
+  m_tracking_sync --> m_tracking_github
   m_vale --> m_records
   m_view_edits --> m_build
   m_view_edits --> m_writes
@@ -245,11 +248,11 @@ flowchart TD
   m_build -.-> m_scenarios
   m_cli -.-> m_adoption
   m_cli -.-> m_breakage
-  m_ready -.-> m_scenarios
   m_records -.-> m_markdown
   m_reference_blocks -.-> m_cli
   m_schemas -.-> m_index
-  m_sync -.-> m_scenarios
+  m_tracking_ready -.-> m_scenarios
+  m_tracking_sync -.-> m_scenarios
   classDef core stroke-width:3px
   class m_config,m_glossary,m_records,m_schemas,m_build core
 ```

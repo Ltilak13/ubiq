@@ -21,7 +21,7 @@ pytest.importorskip("pytest_bdd")  # the minimum-dependency and wheel jobs insta
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from ubiq.cli import main
-from ubiq.sync import cmd_sync
+from ubiq.tracking.sync import cmd_sync
 
 PLANS = Path(__file__).resolve().parents[2] / "docs" / "plans"
 scenarios(*sorted(str(p) for p in PLANS.glob("*.feature")))

@@ -1,7 +1,7 @@
 ---
 symbols:
   BOT:
-    id: symbol:ubiq.github.BOT
+    id: symbol:ubiq.tracking.github.BOT
     feature: github-sync
     term: BOT
     scenarios: [tests/test_sync.py::test_marker_from_untrusted_author_is_ignored_but_listed_issue_is_trusted]
@@ -12,7 +12,7 @@ symbols:
     result: {}
     errors: false
   MARKER_RE:
-    id: symbol:ubiq.github.MARKER_RE
+    id: symbol:ubiq.tracking.github.MARKER_RE
     feature: github-sync
     term: MARKER RE
     scenarios: [tests/test_sync.py::test_markdown_examples_in_a_generated_issue_are_not_markers]
@@ -23,7 +23,7 @@ symbols:
     result: {}
     errors: false
   Action:
-    id: symbol:ubiq.github.Action
+    id: symbol:ubiq.tracking.github.Action
     feature: github-sync
     term: Action
     scenarios: [tests/test_sync.py::test_apply_creates_an_issue_and_skips_noop_and_warn]
@@ -34,7 +34,7 @@ symbols:
     result: {}
     errors: false
   Issue:
-    id: symbol:ubiq.github.Issue
+    id: symbol:ubiq.tracking.github.Issue
     feature: github-sync
     term: Issue
     scenarios: [tests/test_sync.py::test_snapshot_pages_and_drops_pull_requests]
@@ -45,7 +45,7 @@ symbols:
     result: {}
     errors: false
   Pull:
-    id: symbol:ubiq.github.Pull
+    id: symbol:ubiq.tracking.github.Pull
     feature: github-sync
     term: Pull
     scenarios: [tests/test_part_of.py::test_create_then_attach_in_one_apply]
@@ -56,7 +56,7 @@ symbols:
     result: {}
     errors: false
   Transport:
-    id: symbol:ubiq.github.Transport
+    id: symbol:ubiq.tracking.github.Transport
     feature: github-sync
     term: Transport
     scenarios: [tests/test_rate_limit.py::test_a_rate_limit_403_names_the_quota_and_the_reset_time]
@@ -67,7 +67,7 @@ symbols:
     result: {}
     errors: false
   has_proof_comment:
-    id: symbol:ubiq.github.has_proof_comment
+    id: symbol:ubiq.tracking.github.has_proof_comment
     feature: met-at-backfill
     term: has proof comment
     scenarios: [tests/test_sync.py::test_proof_comments_are_paginated_and_only_bot_comments_count]
@@ -81,7 +81,7 @@ symbols:
     result: {"type": "boolean", "x-python-type": "bool"}
     errors: false
   urllib_transport:
-    id: symbol:ubiq.github.urllib_transport
+    id: symbol:ubiq.tracking.github.urllib_transport
     feature: github-sync
     term: urllib transport
     scenarios: [tests/test_rate_limit.py::test_a_rate_limit_403_names_the_quota_and_the_reset_time]
@@ -97,7 +97,7 @@ symbols:
     result: {"x-python-type": "Any"}
     errors: {"type": "string", "enum": ["OSError"]}
   SharedReads:
-    id: symbol:ubiq.github.SharedReads
+    id: symbol:ubiq.tracking.github.SharedReads
     feature: github-sync
     term: SharedReads
     scenarios: [tests/test_sync.py::test_the_base_and_head_checks_of_one_job_read_github_once, tests/test_concurrent_reads.py::test_two_threads_that_share_reads_ask_github_once_for_one_url]
@@ -111,7 +111,7 @@ symbols:
     result: {}
     errors: false
   SharedReads.save:
-    id: symbol:ubiq.github.SharedReads.save
+    id: symbol:ubiq.tracking.github.SharedReads.save
     feature: github-sync
     term: SharedReads save
     scenarios: [tests/test_sync.py::test_the_base_and_head_checks_of_one_job_read_github_once]
@@ -122,7 +122,7 @@ symbols:
     result: {"type": "null", "x-python-type": "None"}
     errors: {"type": "string", "enum": ["OSError"]}
   Fetch:
-    id: symbol:ubiq.github.Fetch
+    id: symbol:ubiq.tracking.github.Fetch
     feature: github-sync
     term: Fetch
     scenarios: [tests/test_sync.py::test_a_read_sends_the_stored_etag_and_a_304_answers_from_the_stored_body]
@@ -133,7 +133,7 @@ symbols:
     result: {}
     errors: false
   urllib_fetch:
-    id: symbol:ubiq.github.urllib_fetch
+    id: symbol:ubiq.tracking.github.urllib_fetch
     feature: github-sync
     term: urllib fetch
     scenarios: [tests/test_sync.py::test_urllib_fetch_sends_if_none_match_and_reads_a_304_as_unmodified]
@@ -148,7 +148,7 @@ symbols:
     result: {"x-python-type": "tuple[bool, Any, str | None]"}
     errors: {"type": "string", "enum": ["OSError"]}
   ETagReads:
-    id: symbol:ubiq.github.ETagReads
+    id: symbol:ubiq.tracking.github.ETagReads
     feature: github-sync
     term: ETagReads
     scenarios: [tests/test_sync.py::test_a_stored_body_is_never_served_without_a_304_for_it, tests/test_sync.py::test_each_page_of_a_paginated_read_has_its_own_etag, tests/test_concurrent_reads.py::test_conditional_reads_keep_their_replies_and_counts_right_under_threads]
@@ -163,7 +163,7 @@ symbols:
     result: {}
     errors: false
   ETagReads.save:
-    id: symbol:ubiq.github.ETagReads.save
+    id: symbol:ubiq.tracking.github.ETagReads.save
     feature: github-sync
     term: ETagReads save
     scenarios: [tests/test_sync.py::test_the_store_survives_a_run_holds_no_token_and_keeps_only_what_a_complete_run_read]
@@ -175,7 +175,7 @@ symbols:
     result: {"type": "null", "x-python-type": "None"}
     errors: false
   READ_WORKERS:
-    id: symbol:ubiq.github.READ_WORKERS
+    id: symbol:ubiq.tracking.github.READ_WORKERS
     feature: github-sync
     term: READ WORKERS
     scenarios: [tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting]
@@ -186,7 +186,7 @@ symbols:
     result: {}
     errors: false
   MAX_READ_WORKERS:
-    id: symbol:ubiq.github.MAX_READ_WORKERS
+    id: symbol:ubiq.tracking.github.MAX_READ_WORKERS
     feature: github-sync
     term: MAX READ WORKERS
     scenarios: [tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting]
@@ -197,7 +197,7 @@ symbols:
     result: {}
     errors: false
   read_workers:
-    id: symbol:ubiq.github.read_workers
+    id: symbol:ubiq.tracking.github.read_workers
     feature: github-sync
     term: read workers
     scenarios: [tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting]
@@ -210,7 +210,7 @@ symbols:
     result: {"type": "integer", "x-python-type": "int"}
     errors: {"type": "string", "enum": ["ValueError"]}
   GitHub:
-    id: symbol:ubiq.github.GitHub
+    id: symbol:ubiq.tracking.github.GitHub
     feature: github-sync
     term: GitHub
     scenarios: [tests/test_sync.py::test_snapshot_pages_and_drops_pull_requests, tests/test_concurrent_reads.py::test_reads_through_the_pool_give_the_same_result_and_requests_for_every_allowed_size]
@@ -227,7 +227,7 @@ symbols:
     result: {}
     errors: false
   GitHub.snapshot:
-    id: symbol:ubiq.github.GitHub.snapshot
+    id: symbol:ubiq.tracking.github.GitHub.snapshot
     feature: github-sync
     term: GitHub snapshot
     scenarios: [tests/test_sync.py::test_snapshot_pages_and_drops_pull_requests]
@@ -240,7 +240,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Issue]"}
     errors: {"type": "string", "enum": ["OSError"]}
   GitHub.with_sub_issues:
-    id: symbol:ubiq.github.GitHub.with_sub_issues
+    id: symbol:ubiq.tracking.github.GitHub.with_sub_issues
     feature: github-sync
     term: GitHub with sub issues
     scenarios: [tests/test_plan_issue.py::test_the_sync_reads_the_sub_issues_of_the_plan_issue_it_found_by_its_marker]
@@ -254,7 +254,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Issue]"}
     errors: {"type": "string", "enum": ["OSError"]}
   GitHub.branches:
-    id: symbol:ubiq.github.GitHub.branches
+    id: symbol:ubiq.tracking.github.GitHub.branches
     feature: github-sync
     term: GitHub branches
     scenarios: [tests/test_status_labels.py::test_branches_pages]
@@ -265,7 +265,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[str]"}
     errors: {"type": "string", "enum": ["OSError"]}
   GitHub.open_heads:
-    id: symbol:ubiq.github.GitHub.open_heads
+    id: symbol:ubiq.tracking.github.GitHub.open_heads
     feature: github-sync
     term: GitHub open heads
     scenarios: [tests/test_collisions.py::test_two_pull_requests_adding_the_same_code_are_reported_with_both_numbers]
@@ -276,7 +276,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Pull]"}
     errors: {"type": "string", "enum": ["OSError"]}
   GitHub.pulls:
-    id: symbol:ubiq.github.GitHub.pulls
+    id: symbol:ubiq.tracking.github.GitHub.pulls
     feature: github-sync
     term: GitHub pulls
     scenarios: [tests/test_part_of.py::test_create_then_attach_in_one_apply]
@@ -289,7 +289,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Pull]"}
     errors: false
   GitHub.closed_pulls:
-    id: symbol:ubiq.github.GitHub.closed_pulls
+    id: symbol:ubiq.tracking.github.GitHub.closed_pulls
     feature: github-sync
     term: GitHub closed pulls
     scenarios: [tests/test_pr_evidence.py::test_closed_pulls_reads_reachability_from_the_compare_status, tests/test_landed_steps.py::test_a_sync_reads_whether_a_stacked_pull_request_reached_the_trunk_only_when_that_decides_something]
@@ -303,7 +303,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Pull]"}
     errors: {"type": "string", "enum": ["OSError"]}
   GitHub.merged_pulls:
-    id: symbol:ubiq.github.GitHub.merged_pulls
+    id: symbol:ubiq.tracking.github.GitHub.merged_pulls
     feature: plan-records
     term: GitHub merged pulls
     scenarios: [tests/test_plan_records.py::test_merge_into_trunk_is_drift_without_step_proof, tests/test_sync.py::test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own]
@@ -317,7 +317,7 @@ symbols:
     result: {"type": "object", "x-python-type": "dict[int, str]"}
     errors: {"type": "string", "enum": ["OSError"]}
   GitHub.issue:
-    id: symbol:ubiq.github.GitHub.issue
+    id: symbol:ubiq.tracking.github.GitHub.issue
     feature: plan-records
     term: GitHub issue
     scenarios: [tests/test_landed_steps.py::test_w019_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr]
@@ -330,7 +330,7 @@ symbols:
     result: {"x-python-type": "dict | None"}
     errors: {"type": "string", "enum": ["OSError"]}
   GitHub.pull_files:
-    id: symbol:ubiq.github.GitHub.pull_files
+    id: symbol:ubiq.tracking.github.GitHub.pull_files
     feature: plan-records
     term: GitHub pull files
     scenarios: [tests/test_landed_steps.py::test_record_prs_names_the_stack_layer_that_wrote_the_steps_lines]
@@ -343,7 +343,7 @@ symbols:
     result: {"x-python-type": "Iterator[Any]"}
     errors: {"type": "string", "enum": ["OSError"]}
   GitHub.commit_pulls:
-    id: symbol:ubiq.github.GitHub.commit_pulls
+    id: symbol:ubiq.tracking.github.GitHub.commit_pulls
     feature: plan-records
     term: GitHub commit pulls
     scenarios: [tests/test_landed_steps.py::test_record_prs_falls_back_to_the_pull_request_that_cited_the_steps_tests]
@@ -356,7 +356,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Pull]"}
     errors: {"type": "string", "enum": ["OSError"]}
   GitHub.comments:
-    id: symbol:ubiq.github.GitHub.comments
+    id: symbol:ubiq.tracking.github.GitHub.comments
     feature: decision-records
     term: GitHub comments
     scenarios: [tests/test_decision_records.py::test_with_comments_reads_only_the_named_issues]
@@ -369,7 +369,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Issue]"}
     errors: false
   GitHub.with_comments:
-    id: symbol:ubiq.github.GitHub.with_comments
+    id: symbol:ubiq.tracking.github.GitHub.with_comments
     feature: decision-records
     term: GitHub with comments
     scenarios: [tests/test_decision_records.py::test_with_comments_reads_only_the_named_issues]
@@ -383,7 +383,7 @@ symbols:
     result: {"type": "array", "x-python-type": "list[Issue]"}
     errors: false
   GitHub.apply:
-    id: symbol:ubiq.github.GitHub.apply
+    id: symbol:ubiq.tracking.github.GitHub.apply
     feature: github-sync
     term: GitHub apply
     scenarios: [tests/test_sync.py::test_apply_creates_an_issue_and_skips_noop_and_warn]
@@ -397,7 +397,7 @@ symbols:
     result: {"type": "null", "x-python-type": "None"}
     errors: {"type": "string", "enum": ["OSError"]}
   referenced_numbers:
-    id: symbol:ubiq.github.referenced_numbers
+    id: symbol:ubiq.tracking.github.referenced_numbers
     feature: github-sync
     term: referenced numbers
     scenarios: [tests/test_sync.py::test_commit_messages_and_branch_names_name_issues]
@@ -411,7 +411,7 @@ symbols:
     result: {"type": "array", "x-python-type": "tuple[int, ...]"}
     errors: false
   branch_numbers:
-    id: symbol:ubiq.github.branch_numbers
+    id: symbol:ubiq.tracking.github.branch_numbers
     feature: github-sync
     term: branch numbers
     scenarios: [tests/test_sync.py::test_commit_messages_and_branch_names_name_issues]
@@ -424,7 +424,7 @@ symbols:
     result: {"type": "array", "x-python-type": "tuple[int, ...]"}
     errors: false
   closing_numbers:
-    id: symbol:ubiq.github.closing_numbers
+    id: symbol:ubiq.tracking.github.closing_numbers
     feature: github-sync
     term: closing numbers
     scenarios: [tests/test_pr_stacks.py::test_closing_keywords_in_the_body]
@@ -438,7 +438,7 @@ symbols:
     result: {"type": "array", "x-python-type": "tuple[int, ...]"}
     errors: false
   relanded_numbers:
-    id: symbol:ubiq.github.relanded_numbers
+    id: symbol:ubiq.tracking.github.relanded_numbers
     feature: step-pr-drift
     term: relanded numbers
     scenarios: [tests/test_pr_evidence.py::test_relanded_numbers_reads_the_body_outside_code_and_quotes]
@@ -452,7 +452,7 @@ symbols:
     result: {"type": "array", "x-python-type": "tuple[int, ...]"}
     errors: false
   edited_steps:
-    id: symbol:ubiq.github.edited_steps
+    id: symbol:ubiq.tracking.github.edited_steps
     feature: github-sync
     term: edited steps
     scenarios: [tests/test_contested_step.py::test_edited_steps_maps_changed_frontmatter_lines_to_their_step]

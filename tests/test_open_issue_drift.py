@@ -8,7 +8,7 @@ import pytest
 from ubiq.config import InvalidConfig, load_config
 from ubiq.proof import unrouted_diagnostics
 from ubiq.schemas import RecordFile
-from ubiq.sync import PlanOptions, Snapshot, drift, feature_desired, plan
+from ubiq.tracking.sync import PlanOptions, Snapshot, drift, feature_desired, plan
 
 NOW = datetime(2026, 12, 1, tzinfo=timezone.utc)
 
