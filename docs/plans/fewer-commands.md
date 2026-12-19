@@ -18,59 +18,65 @@ steps:
   generators-into-maps:
     requires: [command-surface-decision]
     checks:
-      - tests/test_command_surface.py::test_maps_writes_every_generated_list_in_one_run
-      - tests/test_command_surface.py::test_check_names_maps_for_each_stale_generated_list
-      - tests/test_command_surface.py::test_the_four_generators_print_maps_and_exit_2
+      - tests/test_command_surface.py:
+          - test_maps_writes_every_generated_list_in_one_run
+          - test_check_names_maps_for_each_stale_generated_list
+          - test_the_four_generators_print_maps_and_exit_2
     branch: fc/generators-into-maps
     base: fc/related-into-graph
     pr: 667
   doctor-to-script:
     requires: [command-surface-decision]
     checks:
-      - tests/test_doctor.py::test_the_doctor_script_passes_when_ubiq_imports_from_the_checkout
-      - tests/test_doctor.py::test_the_doctor_script_fails_and_names_both_paths_when_another_ubiq_shadows_the_checkout
-      - tests/test_doctor.py::test_the_doctor_script_outside_a_ubiq_checkout_says_so_without_failing
-      - tests/test_doctor.py::test_ubiq_has_no_doctor_command
-      - tests/test_doctor.py::test_dev_env_runs_the_doctor_script
+      - tests/test_doctor.py:
+          - test_the_doctor_script_passes_when_ubiq_imports_from_the_checkout
+          - test_the_doctor_script_fails_and_names_both_paths_when_another_ubiq_shadows_the_checkout
+          - test_the_doctor_script_outside_a_ubiq_checkout_says_so_without_failing
+          - test_ubiq_has_no_doctor_command
+          - test_dev_env_runs_the_doctor_script
     branch: fc/doctor-to-script
     base: claude/bold-cray-0tj2v3
     pr: 655
   diagram-command:
     requires: [command-surface-decision]
     checks:
-      - tests/test_command_surface.py::test_diagram_state_prints_the_state_diagram_of_a_records_facts
-      - tests/test_command_surface.py::test_diagram_schema_prints_the_bound_schemas
-      - tests/test_command_surface.py::test_the_two_diagram_names_print_their_replacement_and_exit_2
+      - tests/test_command_surface.py:
+          - test_diagram_state_prints_the_state_diagram_of_a_records_facts
+          - test_diagram_schema_prints_the_bound_schemas
+          - test_the_two_diagram_names_print_their_replacement_and_exit_2
     branch: fc/diagram-command
     base: fc/adoption-plan
     pr: 658
   related-into-graph:
     requires: [command-surface-decision]
     checks:
-      - tests/test_command_surface.py::test_graph_edge_lists_the_records_one_edge_away
-      - tests/test_command_surface.py::test_graph_edge_rejects_options_of_the_edge_graph
-      - tests/test_command_surface.py::test_related_prints_its_replacement_and_exits_2
-      - tests/test_command_surface.py::test_a_stale_related_view_names_the_graph_command
+      - tests/test_command_surface.py:
+          - test_graph_edge_lists_the_records_one_edge_away
+          - test_graph_edge_rejects_options_of_the_edge_graph
+          - test_related_prints_its_replacement_and_exits_2
+          - test_a_stale_related_view_names_the_graph_command
     branch: fc/related-into-graph
     base: fc/vocabulary-lookup
     pr: 661
   adoption-plan:
     requires: [command-surface-decision]
     checks:
-      - tests/test_command_surface.py::test_adoption_plan_prints_what_plan_printed
-      - tests/test_command_surface.py::test_adoption_plan_options_need_plan
-      - tests/test_command_surface.py::test_ubiq_plan_prints_its_replacement_and_exits_2
-      - tests/test_command_surface.py::test_a_removed_name_runs_nothing_whatever_its_options
+      - tests/test_command_surface.py:
+          - test_adoption_plan_prints_what_plan_printed
+          - test_adoption_plan_options_need_plan
+          - test_ubiq_plan_prints_its_replacement_and_exits_2
+          - test_a_removed_name_runs_nothing_whatever_its_options
     branch: fc/adoption-plan
     base: fc/doctor-to-script
     pr: 657
   vocabulary-lookup:
     requires: [command-surface-decision]
     checks:
-      - tests/test_command_surface.py::test_terms_refs_lists_every_use_of_a_term
-      - tests/test_command_surface.py::test_terms_candidates_lists_unrecorded_names
-      - tests/test_command_surface.py::test_terms_rejects_options_of_another_mode
-      - tests/test_command_surface.py::test_refs_and_candidates_print_their_replacement_and_exit_2
+      - tests/test_command_surface.py:
+          - test_terms_refs_lists_every_use_of_a_term
+          - test_terms_candidates_lists_unrecorded_names
+          - test_terms_rejects_options_of_another_mode
+          - test_refs_and_candidates_print_their_replacement_and_exit_2
     branch: fc/vocabulary-lookup
     base: fc/diagram-command
     pr: 660
@@ -83,8 +89,9 @@ steps:
       - adoption-plan
       - vocabulary-lookup
     checks:
-      - tests/test_command_surface.py::test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum
-      - tests/test_command_surface.py::test_each_removed_name_points_at_a_command_that_stays
+      - tests/test_command_surface.py:
+          - test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum
+          - test_each_removed_name_points_at_a_command_that_stays
     branch: fc/command-count-guard
     base: fc/generators-into-maps
     pr: 668

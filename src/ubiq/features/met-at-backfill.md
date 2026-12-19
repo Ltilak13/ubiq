@@ -10,11 +10,12 @@ issue: 190
 priority: P2
 pr: 191
 checks:
-  - tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
-  - tests/test_sync.py::test_proof_comments_are_paginated_and_only_bot_comments_count
-  - tests/test_sync.py::test_commit_messages_and_branch_names_name_issues
-  - tests/test_sync.py::test_refs_mark_an_issue_in_review_without_a_closing_keyword
-  - tests/test_sync.py::test_a_closing_keyword_on_an_unmet_criterions_own_issue_warns
+  - tests/test_sync.py:
+      - test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
+      - test_proof_comments_are_paginated_and_only_bot_comments_count
+      - test_commit_messages_and_branch_names_name_issues
+      - test_refs_mark_an_issue_in_review_without_a_closing_keyword
+      - test_a_closing_keyword_on_an_unmet_criterions_own_issue_warns
 ---
 
 Tracked by #190. The sync posts the comment once for an issue that closed first, and finds

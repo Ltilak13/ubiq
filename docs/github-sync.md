@@ -497,28 +497,24 @@ the review of the scenario text in the pull request that adds it.
 ## Cited tests
 
 A goal criterion, a plan step, or a feature record can be proved by the tests it cites in
-`checks:`, pytest node ids such as `tests/test_sync.py::test_drift`. They work like tagged
-scenarios, with a test function as the unit of proof instead of a Gherkin case:
+`checks:`. They work like tagged scenarios, with a test function as the unit of proof instead
+of a Gherkin case. Each entry is a group: the path of a pytest file, mapped to the names of the
+tests in it, so the path is written once ([decision 0040](decisions/0040-grouped-checks.md)):
 
 ```yaml
 criteria:
   AC3:
     checks:
-      - tests/test_sync.py::test_check_exits_nonzero_on_drift_and_zero_when_in_sync
-      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
-```
-
-Several tests in one file can be one group, a mapping from the file to the test names, so the
-path is written once ([decision 0040](decisions/0040-grouped-checks.md)). A group stands for
-the node id of each name, in its place, and every reader of `checks:` sees those node ids.
-This entry cites the same two tests as the example above:
-
-```yaml
-    checks:
       - tests/test_sync.py:
           - test_check_exits_nonzero_on_drift_and_zero_when_in_sync
           - test_pull_request_workflow_checks_base_code_and_previews_head_code
+      - tests/test_index.py: [test_a_check_reads_each_schema_bound_file_once]
 ```
+
+A group stands for the pytest node id `PATH::NAME` of each name, in its place, and every reader
+of `checks:` sees those node ids. A full node id such as `tests/test_sync.py::test_drift` is
+still accepted as a string entry and means the same test, but the records in this repository
+use groups.
 
 A name in a group is `test` or `Class::test`. A formal citation stays a string. `ubiq check`
 reports E020 for a node id cited twice, in strings or groups.
@@ -567,7 +563,7 @@ An entry of `checks:` can also cite a model check or a proof as `CHECKER:PATH#NA
 steps:
   claim-model:
     checks:
-      - tests/test_claims.py::test_a_step_has_one_owner
+      - tests/test_claims.py: [test_a_step_has_one_owner]
       - tla:specs/claim.tla#NoDoubleClaim
 ```
 

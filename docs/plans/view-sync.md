@@ -10,63 +10,68 @@ steps:
     base: main
     pr: 514
     checks:
-      - tests/test_write_commands.py::test_a_dry_run_prints_the_diff_that_write_applies_and_exits_1
-      - tests/test_write_commands.py::test_a_dry_run_exits_0_and_prints_no_diff_when_nothing_would_change
-      - tests/test_write_commands.py::test_a_second_write_changes_nothing
-      - tests/test_write_commands.py::test_no_command_writes_a_block_through_a_symlink_out_of_the_repository
-      - tests/test_write_commands.py::test_the_spec_names_every_command_that_writes_and_its_exceptions
+      - tests/test_write_commands.py:
+          - test_a_dry_run_prints_the_diff_that_write_applies_and_exits_1
+          - test_a_dry_run_exits_0_and_prints_no_diff_when_nothing_would_change
+          - test_a_second_write_changes_nothing
+          - test_no_command_writes_a_block_through_a_symlink_out_of_the_repository
+          - test_the_spec_names_every_command_that_writes_and_its_exceptions
   view-baseline:
     requires: []
     branch: claude/peaceful-bohr-pidpf8
     base: main
     pr: 514
     checks:
-      - tests/test_view_baseline.py::test_a_digest_covers_the_facts_not_their_order_or_repeats
-      - tests/test_view_baseline.py::test_three_digests_decide_which_side_changed
-      - tests/test_view_baseline.py::test_maps_write_records_the_digest_of_the_arrows_in_the_marker
-      - tests/test_view_baseline.py::test_a_layout_change_that_keeps_the_arrows_keeps_the_baseline
-      - tests/test_view_baseline.py::test_a_block_without_a_baseline_is_regenerated_from_frontmatter_and_gains_one
-      - tests/test_view_baseline.py::test_a_current_block_without_a_baseline_is_left_as_it_is
-      - tests/test_view_baseline.py::test_a_baseline_that_differs_from_the_records_is_w016
-      - tests/test_view_baseline.py::test_the_decision_names_the_rule_this_module_runs
+      - tests/test_view_baseline.py:
+          - test_a_digest_covers_the_facts_not_their_order_or_repeats
+          - test_three_digests_decide_which_side_changed
+          - test_maps_write_records_the_digest_of_the_arrows_in_the_marker
+          - test_a_layout_change_that_keeps_the_arrows_keeps_the_baseline
+          - test_a_block_without_a_baseline_is_regenerated_from_frontmatter_and_gains_one
+          - test_a_current_block_without_a_baseline_is_left_as_it_is
+          - test_a_baseline_that_differs_from_the_records_is_w016
+          - test_the_decision_names_the_rule_this_module_runs
   diagram-edits:
     requires: [view-baseline, write-command-rule]
     branch: claude/peaceful-bohr-pidpf8
     base: main
     pr: 514
     checks:
-      - tests/test_view_edits.py::test_an_added_arrow_becomes_a_requires_value_and_the_views_are_regenerated
-      - tests/test_view_edits.py::test_a_removed_arrow_removes_the_requires_value
-      - tests/test_view_edits.py::test_a_conflict_names_both_locations_and_writes_nothing
-      - tests/test_view_edits.py::test_an_arrow_from_a_node_that_names_no_step_is_reported_not_invented
-      - tests/test_view_edits.py::test_an_arrow_to_a_record_that_does_not_exist_is_reported_not_invented
-      - tests/test_view_edits.py::test_an_arrow_that_no_field_holds_is_reported
-      - tests/test_view_edits.py::test_a_layout_edit_is_not_adopted
-      - tests/test_view_edits.py::test_requires_is_rewritten_in_place_or_not_at_all
-      - tests/test_view_edits.py::test_every_map_in_this_repository_reads_back_as_its_records
+      - tests/test_view_edits.py:
+          - test_an_added_arrow_becomes_a_requires_value_and_the_views_are_regenerated
+          - test_a_removed_arrow_removes_the_requires_value
+          - test_a_conflict_names_both_locations_and_writes_nothing
+          - test_an_arrow_from_a_node_that_names_no_step_is_reported_not_invented
+          - test_an_arrow_to_a_record_that_does_not_exist_is_reported_not_invented
+          - test_an_arrow_that_no_field_holds_is_reported
+          - test_a_layout_edit_is_not_adopted
+          - test_requires_is_rewritten_in_place_or_not_at_all
+          - test_every_map_in_this_repository_reads_back_as_its_records
   field-link-edits:
     requires: [view-baseline, write-command-rule]
     branch: claude/peaceful-bohr-pidpf8
     base: main
     pr: 514
     checks:
-      - tests/test_field_edits.py::test_a_changed_label_updates_its_field_typed_through_the_schema
-      - tests/test_field_edits.py::test_a_label_of_a_string_field_stays_a_string
-      - tests/test_field_edits.py::test_a_label_of_a_list_field_becomes_its_items
-      - tests/test_field_edits.py::test_a_changed_value_rewrites_every_label_and_keeps_its_emphasis
-      - tests/test_field_edits.py::test_a_label_and_a_value_that_both_changed_conflict_and_nothing_is_written
-      - tests/test_field_edits.py::test_two_labels_changed_to_different_text_are_reported
-      - tests/test_field_edits.py::test_without_a_commit_the_field_wins
-      - tests/test_field_edits.py::test_a_field_is_assigned_in_place_or_not_at_all
+      - tests/test_field_edits.py:
+          - test_a_changed_label_updates_its_field_typed_through_the_schema
+          - test_a_label_of_a_string_field_stays_a_string
+          - test_a_label_of_a_list_field_becomes_its_items
+          - test_a_changed_value_rewrites_every_label_and_keeps_its_emphasis
+          - test_a_label_and_a_value_that_both_changed_conflict_and_nothing_is_written
+          - test_two_labels_changed_to_different_text_are_reported
+          - test_without_a_commit_the_field_wins
+          - test_a_field_is_assigned_in_place_or_not_at_all
   readme-line-edits:
     requires: [view-baseline, write-command-rule]
     branch: claude/peaceful-bohr-pidpf8
     base: main
     pr: 514
     checks:
-      - tests/test_readme_line_edits.py::test_a_changed_readme_line_updates_the_field_and_every_other_readme
-      - tests/test_readme_line_edits.py::test_a_changed_field_rewrites_each_readme_line
-      - tests/test_readme_line_edits.py::test_a_readme_line_and_its_field_that_both_changed_conflict
+      - tests/test_readme_line_edits.py:
+          - test_a_changed_readme_line_updates_the_field_and_every_other_readme
+          - test_a_changed_field_rewrites_each_readme_line
+          - test_a_readme_line_and_its_field_that_both_changed_conflict
   github-adoption:
     requires: [view-baseline, write-command-rule]
 ---

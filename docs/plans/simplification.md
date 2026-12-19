@@ -12,8 +12,8 @@ steps:
     base: claude/simplification-plan
     pr: 402
     checks:
-      - tests/test_adoption.py::test_unreadable_schema_bound_record_is_e009_not_a_crash
-      - tests/test_schemas.py::test_load_data_raises_one_error_type
+      - tests/test_adoption.py: [test_unreadable_schema_bound_record_is_e009_not_a_crash]
+      - tests/test_schemas.py: [test_load_data_raises_one_error_type]
   schema-file-walk:
     issue: 376
     requires: [load-data-errors]
@@ -21,8 +21,9 @@ steps:
     base: claude/simplification-load-data-errors
     pr: 404
     checks:
-      - tests/test_schemas.py::test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annotations
-      - tests/test_schemas.py::test_check_and_sync_parse_each_bound_file_once
+      - tests/test_schemas.py:
+          - test_schema_files_yields_each_bound_file_with_its_data_frontmatter_and_annotations
+          - test_check_and_sync_parse_each_bound_file_once
   record-kind-readers:
     issue: 377
     requires: [schema-file-walk]
@@ -30,50 +31,55 @@ steps:
     base: claude/simplification-schema-file-walk
     pr: 405
     checks:
-      - tests/test_record_kinds.py::test_every_record_reader_shares_the_schema_walk_parse
-      - tests/test_record_kinds.py::test_every_record_kind_reports_an_unreadable_record_the_same_way
+      - tests/test_record_kinds.py:
+          - test_every_record_reader_shares_the_schema_walk_parse
+          - test_every_record_kind_reports_an_unreadable_record_the_same_way
   marked-blocks:
     requires: []
     checks:
-      - tests/test_blocks.py::test_markers_inside_fenced_code_are_examples
-      - tests/test_blocks.py::test_graph_and_related_markers_keep_their_spellings
-      - tests/test_blocks.py::test_attribute_problems_make_a_block_unreadable
-      - tests/test_blocks.py::test_a_block_needs_its_own_closing_marker
-      - tests/test_blocks.py::test_check_reports_unreadable_unselectable_and_stale_blocks
-      - tests/test_blocks.py::test_replace_rewrites_only_the_lines_between_the_markers
-      - tests/test_mermaid.py::test_matching_block_is_clean_and_stale_block_warns_with_line
-      - tests/test_mermaid.py::test_invalid_markers_warn_and_fenced_examples_are_skipped
-      - tests/test_related.py::test_a_stale_related_view_names_the_view_and_declaration_and_passes_after_regeneration
-      - tests/test_related.py::test_an_unreadable_view_is_reported
+      - tests/test_blocks.py:
+          - test_markers_inside_fenced_code_are_examples
+          - test_graph_and_related_markers_keep_their_spellings
+          - test_attribute_problems_make_a_block_unreadable
+          - test_a_block_needs_its_own_closing_marker
+          - test_check_reports_unreadable_unselectable_and_stale_blocks
+          - test_replace_rewrites_only_the_lines_between_the_markers
+      - tests/test_mermaid.py:
+          - test_matching_block_is_clean_and_stale_block_warns_with_line
+          - test_invalid_markers_warn_and_fenced_examples_are_skipped
+      - tests/test_related.py:
+          - test_a_stale_related_view_names_the_view_and_declaration_and_passes_after_regeneration
+          - test_an_unreadable_view_is_reported
     issue: 378
     pr: 401
   dependency-loader:
     requires: []
     checks:
-      - tests/test_dependencies.py::test_dirty_pinned_input_fails_check_and_query
+      - tests/test_dependencies.py: [test_dirty_pinned_input_fails_check_and_query]
     issue: 379
     pr: [400, 423, 431]
   diagnostic-shape:
     requires: []
     checks:
-      - tests/test_ubiq.py::test_a_diagnostic_severity_is_the_policy_severity_type
-      - tests/test_review.py::test_compare_and_check_report_a_diagnostic_in_one_json_form
-      - tests/test_query.py::test_query_reports_the_schema_diagnostics_that_check_reports
+      - tests/test_ubiq.py: [test_a_diagnostic_severity_is_the_policy_severity_type]
+      - tests/test_review.py: [test_compare_and_check_report_a_diagnostic_in_one_json_form]
+      - tests/test_query.py: [test_query_reports_the_schema_diagnostics_that_check_reports]
     issue: 380
     pr: 403
   edge-field-kinds:
     requires: []
     checks:
-      - tests/test_graph.py::test_edge_fields_map_each_field_to_its_kind
-      - tests/test_graph.py::test_an_edge_field_declares_one_kind
-      - tests/test_tracking.py::test_annotation_cannot_reuse_a_built_in_edge_kind
+      - tests/test_graph.py:
+          - test_edge_fields_map_each_field_to_its_kind
+          - test_an_edge_field_declares_one_kind
+      - tests/test_tracking.py: [test_annotation_cannot_reuse_a_built_in_edge_kind]
     issue: 381
     pr: 399
   build-namespace:
     requires: []
     checks:
-      - tests/test_external_traversal.py::test_dependency_without_records_keeps_its_namespace
-      - tests/test_external_review.py::test_transitive_pin_upgrade_reaches_local_caller
+      - tests/test_external_traversal.py: [test_dependency_without_records_keeps_its_namespace]
+      - tests/test_external_review.py: [test_transitive_pin_upgrade_reaches_local_caller]
     issue: 382
     pr: 398
   file-helpers:
@@ -81,32 +87,36 @@ steps:
     requires: []
     pr: 447
     checks:
-      - tests/test_files.py::test_file_helpers_are_defined_in_files_and_not_in_build
-      - tests/test_files.py::test_expand_and_close_docs_record_their_reasons_in_a_trace
+      - tests/test_files.py:
+          - test_file_helpers_are_defined_in_files_and_not_in_build
+          - test_expand_and_close_docs_record_their_reasons_in_a_trace
   glossary-module:
     issue: 435
     requires: [file-helpers]
     pr: 447
     checks:
-      - tests/test_glossary.py::test_load_glossary_takes_only_the_configuration_and_the_namespace
-      - tests/test_glossary.py::test_the_glossary_module_does_not_import_build
-      - tests/test_glossary.py::test_each_loaded_record_takes_the_namespace
+      - tests/test_glossary.py:
+          - test_load_glossary_takes_only_the_configuration_and_the_namespace
+          - test_the_glossary_module_does_not_import_build
+          - test_each_loaded_record_takes_the_namespace
   dependency-load:
     issue: 436
     requires: [glossary-module]
     pr: 447
     checks:
-      - tests/test_dependencies.py::test_load_dependency_returns_the_loaded_dependency_or_why_it_is_unavailable
-      - tests/test_dependencies.py::test_an_unnamed_dependency_with_an_invalid_glossary_is_read_by_check_and_unavailable_to_query
-      - tests/test_dependencies.py::test_build_does_not_import_query
+      - tests/test_dependencies.py:
+          - test_load_dependency_returns_the_loaded_dependency_or_why_it_is_unavailable
+          - test_an_unnamed_dependency_with_an_invalid_glossary_is_read_by_check_and_unavailable_to_query
+          - test_build_does_not_import_query
   display-path:
     requires: []
     branch: claude/simplification-display-path
     base: claude/simplification-diagnostic-shape
     pr: 409
     checks:
-      - tests/test_display_path.py::test_display_path_pins_current_output
-      - tests/test_display_path.py::test_symbol_location_adds_line_only_when_given
+      - tests/test_display_path.py:
+          - test_display_path_pins_current_output
+          - test_symbol_location_adds_line_only_when_given
   annotation-errors:
     priority: P1
     requires: []
@@ -114,50 +124,55 @@ steps:
     base: claude/simplification-schema-file-walk
     pr: 407
     checks:
-      - tests/test_schemas.py::test_non_mapping_properties_is_a_schema_error_not_a_crash
+      - tests/test_schemas.py: [test_non_mapping_properties_is_a_schema_error_not_a_crash]
   schema-cache:
     requires: []
     branch: claude/simplification-schema-cache
     base: claude/simplification-plan
     pr: 406
     checks:
-      - tests/test_schema_cache.py::test_a_check_parses_each_schema_file_once
-      - tests/test_schema_cache.py::test_an_edited_schema_is_read_again_by_the_next_check
-      - tests/test_schema_cache.py::test_a_same_size_edit_made_right_after_a_check_is_still_seen
-      - tests/test_schema_cache.py::test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load
-      - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
+      - tests/test_schema_cache.py:
+          - test_a_check_parses_each_schema_file_once
+          - test_an_edited_schema_is_read_again_by_the_next_check
+          - test_a_same_size_edit_made_right_after_a_check_is_still_seen
+          - test_a_caller_that_changes_a_loaded_schema_does_not_change_the_next_load
+          - test_a_check_loads_each_schema_location_once
   remaining-readers:
     requires: []
     branch: claude/simplification-remaining-readers
     base: claude/simplification-record-kind-readers
     pr: 408
     checks:
-      - tests/test_support.py::test_support_and_feature_records_share_the_schema_walk_parse
-      - tests/test_symbols.py::test_a_check_parses_each_symbol_sidecar_once
-      - tests/test_symbols.py::test_a_sidecar_without_symbols_names_the_module_and_the_missing_key
-      - tests/test_symbols.py::test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error
+      - tests/test_support.py: [test_support_and_feature_records_share_the_schema_walk_parse]
+      - tests/test_symbols.py:
+          - test_a_check_parses_each_symbol_sidecar_once
+          - test_a_sidecar_without_symbols_names_the_module_and_the_missing_key
+          - test_an_unparsable_sidecar_is_reported_with_the_module_and_the_parse_error
   module-map:
     issue: 438
     requires: []
     pr: 447
     checks:
-      - tests/test_module_map.py::test_the_committed_module_map_matches_the_imports
-      - tests/test_module_map.py::test_a_new_import_makes_the_map_stale_until_it_is_regenerated
-      - tests/test_module_map.py::test_imports_are_drawn_by_when_they_run
+      - tests/test_module_map.py:
+          - test_the_committed_module_map_matches_the_imports
+          - test_a_new_import_makes_the_map_stale_until_it_is_regenerated
+          - test_imports_are_drawn_by_when_they_run
   bot-markers:
     issue: 439
     requires: []
     pr: 447
     checks:
-      - tests/test_sync.py::test_github_has_no_unused_bot_markers_reader
-      - tests/test_sync.py::test_proof_comments_are_paginated_and_only_bot_comments_count
+      - tests/test_sync.py:
+          - test_github_has_no_unused_bot_markers_reader
+          - test_proof_comments_are_paginated_and_only_bot_comments_count
   schema-table:
     issue: 441
     requires: []
     pr: 447
     checks:
-      - tests/test_schema_diagram.py::test_table_lists_each_field_with_its_constraints_and_links
-      - tests/test_schema_diagram.py::test_an_invalid_schema_never_prints_a_partial_table
+      - tests/test_schema_diagram.py:
+          - test_table_lists_each_field_with_its_constraints_and_links
+          - test_an_invalid_schema_never_prints_a_partial_table
 ---
 
 # Simplify ubiq's internals
