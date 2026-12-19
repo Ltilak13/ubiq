@@ -245,7 +245,7 @@ give the detail of each code.
 | `E017` | support-drift | error | a view disagrees with the support records |
 | `E018` | adoption-scorecard | error | a configured scorecard is stale or its policy fails |
 | `E019` | plan-unproved-step | error | a `done` plan has a step with no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review` |
-| `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file, cites the same check twice, names one test file in more than one entry, or has a malformed group of tests |
+| `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file, cites the same check twice, names one test file in more than one entry, writes a test as a node id string instead of in a group, or has a malformed group of tests |
 | `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
 | `E024` | unprovided-precondition | error | a precondition (a target of an `x-ubiq-ref` edge with `provided_by`) that no record or several records provide, or an invoke or include edge to a record that needs it from a caller that does not provide it, need it, or reach its provider |
 | `W001` | orphan-term | warning | defined but never referenced or mentioned outside its own record |
@@ -326,8 +326,9 @@ give the detail of each code.
   the name is not defined there, or the value is not a `path.py::test` node id. A formal
   citation (`CHECKER:PATH#NAME`) is reported the same way when its checker is unknown, its
   file is missing or outside the repository, or the file defines nothing of that name. Also
-  reported for a check cited twice, a malformed group of tests, and a test file named by more
-  than one entry of one `checks:` list, whose tests belong in one group. Reported at the line
+  reported for a check cited twice, a malformed group of tests, a test file named by more
+  than one entry of one `checks:` list, whose tests belong in one group, and a test written as
+  a node id string: a test is cited only in the group of its file, and the message names it. Reported at the line
   that cites it. See [cited tests](github-sync.md#cited-tests) and
   [formal citations](github-sync.md#formal-citations).
 - `W001` orphan term — a [term](../glossary/term.md) defined but never used outside its own record. Warning,

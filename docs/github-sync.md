@@ -513,15 +513,14 @@ criteria:
 ```
 
 A group stands for the pytest node id `PATH::NAME` of each name, in its place, and every reader
-of `checks:` sees those node ids. A full node id such as `tests/test_sync.py::test_drift` is
-still accepted as a string entry and means the same test, but the records in this repository
-use groups. Write each group as a block list, one test name per line, even a group of one, so
-adding or removing a test changes one line of the diff.
+of `checks:` sees those node ids. A test is cited only in the group of its file: a node id
+written as a string, such as `tests/test_sync.py::test_drift`, is E020, and the message names
+the group to write. Write each group as a block list, one test name per line, even a group of
+one, so adding or removing a test changes one line of the diff.
 
-A name in a group is `test` or `Class::test`. A formal citation stays a string. `ubiq check`
-reports E020 for a node id cited twice, in strings or groups, and for a test file that more
-than one entry of one `checks:` list names: each file's tests are one group. Two records may
-cite the same file.
+A name in a group is `test` or `Class::test`. A formal citation is the only string entry.
+`ubiq check` reports E020 for a node id cited twice and for two groups of one test file in one
+`checks:` list: each file's tests are one group. Two records may cite the same file.
 
 - The record is met, done, or shipped exactly when every cited test passed on `main`.
   A node id covers each of its parametrized cases. A test that was not run, was skipped,
@@ -562,7 +561,8 @@ cite the same file.
 
 An entry of `checks:` can also cite a model check or a proof as `CHECKER:PATH#NAME`.
 [Decision 0030](decisions/0030-evidence-citations.md) owns the form, the checkers, and what
-`ubiq check` reads in each kind of file. An entry without a prefix stays a pytest node id.
+`ubiq check` reads in each kind of file. A pytest test is never a string entry; it is cited in
+the group of its file.
 
 ```yaml
 steps:

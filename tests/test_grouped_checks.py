@@ -39,7 +39,7 @@ def test_a_grouped_citation_of_tests_that_exist_passes(tmp_path, capsys):
     suite(tmp_path)
     repo(tmp_path, plan_text=plan_text(
         "      - tests/test_demo.py:\n          - test_one\n          - TestGroup::test_inside\n"
-        "      - tests/test_more.py::test_three\n"))
+        "      - tests/test_more.py:\n          - test_three\n"))
     assert codes(tmp_path, capsys, "E020") == []
 
 
@@ -60,19 +60,21 @@ def test_a_group_whose_key_is_not_a_test_file_is_e020(tmp_path, capsys):
     assert "cites tests/test_demo::test_one, which is not a pytest node id" in message
 
 
-def test_a_test_cited_twice_across_a_string_and_a_group_is_e020(tmp_path, capsys):
+def test_a_node_id_written_as_a_string_is_e020_with_the_group_to_write(tmp_path, capsys):
     suite(tmp_path)
     repo(tmp_path, plan_text=plan_text(
-        "      - tests/test_demo.py::test_one\n      - tests/test_demo.py: [test_one, test_two]\n"))
-    messages = [message for _, message in codes(tmp_path, capsys, "E020")]
-    assert any("step a cites tests/test_demo.py::test_one twice" in message for message in messages)
+        "      - tests/test_more.py:\n          - test_three\n      - tests/test_demo.py::TestGroup::test_inside\n"))
+    [(_, message)] = codes(tmp_path, capsys, "E020")
+    assert message == ("step a cites tests/test_demo.py::TestGroup::test_inside as a string; cite a test in "
+                       "the group of its file, `tests/test_demo.py:` with `- TestGroup::test_inside` under it; "
+                       "update `checks:` in plans/p.md:13")
 
 
 def test_a_test_file_in_two_entries_of_checks_is_e020_at_the_repeat(tmp_path, capsys):
     suite(tmp_path)
     repo(tmp_path, plan_text=plan_text(
         "      - tests/test_demo.py: [test_one]\n      - tests/test_more.py: [test_three]\n"
-        "      - tests/test_demo.py::test_two\n"))
+        "      - tests/test_demo.py:\n          - test_two\n"))
     [(_, message)] = codes(tmp_path, capsys, "E020")
     assert "step a cites tests/test_demo.py in more than one entry" in message
     assert message.endswith("p.md:13")
@@ -111,10 +113,18 @@ def checks_validator():
 
 @pytest.mark.parametrize("checks", [
     [{"tests/test_demo.py": ["test_one", "TestGroup::test_inside"]}],
-    [{"tests/test_demo.py": ["test_one"]}, "tests/test_other.py::test_two", MODEL],
+    [{"tests/test_demo.py": ["test_one"]}, {"tests/test_other.py": ["test_two"]}, MODEL],
 ])
 def test_the_schema_accepts_a_group_beside_strings(checks):
     assert checks_validator().is_valid(checks)
+
+
+@pytest.mark.parametrize("checks", [
+    ["tests/test_demo.py::test_one"],
+    [{"tests/test_more.py": ["test_three"]}, "tests/test_demo.py::TestGroup::test_inside", MODEL],
+])
+def test_the_schema_rejects_a_node_id_written_as_a_string(checks):
+    assert not checks_validator().is_valid(checks)
 
 
 @pytest.mark.parametrize("checks", [
@@ -135,7 +145,7 @@ def test_the_schema_rejects_a_malformed_group(checks):
                                    "tests/test_demo.py::TestGroup: [test_inside]"])
 def test_a_malformed_group_is_e020_without_a_schema(tmp_path, capsys, group):
     suite(tmp_path)
-    repo(tmp_path, plan_text=plan_text(f"      - {group}\n      - tests/test_more.py::test_three\n"))
+    repo(tmp_path, plan_text=plan_text(f"      - {group}\n      - tests/test_more.py:\n          - test_three\n"))
     [(_, message)] = codes(tmp_path, capsys, "E020")
     assert "step a has a group that is not one test file with a list of test names" in message
     assert message.endswith("p.md:11")
@@ -144,9 +154,9 @@ def test_a_malformed_group_is_e020_without_a_schema(tmp_path, capsys, group):
 def test_e020_names_the_line_of_the_citation_not_a_longer_name_that_contains_it(tmp_path, capsys):
     suite(tmp_path)
     repo(tmp_path, plan_text=plan_text(
-        "      - tests/test_demo.py::test_gone_too\n      - tests/test_more.py: [test_gone]\n"))
+        "      - tests/test_demo.py:\n          - test_gone_too\n      - tests/test_more.py:\n          - test_gone\n"))
     lines = sorted(message.rsplit(":", 1)[1] for _, message in codes(tmp_path, capsys, "E020"))
-    assert lines == ["11", "12"]
+    assert lines == ["12", "14"]
 
 
 def test_a_test_cited_twice_is_reported_at_the_repeat(tmp_path, capsys):

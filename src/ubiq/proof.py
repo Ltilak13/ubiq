@@ -1,10 +1,10 @@
 """Executable proof for tracked records: the checks a record cites in `checks:`.
 
-A goal criterion, a plan step, or a feature record can list `checks:`. An entry is a pytest
-node id, such as `tests/test_sync.py::test_drift` or `tests/test_x.py::TestCase::test_y`, or
-a formal citation `CHECKER:PATH#NAME`, such as `tla:specs/claim.tla#NoDoubleClaim`
-(docs/decisions/0030-evidence-citations.md), or a group `{path.py: [test, ...]}` that stands
-for the node id of each test (docs/decisions/0042-grouped-checks.md); `cited` expands groups.
+A goal criterion, a plan step, or a feature record can list `checks:`. An entry is a group
+`{path.py: [test, Class::test, ...]}` that stands for the pytest node id `path.py::test` of each
+test (docs/decisions/0042-grouped-checks.md), or a formal citation `CHECKER:PATH#NAME`, such as
+`tla:specs/claim.tla#NoDoubleClaim` (docs/decisions/0030-evidence-citations.md). `cited` expands
+groups, so its readers see node ids. A node id written as a string is E020.
 Like tagged scenarios (`scenario: true`), the cited checks prove the record: it is met, done,
 or shipped exactly when every proof it declares passed in the results of a run on `main`. A
 record that declares no executable proof falls back to a person's `review`, which says why it
@@ -376,6 +376,11 @@ def diagnostics(kind: str, files: Iterable[RecordFile], index: Index) -> list[Di
             entries = _entries(raw, _items(lines, file.line(*keys)))
             files_seen: set[str] = set()
             for item, test_file, first, _ in entries:
+                if isinstance(item, str) and is_test(item):
+                    file_name, name = item.split("::", 1)
+                    line = first or _line(lines, item)
+                    found.append(Diagnostic("E020", f"{label} cites {item} as a string; cite a test in the group of its file, `{file_name}:` with `- {name}` under it; {where}:{line}", path, line))
+                    continue
                 if isinstance(item, Mapping) and not _group(item):
                     line = first or _line(lines, f"{next(iter(item), '')}:")
                     found.append(Diagnostic("E020", f"{label} has a group that is not one test file with a list of test names; {where}:{line}", path, line))
