@@ -149,7 +149,7 @@ def close_steps(text: str, number: int, review: dict) -> tuple[str, list[str]]:
 
 def plans(root: Path) -> dict[str, dict]:
     """Each plan's frontmatter on this branch, by name."""
-    return {plan.stem: frontmatter(plan.read_text())[0] for plan in sorted((root / PLANS).glob("*.md"))}
+    return {plan.stem: frontmatter(plan.read_text())[0] for plan in sorted((root / PLANS).rglob("*.md"))}
 
 
 def run(root: Path, api: Callable[[str], object], repo: str, trunk: str, owner: str) -> dict:
@@ -187,7 +187,7 @@ def run(root: Path, api: Callable[[str], object], repo: str, trunk: str, owner: 
         review = {"by": login, "note": f"Accepted decision {decision} by merging pull request {pull['number']}.",
                   "at": full["merge_commit_sha"], "date": date, "untestable": UNTESTABLE}
         closed = []
-        for plan in sorted((root / PLANS).glob("*.md")):
+        for plan in sorted((root / PLANS).rglob("*.md")):
             new, steps = close_steps(plan.read_text(), pull["number"], review)
             if steps:
                 plan.write_text(new)

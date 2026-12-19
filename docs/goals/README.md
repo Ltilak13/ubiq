@@ -36,7 +36,7 @@ relates it to type theory and the boundaries of Ubiq as a checker.
 Consider these foundations before choosing new primitives, expanding schemas,
 or committing to implementation mechanisms. Reuse existing records and
 specialized verification tools where they satisfy the intended contract.
-The [simplification](../plans/simplification.md) plan gives each responsibility that several modules
+The [simplification](../plans/done/simplification.md) plan gives each responsibility that several modules
 implement today one owner.
 
 Store each relationship once, in the record that owns it. Ubiq derives the

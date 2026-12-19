@@ -151,6 +151,9 @@ steps:
       - tests/test_decision_pull.py::test_decision_first_stack_resolves_to_its_own_proposal_pull_request_in_the_repository_records
       - tests/test_decision_gate.py::test_the_notice_names_the_pull_request_of_the_step_that_tracks_the_decision_not_the_layer_that_opted_it_in
       - tests/test_accept_merged_decisions.py::test_a_decision_opted_in_by_a_later_layer_is_accepted_by_the_pull_request_that_proposes_it
+    edits:
+      - test: tests/test_decision_pull.py::test_decision_first_stack_resolves_to_its_own_proposal_pull_request_in_the_repository_records
+        why: "now reads the plans of docs/plans/done too (done-plans-aside), so a step of a done plan still resolves; assertions unchanged"
     advances:
       - {goal: work-tracking-goal, criterion: AC11}
   queue-design:
@@ -375,7 +378,7 @@ This plan names no `issue`. Its status is `active`, so the sync opens the plan's
 becomes a sub-issue of it. The plan used to borrow #118, the issue that the work tracking goal
 answers; #118 stays that goal's issue and no longer holds this plan's steps. The plan sets no
 `priority`, so the sync leaves the new issue's labels to the
-[frontmatter tracking plan](frontmatter-tracking.md). The plan became `active` in the pull
+[frontmatter tracking plan](done/frontmatter-tracking.md). The plan became `active` in the pull
 request of `decision-first-stack`, so the sync opens an issue for each step that names no `pr`
 when that pull request merges. The `record-prs` job writes the number of the plan's issue into
 `issue` once the sync has opened it.

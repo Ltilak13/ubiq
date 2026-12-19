@@ -124,7 +124,7 @@ steps:
 # Reduce the number of ubiq commands
 
 `ubiq --help` lists 27 commands at commit 6dff252. The help groups them under five
-headings (`COMMAND_GROUPS` in [cli.py](../../src/ubiq/cli.py)), but each one is still a name
+headings (`COMMAND_GROUPS` in [cli.py](../../../src/ubiq/cli.py)), but each one is still a name
 that a new user reads and that the docs, the skills and the tests keep current. This plan
 removes ten of them and leaves 17. No behavior goes away: each removed command becomes a
 mode of a command that stays, or a script of this repository.
@@ -132,7 +132,7 @@ mode of a command that stays, or a script of this repository.
 The plan is `active`, so the sync opens an issue for each step that has none, and one for
 the plan itself, which names no `issue`; its steps' issues are sub-issues of that one. A step gets
 `checks:` in the pull request that starts its work, which cites the tests that prove it.
-See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
+See [plan behavior](../../github-sync.md#plan-behavior) for how each step syncs.
 
 ## What the commands look like today
 
@@ -174,12 +174,12 @@ It is a rough measure of use, not a ranking.
 
 The steps are listed in the order that their `requires` allow, and `ubiq check` reports a step
 that comes before one it requires or that the list leaves out
-([checked lists](../spec.md#checked-lists)).
+([checked lists](../../spec.md#checked-lists)).
 
 <!-- ubiq:check as=ordered edge=requires within=steps complete=true -->
 1. `command-surface-decision`: Propose a decision record that fixes the 17 names in the
    table and the rule for a removed name, then accept it in a separate pull request
-   ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
+   ([propose and accept a decision](../../decisions/README.md#propose-and-accept-a-decision)).
    The proposal for the rule: a removed name stays for one minor release as a hidden
    subcommand that prints the replacement and exits 2, and the release after that removes
    it. The decision also answers the open questions below. Every other step starts after it.
@@ -188,10 +188,10 @@ that comes before one it requires or that the list leaves out
    does the same for record maps. Make `ubiq maps` preview every generated block and
    `ubiq maps --write` rewrite them, and remove the four commands. A repository that has
    no decision, plan or support records has nothing to generate for them, so its output
-   does not change. Update the pre-commit hooks, [AGENTS.md](../../AGENTS.md) and the
+   does not change. Update the pre-commit hooks, [AGENTS.md](../../../AGENTS.md) and the
    messages of `ubiq check` that name the old commands.
 3. `doctor-to-script`: `doctor` fails when the running `ubiq` does not import from this
-   checkout's `src/`. Only [dev-env.sh](../../scripts/dev-env.sh) and the contributors of
+   checkout's `src/`. Only [dev-env.sh](../../../scripts/dev-env.sh) and the contributors of
    this repository need it. Move the check into a script that `dev-env.sh` calls, and remove
    the command.
 4. `diagram-command`: Replace `state-diagram TARGET` and `schema-diagram` with
@@ -210,9 +210,9 @@ that comes before one it requires or that the list leaves out
 8. `command-count-guard`: Add a test that fails when the parser has more top-level
    commands than a stated maximum, set to the count after the steps above. A new command
    then needs a change to that number in the same pull request, which a reviewer sees.
-   [test_reference_blocks.py](../../tests/test_reference_blocks.py) already fails when a
+   [test_reference_blocks.py](../../../tests/test_reference_blocks.py) already fails when a
    command is missing from the generated command list.
-9. `command-catalog-decision`: Propose [decision 0035](../decisions/0035-command-catalog.md),
+9. `command-catalog-decision`: Propose [decision 0035](../../decisions/0035-command-catalog.md),
    which lists the 17 commands in a catalog that names each command's `--help` group and
    the features it implements, so that `--help`, the generated command list and
    `ubiq adoption --plan` share one grouping and order. The steps that build it follow
@@ -225,7 +225,7 @@ that comes before one it requires or that the list leaves out
 
 Each step that removes a command also regenerates the command list in the docs
 (`ubiq reference --write` until `generators-into-maps` lands, then `ubiq maps --write`),
-and updates `COMMAND_GROUPS`, the [guide](../guide.md), and the skills that name the command.
+and updates `COMMAND_GROUPS`, the [guide](../../guide.md), and the skills that name the command.
 
 ## Open questions for the decision
 
