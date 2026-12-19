@@ -77,6 +77,21 @@ sed 's/schema: {type: integer, minimum: 1}/schema: {type: integer, minimum: 0}/'
 python compile.py /tmp/m4.md
 ```
 
+## Check loop measures
+
+[measure_check.py](measure_check.py) is the prototype of
+[decision 0048](../../../decisions/0048-measure-check.md). It checks the measure of each
+"Repeat while" loop by syntax, with no prover. `compile.py` has no loops, so the checker
+reads its own small records: the fixtures in
+[tests/fixtures/measure-check](../../../../tests/fixtures/measure-check/). Each fixture
+breaks one rule of the decision, and
+[test_measure_check_prototype.py](../../../../tests/test_measure_check_prototype.py)
+asserts its diagnostic. From the repository root:
+
+```sh
+python docs/research/prototypes/markdown-compiler/measure_check.py tests/fixtures/measure-check/*.md
+```
+
 ## What it does not do
 
 - It runs no scenario against a hand-written service. The
