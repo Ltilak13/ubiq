@@ -77,6 +77,11 @@ sed 's/schema: {type: integer, minimum: 1}/schema: {type: integer, minimum: 0}/'
 python compile.py /tmp/m4.md
 ```
 
+## What it trusts
+
+[trusted-base.md](trusted-base.md) lists each part that the compiler trusts and does not
+check, and what a bug in each part would let through.
+
 ## What it does not do
 
 - It runs no scenario against a hand-written service. The

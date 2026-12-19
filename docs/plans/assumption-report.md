@@ -9,6 +9,11 @@ steps:
     pr: 976
   trusted-base:
     requires: [assumption-report-decision]
+    checks:
+      - tests/test_assumption_report_prototype.py:
+          - test_the_trusted_base_names_each_third_party_module_that_the_compiler_imports
+          - test_the_trusted_base_names_the_emitter_of_each_generated_file
+          - test_a_page_that_omits_an_imported_module_is_caught
   assumption-json:
     requires: [assumption-report-decision]
   assumptions-in-compiled-form:
