@@ -6,8 +6,8 @@ from test_plan_records import ROOT, plan_text, sync_repo
 from test_sync import READ, Fake, flags
 
 from ubiq.config import load_config
-from ubiq.github import GitHub
-from ubiq.sync import (
+from ubiq.tracking.github import GitHub
+from ubiq.tracking.sync import (
     Snapshot,
     cmd_sync,
     desired_from_config,

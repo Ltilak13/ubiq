@@ -25,7 +25,7 @@ RESERVED: set[str] = set()
 def emitted() -> set[str]:
     """Every string literal of `src/ubiq` that is a diagnostic code, outside the registry itself."""
     found: set[str] = set()
-    for path in (ROOT / "src" / "ubiq").glob("*.py"):
+    for path in (ROOT / "src" / "ubiq").rglob("*.py"):
         if path.name == "codes.py":
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
