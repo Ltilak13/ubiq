@@ -117,6 +117,16 @@ steps:
     requires: [claim-command]
   claim-docs:
     requires: [next-shows-claims, unclaimed-step-check]
+  grouped-checks:
+    requires: []
+    branch: docs/grouped-checks-decision
+    base: main
+    pr: 901
+  grouped-checks-build:
+    requires: [grouped-checks]
+    branch: feat/grouped-checks
+    base: docs/grouped-checks-decision
+    pr: 900
 ---
 
 # Plan: checked evidence
@@ -171,6 +181,10 @@ restated here.
   not the step's claim branch.
 - `claim-docs`: Picking free work, the stacks guide, and AGENTS.md say to claim a step before
   starting it.
+- `grouped-checks`: The owner accepts [decision 0042](../decisions/0042-grouped-checks.md) by
+  merging its pull request.
+- `grouped-checks-build`: An entry of `checks:` can be a group of tests in one pytest file, and
+  every reader of `checks:` sees the node ids the group stands for.
 
 A step gets `checks:` in the pull request that starts its work.
 
@@ -179,13 +193,13 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=c38c4ca662ee -->
+<!-- ubiq:map preset=plan-prerequisites base=a2594987726f -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
   accDescr {
-    checked-evidence has 14 steps.
-    No prerequisites: atomic-claim, cited-edit-ack, evidence-citations and testable-criteria.
+    checked-evidence has 16 steps.
+    No prerequisites: atomic-claim, cited-edit-ack, evidence-citations, grouped-checks and testable-criteria.
     cited-formal-exists waits on evidence-citations.
     claim-command waits on atomic-claim.
     claim-docs waits on next-shows-claims and unclaimed-step-check.
@@ -193,11 +207,12 @@ flowchart LR
     covered-drift waits on evidence-strength.
     criterion-untestable-reason waits on moved-citations.
     evidence-strength waits on cited-formal-exists.
+    grouped-checks-build waits on grouped-checks.
     moved-citations waits on testable-criteria.
     next-shows-claims waits on claim-command.
     unclaimed-step-check waits on claim-command.
-    Nothing waits on cited-edit-ack, claim-docs, claim-model, covered-drift and criterion-untestable-reason.
-    Implemented by pull requests: atomic-claim (#837), cited-edit-ack (#890), cited-formal-exists (#835), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), moved-citations (#893) and testable-criteria (#891).
+    Nothing waits on cited-edit-ack, claim-docs, claim-model, covered-drift, criterion-untestable-reason and grouped-checks-build.
+    Implemented by pull requests: atomic-claim (#837), cited-edit-ack (#890), cited-formal-exists (#835), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), grouped-checks (#901), grouped-checks-build (#900), moved-citations (#893) and testable-criteria (#891).
   }
   step_1["atomic-claim"]
   step_2["cited-edit-ack"]
@@ -209,37 +224,44 @@ flowchart LR
   step_8["criterion-untestable-reason"]
   step_9["evidence-citations"]
   step_10["evidence-strength (#35;831)"]
-  step_11["moved-citations"]
-  step_12["next-shows-claims"]
-  step_13["testable-criteria"]
-  step_14["unclaimed-step-check"]
+  step_11["grouped-checks"]
+  step_12["grouped-checks-build"]
+  step_13["moved-citations"]
+  step_14["next-shows-claims"]
+  step_15["testable-criteria"]
+  step_16["unclaimed-step-check"]
   pr_837["Pull request #35;837"]
   pr_890["Pull request #35;890"]
   pr_835["Pull request #35;835"]
   pr_892["Pull request #35;892"]
   pr_826["Pull request #35;826"]
   pr_834["Pull request #35;834"]
+  pr_901["Pull request #35;901"]
+  pr_900["Pull request #35;900"]
   pr_893["Pull request #35;893"]
   pr_891["Pull request #35;891"]
   step_9 --> step_3
   step_1 --> step_4
-  step_12 --> step_5
   step_14 --> step_5
+  step_16 --> step_5
   step_3 --> step_6
   step_10 --> step_7
-  step_11 --> step_8
+  step_13 --> step_8
   step_3 --> step_10
-  step_13 --> step_11
-  step_4 --> step_12
+  step_11 --> step_12
+  step_15 --> step_13
   step_4 --> step_14
+  step_4 --> step_16
   step_1 -->|implemented by| pr_837
   step_2 -->|implemented by| pr_890
   step_3 -->|implemented by| pr_835
   step_8 -->|implemented by| pr_892
   step_9 -->|implemented by| pr_826
   step_10 -->|implemented by| pr_834
-  step_11 -->|implemented by| pr_893
-  step_13 -->|implemented by| pr_891
+  step_11 -->|implemented by| pr_901
+  step_12 -->|implemented by| pr_900
+  step_13 -->|implemented by| pr_893
+  step_15 -->|implemented by| pr_891
   click step_3 "https://github.com/Ltilak13/ubiq/issues/830"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/832"
   click step_10 "https://github.com/Ltilak13/ubiq/issues/831"
@@ -249,6 +271,8 @@ flowchart LR
   click pr_892 "https://github.com/Ltilak13/ubiq/pull/892"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
   click pr_834 "https://github.com/Ltilak13/ubiq/pull/834"
+  click pr_901 "https://github.com/Ltilak13/ubiq/pull/901"
+  click pr_900 "https://github.com/Ltilak13/ubiq/pull/900"
   click pr_893 "https://github.com/Ltilak13/ubiq/pull/893"
   click pr_891 "https://github.com/Ltilak13/ubiq/pull/891"
 ```
@@ -264,6 +288,8 @@ flowchart LR
 - [Pull request #892](https://github.com/Ltilak13/ubiq/pull/892)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 - [Pull request #834](https://github.com/Ltilak13/ubiq/pull/834)
+- [Pull request #901](https://github.com/Ltilak13/ubiq/pull/901)
+- [Pull request #900](https://github.com/Ltilak13/ubiq/pull/900)
 - [Pull request #893](https://github.com/Ltilak13/ubiq/pull/893)
 - [Pull request #891](https://github.com/Ltilak13/ubiq/pull/891)
 <!-- /ubiq:map -->

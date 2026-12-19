@@ -97,6 +97,11 @@ UNROUTED_STEPS: set[tuple[str, str]] = {
     # no-code-dogfood/repeated-steps-decision tracks proposed decision 0041; the owner's merge accepts
     # it and the acceptance job closes the step with a review.
     ("no-code-dogfood", "repeated-steps-decision"),
+    # checked-evidence/grouped-checks tracks proposed decision 0042; the owner's merge accepts it and
+    # the acceptance job closes the step with a review. grouped-checks-build cites its tests in the
+    # pull request that builds it.
+    ("checked-evidence", "grouped-checks"),
+    ("checked-evidence", "grouped-checks-build"),
 }
 STEP = re.compile(r"^plan (\S+) step (\S+) ")
 
