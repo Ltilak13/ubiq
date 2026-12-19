@@ -427,8 +427,9 @@ give the detail of each code.
   every record that sets it, so it holds no information. A field at any depth counts
   (`steps.*.priority`), and each bound file is one record. A field that fewer than two
   records set is exempt, and so is one whose schema allows a single value (`const` or
-  a one-item `enum`), and so is a boolean that holds its schema `default`. Reported once per binding and field, at the first record that
-  sets it.
+  a one-item `enum`), and so is a boolean that holds its schema `default`, and so is a value that
+  departs from the schema `default` while a record omits the field, since that record takes the default.
+  Reported once per binding and field, at the first record that sets it.
 - `W019` unrecorded pull request — a step of an active or done plan names no `pr` while it landed:
   its proof passed in `ubiq check --results FILE`, or its `issue` is closed on GitHub with
   `ubiq check --github`. The step looks free to start though its work merged. Plain `ubiq check`
