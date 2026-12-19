@@ -317,6 +317,11 @@ steps:
     pr: 953
   checked-package:
     requires: [checked-package-decision]
+    branch: claude/sweet-keller-nuiq4e-checked-package
+    base: claude/sweet-keller-nuiq4e
+    pr: 952
+    checks:
+      - tests/test_module_jobs.py::test_the_checked_package_holds_exactly_the_modules_that_read_the_check_marker
   finish-command:
     priority: P3
     requires: []
@@ -904,6 +909,9 @@ steps:
     checks:
       - tests/test_core_shape.py::test_a_lenient_repository_graph_reads_a_linked_field_as_the_scan_does
       - tests/test_core_shape.py::test_no_reader_takes_a_lenient_flag_beside_the_index_that_holds_it
+    edits:
+      - test: tests/test_core_shape.py::test_no_reader_takes_a_lenient_flag_beside_the_index_that_holds_it
+        why: "Decision 0043 moves the readers into the package `ubiq.checked`, so the test imports them from their new paths; assertions unchanged"
   scan-errors-always-kept:
     priority: P3
     requires: []
