@@ -48,9 +48,6 @@ steps:
           - test_an_edits_entry_for_a_test_the_record_does_not_cite_is_reported
           - test_an_edits_entry_from_an_earlier_change_is_reported_when_the_record_changes
           - test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
-    edits:
-      - test: tests/test_cited_test_edits.py::test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
-        why: bound_schema takes the location and the Index since index-carries-config; the call drops the root, assertions unchanged
   evidence-strength:
     requires: [cited-formal-exists]
     branch: claude/evidence-strength

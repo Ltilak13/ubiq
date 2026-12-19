@@ -585,9 +585,6 @@ steps:
       - tests/test_one_home.py:
           - test_features_page_keeps_no_hand_list_of_records
           - test_plan_and_goal_schemas_reference_the_one_review_definition
-    edits:
-      - test: tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
-        why: "Decision 0039 gives a goal criterion an `untestable` field. The test now requires each `untestable` in the plan and goal schemas to reference the one definition in tracking.yaml, where it required none."
   stability-page:
     issue: 573
     priority: P1
@@ -639,9 +636,6 @@ steps:
       - tests/test_decision_records.py:
           - test_index_shows_whether_an_accepted_decision_is_built
           - test_a_decision_without_built_is_not_listed_as_built
-    edits:
-      - test: tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
-        why: "Decision 0038 leaves proposed decisions out of the generated list. The proposed decision in the test no longer has a row, so the test asserts that it is absent, where it asserted a `no` in its `Built` column."
   gap-fields:
     priority: P3
     requires: []
