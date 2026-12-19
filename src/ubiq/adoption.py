@@ -24,8 +24,8 @@ from .query import select
 from .revision import run_git
 from .scenarios import load_results, parse
 from .schemas import read_frontmatter
-from .sync import desired_from_config, tracked_kinds_and_records
 from .table_keys import keyed
+from .tracking.sync import desired_from_config, tracked_kinds_and_records
 
 if TYPE_CHECKING:
     from .build import Build

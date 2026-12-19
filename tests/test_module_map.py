@@ -70,6 +70,21 @@ def test_imports_are_drawn_by_when_they_run(tmp_path):
     assert "These modules import no other ubiq module: d." in "\n".join(lines)
 
 
+def test_a_module_in_a_package_is_drawn_by_its_dotted_name_inside_its_package(tmp_path):
+    generator = _generator()
+    _package(tmp_path, {
+        "cli": "from .pkg.b import X\n",
+        "base": "",
+        "pkg/__init__": "",
+        "pkg/a": "from .. import base\n",
+        "pkg/b": "from . import a\n",
+    })
+    lines = generator.diagram(generator.read_imports(tmp_path / "src/ubiq"))
+    assert [line.strip() for line in lines if "->" in line] == [
+        "m_cli --> m_pkg_b", "m_pkg_a --> m_base", "m_pkg_b --> m_pkg_a"]
+    assert "\n".join(lines).count('subgraph pkg\n    m_pkg_a["pkg.a"]\n    m_pkg_b["pkg.b"]\n  end') == 1
+
+
 def test_a_load_time_import_cycle_is_an_error_naming_its_modules(tmp_path):
     generator = _generator()
     _package(tmp_path, {"a": "from . import b\n", "b": "from .a import x\n"})
@@ -84,7 +99,7 @@ CYCLE_BREAKING = {
 DEFERS_GHERKIN = {
     ("build", "adoption"), ("build", "scenarios"), ("cli", "adoption"), ("cli", "breakage"),
     ("cli", "feature_impact"), ("cli", "scenarios"),
-    ("ready", "scenarios"), ("sync", "scenarios"),
+    ("tracking.ready", "scenarios"), ("tracking.sync", "scenarios"),
 }
 
 
@@ -97,7 +112,7 @@ def test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy():
 def test_no_stdlib_import_sits_inside_a_function():
     import ast
     found = []
-    for path in sorted((ROOT / "src/ubiq").glob("*.py")):
+    for path in sorted((ROOT / "src/ubiq").rglob("*.py")):
         for func in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 found += [f"{path.name}:{n.lineno}" for n in ast.walk(func)

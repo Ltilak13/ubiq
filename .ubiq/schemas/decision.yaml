@@ -48,7 +48,7 @@ properties:
     type: boolean
     default: true
   built:
-    description: "Optional, default `false`, so a decision without it is not listed as built. Set `true` once a goal criterion, plan step, or code builds its outcome. The decision list shows it in the `Built` column, where `-` means the status is `superseded` or `rejected`."
+    description: "Optional, default `false`, so a decision without it is not listed as built. Set `true` once a goal criterion, plan step, or code builds its outcome. The decision list shows it in the `Built` column for an accepted decision, and `-` for a superseded or rejected one. A proposed decision has no row."
     type: boolean
     default: false
   accept_on_merge:

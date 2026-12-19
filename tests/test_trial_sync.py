@@ -9,7 +9,7 @@ from test_trial_results import index, runs, trial_repo, write_result
 from ubiq.build import load_check_results
 from ubiq.cli import main
 from ubiq.proof import TRIALS
-from ubiq.sync import cmd_sync, unrecorded_pr_diagnostics
+from ubiq.tracking.sync import cmd_sync, unrecorded_pr_diagnostics
 from ubiq.trial_results import with_trials
 
 ROOT = Path(__file__).resolve().parent.parent

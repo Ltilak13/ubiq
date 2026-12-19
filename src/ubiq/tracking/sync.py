@@ -37,11 +37,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import landed, proof, revision, xref
-from .advances import describe, needs_attention
-from .config import Config, InvalidConfig, load_config
-from .decisions import REJECTER_STATUSES, decision_record
-from .files import fail
+from .. import proof, revision, xref
+from ..advances import describe, needs_attention
+from ..config import Config, InvalidConfig, load_config
+from ..decisions import REJECTER_STATUSES, decision_record
+from ..files import fail
+from ..globs import GlobError
+from ..index import Index
+from ..markdown import blank_code
+from ..plan import PlanError, feature_status
+from ..records import DEFAULT_NS, ConflictingGlossary, normalize
+from ..schemas import RecordError, RecordFile, record_files, schema_files
+from ..trial_results import with_trials
+from . import landed
 from .github import (
     BOT,
     MARKER_RE,
@@ -58,13 +66,6 @@ from .github import (
     urllib_fetch,
     urllib_transport,
 )
-from .globs import GlobError
-from .index import Index
-from .markdown import blank_code
-from .plan import PlanError, feature_status
-from .records import DEFAULT_NS, ConflictingGlossary, normalize
-from .schemas import RecordError, RecordFile, record_files, schema_files
-from .trial_results import with_trials
 
 # A plan's heading, the first level-one heading after its frontmatter.
 HEADING_RE = re.compile(r'^# (.+)$', re.MULTILINE)
@@ -1955,7 +1956,7 @@ def revision_root(root: Path, rev: str) -> Iterator[Path]:
                 matched = {path for path in regular
                            if any(pattern.matches(snapshot.root / path) for pattern in patterns)}
                 # scenarios loads gherkin (about 80 ms), which most commands do not need
-                from .scenarios import feature_of
+                from ..scenarios import feature_of
                 features = {feature_of(Path(path)).as_posix() for path in matched}
                 for path in regular & (schemas | matched | features):
                     snapshot.fetch(path)
@@ -2037,7 +2038,7 @@ def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github:
     results = None
     if results_path:
         # scenarios loads gherkin (about 80 ms), which most commands do not need
-        from .scenarios import load_results
+        from ..scenarios import load_results
         results = load_results(Path(results_path), root, plan_tags=records.named_tags())
     proved = proof.proved_steps(plans, results)
     closed: set[int] = set()
@@ -2186,7 +2187,7 @@ def _read_and_act(cfg: Config, settings: PlanOptions, options: SyncOptions, root
         results = None
         if options.results:
             # scenarios loads gherkin (about 80 ms), which most commands do not need
-            from .scenarios import load_results
+            from ..scenarios import load_results
             try:
                 results = load_results(Path(options.results), root, declaration_root=source,
                                        plan_tags=records.named_tags())

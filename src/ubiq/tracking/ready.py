@@ -15,11 +15,13 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from . import landed, proof, xref
-from .config import InvalidConfig, load_config
+from .. import proof, xref
+from ..config import InvalidConfig, load_config
+from ..index import Index
+from ..records import ConflictingGlossary
+from ..trial_results import attention, with_trials
+from . import landed
 from .github import GitHub, Pull, Transport, urllib_transport
-from .index import Index
-from .records import ConflictingGlossary
 from .sync import (
     SyncError,
     load_plans,
@@ -27,7 +29,6 @@ from .sync import (
     report_attention,
     resolve_priority,
 )
-from .trial_results import attention, with_trials
 
 
 def ready_work(plans: Sequence[Mapping[str, Any]], open_pulls: Sequence[Pull] | None = None,
@@ -124,7 +125,7 @@ Exit 0 holds when the pull requests were not read, because the output carries it
     results = None
     if args.results:
         # scenarios loads gherkin (about 80 ms), which most commands do not need
-        from .scenarios import load_results
+        from ..scenarios import load_results
         try:
             results = load_results(Path(args.results), root, plan_tags=True)
         except (OSError, ValueError, KeyError, TypeError) as exc:

@@ -72,6 +72,8 @@ CODES: tuple[Code, ...] = (
          'a trial or persona record names a fixture, answer key, or file that is missing, a trial needs more passing runs than it makes, or a criterion names a trial that proves another criterion'),
     Code('E023', 'trial-result',
          "a goal criterion's trial has no result file, a result cannot be read or has a run with no transcript, a result's commit is not in the history of the checked commit, or a fresh result records a verdict that grading its output again does not give, or does not record each task as many times as the trial runs it"),
+    Code('E024', 'unprovided-precondition',
+         'a precondition (a target of an `x-ubiq-ref` edge with `provided_by`) that no record or several records provide, or an invoke or include edge to a record that needs it from a caller that does not provide it, need it, or reach its provider'),
     Code('W001', 'orphan-term',
          'defined but never referenced or mentioned outside its own record'),
     Code('W002', 'unlinked-mention',
@@ -132,6 +134,8 @@ CODES: tuple[Code, ...] = (
          'a trial result that recorded a digest for an input of the trial that has changed since'),
     Code('W030', 'use-instead-conflict',
          'a glossary `use_instead` word that is also a term or alias of a record, or that two records list'),
+    Code('W031', 'unneeded-precondition',
+         'a record provides a precondition that no record needs'),
 )
 
 def help_lines() -> list[str]:
