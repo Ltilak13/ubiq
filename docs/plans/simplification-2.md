@@ -98,6 +98,9 @@ steps:
       - tests/test_sync.py::test_a_closed_issue_is_confirmed_only_from_its_fetched_comments
       - tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
       - tests/test_plan_records.py::test_reviewed_step_closes_only_its_issue_and_records_proof
+    edits:
+      - test: tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   malformed-record-crash:
     issue: 534
     requires: []
@@ -124,6 +127,9 @@ steps:
     checks:
       - tests/test_adoption_results.py::test_adoption_reports_a_malformed_results_file_without_a_traceback
       - tests/test_contested_step.py::test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback
+    edits:
+      - test: tests/test_contested_step.py::test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   github-paging:
     issue: 537
     requires: []
@@ -169,6 +175,9 @@ steps:
     checks:
       - tests/test_module_map.py::test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
       - tests/test_module_map.py::test_no_stdlib_import_sits_inside_a_function
+    edits:
+      - test: tests/test_module_map.py::test_no_stdlib_import_sits_inside_a_function
+        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
   leaf-types-module:
     issue: 542
     requires: []
@@ -180,6 +189,9 @@ steps:
       - tests/test_leaf_module.py::test_no_leaf_symbol_is_imported_inside_a_function
       - tests/test_leaf_module.py::test_each_leaf_symbol_has_one_home
       - tests/test_module_map.py::test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
+    edits:
+      - test: tests/test_leaf_module.py::test_no_leaf_symbol_is_imported_inside_a_function
+        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
   index-only-reads:
     issue: 543
     requires: []
@@ -226,6 +238,11 @@ steps:
       - tests/test_module_jobs.py::test_only_revision_starts_git
       - tests/test_module_jobs.py::test_no_module_writes_the_relative_path_display_again
       - tests/test_module_jobs.py::test_the_names_other_modules_import_are_public
+    edits:
+      - test: tests/test_module_jobs.py::test_only_revision_starts_git
+        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
+      - test: tests/test_module_jobs.py::test_no_module_writes_the_relative_path_display_again
+        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
     review:
       by: Ltilak13
       note: Pull request 761 changed the cited test test_the_names_other_modules_import_are_public, because in_namespace became the constant IN_NAMESPACE in kinds. The assertion that callable(schemas.in_namespace) went, and the test now checks that cycles.IN_NAMESPACE is schemas.IN_NAMESPACE. It still proves that the name cycles imports is public and shared.
@@ -262,6 +279,11 @@ steps:
       - tests/test_module_jobs.py::test_the_github_adapter_and_ubiq_next_have_their_own_modules
       - tests/test_module_jobs.py::test_only_revision_starts_git
       - tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
+    edits:
+      - test: tests/test_module_jobs.py::test_the_github_adapter_and_ubiq_next_have_their_own_modules
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - test: tests/test_module_jobs.py::test_only_revision_starts_git
+        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
   tracking-package-decision:
     requires: []
     branch: docs/tracking-package-decision
@@ -273,6 +295,14 @@ steps:
       at: ea6e6d7734192565497ce4432c2ad930bb53d05f
       date: 2026-12-18
       untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
+  tracking-package:
+    requires: [tracking-package-decision]
+    branch: claude/epic-franklin-146d26-tracking-package
+    base: main
+    pr: 915
+    checks:
+      - tests/test_module_jobs.py::test_only_the_github_adapter_opens_a_network_connection
+      - tests/test_module_map.py::test_a_module_in_a_package_is_drawn_by_its_dotted_name_inside_its_package
   cli-shared-setup:
     issue: 551
     requires: []
@@ -303,6 +333,9 @@ steps:
       - tests/test_dead_code.py::test_each_vulture_whitelist_entry_names_a_name_vulture_reports
       - tests/test_dead_code.py::test_every_scenario_step_definition_matches_a_feature_or_spec_step
       - tests/test_dead_code.py::test_the_check_docstring_names_every_diagnostic_code_the_code_emits
+    edits:
+      - test: tests/test_dead_code.py::test_the_check_docstring_names_every_diagnostic_code_the_code_emits
+        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
   long-check-functions:
     priority: P3
     requires: []
@@ -340,6 +373,9 @@ steps:
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
       - tests/test_release_version.py::test_release_workflow_runs_its_logic_from_the_script
       - tests/test_release_version.py::test_release_version_update
+    edits:
+      - test: tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   cancel-superseded-runs:
     issue: 559
     requires: []
@@ -356,6 +392,9 @@ steps:
     pr: 619
     checks:
       - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+    edits:
+      - test: tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   sync-apply-queue:
     issue: 561
     requires: []
@@ -401,6 +440,9 @@ steps:
     pr: 708
     checks:
       - tests/test_sync.py::test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names
+    edits:
+      - test: tests/test_sync.py::test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   apply-reports-errors:
     requires: []
     branch: quota/apply-errors
@@ -604,6 +646,9 @@ steps:
     checks:
       - tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
       - tests/test_decision_records.py::test_a_decision_without_built_is_not_listed_as_built
+    edits:
+      - test: tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
+        why: "Decision 0038 leaves proposed decisions out of the generated list. The proposed decision in the test no longer has a row, so the test asserts that it is absent, where it asserted a `no` in its `Built` column."
   gap-fields:
     priority: P3
     requires: []
@@ -834,6 +879,9 @@ steps:
     checks:
       - tests/test_sync_shape.py::test_the_sync_has_no_one_line_wrappers_for_attention_stacks_printing_or_feature_paths
       - tests/test_sync_shape.py::test_a_desired_item_derives_its_close_reason_from_deferred
+    edits:
+      - test: tests/test_sync_shape.py::test_the_sync_has_no_one_line_wrappers_for_attention_stacks_printing_or_feature_paths
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   step-pull-coverage:
     priority: P3
     requires: []
@@ -844,6 +892,13 @@ steps:
       - tests/test_sync_shape.py::test_only_landed_spells_the_step_marker_and_the_issue_fields_of_a_pull_request
       - tests/test_sync_shape.py::test_only_landed_filters_the_closed_pull_requests_that_landed_a_step
       - tests/test_sync_shape.py::test_only_proof_maps_each_step_to_whether_it_is_proved
+    edits:
+      - test: tests/test_sync_shape.py::test_only_landed_spells_the_step_marker_and_the_issue_fields_of_a_pull_request
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - test: tests/test_sync_shape.py::test_only_landed_filters_the_closed_pull_requests_that_landed_a_step
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - test: tests/test_sync_shape.py::test_only_proof_maps_each_step_to_whether_it_is_proved
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   label-prefix-on-options:
     priority: P3
     requires: []
@@ -852,6 +907,9 @@ steps:
     pr: 885
     checks:
       - tests/test_sync_shape.py::test_the_label_prefix_is_a_setting_of_the_run_not_of_each_desired_item
+    edits:
+      - test: tests/test_sync_shape.py::test_the_label_prefix_is_a_setting_of_the_run_not_of_each_desired_item
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   step-spans:
     priority: P3
     requires: []
@@ -861,6 +919,11 @@ steps:
     checks:
       - tests/test_sync_shape.py::test_one_parser_reads_the_step_spans_of_a_plan
       - tests/test_sync_shape.py::test_open_and_closed_pull_requests_build_their_shared_fields_once
+    edits:
+      - test: tests/test_sync_shape.py::test_one_parser_reads_the_step_spans_of_a_plan
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - test: tests/test_sync_shape.py::test_open_and_closed_pull_requests_build_their_shared_fields_once
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   tracked-stacks:
     priority: P3
     requires: []
@@ -869,6 +932,9 @@ steps:
     pr: 885
     checks:
       - tests/test_sync_shape.py::test_the_snapshot_carries_the_tracked_records_once_and_plan_derives_their_stacks
+    edits:
+      - test: tests/test_sync_shape.py::test_the_snapshot_carries_the_tracked_records_once_and_plan_derives_their_stacks
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   sync-action-table:
     priority: P3
     requires: []
@@ -877,6 +943,9 @@ steps:
     pr: 885
     checks:
       - tests/test_sync_shape.py::test_one_table_classifies_each_action_for_drift_and_the_reports
+    edits:
+      - test: tests/test_sync_shape.py::test_one_table_classifies_each_action_for_drift_and_the_reports
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   record-prs-out-of-planner:
     priority: P3
     requires: []
@@ -885,6 +954,9 @@ steps:
     pr: 885
     checks:
       - tests/test_sync_shape.py::test_the_record_prs_mode_lives_in_landed_and_reads_github_through_public_methods
+    edits:
+      - test: tests/test_sync_shape.py::test_the_record_prs_mode_lives_in_landed_and_reads_github_through_public_methods
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   index-carries-config:
     priority: P3
     requires: []
@@ -895,6 +967,11 @@ steps:
       - tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
       - tests/test_index_shape.py::test_bound_schema_takes_no_root_it_never_read
       - tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
+    edits:
+      - test: tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
+        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
+      - test: tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
+        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
     issue: 897
   index-carries-config-cited:
     priority: P3
@@ -996,7 +1073,7 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 
 ### Bugs
 
-- `malformed-record-crash`: `ubiq check`, `ubiq sync github`, and `ubiq next` stop with a traceback when a goal or plan record has a malformed nested field. Reproduced: set a criterion to `assessment: met` with no `review`, and `ubiq check` raises `KeyError: 'review'` from `goal_desired` in [sync.py](../../src/ubiq/sync.py) (line 339) instead of reporting E009. The same class: `_goal_body` indexes `criterion['support']` and `criterion['gap']`, and `.get` is called on a criterion or step that is not a mapping. `_Kind.load` converts only `RecordError`, and the adoption rule in [build.py](../../src/ubiq/build.py) catches `OSError`, `ValueError`, `MeasurementError` and `SyncError`. No criterion is `met` today, so the first person who marks one and forgets `review` gets the traceback. Step `load-data-errors` of plan [simplification](simplification.md) fixed the unreadable-YAML variant only. Turn `KeyError`, `TypeError` and `AttributeError` from `_Records.desired` into a `SyncError` that names the record, so the author sees the schema's E009.
+- `malformed-record-crash`: `ubiq check`, `ubiq sync github`, and `ubiq next` stop with a traceback when a goal or plan record has a malformed nested field. Reproduced: set a criterion to `assessment: met` with no `review`, and `ubiq check` raises `KeyError: 'review'` from `goal_desired` in [sync.py](../../src/ubiq/tracking/sync.py) (line 339) instead of reporting E009. The same class: `_goal_body` indexes `criterion['support']` and `criterion['gap']`, and `.get` is called on a criterion or step that is not a mapping. `_Kind.load` converts only `RecordError`, and the adoption rule in [build.py](../../src/ubiq/build.py) catches `OSError`, `ValueError`, `MeasurementError` and `SyncError`. No criterion is `met` today, so the first person who marks one and forgets `review` gets the traceback. Step `load-data-errors` of plan [simplification](simplification.md) fixed the unreadable-YAML variant only. Turn `KeyError`, `TypeError` and `AttributeError` from `_Records.desired` into a `SyncError` that names the record, so the author sees the schema's E009.
 - `sync-root-flag`: `ubiq sync --root DIR github ...` ignores `DIR`. `--root` is defined on both `sync` and `sync github` in [cli.py](../../src/ubiq/cli.py) (lines 1140 and 1146), and the subparser default `.` overwrites the parsed value: `parser().parse_args(['sync', '--root', '/some/repo', 'github', '--check']).root` is `'.'`. An `--apply` can therefore run against the current directory when another one was named. `ubiq sync --write github` is also accepted and ignored. Give the nested `--root` `default=argparse.SUPPRESS`, and reject `--write` together with `github`.
 - `results-and-apply-errors`: Two failure paths end in a traceback. `ubiq adoption --results FILE` raises `TypeError` for `{"version": 1, "results": {}}` and `KeyError: 'feature'` for `{"version": 1, "results": [{}]}`: `load_results` in [scenarios.py](../../src/ubiq/scenarios.py) raises them, `_sync` and `cmd_next` in `sync.py` catch them, and `cmd_adoption` in `cli.py` does not. In `_sync`, `github.apply` sits in a `try`/`finally` with no `except`, so an HTTP error on a write, such as a rate-limit 403, ends as a traceback with exit 1, the same code as "findings a sync cannot fix" (found with a stub transport, not run against GitHub). Raise one `ResultsError(ValueError)` from `load_results`, catch `OSError` around `apply`, print `error:` and return 2.
 - `github-paging`: `_commits` in `sync.py` reads one page of 100 commits, so a pull request with more commits loses the later `Refs #n` lines and closing keywords. The adapter has eight hand-written page loops and nine spellings of the `https://api.github.com/repos/{repo}` base URL. Add one `_paged(path)` generator and one base URL, and read commits through it.
@@ -1019,12 +1096,12 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 - `module-jobs`: Some modules hold two jobs, and some jobs have several homes. `record_maps.py` holds preset parsing, views, and release inclusion through `git log`. [baseline.py](../../src/ubiq/baseline.py) holds an unrelated `Problem` type, one of three diagnostic shapes with `check.py` and `state_diagram.py`. Git subprocess calls sit outside [revision.py](../../src/ubiq/revision.py), in `coverage.py`, `field_edits.py` and `record_maps.py`. Relative-path display is written again in [writes.py](../../src/ubiq/writes.py), `baseline.py`, [related.py](../../src/ubiq/related.py), `readmes.py`, `schemas.py` and `build.py`. [advances.py](../../src/ubiq/advances.py) keeps an eighth copy of the schema-file walk that step `schema-file-walk` of plan [simplification](simplification.md) did not list, and it imports the private `_readable_annotations`; [cycles.py](../../src/ubiq/cycles.py) imports the private `_in_namespace`. Give git calls, path display, and the schema-file walk one owner each, and make the two private names public or move their callers.
 - `proof-judgment`: The judgment "is this record proved" is spread over four modules. `sync.py` holds `_criterion_met`, `_executable_outcome`, `_executable_text`, `_review_text` and `_step_proof`, with per-kind copies in `goal_desired`, `plan_desired` and `feature_desired`. `scenarios.py` holds the proof-routing diagnostics (W011, W012, W014, W017, E019) and restates the predicate. `advances.py` takes two callbacks so that it need not import `sync`. One scenario proof has two phrasings. Add one `judge` function in `proof.py` that returns the outcome and its text, and move those diagnostics beside it.
 - `sync-plan-shape`: `plan()` in `sync.py` has 14 parameters, 8 of them passed by position, and 133 lines. Five findings that behave like facts sit inline beside `FACTS`, and there are ten switches on `item.kind`, although the module docstring says a new fact changes nothing else. `Desired` has 28 fields. `_sync` has 110 lines, reads environment variables in four places, and uses six `getattr(args, ...)` calls only because eight test files build partial namespaces by hand. Pass one snapshot dataclass to `plan`, turn the inline blocks into fact functions, pass one options object, and give each output mode a function.
-- `split-sync-module`: `sync.py` has 2,459 lines and splits along its own banners: types (150 lines), records to `Desired` (745), the planner (890), the GitHub adapter (350), and the command (330, of which `ubiq next` is 85). Name use across those sections is acyclic. The costs to plan for are the sidecar [sync.md](../../src/ubiq/sync.md) (34 symbol records), `symbols.coverage`, and the references to `symbol:ubiq.sync.*` in [feature.yaml](../../.ubiq/schemas/feature.yaml). Extract the adapter first and `ubiq next` second. Do this after `sync-plan-shape`.
+- `split-sync-module`: `sync.py` has 2,459 lines and splits along its own banners: types (150 lines), records to `Desired` (745), the planner (890), the GitHub adapter (350), and the command (330, of which `ubiq next` is 85). Name use across those sections is acyclic. The costs to plan for are the sidecar [sync.md](../../src/ubiq/tracking/sync.md) (34 symbol records), `symbols.coverage`, and the references to `symbol:ubiq.sync.*` in [feature.yaml](../../.ubiq/schemas/feature.yaml). Extract the adapter first and `ubiq next` second. Do this after `sync-plan-shape`.
 - `cli-shared-setup`: `cli.py` repeats its setup in most handlers: 26 definitions of `--root`, 15 of `--json`, 23 calls to `Path(args.root).resolve()`, seven copies of the build, `assembly_errors` and `_report` preamble, five copies of the baseline setup, and ten `except` clauses over one error family in differing orders. Its module docstring lists 11 of the 25 commands. Use parent parsers, one helper that returns the build, and one context manager for the baseline build.
 - `cli-error-contract`: Errors differ by command. The catch-all in `main` in `cli.py` prints E008 and `FAIL: 0 terms...` on stdout with exit 1 for every command, so `ubiq next`, documented as never failing, exits 1 on an invalid config, and `ubiq sync github` writes a diagnostic to the stdout that the workflow saves as the plan JSON, with the drift exit code 1 where other sync errors exit 2. `cmd_support` handles `InvalidConfig` itself, on stderr, in another format. Text-mode errors go to stdout in `graph` (unknown record), `related`, `state-diagram`, `plan` and `impact`, and to stderr in the other commands. Add one failure helper, and let `sync` and `next` map a config error themselves; keep the exit codes that [spec.md](../spec.md) pins.
 - `dead-code-sweep`: Dead and stale code found by the audit. [vulture_whitelist.py](../../vulture_whitelist.py) lists `sidecar_version`, which no longer exists, and `load_data` and `require`, which vulture does not report without the entry. Five functions have only test callers: `load_glossary` ([glossary.py](../../src/ubiq/glossary.py)), `frontmatter_fields` (`records.py`), `check_integrity` ([integrity.py](../../src/ubiq/integrity.py)), `release_inclusion` (`record_maps.py`) and `skip_reason` ([support.py](../../src/ubiq/support.py)). In `sync.py`, no caller passes either argument of `desired_from_config`, `PR_FACTS` has one member, and `_fact_stack` ignores two of its four arguments. `criterion_inventory` in `adoption.py` never uses its `root`. `scripts/goal_issues.py` is a shim whose only caller is a test, nothing references `tests/run_tests.py`, and four step definitions in [test_plan_scenarios.py](../../tests/scenarios/test_plan_scenarios.py) match no feature file. Docstrings describe removed behavior: `markdown.py` describes a cache that step `index-documents` removed, [authored_mermaid.py](../../src/ubiq/authored_mermaid.py) says E019 where the code emits W015, and the code table at the top of `check.py` omits E009, E010, E017 and W010. Delete each item or move it to the tests, and correct the docstrings.
 - `long-check-functions`: `structure-lint-ratchet` set the thresholds in [pyproject.toml](../../pyproject.toml) at the maxima of its day: complexity 44, 137 statements and 11 arguments. On c93757f, `load_config` is down to complexity 17, and the functions that hold the maxima belong to no step. `assess_integrity` in [integrity.py](../../src/ubiq/integrity.py) has complexity 44 and 105 statements. `scan_file` in [scan.py](../../src/ubiq/scan.py) has complexity 41 and 122 statements. `build` in `build.py`, `discover` in `discovery.py`, `select` in `query.py` and `assemble_glossary` in `records.py` have complexity 25 or 26, and `select` takes the 11 arguments. `parser` in `cli.py` has the 137 statements. Seven per-file ignores of `PLC0415` cover whole files for the 14 lazy imports that remain, so a new lazy import in one of those files passes the lint. Split the seven functions, lower the three thresholds to the new maxima, and replace each per-file ignore with a `noqa` on the import line that says why the import is lazy.
-- `typed-work-records`: The sync reads goal, plan and feature records as raw mappings: [sync.py](../../src/ubiq/sync.py) has 285 key lookups and 54 uses of `Any` on c93757f. That is the source of the class that `malformed-record-crash` handles by turning a `KeyError`, `TypeError` or `AttributeError` into a `SyncError` (check how the merged fix does it before you start). `malformed-input-guard` finds the class through three commands, and its five parametrized cases are 5 of the 12 slowest tests, about 52 of the suite's CPU-seconds. Parse each record into a dataclass once when it loads, report a malformed field there, read attributes in `goal_desired`, `plan_desired` and `feature_desired`, and run the guard's field cases against the loader, with one case per command left to show the exit code. Do this after `sync-plan-shape` and `proof-judgment`.
+- `typed-work-records`: The sync reads goal, plan and feature records as raw mappings: [sync.py](../../src/ubiq/tracking/sync.py) has 285 key lookups and 54 uses of `Any` on c93757f. That is the source of the class that `malformed-record-crash` handles by turning a `KeyError`, `TypeError` or `AttributeError` into a `SyncError` (check how the merged fix does it before you start). `malformed-input-guard` finds the class through three commands, and its five parametrized cases are 5 of the 12 slowest tests, about 52 of the suite's CPU-seconds. Parse each record into a dataclass once when it loads, report a malformed field there, read attributes in `goal_desired`, `plan_desired` and `feature_desired`, and run the guard's field cases against the loader, with one case per command left to show the exit code. Do this after `sync-plan-shape` and `proof-judgment`.
 - `configured-record-paths`: Three modules of the package name this repository's layout. `measure` in `adoption.py` counts scenario files with a glob of `docs/goals/*.feature`, and `decisions.py` and [plan_index.py](../../src/ubiq/plan_index.py) fall back to `docs/decisions` and `docs/plans` for the generated README when no record matches. `scripts-into-cli` fixes the same fault in `review_freshness.py` only. Take each path from the globs in `sync.records`, and write no index when no record matches.
 
 ### Tests and scripts
@@ -1121,26 +1198,27 @@ Dropped: the audit also found that `diagram` in [record_maps.py](../../src/ubiq/
 - `lenient-vocabulary`: `lenient` passes through the readers in [records.py](../../src/ubiq/records.py), `scan.py`, `check.py` and the authored-block checks, and the callers disagree: the scan passes `cfg.lenient`, and [graph.py](../../src/ubiq/graph.py) uses the strict default in two places and forces `True` in a third. Add one accessor on the index that chooses by `cfg.lenient`. `discovery.py` reads strictly on purpose, so keep that. This step changes behavior: a graph in a lenient repository reads the vocabulary as the scan does.
 - `scan-errors-always-kept`: `assess_schemas` in [schemas.py](../../src/ubiq/schemas.py) takes `retain_scan_errors`. Only the check passes `False`, and then one schema pattern that cannot be scanned ends the command with one E005. Always keep the errors, and remove the flag and the mapping of assessments by flag on `Index`. This step changes behavior: the check reports that E005 beside the other diagnostics.
 - `index-carries-config`: About 30 functions take `cfg` or `root` beside an `Index` that holds the same configuration, and `index or Index(cfg)` is still in several modules where only tests use the fallback. Take the index alone, except in the functions that `index-carries-config-cited` holds back. The guard in [test_index_shape.py](../../tests/test_index_shape.py) fails for any other function that takes a configuration or root beside the index, or that builds an index when the caller passes none. No cited test changes in this step.
-- `index-carries-config-cited`: The functions that cited tests call with a configuration or root beside the index keep that form, because `cited-test-edits` accepts a change to a cited test's call only when the citing record's frontmatter changes, and a plan step has no field for a note, so the change would need a rename of the test. They are `criterion_inventory` in [adoption.py](../../src/ubiq/adoption.py), `measure` in [coverage.py](../../src/ubiq/coverage.py), `close_docs` in [files.py](../../src/ubiq/files.py) with `file_link_targets` in [scan.py](../../src/ubiq/scan.py), `defined`, `source`, `diagnostics` and their helpers `_formal` and `_locate` in [proof.py](../../src/ubiq/proof.py), `select_goal` in [record_maps.py](../../src/ubiq/record_maps.py), `assemble_glossary` in [records.py](../../src/ubiq/records.py), `load_schema` and `RecordFile.read` in [schemas.py](../../src/ubiq/schemas.py), `check_support` in [support_check.py](../../src/ubiq/support_check.py), `load_symbols` in [symbols.py](../../src/ubiq/symbols.py), and `tracked_records`, `desired_from_config` and `tracked_kinds_and_records` in [sync.py](../../src/ubiq/sync.py). Take the index alone in each, remove `HELD_BACK` and `FALLBACK` from the guard, and update each cited test and the record that cites it. It waits on a fix to the `cited-test-edits` rule that lets a record sign off such an edit without a rename; `requires` stays empty until that step exists.
+- `index-carries-config-cited`: The functions that cited tests call with a configuration or root beside the index keep that form, because `cited-test-edits` accepts a change to a cited test's call only when the citing record's frontmatter changes, and a plan step has no field for a note, so the change would need a rename of the test. They are `criterion_inventory` in [adoption.py](../../src/ubiq/adoption.py), `measure` in [coverage.py](../../src/ubiq/coverage.py), `close_docs` in [files.py](../../src/ubiq/files.py) with `file_link_targets` in [scan.py](../../src/ubiq/scan.py), `defined`, `source`, `diagnostics` and their helpers `_formal` and `_locate` in [proof.py](../../src/ubiq/proof.py), `select_goal` in [record_maps.py](../../src/ubiq/record_maps.py), `assemble_glossary` in [records.py](../../src/ubiq/records.py), `load_schema` and `RecordFile.read` in [schemas.py](../../src/ubiq/schemas.py), `check_support` in [support_check.py](../../src/ubiq/support_check.py), `load_symbols` in [symbols.py](../../src/ubiq/symbols.py), and `tracked_records`, `desired_from_config` and `tracked_kinds_and_records` in [sync.py](../../src/ubiq/tracking/sync.py). Take the index alone in each, remove `HELD_BACK` and `FALLBACK` from the guard, and update each cited test and the record that cites it. It waits on a fix to the `cited-test-edits` rule that lets a record sign off such an edit without a rename; `requires` stays empty until that step exists.
 
 ### Sync
 
-- `sync-thin-wrappers`: `_attention`, `_stack_of` and `_print_plan` in [sync.py](../../src/ubiq/sync.py) have one caller each and add nothing, and `_feature_path` is `proof.feature_file` of one field. `Desired.close_reason` always follows from `deferred`. `FIRST_ONLY` behaves as a `CLAIMS` entry with a constant claim. `_sync` catches `SyncError` and prints what `cmd_sync` already prints. Remove each.
-- `step-pull-coverage`: Whether a pull request works on a step has one definition in [landed.py](../../src/ubiq/landed.py), and `sync.py` spells it again with a copy of `ISSUE_FIELDS`. The step marker has three spellings, and the mapping of each step to whether it is proved is built three times. Keep one function for each.
+- `sync-thin-wrappers`: `_attention`, `_stack_of` and `_print_plan` in [sync.py](../../src/ubiq/tracking/sync.py) have one caller each and add nothing, and `_feature_path` is `proof.feature_file` of one field. `Desired.close_reason` always follows from `deferred`. `FIRST_ONLY` behaves as a `CLAIMS` entry with a constant claim. `_sync` catches `SyncError` and prints what `cmd_sync` already prints. Remove each.
+- `step-pull-coverage`: Whether a pull request works on a step has one definition in [landed.py](../../src/ubiq/tracking/landed.py), and `sync.py` spells it again with a copy of `ISSUE_FIELDS`. The step marker has three spellings, and the mapping of each step to whether it is proved is built three times. Keep one function for each.
 - `label-prefix-on-options`: `label_prefix` is a parameter of the five `*_desired` functions and a field of `_Context` and of `Desired`, and it always equals `cfg.sync.label_prefix`. Carry it once for the run.
-- `step-spans`: `edited_steps` in [github.py](../../src/ubiq/github.py) and `step_span` in `landed.py` each parse the `steps:` block of a plan's frontmatter by hand. Keep one parser. `GitHub.pulls` and `closed_pulls` build the same fields of a pull request, so share that too.
-- `tracked-stacks`: `Stack` mirrors three fields of `Desired`, and `Snapshot` carries the same records twice. Keep the tracked records on `Snapshot` and derive the stacks in `plan`. Change their symbol records in [sync.md](../../src/ubiq/sync.md) in the same pull request.
+- `step-spans`: `edited_steps` in [github.py](../../src/ubiq/tracking/github.py) and `step_span` in `landed.py` each parse the `steps:` block of a plan's frontmatter by hand. Keep one parser. `GitHub.pulls` and `closed_pulls` build the same fields of a pull request, so share that too.
+- `tracked-stacks`: `Stack` mirrors three fields of `Desired`, and `Snapshot` carries the same records twice. Keep the tracked records on `Snapshot` and derive the stacks in `plan`. Change their symbol records in [sync.md](../../src/ubiq/tracking/sync.md) in the same pull request.
 - `sync-action-table`: `main` now classifies each action in `ACTIONS`, which the audit asked for, but `NOT_DRIFT` and `REPORT_ONLY` restate two of its classes as tuples, and `_report_unbacked` and `_report_stale` each print one class that `_report` can print. Make `drift` and `_report_only` read `ACTIONS`, and print the listed classes in one function. Keep the exceptions for `unbacked` and `pending`.
 - `record-prs-out-of-planner`: The `--record-prs` mode, with the status writing that `main` added, is about 200 lines inside the planner. It calls the private `_paged`, `_call` and `_issue` of `github.py`. Give `GitHub` public reads, move the mode beside `set_step_pr` in `landed.py`, and keep the [module map](../module-map.md) true.
 - `generated-block-table`: Five generated blocks have five implementations: [decisions.py](../../src/ubiq/decisions.py) and [plan_index.py](../../src/ubiq/plan_index.py) share all but the kind and the rows, the test for exactly one readable block is written several times, and [reference_blocks.py](../../src/ubiq/reference_blocks.py) has its own check and rewrite. Keep one mechanism with a row for each block. Plan [fewer-commands](fewer-commands.md) moved these generators into `ubiq maps`, so the step can start.
 - `kind-table`: `_Kind` in `sync.py` has four subclasses, and each `desired` method only unpacks the context into a public function with the same parameters. A table with a row for each kind can replace the classes. About 140 test calls use the `*_desired` functions, and `typed-work-records` changes their arguments, so do this step after it.
+- `tracking-package`: Move `sync`, `github`, `landed`, and `ready` into the package [src/ubiq/tracking](../../src/ubiq/tracking) as [decision 0040](../decisions/0040-tracking-package.md) says, and make the module map and the tests that list the modules walk the package.
 
 ## Plan issue steps
 
 A plan must name its `issue`, and the sync never opens one, so new plans borrow the issue of another record: `fewer-commands` names #460, this plan's issue, and `decision-queue` names #118, the issue of the work tracking goal. [Decision 0026](../decisions/0026-sync-opens-plan-issues.md) proposes that the sync opens the issue of an active plan that names none. No other active plan owns the sync's record behavior, so the steps are here. They land as one stack: the proposal at the bottom, a layer for each step, and the acceptance on top. As in the [record index steps](#record-index-steps), their `requires` stay empty and the order is stated here: `plan-issue-optional`, then `plan-issue-opened`, then `plan-issue-write-back`, then `fewer-commands-own-issue`, then `decision-queue-own-issue`, and `plan-issue-decision` is done when the stack's top layer merges. Each step but the decision cites a test that fails on `main`.
 
 - `plan-issue-decision`: Accept or reject [decision 0026](../decisions/0026-sync-opens-plan-issues.md). A decision is a judgment, so the step is done with a `review` when the owner accepts it.
-- `plan-issue-optional`: `issue` becomes optional on a plan, in [plan.yaml](../../.ubiq/schemas/plan.yaml) and in `load_plan` in [sync.py](../../src/ubiq/sync.py). A plan without it passes `ubiq check`, and the sync reads it. The plan field table in [spec.md](../spec.md#plan-records) says when the sync opens the issue.
+- `plan-issue-optional`: `issue` becomes optional on a plan, in [plan.yaml](../../.ubiq/schemas/plan.yaml) and in `load_plan` in [sync.py](../../src/ubiq/tracking/sync.py). A plan without it passes `ubiq check`, and the sync reads it. The plan field table in [spec.md](../spec.md#plan-records) says when the sync opens the issue.
 - `plan-issue-opened`: `plan_issue_desired` gives an active plan with no `issue` the marker `ubiq-plan: <plan>`, a title, and a body, and opens its issue. A step of that plan finds its parent issue by the marker; until the issue exists, the step's sub-issue link waits with a pending warning. The plan marker stays apart from the two-word step marker. [Plan behavior](../github-sync.md#plan-behavior) describes it.
 - `plan-issue-write-back`: `ubiq sync github --record-prs` writes the number of the issue that carries a plan's marker into that plan as `issue`, so the `record-prs` job of the [sync workflow](../../.github/workflows/github-sync.yml) commits it as it commits a step's `pr`.
 - `fewer-commands-own-issue`: Plan [fewer-commands](fewer-commands.md) is active and names #460, this plan's issue, so its step issues are sub-issues of #460. It drops `issue`, so the sync opens its own issue and moves the step issues under it.
