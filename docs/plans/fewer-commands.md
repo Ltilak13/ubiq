@@ -1,6 +1,6 @@
 ---
 name: fewer-commands
-status: done
+status: active
 issue: 776
 priority: P2
 steps:
@@ -88,6 +88,10 @@ steps:
     branch: fc/command-count-guard
     base: fc/generators-into-maps
     pr: 668
+  command-catalog-decision:
+    requires: [command-count-guard]
+    branch: claude/command-catalog-decision
+    pr: 851
 ---
 
 # Reduce the number of ubiq commands
@@ -181,6 +185,11 @@ that comes before one it requires or that the list leaves out
    then needs a change to that number in the same pull request, which a reviewer sees.
    [test_reference_blocks.py](../../tests/test_reference_blocks.py) already fails when a
    command is missing from the generated command list.
+9. `command-catalog-decision`: Propose [decision 0035](../decisions/0035-command-catalog.md),
+   which lists the 17 commands in a catalog that names each command's `--help` group and
+   the features it implements, so that `--help`, the generated command list and
+   `ubiq adoption --plan` share one grouping and order. The steps that build it follow
+   the decision.
 <!-- /ubiq:check -->
 
 Each step that removes a command also regenerates the command list in the docs
@@ -208,32 +217,35 @@ and updates `COMMAND_GROUPS`, the [guide](../guide.md), and the skills that name
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=d1d656f313dd -->
+<!-- ubiq:map preset=plan-prerequisites base=1199f1458687 -->
 ```mermaid
 flowchart LR
   accTitle: Which fewer-commands steps wait on which?
   accDescr {
-    fewer-commands has 8 steps.
+    fewer-commands has 9 steps.
     No prerequisites: command-surface-decision.
     adoption-plan waits on command-surface-decision.
+    command-catalog-decision waits on command-count-guard.
     command-count-guard waits on adoption-plan, diagram-command, doctor-to-script, generators-into-maps, related-into-graph and vocabulary-lookup.
     diagram-command waits on command-surface-decision.
     doctor-to-script waits on command-surface-decision.
     generators-into-maps waits on command-surface-decision.
     related-into-graph waits on command-surface-decision.
     vocabulary-lookup waits on command-surface-decision.
-    Nothing waits on command-count-guard.
-    Implemented by pull requests: adoption-plan (#657), command-count-guard (#668), command-surface-decision (#652), diagram-command (#658), doctor-to-script (#655), generators-into-maps (#667), related-into-graph (#661) and vocabulary-lookup (#660).
+    Nothing waits on command-catalog-decision.
+    Implemented by pull requests: adoption-plan (#657), command-catalog-decision (#851), command-count-guard (#668), command-surface-decision (#652), diagram-command (#658), doctor-to-script (#655), generators-into-maps (#667), related-into-graph (#661) and vocabulary-lookup (#660).
   }
   step_1["adoption-plan"]
-  step_2["command-count-guard"]
-  step_3["command-surface-decision"]
-  step_4["diagram-command"]
-  step_5["doctor-to-script"]
-  step_6["generators-into-maps"]
-  step_7["related-into-graph"]
-  step_8["vocabulary-lookup"]
+  step_2["command-catalog-decision"]
+  step_3["command-count-guard"]
+  step_4["command-surface-decision"]
+  step_5["diagram-command"]
+  step_6["doctor-to-script"]
+  step_7["generators-into-maps"]
+  step_8["related-into-graph"]
+  step_9["vocabulary-lookup"]
   pr_657["Pull request #35;657"]
+  pr_851["Pull request #35;851"]
   pr_668["Pull request #35;668"]
   pr_652["Pull request #35;652"]
   pr_658["Pull request #35;658"]
@@ -241,27 +253,30 @@ flowchart LR
   pr_667["Pull request #35;667"]
   pr_661["Pull request #35;661"]
   pr_660["Pull request #35;660"]
-  step_3 --> step_1
-  step_1 --> step_2
-  step_4 --> step_2
-  step_5 --> step_2
-  step_6 --> step_2
-  step_7 --> step_2
-  step_8 --> step_2
-  step_3 --> step_4
-  step_3 --> step_5
-  step_3 --> step_6
-  step_3 --> step_7
-  step_3 --> step_8
+  step_4 --> step_1
+  step_3 --> step_2
+  step_1 --> step_3
+  step_5 --> step_3
+  step_6 --> step_3
+  step_7 --> step_3
+  step_8 --> step_3
+  step_9 --> step_3
+  step_4 --> step_5
+  step_4 --> step_6
+  step_4 --> step_7
+  step_4 --> step_8
+  step_4 --> step_9
   step_1 -->|implemented by| pr_657
-  step_2 -->|implemented by| pr_668
-  step_3 -->|implemented by| pr_652
-  step_4 -->|implemented by| pr_658
-  step_5 -->|implemented by| pr_655
-  step_6 -->|implemented by| pr_667
-  step_7 -->|implemented by| pr_661
-  step_8 -->|implemented by| pr_660
+  step_2 -->|implemented by| pr_851
+  step_3 -->|implemented by| pr_668
+  step_4 -->|implemented by| pr_652
+  step_5 -->|implemented by| pr_658
+  step_6 -->|implemented by| pr_655
+  step_7 -->|implemented by| pr_667
+  step_8 -->|implemented by| pr_661
+  step_9 -->|implemented by| pr_660
   click pr_657 "https://github.com/Ltilak13/ubiq/pull/657"
+  click pr_851 "https://github.com/Ltilak13/ubiq/pull/851"
   click pr_668 "https://github.com/Ltilak13/ubiq/pull/668"
   click pr_652 "https://github.com/Ltilak13/ubiq/pull/652"
   click pr_658 "https://github.com/Ltilak13/ubiq/pull/658"
@@ -274,6 +289,7 @@ flowchart LR
 **Open the records**
 
 - [Pull request #657](https://github.com/Ltilak13/ubiq/pull/657)
+- [Pull request #851](https://github.com/Ltilak13/ubiq/pull/851)
 - [Pull request #668](https://github.com/Ltilak13/ubiq/pull/668)
 - [Pull request #652](https://github.com/Ltilak13/ubiq/pull/652)
 - [Pull request #658](https://github.com/Ltilak13/ubiq/pull/658)

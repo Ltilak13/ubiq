@@ -115,7 +115,7 @@ steps:
       - tests/test_checked_lists.py::test_items_may_name_the_entries_of_a_mapping_in_the_host_file
       - tests/test_checked_lists.py::test_an_unreadable_list_is_reported_and_a_fenced_marker_is_an_example
       - tests/test_checked_lists.py::test_the_fewer_commands_plan_lists_its_steps_in_dependency_order
-      - tests/test_checked_lists.py::test_a_step_listed_before_what_it_requires_or_left_out_is_reported
+      - tests/test_checked_lists.py::test_a_step_listed_before_what_it_requires_or_the_last_step_left_out_is_reported
     pr: 719
   check-task-lists:
     requires: [structure-types-decision]
