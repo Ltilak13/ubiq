@@ -4,6 +4,9 @@ status: active
 steps:
   reference-interpreter:
     requires: []
+    branch: claude/reference-interpreter-decision
+    base: main
+    pr: 970
   interpreter-prototype:
     requires: [reference-interpreter]
     advances:
