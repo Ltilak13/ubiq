@@ -71,15 +71,29 @@ steps:
     advances:
       - goal: domain-schema-goal
         criterion: AC4
+  frontmatter-query-decision:
+    requires: []
+    branch: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-decision
+    base: claude/brave-fermi-w3v31i-trials-schema-form-trial
+    pr: 812
   frontmatter-query-trial:
-    requires: [trial-runner, trial-sync]
+    requires: [trial-runner, trial-sync, frontmatter-query-decision]
+    branch: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-prototype
+    base: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-decision
+    pr: 811
+    checks:
+      - tests/test_frontmatter_query.py::test_a_frontmatter_file_is_one_record_with_its_name_as_id_and_no_body
+      - tests/test_frontmatter_query.py::test_an_entry_without_records_is_not_a_query_input
+      - tests/test_frontmatter_query.py::test_the_fixture_answers_as_a_record_per_skill
+      - tests/test_frontmatter_query.py::test_every_answer_of_the_key_follows_from_the_fixtures_frontmatter
+      - tests/test_frontmatter_query.py::test_a_run_passes_at_eight_right_answers_and_fails_at_seven
     advances:
       - goal: domain-schema-goal
         criterion: AC6
   step-trial-path-removed:
     requires: [trial-sync]
     branch: claude/brave-fermi-w3v31i-trials-w019-test
-    base: claude/brave-fermi-w3v31i-trials-schema-form-trial
+    base: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-prototype
     pr: 819
     checks:
       - tests/test_trial_sync.py::test_w019_does_not_count_a_step_as_landed_by_a_trial_result
@@ -176,14 +190,17 @@ declare more than one kind of proof, and then each must pass.
   to a schema and a task can seed a starting file; the step is proved when an
   agent session has run it with `scripts/run_trial.py` and committed the
   result, which needs an agent command that this plan does not name.
-- `frontmatter-query-trial`: prove domain model AC6, that representative
-  queries answer most agreed facts about each file from frontmatter. A new
-  adopter answers questions about the fixture's records with `ubiq query` and
-  may not read the Markdown bodies. A run passes when its answers match the
-  key at the rate that the trial record sets. The key and the rate are the
-  agreed facts and the "most" of the criterion, and the pull request that adds
-  them is where they get reviewed. The step sets AC6 to the trial in the same
-  pull request.
+- `frontmatter-query-decision`: propose [decision 0036](../decisions/0036-frontmatter-query-fixture.md),
+  which settles how `ubiq query` reads frontmatter, the answer key, and the rate for the step below. The owner accepts
+  it by merging its pull request ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
+- `frontmatter-query-trial`: run the [frontmatter-query trial](../trials/frontmatter-query.md) to prove domain
+  model AC6, that representative queries answer most agreed facts about each file from frontmatter. A new
+  adopter answers questions about the fixture's records with `ubiq query` and may not read the Markdown
+  bodies. A run passes when its answers match the key at the rate that the trial record sets. The
+  [decision 0036](../decisions/0036-frontmatter-query-fixture.md) settles the query model, the key, and the
+  rate: a frontmatter-bound file is a query record, the key holds ten questions, and the rate is 0.8. The
+  prototype adds the trial and the query support. The step sets AC6 to the trial in the pull request that
+  commits the result of a run, which needs an agent command that this plan does not name.
 - `step-trial-path-removed`: remove the step side of trial results from W019.
   Trials belong to goal criteria only, and the plan schema forbids `trial` on a
   plan step (E009), so `unrecorded_pr_diagnostics` in `src/ubiq/sync.py` no
@@ -216,14 +233,14 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=a2463c466541 -->
+<!-- ubiq:map preset=plan-prerequisites base=dbef820f61b4 -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
   accDescr {
-    trials has 9 steps.
-    No prerequisites: trials-decision.
-    frontmatter-query-trial waits on trial-runner and trial-sync.
+    trials has 10 steps.
+    No prerequisites: frontmatter-query-decision and trials-decision.
+    frontmatter-query-trial waits on frontmatter-query-decision, trial-runner and trial-sync.
     schema-form-trial waits on trial-runner and trial-sync.
     step-trial-path-removed waits on trial-sync.
     trial-provenance-check waits on trial-results.
@@ -232,17 +249,20 @@ flowchart LR
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
     Nothing waits on frontmatter-query-trial, schema-form-trial, step-trial-path-removed and trial-provenance-check.
-    Implemented by pull requests: schema-form-trial (#791), step-trial-path-removed (#819), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
+    Implemented by pull requests: frontmatter-query-decision (#812), frontmatter-query-trial (#811), schema-form-trial (#791), step-trial-path-removed (#819), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
   }
-  step_1["frontmatter-query-trial"]
-  step_2["schema-form-trial"]
-  step_3["step-trial-path-removed"]
-  step_4["trial-provenance-check"]
-  step_5["trial-records"]
-  step_6["trial-results"]
-  step_7["trial-runner"]
-  step_8["trial-sync"]
-  step_9["trials-decision"]
+  step_1["frontmatter-query-decision"]
+  step_2["frontmatter-query-trial"]
+  step_3["schema-form-trial"]
+  step_4["step-trial-path-removed"]
+  step_5["trial-provenance-check"]
+  step_6["trial-records"]
+  step_7["trial-results"]
+  step_8["trial-runner"]
+  step_9["trial-sync"]
+  step_10["trials-decision"]
+  pr_812["Pull request #35;812"]
+  pr_811["Pull request #35;811"]
   pr_791["Pull request #35;791"]
   pr_819["Pull request #35;819"]
   pr_795["Pull request #35;795"]
@@ -250,23 +270,28 @@ flowchart LR
   pr_793["Pull request #35;793"]
   pr_792["Pull request #35;792"]
   pr_796["Pull request #35;796"]
-  step_7 --> step_1
-  step_8 --> step_1
-  step_7 --> step_2
+  step_1 --> step_2
   step_8 --> step_2
+  step_9 --> step_2
   step_8 --> step_3
-  step_6 --> step_4
-  step_9 --> step_5
-  step_5 --> step_6
+  step_9 --> step_3
+  step_9 --> step_4
+  step_7 --> step_5
+  step_10 --> step_6
   step_6 --> step_7
-  step_6 --> step_8
-  step_2 -->|implemented by| pr_791
-  step_3 -->|implemented by| pr_819
-  step_5 -->|implemented by| pr_795
-  step_6 -->|implemented by| pr_794
-  step_7 -->|implemented by| pr_793
-  step_8 -->|implemented by| pr_792
-  step_9 -->|implemented by| pr_796
+  step_7 --> step_8
+  step_7 --> step_9
+  step_1 -->|implemented by| pr_812
+  step_2 -->|implemented by| pr_811
+  step_3 -->|implemented by| pr_791
+  step_4 -->|implemented by| pr_819
+  step_6 -->|implemented by| pr_795
+  step_7 -->|implemented by| pr_794
+  step_8 -->|implemented by| pr_793
+  step_9 -->|implemented by| pr_792
+  step_10 -->|implemented by| pr_796
+  click pr_812 "https://github.com/Ltilak13/ubiq/pull/812"
+  click pr_811 "https://github.com/Ltilak13/ubiq/pull/811"
   click pr_791 "https://github.com/Ltilak13/ubiq/pull/791"
   click pr_819 "https://github.com/Ltilak13/ubiq/pull/819"
   click pr_795 "https://github.com/Ltilak13/ubiq/pull/795"
@@ -278,6 +303,8 @@ flowchart LR
 
 **Open the records**
 
+- [Pull request #812](https://github.com/Ltilak13/ubiq/pull/812)
+- [Pull request #811](https://github.com/Ltilak13/ubiq/pull/811)
 - [Pull request #791](https://github.com/Ltilak13/ubiq/pull/791)
 - [Pull request #819](https://github.com/Ltilak13/ubiq/pull/819)
 - [Pull request #795](https://github.com/Ltilak13/ubiq/pull/795)

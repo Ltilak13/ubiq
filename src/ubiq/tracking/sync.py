@@ -353,12 +353,11 @@ def _required_prs(item: Mapping[str, Any], pulls: Mapping[str, tuple[int, ...]])
     return tuple((name, pulls[name]) for name in names if pulls.get(name))
 
 
-def tracked_records(cfg: Config, *, index: Index | None = None) -> dict[str, Tracked]:
-    """Normalized record name -> its tracking fields, for each schema-bound frontmatter record.
-
-    Records are read through `index`, a new one when omitted."""
+def tracked_records(index: Index) -> dict[str, Tracked]:
+    """Normalized record name -> its tracking fields, for each schema-bound frontmatter record,
+    read through `index`."""
     found: dict[str, Tracked] = {}
-    for file in schema_files(index or Index(cfg)):
+    for file in schema_files(index):
         data = file.data
         if not isinstance(data.get('name'), str):
             continue
@@ -629,16 +628,13 @@ def feature_desired(feature: Mapping[str, Any], sha: str = '',
         confirm_closed=bool(judgment.text) and shipped)]
 
 
-def desired_from_config(cfg: Config, results: Mapping[tuple[str, str], str] | None = None, *,
-                        index: Index | None = None) -> list[Desired]:
-    """Desired state for every record file that `sync.records` selects, read through `index`
-    (a new one when omitted).
+def desired_from_config(index: Index, results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
+    """Desired state for every record file that `sync.records` selects, read through `index`.
 
     `results` holds scenario outcomes (`scenarios.load_results`); without them, scenario-bound
     criteria and the goals that contain them have no scenario proof.
     """
-    index = index or Index(cfg)
-    return _Records(index).desired('', tracked_records(cfg, index=index), results)
+    return _Records(index).desired('', tracked_records(index), results)
 
 
 # -- record kinds: one adapter per kind, and the records one sync run reads -------------
@@ -817,9 +813,9 @@ def load_plans(index: Index) -> list[dict[str, Any]]:
     return _Plans().load(index)
 
 
-def tracked_kinds_and_records(cfg: Config, *, index: Index | None = None) -> list[tuple[str, dict[str, Any]]]:
+def tracked_kinds_and_records(index: Index) -> list[tuple[str, dict[str, Any]]]:
     """(kind, record) for each goal, plan, and feature record that `sync.records` selects, read through `index`."""
-    records = _Records(index or Index(cfg))
+    records = _Records(index)
     return [(kind.name, record) for kind in _KINDS if kind.name in ('goal', 'plan', 'feature')
             for record in records.of(kind)]
 
@@ -2252,7 +2248,7 @@ def _plan_run(settings: PlanOptions, options: SyncOptions, index: Index, records
               results: Mapping[tuple[str, str], str] | None, sha: str,
               github: GitHub) -> tuple[list[Action], list[Pull]]:
     """Read GitHub, and plan the records against it. Returns the actions and the open pull requests."""
-    tracked = tracked_records(index.config, index=index)
+    tracked = tracked_records(index)
     desired = records.desired(sha, tracked, results)
     parents = {d.parent_issue for d in desired if d.parent_issue}
     issues = github.snapshot(parents)

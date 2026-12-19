@@ -1,6 +1,6 @@
 ---
 name: safe-adoption-evolution-goal
-status: proposed
+status: active
 summary: Setup, migration, maintenance, and recovery
 criteria:
   AC1:
@@ -17,7 +17,7 @@ criteria:
   AC3:
     assessment: deferred
     support: []
-    gap: "Deferred under the work-in-progress limit in `docs/goals/README.md`: this goal is `proposed`, so no work on it is scheduled. Issue #107 is closed as not planned. To schedule it, reopen the issue, set a `priority`, and replace this gap with the specific missing evidence."
+    gap: "Deferred: no plan step schedules it, and plan restate-and-split routes only AC1 and AC6 of this goal. Issue #107 is closed as not planned. To schedule it, reopen the issue, set a `priority`, and replace this gap with the specific missing evidence."
     issues: [107]
   AC4:
     assessment: unassessed
