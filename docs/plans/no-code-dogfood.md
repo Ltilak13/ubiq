@@ -164,6 +164,9 @@ steps:
       - tests/test_field_readers.py::test_a_schema_that_declares_no_readers_is_not_checked
       - tests/test_field_readers.py::test_a_nested_field_takes_the_readers_of_the_field_that_contains_it
       - tests/test_field_readers.py::test_the_feature_schema_names_a_reader_for_every_field
+    edits:
+      - test: tests/test_field_readers.py::test_the_feature_schema_names_a_reader_for_every_field
+        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
   policy-lookups-decision:
     requires: []
     branch: claude/sharp-bohr-i5561b-resolvers-decision
@@ -222,6 +225,34 @@ steps:
       - tests/test_integrity.py::test_an_edit_outside_the_anchored_paragraph_is_not_drift
       - tests/test_integrity.py::test_an_edit_inside_the_anchored_paragraph_is_drift_that_names_the_new_digest
       - tests/test_integrity.py::test_ubiq_check_never_refreshes_the_digest
+  skill-requirements-decision:
+    requires: []
+    branch: claude/requires-provides
+    base: main
+    pr: 764
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision skill-requirements by merging pull request 764."
+      at: b9d034c1c43942295a7b4de1de6de8295ff8ace0
+      date: 2026-12-19
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
+  skill-requirements:
+    requires: [skill-requirements-decision]
+    branch: claude/epic-franklin-146d26-skill-requirements
+    base: claude/requires-provides
+    pr: 920
+    checks:
+      - tests/test_preconditions.py::test_a_caller_that_does_not_reach_the_provider_is_e024_at_the_caller
+      - tests/test_preconditions.py::test_a_caller_that_also_uses_the_provider_passes
+      - tests/test_preconditions.py::test_the_provider_may_be_reached_through_another_skill
+      - tests/test_preconditions.py::test_a_caller_that_provides_or_needs_the_precondition_passes
+      - tests/test_preconditions.py::test_a_route_edge_does_not_carry_a_precondition
+      - tests/test_preconditions.py::test_a_precondition_no_record_provides_is_e024_at_the_skill_that_needs_it
+      - tests/test_preconditions.py::test_a_precondition_two_records_provide_is_e024_at_each
+      - tests/test_preconditions.py::test_a_precondition_that_nothing_needs_is_w031
+      - tests/test_preconditions.py::test_a_need_must_name_a_precondition_record
+      - tests/test_preconditions.py::test_provided_by_must_name_an_edge
 ---
 
 # Plan: no-code dogfood
@@ -334,6 +365,15 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   the anchor that are not blank, joined with newlines, so a file with no blank lines,
   such as a JSON schema, is still hashed whole. The drift error names the paragraph's
   current digest for the reviewer to record.
+- `skill-requirements-decision`: the owner accepts or changes
+  [decision 0037](../decisions/0037-skill-requirements.md) by merging its pull request.
+- `skill-requirements`: a skill overlay declares `needs` and `provides` precondition
+  terms, and `ubiq check` reports a precondition with no provider or two, and an invoke or
+  include edge whose caller neither provides nor needs a precondition of its target and
+  does not reach its provider (E024). A provider that nothing needs is W031. The
+  [preconditions](../spec.md#preconditions) section of the spec owns the rule.
+  Field name (decided by implementer): `needs`, not `requires`, because a plan step's and a
+  feature's `requires` is already an acyclic edge between records of one namespace.
 
 ### Inventory change from Markdown
 
@@ -376,13 +416,13 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write` (without `--write` it only previews).
 
-<!-- ubiq:map preset=plan-prerequisites base=8a13146c71af -->
+<!-- ubiq:map preset=plan-prerequisites base=526f13745b74 -->
 ```mermaid
 flowchart LR
   accTitle: Which no-code-dogfood steps wait on which?
   accDescr {
-    no-code-dogfood has 24 steps.
-    No prerequisites: constant-field-warning, evidence-anchor-hash, inventory-change-decision, maps-pre-commit, policy-lookups-decision and vale-vocabulary-decision.
+    no-code-dogfood has 26 steps.
+    No prerequisites: constant-field-warning, evidence-anchor-hash, inventory-change-decision, maps-pre-commit, policy-lookups-decision, skill-requirements-decision and vale-vocabulary-decision.
     Waiting only on other plans, for frontmatter-tracking/feature-records: candidate-scope-review, fence-field-checks, readme-membership, relationship-navigation and release-adoption-smoke-test.
     cli-spec-slice waits on readme-membership.
     criterion-scenarios waits on fence-field-checks and frontmatter-tracking/feature-records.
@@ -394,11 +434,12 @@ flowchart LR
     readme-generation waits on readme-membership.
     reusable-issue-sync waits on starter and tracking-proof.
     scoped-record-maps waits on relationship-navigation.
+    skill-requirements waits on skill-requirements-decision.
     starter waits on candidate-scope-review, release-adoption-smoke-test and scoped-record-maps.
     tracking-proof waits on cli-spec-slice and frontmatter-tracking/mermaid-blocks.
     vale-vocabulary-export waits on vale-vocabulary-decision.
-    Nothing waits on criterion-scenarios, evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, named-policy-lookups, no-code-authoring-proof, readme-generation, reusable-issue-sync and vale-vocabulary-export.
-    Implemented by pull requests: candidate-scope-review (#803), constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), inventory-change-decision (#809), inventory-change-from-markdown (#817), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), scoped-record-maps (#220), scoped-record-maps (#246), scoped-record-maps (#264), vale-vocabulary-decision (#806), vale-vocabulary-export (#805) and vale-vocabulary-export (#816).
+    Nothing waits on criterion-scenarios, evidence-anchor-hash, field-readers, inventory-change-from-markdown, map-link-targets, maps-pre-commit, named-policy-lookups, no-code-authoring-proof, readme-generation, reusable-issue-sync, skill-requirements and vale-vocabulary-export.
+    Implemented by pull requests: candidate-scope-review (#803), constant-field-warning (#522), criterion-scenarios (#187), evidence-anchor-hash (#524), fence-field-checks (#168), fence-field-checks (#262), field-readers (#523), inventory-change-decision (#809), inventory-change-from-markdown (#817), map-link-targets (#225), map-link-targets (#264), map-link-targets (#265), maps-pre-commit (#525), named-policy-lookups (#761), policy-lookups-decision (#760), readme-membership (#167), relationship-navigation (#263), relationship-navigation (#271), release-adoption-smoke-test (#169), scoped-record-maps (#220), scoped-record-maps (#246), scoped-record-maps (#264), skill-requirements (#920), skill-requirements-decision (#764), vale-vocabulary-decision (#806), vale-vocabulary-export (#805) and vale-vocabulary-export (#816).
   }
   ext_1["frontmatter-tracking/feature-records"]
   ext_2["frontmatter-tracking/mermaid-blocks"]
@@ -422,10 +463,12 @@ flowchart LR
   step_18["release-adoption-smoke-test (#35;163)"]
   step_19["reusable-issue-sync (#35;112)"]
   step_20["scoped-record-maps (#35;218)"]
-  step_21["starter (#35;111)"]
-  step_22["tracking-proof"]
-  step_23["vale-vocabulary-decision"]
-  step_24["vale-vocabulary-export (#35;650)"]
+  step_21["skill-requirements"]
+  step_22["skill-requirements-decision"]
+  step_23["starter (#35;111)"]
+  step_24["tracking-proof"]
+  step_25["vale-vocabulary-decision"]
+  step_26["vale-vocabulary-export (#35;650)"]
   pr_803["Pull request #35;803"]
   pr_522["Pull request #35;522"]
   pr_187["Pull request #35;187"]
@@ -447,6 +490,8 @@ flowchart LR
   pr_169["Pull request #35;169"]
   pr_220["Pull request #35;220"]
   pr_246["Pull request #35;246"]
+  pr_920["Pull request #35;920"]
+  pr_764["Pull request #35;764"]
   pr_806["Pull request #35;806"]
   pr_805["Pull request #35;805"]
   pr_816["Pull request #35;816"]
@@ -464,15 +509,16 @@ flowchart LR
   ext_1 --> step_16
   ext_1 --> step_17
   ext_1 --> step_18
-  step_21 --> step_19
-  step_22 --> step_19
+  step_23 --> step_19
+  step_24 --> step_19
   step_17 --> step_20
-  step_1 --> step_21
-  step_18 --> step_21
-  step_20 --> step_21
-  step_2 --> step_22
-  ext_2 --> step_22
-  step_23 --> step_24
+  step_22 --> step_21
+  step_1 --> step_23
+  step_18 --> step_23
+  step_20 --> step_23
+  step_2 --> step_24
+  ext_2 --> step_24
+  step_25 --> step_26
   step_1 -->|implemented by| pr_803
   step_3 -->|implemented by| pr_522
   step_4 -->|implemented by| pr_187
@@ -495,9 +541,11 @@ flowchart LR
   step_20 -->|implemented by| pr_220
   step_20 -->|implemented by| pr_246
   step_20 -->|implemented by| pr_264
-  step_23 -->|implemented by| pr_806
-  step_24 -->|implemented by| pr_805
-  step_24 -->|implemented by| pr_816
+  step_21 -->|implemented by| pr_920
+  step_22 -->|implemented by| pr_764
+  step_25 -->|implemented by| pr_806
+  step_26 -->|implemented by| pr_805
+  step_26 -->|implemented by| pr_816
   click ext_1 "frontmatter-tracking.md"
   click ext_2 "frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
@@ -511,8 +559,8 @@ flowchart LR
   click step_18 "https://github.com/Ltilak13/ubiq/issues/163"
   click step_19 "https://github.com/Ltilak13/ubiq/issues/112"
   click step_20 "https://github.com/Ltilak13/ubiq/issues/218"
-  click step_21 "https://github.com/Ltilak13/ubiq/issues/111"
-  click step_24 "https://github.com/Ltilak13/ubiq/issues/650"
+  click step_23 "https://github.com/Ltilak13/ubiq/issues/111"
+  click step_26 "https://github.com/Ltilak13/ubiq/issues/650"
   click pr_803 "https://github.com/Ltilak13/ubiq/pull/803"
   click pr_522 "https://github.com/Ltilak13/ubiq/pull/522"
   click pr_187 "https://github.com/Ltilak13/ubiq/pull/187"
@@ -534,6 +582,8 @@ flowchart LR
   click pr_169 "https://github.com/Ltilak13/ubiq/pull/169"
   click pr_220 "https://github.com/Ltilak13/ubiq/pull/220"
   click pr_246 "https://github.com/Ltilak13/ubiq/pull/246"
+  click pr_920 "https://github.com/Ltilak13/ubiq/pull/920"
+  click pr_764 "https://github.com/Ltilak13/ubiq/pull/764"
   click pr_806 "https://github.com/Ltilak13/ubiq/pull/806"
   click pr_805 "https://github.com/Ltilak13/ubiq/pull/805"
   click pr_816 "https://github.com/Ltilak13/ubiq/pull/816"
@@ -577,6 +627,8 @@ flowchart LR
 - [Pull request #169](https://github.com/Ltilak13/ubiq/pull/169)
 - [Pull request #220](https://github.com/Ltilak13/ubiq/pull/220)
 - [Pull request #246](https://github.com/Ltilak13/ubiq/pull/246)
+- [Pull request #920](https://github.com/Ltilak13/ubiq/pull/920)
+- [Pull request #764](https://github.com/Ltilak13/ubiq/pull/764)
 - [Pull request #806](https://github.com/Ltilak13/ubiq/pull/806)
 - [Pull request #805](https://github.com/Ltilak13/ubiq/pull/805)
 - [Pull request #816](https://github.com/Ltilak13/ubiq/pull/816)
