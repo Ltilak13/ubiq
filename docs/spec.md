@@ -1687,7 +1687,7 @@ frontmatter holds the facts and the body the rationale. The fields are listed in
 | `decided`, `by` | the date (`YYYY-MM-DD`) and who decided |
 | `options`, `outcome` | the options considered; what was decided |
 | `closes` | optional boolean, default `true`; `false` keeps the question issue open (a tracking issue) while its comment is still posted |
-| `built` | optional boolean, default `false`; `true` marks a decision whose outcome something builds, and the generated list shows `yes` for it and `no` for a decision without it |
+| `built` | optional boolean, default `false`; `true` marks a decision whose outcome something builds, and the generated list shows `yes` for it and `no` for an accepted decision without it |
 | `accept_on_merge` | optional boolean, default `false`; `true` says that merging the pull request that proposes the decision accepts it. ubiq only validates it; a repository's own workflow records the acceptance |
 | `supersedes` | optional name of the decision this one replaces; `x-ubiq-ref` (`ns: decision`, edge `supersedes`), so an unknown name is E006 |
 | `rejects` | optional name of the `rejected` decision this one turns down; `x-ubiq-ref` (`ns: decision`, edge `rejects`, `inverse: rejected by`), so an unknown name is E006 |
@@ -1700,13 +1700,14 @@ named by no `accepted` or `superseded` decision, or by more than one. A decision
 rejects another keeps rejecting it after a later decision supersedes it. It also reports
 E009 when the generated list
 between `<!-- ubiq-decisions:start -->` and `<!-- ubiq-decisions:end -->` in
-`docs/decisions/README.md` differs from the records; `ubiq maps --write` rewrites it,
+`docs/decisions/README.md` differs from the records, on every branch; `ubiq maps --write` rewrites it,
 and `ubiq maps` prints the diff it would make ([writing commands](#writing-commands)). `question` is a number, so offline `ubiq check` verifies
 that it is present and valid; that the issue exists is checked by `ubiq sync github`
 (a `warn` action, which is drift).
 
-The generated list links each decision to its file with a relative Markdown link, so that
-GitHub opens it. A plans README may hold a list too, a table of the plan records between
+The generated list has a row for each `accepted`, `superseded`, or `rejected` decision, and
+none for a `proposed` one, so a pull request that proposes a decision does not change it. It links
+each decision to its file with a relative Markdown link, so that GitHub opens it. A plans README may hold a list too, a table of the plan records between
 `<!-- ubiq-plans:start -->` and `<!-- ubiq-plans:end -->`, each plan a relative link.
 `ubiq check` reports E009 when that list differs from the records, and a README without the
 markers opts out; `ubiq maps --write` rewrites it and `ubiq maps` prints the diff it would
