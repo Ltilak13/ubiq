@@ -7,8 +7,8 @@ from types import SimpleNamespace
 from test_sync import Fake, goal, issue, unmet
 
 from ubiq.config import load_config
-from ubiq.github import GitHub
-from ubiq.sync import (
+from ubiq.tracking.github import GitHub
+from ubiq.tracking.sync import (
     BLOCKED_BEGIN,
     BLOCKED_END,
     Snapshot,
