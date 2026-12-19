@@ -73,3 +73,12 @@ def test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_fro
     repo(tmp_path, "flag: false\nmark: true\nlabel: x\n", "flag: false\nmark: true\nlabel: x\n")
     assert sorted(message.split(" is ")[0] for _, _, message in w018(tmp_path, capsys)) == [
         "field label", "field mark"]
+
+
+def test_a_value_that_departs_from_the_default_while_a_record_omits_the_field_does_not_warn(tmp_path, capsys):
+    """The record that omits the field takes its default, so the field has two values across the records."""
+    repo(tmp_path, "mark: true\nlabel: y\nkind: a\n", "mark: true\nlabel: y\nkind: b\n", "kind: c\n")
+    assert w018(tmp_path, capsys) == []
+    (tmp_path / "records" / "r2.md").write_text("---\nmark: true\nlabel: y\n---\n")
+    assert sorted(message.split(" is ")[0] for _, _, message in w018(tmp_path, capsys)) == [
+        "field label", "field mark"]

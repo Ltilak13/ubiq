@@ -42,3 +42,58 @@ Feature: No-code dogfood
     Then the Mermaid click target and the Markdown link both change
     And two paths to the same record produce one node
     And a repeat generation is byte-for-byte identical
+
+  @candidate-scope-review
+  Scenario: The report carries evidence with locations
+    When I run the scope review on the fixture repository
+    Then each candidate lists its occurrences, owners, resolved meaning, and overlapping text with file and line
+    And evidence that isn't available is marked as unavailable
+
+  @candidate-scope-review
+  Scenario: The report is deterministic and agentless
+    Given model credentials are unset
+    When I run the scope review twice
+    Then both reports are identical
+
+  @candidate-scope-review
+  Scenario: Discovery advises, declarations enforce
+    Given the review finds new candidates and a declared reference is broken
+    When I run "ubiq check --json"
+    Then it fails only on the broken declared reference
+
+  @candidate-scope-review
+  Scenario: The scorecard shows the review
+    When I generate the adoption scorecard
+    Then it links to the review or says whether it ran
+
+  @readme-generation
+  Scenario: Generation previews, then writes only the managed section
+    Given a README with prose around a managed feature section
+    When I run the generator
+    Then it prints a diff and writes nothing
+    And with "--write" only the text between the markers changes
+
+  @readme-generation
+  Scenario: A collapsed section is still validated
+    Given the managed section inside a "<details>" block with a missing member and a stale value
+    When I run "ubiq check"
+    Then it reports both with their source locations
+
+  @readme-generation
+  Scenario: Field links outside the managed section are checked
+    Given a stale field link in README prose outside the markers
+    When I run "ubiq check"
+    Then it reports the link
+
+  @readme-generation
+  Scenario: A claim links to a goal criterion
+    Given a README link to a goal record and its "AC6"
+    When I run "ubiq check"
+    Then the link resolves
+    And a reference cycle between criteria is reported, not followed
+
+  @readme-generation
+  Scenario: Regeneration is idempotent
+    Given the README after one "--write"
+    When I run the generator again
+    Then it reports no changes

@@ -25,7 +25,7 @@ def test_the_seven_record_index_steps_are_proved():
         spec = steps[name]
         if proof.executable(spec):
             assert proof.cited(spec), f"{name} cites no test"
-            assert all(proof.defined(ROOT, node, index) == "" for node in proof.cited(spec)), name
+            assert all(proof.defined(node, index) == "" for node in proof.cited(spec)), name
         else:
             assert spec.get("status") == "done" and proof.review_text(spec), f"{name} has no signed review"
     assert "`record-index` is proved when its seven steps are." in plan.path.read_text(encoding="utf-8")

@@ -196,8 +196,25 @@ declaration. Reverse checks apply wherever scanned Markdown contains the
 explicit markers. Links in examples and other prose outside
 the markers still get normal field-value checks (E013). They do not count toward
 membership. `ubiq check` reports discrepancies without editing the README.
+When a declared README has no managed section, the report says the section is missing instead of a link.
 A README line is a field link, so `ubiq sync` carries an edited line back to its field
 and rewrites the record's other README lines ([editing a field link](#editing-a-field-link)).
+
+`ubiq maps` generates the managed section of each live README that records declare. Without
+`--write` it prints the diff, and with `--write` it changes only the lines between the markers.
+A line that links to a declaring record keeps its place and its text around the link, and the
+label becomes the field's value. A declaring record with no line gets
+`- **name**: [value](path#field)` after the others, in order of name, showing its `summary` or
+else its `description`. A line that links to no declaring record stays, so `ubiq check` still
+reports it. A README with declarations needs exactly one managed section, and a record that
+sets neither field is an error that writes nothing. A second run reports no change.
+
+A link to a goal record whose fragment names one of its criteria (`goals/a.md#AC6`) names that
+criterion and is not a field link. A fragment that names neither a heading, a field, nor a
+criterion is still E013.
+
+What `ubiq check` reports about membership, and where, is also stated as a
+[spec with runnable scenarios](specs/readme-membership.md).
 
 ## Diagnostics
 
@@ -222,7 +239,7 @@ give the detail of each code.
 | `E011` | include-cycle | error | a shared part includes itself through other parts |
 | `E012` | part-input | error | an include names no value, or an undeclared one, for a part input |
 | `E013` | field-value | error | a link to #field whose field is absent, null, not text, or not its label (in any file with frontmatter, a fragment that names no heading or anchor names a field) |
-| `E014` | edge-cycle | error | records loop through an `acyclic` x-ubiq-ref edge |
+| `E014` | edge-cycle | error | records loop through an `acyclic` x-ubiq-ref edge, or goal criteria through `assessed_in` |
 | `E015` | readme-membership | error | invalid README target or membership declaration/link mismatch |
 | `E016` | criterion-scenario | error | a `scenario: true` criterion, feature or plan step has no tagged scenario, or a tag names no such record |
 | `E017` | support-drift | error | a view disagrees with the support records |
@@ -264,6 +281,7 @@ give the detail of each code.
 | `W029` | stale-trial-result | warning | a trial result that recorded a digest for an input of the trial that has changed since |
 | `W030` | use-instead-conflict | warning | a glossary `use_instead` word that is also a term or alias of a record, or that two records list |
 | `W031` | unneeded-precondition | warning | a record provides a precondition that no record needs |
+| `W032` | repeated-steps | warning | every scenario of a feature or rule starts with the same context steps, which belong in a `Background` |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -386,6 +404,8 @@ give the detail of each code.
 - `W030` use-instead conflict — a glossary `use_instead` word that is also a term or alias of a
   record, or that two records list. The words compare as `normalize` writes them. See
   [Vale export](#vale-export).
+- `W032` repeated steps — every scenario of a feature or rule starts with the same context steps.
+  Reported at the first shared step of the first scenario. See [Repeated steps](#repeated-steps).
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
@@ -402,7 +422,9 @@ give the detail of each code.
   field. Only a top-level annotated field of a frontmatter-bound record is a node,
   because a nested field (a goal criterion's `requires`) has a source that is not a
   record of the namespace. A `within` annotation (plan step `requires`) is checked per
-  file and the message gives each step's line.
+  file and the message gives each step's line. Goal criteria that point at one another
+  through `assessed_in` loop the same way (`assessed_in cycle: a/AC1 (a.md:6) -> b/AC1
+  (b.md:6) -> a/AC1`), and the message sits at the first criterion.
 - `E019` unproved plan step — a plan with `status: done` has a step with no executable
   proof (`checks:` or `scenario: true`) and not `status: done` with a `review`. The sync closes the plan's issue with a comment that
   lists each step and its proof, so each step needs one.
@@ -440,8 +462,9 @@ give the detail of each code.
   every record that sets it, so it holds no information. A field at any depth counts
   (`steps.*.priority`), and each bound file is one record. A field that fewer than two
   records set is exempt, and so is one whose schema allows a single value (`const` or
-  a one-item `enum`), and so is a boolean that holds its schema `default`. Reported once per binding and field, at the first record that
-  sets it.
+  a one-item `enum`), and so is a boolean that holds its schema `default`, and so is a value that
+  departs from the schema `default` while a record omits the field, since that record takes the default.
+  Reported once per binding and field, at the first record that sets it.
 - `W019` unrecorded pull request — a step of an active or done plan names no `pr` while it landed:
   its proof passed in `ubiq check --results FILE`, or its `issue` is closed on GitHub with
   `ubiq check --github`. The step looks free to start though its work merged. Plain `ubiq check`
@@ -1128,6 +1151,23 @@ as uses for W001 and are indexed as mentions. Fence mentions do not produce
 W002. Both options are disabled by default. Cucumber still runs Gherkin
 scenarios.
 
+## Repeated steps
+
+A `Background` holds the context steps that run before every scenario of a feature or rule.
+`ubiq check` reports W032 when every scenario of a scope starts with the same context steps,
+so they can move there ([decision 0041](decisions/0041-repeated-steps.md)):
+
+```text
+docs/specs/example.md:24: W032 all 6 scenarios of "README membership" start with the same 1 step; move it to a Background
+```
+
+The check reads the `.feature` files and the `gherkin` fences of the Markdown files that `docs:`
+selects. The fences of one Markdown file form one feature, in order, and each step keeps its line
+in the file. A file that does not parse reports nothing, and neither does an install without the
+`gherkin` extra. `sync:` does not need to be set. The decision record gives the rules: which
+steps count as context steps and as the same step, what a scope is, and where a repetition is
+reported.
+
 ## Invariants
 
 Fenced code blocks are excluded from prose scanning, so documentation of syntax
@@ -1255,6 +1295,18 @@ normalized name. `candidate_except` lists names the owner rejected; a candidate
 that normalizes like one of them is not reported. An unknown shape or an empty
 list is E008. The command exits 0 unless configuration or assembly fails, and
 never writes files.
+
+`terms --candidates --scope` reviews each candidate's scope. With `--json` it returns the
+same `min_files` and `count`, and each candidate has `name`, `files`, `occurrences`, and
+`locations`, where each location also names its `owner`: the record that owns that file, or
+`null`. A candidate has `meaning`, which is `similar` with the defined terms whose names it
+resembles (each with its `origin`, `local` or `imported`, and its first paragraph), or
+`unavailable` with a `reason`. It has `overlap`, which is `found` with the `ubiq overlap`
+clusters that hold a paragraph in a file that uses the name and mention it, or `unavailable`
+with a `reason`. Evidence that the repository cannot give is marked, never left out. The
+report reads the same docs as `terms --candidates`, never writes, and gives the same output
+for the same files with no model or network. It is advice: `check` fails only on the
+references, ownership, and views that the repository declares.
 
 All JSON commands use root-relative paths inside the repository and
 absolute paths outside it. Configuration failures use the check diagnostic
