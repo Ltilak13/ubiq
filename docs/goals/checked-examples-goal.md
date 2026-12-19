@@ -1,6 +1,6 @@
 ---
 name: checked-examples-goal
-status: proposed
+status: active
 summary: 'Fenced code examples as records: resolved references, source drift, and run evidence'
 criteria:
   AC1:

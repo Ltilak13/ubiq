@@ -304,8 +304,7 @@ class ConflictingGlossary(ValueError):
     """One source was selected by incompatible glossary rules."""
 
 
-def assemble_glossary(root: Path,
-                      sources: list[tuple[Path, tuple[str, ...], str | None, str, str | None]],
+def assemble_glossary(sources: list[tuple[Path, tuple[str, ...], str | None, str, str | None]],
                       overlay_paths: list[Path], term_fields: tuple[str, ...],
                       *, ref_fields: tuple[str, ...] = (),
                       index: Index) -> Glossary:
@@ -327,7 +326,7 @@ def assemble_glossary(root: Path,
                 raise InvalidRecord("overlay source: expected a nonempty path string")
             source, _, heading = source.partition("#")
             try:
-                resolved = (root / source).resolve()
+                resolved = (index.config.root / source).resolve()
             except (ValueError, OSError, RuntimeError) as exc:
                 raise InvalidRecord(f"invalid overlay source path: {exc}") from exc
             if heading:

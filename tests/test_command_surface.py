@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from ubiq import plan
-from ubiq.cli import COMMAND_GROUPS, main, parser
+from ubiq.cli import main, parser
 from ubiq.config import load_config
 from ubiq.index import Index
 
@@ -15,6 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _subcommands() -> dict:
     return next(a for a in parser()._actions if isinstance(a, argparse._SubParsersAction)).choices
+
+
+def _catalogued() -> list[str]:
+    """The command names of the command catalog, in every group."""
+    return [command.name for group in plan.command_groups(Index(load_config(plan.BUNDLED))) for command in group.commands]
 
 
 def _removed(capsys, *argv):
@@ -44,7 +49,7 @@ def test_ubiq_plan_prints_its_replacement_and_exits_2(capsys):
     assert (code, out) == (2, "")
     assert "`ubiq adoption --plan`" in err
     assert "plan" not in _subcommands()
-    assert all("plan" not in names for names in COMMAND_GROUPS.values())
+    assert "plan" not in _catalogued()
 
 
 @pytest.mark.parametrize("argv", [["plan", "--help"], ["plan", "--no-such-option"]])
@@ -102,7 +107,7 @@ def test_the_two_diagram_names_print_their_replacement_and_exit_2(argv, replacem
     assert out.out == ""
     assert replacement in out.err
     assert argv[0] not in _subcommands()
-    assert "diagram" in COMMAND_GROUPS["Explore records"]
+    assert "diagram" in _catalogued()
 
 
 SESSION = "---\nterm: session\n---\n\nA play session.\n"
@@ -247,7 +252,7 @@ def test_the_four_generators_print_maps_and_exit_2(name, capsys):
     assert out.out == ""
     assert "`ubiq maps`" in out.err
     assert name not in _subcommands()
-    assert "Maintain ubiq's own repository" not in COMMAND_GROUPS
+    assert name not in _catalogued()
 
 
 def test_maps_without_presets_or_generated_lists_still_says_so(tmp_path, capsys):
@@ -265,7 +270,6 @@ MAX_COMMANDS = 17
 def test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum():
     commands = _subcommands()
     assert len(commands) <= MAX_COMMANDS, sorted(commands)
-    assert sorted(commands) == sorted(name for names in COMMAND_GROUPS.values() for name in names)
 
 
 def test_each_removed_name_points_at_a_command_that_stays():

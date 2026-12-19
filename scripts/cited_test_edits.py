@@ -54,7 +54,7 @@ def review(root: Path, base: str) -> tuple[list[tuple[str, str, str]], list[tupl
         there = Index(load_config(tree))
         before = {(path, label): spec for path, label, spec in record_parts(there)}
         changed = {node for key, spec in before.items() for node in cited(spec)
-                   if (was := source(tree, node, there)) is not None and was != source(root, node, here)}
+                   if (was := source(node, there)) is not None and was != source(node, here)}
         for (path, label), spec in before.items():
             now = head.get((path, label))
             same = now is not None and {k: v for k, v in now.items() if k != "edits"} == {

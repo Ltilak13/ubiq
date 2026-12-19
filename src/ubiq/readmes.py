@@ -1,6 +1,9 @@
 """Check the membership declared by records against their README field links."""
 
+import functools
+import os
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -8,7 +11,9 @@ from typing import TYPE_CHECKING
 import yaml
 
 from .base import FRONTMATTER_RE, Diagnostic, display_path
+from .blocks import replace
 from .config import Config
+from .field_edits import links, relabel
 from .globs import first_match
 from .markdown import DOC_SUFFIXES
 from .records import (
@@ -17,10 +22,15 @@ from .records import (
     parse_frontmatter,
     shared_fields,
 )
-from .scan import Ref
+from .scan import README, Ref
+from .scan import label_text as plain
 
 if TYPE_CHECKING:
     from .index import Index
+
+
+# The field a new entry displays: the first of these that the record sets as text.
+DISPLAY_FIELDS = ("summary", "description")
 
 
 @dataclass(frozen=True)
@@ -139,7 +149,82 @@ def check_membership(cfg: Config, glossary: Glossary, declarations: list[Members
         for record, declaration in records.items():
             if (readme, record) not in linked:
                 name = display_path(declaration.readme, cfg.root)
-                diagnostics.append(Diagnostic(
-                    "E015", f"{name} has no field link to this record in a managed section",
-                    declaration.source, declaration.line))
+                missing = ("has no managed section, so it cannot hold a field link to this record"
+                           if not _has_managed_section(declaration.readme)
+                           else "has no field link to this record in a managed section")
+                diagnostics.append(Diagnostic("E015", f"{name} {missing}", declaration.source, declaration.line))
     return diagnostics
+
+
+def _has_managed_section(readme: Path) -> bool:
+    """Whether the README at `readme` holds a pair of managed-section markers."""
+    try:
+        return bool(README.parse(readme.read_text(encoding="utf-8")))
+    except (OSError, UnicodeDecodeError):
+        return True  # An unreadable README gets the field-link report, as before.
+
+
+def _text_value(record: Path, field: str, glossary: Glossary) -> str | None:
+    """The frontmatter field `field` of `record` as one line of text, or None when it holds none."""
+    try:
+        value = shared_fields(record, glossary.index, glossary).get(field)
+    except InvalidRecord:
+        return None
+    if isinstance(value, list) and all(isinstance(item, str) for item in value):
+        value = ", ".join(value)
+    return " ".join(value.split()) if isinstance(value, str) and value.strip() else None
+
+
+def _rewrite(text: str, readme: Path, members: list[Membership], cfg: Config,
+            glossary: Glossary) -> str | None:
+    """`text`, the README at `readme`, with its one managed section holding a field link for each
+    of `members`. Returns None when the README does not have exactly one readable managed section.
+
+    A link to a member keeps its place and its line, and only its label changes to the field's
+    value. A member with no link gets a line `- **name**: [value](path#field)` after the others,
+    in order of name, displaying its first of `DISPLAY_FIELDS`. Lines that link to no member stay,
+    so prose in the section survives and `ubiq check` still reports a link that no record
+    declares. Raises ValueError for a member that sets none of `DISPLAY_FIELDS`.
+    """
+    sections = README.parse(text)
+    if len(sections) != 1 or sections[0].problem or not sections[0].end:
+        return None
+    wanted = {member.record.resolve() for member in members}
+    present: set[Path] = set()
+    lines = []
+    for line in sections[0].body:
+        for link in reversed(links(line + "\n", readme)):
+            if link.record not in wanted:
+                continue
+            present.add(link.record)
+            value = _text_value(link.record, link.field, glossary)
+            if value is not None and plain(link.raw) != value:
+                line = line[:link.start] + relabel(link.raw, value) + line[link.end:]
+        lines.append(line)
+    added = []
+    for record in wanted:
+        if record in present:
+            continue
+        field = next((f for f in DISPLAY_FIELDS if _text_value(record, f, glossary)), None)
+        if field is None:
+            name = display_path(record, cfg.root)
+            raise ValueError(f"{name} sets none of {', '.join(DISPLAY_FIELDS)}, so its entry in "
+                             f"{display_path(readme, cfg.root)} has no value to show")
+        term = glossary.by_file[record][0]
+        name = term.spellings[0] if term.spellings else term.term
+        value = _text_value(record, field, glossary) or ""
+        target = Path(os.path.relpath(record, readme.resolve().parent)).as_posix()
+        entry = f"[{relabel('', value)}]({target}#{field})"
+        added.append((name.lower(), f"- **{name}**: {entry}"))
+    lines.extend(line for _, line in sorted(added))
+    return replace(text, sections[0], lines)
+
+
+def generated(cfg: Config, glossary: Glossary, historical: set[Path]) -> list[tuple[Path, Callable[[str], str | None]]]:
+    """Each live README with declared members, and how `ubiq maps` rewrites its managed section."""
+    memberships, _ = declarations(cfg, glossary)
+    by_readme: dict[Path, list[Membership]] = defaultdict(list)
+    for membership in memberships:
+        by_readme[membership.readme].append(membership)
+    return [(readme, functools.partial(_rewrite, readme=readme, members=members, cfg=cfg, glossary=glossary))
+            for readme, members in sorted(by_readme.items()) if readme.resolve() not in historical]

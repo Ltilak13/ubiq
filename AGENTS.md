@@ -24,6 +24,7 @@ before you change what it covers, and link to it instead of restating it
 | Add, schedule, or finish work: a criterion, plan step, feature, or decision | [Adding work](docs/agents/add-work.md) |
 | Propose a decision, or stack work on one | [Propose and accept a decision](docs/decisions/README.md#propose-and-accept-a-decision) |
 | Pick a plan step to work on | [Picking free work](docs/plans/README.md#picking-free-work) |
+| Build the steps of a proposed plan | [Prototype a proposed plan](docs/plans/README.md#prototype-a-proposed-plan) |
 | Assess a goal criterion or cite evidence for one | [Goal evidence policy](docs/policies/goal-evidence.md) |
 | Edit `docs/spec.md`, `src/ubiq/kinds.py`, or the survey pins | [Spec guarantees rule](.cursor/rules/ubiq-project.mdc) |
 | Edit a skill under `skills/` | [Skill links rule](.cursor/rules/skill-links.mdc) and [composable skills](docs/guide.md#composable-skills) |
