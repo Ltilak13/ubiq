@@ -1,11 +1,11 @@
 ---
 name: decision-list-without-proposals
 question: 289
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-17
-by: proposed in a Claude Code session on 2026-12-17, for step decision-list-conflicts of plan view-sync
+decided: 2026-12-19
+by: "Ltilak13 accepted it by merging pull request 880"
 built: false
 options: [keep a row for each proposed decision, commit the list only on main and let a pull request check accept a stale list, generate one fragment for each decision and assemble the list on main, remove the columns that the acceptance job changes, list only decided decisions]
 outcome:
