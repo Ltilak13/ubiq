@@ -1,7 +1,7 @@
 # Code generation from records
 
 Status: exploration. This document answers the `code-generation-prototype`
-step of the [code-records-decisions plan](../plans/code-records-decisions.md)
+step of the [code-records-decisions plan](../plans/done/code-records-decisions.md)
 (issue [#142](https://github.com/Ltilak13/ubiq/issues/142), under
 [#137](https://github.com/Ltilak13/ubiq/issues/137)). It records no decision,
 and it changes no policy. The prototype is the
@@ -286,6 +286,6 @@ before this change. `ubiq check` reports none in the example folder.
 ## Sources
 
 - [Markdown compiler design](markdown-compiler.md) and its [example](prototypes/markdown-compiler/README.md), the approach this step reuses.
-- [Code-records-decisions plan](../plans/code-records-decisions.md), the step that this document answers.
+- [Code-records-decisions plan](../plans/done/code-records-decisions.md), the step that this document answers.
 - [decision.yaml](../../.ubiq/schemas/decision.yaml) and [primitives.yaml](../../.ubiq/schemas/primitives.yaml), the schema inputs.
 - [src/ubiq/cli.py](../../src/ubiq/cli.py#L962-L965), the hand-written `decisions` parser.

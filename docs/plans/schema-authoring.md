@@ -16,9 +16,11 @@ steps:
   yaml-schemas:
     requires: [schema-contract]
     checks:
-      - tests/test_new.py::test_this_repository_stubs_a_decision_from_its_yaml_schema
-      - tests/test_new.py::test_a_yaml_schema_gives_the_same_stub_as_its_json_form
-      - tests/test_schema_diagram.py::test_yaml_schema_files_give_the_same_diagram_and_table_as_json
+      - tests/test_new.py:
+          - test_this_repository_stubs_a_decision_from_its_yaml_schema
+          - test_a_yaml_schema_gives_the_same_stub_as_its_json_form
+      - tests/test_schema_diagram.py:
+          - test_yaml_schema_files_give_the_same_diagram_and_table_as_json
     advances:
       - goal: domain-schema-goal
         criterion: AC4

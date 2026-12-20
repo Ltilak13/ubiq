@@ -171,8 +171,10 @@ def catalog_glob_refs(spec: CatalogSpec, matched: list[Path], root: Path, glossa
             diags += reported(policy, "E006", f"catalog glob match '{_relative(path, root)}' "
                               "defines no record", where)
             continue
-        refs += [Ref(policy, term.qualified, normalize(term.qualified), None, where, 1,
-                     target=term.qualified) for term in terms]
+        # Named from this repository's own glossary: a dependency's records carry its
+        # consumer's prefix in `qualified`, which its own glossary does not resolve.
+        local = [f"{term.ns}:{term.term}" for term in terms]
+        refs += [Ref(policy, name, normalize(name), None, where, 1, target=name) for name in local]
     return refs, diags
 
 

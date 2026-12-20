@@ -18,68 +18,65 @@ steps:
   generators-into-maps:
     requires: [command-surface-decision]
     checks:
-      - tests/test_command_surface.py::test_maps_writes_every_generated_list_in_one_run
-      - tests/test_command_surface.py::test_check_names_maps_for_each_stale_generated_list
-      - tests/test_command_surface.py::test_the_four_generators_print_maps_and_exit_2
-    edits:
-      - test: tests/test_command_surface.py::test_the_four_generators_print_maps_and_exit_2
-        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog, so the test reads the catalog's command names, and requires the removed name to be in none of its groups, where it required the old heading to be gone."
+      - tests/test_command_surface.py:
+          - test_maps_writes_every_generated_list_in_one_run
+          - test_check_names_maps_for_each_stale_generated_list
+          - test_the_four_generators_print_maps_and_exit_2
     branch: fc/generators-into-maps
     base: fc/related-into-graph
     pr: 667
   doctor-to-script:
     requires: [command-surface-decision]
     checks:
-      - tests/test_doctor.py::test_the_doctor_script_passes_when_ubiq_imports_from_the_checkout
-      - tests/test_doctor.py::test_the_doctor_script_fails_and_names_both_paths_when_another_ubiq_shadows_the_checkout
-      - tests/test_doctor.py::test_the_doctor_script_outside_a_ubiq_checkout_says_so_without_failing
-      - tests/test_doctor.py::test_ubiq_has_no_doctor_command
-      - tests/test_doctor.py::test_dev_env_runs_the_doctor_script
+      - tests/test_doctor.py:
+          - test_the_doctor_script_passes_when_ubiq_imports_from_the_checkout
+          - test_the_doctor_script_fails_and_names_both_paths_when_another_ubiq_shadows_the_checkout
+          - test_the_doctor_script_outside_a_ubiq_checkout_says_so_without_failing
+          - test_ubiq_has_no_doctor_command
+          - test_dev_env_runs_the_doctor_script
     branch: fc/doctor-to-script
     base: claude/bold-cray-0tj2v3
     pr: 655
   diagram-command:
     requires: [command-surface-decision]
     checks:
-      - tests/test_command_surface.py::test_diagram_state_prints_the_state_diagram_of_a_records_facts
-      - tests/test_command_surface.py::test_diagram_schema_prints_the_bound_schemas
-      - tests/test_command_surface.py::test_the_two_diagram_names_print_their_replacement_and_exit_2
-    edits:
-      - test: tests/test_command_surface.py::test_the_two_diagram_names_print_their_replacement_and_exit_2
-        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog, so the test reads the catalog's command names, and no longer names the group that holds `diagram`."
+      - tests/test_command_surface.py:
+          - test_diagram_state_prints_the_state_diagram_of_a_records_facts
+          - test_diagram_schema_prints_the_bound_schemas
+          - test_the_two_diagram_names_print_their_replacement_and_exit_2
     branch: fc/diagram-command
     base: fc/adoption-plan
     pr: 658
   related-into-graph:
     requires: [command-surface-decision]
     checks:
-      - tests/test_command_surface.py::test_graph_edge_lists_the_records_one_edge_away
-      - tests/test_command_surface.py::test_graph_edge_rejects_options_of_the_edge_graph
-      - tests/test_command_surface.py::test_related_prints_its_replacement_and_exits_2
-      - tests/test_command_surface.py::test_a_stale_related_view_names_the_graph_command
+      - tests/test_command_surface.py:
+          - test_graph_edge_lists_the_records_one_edge_away
+          - test_graph_edge_rejects_options_of_the_edge_graph
+          - test_related_prints_its_replacement_and_exits_2
+          - test_a_stale_related_view_names_the_graph_command
     branch: fc/related-into-graph
     base: fc/vocabulary-lookup
     pr: 661
   adoption-plan:
     requires: [command-surface-decision]
     checks:
-      - tests/test_command_surface.py::test_adoption_plan_prints_what_plan_printed
-      - tests/test_command_surface.py::test_adoption_plan_options_need_plan
-      - tests/test_command_surface.py::test_ubiq_plan_prints_its_replacement_and_exits_2
-      - tests/test_command_surface.py::test_a_removed_name_runs_nothing_whatever_its_options
-    edits:
-      - test: tests/test_command_surface.py::test_ubiq_plan_prints_its_replacement_and_exits_2
-        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog, so the test reads the catalog's command names; the assertion is unchanged."
+      - tests/test_command_surface.py:
+          - test_adoption_plan_prints_what_plan_printed
+          - test_adoption_plan_options_need_plan
+          - test_ubiq_plan_prints_its_replacement_and_exits_2
+          - test_a_removed_name_runs_nothing_whatever_its_options
     branch: fc/adoption-plan
     base: fc/doctor-to-script
     pr: 657
   vocabulary-lookup:
     requires: [command-surface-decision]
     checks:
-      - tests/test_command_surface.py::test_terms_refs_lists_every_use_of_a_term
-      - tests/test_command_surface.py::test_terms_candidates_lists_unrecorded_names
-      - tests/test_command_surface.py::test_terms_rejects_options_of_another_mode
-      - tests/test_command_surface.py::test_refs_and_candidates_print_their_replacement_and_exit_2
+      - tests/test_command_surface.py:
+          - test_terms_refs_lists_every_use_of_a_term
+          - test_terms_candidates_lists_unrecorded_names
+          - test_terms_rejects_options_of_another_mode
+          - test_refs_and_candidates_print_their_replacement_and_exit_2
     branch: fc/vocabulary-lookup
     base: fc/diagram-command
     pr: 660
@@ -92,11 +89,9 @@ steps:
       - adoption-plan
       - vocabulary-lookup
     checks:
-      - tests/test_command_surface.py::test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum
-      - tests/test_command_surface.py::test_each_removed_name_points_at_a_command_that_stays
-    edits:
-      - test: tests/test_command_surface.py::test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum
-        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog. The count assertion is unchanged; the check that each command is in exactly one group moved to tests/test_cli_options.py::test_help_groups_every_command_exactly_once, which reads the catalog."
+      - tests/test_command_surface.py:
+          - test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum
+          - test_each_removed_name_points_at_a_command_that_stays
     branch: fc/command-count-guard
     base: fc/generators-into-maps
     pr: 668
@@ -117,14 +112,15 @@ steps:
     base: claude/command-catalog-decision
     pr: 923
     checks:
-      - tests/test_command_catalog.py::test_commands_sort_by_the_adoption_position_of_their_earliest_feature_then_by_name
-      - tests/test_command_catalog.py::test_adoption_plan_names_the_commands_that_implement_each_feature
+      - tests/test_command_catalog.py:
+          - test_commands_sort_by_the_adoption_position_of_their_earliest_feature_then_by_name
+          - test_adoption_plan_names_the_commands_that_implement_each_feature
 ---
 
 # Reduce the number of ubiq commands
 
 `ubiq --help` lists 27 commands at commit 6dff252. The help groups them under five
-headings (`COMMAND_GROUPS` in [cli.py](../../src/ubiq/cli.py)), but each one is still a name
+headings (`COMMAND_GROUPS` in [cli.py](../../../src/ubiq/cli.py)), but each one is still a name
 that a new user reads and that the docs, the skills and the tests keep current. This plan
 removes ten of them and leaves 17. No behavior goes away: each removed command becomes a
 mode of a command that stays, or a script of this repository.
@@ -132,7 +128,7 @@ mode of a command that stays, or a script of this repository.
 The plan is `active`, so the sync opens an issue for each step that has none, and one for
 the plan itself, which names no `issue`; its steps' issues are sub-issues of that one. A step gets
 `checks:` in the pull request that starts its work, which cites the tests that prove it.
-See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
+See [plan behavior](../../github-sync.md#plan-behavior) for how each step syncs.
 
 ## What the commands look like today
 
@@ -174,12 +170,12 @@ It is a rough measure of use, not a ranking.
 
 The steps are listed in the order that their `requires` allow, and `ubiq check` reports a step
 that comes before one it requires or that the list leaves out
-([checked lists](../spec.md#checked-lists)).
+([checked lists](../../spec.md#checked-lists)).
 
 <!-- ubiq:check as=ordered edge=requires within=steps complete=true -->
 1. `command-surface-decision`: Propose a decision record that fixes the 17 names in the
    table and the rule for a removed name, then accept it in a separate pull request
-   ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
+   ([propose and accept a decision](../../decisions/README.md#propose-and-accept-a-decision)).
    The proposal for the rule: a removed name stays for one minor release as a hidden
    subcommand that prints the replacement and exits 2, and the release after that removes
    it. The decision also answers the open questions below. Every other step starts after it.
@@ -188,10 +184,10 @@ that comes before one it requires or that the list leaves out
    does the same for record maps. Make `ubiq maps` preview every generated block and
    `ubiq maps --write` rewrite them, and remove the four commands. A repository that has
    no decision, plan or support records has nothing to generate for them, so its output
-   does not change. Update the pre-commit hooks, [AGENTS.md](../../AGENTS.md) and the
+   does not change. Update the pre-commit hooks, [AGENTS.md](../../../AGENTS.md) and the
    messages of `ubiq check` that name the old commands.
 3. `doctor-to-script`: `doctor` fails when the running `ubiq` does not import from this
-   checkout's `src/`. Only [dev-env.sh](../../scripts/dev-env.sh) and the contributors of
+   checkout's `src/`. Only [dev-env.sh](../../../scripts/dev-env.sh) and the contributors of
    this repository need it. Move the check into a script that `dev-env.sh` calls, and remove
    the command.
 4. `diagram-command`: Replace `state-diagram TARGET` and `schema-diagram` with
@@ -210,9 +206,9 @@ that comes before one it requires or that the list leaves out
 8. `command-count-guard`: Add a test that fails when the parser has more top-level
    commands than a stated maximum, set to the count after the steps above. A new command
    then needs a change to that number in the same pull request, which a reviewer sees.
-   [test_reference_blocks.py](../../tests/test_reference_blocks.py) already fails when a
+   [test_reference_blocks.py](../../../tests/test_reference_blocks.py) already fails when a
    command is missing from the generated command list.
-9. `command-catalog-decision`: Propose [decision 0035](../decisions/0035-command-catalog.md),
+9. `command-catalog-decision`: Propose [decision 0035](../../decisions/0035-command-catalog.md),
    which lists the 17 commands in a catalog that names each command's `--help` group and
    the features it implements, so that `--help`, the generated command list and
    `ubiq adoption --plan` share one grouping and order. The steps that build it follow
@@ -225,7 +221,7 @@ that comes before one it requires or that the list leaves out
 
 Each step that removes a command also regenerates the command list in the docs
 (`ubiq reference --write` until `generators-into-maps` lands, then `ubiq maps --write`),
-and updates `COMMAND_GROUPS`, the [guide](../guide.md), and the skills that name the command.
+and updates `COMMAND_GROUPS`, the [guide](../../guide.md), and the skills that name the command.
 
 ## Open questions for the decision
 

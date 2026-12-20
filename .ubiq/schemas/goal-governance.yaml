@@ -39,7 +39,7 @@ x-ubiq:
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - glob: src/ubiq/features/*.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
-      - glob: docs/plans/*.md
+      - glob: docs/plans/**/*.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
       - glob: docs/decisions/[0-9]*.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
