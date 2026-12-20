@@ -1,0 +1,457 @@
+//! The inventory module, written by hand as a Rattle crate.
+//!
+//! This is the crate that an emitter could write from
+//! `docs/research/prototypes/markdown-compiler/inventory.md`. Nobody compiled or checked it,
+//! so its syntax may be wrong. Each item names the part of the record that it comes from.
+//!
+//! A contract can't call a Rattle function. So each action's contract names its twin in
+//! `specs/Actions.antt`, a pure AnTT function that follows the steps of its procedure. This is
+//! the pattern of `rattle/examples/exprc/src/lib.rt`.
+
+#![total]
+#![targets("x86_64-linux")]
+
+// ---- Types (frontmatter `types`)
+
+/// count: A number of units. It can be zero.
+///
+/// Rule 1, "The available units of an item are never negative", holds by this type.
+/// The record's `count` is a whole number with no upper limit. A `u32` is not, so the stock
+/// keeps the invariant `totals_fit`, and `supply` has a `requires`.
+pub type Count = u32;
+
+/// item: The name of one kind of goods. An item is text that is not empty.
+#[derive(Drop)]
+pub struct Item {
+    text: String,
+    ghost not_empty: { 0 < length text },
+}
+
+/// label: The name that a customer gives to a reservation. A label is text that is not empty.
+#[derive(Drop)]
+pub struct Label {
+    text: String,
+    ghost not_empty: { 0 < length text },
+}
+
+/// quantity: The number of units that one reservation holds. It is never zero.
+///
+/// Rule 2, "The quantity of a reservation is never zero", is this ghost field.
+#[derive(Clone, Copy)]
+pub struct Quantity {
+    units: u32,
+    ghost not_zero: { 0 < units },
+}
+
+/// status: The state of a reservation. A status is active or released.
+#[derive(Clone, Copy)]
+pub enum Status {
+    Active,
+    Released,
+}
+
+/// allocation: Units of one item that the shop keeps for a purpose.
+#[derive(Drop)]
+pub struct Allocation {
+    item: Item,
+    quantity: Quantity,
+}
+
+/// reservation: An allocation that a customer holds with a label.
+///
+/// Rattle has no struct inheritance, so `extends: allocation` is a field that holds the
+/// allocation.
+#[derive(Drop)]
+pub struct Reservation {
+    allocation: Allocation,
+    label: Label,
+    status: Status,
+}
+
+/// One entry of the stock's `available units`: a count for an item.
+///
+/// The record's `available units` is a JSON object from items to counts. A crate with no map
+/// contracts keeps it as a list of entries, with the invariant `items_unique` for the keys.
+#[derive(Drop)]
+pub struct Entry {
+    item: Item,
+    units: Count,
+}
+
+/// stock: The goods that the shop can give to customers.
+///
+/// The record states none of the last three invariants. `items_known` and `totals_fit` hold
+/// for each stock that the actions can make from `empty`, and the proofs need them.
+#[derive(Drop)]
+pub struct Stock {
+    available: Vec<Entry>,
+    reservations: Vec<Reservation>,
+    ghost items_unique: { specs.ItemsUnique available },
+    ghost items_known: { specs.ItemsKnown available reservations },
+    ghost totals_fit: { specs.TotalsFit available reservations },
+}
+
+// ---- Errors (frontmatter `errors`)
+
+/// The errors that an action can fail with.
+#[derive(Clone, Copy)]
+pub enum Failure {
+    /// unknown item: The stock has no record of the item.
+    UnknownItem,
+    /// unknown reservation: No reservation has the label.
+    UnknownReservation,
+    /// duplicate reservation: A reservation has the label already.
+    DuplicateReservation,
+    /// insufficient stock: The quantity is more than the available units.
+    InsufficientStock,
+}
+
+// ---- Constructors at the boundary
+//
+// The record checks `minLength` and `minimum` at the JSON Schema boundary. Here each one is a
+// `requires`, which each verified caller proves.
+
+impl Item {
+    pub fn new(text: &str) -> Item
+        requires { 0 < length text.now }
+        ensures { result.text ≡ text.now }
+    {
+        Item { text: String::from(text) }
+    }
+
+    fn same(&self, other: &Item) -> bool
+        ensures { result ≡ specs.same self.now.text other.now.text }
+    {
+        same_text(&self.text, &other.text)
+    }
+}
+
+impl Label {
+    pub fn new(text: &str) -> Label
+        requires { 0 < length text.now }
+        ensures { result.text ≡ text.now }
+    {
+        Label { text: String::from(text) }
+    }
+
+    fn same(&self, other: &Label) -> bool
+        ensures { result ≡ specs.same self.now.text other.now.text }
+    {
+        same_text(&self.text, &other.text)
+    }
+}
+
+impl Quantity {
+    pub fn new(units: u32) -> Quantity
+        requires { 0 < units }
+        ensures { result.units ≡ units }
+    {
+        Quantity { units }
+    }
+}
+
+/// The proof of this `ensures` needs a lemma: `String`'s `eq` member is `specs.same`.
+fn same_text(a: &String, b: &String) -> bool
+    ensures { result ≡ specs.same a.now b.now }
+{
+    a == b
+}
+
+// ---- Instances (frontmatter `instances`)
+
+impl Stock {
+    /// The stock with no items. The record does not declare it, but each scenario that has no
+    /// `Given the opening stock` starts here, as `Stock.empty` does in the Lean output.
+    pub fn empty() -> Stock
+        ensures { specs.state result ≡ specs.empty }
+    {
+        Stock { available: Vec::new(), reservations: Vec::new() }
+    }
+
+    /// opening stock: `{widget: 5, gadget: 0}` and no reservations.
+    pub fn opening_stock() -> Stock
+        ensures { specs.state result ≡ specs.opening }
+    {
+        let mut available = Vec::new();
+        available.push(Entry { item: Item::new("widget"), units: 5 });
+        available.push(Entry { item: Item::new("gadget"), units: 0 });
+        Stock { available, reservations: Vec::new() }
+    }
+}
+
+// ---- Functions (frontmatter `functions`, body `Procedures`, body `Rules`)
+
+impl Stock {
+    /// supply: the stock has {units} units of {item}
+    ///
+    /// The `requires` has no source in the record. Without it, `release` could overflow
+    /// after a `supply` that sets the units of an item with active reservations.
+    pub fn supply(&mut self, units: Count, item: Item)
+        requires { units + specs.reserved_of self.old.reservations item.text ≤ specs.count_limit }
+        ensures { specs.state self.new ≡ specs.supply (specs.state self.old) units item }
+    {
+        // 1. Set the available units of the item to the units.
+        match self.item_index(&item) {
+            Some(index) => self.available[index].units = units,
+            None => self.available.push(Entry { item, units }),
+        }
+    }
+
+    /// reserve: I reserve {quantity} units of {item} as {label}
+    ///
+    /// Rule 3 is `keeps`, and rule 5 is `totals`.
+    pub fn reserve(&mut self, quantity: Quantity, item: Item, label: Label) -> Result<(), Failure>
+        ensures follows {
+            specs.Follows (specs.reserve (specs.state self.old) quantity item label) result (specs.state self.new)
+        }
+        ensures keeps { (error : types.Failure) → result ≡ Err error → self.new ≡ self.old }
+        ensures totals { result ≡ Ok tt → specs.SameTotals (specs.state self.old) (specs.state self.new) }
+    {
+        // 1. If the item is not in the stock, fail with unknown item.
+        let index = match self.item_index(&item) {
+            Some(index) => index,
+            None => return Err(Failure::UnknownItem),
+        };
+        // 2. If a reservation has the label, fail with duplicate reservation.
+        if let Some(_) = self.label_index(&label) {
+            return Err(Failure::DuplicateReservation);
+        }
+        // 3. If the quantity is more than the available units of the item, fail with
+        //    insufficient stock.
+        let units = self.available[index].units;
+        if quantity.units > units {
+            return Err(Failure::InsufficientStock);
+        }
+        // 4. Decrease the available units of the item by the quantity. Step 3 proves that the
+        //    `-` does not go below 0.
+        self.available[index].units = units - quantity.units;
+        // 5. Add an active reservation with the label, the item, and the quantity.
+        self.reservations.push(Reservation {
+            allocation: Allocation { item, quantity },
+            label,
+            status: Status::Active,
+        });
+        Ok(())
+    }
+
+    /// release: I release {label}
+    ///
+    /// Rule 3 is `keeps`, rule 4 is `again`, and rule 5 is `totals`.
+    pub fn release(&mut self, label: &Label) -> Result<(), Failure>
+        ensures follows {
+            specs.Follows (specs.release (specs.state self.old) label.now) result (specs.state self.new)
+        }
+        ensures keeps { (error : types.Failure) → result ≡ Err error → self.new ≡ self.old }
+        ensures again { result ≡ Ok tt → specs.release (specs.state self.new) label.now ≡ Ok (specs.state self.new) }
+        ensures totals { result ≡ Ok tt → specs.SameTotals (specs.state self.old) (specs.state self.new) }
+    {
+        // 1. Find the reservation with the label, or fail with unknown reservation.
+        let found = match self.label_index(label) {
+            Some(found) => found,
+            None => return Err(Failure::UnknownReservation),
+        };
+        // 2. If the reservation is released, stop.
+        if let Status::Released = self.reservations[found].status {
+            return Ok(());
+        }
+        let quantity = self.reservations[found].allocation.quantity.units;
+        let index = match self.item_index(&self.reservations[found].allocation.item) {
+            Some(index) => index,
+            // `items_known` makes this arm dead. Its goal is that it never runs.
+            None => unreachable!(),
+        };
+        // 4. Mark the reservation as released.
+        //
+        // This step comes before step 3. Each write to a field of the stock is a goal for
+        // `totals_fit`, and in the record's order the total is too large by the quantity
+        // between the two writes.
+        self.reservations[found].status = Status::Released;
+        // 3. Increase the available units of the item of the reservation by the quantity of
+        //    the reservation. `totals_fit` proves that the `+` does not overflow.
+        self.available[index].units += quantity;
+        Ok(())
+    }
+
+    /// available units: {result} units of {item} are available
+    pub fn available_units(&self, item: &Item) -> Count
+        ensures { result ≡ specs.units_of self.now.available item.now.text }
+    {
+        // 1. Return the available units of the item.
+        match self.item_index(item) {
+            Some(index) => self.available[index].units,
+            None => 0,
+        }
+    }
+
+    /// total units: the total units of {item} are {result}
+    pub fn total_units(&self, item: &Item) -> Count
+        ensures { result ≡ specs.total_of (specs.state self.now) item.now.text }
+    {
+        // 1. Return the available units of the item plus the sum of the quantity of each
+        //    active reservation of the item. `totals_fit` proves that no `+` overflows.
+        let mut total = self.available_units(item);
+        for reservation in &self.reservations {
+            if let Status::Active = reservation.status {
+                if reservation.allocation.item.same(item) {
+                    total += reservation.allocation.quantity.units;
+                }
+            }
+        }
+        total
+    }
+
+    /// reservation count: the reservation count is {result}
+    ///
+    /// The record's result type is `count`, but a `u32` can't hold every length. So the
+    /// result is a `usize`.
+    pub fn reservation_count(&self) -> usize
+        ensures { result ≡ length self.now.reservations }
+    {
+        // 1. Return the number of reservations.
+        self.reservations.len()
+    }
+
+    /// The index of the first entry for the item. Procedures say "the item is in the stock".
+    fn item_index(&self, item: &Item) -> Option<usize>
+        ensures { result ≡ specs.item_index self.now.available item.now.text }
+    {
+        let mut index = 0;
+        while index < self.available.len() {
+            if self.available[index].item.same(item) {
+                return Some(index);
+            }
+            index += 1;
+        }
+        None
+    }
+
+    /// The index of the first reservation with the label. Procedures say "a reservation has
+    /// the label" and "the reservation with the label".
+    fn label_index(&self, label: &Label) -> Option<usize>
+        ensures { result ≡ specs.label_index self.now.reservations label.now.text }
+    {
+        let mut index = 0;
+        while index < self.reservations.len() {
+            if self.reservations[index].label.same(label) {
+                return Some(index);
+            }
+            index += 1;
+        }
+        None
+    }
+}
+
+// ---- Scenarios (body `Scenarios`)
+//
+// Each scenario is a test. A test is proved like any function, and it runs. `assert!` may
+// panic, so each test opts out of the crate's `#![total]` with `panics_only_if { ⊤ }`. A test
+// with no such clause would ask the prover to show that each `assert!` holds, as the Lean
+// output's `native_decide` checks do.
+
+#[cfg(test)]
+mod scenarios {
+    use super::{Failure, Item, Label, Quantity, Stock};
+
+    /// Scenario: Reserve and release
+    #[test]
+    fn reserve_and_release()
+        panics_only_if { ⊤ }
+    {
+        let mut stock = Stock::empty();
+        // Given the stock has 5 units of "widget"
+        stock.supply(5, Item::new("widget"));
+        // When I reserve 3 units of "widget" as "r1"
+        let outcome = stock.reserve(Quantity::new(3), Item::new("widget"), Label::new("r1"));
+        // Then it succeeds
+        assert!(matches!(outcome, Ok(())));
+        // And 2 units of "widget" are available
+        assert!(stock.available_units(&Item::new("widget")) == 2);
+        // When I release "r1"
+        let outcome = stock.release(&Label::new("r1"));
+        // Then it succeeds
+        assert!(matches!(outcome, Ok(())));
+        // And 5 units of "widget" are available
+        assert!(stock.available_units(&Item::new("widget")) == 5);
+    }
+
+    /// Scenario: Release the same label again
+    #[test]
+    fn release_the_same_label_again()
+        panics_only_if { ⊤ }
+    {
+        let mut stock = Stock::empty();
+        // Given the stock has 5 units of "widget"
+        stock.supply(5, Item::new("widget"));
+        // When I reserve 3 units of "widget" as "r1"
+        let _ = stock.reserve(Quantity::new(3), Item::new("widget"), Label::new("r1"));
+        // And I release "r1"
+        let _ = stock.release(&Label::new("r1"));
+        // And I release "r1"
+        let outcome = stock.release(&Label::new("r1"));
+        // Then it succeeds
+        assert!(matches!(outcome, Ok(())));
+        // And 5 units of "widget" are available
+        assert!(stock.available_units(&Item::new("widget")) == 5);
+        // And the reservation count is 1
+        assert!(stock.reservation_count() == 1);
+    }
+
+    /// Scenario: Reject a quantity above the available units
+    #[test]
+    fn reject_a_quantity_above_the_available_units()
+        panics_only_if { ⊤ }
+    {
+        // Given the opening stock
+        let mut stock = Stock::opening_stock();
+        // When I reserve 6 units of "widget" as "r1"
+        let outcome = stock.reserve(Quantity::new(6), Item::new("widget"), Label::new("r1"));
+        // Then it fails with insufficient stock
+        assert!(matches!(outcome, Err(Failure::InsufficientStock)));
+        // And 5 units of "widget" are available
+        assert!(stock.available_units(&Item::new("widget")) == 5);
+    }
+
+    /// Scenario: Reject an unknown item
+    #[test]
+    fn reject_an_unknown_item()
+        panics_only_if { ⊤ }
+    {
+        // Given the opening stock
+        let mut stock = Stock::opening_stock();
+        // When I reserve 2 units of "bolt" as "r1"
+        let outcome = stock.reserve(Quantity::new(2), Item::new("bolt"), Label::new("r1"));
+        // Then it fails with unknown item
+        assert!(matches!(outcome, Err(Failure::UnknownItem)));
+    }
+
+    /// Scenario: Reject a duplicate label
+    #[test]
+    fn reject_a_duplicate_label()
+        panics_only_if { ⊤ }
+    {
+        let mut stock = Stock::empty();
+        // Given the stock has 5 units of "widget"
+        stock.supply(5, Item::new("widget"));
+        // When I reserve 2 units of "widget" as "r1"
+        let _ = stock.reserve(Quantity::new(2), Item::new("widget"), Label::new("r1"));
+        // And I reserve 2 units of "widget" as "r1"
+        let outcome = stock.reserve(Quantity::new(2), Item::new("widget"), Label::new("r1"));
+        // Then it fails with duplicate reservation
+        assert!(matches!(outcome, Err(Failure::DuplicateReservation)));
+        // And 3 units of "widget" are available
+        assert!(stock.available_units(&Item::new("widget")) == 3);
+    }
+
+    /// Scenario: Reject an unknown reservation
+    #[test]
+    fn reject_an_unknown_reservation()
+        panics_only_if { ⊤ }
+    {
+        // Given the opening stock
+        let mut stock = Stock::opening_stock();
+        // When I release "missing"
+        let outcome = stock.release(&Label::new("missing"));
+        // Then it fails with unknown reservation
+        assert!(matches!(outcome, Err(Failure::UnknownReservation)));
+    }
+}
