@@ -34,6 +34,8 @@ steps:
           - test_a_hand_edited_frontmatter_fails_check_and_says_to_edit_the_english
   core-english-source:
     requires: [english-source-prototype]
+  adopt-module-skill:
+    requires: [core-english-source, english-round-trip]
 ---
 
 # Plan: English source for module records
@@ -70,29 +72,40 @@ one record, and then in ubiq core.
 - `core-english-source`: Ubiq core writes the frontmatter of a module record from the compiled
   form of decision 0011, and `ubiq check` reports a stale one. The step starts when the
   compiled form exists, and it gets `checks:` in the pull request that starts its work.
+- `adopt-module-skill`: A skill tells an agent how to turn existing code into a module record.
+  The [research note](../research/markdown-compiler.md#depth-and-evidence) has ubiq draft a bound
+  record from the symbol index, with no model. The agent then writes the procedures and rules in
+  the English, fixes each sentence that gets a compiler code, and moves a function up a form. It
+  is a new skill: [apply-ubiq](../../skills/apply-ubiq/SKILL.md) never rewrites a file that the
+  repository owns. The step starts when ubiq core reads the English of a module record, and it
+  gets `checks:` in the pull request that starts its work.
 
 
-<!-- ubiq:map preset=plan-prerequisites base=cca2cfbffed9 -->
+<!-- ubiq:map preset=plan-prerequisites base=75ba91c5f849 -->
 ```mermaid
 flowchart LR
   accTitle: Which english-source steps wait on which?
   accDescr {
-    english-source has 3 steps.
+    english-source has 4 steps.
     No prerequisites: english-source-prototype.
+    adopt-module-skill waits on core-english-source and english-round-trip.
     core-english-source waits on english-source-prototype.
     english-round-trip waits on english-source-prototype.
-    Nothing waits on core-english-source and english-round-trip.
+    Nothing waits on adopt-module-skill.
     Implemented by pull requests: english-round-trip (#1001) and english-source-prototype (#998).
   }
-  step_1["core-english-source"]
-  step_2["english-round-trip"]
-  step_3["english-source-prototype"]
+  step_1["adopt-module-skill"]
+  step_2["core-english-source"]
+  step_3["english-round-trip"]
+  step_4["english-source-prototype"]
   pr_1001["Pull request #35;1001"]
   pr_998["Pull request #35;998"]
+  step_2 --> step_1
   step_3 --> step_1
-  step_3 --> step_2
-  step_2 -->|implemented by| pr_1001
-  step_3 -->|implemented by| pr_998
+  step_4 --> step_2
+  step_4 --> step_3
+  step_3 -->|implemented by| pr_1001
+  step_4 -->|implemented by| pr_998
   click pr_1001 "https://github.com/Ltilak13/ubiq/pull/1001"
   click pr_998 "https://github.com/Ltilak13/ubiq/pull/998"
 ```
