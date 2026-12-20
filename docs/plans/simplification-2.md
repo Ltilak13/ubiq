@@ -297,6 +297,7 @@ steps:
       - tests/test_symbols.py:
           - test_shipped_contracts_resolve_and_their_test_references_exist
   tracking-package-decision:
+    decides: tracking-package
     requires: []
     branch: docs/tracking-package-decision
     pr: 903
@@ -318,6 +319,7 @@ steps:
       - tests/test_module_map.py:
           - test_a_module_in_a_package_is_drawn_by_its_dotted_name_inside_its_package
   checked-package-decision:
+    decides: checked-package
     requires: []
     branch: claude/sweet-keller-nuiq4e
     base: main
@@ -1126,6 +1128,7 @@ steps:
     priority: P3
     requires: [typed-work-records]
   plan-issue-decision:
+    decides: sync-opens-plan-issues
     requires: []
     branch: pi/plan-issue-decision
     base: main

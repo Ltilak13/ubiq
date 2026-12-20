@@ -6,7 +6,6 @@ closes: false
 accept_on_merge: true
 decided: 2026-12-17
 by: "Ltilak13 accepted it by merging pull request 809"
-built: false
 options: [add a command to ubiq, add a mode to ubiq maps and ubiq check, keep a pinned local runner in the example that registers its operations, compile the whole record into the service, interpret the examples and generate nothing]
 outcome:
   - "A Markdown record holds its examples in a table with one row for each example. A row names the starting stock, the operations to run in order, the result of the last operation, and the stock that is left. The table is the input of both tools below, and a person or an agent edits only it."

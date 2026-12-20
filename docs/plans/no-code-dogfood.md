@@ -167,6 +167,7 @@ steps:
           - test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
     issue: 648
   inventory-change-decision:
+    decides: markdown-example-runner
     requires: []
     branch: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-decision
     base: main
@@ -222,6 +223,7 @@ steps:
           - test_a_nested_field_takes_the_readers_of_the_field_that_contains_it
           - test_the_feature_schema_names_a_reader_for_every_field
   policy-lookups-decision:
+    decides: named-policy-lookups
     requires: []
     branch: claude/sharp-bohr-i5561b-resolvers-decision
     base: claude/sharp-bohr-i5561b-map-edges
@@ -242,6 +244,7 @@ steps:
       - tests/test_kinds.py:
           - test_every_policy_names_its_lookups_from_the_closed_set
   vale-vocabulary-decision:
+    decides: vale-vocabulary
     requires: []
     branch: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-decision
     base: main
@@ -285,6 +288,7 @@ steps:
           - test_an_edit_inside_the_anchored_paragraph_is_drift_that_names_the_new_digest
           - test_ubiq_check_never_refreshes_the_digest
   skill-requirements-decision:
+    decides: skill-requirements
     requires: []
     branch: claude/requires-provides
     base: main
@@ -314,6 +318,7 @@ steps:
           - test_a_need_must_name_a_precondition_record
           - test_provided_by_must_name_an_edge
   repeated-steps-decision:
+    decides: repeated-steps
     requires: []
     branch: docs/repeated-steps-decision
     base: main

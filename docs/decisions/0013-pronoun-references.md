@@ -4,7 +4,6 @@ question: 137
 status: accepted
 decided: 2026-12-05
 by: Lucas accepted it in the 2026-12-05 design review
-built: false
 options: [a pronoun written as a link to the value it names added by a pre-commit hook, the interpretation rule of Attempto Controlled English, keep pronouns an error]
 outcome:
   - Pronouns stay an error. This record allows no new pronoun. The fixed outcomes it succeeds and it fails with stay the only exceptions.
