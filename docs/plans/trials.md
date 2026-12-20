@@ -50,11 +50,12 @@ steps:
     pr: 793
     base: claude/brave-fermi-w3v31i-trials-trial-results
     checks:
-      - tests/test_run_trial.py::test_a_passing_trial_writes_a_result_that_ubiq_check_accepts
-      - tests/test_run_trial.py::test_each_run_works_in_a_fresh_copy_of_the_fixture_outside_the_checkout
-      - tests/test_run_trial.py::test_a_failing_trial_still_writes_its_result_and_exits_1
-      - tests/test_run_trial.py::test_a_key_trial_reads_the_answers_the_agent_writes
-      - tests/test_run_trial.py::test_a_scratch_directory_inside_the_checkout_is_refused
+      - tests/test_run_trial.py:
+          - test_a_passing_trial_writes_a_result_that_ubiq_check_accepts
+          - test_each_run_works_in_a_fresh_copy_of_the_fixture_outside_the_checkout
+          - test_a_failing_trial_still_writes_its_result_and_exits_1
+          - test_a_key_trial_reads_the_answers_the_agent_writes
+          - test_a_scratch_directory_inside_the_checkout_is_refused
   trial-sync:
     requires: [trial-results]
   schema-form-trial:
