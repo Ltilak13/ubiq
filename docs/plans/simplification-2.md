@@ -446,6 +446,13 @@ steps:
   configured-record-paths:
     priority: P3
     requires: []
+    branch: claude/magical-edison-ev1vbk-simplification-2
+    base: main
+    checks:
+      - tests/test_configured_record_paths.py:
+          - test_no_generated_index_is_placed_in_a_folder_named_by_the_package_when_no_record_matches
+          - test_each_generated_index_sits_in_the_folder_of_the_records_that_the_globs_select
+          - test_scenario_files_are_counted_beside_the_goal_records_wherever_the_globs_put_them
   test-git-isolation:
     issue: 554
     requires: []

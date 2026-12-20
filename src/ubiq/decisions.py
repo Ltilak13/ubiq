@@ -99,10 +99,11 @@ def index_rows(decisions: Sequence[Mapping[str, Any]], directory: Path) -> list[
     return rows
 
 
-def index_path(index: Index) -> Path:
-    """The README beside the decision records, which holds the generated block."""
+def index_path(index: Index) -> Path | None:
+    """The README beside the decision records, which holds the generated block; None when no
+    `sync.records` glob selects a decision."""
     paths = record_paths(index, "decision", skip_unreadable=True)
-    return (paths[0].parent if paths else index.config.root / "docs/decisions") / "README.md"
+    return paths[0].parent / "README.md" if paths else None
 
 
 def render_index(text: str, decisions: Sequence[Mapping[str, Any]], directory: Path) -> str | None:
@@ -142,6 +143,8 @@ def decision_diagnostics(index: Index) -> list[Diagnostic]:
             found.append(Diagnostic("E009", "status is superseded but no decision supersedes it", d["file"]))
     found.extend(_rejection_diagnostics(decisions, by_name))
     readme = index_path(index)
+    if readme is None:
+        return found
     text = index.entry(readme).text
     if isinstance(text, LoadError):
         return found
@@ -167,7 +170,8 @@ def cited_proposed_diagnostics(index: Index, documents: Iterable[Path]) -> list[
         return []
     records = {path.resolve() for kind in ("decision", "plan", "goal")
                for path in record_paths(index, kind, skip_unreadable=True)}
-    records.add(index_path(index).resolve())
+    if (readme := index_path(index)) is not None:
+        records.add(readme.resolve())
     found: list[Diagnostic] = []
     for document in documents:
         if document.resolve() in records:
@@ -219,7 +223,7 @@ def generated(index: Index) -> list[tuple[Path, Callable[[str], str | None]]]:
     """The README that holds the generated decision list and how `ubiq maps` rewrites it; none without
     decision records. The rewrite returns None when the README does not have exactly one block."""
     decisions = load_decisions(index)
-    if not decisions:
-        return []
     readme = index_path(index)
+    if not decisions or readme is None:
+        return []
     return [(readme, lambda text: render_index(text, decisions, readme.parent))]

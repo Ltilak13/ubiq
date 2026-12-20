@@ -23,8 +23,8 @@ from .plan import load_features
 from .proof import all_cited
 from .query import select
 from .revision import run_git
-from .scenarios import load_results, parse
-from .schemas import read_frontmatter
+from .scenarios import feature_of, load_results, parse
+from .schemas import read_frontmatter, record_paths
 from .tracking.sync import desired_from_config, tracked_kinds_and_records
 
 if TYPE_CHECKING:
@@ -208,7 +208,9 @@ def measure(built: Build, *, results: Path | None = None) -> dict:
     if cfg.restated_values:
         warning_counts["restated-values"] = ("W008", warnings["W008"])
     term_namespaces = Counter(term.ns for term in glossary.terms)
-    scenario_files = sum(bool(parse(_text(index, path))) for path in (root / "docs/goals").glob("*.feature"))
+    scenario_files = sum(bool(parse(_text(index, path)))
+                         for path in map(feature_of, record_paths(index, "goal", skip_unreadable=True))
+                         if path.is_file())
     sync_records = []
     cited = []
     if cfg.sync:

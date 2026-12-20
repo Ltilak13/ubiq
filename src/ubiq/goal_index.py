@@ -56,10 +56,11 @@ def index_rows(goals: Sequence[Mapping[str, Any]], directory: Path) -> list[str]
     return rows
 
 
-def index_path(index: Index) -> Path:
-    """The README beside the goal records, which holds the generated block."""
+def index_path(index: Index) -> Path | None:
+    """The README beside the goal records, which holds the generated block; None when no
+    `sync.records` glob selects a goal."""
     paths = record_paths(index, "goal", skip_unreadable=True)
-    return (paths[0].parent if paths else index.config.root / "docs/goals") / "README.md"
+    return paths[0].parent / "README.md" if paths else None
 
 
 def render_index(text: str, goals: Sequence[Mapping[str, Any]], directory: Path) -> str | None:
@@ -74,8 +75,10 @@ def goal_index_diagnostics(index: Index) -> list[Diagnostic]:
     """E009 when the goals README has a generated list that differs from the records."""
     goals = load_goals(index)
     readme = index_path(index)
+    if not goals or readme is None:
+        return []
     text = index.entry(readme).text
-    if not goals or isinstance(text, LoadError):
+    if isinstance(text, LoadError):
         return []
     found = INDEX.parse(text)
     if not found:
@@ -95,7 +98,9 @@ def generated(index: Index) -> list[tuple[Path, Callable[[str], str | None]]]:
     or without a block in the README, which opts out."""
     goals = load_goals(index)
     readme = index_path(index)
+    if not goals or readme is None:
+        return []
     text = index.entry(readme).text
-    if not goals or isinstance(text, LoadError) or not INDEX.parse(text):
+    if isinstance(text, LoadError) or not INDEX.parse(text):
         return []
     return [(readme, lambda text: render_index(text, goals, readme.parent))]
