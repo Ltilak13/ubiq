@@ -16,6 +16,7 @@ steps:
       untestable: Accepting a decision is a judgment; no executable test can decide it.
   yaml-schemas:
     requires: [schema-contract]
+    pr: 521
     checks:
       - tests/test_new.py:
           - test_this_repository_stubs_a_decision_from_its_yaml_schema
@@ -77,7 +78,7 @@ Arrows point from prerequisites to the steps they unlock. The links below the
 diagram open the tracked steps and prerequisite plans. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites -->
+<!-- ubiq:map preset=plan-prerequisites base=e213c5ba812a -->
 ```mermaid
 flowchart LR
   accTitle: Which schema-authoring steps wait on which?
@@ -87,13 +88,21 @@ flowchart LR
     linkml-trial waits on schema-contract.
     yaml-schemas waits on schema-contract.
     Nothing waits on linkml-trial and yaml-schemas.
+    Implemented by pull requests: yaml-schemas (#521).
   }
   step_1["linkml-trial"]
   step_2["schema-contract"]
   step_3["yaml-schemas"]
+  pr_521["Pull request #35;521"]
   step_2 --> step_1
   step_2 --> step_3
+  step_3 -->|implemented by| pr_521
+  click pr_521 "https://github.com/Ltilak13/ubiq/pull/521"
 ```
+
+**Open the records**
+
+- [Pull request #521](https://github.com/Ltilak13/ubiq/pull/521)
 <!-- /ubiq:map -->
 
 </details>

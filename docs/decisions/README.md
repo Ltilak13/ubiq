@@ -35,7 +35,7 @@ earlier record's `status` becomes `superseded`.
 | [skill-procedures](0015-skill-procedures.md) | #151 | accepted | 2026-12-05 | no |
 | [gherkin-migration-order](0016-gherkin-migration-order.md) | #143 | accepted | 2026-12-05 | yes |
 | [one-record-index-per-run](0017-one-record-index-per-run.md) | #437 | accepted | 2026-12-07 | yes |
-| [schema-contract](0018-schema-contract.md) | #89 | accepted | 2026-12-11 | no |
+| [schema-contract](0018-schema-contract.md) | #89 | accepted | 2026-12-11 | yes |
 | [linkml-source](0019-linkml-source.md) | #89 | accepted | 2026-12-12 | yes |
 | [record-map-coverage](0020-record-map-coverage.md) | #218 | accepted | 2026-12-08 | yes |
 | [view-baseline](0021-view-baseline.md) | #134 | accepted | 2026-12-14 | yes |
