@@ -86,11 +86,12 @@ steps:
     base: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-decision
     pr: 811
     checks:
-      - tests/test_frontmatter_query.py::test_a_frontmatter_file_is_one_record_with_its_name_as_id_and_no_body
-      - tests/test_frontmatter_query.py::test_an_entry_without_records_is_not_a_query_input
-      - tests/test_frontmatter_query.py::test_the_fixture_answers_as_a_record_per_skill
-      - tests/test_frontmatter_query.py::test_every_answer_of_the_key_follows_from_the_fixtures_frontmatter
-      - tests/test_frontmatter_query.py::test_a_run_passes_at_eight_right_answers_and_fails_at_seven
+      - tests/test_frontmatter_query.py:
+          - test_a_frontmatter_file_is_one_record_with_its_name_as_id_and_no_body
+          - test_an_entry_without_records_is_not_a_query_input
+          - test_the_fixture_answers_as_a_record_per_skill
+          - test_every_answer_of_the_key_follows_from_the_fixtures_frontmatter
+          - test_a_run_passes_at_eight_right_answers_and_fails_at_seven
     advances:
       - goal: domain-schema-goal
         criterion: AC6
