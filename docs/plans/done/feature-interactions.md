@@ -87,8 +87,8 @@ steps:
 
 # Feature interactions and change impact
 
-AC9 of the [code-records-goal](../goals/code-records-goal.md) covers interactions derived from
-records. The [feature interactions decision](../decisions/0004-feature-interactions.md)
+AC9 of the [code-records-goal](../../goals/code-records-goal.md) covers interactions derived from
+records. The [feature interactions decision](../../decisions/0004-feature-interactions.md)
 distinguishes derived interactions from declared conflicts.
 
 Dependencies outside this plan are symbol ownership (#155) for deriving
@@ -164,7 +164,7 @@ flowchart LR
   step_6 -->|implemented by| pr_517
   step_7 -->|implemented by| pr_815
   click ext_1 "frontmatter-tracking.md"
-  click ext_2 "no-code-dogfood.md"
+  click ext_2 "../no-code-dogfood.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/161"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/157"
   click step_3 "https://github.com/Ltilak13/ubiq/issues/159"
@@ -182,7 +182,7 @@ flowchart LR
 **Open the records**
 
 - [frontmatter-tracking/pr-stacks](frontmatter-tracking.md)
-- [no-code-dogfood/criterion-scenarios](no-code-dogfood.md)
+- [no-code-dogfood/criterion-scenarios](../no-code-dogfood.md)
 - [declare-feature-conflicts (#161)](https://github.com/Ltilak13/ubiq/issues/161)
 - [derive-interactions (#157)](https://github.com/Ltilak13/ubiq/issues/157)
 - [detect-pr-collisions (#159)](https://github.com/Ltilak13/ubiq/issues/159)

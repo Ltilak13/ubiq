@@ -43,6 +43,6 @@ def test_decision_first_stack_resolves_to_its_own_proposal_pull_request_in_the_r
     """Decision 0025 is proposed in 663. A layer that amends it, or rewrites the line that opts it in,
     is another pull request."""
     record = yaml.safe_load((ROOT / "docs/decisions/0025-decision-first-stack.md").read_text().split("---\n")[1])
-    plans = {path.stem: decision_gate.frontmatter(path.read_text()) for path in (ROOT / "docs/plans").glob("*.md")}
+    plans = {path.stem: decision_gate.frontmatter(path.read_text()) for path in (ROOT / "docs/plans").rglob("*.md")}
     assert record["name"] == "decision-first-stack"
     assert proposal_pull(record, plans) == 663

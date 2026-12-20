@@ -24,7 +24,7 @@ puts one term on each symbol, so one vocabulary names the records, the prose,
 and the code. The [controlled language section](../research/markdown-compiler.md#two-classes-of-words)
 gives each term one meaning and one part of speech. This record decides how a
 term becomes an identifier, as the `identifier-vocabulary` step of the
-[code-records-decisions plan](../plans/code-records-decisions.md) asks.
+[code-records-decisions plan](../plans/done/code-records-decisions.md) asks.
 
 ## The rule already holds
 

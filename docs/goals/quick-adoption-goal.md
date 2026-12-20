@@ -116,7 +116,7 @@ criteria:
 This goal defines outcomes and acceptance evidence. It does not claim that Ubiq
 supports these outcomes today. [Safe adoption and evolution](safe-adoption-evolution-goal.md)
 owns migration and recovery; this goal owns the cost of starting and of each
-later change. The [init-apply](../plans/init-apply.md) plan (issue #306) sequences the `init` and
+later change. The [init-apply](../plans/done/init-apply.md) plan (issue #306) sequences the `init` and
 apply-ubiq work toward AC1, AC2, and AC5.
 
 ## Objective

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from test_tracking import GOOD, errors, repo, run
 
-from ubiq import table_keys
+from ubiq.checked import table_keys
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = "---\nname: demo\n---\n\n"

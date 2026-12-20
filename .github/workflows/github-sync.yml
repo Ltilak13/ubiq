@@ -305,17 +305,20 @@ jobs:
           GITHUB_SHA="$(git rev-parse HEAD)"
           export GITHUB_SHA
           ubiq sync github --record-prs --results "$RUNNER_TEMP/results.json" > "$RUNNER_TEMP/recorded.json"
+          # A plan that just became `done` moves to docs/plans/done in the same commit, with its links.
+          python scripts/move_done_plans.py > "$RUNNER_TEMP/moved.json"
           # A step's pr is an edge of its plan's record map (W016), and a plan's or feature's status
           # appears in the maps, so regenerate them.
           ubiq maps --write > /dev/null
-          { echo "${FENCE}json"; cat "$RUNNER_TEMP/recorded.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "${FENCE}json"; cat "$RUNNER_TEMP/recorded.json" "$RUNNER_TEMP/moved.json"; echo "$FENCE"; } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Push the record to main
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          mapfile -t files < <(git diff --name-only)
+          # A moved plan is staged, so read the files against HEAD, and a rename as its two paths.
+          mapfile -t files < <(git diff --name-only --no-renames HEAD)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "Every landed step names its pull request, every active plan its issue, and every proved record its status."
             exit 0

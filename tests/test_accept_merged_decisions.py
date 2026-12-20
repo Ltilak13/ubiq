@@ -184,3 +184,18 @@ def test_a_decision_opted_in_by_a_later_layer_is_accepted_by_the_pull_request_th
     report = accept.run(tmp_path, answers.__getitem__, "o/r", "main", "Owner")
     assert [(a["pr"], a["steps"]) for a in report["accepted"]] == [(7, ["queue/decide"])]
     assert front(tmp_path / DECISION)["by"] == "Owner accepted it by merging pull request 7"
+
+
+def test_a_layer_that_kept_its_stack_base_is_accepted_when_its_merge_commit_is_on_the_trunk(tmp_path):
+    """A one-action stack merge can leave a layer with its stack branch as its base. The layer's merge commit
+    is in the trunk's history, so the decision is accepted; a merge commit outside that history accepts nothing."""
+    root, sha = repo_with(tmp_path)
+    layer = {"number": 7, "merged_at": "2026-12-13T10:00:00Z", "base": {"ref": "d/plan"}}
+    answers = {f"repos/o/r/commits/{sha}/pulls": [{**layer, "merge_commit_sha": MERGE_SHA}],
+               "repos/o/r/pulls/7": {**layer, "merge_commit_sha": sha, "merged_by": {"login": "Owner"}}}
+    report = accept.run(root, answers.__getitem__, "o/r", "main", "Owner")
+    assert "no pull request merged into main" in report["skipped"][0]["reason"]
+    answers[f"repos/o/r/commits/{sha}/pulls"] = [{**layer, "merge_commit_sha": sha}]
+    report = accept.run(root, answers.__getitem__, "o/r", "main", "Owner")
+    assert [(a["pr"], a["steps"]) for a in report["accepted"]] == [(7, ["queue/decide"])]
+    assert front(root / DECISION)["status"] == "accepted"
