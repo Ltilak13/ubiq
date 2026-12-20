@@ -30,7 +30,6 @@ flowchart TD
   }
   m_adoption["adoption"]
   m_advances["advances"]
-  m_authored["authored"]
   m_authored_mermaid["authored_mermaid"]
   m_base["base"]
   m_baseline["baseline"]
@@ -40,10 +39,6 @@ flowchart TD
   m_candidates["candidates"]
   m_catalog["catalog"]
   m_check["check"]
-  m_checked_lists["checked_lists"]
-  m_checked_outlines["checked_outlines"]
-  m_checked_tables["checked_tables"]
-  m_checked_task_lists["checked_task_lists"]
   m_cli["cli"]
   m_codes["codes"]
   m_collisions["collisions"]
@@ -94,7 +89,6 @@ flowchart TD
   m_support["support"]
   m_support_check["support_check"]
   m_symbols["symbols"]
-  m_table_keys["table_keys"]
   m_trial_results["trial_results"]
   m_trials["trials"]
   m_vale["vale"]
@@ -102,6 +96,14 @@ flowchart TD
   m_workflow_diagram["workflow_diagram"]
   m_writes["writes"]
   m_xref["xref"]
+  subgraph checked
+    m_checked_authored["checked.authored"]
+    m_checked_lists["checked.lists"]
+    m_checked_outlines["checked.outlines"]
+    m_checked_table_keys["checked.table_keys"]
+    m_checked_tables["checked.tables"]
+    m_checked_task_lists["checked.task_lists"]
+  end
   subgraph tracking
     m_tracking_github["tracking.github"]
     m_tracking_landed["tracking.landed"]
@@ -110,14 +112,13 @@ flowchart TD
   end
   m_adoption --> m_checked_lists
   m_adoption --> m_checked_outlines
+  m_adoption --> m_checked_table_keys
   m_adoption --> m_checked_task_lists
   m_adoption --> m_mermaid
   m_adoption --> m_query
   m_adoption --> m_scenarios
-  m_adoption --> m_table_keys
   m_adoption --> m_tracking_sync
   m_advances --> m_proof
-  m_authored --> m_graph
   m_authored_mermaid --> m_graph
   m_base --> m_kinds
   m_baseline --> m_base
@@ -126,6 +127,7 @@ flowchart TD
   m_build --> m_authored_mermaid
   m_build --> m_checked_lists
   m_build --> m_checked_outlines
+  m_build --> m_checked_table_keys
   m_build --> m_checked_task_lists
   m_build --> m_coverage
   m_build --> m_cycles
@@ -142,7 +144,6 @@ flowchart TD
   m_build --> m_spec_kit
   m_build --> m_state_diagram
   m_build --> m_step_refs
-  m_build --> m_table_keys
   m_build --> m_tracking_sync
   m_build --> m_trial_results
   m_build --> m_workflow_diagram
@@ -153,10 +154,12 @@ flowchart TD
   m_catalog --> m_files
   m_check --> m_scan
   m_check --> m_vale
-  m_checked_lists --> m_authored
-  m_checked_outlines --> m_authored
-  m_checked_tables --> m_authored
-  m_checked_task_lists --> m_authored
+  m_checked_authored --> m_graph
+  m_checked_lists --> m_checked_authored
+  m_checked_outlines --> m_checked_authored
+  m_checked_table_keys --> m_checked_tables
+  m_checked_tables --> m_checked_authored
+  m_checked_task_lists --> m_checked_authored
   m_checked_task_lists --> m_proof
   m_cli --> m_collisions
   m_cli --> m_new
@@ -196,6 +199,7 @@ flowchart TD
   m_integrity --> m_globs
   m_integrity --> m_records
   m_interactions --> m_graph
+  m_interactions --> m_proof
   m_interactions --> m_symbols
   m_markdown --> m_base
   m_mermaid --> m_graph
@@ -235,7 +239,6 @@ flowchart TD
   m_support_check --> m_schemas
   m_support_check --> m_support
   m_symbols --> m_support_check
-  m_table_keys --> m_checked_tables
   m_tracking_github --> m_markdown
   m_tracking_github --> m_tracking_landed
   m_tracking_landed --> m_base

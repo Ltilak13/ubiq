@@ -4,7 +4,7 @@ Status: exploration. This document proposes a design and reports one prototype.
 It adds no goal criterion. The open questions stay with the
 [code-as-records exploration](../goals/code-records-goal.md#exploration), and the
 first of them is the `record-owned-phrases` step of the
-[code-records-decisions plan](../plans/code-records-decisions.md). The prototype
+[code-records-decisions plan](../plans/done/code-records-decisions.md). The prototype
 is the [Markdown compiler example](prototypes/markdown-compiler/README.md).
 
 ## The claim
@@ -27,7 +27,7 @@ holds, and which step follows which.
 A design review with the maintainer on 2026-12-03 agreed on the points below.
 They are a direction, not decisions. Each point that changes a recorded
 decision or policy is a step of the
-[code-records-decisions plan](../plans/code-records-decisions.md), and its own
+[code-records-decisions plan](../plans/done/code-records-decisions.md), and its own
 pull request argues it.
 
 ### Aim and position
@@ -475,7 +475,7 @@ A transpiler alone does not give three things:
 Three tracks can run at the same time, after the plans that are active now.
 Nothing here becomes a criterion until a decision record promotes it.
 
-- **A. Decisions, then phrases.** The steps of the [code-records-decisions plan](../plans/code-records-decisions.md) argue each change to a recorded decision or policy. `record-owned-phrases` comes first. Then `ubiq check` matches each scenario step to one declared phrase and generates `.feature` files: [no-code specs](../goals/no-code-spec-goal.md#acceptance-evidence) AC1, AC7 (#69), and AC8.
+- **A. Decisions, then phrases.** The steps of the [code-records-decisions plan](../plans/done/code-records-decisions.md) argue each change to a recorded decision or policy. `record-owned-phrases` comes first. Then `ubiq check` matches each scenario step to one declared phrase and generates `.feature` files: [no-code specs](../goals/no-code-spec-goal.md#acceptance-evidence) AC1, AC7 (#69), and AC8.
 - **B. Words.** Give glossary terms a part of speech: no-code specs AC5 (#68) and the code vocabulary question (#141).
 - **C. Prototype.** Use `Int` with range obligations, state the rule about labels, replace the bounded search with Hypothesis, and run the generated tests on the TypeScript service of the [inventory example](../../examples/inventory/README.md): no-code specs AC10 (#213).
 
@@ -503,9 +503,12 @@ The direction settles the questions of approach. This work remains:
 - Cucumber, [Markdown with Gherkin](https://github.com/cucumber/gherkin/blob/main/MARKDOWN_WITH_GHERKIN.md). Supported only by the JavaScript parser.
 - [Gauge: writing specifications](https://docs.gauge.org/writing-specifications). Markdown specs whose bullet points are steps.
 - [Attempto Controlled English](https://en.wikipedia.org/wiki/Attempto_Controlled_English) and its parser APE.
+- [Temporal and deontic words in records](temporal-and-deontic-logic.md). Which "never", "until", and "must" sentences the current checks can decide.
 - [Spec Kit](https://github.github.com/spec-kit/), [Kiro specs](https://kiro.dev/docs/specs/), and [Understanding spec-driven development](https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html) (Böckeler).
 - [leanblueprint](https://github.com/PatrickMassot/leanblueprint). Informal statements linked to Lean declarations.
 - [The Lean type system](https://lean-lang.org/doc/reference/latest/The-Type-System/) and [universes](https://lean-lang.org/doc/reference/latest/The-Type-System/Universes/).
 - [ASD-STE100](https://www.asd-ste100.org/). Simplified Technical English, Issue 9.
 - [Basic English](https://en.wikipedia.org/wiki/Basic_English) and [Britannica on Basic English](https://www.britannica.com/topic/Basic-English-artificial-language).
 - [Lean 4 releases](https://release.lean-lang.org/). The source of the toolchain that compiled the prototype's output.
+- [Rattle and the Markdown compiler](rattle-comparison.md). What a verified language suggests for a compiler with no required prover.
+- [Rattle crate for the inventory module](prototypes/rattle-inventory/README.md). A hand-written, unchecked sketch of what a Rattle emitter could write from the same record.

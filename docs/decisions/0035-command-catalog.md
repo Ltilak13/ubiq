@@ -38,7 +38,7 @@ commands of three kinds: setup (`init`, `discover`), writing (`new`), and checks
 whose plain form writes edited views back to frontmatter. `maps` writes files but
 sits under "Explore records".
 
-`question` is #776, the issue of plan [fewer-commands](../plans/fewer-commands.md),
+`question` is #776, the issue of plan [fewer-commands](../plans/done/fewer-commands.md),
 which owns the command surface. `closes` is false, because that issue tracks the
 plan's other steps.
 
