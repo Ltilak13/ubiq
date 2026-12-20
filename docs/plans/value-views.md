@@ -20,6 +20,14 @@ steps:
         criterion: AC1
   constant-values:
     requires: [value-views-decision, nested-field-links]
+    checks:
+      - tests/test_symbols.py:
+          - test_a_declared_value_that_matches_the_literal_passes
+          - test_a_declared_value_that_differs_is_e010_naming_both_places
+          - test_a_value_on_a_definition_that_is_not_one_literal_is_e010
+          - test_a_function_record_with_a_value_is_e010
+          - test_a_constant_without_a_value_is_not_compared
+          - test_a_field_link_shows_a_declared_value_and_fails_when_stale
     advances:
       - goal: no-code-spec-goal
         criterion: AC1

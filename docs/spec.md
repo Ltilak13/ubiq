@@ -1723,7 +1723,16 @@ and type annotations. `result` uses `x-python-type` for a return annotation.
 `ubiq check` compares each record with its Python declaration without loading the
 module. It reports missing records for public functions, classes, and methods,
 records whose definitions are gone, and signature differences with both source
-locations. It also checks named imports and attribute references through static
+locations. A record for a module-level constant may declare `value`, and `ubiq check`
+compares it with the literal assigned in the module (E010, naming both places). The
+literal is an int, float, string, bool, `None`, or a tuple or list of those, and the
+record's YAML value must have the same JSON type and value: `3` matches `X = 3` but not
+`X = 3.0`, `X = True`, or `X = "3"`, and a list matches a tuple or list item by item.
+`value` on a function, a class, a computed expression, a name assigned more than once,
+or an assignment without a value is E010, because it cannot be declared there. The check
+never writes Python. A field link such as `[3](module.md#symbols.NAME.value)` shows the
+value, and a stale label is E013; a list shows as its items joined by ", ", and other
+values as the text the frontmatter gives. It also checks named imports and attribute references through static
 imports from other Python files, including methods accessed through a class
 name or import alias. A canonical ID registers a declaration even when its
 signature has drifted. A record can make a module assignment or a private
