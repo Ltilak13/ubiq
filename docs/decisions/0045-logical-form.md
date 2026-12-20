@@ -1,8 +1,7 @@
 ---
 name: logical-form
-question: 137
+question: 986
 status: proposed
-closes: false
 accept_on_merge: true
 decided: 2026-12-19
 by: proposed in a Claude Code session on 2026-12-19, for step logical-form of plan logical-form

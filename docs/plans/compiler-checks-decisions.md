@@ -3,7 +3,9 @@ name: compiler-checks-decisions
 status: active
 steps:
   logical-form-question:
+    issue: 986
     requires: []
+    pr: 979
   reference-interpreter-question:
     requires: []
   assumption-report-question:
