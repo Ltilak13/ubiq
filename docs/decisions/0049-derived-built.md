@@ -14,6 +14,7 @@ outcome:
   - "A building step counts as built when it is `status: done`, or when it names a `pr` and sets no `remaining`. The list is generated without the test results, so it does not say that the step's tests pass. The sync and `ubiq next --results` say that."
   - "The Built column of an accepted decision is derived. It shows `yes` when every building step is built, `no` when none is, and `K of N` when K of the N building steps are built."
   - "`built: true` stays as the owner's statement for a decision that no plan step builds, and the column shows `yes` for it. A decision with no building step and no `built: true` shows `no`. No record sets an in-progress value by hand."
+  - "`built` takes only the value `true`, and only on a decision that no plan step builds. For a decision that has building steps, the count is the answer, and `ubiq check` reports a `built` field on it."
 ---
 
 # Derive the Built column from the plan steps that build a decision
@@ -90,11 +91,21 @@ A partial step names a `pr` and says what is missing in `remaining`
 
 ## What `built` still does
 
-Decisions 0001 to 0005, 0016, 0017, 0019 and 0020 are built, and no plan step tracks
-them. `built: true` stays for such a record. It is the owner's statement, and it only
-ever moves from `false` to `true`, so it does not go stale the way an in-progress value
-does. For a decision that has building steps, leave `built` out, so that the count is the
-answer.
+Decisions 0001 to 0005, 0016, 0017, 0019, 0020 and 0026 are built, and no plan step builds
+them. `built: true` stays for such a record. It is the owner's statement. A record sets it
+once, so it does not go stale the way an in-progress value does.
+
+The field has no other use:
+
+- A record does not write `built: false`. A record without the field says the same, and the
+  schema accepts only `true`.
+- A decision that has building steps does not set `built`. If the flag could say `yes` while
+  a building step is open, the list would again show a statement that nothing keeps current.
+  Decision 0018 was such a record: it set `built: true`, and its one building step had not
+  landed. `ubiq check` reports the field on such a decision, and the count is the answer.
+
+When a plan first gives a building step to a decision that sets `built: true`, the check
+reports the flag, and the same pull request removes it.
 
 ## Not decided here
 
