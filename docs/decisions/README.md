@@ -64,6 +64,7 @@ earlier record's `status` becomes `superseded`.
 | [reference-interpreter](0046-reference-interpreter.md) | #987 | accepted | 2026-12-20 | yes |
 | [assumption-report](0047-assumption-report.md) | #75 | accepted | 2026-12-20 | 2 of 3 |
 | [measure-check](0048-measure-check.md) | #358 | accepted | 2026-12-20 | 1 of 3 |
+| [derived-built](0049-derived-built.md) | #577 | accepted | 2026-12-20 | yes |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and
