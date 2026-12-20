@@ -6,7 +6,6 @@ closes: false
 accept_on_merge: true
 decided: 2026-12-17
 by: "Ltilak13 accepted it by merging pull request 826"
-built: false
 options: [keep checks for pytest node ids and describe formal checks in prose, extend checks with a prefixed citation for each checker, add a separate evidence field with typed entries]
 outcome:
   - "A record cites a formal check in `checks:` as `CHECKER:PATH#NAME`, such as `tla:specs/claim.tla#NoDoubleClaim`. An entry without a prefix stays a pytest node id."

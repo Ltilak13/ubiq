@@ -16,6 +16,7 @@ add or schedule a step.
 | [checked-evidence](checked-evidence.md) | active | #829 |
 | [compiler-checks-decisions](compiler-checks-decisions.md) | active | #985 |
 | [decision-queue](decision-queue.md) | active | #775 |
+| [derived-built](derived-built.md) | active | - |
 | [code-records-decisions](done/code-records-decisions.md) | done | #137 |
 | [feature-interactions](done/feature-interactions.md) | done | #156 |
 | [fewer-commands](done/fewer-commands.md) | done | #776 |
