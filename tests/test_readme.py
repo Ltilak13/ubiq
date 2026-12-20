@@ -20,3 +20,13 @@ def test_readme_opens_with_a_single_sentence_statement():
     assert not re.search(r"[.!?](\s|$)", sentence[:-1]), "one sentence only"
     assert "*" not in sentence and "[" not in sentence, "plain text, no markup"
     assert len(sentence.split()) <= 35
+
+
+def test_the_install_and_the_first_check_come_before_the_skill_installation():
+    text = (ROOT / "README.md").read_text()
+    skills = text.index("### Install the skills")
+    install = re.search(r"python -m pip install .*github\.com/Ltilak13/ubiq\.git", text)
+    assert install and install.start() < skills, "install the CLI before the skill layout"
+    first_check = re.search(r"^ubiq check$", text, re.MULTILINE)
+    assert first_check and first_check.start() < skills, "a first ubiq check before the skill layout"
+    assert text.index("## How it works") < install.start()

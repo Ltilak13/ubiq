@@ -195,3 +195,18 @@ def test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
         assert list(validator.iter_errors(record)) == [], name
         record_with_gap = json.loads(json.dumps(record).replace("call form changed", " "))
         assert list(validator.iter_errors(record_with_gap)), name
+
+
+def test_a_record_that_moved_to_another_folder_keeps_its_earlier_entries_without_a_report(tmp_path):
+    root, base = repo(tmp_path)
+    (root / "ubiq.yaml").write_text(CONFIG.replace("plans/*.md", "plans/**/*.md"))
+    git(root, "commit", "-qam", "match plans in subfolders")
+    base = git(root, "rev-parse", "HEAD")
+    note = ", edits: [{test: 'tests/test_demo.py::test_cited', why: earlier}]"
+    (root / "plans/p.md").write_text(plan(note))
+    git(root, "commit", "-qam", "acknowledge an earlier edit")
+    base = git(root, "rev-parse", "HEAD")
+    (root / "plans/done").mkdir()
+    git(root, "mv", "plans/p.md", "plans/done/p.md")
+    git(root, "commit", "-qm", "move the finished plan")
+    assert cited_test_edits.review(root, base) == ([], [])

@@ -76,3 +76,26 @@ def test_the_github_adapter_and_ubiq_next_have_their_own_modules():
     # The adapter reads no record and `ubiq next` sits above the sync: no import goes back up.
     assert not {"sync", "ready"} & github_imports
     assert "sync" in ready_imports
+
+
+def _imports_authored(path: Path) -> bool:
+    """Whether the module at `path` imports the marker reader `ubiq.checked.authored`."""
+    inside = path.parent.name == "checked"
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if not isinstance(node, ast.ImportFrom):
+            continue
+        module, names = node.module or "", [alias.name for alias in node.names]
+        if inside and node.level == 1 and (module == "authored" or (not module and "authored" in names)):
+            return True
+        if not inside and node.level == 1 and (module == "checked.authored" or (module == "checked" and "authored" in names)):
+            return True
+    return False
+
+
+def test_the_checked_package_holds_exactly_the_modules_that_read_the_check_marker():
+    """Decision 0043: a module is in `ubiq.checked` when it reads the marker through `authored`."""
+    package = SRC / "checked"
+    members = {path.stem for path in package.glob("*.py")} - {"__init__"}
+    assert members == {"authored", "lists", "outlines", "tables", "task_lists", "table_keys"}
+    readers = {path.relative_to(SRC).as_posix() for path in sorted(SRC.rglob("*.py")) if _imports_authored(path)}
+    assert readers == {f"checked/{name}.py" for name in members - {"authored"}}
