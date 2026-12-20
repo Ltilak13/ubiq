@@ -18,6 +18,7 @@ from ubiq.decisions import (
     build_progress,
     index_rows,
     load_decisions,
+    load_plan_steps,
 )
 from ubiq.index import Index
 from ubiq.tracking.github import GitHub
@@ -35,9 +36,9 @@ BOT = "github-actions[bot]"
 DECISIONS = ROOT / "docs/decisions"
 
 
-def index_block(decisions):
+def index_block(decisions, progress=None):
     """The generated list with its markers, as `ubiq maps --write` puts it in the README."""
-    return "\n".join([INDEX_START, *index_rows(decisions, DECISIONS), INDEX_END])
+    return "\n".join([INDEX_START, *index_rows(decisions, DECISIONS, progress), INDEX_END])
 
 
 def rec(name="alpha", question=5, status="accepted", supersedes="", rejects="", **extra):
@@ -62,9 +63,11 @@ def test_repository_decisions_validate_and_the_index_is_current(repo_check):
     assert status == 0
     assert untracked_diagnostics(report["diagnostics"]) == []
     cfg = load_config(ROOT)
-    names = [d["name"] for d in load_decisions(Index(cfg))]
+    index = Index(cfg)
+    names = [d["name"] for d in load_decisions(index)]
     assert "rule-language" in names and "feature-interactions" in names
-    assert index_block(load_decisions(Index(cfg))) in (ROOT / "docs/decisions/README.md").read_text()
+    block = index_block(load_decisions(index), build_progress(load_plan_steps(index)))
+    assert block in (ROOT / "docs/decisions/README.md").read_text()
 
 
 @pytest.mark.repo
@@ -556,9 +559,8 @@ def test_a_plan_step_names_the_decision_it_tracks_as_a_checked_reference():
     schema = yaml.safe_load((ROOT / ".ubiq/schemas/plan.yaml").read_text())
     [step] = schema["properties"]["steps"]["patternProperties"].values()
     assert step["properties"]["decides"]["x-ubiq-ref"] == {"ns": "decision", "edge": "decides", "single": True}
-    plans = [yaml.safe_load(path.read_text().split("\n---", 1)[0][4:])
-             for path in sorted((ROOT / "docs/plans").rglob("*.md")) if path.read_text().startswith("---\nname:")]
-    progress = build_progress(plans)
-    decisions = {d["name"]: d for d in load_decisions(Index(load_config(ROOT)))}
+    index = Index(load_config(ROOT))
+    progress = build_progress(load_plan_steps(index))
+    decisions = {d["name"]: d for d in load_decisions(index)}
     assert set(progress) <= set(decisions)
     assert not [name for name, d in decisions.items() if d["status"] == "proposed" and d["built"]]
