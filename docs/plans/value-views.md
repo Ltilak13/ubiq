@@ -33,6 +33,13 @@ steps:
         criterion: AC1
   restatement-links:
     requires: [value-views-decision]
+    checks:
+      - tests/test_restated.py:
+          - test_sync_links_every_restatement_and_check_is_clean
+          - test_sync_leaves_code_links_and_comments_alone
+          - test_sync_does_nothing_unless_restated_values_is_configured
+          - test_sync_reports_a_value_that_two_fields_share_and_writes_nothing
+          - test_sync_applies_a_restatement_beside_a_stale_field_link_label
     advances:
       - goal: no-code-spec-goal
         criterion: AC3

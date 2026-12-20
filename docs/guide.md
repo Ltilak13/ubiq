@@ -219,6 +219,7 @@ restated_values: [pct, max_retries]   # W008 when a record's body repeats one of
 
 With `pct: 10` in the frontmatter, a body line such as "It takes 10% off" reports
 `W008`. Code, links, booleans, one-character values, and the term itself are skipped.
+`ubiq sync` rewrites each such value into a field link, `[10](#pct)%`.
 
 Wiki-links remain available. A typo such as `[[sesion]]` reports:
 

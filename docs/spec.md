@@ -361,6 +361,7 @@ give the detail of each code.
   number (`10` in `100`, `10.5`, `10,000`, `2026-10-01`, or `10:30`) is not a match.
   Text matches ignore case, and a multi-word value may wrap across lines. Reported
   once per field, at the first restatement. Off unless `restated_values` lists fields.
+  `ubiq sync` rewrites the restatements into field links (see Editing a field link).
 - `W009` graph block — a `<!-- ubiq:graph -->` block (see Mermaid blocks) differs from
   the `ubiq graph --format mermaid` output for its selection, or cannot be read: an
   unknown attribute or kind, a target that names no single record, a missing closing
@@ -1381,6 +1382,17 @@ E013 compares them:
   backslash, or a backtick loses the span.
 - When a label and its field both changed and disagree, or two labels of one field
   changed to different text, the run names them and writes nothing (exit 2).
+
+A restatement that W008 would report is a view with no link yet. `ubiq sync` rewrites each
+one into a field link to the record's own field, so `Save 10% on orders` with `pct: 10`
+becomes `Save [10](#pct)% on orders`. It rewrites every occurrence the W008 matcher finds
+in the record's prose, not only the first, because W008 would report the next once the
+first is linked. The label is the field's value, written as a rewritten label is (escaped
+to read back as the value), so a restatement in other letter case takes the field's case.
+Code, links, comments, and the rest that W008 does not read as prose are left alone.
+When two fields of one record have the same value, the prose does not say which one it
+shows: the run names the record and both fields and writes nothing (exit 2), and the
+value is linked by hand. Without `restated_values` the run does nothing here.
 
 Only a top-level field of the linked record carries back. The run rewrites that field's
 line and keeps the rest of the frontmatter, though a comment on the rewritten line is

@@ -63,6 +63,13 @@ criteria:
       check:
         path: tests/test_restated.py
         anchor: def test_reports_each_restated_field_once_outside_code_and_links(
+    - feature: restated-values
+      implementation:
+        path: src/ubiq/field_edits.py
+        anchor: def plan_restatements(
+      check:
+        path: tests/test_restated.py
+        anchor: def test_sync_links_every_restatement_and_check_is_clean(
     - feature: field-links
       implementation:
         path: src/ubiq/kinds.py
@@ -70,7 +77,7 @@ criteria:
       check:
         path: tests/test_field_values.py
         anchor: def test_stale_null_and_non_text_fields_fail(
-    gap: "Restated-value warnings (PR #60) and checked field links that fail when stale (PR #61) are merged, and `ubiq sync` carries a changed label back to the field it links to (PR #514). A field link cannot yet declare a field that the frontmatter lacks (#63 is open): `ubiq sync` reports such a link and writes nothing."
+    gap: "Restated-value warnings (PR #60) and checked field links that fail when stale (PR #61) are merged, and `ubiq sync` carries a changed label back to the field it links to (PR #514) and rewrites a restated value into a field link. A field link cannot yet declare a field that the frontmatter lacks (#63 is open): `ubiq sync` reports such a link and writes nothing."
     missing_checks: "A test that a field link to a field the frontmatter lacks declares that field (#63)."
     issues: [63, 65]
   AC4:
@@ -402,6 +409,7 @@ flowchart TD
     AC3 is partial.
     Tracked by issue #63 and issue #65.
     Supported by restated-values, which cites tests/test_restated.py test_reports_each_restated_field_once_outside_code_and_links.
+    Supported by restated-values, which cites tests/test_restated.py test_sync_links_every_restatement_and_check_is_clean.
     Supported by field-links, which cites tests/test_field_values.py test_stale_null_and_non_text_fields_fail.
   }
   goal["no-code-spec-goal"]
@@ -410,21 +418,24 @@ flowchart TD
   issue_65["Tracking issue #35;65"]
   feature_1["restated-values"]
   check_1["tests/test_restated.py#35;def test_reports_each_restated_field_once_outside_code_and_links("]
+  check_2["tests/test_restated.py#35;def test_sync_links_every_restatement_and_check_is_clean("]
   feature_2["field-links"]
-  check_2["tests/test_field_values.py#35;def test_stale_null_and_non_text_fields_fail("]
+  check_3["tests/test_field_values.py#35;def test_stale_null_and_non_text_fields_fail("]
   goal -->|criterion| criterion
   criterion -->|tracked by| issue_63
   criterion -->|tracked by| issue_65
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
   criterion -->|supported by| feature_2
-  feature_2 -->|cites| check_2
+  feature_2 -->|cites| check_3
   click issue_63 "https://github.com/Ltilak13/ubiq/issues/63"
   click issue_65 "https://github.com/Ltilak13/ubiq/issues/65"
   click feature_1 "../../src/ubiq/features/restated-values.md"
-  click check_1 "../../tests/test_restated.py#L19"
+  click check_1 "../../tests/test_restated.py#L20"
+  click check_2 "../../tests/test_restated.py#L62"
   click feature_2 "../../src/ubiq/features/field-links.md"
-  click check_2 "../../tests/test_field_values.py#L50"
+  click check_3 "../../tests/test_field_values.py#L50"
 ```
 
 **Open the records**
@@ -432,7 +443,8 @@ flowchart TD
 - [Tracking issue #63](https://github.com/Ltilak13/ubiq/issues/63)
 - [Tracking issue #65](https://github.com/Ltilak13/ubiq/issues/65)
 - [restated-values](../../src/ubiq/features/restated-values.md)
-- [tests/test_restated.py#def test_reports_each_restated_field_once_outside_code_and_links(](../../tests/test_restated.py#L19)
+- [tests/test_restated.py#def test_reports_each_restated_field_once_outside_code_and_links(](../../tests/test_restated.py#L20)
+- [tests/test_restated.py#def test_sync_links_every_restatement_and_check_is_clean(](../../tests/test_restated.py#L62)
 - [field-links](../../src/ubiq/features/field-links.md)
 - [tests/test_field_values.py#def test_stale_null_and_non_text_fields_fail(](../../tests/test_field_values.py#L50)
 <!-- /ubiq:map -->
