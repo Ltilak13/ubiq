@@ -4,6 +4,9 @@ status: active
 steps:
   identifier-check:
     requires: []
+    branch: claude/fervent-fermi-4xpd0c
+    base: main
+    pr: 996
     advances:
       - {goal: ubiquitous-meaning-goal, criterion: AC2}
     checks:
