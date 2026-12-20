@@ -250,3 +250,15 @@ def test_a_closing_keyword_on_an_unproved_steps_issue_warns_and_fails_the_check(
 def test_a_closing_keyword_on_a_proved_steps_issue_is_quiet():
     items = plan_desired(plan_record(), sha="abc123", results={(PLAN_PATH, "a"): "passed"})
     assert keyword_warnings(items, [step_issue(6, "a"), step_issue(7, "b")]) == []
+
+
+def test_a_partial_step_whose_pull_request_merged_reports_no_landing():
+    """Decision 0044: `remaining` says the merged pull requests delivered part of the step."""
+    record = plan_record()
+    record["steps"] = {"a": {"issue": 6, "requires": [], "pr": [40], "remaining": "Rule 3."}}
+    found = plan(plan_desired(record), Snapshot([step_issue(6, "a")], merged_pulls={40: "main"}))
+    assert not [a for a in found if a["action"] in ("step-landed", "close")]
+    # Without the issue, the step is tracked by its pull request alone, and stays quiet too.
+    del record["steps"]["a"]["issue"]
+    found = plan(plan_desired(record), Snapshot([], merged_pulls={40: "main"}))
+    assert not [a for a in found if a["action"] == "step-landed"]
