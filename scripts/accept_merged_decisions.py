@@ -14,7 +14,8 @@ branch, and who merged it. If the repository owner merged it, it writes:
 
 When the owner merges a whole stack in one action, GitHub merges the top into the default branch once
 and marks every layer merged, so the pull request that brought the commit can be the bottom of the
-stack, below the decision. The decision's pull request is the `pr` of the plan step that tracks the
+stack, below the decision. It can also be a layer that keeps its stack branch as its base: its merge
+commit in the history of the default branch shows that it merged there. The decision's pull request is the `pr` of the plan step that tracks the
 decision (scripts/decision_pull.py), the lookup that the decision gate shares. A decision that names
 no such step falls back to the lowest layer of that stack whose head holds the commit that opted it in.
 
@@ -72,10 +73,22 @@ def opt_in_commit(root: Path, path: Path) -> str:
     return out.split()[0] if out.split() else ""
 
 
-def merging_pull(pulls: list[dict], trunk: str) -> dict | None:
-    """The pull request that brought a commit to the trunk: the earliest one merged into it."""
-    merged = [p for p in pulls if p.get("merged_at") and p["base"]["ref"] == trunk]
+def merging_pull(pulls: list[dict], trunk: str, on_trunk: Callable[[str], bool]) -> dict | None:
+    """The pull request that brought a commit to the trunk: the earliest one merged into it.
+
+    A layer of a stack merged in one action keeps its stack branch as its base, so its base does not name
+    the trunk. Its merge commit is in the trunk's history, and that also shows that it merged into the trunk."""
+    merged = [p for p in pulls if p.get("merged_at")
+              and (p["base"]["ref"] == trunk or on_trunk(p.get("merge_commit_sha") or ""))]
     return min(merged, key=lambda p: p["merged_at"]) if merged else None
+
+
+def in_history(root: Path) -> Callable[[str], bool]:
+    """Whether a commit is in the history of the checkout, which the job takes from the trunk."""
+    def on_trunk(sha: str) -> bool:
+        command = ["git", "-C", str(root), "merge-base", "--is-ancestor", sha, "HEAD"]
+        return bool(sha) and subprocess.run(command, capture_output=True, check=False).returncode == 0
+    return on_trunk
 
 
 def proposing_pull(stacks: list[dict], number: int, holds: Callable[[str], bool]) -> int:
@@ -157,7 +170,7 @@ def run(root: Path, api: Callable[[str], object], repo: str, trunk: str, owner: 
     for path in pending(root):
         name = str(path.relative_to(root))
         sha = opt_in_commit(root, path)
-        pull = merging_pull(api(f"repos/{repo}/commits/{sha}/pulls"), trunk) if sha else None  # type: ignore[arg-type]
+        pull = merging_pull(api(f"repos/{repo}/commits/{sha}/pulls"), trunk, in_history(root)) if sha else None  # type: ignore[arg-type]
         if pull is None:
             report["skipped"].append({"decision": name, "reason": f"no pull request merged into {trunk} brought it"})
             continue

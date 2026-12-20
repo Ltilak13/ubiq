@@ -17,9 +17,27 @@ steps:
       date: 2026-12-20
       untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   assumption-report-question:
+    issue: 988
     requires: []
+    pr: 976
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision assumption-report by merging pull request 976."
+      at: c3dc5b6b6cd55738288c7c8843feee8c495e3d09
+      date: 2026-12-20
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   measure-check-question:
+    issue: 989
     requires: []
+    pr: 973
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision measure-check by merging pull request 973."
+      at: d9e3348caee16c65613d2e09703db265ea6271fa
+      date: 2026-12-20
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
 ---
 
 # Questions for the checks of the Markdown compiler
