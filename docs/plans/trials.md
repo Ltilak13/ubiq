@@ -101,7 +101,8 @@ steps:
     base: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-prototype
     pr: 819
     checks:
-      - tests/test_trial_sync.py::test_w019_does_not_count_a_step_as_landed_by_a_trial_result
+      - tests/test_trial_sync.py:
+          - test_w019_does_not_count_a_step_as_landed_by_a_trial_result
   trial-provenance-check:
     requires: [trial-results]
 ---
