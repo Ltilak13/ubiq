@@ -1,0 +1,49 @@
+-- Lemmas about the twins in `specs/`. Rules 4 and 5 of inventory.md relate two stocks, so a
+-- contract can state them, but its proof needs these facts. Each body is a hole.
+from Prim.Native.Nat use ℕ
+from RattleGenerated.Prelude use List, Some, cond, false, true, ◌+◌, ◌++◌, ◌↔◌, ◌≡◌
+from Rattle.inventory.types use Active, Allocation, Entry, Item, Label, Quantity, Released, Reservation
+from Rattle.inventory.specs.Text use same
+from Rattle.inventory.specs.Words use reserved_of, units_of
+from Rattle.inventory.specs.Actions use find, mark, put
+
+-- Two texts are the same exactly when they are equal.
+pub same-iff : (a b : List ℕ) → (same a b ≡ true) ↔ (a ≡ b)
+same-iff = ?
+
+-- After `put`, the item has the new count.
+pub units_of-put-same : (entries : List Entry) (item : Item) (units : ℕ)
+    → units_of (put entries item units) item.text ≡ units
+units_of-put-same = ?
+
+-- `put` changes no other item.
+pub units_of-put-other : (entries : List Entry) (item : Item) (units : ℕ) (name : List ℕ)
+    → same item.text name ≡ false
+    → units_of (put entries item units) name ≡ units_of entries name
+units_of-put-other = ?
+
+-- Step 5 of reserve adds the quantity to the reserved units of its item only.
+pub reserved_of-append : (reservations : List Reservation) (item : Item) (quantity : Quantity) (label : Label)
+    (name : List ℕ)
+    → reserved_of (reservations ++ [ Reservation.make (Allocation.make item quantity) label Active ]) name
+      ≡ reserved_of reservations name + cond (same item.text name) quantity.units 0
+reserved_of-append = ?
+
+-- Step 4 of release takes the quantity of an active reservation from the reserved units of
+-- its item only. This is where the Lean output needs the rule "each label names at most one
+-- reservation": its release marks every reservation with the label, and `mark` marks only the
+-- first.
+pub reserved_of-mark : (reservations : List Reservation) (name : List ℕ) (found : Reservation)
+    (each : List ℕ)
+    → find reservations name ≡ Some found
+    → found.status ≡ Active
+    → reserved_of (mark reservations name) each + cond (same found.allocation.item.text each) found.allocation.quantity.units 0
+      ≡ reserved_of reservations each
+reserved_of-mark = ?
+
+-- Rule 4: after a release, the reservation with the label is released, so a second release
+-- stops at step 2.
+pub find-mark : (reservations : List Reservation) (name : List ℕ) (found : Reservation)
+    → find reservations name ≡ Some found
+    → find (mark reservations name) name ≡ Some (Reservation.make found.allocation found.label Released)
+find-mark = ?
