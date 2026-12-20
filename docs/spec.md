@@ -434,8 +434,8 @@ give the detail of each code.
   `scenario: true`, and not `status: done`. The issue is the step's own `issue`, or the one the
   sync opens for a step of an active plan that names no `issue` and no `pr`. Only a proved step
   closes its issue, so the issue would stay open after the work lands. A step that has not started
-  (no `branch` and no `pr`), a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
-  not reported.
+  (no `branch` and no `pr`), a partial step (one that sets `remaining`), a step of a proposed plan with no
+  `issue`, and a step of an abandoned or done plan are not reported.
 - `E021` field reader — a schema declares the readers of its fields, and one of its fields
   names none, or names a reader that is neither `people` nor the id of a symbol record
   (see Symbol records). A field names its readers with `"x-ubiq": {"readers": [...]}`.
@@ -903,7 +903,7 @@ markers. It also points there for a record that `complete=true` finds missing. U
 the list. Markers inside fenced code blocks are examples, and unmarked lists keep their existing
 behavior.
 
-This repository's [fewer-commands plan](plans/fewer-commands.md#steps) marks its list of steps this
+This repository's [fewer-commands plan](plans/done/fewer-commands.md#steps) marks its list of steps this
 way, with `within=steps`, so that a step listed before one it requires, or left out, fails
 `ubiq check`.
 

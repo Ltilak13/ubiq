@@ -114,6 +114,9 @@ steps:
           - test_goal_check_targets_link_to_the_anchor_line
           - test_plan_targets_give_each_prerequisite_node_its_own_plan_link
     pr: [225, 264, 265]
+    edits:
+      - test: tests/test_dogfood_diagrams.py::test_pilot_map_links_are_the_diagram_click_targets
+        why: "now reads the plans of docs/plans/done too (done-plans-aside), so their maps are still checked; assertions unchanged"
   candidate-scope-review:
     issue: 219
     priority: P1
@@ -354,7 +357,7 @@ sub-issues of #113.
 ## Steps
 
 Three steps this plan depends on are defined once, in the
-[frontmatter tracking plan](frontmatter-tracking.md), and required here by their
+[frontmatter tracking plan](done/frontmatter-tracking.md), and required here by their
 qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
 `frontmatter-tracking/feature-records` modeled the features (#70), and
 `frontmatter-tracking/mermaid-blocks` is the generated Mermaid drift check (#59).
@@ -653,8 +656,8 @@ flowchart LR
   step_27 -->|implemented by| pr_806
   step_28 -->|implemented by| pr_805
   step_28 -->|implemented by| pr_816
-  click ext_1 "frontmatter-tracking.md"
-  click ext_2 "frontmatter-tracking.md"
+  click ext_1 "done/frontmatter-tracking.md"
+  click ext_2 "done/frontmatter-tracking.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/219"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/647"
   click step_4 "https://github.com/Ltilak13/ubiq/issues/67"
@@ -708,8 +711,8 @@ flowchart LR
 
 **Open the records**
 
-- [frontmatter-tracking/feature-records](frontmatter-tracking.md)
-- [frontmatter-tracking/mermaid-blocks](frontmatter-tracking.md)
+- [frontmatter-tracking/feature-records](done/frontmatter-tracking.md)
+- [frontmatter-tracking/mermaid-blocks](done/frontmatter-tracking.md)
 - [candidate-scope-review (#219)](https://github.com/Ltilak13/ubiq/issues/219)
 - [cli-spec-slice (#647)](https://github.com/Ltilak13/ubiq/issues/647)
 - [criterion-scenarios (#67)](https://github.com/Ltilak13/ubiq/issues/67)

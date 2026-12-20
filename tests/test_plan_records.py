@@ -571,7 +571,7 @@ PROVED_BUT_PROPOSED = {"schema-authoring"}
 
 def test_a_proposed_plan_has_no_step_with_proof():
     # `proposed` means no work started (docs/github-sync.md); a step with a pr, checks or scenario says it did.
-    for path in sorted(Path("docs/plans").glob("*.md")):
+    for path in sorted(Path("docs/plans").rglob("*.md")):
         record = front(path) if path.name != "README.md" else {}
         if record.get("status") != "proposed" or record["name"] in PROVED_BUT_PROPOSED:
             continue
@@ -581,7 +581,7 @@ def test_a_proposed_plan_has_no_step_with_proof():
 
 def test_a_goal_that_an_active_plan_advances_is_not_proposed():
     goals = {front(p)["name"]: front(p)["status"] for p in Path("docs/goals").glob("*-goal.md")}
-    for path in sorted(Path("docs/plans").glob("*.md")):
+    for path in sorted(Path("docs/plans").rglob("*.md")):
         record = front(path) if path.name != "README.md" else {}
         if record.get("status") != "active":
             continue
@@ -589,3 +589,28 @@ def test_a_goal_that_an_active_plan_advances_is_not_proposed():
             for adv in spec.get("advances") or []:
                 if adv["goal"] == "work-tracking-goal":
                     assert goals[adv["goal"]] != "proposed", f"{path} step {step} advances a proposed goal"
+
+
+# -- a partial step names what remains (decision 0044) -----------------------------------
+
+PARTIAL = "    requires: [first]\n    pr: [3]\n    remaining: Rules 3 and 4.\n"
+
+
+def test_a_partial_step_with_a_pr_and_what_remains_validates(tmp_path, capsys):
+    repo(tmp_path, PLAN.replace("    requires: [first]\n", PARTIAL))
+    status, found = check(tmp_path, capsys)
+    assert status == 0, found
+
+
+@pytest.mark.parametrize("step", [
+    PARTIAL.replace("    pr: [3]\n", ""),
+    PARTIAL.replace("Rules 3 and 4.", "''"),
+    PARTIAL + "    checks: [tests/test_plan_records.py::test_valid_plan_passes]\n",
+    PARTIAL + "    scenario: true\n",
+    PARTIAL + "    status: done\n",
+    PARTIAL + "    review: {by: L, note: n, at: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, date: '2026-12-19'}\n",
+], ids=["no-pr", "blank", "checks", "scenario", "status", "review"])
+def test_a_partial_step_needs_a_pr_and_no_route_to_proof(tmp_path, capsys, step):
+    repo(tmp_path, PLAN.replace("    requires: [first]\n", step))
+    status, found = check(tmp_path, capsys)
+    assert status == 1 and any(d["code"] == "E009" for d in found), found

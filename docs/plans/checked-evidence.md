@@ -65,6 +65,8 @@ steps:
   claim-model:
     requires: [cited-formal-exists]
     issue: 832
+    pr: [838]
+    remaining: "Strict claim rules 1, 3, and 4, and the TLA+ model whose invariants the step cites."
   covered-drift:
     requires: [evidence-strength]
   testable-criteria:
@@ -175,6 +177,31 @@ steps:
           - test_main_checks_and_writes_the_tracked_records_of_a_repository
           - test_every_checks_list_of_this_repository_is_in_block_groups
           - test_ci_and_agents_md_run_the_check
+  partial-steps:
+    requires: []
+    branch: claude/quirky-volta-9u8n2m-partial-steps-decision
+    base: main
+    pr: 957
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision partial-steps by merging pull request 957."
+      at: a9cc69f45f246a5b309a7cf9e4e9ad7d57f8d086
+      date: 2026-12-20
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
+  partial-steps-build:
+    requires: [partial-steps]
+    branch: claude/quirky-volta-9u8n2m-partial-steps
+    base: claude/quirky-volta-9u8n2m-partial-steps-decision
+    checks:
+      - tests/test_plan_records.py:
+          - test_a_partial_step_with_a_pr_and_what_remains_validates
+          - test_a_partial_step_needs_a_pr_and_no_route_to_proof
+      - tests/test_record_scenarios.py:
+          - test_a_partial_step_whose_pull_request_merged_reports_no_landing
+      - tests/test_unrouted_steps.py:
+          - test_a_partial_step_does_not_warn_and_a_merged_step_without_proof_still_does
+    pr: 956
 ---
 
 # Plan: checked evidence
@@ -236,6 +263,11 @@ restated here.
 - `grouped-checks-style`: CI fails when a `checks:` list in this repository writes a group as a
   flow list, a test as a node id string, or one file's tests in two entries, and
   `scripts/group_checks.py --write` rewrites the list into block groups.
+- `partial-steps`: The owner accepts [decision 0044](../decisions/0044-partial-steps.md) by
+  merging its pull request.
+- `partial-steps-build`: A step can set `remaining` to say that its merged pull requests
+  delivered part of it. The sync reports no `step-landed` for it, W017 skips it, and step
+  `claim-model` uses it.
 
 A step gets `checks:` in the pull request that starts its work.
 
@@ -244,13 +276,13 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=89b0c93ad5d3 -->
+<!-- ubiq:map preset=plan-prerequisites base=acec4e87ff39 -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
   accDescr {
-    checked-evidence has 17 steps.
-    No prerequisites: atomic-claim, cited-edit-ack, evidence-citations, grouped-checks and testable-criteria.
+    checked-evidence has 19 steps.
+    No prerequisites: atomic-claim, cited-edit-ack, evidence-citations, grouped-checks, partial-steps and testable-criteria.
     cited-formal-exists waits on evidence-citations.
     claim-command waits on atomic-claim.
     claim-docs waits on next-shows-claims and unclaimed-step-check.
@@ -262,9 +294,10 @@ flowchart LR
     grouped-checks-style waits on grouped-checks-build.
     moved-citations waits on testable-criteria.
     next-shows-claims waits on claim-command.
+    partial-steps-build waits on partial-steps.
     unclaimed-step-check waits on claim-command.
-    Nothing waits on cited-edit-ack, claim-docs, claim-model, covered-drift, criterion-untestable-reason and grouped-checks-style.
-    Implemented by pull requests: atomic-claim (#837), cited-edit-ack (#890), cited-formal-exists (#835), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), grouped-checks (#901), grouped-checks-build (#900), grouped-checks-style (#963), moved-citations (#893) and testable-criteria (#891).
+    Nothing waits on cited-edit-ack, claim-docs, claim-model, covered-drift, criterion-untestable-reason, grouped-checks-style and partial-steps-build.
+    Implemented by pull requests: atomic-claim (#837), cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), grouped-checks (#901), grouped-checks-build (#900), grouped-checks-style (#963), moved-citations (#893), partial-steps (#957), partial-steps-build (#956) and testable-criteria (#891).
   }
   step_1["atomic-claim"]
   step_2["cited-edit-ack"]
@@ -281,11 +314,14 @@ flowchart LR
   step_13["grouped-checks-style"]
   step_14["moved-citations"]
   step_15["next-shows-claims"]
-  step_16["testable-criteria"]
-  step_17["unclaimed-step-check"]
+  step_16["partial-steps"]
+  step_17["partial-steps-build"]
+  step_18["testable-criteria"]
+  step_19["unclaimed-step-check"]
   pr_837["Pull request #35;837"]
   pr_890["Pull request #35;890"]
   pr_835["Pull request #35;835"]
+  pr_838["Pull request #35;838"]
   pr_892["Pull request #35;892"]
   pr_826["Pull request #35;826"]
   pr_834["Pull request #35;834"]
@@ -293,23 +329,27 @@ flowchart LR
   pr_900["Pull request #35;900"]
   pr_963["Pull request #35;963"]
   pr_893["Pull request #35;893"]
+  pr_957["Pull request #35;957"]
+  pr_956["Pull request #35;956"]
   pr_891["Pull request #35;891"]
   step_9 --> step_3
   step_1 --> step_4
   step_15 --> step_5
-  step_17 --> step_5
+  step_19 --> step_5
   step_3 --> step_6
   step_10 --> step_7
   step_14 --> step_8
   step_3 --> step_10
   step_11 --> step_12
   step_12 --> step_13
-  step_16 --> step_14
+  step_18 --> step_14
   step_4 --> step_15
-  step_4 --> step_17
+  step_16 --> step_17
+  step_4 --> step_19
   step_1 -->|implemented by| pr_837
   step_2 -->|implemented by| pr_890
   step_3 -->|implemented by| pr_835
+  step_6 -->|implemented by| pr_838
   step_8 -->|implemented by| pr_892
   step_9 -->|implemented by| pr_826
   step_10 -->|implemented by| pr_834
@@ -317,13 +357,16 @@ flowchart LR
   step_12 -->|implemented by| pr_900
   step_13 -->|implemented by| pr_963
   step_14 -->|implemented by| pr_893
-  step_16 -->|implemented by| pr_891
+  step_16 -->|implemented by| pr_957
+  step_17 -->|implemented by| pr_956
+  step_18 -->|implemented by| pr_891
   click step_3 "https://github.com/Ltilak13/ubiq/issues/830"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/832"
   click step_10 "https://github.com/Ltilak13/ubiq/issues/831"
   click pr_837 "https://github.com/Ltilak13/ubiq/pull/837"
   click pr_890 "https://github.com/Ltilak13/ubiq/pull/890"
   click pr_835 "https://github.com/Ltilak13/ubiq/pull/835"
+  click pr_838 "https://github.com/Ltilak13/ubiq/pull/838"
   click pr_892 "https://github.com/Ltilak13/ubiq/pull/892"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
   click pr_834 "https://github.com/Ltilak13/ubiq/pull/834"
@@ -331,6 +374,8 @@ flowchart LR
   click pr_900 "https://github.com/Ltilak13/ubiq/pull/900"
   click pr_963 "https://github.com/Ltilak13/ubiq/pull/963"
   click pr_893 "https://github.com/Ltilak13/ubiq/pull/893"
+  click pr_957 "https://github.com/Ltilak13/ubiq/pull/957"
+  click pr_956 "https://github.com/Ltilak13/ubiq/pull/956"
   click pr_891 "https://github.com/Ltilak13/ubiq/pull/891"
 ```
 
@@ -342,6 +387,7 @@ flowchart LR
 - [Pull request #837](https://github.com/Ltilak13/ubiq/pull/837)
 - [Pull request #890](https://github.com/Ltilak13/ubiq/pull/890)
 - [Pull request #835](https://github.com/Ltilak13/ubiq/pull/835)
+- [Pull request #838](https://github.com/Ltilak13/ubiq/pull/838)
 - [Pull request #892](https://github.com/Ltilak13/ubiq/pull/892)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 - [Pull request #834](https://github.com/Ltilak13/ubiq/pull/834)
@@ -349,5 +395,7 @@ flowchart LR
 - [Pull request #900](https://github.com/Ltilak13/ubiq/pull/900)
 - [Pull request #963](https://github.com/Ltilak13/ubiq/pull/963)
 - [Pull request #893](https://github.com/Ltilak13/ubiq/pull/893)
+- [Pull request #957](https://github.com/Ltilak13/ubiq/pull/957)
+- [Pull request #956](https://github.com/Ltilak13/ubiq/pull/956)
 - [Pull request #891](https://github.com/Ltilak13/ubiq/pull/891)
 <!-- /ubiq:map -->
