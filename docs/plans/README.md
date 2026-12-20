@@ -12,6 +12,7 @@ add or schedule a step.
 
 | Plan | Status | Issue |
 | --- | --- | --- |
+| [assumption-report](assumption-report.md) | active | - |
 | [checked-evidence](checked-evidence.md) | active | #829 |
 | [code-records-decisions](code-records-decisions.md) | done | #137 |
 | [compiler-checks-decisions](compiler-checks-decisions.md) | active | #985 |

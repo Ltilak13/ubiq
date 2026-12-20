@@ -1,0 +1,80 @@
+---
+name: assumption-report
+status: active
+steps:
+  assumption-report-decision:
+    requires: []
+    branch: claude/assumption-report-decision
+    base: main
+    pr: 976
+  trusted-base:
+    requires: [assumption-report-decision]
+  assumption-json:
+    requires: [assumption-report-decision]
+  assumptions-in-compiled-form:
+    requires: [assumption-json]
+---
+
+# Plan: assumption report
+
+A compiled result says what kind of check passed: [decision 0030](../decisions/0030-evidence-citations.md)
+names its strength. This plan makes the result also say what the check took as given, such as
+the contract of a hand-written adapter, a procedure with no termination proof, and the depth
+of a bounded check. It works toward criterion AC3 of the
+[checkable contracts and evidence goal](../goals/checkable-contracts-evidence-goal.md#acceptance-evidence).
+No step lists that goal in `advances`, because its criteria are deferred.
+
+[Decision 0047](../decisions/0047-assumption-report.md) is `proposed`. The pull request that
+adds it and this plan is the proposal, and the steps stacked above it are its prototype
+([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
+
+## Steps
+
+- `assumption-report-decision`: The owner accepts
+  [decision 0047](../decisions/0047-assumption-report.md) by merging its pull request.
+- `trusted-base`: A page in the Markdown compiler prototype lists each part that the compiler
+  trusts, and what a bug in each part would let through. A test fails when the compiler imports
+  a third-party module that the page does not list.
+- `assumption-json`: A prototype script reads a module record with the prototype compiler and
+  writes its assumptions as JSON: the contract of each `bound` function, each procedure that may
+  not end, and each bounded check with its depth and argument values.
+- `assumptions-in-compiled-form`: The compiled form that `ubiq export ir` writes
+  ([decision 0011](../decisions/0011-compiled-form.md)) carries the assumption list of each
+  module. This step waits on the format of the compiled form.
+
+A step gets `checks:` in the pull request that starts its work.
+
+## Step order
+
+Arrows point from prerequisites to the steps they unlock. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites base=2861ee9a0477 -->
+```mermaid
+flowchart LR
+  accTitle: Which assumption-report steps wait on which?
+  accDescr {
+    assumption-report has 4 steps.
+    No prerequisites: assumption-report-decision.
+    assumption-json waits on assumption-report-decision.
+    assumptions-in-compiled-form waits on assumption-json.
+    trusted-base waits on assumption-report-decision.
+    Nothing waits on assumptions-in-compiled-form and trusted-base.
+    Implemented by pull requests: assumption-report-decision (#976).
+  }
+  step_1["assumption-json"]
+  step_2["assumption-report-decision"]
+  step_3["assumptions-in-compiled-form"]
+  step_4["trusted-base"]
+  pr_976["Pull request #35;976"]
+  step_2 --> step_1
+  step_1 --> step_3
+  step_2 --> step_4
+  step_2 -->|implemented by| pr_976
+  click pr_976 "https://github.com/Ltilak13/ubiq/pull/976"
+```
+
+**Open the records**
+
+- [Pull request #976](https://github.com/Ltilak13/ubiq/pull/976)
+<!-- /ubiq:map -->
