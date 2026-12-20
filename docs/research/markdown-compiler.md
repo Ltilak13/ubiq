@@ -511,3 +511,4 @@ The direction settles the questions of approach. This work remains:
 - [Basic English](https://en.wikipedia.org/wiki/Basic_English) and [Britannica on Basic English](https://www.britannica.com/topic/Basic-English-artificial-language).
 - [Lean 4 releases](https://release.lean-lang.org/). The source of the toolchain that compiled the prototype's output.
 - [Rattle and the Markdown compiler](rattle-comparison.md). What a verified language suggests for a compiler with no required prover.
+- [Rattle crate for the inventory module](prototypes/rattle-inventory/README.md). A hand-written, unchecked sketch of what a Rattle emitter could write from the same record.
