@@ -1,6 +1,6 @@
 ---
 name: schema-authoring
-status: proposed
+status: active
 issue: 89
 priority: P3
 steps:
@@ -45,7 +45,7 @@ as the contract and finds that the cost is in writing and reading the schemas.
 This plan acts on [decision 0018](../decisions/0018-schema-contract.md). No other
 plan carries work for the [domain model goal](../goals/domain-schema-goal.md).
 
-The plan is `proposed`, so the sync mirrors nothing. Its `issue` is #89, the AC2
+The plan is `active`, so the sync mirrors its steps. Its `issue` is #89, the AC2
 criterion issue of the domain model goal, until the plan has its own issue. A step
 gets `checks:` in the pull request that starts its work, which cites the tests that
 prove it. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
