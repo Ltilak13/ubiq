@@ -20,6 +20,7 @@ add or schedule a step.
 | [feature-interactions](feature-interactions.md) | done | #156 |
 | [fewer-commands](fewer-commands.md) | done | #776 |
 | [frontmatter-tracking](frontmatter-tracking.md) | done | #118 |
+| [identifier-vocabulary](identifier-vocabulary.md) | active | - |
 | [init-apply](init-apply.md) | done | #306 |
 | [measure-check](measure-check.md) | active | - |
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
