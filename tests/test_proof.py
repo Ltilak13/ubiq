@@ -7,7 +7,7 @@ import yaml
 
 from ubiq.config import load_config
 from ubiq.index import Index
-from ubiq.proof import CHECKS, all_cited, defined, describe, executable, outcome
+from ubiq.proof import CHECKS, all_cited, cited, defined, describe, executable, outcome
 from ubiq.tracking.sync import (
     Snapshot,
     feature_desired,
@@ -19,6 +19,7 @@ from ubiq.tracking.sync import (
 SHA = "a" * 40
 REVIEW = {"by": "Lucas", "note": "Read the diff.", "at": SHA, "date": "2026-12-01"}
 TEST = "tests/test_demo.py::test_demo"
+GROUP = {"tests/test_demo.py": ["test_demo"]}
 
 
 def ran(*rows):
@@ -181,13 +182,13 @@ def test_a_criterion_that_cites_tests_stores_no_assessment():
         (p.name, Resource.from_contents(yaml.safe_load(p.read_text()), default_specification=DRAFT202012))
         for p in schemas.glob("*.yaml"))
     criterion = Draft202012Validator({"$ref": "goal.yaml#/$defs/criterion"}, registry=registry)
-    assert criterion.is_valid({"checks": [TEST]})
-    assert criterion.is_valid({"checks": [TEST], "scenario": True})
-    assert not criterion.is_valid({"checks": [TEST], "assessment": "met"})
+    assert criterion.is_valid({"checks": [GROUP]})
+    assert criterion.is_valid({"checks": [GROUP], "scenario": True})
+    assert not criterion.is_valid({"checks": [GROUP], "assessment": "met"})
     # Evidence pointers stay for readers and maps; the cited tests decide.
     support = [{"feature": "demo", "implementation": {"path": "x.py", "anchor": "x"},
                 "check": {"path": "tests/test_demo.py", "anchor": "def test_demo("}}]
-    assert criterion.is_valid({"checks": [TEST], "support": support})
+    assert criterion.is_valid({"checks": [GROUP], "support": support})
     assert not criterion.is_valid({"scenario": True, "support": support})
     assert not criterion.is_valid({"support": support})
     assert not criterion.is_valid({"checks": ["tests/test_demo.py"]})
@@ -204,7 +205,7 @@ def test_a_citation_that_names_no_test_is_e020_at_its_line(suite):
     from ubiq.schemas import RecordFile
 
     record = suite / "p.md"
-    record.write_text("---\nsteps:\n  a:\n    checks: [tests/test_demo.py::test_demo, tests/test_demo.py::test_gone]\n---\n")
+    record.write_text("---\nsteps:\n  a:\n    checks: [{tests/test_demo.py: [test_demo, test_gone]}]\n---\n")
     index = Index(load_config(suite))
     [found] = diagnostics("plan", [RecordFile.read("plan", record, index)], index)
     assert (found.code, found.line) == ("E020", 4)
@@ -226,7 +227,7 @@ def test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_tes
     for kind, record in tracked_kinds_and_records(index):
         for label, spec in records(kind, record):
             where = f"{record.get('path', record.get('name'))} {label}"
-            problems += [f"{where}: {node} {reason}" for node in spec.get("checks", [])
+            problems += [f"{where}: {node} {reason}" for node in cited(spec)
                          if (reason := defined(node, index))]
             review = spec.get("review")
             if isinstance(review, dict) and not executable(spec) and not review.get("untestable"):

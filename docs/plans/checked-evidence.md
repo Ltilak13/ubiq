@@ -21,17 +21,18 @@ steps:
     base: main
     pr: 835
     checks:
-      - tests/test_formal_citations.py::test_a_cited_invariant_that_the_model_does_not_define_is_e020
-      - tests/test_formal_citations.py::test_a_cited_model_file_that_does_not_exist_is_e020
-      - tests/test_formal_citations.py::test_a_cited_model_outside_the_repository_is_e020
-      - tests/test_formal_citations.py::test_an_unknown_checker_is_e020
-      - tests/test_formal_citations.py::test_each_checker_finds_a_definition_that_is_present
-      - tests/test_formal_citations.py::test_each_checker_misses_a_definition_that_is_absent
-      - tests/test_formal_citations.py::test_a_name_in_a_comment_or_inside_another_name_is_not_found
-      - tests/test_formal_citations.py::test_an_unprefixed_entry_is_still_judged_as_a_pytest_node_id
-      - tests/test_formal_citations.py::test_a_record_may_cite_a_test_and_a_model_together
-      - tests/test_formal_citations.py::test_a_formal_citation_is_judged_by_the_result_keyed_by_the_citation_as_written
-      - tests/test_formal_citations.py::test_the_runner_hands_pytest_the_cited_tests_and_no_formal_citation
+      - tests/test_formal_citations.py:
+          - test_a_cited_invariant_that_the_model_does_not_define_is_e020
+          - test_a_cited_model_file_that_does_not_exist_is_e020
+          - test_a_cited_model_outside_the_repository_is_e020
+          - test_an_unknown_checker_is_e020
+          - test_each_checker_finds_a_definition_that_is_present
+          - test_each_checker_misses_a_definition_that_is_absent
+          - test_a_name_in_a_comment_or_inside_another_name_is_not_found
+          - test_an_unprefixed_entry_is_still_judged_as_a_pytest_node_id
+          - test_a_record_may_cite_a_test_and_a_model_together
+          - test_a_formal_citation_is_judged_by_the_result_keyed_by_the_citation_as_written
+          - test_the_runner_hands_pytest_the_cited_tests_and_no_formal_citation
     issue: 830
   cited-edit-ack:
     requires: []
@@ -39,28 +40,27 @@ steps:
     base: main
     pr: 890
     checks:
-      - tests/test_cited_test_edits.py::test_an_edits_entry_for_the_edited_test_passes_without_a_rename
-      - tests/test_cited_test_edits.py::test_the_edit_without_an_edits_entry_still_fails
-      - tests/test_cited_test_edits.py::test_an_edits_entry_for_a_test_the_change_does_not_edit_is_reported
-      - tests/test_cited_test_edits.py::test_an_edits_entry_does_not_cover_another_cited_test
-      - tests/test_cited_test_edits.py::test_an_edits_entry_for_a_test_the_record_does_not_cite_is_reported
-      - tests/test_cited_test_edits.py::test_an_edits_entry_from_an_earlier_change_is_reported_when_the_record_changes
-      - tests/test_cited_test_edits.py::test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
-    edits:
-      - test: tests/test_cited_test_edits.py::test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
-        why: bound_schema takes the location and the Index since index-carries-config; the call drops the root, assertions unchanged
+      - tests/test_cited_test_edits.py:
+          - test_an_edits_entry_for_the_edited_test_passes_without_a_rename
+          - test_the_edit_without_an_edits_entry_still_fails
+          - test_an_edits_entry_for_a_test_the_change_does_not_edit_is_reported
+          - test_an_edits_entry_does_not_cover_another_cited_test
+          - test_an_edits_entry_for_a_test_the_record_does_not_cite_is_reported
+          - test_an_edits_entry_from_an_earlier_change_is_reported_when_the_record_changes
+          - test_the_repository_schemas_accept_edits_on_a_step_a_criterion_and_a_feature
   evidence-strength:
     requires: [cited-formal-exists]
     branch: claude/evidence-strength
     base: main
     pr: 834
     checks:
-      - tests/test_formal_citations.py::test_each_kind_of_citation_has_one_strength
-      - tests/test_formal_citations.py::test_a_record_that_cites_only_tests_keeps_the_proof_text_it_had_before_strengths
-      - tests/test_formal_citations.py::test_the_proof_text_names_the_strength_of_each_citation
-      - tests/test_formal_citations.py::test_strengths_are_listed_for_each_citation_and_never_merged_into_one
-      - tests/test_formal_citations.py::test_judge_quotes_the_strengths_and_a_formal_citation_with_no_result_withholds_the_pass
-      - tests/test_formal_citations.py::test_the_closing_comment_of_a_step_names_the_strength_of_each_citation
+      - tests/test_formal_citations.py:
+          - test_each_kind_of_citation_has_one_strength
+          - test_a_record_that_cites_only_tests_keeps_the_proof_text_it_had_before_strengths
+          - test_the_proof_text_names_the_strength_of_each_citation
+          - test_strengths_are_listed_for_each_citation_and_never_merged_into_one
+          - test_judge_quotes_the_strengths_and_a_formal_citation_with_no_result_withholds_the_pass
+          - test_the_closing_comment_of_a_step_names_the_strength_of_each_citation
     issue: 831
   claim-model:
     requires: [cited-formal-exists]
@@ -87,18 +87,21 @@ steps:
     base: claude/exciting-darwin-zu3gv9
     pr: 893
     checks:
-      - tests/test_cited_checks_fail_on_base.py::test_a_goal_criterion_may_newly_cite_a_test_that_passes_at_the_base
-      - tests/test_cited_checks_fail_on_base.py::test_a_plan_step_that_cites_the_same_passing_test_still_fails
-      - tests/test_cited_checks_fail_on_base.py::test_a_feature_that_cites_a_passing_test_still_fails
+      - tests/test_cited_checks_fail_on_base.py:
+          - test_a_goal_criterion_may_newly_cite_a_test_that_passes_at_the_base
+          - test_a_plan_step_that_cites_the_same_passing_test_still_fails
+          - test_a_feature_that_cites_a_passing_test_still_fails
   criterion-untestable-reason:
     requires: [moved-citations]
     branch: claude/exciting-darwin-zu3gv9-untestable-reason
     base: claude/exciting-darwin-zu3gv9-moved-citations
     pr: 892
     checks:
-      - tests/test_goals.py::test_a_partial_criterion_says_whether_it_needs_judgment_or_tests_not_yet_built
-      - tests/test_goals.py::test_a_met_criterion_says_why_no_test_can_decide_it
-      - tests/test_proof_check.py::test_a_met_criterion_gives_its_reason_on_the_criterion_not_the_review
+      - tests/test_goals.py:
+          - test_a_partial_criterion_says_whether_it_needs_judgment_or_tests_not_yet_built
+          - test_a_met_criterion_says_why_no_test_can_decide_it
+      - tests/test_proof_check.py:
+          - test_a_met_criterion_gives_its_reason_on_the_criterion_not_the_review
   atomic-claim:
     requires: []
     branch: claude/atomic-claim-decision
@@ -119,6 +122,61 @@ steps:
     requires: [claim-command]
   claim-docs:
     requires: [next-shows-claims, unclaimed-step-check]
+  grouped-checks:
+    requires: []
+    branch: docs/grouped-checks-decision
+    base: main
+    pr: 901
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision grouped-checks by merging pull request 901."
+      at: 137294bf9e7811e7709096b7172c647d88820f0c
+      date: 2026-12-19
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
+  grouped-checks-build:
+    requires: [grouped-checks]
+    branch: feat/grouped-checks
+    base: docs/grouped-checks-decision
+    pr: 900
+    checks:
+      - tests/test_grouped_checks.py:
+          - test_a_group_stands_for_the_node_ids_of_its_names_in_place
+          - test_a_grouped_citation_of_tests_that_exist_passes
+          - test_a_grouped_citation_of_a_missing_test_is_e020_at_the_line_of_its_name
+          - test_a_group_whose_key_is_not_a_test_file_is_e020
+          - test_a_node_id_written_as_a_string_is_e020_with_the_group_to_write
+          - test_the_schema_rejects_a_node_id_written_as_a_string
+          - test_a_feature_record_reads_the_node_ids_of_its_groups
+          - test_the_schema_accepts_a_group_beside_strings
+          - test_the_schema_rejects_a_malformed_group
+          - test_a_malformed_group_is_e020_without_a_schema
+          - test_e020_names_the_line_of_the_citation_not_a_longer_name_that_contains_it
+          - test_a_test_cited_twice_is_reported_at_the_repeat
+          - test_a_test_file_in_two_entries_of_checks_is_e020_at_the_repeat
+          - test_a_test_file_in_two_groups_is_e020_once_per_repeat
+          - test_the_same_test_file_in_two_records_is_not_a_repeat
+  grouped-checks-style:
+    requires: [grouped-checks-build]
+    branch: claude/amazing-gauss-5tlu2n
+    base: feat/grouped-checks
+    pr: 963
+    checks:
+      - tests/test_group_checks.py:
+          - test_a_canonical_record_has_no_problems
+          - test_a_group_written_as_a_flow_list_is_reported_at_its_line
+          - test_a_test_written_as_a_node_id_string_is_reported_at_its_line
+          - test_a_test_file_in_two_entries_is_reported_at_the_repeat
+          - test_a_checks_list_written_as_a_flow_list_is_reported_at_its_key
+          - test_write_makes_each_case_canonical_and_touches_nothing_else
+          - test_write_groups_by_file_in_order_of_first_appearance
+          - test_write_keeps_every_cited_node_id_and_its_order_within_its_file
+          - test_write_keeps_formal_citations_as_strings_in_place
+          - test_write_is_idempotent_and_leaves_a_canonical_file_alone
+          - test_write_leaves_a_list_with_a_comment_to_a_person
+          - test_main_checks_and_writes_the_tracked_records_of_a_repository
+          - test_every_checks_list_of_this_repository_is_in_block_groups
+          - test_ci_and_agents_md_run_the_check
   partial-steps:
     requires: []
     branch: claude/quirky-volta-9u8n2m-partial-steps-decision
@@ -188,6 +246,13 @@ restated here.
   not the step's claim branch.
 - `claim-docs`: Picking free work, the stacks guide, and AGENTS.md say to claim a step before
   starting it.
+- `grouped-checks`: The owner accepts [decision 0042](../decisions/0042-grouped-checks.md) by
+  merging its pull request.
+- `grouped-checks-build`: An entry of `checks:` can be a group of tests in one pytest file, and
+  every reader of `checks:` sees the node ids the group stands for.
+- `grouped-checks-style`: CI fails when a `checks:` list in this repository writes a group as a
+  flow list, a test as a node id string, or one file's tests in two entries, and
+  `scripts/group_checks.py --write` rewrites the list into block groups.
 - `partial-steps`: The owner accepts [decision 0044](../decisions/0044-partial-steps.md) by
   merging its pull request.
 - `partial-steps-build`: A step can set `remaining` to say that its merged pull requests
@@ -201,13 +266,13 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=f1ffee38b32b -->
+<!-- ubiq:map preset=plan-prerequisites base=acec4e87ff39 -->
 ```mermaid
 flowchart LR
   accTitle: Which checked-evidence steps wait on which?
   accDescr {
-    checked-evidence has 16 steps.
-    No prerequisites: atomic-claim, cited-edit-ack, evidence-citations, partial-steps and testable-criteria.
+    checked-evidence has 19 steps.
+    No prerequisites: atomic-claim, cited-edit-ack, evidence-citations, grouped-checks, partial-steps and testable-criteria.
     cited-formal-exists waits on evidence-citations.
     claim-command waits on atomic-claim.
     claim-docs waits on next-shows-claims and unclaimed-step-check.
@@ -215,12 +280,14 @@ flowchart LR
     covered-drift waits on evidence-strength.
     criterion-untestable-reason waits on moved-citations.
     evidence-strength waits on cited-formal-exists.
+    grouped-checks-build waits on grouped-checks.
+    grouped-checks-style waits on grouped-checks-build.
     moved-citations waits on testable-criteria.
     next-shows-claims waits on claim-command.
     partial-steps-build waits on partial-steps.
     unclaimed-step-check waits on claim-command.
-    Nothing waits on cited-edit-ack, claim-docs, claim-model, covered-drift, criterion-untestable-reason and partial-steps-build.
-    Implemented by pull requests: atomic-claim (#837), cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), moved-citations (#893), partial-steps (#957), partial-steps-build (#956) and testable-criteria (#891).
+    Nothing waits on cited-edit-ack, claim-docs, claim-model, covered-drift, criterion-untestable-reason, grouped-checks-style and partial-steps-build.
+    Implemented by pull requests: atomic-claim (#837), cited-edit-ack (#890), cited-formal-exists (#835), claim-model (#838), criterion-untestable-reason (#892), evidence-citations (#826), evidence-strength (#834), grouped-checks (#901), grouped-checks-build (#900), grouped-checks-style (#963), moved-citations (#893), partial-steps (#957), partial-steps-build (#956) and testable-criteria (#891).
   }
   step_1["atomic-claim"]
   step_2["cited-edit-ack"]
@@ -232,12 +299,15 @@ flowchart LR
   step_8["criterion-untestable-reason"]
   step_9["evidence-citations"]
   step_10["evidence-strength (#35;831)"]
-  step_11["moved-citations"]
-  step_12["next-shows-claims"]
-  step_13["partial-steps"]
-  step_14["partial-steps-build"]
-  step_15["testable-criteria"]
-  step_16["unclaimed-step-check"]
+  step_11["grouped-checks"]
+  step_12["grouped-checks-build"]
+  step_13["grouped-checks-style"]
+  step_14["moved-citations"]
+  step_15["next-shows-claims"]
+  step_16["partial-steps"]
+  step_17["partial-steps-build"]
+  step_18["testable-criteria"]
+  step_19["unclaimed-step-check"]
   pr_837["Pull request #35;837"]
   pr_890["Pull request #35;890"]
   pr_835["Pull request #35;835"]
@@ -245,22 +315,27 @@ flowchart LR
   pr_892["Pull request #35;892"]
   pr_826["Pull request #35;826"]
   pr_834["Pull request #35;834"]
+  pr_901["Pull request #35;901"]
+  pr_900["Pull request #35;900"]
+  pr_963["Pull request #35;963"]
   pr_893["Pull request #35;893"]
   pr_957["Pull request #35;957"]
   pr_956["Pull request #35;956"]
   pr_891["Pull request #35;891"]
   step_9 --> step_3
   step_1 --> step_4
-  step_12 --> step_5
-  step_16 --> step_5
+  step_15 --> step_5
+  step_19 --> step_5
   step_3 --> step_6
   step_10 --> step_7
-  step_11 --> step_8
+  step_14 --> step_8
   step_3 --> step_10
-  step_15 --> step_11
-  step_4 --> step_12
-  step_13 --> step_14
-  step_4 --> step_16
+  step_11 --> step_12
+  step_12 --> step_13
+  step_18 --> step_14
+  step_4 --> step_15
+  step_16 --> step_17
+  step_4 --> step_19
   step_1 -->|implemented by| pr_837
   step_2 -->|implemented by| pr_890
   step_3 -->|implemented by| pr_835
@@ -268,10 +343,13 @@ flowchart LR
   step_8 -->|implemented by| pr_892
   step_9 -->|implemented by| pr_826
   step_10 -->|implemented by| pr_834
-  step_11 -->|implemented by| pr_893
-  step_13 -->|implemented by| pr_957
-  step_14 -->|implemented by| pr_956
-  step_15 -->|implemented by| pr_891
+  step_11 -->|implemented by| pr_901
+  step_12 -->|implemented by| pr_900
+  step_13 -->|implemented by| pr_963
+  step_14 -->|implemented by| pr_893
+  step_16 -->|implemented by| pr_957
+  step_17 -->|implemented by| pr_956
+  step_18 -->|implemented by| pr_891
   click step_3 "https://github.com/Ltilak13/ubiq/issues/830"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/832"
   click step_10 "https://github.com/Ltilak13/ubiq/issues/831"
@@ -282,6 +360,9 @@ flowchart LR
   click pr_892 "https://github.com/Ltilak13/ubiq/pull/892"
   click pr_826 "https://github.com/Ltilak13/ubiq/pull/826"
   click pr_834 "https://github.com/Ltilak13/ubiq/pull/834"
+  click pr_901 "https://github.com/Ltilak13/ubiq/pull/901"
+  click pr_900 "https://github.com/Ltilak13/ubiq/pull/900"
+  click pr_963 "https://github.com/Ltilak13/ubiq/pull/963"
   click pr_893 "https://github.com/Ltilak13/ubiq/pull/893"
   click pr_957 "https://github.com/Ltilak13/ubiq/pull/957"
   click pr_956 "https://github.com/Ltilak13/ubiq/pull/956"
@@ -300,6 +381,9 @@ flowchart LR
 - [Pull request #892](https://github.com/Ltilak13/ubiq/pull/892)
 - [Pull request #826](https://github.com/Ltilak13/ubiq/pull/826)
 - [Pull request #834](https://github.com/Ltilak13/ubiq/pull/834)
+- [Pull request #901](https://github.com/Ltilak13/ubiq/pull/901)
+- [Pull request #900](https://github.com/Ltilak13/ubiq/pull/900)
+- [Pull request #963](https://github.com/Ltilak13/ubiq/pull/963)
 - [Pull request #893](https://github.com/Ltilak13/ubiq/pull/893)
 - [Pull request #957](https://github.com/Ltilak13/ubiq/pull/957)
 - [Pull request #956](https://github.com/Ltilak13/ubiq/pull/956)

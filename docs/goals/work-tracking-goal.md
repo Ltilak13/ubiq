@@ -5,10 +5,13 @@ summary: Issues, priority, order, and pull requests as frontmatter facts that Gi
 criteria:
   AC1:
     checks:
-      - tests/test_tracking.py::test_schemas_reference_the_tracking_fields_instead_of_copying_them
-      - tests/test_tracking.py::test_missing_target_is_e006_at_the_field
-      - tests/test_requires_cycles.py::test_a_requires_cycle_fails_check_and_names_it
-      - tests/test_part_of.py::test_more_than_one_part_of_target_fails_check_with_its_location
+      - tests/test_tracking.py:
+          - test_schemas_reference_the_tracking_fields_instead_of_copying_them
+          - test_missing_target_is_e006_at_the_field
+      - tests/test_requires_cycles.py:
+          - test_a_requires_cycle_fails_check_and_names_it
+      - tests/test_part_of.py:
+          - test_more_than_one_part_of_target_fails_check_with_its_location
     support:
     - feature: tracking-fields
       implementation:
@@ -20,16 +23,21 @@ criteria:
     issues: [120]
   AC2:
     checks:
-      - tests/test_priority_label.py::test_new_issue_is_created_with_its_priority_label
-      - tests/test_priority_label.py::test_changing_priority_is_one_label_change_that_leaves_other_labels
-      - tests/test_requires_links.py::test_adding_a_requires_entry_links_the_blocker_by_its_numeric_id
-      - tests/test_requires_links.py::test_removing_a_requires_entry_unlinks_it_and_a_matching_link_is_noop
-      - tests/test_plan_records.py::test_a_hand_added_blocked_by_link_on_a_step_is_drift
-      - tests/test_part_of.py::test_new_issue_carries_its_parent
-      - tests/test_part_of.py::test_tracked_issue_that_is_not_a_sub_issue_is_linked_and_it_is_drift
-      - tests/test_sync.py::test_met_criterion_closes_open_listed_and_marked_issues_only
-      - tests/test_sync.py::test_planning_is_idempotent_after_its_own_actions
-      - tests/test_priority_label.py::test_planning_is_idempotent_after_applying_the_labels
+      - tests/test_priority_label.py:
+          - test_new_issue_is_created_with_its_priority_label
+          - test_changing_priority_is_one_label_change_that_leaves_other_labels
+          - test_planning_is_idempotent_after_applying_the_labels
+      - tests/test_requires_links.py:
+          - test_adding_a_requires_entry_links_the_blocker_by_its_numeric_id
+          - test_removing_a_requires_entry_unlinks_it_and_a_matching_link_is_noop
+      - tests/test_plan_records.py:
+          - test_a_hand_added_blocked_by_link_on_a_step_is_drift
+      - tests/test_part_of.py:
+          - test_new_issue_carries_its_parent
+          - test_tracked_issue_that_is_not_a_sub_issue_is_linked_and_it_is_drift
+      - tests/test_sync.py:
+          - test_met_criterion_closes_open_listed_and_marked_issues_only
+          - test_planning_is_idempotent_after_its_own_actions
     support:
     - feature: github-sync
       implementation:
@@ -71,12 +79,14 @@ criteria:
         anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
     issues: [171]
     checks:
-      - tests/test_sync.py::test_check_exits_nonzero_on_drift_and_zero_when_in_sync
-      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
-      - tests/test_sync.py::test_main_is_checked_for_drift_every_night_and_drift_fails_the_run
+      - tests/test_sync.py:
+          - test_check_exits_nonzero_on_drift_and_zero_when_in_sync
+          - test_pull_request_workflow_checks_base_code_and_previews_head_code
+          - test_main_is_checked_for_drift_every_night_and_drift_fails_the_run
   AC4:
     checks:
-      - tests/test_pr_stacks.py::test_a_wrong_base_is_a_stack_finding_and_drift
+      - tests/test_pr_stacks.py:
+          - test_a_wrong_base_is_a_stack_finding_and_drift
     support:
     - feature: tracking-fields
       implementation:
@@ -101,8 +111,9 @@ criteria:
     issues: [127]
   AC6:
     checks:
-      - tests/test_sync.py::test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix
-      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+      - tests/test_sync.py:
+          - test_check_baseline_fails_only_on_new_differences_that_a_sync_cannot_fix
+          - test_pull_request_workflow_checks_base_code_and_previews_head_code
     priority: P2
     support:
     - feature: github-sync
@@ -121,35 +132,33 @@ criteria:
         anchor: def test_pull_request_workflow_checks_base_code_and_previews_head_code(
   AC7:
     checks:
-      - tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
-      - tests/test_proof.py::test_a_review_cannot_stand_in_for_cited_tests
-      - tests/test_proof_check.py::test_a_cited_test_that_does_not_exist_is_e020
-      - tests/test_proof_check.py::test_a_review_alone_must_say_why_no_test_can_prove_it
+      - tests/test_proof.py:
+          - test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
+          - test_a_review_cannot_stand_in_for_cited_tests
+      - tests/test_proof_check.py:
+          - test_a_cited_test_that_does_not_exist_is_e020
+          - test_a_review_alone_must_say_why_no_test_can_prove_it
     edits:
       - test: tests/test_proof.py::test_this_repository_cites_only_tests_that_exist_and_judges_only_what_no_test_can
-        why: "now passes the Index alone to defined, tracked_kinds_and_records, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
+        why: The test reads each record's cited tests through proof.cited instead of the raw list, so a group in checks (decision 0042) is checked by node id. The assertion is unchanged.
   AC8:
     checks:
-      - tests/test_advances.py::test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet
-      - tests/test_advances.py::test_needs_attention_is_silent_when_the_criterion_is_held
-      - tests/test_advances.py::test_needs_attention_is_silent_while_the_step_is_unproved
-      - tests/test_advances.py::test_needs_attention_is_silent_while_the_criterion_has_no_results
-      - tests/test_advances.py::test_check_does_not_count_needs_attention_as_drift
-      - tests/test_advances.py::test_the_baseline_comparison_does_not_count_needs_attention
-      - tests/test_advances.py::test_apply_does_not_exit_one_for_needs_attention
-      - tests/test_advances.py::test_a_missing_goal_is_e006_at_the_goal_field
-      - tests/test_advances.py::test_a_missing_criterion_is_e006_at_the_entry
-    edits:
-      - test: tests/test_advances.py::test_apply_does_not_exit_one_for_needs_attention
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_advances.py:
+          - test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet
+          - test_needs_attention_is_silent_when_the_criterion_is_held
+          - test_needs_attention_is_silent_while_the_step_is_unproved
+          - test_needs_attention_is_silent_while_the_criterion_has_no_results
+          - test_check_does_not_count_needs_attention_as_drift
+          - test_the_baseline_comparison_does_not_count_needs_attention
+          - test_apply_does_not_exit_one_for_needs_attention
+          - test_a_missing_goal_is_e006_at_the_goal_field
+          - test_a_missing_criterion_is_e006_at_the_entry
   AC10:
     checks:
-      - tests/test_plan_closes_issue.py::test_a_finished_plan_left_active_is_a_note_and_not_drift
-      - tests/test_plan_closes_issue.py::test_check_names_a_finished_plan_left_active_without_counting_it
-      - tests/test_plan_closes_issue.py::test_apply_does_not_exit_one_for_a_finished_plan_left_active
-    edits:
-      - test: tests/test_plan_closes_issue.py::test_apply_does_not_exit_one_for_a_finished_plan_left_active
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_plan_closes_issue.py:
+          - test_a_finished_plan_left_active_is_a_note_and_not_drift
+          - test_check_names_a_finished_plan_left_active_without_counting_it
+          - test_apply_does_not_exit_one_for_a_finished_plan_left_active
   AC9:
     assessment: unassessed
     requires: [pr-body-check]
@@ -170,12 +179,10 @@ criteria:
   AC14:
     priority: P2
     checks:
-      - tests/test_landed_steps.py::test_set_status_replaces_the_top_level_status_only
-      - tests/test_landed_steps.py::test_record_prs_marks_an_active_plan_done_when_every_step_is_proved
-      - tests/test_landed_steps.py::test_record_prs_ships_a_planned_feature_whose_proof_passed
-    edits:
-      - test: tests/test_landed_steps.py::test_set_status_replaces_the_top_level_status_only
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_landed_steps.py:
+          - test_set_status_replaces_the_top_level_status_only
+          - test_record_prs_marks_an_active_plan_done_when_every_step_is_proved
+          - test_record_prs_ships_a_planned_feature_whose_proof_passed
 ---
 
 # Goal: work tracking from frontmatter
@@ -303,7 +310,7 @@ flowchart TD
   click feature_1 "../../src/ubiq/features/github-sync.md"
   click check_1 "../../tests/test_sync.py#L188"
   click feature_2 "../../src/ubiq/features/plan-records.md"
-  click check_2 "../../tests/test_plan_records.py#L326"
+  click check_2 "../../tests/test_plan_records.py#L328"
 ```
 
 **Open the records**
@@ -317,7 +324,7 @@ flowchart TD
 - [github-sync](../../src/ubiq/features/github-sync.md)
 - [tests/test_sync.py#def test_planning_is_idempotent_after_its_own_actions(](../../tests/test_sync.py#L188)
 - [plan-records](../../src/ubiq/features/plan-records.md)
-- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L326)
+- [tests/test_plan_records.py#def test_a_hand_added_blocked_by_link_on_a_step_is_drift(](../../tests/test_plan_records.py#L328)
 <!-- /ubiq:map -->
 
 </details>

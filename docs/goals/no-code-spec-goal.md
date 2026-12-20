@@ -48,10 +48,11 @@ criteria:
         anchor: npm run cucumber
     issues: [72]
     checks:
-      - tests/test_no_code_checks.py::test_the_no_code_recipe_passes_with_no_agent
-      - tests/test_no_code_checks.py::test_the_sample_runs_every_check_in_pre_commit
-      - tests/test_no_code_checks.py::test_ci_runs_the_recipe_on_every_push_and_pull_request
-      - tests/test_no_code_checks.py::test_sample_passes_ubiq_check
+      - tests/test_no_code_checks.py:
+          - test_the_no_code_recipe_passes_with_no_agent
+          - test_the_sample_runs_every_check_in_pre_commit
+          - test_ci_runs_the_recipe_on_every_push_and_pull_request
+          - test_sample_passes_ubiq_check
   AC3:
     assessment: partial
     support:
@@ -90,14 +91,17 @@ criteria:
         anchor: def test_configured_fences_check_field_names_and_count_term_uses(
     issues: [66, 67]
     checks:
-      - tests/test_criterion_scenarios.py::test_a_bound_criterion_without_a_scenario_is_e016
-      - tests/test_criterion_scenarios.py::test_results_must_cover_all_declared_cases
-      - tests/test_criterion_scenarios.py::test_a_passing_scenario_closes_the_criterion_issue
-      - tests/test_criterion_scenarios.py::test_without_a_passing_result_the_criterion_stays_open
-      - tests/test_fences.py::test_configured_fences_check_field_names_and_count_term_uses
-      - tests/test_fences.py::test_commented_fences_do_not_report_fields_or_count_terms
+      - tests/test_criterion_scenarios.py:
+          - test_a_bound_criterion_without_a_scenario_is_e016
+          - test_results_must_cover_all_declared_cases
+          - test_a_passing_scenario_closes_the_criterion_issue
+          - test_without_a_passing_result_the_criterion_stays_open
+      - tests/test_fences.py:
+          - test_configured_fences_check_field_names_and_count_term_uses
+          - test_commented_fences_do_not_report_fields_or_count_terms
   AC5:
     assessment: partial
+    priority: P1
     support:
     - feature: vale-export
       implementation:
@@ -134,9 +138,10 @@ criteria:
         anchor: def test_plan_next_for_a_repo_using_some_features(
     issues: [70]
     checks:
-      - tests/test_plan.py::test_shipped_features_form_a_valid_order
-      - tests/test_plan.py::test_plan_next_for_a_repo_using_some_features
-      - tests/test_plan.py::test_shipped_feature_codes_match_the_spec
+      - tests/test_plan.py:
+          - test_shipped_features_form_a_valid_order
+          - test_plan_next_for_a_repo_using_some_features
+          - test_shipped_feature_codes_match_the_spec
   AC7:
     assessment: partial
     support:

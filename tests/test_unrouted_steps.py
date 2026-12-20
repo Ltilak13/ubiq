@@ -106,6 +106,9 @@ UNROUTED_STEPS: set[tuple[str, str]] = {
     # no-code-dogfood/repeated-steps-decision tracks proposed decision 0041; the owner's merge accepts
     # it and the acceptance job closes the step with a review.
     ("no-code-dogfood", "repeated-steps-decision"),
+    # checked-evidence/grouped-checks tracks proposed decision 0042; the owner's merge accepts it and
+    # the acceptance job closes the step with a review.
+    ("checked-evidence", "grouped-checks"),
 }
 STEP = re.compile(r"^plan (\S+) step (\S+) ")
 
@@ -123,11 +126,12 @@ CONSTANT_FIELDS = {
 }
 # W022: decision 0021 shipped and spec.md cites it, so step decisions-log-state of plan
 # simplification-2 accepts it; it drops out of this set when that pull request lands.
-# docs/spec.md and the repeated-steps feature cite decision 0041 in the pull request that builds it,
-# the prototype of the decision; it drops out of this set when the owner's merge accepts it.
+# docs/github-sync.md cites decision 0042 in the pull request that builds it, and docs/spec.md and
+# the repeated-steps feature cite decision 0041 in the pull request that builds it; each is the
+# prototype of its decision and drops out of this set when the owner's merge accepts it.
 # docs/github-sync.md cites proposed decision 0044 in the pull request that builds it, its prototype;
 # it drops out of this set when the owner's merge accepts it.
-CITED_PROPOSED = {"view-baseline", "repeated-steps", "partial-steps"}
+CITED_PROPOSED = {"view-baseline", "grouped-checks", "repeated-steps", "partial-steps"}
 CITED = re.compile(r"^decision (\S+) is proposed but ")
 CONSTANT = re.compile(r"^field (\S+) is .* in all \d+ records of (\S+) that set it")
 
