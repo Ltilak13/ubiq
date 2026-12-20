@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from ubiq.checked_tables import TABLE
+from ubiq.checked.tables import TABLE
 from ubiq.cli import main
 
 ROOT = Path(__file__).resolve().parents[1]

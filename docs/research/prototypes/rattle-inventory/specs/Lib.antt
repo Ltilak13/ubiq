@@ -1,0 +1,11 @@
+-- The words that the contracts of the `inventory` crate use.
+-- Each word is a glossary term of inventory.md, or a phrase that its procedures use.
+-- Nobody checked this file with AnTT, so its syntax may be wrong.
+pub mod Text
+pub mod Words
+pub mod Actions
+pub from Rattle.inventory.specs.Text use same
+pub from Rattle.inventory.specs.Words use
+    ItemsKnown, ItemsUnique, SameTotals, State, TotalsFit, count_limit, has_item, has_label, item_index,
+    label_index, reserved_of, state, total_of, units_of
+pub from Rattle.inventory.specs.Actions use Follows, empty, opening, release, reserve, supply
