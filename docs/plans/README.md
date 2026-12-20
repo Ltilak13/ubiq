@@ -12,7 +12,9 @@ add or schedule a step.
 
 | Plan | Status | Issue |
 | --- | --- | --- |
+| [assumption-report](assumption-report.md) | active | - |
 | [checked-evidence](checked-evidence.md) | active | #829 |
+| [compiler-checks-decisions](compiler-checks-decisions.md) | active | #985 |
 | [decision-queue](decision-queue.md) | active | #775 |
 | [code-records-decisions](done/code-records-decisions.md) | done | #137 |
 | [feature-interactions](done/feature-interactions.md) | done | #156 |
@@ -20,9 +22,11 @@ add or schedule a step.
 | [frontmatter-tracking](done/frontmatter-tracking.md) | done | #118 |
 | [init-apply](done/init-apply.md) | done | #306 |
 | [simplification](done/simplification.md) | done | #373 |
+| [measure-check](measure-check.md) | active | - |
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
 | [no-code-spec-views](no-code-spec-views.md) | active | #64 |
 | [quick-adoption](quick-adoption.md) | active | #852 |
+| [reference-interpreter](reference-interpreter.md) | active | - |
 | [restate-and-split](restate-and-split.md) | active | #945 |
 | [schema-authoring](schema-authoring.md) | proposed | #89 |
 | [simplification-2](simplification-2.md) | active | #460 |

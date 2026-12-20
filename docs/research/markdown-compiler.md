@@ -503,9 +503,12 @@ The direction settles the questions of approach. This work remains:
 - Cucumber, [Markdown with Gherkin](https://github.com/cucumber/gherkin/blob/main/MARKDOWN_WITH_GHERKIN.md). Supported only by the JavaScript parser.
 - [Gauge: writing specifications](https://docs.gauge.org/writing-specifications). Markdown specs whose bullet points are steps.
 - [Attempto Controlled English](https://en.wikipedia.org/wiki/Attempto_Controlled_English) and its parser APE.
+- [Temporal and deontic words in records](temporal-and-deontic-logic.md). Which "never", "until", and "must" sentences the current checks can decide.
 - [Spec Kit](https://github.github.com/spec-kit/), [Kiro specs](https://kiro.dev/docs/specs/), and [Understanding spec-driven development](https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html) (Böckeler).
 - [leanblueprint](https://github.com/PatrickMassot/leanblueprint). Informal statements linked to Lean declarations.
 - [The Lean type system](https://lean-lang.org/doc/reference/latest/The-Type-System/) and [universes](https://lean-lang.org/doc/reference/latest/The-Type-System/Universes/).
 - [ASD-STE100](https://www.asd-ste100.org/). Simplified Technical English, Issue 9.
 - [Basic English](https://en.wikipedia.org/wiki/Basic_English) and [Britannica on Basic English](https://www.britannica.com/topic/Basic-English-artificial-language).
 - [Lean 4 releases](https://release.lean-lang.org/). The source of the toolchain that compiled the prototype's output.
+- [Rattle and the Markdown compiler](rattle-comparison.md). What a verified language suggests for a compiler with no required prover.
+- [Rattle crate for the inventory module](prototypes/rattle-inventory/README.md). A hand-written, unchecked sketch of what a Rattle emitter could write from the same record.
