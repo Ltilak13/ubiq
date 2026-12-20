@@ -6,7 +6,9 @@ steps:
   logical-form-question:
     requires: []
   reference-interpreter-question:
+    issue: 987
     requires: []
+    pr: 970
   assumption-report-question:
     requires: []
   measure-check-question:
