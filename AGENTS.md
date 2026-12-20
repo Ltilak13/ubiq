@@ -33,6 +33,7 @@ before you change what it covers, and link to it instead of restating it
 | Touch GitHub issues, labels, or the sync | [GitHub sync](docs/github-sync.md) |
 | Open, stack, or merge pull requests | [Stacks](docs/agents/stacks.md) |
 | Add or change an action in a workflow | [Pin a new GitHub Action](docs/agents/pin-github-action.md) |
+| Need to know how the code is laid out, or where a new check, block, or command goes | [Architecture](docs/architecture.md) |
 | Add, remove, or change an import between modules in `src/ubiq` | [Module map](docs/module-map.md) |
 <!-- /ubiq:check -->
 
