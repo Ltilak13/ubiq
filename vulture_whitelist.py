@@ -12,6 +12,7 @@ load_data  # schemas.py: reads a data file without an index, for scripts/review_
 load_glossary  # glossary.py: reads through a new index; commands share one through read_glossary, and step glossary-module of plan simplification cites its signature
 popitem  # index.py: FrozenDict blocks dict.popitem, a change no module in src/ubiq makes
 record_parts  # proof.py: scripts/cited_test_edits.py and scripts/cited_checks_fail_on_base.py share it
+renames  # revision.py: scripts/cited_test_edits.py and scripts/cited_checks_fail_on_base.py share it
 release_inclusion  # record_maps.py: one pull request's inclusion; releases() shares one history scan instead, and step scoped-record-maps of plan no-code-dogfood cites its tests
 
 # Kept for a reason the call graph cannot see.

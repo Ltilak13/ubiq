@@ -44,9 +44,11 @@ earlier record's `status` becomes `superseded`.
 | [command-surface](0024-command-surface.md) | #460 | accepted | 2026-12-14 | yes |
 | [decision-first-stack](0025-decision-first-stack.md) | #118 | accepted | 2026-12-14 | yes |
 | [sync-opens-plan-issues](0026-sync-opens-plan-issues.md) | #460 | accepted | 2026-12-14 | yes |
+| [markdown-structure-types](0027-markdown-structure-types.md) | #64 | accepted | 2026-12-16 | no |
 | [named-policy-lookups](0028-named-policy-lookups.md) | #113 | accepted | 2026-12-16 | no |
 | [table-keys](0029-table-keys.md) | #64 | accepted | 2026-12-15 | no |
 | [evidence-citations](0030-evidence-citations.md) | #73 | accepted | 2026-12-17 | no |
+| [glob-derived-registrations](0031-glob-derived-registrations.md) | #291 | accepted | 2026-12-17 | no |
 | [vale-vocabulary](0032-vale-vocabulary.md) | #68 | accepted | 2026-12-18 | no |
 | [markdown-example-runner](0033-markdown-example-runner.md) | #213 | accepted | 2026-12-17 | no |
 | [atomic-step-claim](0034-atomic-step-claim.md) | #832 | accepted | 2026-12-18 | no |
@@ -57,6 +59,7 @@ earlier record's `status` becomes `superseded`.
 | [tracking-package](0040-tracking-package.md) | #460 | accepted | 2026-12-18 | no |
 | [repeated-steps](0041-repeated-steps.md) | #113 | accepted | 2026-12-19 | yes |
 | [grouped-checks](0042-grouped-checks.md) | #829 | accepted | 2026-12-19 | no |
+| [checked-package](0043-checked-package.md) | #460 | accepted | 2026-12-20 | no |
 | [partial-steps](0044-partial-steps.md) | #832 | accepted | 2026-12-20 | no |
 | [reference-interpreter](0046-reference-interpreter.md) | #987 | accepted | 2026-12-20 | no |
 | [assumption-report](0047-assumption-report.md) | #75 | accepted | 2026-12-20 | no |

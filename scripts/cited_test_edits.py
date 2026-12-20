@@ -9,6 +9,8 @@ which puts the edit in front of that record's reviewer. A change to `edits:` alo
 when it adds an entry for that test: the entry names the test and says why it changed, so a
 refactor that keeps the assertions needs no rename.
 
+A record that git sees as moved is compared with itself at its old path.
+
 An `edits:` entry is an acknowledgement for the pull request that adds it. The script reports an
 entry that names a test the record does not cite, an entry that is new and names a test this pull
 request does not edit, and an entry from an earlier pull request when this one changes the record
@@ -31,7 +33,7 @@ from typing import Any
 from ubiq.config import load_config
 from ubiq.index import Index
 from ubiq.proof import cited, record_parts, source
-from ubiq.revision import checkout, resolve_baseline
+from ubiq.revision import checkout, renames, resolve_baseline
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,9 +52,12 @@ def review(root: Path, base: str) -> tuple[list[tuple[str, str, str]], list[tupl
     head = {(path, label): spec for path, label, spec in record_parts(here)}
     edited: list[tuple[str, str, str]] = []
     bad: list[tuple[str, str, str]] = []
-    with checkout(resolve_baseline(root, base)) as tree:
+    baseline = resolve_baseline(root, base)
+    with checkout(baseline) as tree:
         there = Index(load_config(tree))
-        before = {(path, label): spec for path, label, spec in record_parts(there)}
+        moved = renames(baseline)
+        # A record that moved is the same record: compare it with itself at its old path.
+        before = {(moved.get(path, path), label): spec for path, label, spec in record_parts(there)}
         changed = {node for key, spec in before.items() for node in cited(spec)
                    if (was := source(node, there)) is not None and was != source(node, here)}
         for (path, label), spec in before.items():

@@ -571,7 +571,7 @@ PROVED_BUT_PROPOSED = {"schema-authoring"}
 
 def test_a_proposed_plan_has_no_step_with_proof():
     # `proposed` means no work started (docs/github-sync.md); a step with a pr, checks or scenario says it did.
-    for path in sorted(Path("docs/plans").glob("*.md")):
+    for path in sorted(Path("docs/plans").rglob("*.md")):
         record = front(path) if path.name != "README.md" else {}
         if record.get("status") != "proposed" or record["name"] in PROVED_BUT_PROPOSED:
             continue
@@ -581,7 +581,7 @@ def test_a_proposed_plan_has_no_step_with_proof():
 
 def test_a_goal_that_an_active_plan_advances_is_not_proposed():
     goals = {front(p)["name"]: front(p)["status"] for p in Path("docs/goals").glob("*-goal.md")}
-    for path in sorted(Path("docs/plans").glob("*.md")):
+    for path in sorted(Path("docs/plans").rglob("*.md")):
         record = front(path) if path.name != "README.md" else {}
         if record.get("status") != "active":
             continue

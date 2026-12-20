@@ -317,6 +317,91 @@ steps:
           - test_only_the_github_adapter_opens_a_network_connection
       - tests/test_module_map.py:
           - test_a_module_in_a_package_is_drawn_by_its_dotted_name_inside_its_package
+  checked-package-decision:
+    requires: []
+    branch: claude/sweet-keller-nuiq4e
+    base: main
+    pr: 953
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision checked-package by merging pull request 953."
+      at: f61d312f0d7a57f490de256a624022136f054d9f
+      date: 2026-12-20
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
+  checked-package:
+    requires: [checked-package-decision]
+    branch: claude/sweet-keller-nuiq4e-checked-package
+    base: claude/sweet-keller-nuiq4e
+    pr: 952
+    checks:
+      - tests/test_module_jobs.py:
+          - test_the_checked_package_holds_exactly_the_modules_that_read_the_check_marker
+  finish-command:
+    priority: P3
+    requires: []
+    branch: claude/sweet-keller-nuiq4e-finish-command
+    base: claude/sweet-keller-nuiq4e-checked-package
+    pr: 962
+    checks:
+      - tests/test_local_checks_match_ci.py:
+          - test_the_finish_script_runs_each_check_command_of_the_quality_and_test_jobs_of_ci
+          - test_agents_md_names_the_finish_script_and_lists_the_commands_it_runs
+  architecture-page:
+    priority: P3
+    requires: []
+    branch: claude/sweet-keller-nuiq4e-architecture-page
+    base: claude/sweet-keller-nuiq4e-finish-command
+    pr: 961
+    checks:
+      - tests/test_architecture_page.py:
+          - test_the_page_lists_each_package_of_ubiq_with_its_docstring
+          - test_a_package_that_the_page_lacks_fails_the_check_until_the_page_is_rewritten
+          - test_a_package_without_a_docstring_fails_the_check
+          - test_every_module_the_page_names_exists_and_ubiq_yaml_scans_the_page
+          - test_agents_md_routes_to_the_architecture_page
+  done-plans-aside:
+    priority: P3
+    requires: []
+    branch: claude/sweet-keller-nuiq4e-done-plans-aside
+    base: claude/sweet-keller-nuiq4e-readme-install-first
+    pr: 959
+    checks:
+      - tests/test_plan_folders.py:
+          - test_a_plan_in_the_done_folder_is_done
+          - test_a_done_plan_is_still_a_plan_record_and_is_listed_in_the_plans_readme
+      - tests/test_plan_index_subfolders.py:
+          - test_the_plan_list_stays_in_the_folder_above_every_plan_when_a_done_folder_sorts_first
+      - tests/test_plan_scripts_read_done_plans.py:
+          - test_the_acceptance_script_reads_the_plans_in_both_folders
+          - test_the_prototype_section_script_finds_a_step_of_a_done_plan_by_its_pull_request
+          - test_the_decision_gate_reads_the_plans_of_a_revision_in_both_folders
+      - tests/test_cited_test_edits.py:
+          - test_a_record_that_moved_to_another_folder_keeps_its_earlier_entries_without_a_report
+      - tests/test_cited_checks_fail_on_base.py:
+          - test_a_record_that_only_moved_to_another_folder_cites_nothing_new
+  done-plan-move:
+    requires: [done-plans-aside]
+    branch: claude/sweet-keller-nuiq4e-done-plan-move
+    base: claude/sweet-keller-nuiq4e-done-plans-aside
+    pr: 965
+    checks:
+      - tests/test_move_done_plans.py:
+          - test_a_done_plan_and_its_feature_file_move_and_a_plan_with_work_stays
+          - test_links_to_a_moved_plan_and_links_inside_it_reach_the_same_files
+          - test_a_link_in_code_is_left_alone_and_a_file_that_is_not_markdown_is_reported
+          - test_a_second_run_moves_nothing
+          - test_the_record_prs_job_moves_done_plans_before_the_maps_and_commits_both_sides_of_a_move
+          - test_a_plan_in_the_plans_folder_is_not_done
+  readme-install-first:
+    priority: P3
+    requires: []
+    branch: claude/sweet-keller-nuiq4e-readme-install-first
+    base: claude/sweet-keller-nuiq4e-architecture-page
+    pr: 960
+    checks:
+      - tests/test_readme.py:
+          - test_the_install_and_the_first_check_come_before_the_skill_installation
   cli-shared-setup:
     issue: 551
     requires: []
@@ -651,6 +736,9 @@ steps:
           - test_the_generated_decision_list_links_each_record_by_a_relative_path
           - test_a_stale_plan_list_fails_the_check_and_maps_write_fixes_it
           - test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links
+    edits:
+      - test: tests/test_reachable_indexes.py::test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links
+        why: "now also lists the plans in docs/plans/done (done-plans-aside), so they stay reachable; assertions unchanged"
   record-index-proof:
     issue: 575
     requires: []
@@ -669,6 +757,11 @@ steps:
       - tests/test_plan_records.py:
           - test_a_proposed_plan_has_no_step_with_proof
           - test_a_goal_that_an_active_plan_advances_is_not_proposed
+    edits:
+      - test: tests/test_plan_records.py::test_a_proposed_plan_has_no_step_with_proof
+        why: "now also reads the plans in docs/plans/done (done-plans-aside); assertions unchanged"
+      - test: tests/test_plan_records.py::test_a_goal_that_an_active_plan_advances_is_not_proposed
+        why: "now also reads the plans in docs/plans/done (done-plans-aside); assertions unchanged"
   decisions-log-state:
     issue: 577
     priority: P1
@@ -925,6 +1018,9 @@ steps:
       - tests/test_core_shape.py:
           - test_a_lenient_repository_graph_reads_a_linked_field_as_the_scan_does
           - test_no_reader_takes_a_lenient_flag_beside_the_index_that_holds_it
+    edits:
+      - test: tests/test_core_shape.py::test_no_reader_takes_a_lenient_flag_beside_the_index_that_holds_it
+        why: "Decision 0043 moves the readers into the package `ubiq.checked`, so the test imports them from their new paths; assertions unchanged"
   scan-errors-always-kept:
     priority: P3
     requires: []
@@ -1092,7 +1188,7 @@ steps:
 
 # Simplify ubiq's internals, part 2
 
-Plan [simplification](simplification.md) left two steps open for design: `record-index` and `unreferenced-symbols`. Their design is settled, so they move here, and plan `simplification` is done. Like that plan, a step gets `checks:` in the pull request that starts its work, which cites the tests that prove it. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
+Plan [simplification](done/simplification.md) left two steps open for design: `record-index` and `unreferenced-symbols`. Their design is settled, so they move here, and plan `simplification` is done. Like that plan, a step gets `checks:` in the pull request that starts its work, which cites the tests that prove it. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
 
 `unreferenced-symbols` starts after `record-index`, so it counts references through the same index.
 `confirm-comments` is tracked by its pull request and has no issue, and it needs no other step first. The audit steps are in the [Audit steps](#audit-steps) section.
@@ -1125,7 +1221,7 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 
 ### Bugs
 
-- `malformed-record-crash`: `ubiq check`, `ubiq sync github`, and `ubiq next` stop with a traceback when a goal or plan record has a malformed nested field. Reproduced: set a criterion to `assessment: met` with no `review`, and `ubiq check` raises `KeyError: 'review'` from `goal_desired` in [sync.py](../../src/ubiq/tracking/sync.py) (line 339) instead of reporting E009. The same class: `_goal_body` indexes `criterion['support']` and `criterion['gap']`, and `.get` is called on a criterion or step that is not a mapping. `_Kind.load` converts only `RecordError`, and the adoption rule in [build.py](../../src/ubiq/build.py) catches `OSError`, `ValueError`, `MeasurementError` and `SyncError`. No criterion is `met` today, so the first person who marks one and forgets `review` gets the traceback. Step `load-data-errors` of plan [simplification](simplification.md) fixed the unreadable-YAML variant only. Turn `KeyError`, `TypeError` and `AttributeError` from `_Records.desired` into a `SyncError` that names the record, so the author sees the schema's E009.
+- `malformed-record-crash`: `ubiq check`, `ubiq sync github`, and `ubiq next` stop with a traceback when a goal or plan record has a malformed nested field. Reproduced: set a criterion to `assessment: met` with no `review`, and `ubiq check` raises `KeyError: 'review'` from `goal_desired` in [sync.py](../../src/ubiq/tracking/sync.py) (line 339) instead of reporting E009. The same class: `_goal_body` indexes `criterion['support']` and `criterion['gap']`, and `.get` is called on a criterion or step that is not a mapping. `_Kind.load` converts only `RecordError`, and the adoption rule in [build.py](../../src/ubiq/build.py) catches `OSError`, `ValueError`, `MeasurementError` and `SyncError`. No criterion is `met` today, so the first person who marks one and forgets `review` gets the traceback. Step `load-data-errors` of plan [simplification](done/simplification.md) fixed the unreadable-YAML variant only. Turn `KeyError`, `TypeError` and `AttributeError` from `_Records.desired` into a `SyncError` that names the record, so the author sees the schema's E009.
 - `sync-root-flag`: `ubiq sync --root DIR github ...` ignores `DIR`. `--root` is defined on both `sync` and `sync github` in [cli.py](../../src/ubiq/cli.py) (lines 1140 and 1146), and the subparser default `.` overwrites the parsed value: `parser().parse_args(['sync', '--root', '/some/repo', 'github', '--check']).root` is `'.'`. An `--apply` can therefore run against the current directory when another one was named. `ubiq sync --write github` is also accepted and ignored. Give the nested `--root` `default=argparse.SUPPRESS`, and reject `--write` together with `github`.
 - `results-and-apply-errors`: Two failure paths end in a traceback. `ubiq adoption --results FILE` raises `TypeError` for `{"version": 1, "results": {}}` and `KeyError: 'feature'` for `{"version": 1, "results": [{}]}`: `load_results` in [scenarios.py](../../src/ubiq/scenarios.py) raises them, `_sync` and `cmd_next` in `sync.py` catch them, and `cmd_adoption` in `cli.py` does not. In `_sync`, `github.apply` sits in a `try`/`finally` with no `except`, so an HTTP error on a write, such as a rate-limit 403, ends as a traceback with exit 1, the same code as "findings a sync cannot fix" (found with a stub transport, not run against GitHub). Raise one `ResultsError(ValueError)` from `load_results`, catch `OSError` around `apply`, print `error:` and return 2.
 - `github-paging`: `_commits` in `sync.py` reads one page of 100 commits, so a pull request with more commits loses the later `Refs #n` lines and closing keywords. The adapter has eight hand-written page loops and nine spellings of the `https://api.github.com/repos/{repo}` base URL. Add one `_paged(path)` generator and one base URL, and read commits through it.
@@ -1143,9 +1239,9 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 - `leaf-types-module`: The 11 forced function-level imports come from five misplaced symbols. `LoadError` lives in `schemas.py`, and `files`, `scan` and `records` need it. `Diagnostic` lives in [check.py](../../src/ubiq/check.py), which imports `scan`, and `blocks` needs it. `FRONTMATTER_RE` lives in `records.py`, and `markdown` imports `records` only for it. [index.py](../../src/ubiq/index.py) imports `schemas`, `records` and `markdown` at load, though [decision 0017](../decisions/0017-one-record-index-per-run.md) says the index sits below `glossary` and `schemas`, so the modules it serves import it lazily. And [config.py](../../src/ubiq/config.py) validates `record_maps.presets`. Move `LoadError`, `Diagnostic`, `FRONTMATTER_RE` and the two YAML loaders to a leaf module, parse map presets in `config`, and correct the layering sentence in decision 0017 or the code. Do this after `hoist-lazy-imports`.
 - `index-only-reads`: Decision 0017 says the index is the only way a command reads a file, and the code keeps a second path. 69 signatures take `index: Index | None` against 39 that require it, and each optional one keeps an uncached fallback (`records.py`, `globs.py`, [discovery.py](../../src/ubiq/discovery.py), `schemas.py`, `index.py`). A check reads files directly in `build.py`, [catalog.py](../../src/ubiq/catalog.py), [state_diagram.py](../../src/ubiq/state_diagram.py), [support_check.py](../../src/ubiq/support_check.py), [candidates.py](../../src/ubiq/candidates.py), [overlap.py](../../src/ubiq/overlap.py) and [readmes.py](../../src/ubiq/readmes.py), and [dependencies.py](../../src/ubiq/dependencies.py) holds an index that it does not pass on. `RecordFile.read` drops the frontmatter text, so [moves.py](../../src/ubiq/moves.py) and [decisions.py](../../src/ubiq/decisions.py) each keep a `_field_line` that reads the file again, `load_goal` reads the goal again, and seven diagnostics in `scenarios.py` point at line 1. One check reads 31 files more than once. The record index tests use a fixture with no goals, moves or adoption, so they do not see this. Require `index` on the load path, delete the fallbacks, carry the text on `RecordFile`, and delete both `_field_line` copies.
 - `load-config-sections`: `load_config` in `config.py` is one function of about 200 lines with a cyclomatic complexity of 51. Edges, sync, coverage, support, fences and policies have helper parsers; glossary rules, the Spec Kit walk, catalogs, schemas, delimiters, symbols and adoption are inline. `Config.adoption` and `Config.maps` stay raw dicts, and `maps` is parsed again twice in [record_maps.py](../../src/ubiq/record_maps.py). The messages are bespoke, so a JSON Schema is not a replacement. Give each inline section a parser like the existing ones, and store parsed presets on `Config`.
-- `one-fence-reader`: Fence tracking exists in four places with three grammars that disagree: [markdown.py](../../src/ubiq/markdown.py), [blocks.py](../../src/ubiq/blocks.py), [field_edits.py](../../src/ubiq/field_edits.py) and [view_edits.py](../../src/ubiq/view_edits.py). Snippets show three differences: a `~~~` fence with a backtick in its info string, a tab-indented fence, and a fence closed by a line that carries an info string. The effect today is small, because `plan_field_links` filters by the scanner's references. Step `marked-blocks` of plan [simplification](simplification.md) unified markers, not fences. Add one fence iterator in `markdown.py`, and use it in all four.
+- `one-fence-reader`: Fence tracking exists in four places with three grammars that disagree: [markdown.py](../../src/ubiq/markdown.py), [blocks.py](../../src/ubiq/blocks.py), [field_edits.py](../../src/ubiq/field_edits.py) and [view_edits.py](../../src/ubiq/view_edits.py). Snippets show three differences: a `~~~` fence with a backtick in its info string, a tab-indented fence, and a fence closed by a line that carries an info string. The effect today is small, because `plan_field_links` filters by the scanner's references. Step `marked-blocks` of plan [simplification](done/simplification.md) unified markers, not fences. Add one fence iterator in `markdown.py`, and use it in all four.
 - `frontmatter-key-lines`: "The line of a frontmatter key" is written five to seven times: in [xref.py](../../src/ubiq/xref.py) (twice), `readmes.py`, `state_diagram.py`, `scan.py`, `schemas.py` and `catalog.py`. `value_of` in `scan.py` and `field_text` in `field_edits.py` overlap, and the second uses a third loader, `yaml.BaseLoader`. In `xref.py`, `values`, `instances` and `groups` are three copies of one recursive walker that differ only in the base case, and `pr_numbers` does the job of `step_prs` in `record_maps.py`, which lacks the bool exclusion. Add one `Entry` view that maps a key path to its line, make `values` and `groups` filters over `instances`, and have `step_prs` call `pr_numbers`.
-- `module-jobs`: Some modules hold two jobs, and some jobs have several homes. `record_maps.py` holds preset parsing, views, and release inclusion through `git log`. [baseline.py](../../src/ubiq/baseline.py) holds an unrelated `Problem` type, one of three diagnostic shapes with `check.py` and `state_diagram.py`. Git subprocess calls sit outside [revision.py](../../src/ubiq/revision.py), in `coverage.py`, `field_edits.py` and `record_maps.py`. Relative-path display is written again in [writes.py](../../src/ubiq/writes.py), `baseline.py`, [related.py](../../src/ubiq/related.py), `readmes.py`, `schemas.py` and `build.py`. [advances.py](../../src/ubiq/advances.py) keeps an eighth copy of the schema-file walk that step `schema-file-walk` of plan [simplification](simplification.md) did not list, and it imports the private `_readable_annotations`; [cycles.py](../../src/ubiq/cycles.py) imports the private `_in_namespace`. Give git calls, path display, and the schema-file walk one owner each, and make the two private names public or move their callers.
+- `module-jobs`: Some modules hold two jobs, and some jobs have several homes. `record_maps.py` holds preset parsing, views, and release inclusion through `git log`. [baseline.py](../../src/ubiq/baseline.py) holds an unrelated `Problem` type, one of three diagnostic shapes with `check.py` and `state_diagram.py`. Git subprocess calls sit outside [revision.py](../../src/ubiq/revision.py), in `coverage.py`, `field_edits.py` and `record_maps.py`. Relative-path display is written again in [writes.py](../../src/ubiq/writes.py), `baseline.py`, [related.py](../../src/ubiq/related.py), `readmes.py`, `schemas.py` and `build.py`. [advances.py](../../src/ubiq/advances.py) keeps an eighth copy of the schema-file walk that step `schema-file-walk` of plan [simplification](done/simplification.md) did not list, and it imports the private `_readable_annotations`; [cycles.py](../../src/ubiq/cycles.py) imports the private `_in_namespace`. Give git calls, path display, and the schema-file walk one owner each, and make the two private names public or move their callers.
 - `proof-judgment`: The judgment "is this record proved" is spread over four modules. `sync.py` holds `_criterion_met`, `_executable_outcome`, `_executable_text`, `_review_text` and `_step_proof`, with per-kind copies in `goal_desired`, `plan_desired` and `feature_desired`. `scenarios.py` holds the proof-routing diagnostics (W011, W012, W014, W017, E019) and restates the predicate. `advances.py` takes two callbacks so that it need not import `sync`. One scenario proof has two phrasings. Add one `judge` function in `proof.py` that returns the outcome and its text, and move those diagnostics beside it.
 - `sync-plan-shape`: `plan()` in `sync.py` has 14 parameters, 8 of them passed by position, and 133 lines. Five findings that behave like facts sit inline beside `FACTS`, and there are ten switches on `item.kind`, although the module docstring says a new fact changes nothing else. `Desired` has 28 fields. `_sync` has 110 lines, reads environment variables in four places, and uses six `getattr(args, ...)` calls only because eight test files build partial namespaces by hand. Pass one snapshot dataclass to `plan`, turn the inline blocks into fact functions, pass one options object, and give each output mode a function.
 - `split-sync-module`: `sync.py` has 2,459 lines and splits along its own banners: types (150 lines), records to `Desired` (745), the planner (890), the GitHub adapter (350), and the command (330, of which `ubiq next` is 85). Name use across those sections is acyclic. The costs to plan for are the sidecar [sync.md](../../src/ubiq/tracking/sync.md) (34 symbol records), `symbols.coverage`, and the references to `symbol:ubiq.sync.*` in [feature.yaml](../../.ubiq/schemas/feature.yaml). Extract the adapter first and `ubiq next` second. Do this after `sync-plan-shape`.
@@ -1262,9 +1358,21 @@ Dropped: the audit also found that `diagram` in [record_maps.py](../../src/ubiq/
 - `tracked-stacks`: `Stack` mirrors three fields of `Desired`, and `Snapshot` carries the same records twice. Keep the tracked records on `Snapshot` and derive the stacks in `plan`. Change their symbol records in [sync.md](../../src/ubiq/tracking/sync.md) in the same pull request.
 - `sync-action-table`: `main` now classifies each action in `ACTIONS`, which the audit asked for, but `NOT_DRIFT` and `REPORT_ONLY` restate two of its classes as tuples, and `_report_unbacked` and `_report_stale` each print one class that `_report` can print. Make `drift` and `_report_only` read `ACTIONS`, and print the listed classes in one function. Keep the exceptions for `unbacked` and `pending`.
 - `record-prs-out-of-planner`: The `--record-prs` mode, with the status writing that `main` added, is about 200 lines inside the planner. It calls the private `_paged`, `_call` and `_issue` of `github.py`. Give `GitHub` public reads, move the mode beside `set_step_pr` in `landed.py`, and keep the [module map](../module-map.md) true.
-- `generated-block-table`: Five generated blocks have five implementations: [decisions.py](../../src/ubiq/decisions.py) and [plan_index.py](../../src/ubiq/plan_index.py) share all but the kind and the rows, the test for exactly one readable block is written several times, and [reference_blocks.py](../../src/ubiq/reference_blocks.py) has its own check and rewrite. Keep one mechanism with a row for each block. Plan [fewer-commands](fewer-commands.md) moved these generators into `ubiq maps`, so the step can start.
+- `generated-block-table`: Five generated blocks have five implementations: [decisions.py](../../src/ubiq/decisions.py) and [plan_index.py](../../src/ubiq/plan_index.py) share all but the kind and the rows, the test for exactly one readable block is written several times, and [reference_blocks.py](../../src/ubiq/reference_blocks.py) has its own check and rewrite. Keep one mechanism with a row for each block. Plan [fewer-commands](done/fewer-commands.md) moved these generators into `ubiq maps`, so the step can start.
 - `kind-table`: `_Kind` in `sync.py` has four subclasses, and each `desired` method only unpacks the context into a public function with the same parameters. A table with a row for each kind can replace the classes. About 140 test calls use the `*_desired` functions, and `typed-work-records` changes their arguments, so do this step after it.
 - `tracking-package`: Move `sync`, `github`, `landed`, and `ready` into the package [src/ubiq/tracking](../../src/ubiq/tracking) as [decision 0040](../decisions/0040-tracking-package.md) says, and make the module map and the tests that list the modules walk the package.
+- `checked-package-decision`: Accept or reject [decision 0043](../decisions/0043-checked-package.md), which puts the six modules that check an author-written structure in the package `ubiq.checked`. A decision is a judgment, so the step is done with a `review` when the owner accepts it.
+- `checked-package`: Move `authored`, `checked_lists`, `checked_outlines`, `checked_tables`, `checked_task_lists`, and `table_keys` into the package `src/ubiq/checked` as decision 0043 says, drop the `checked_` prefix, and add the test that pins which modules belong.
+
+## Navigation steps
+
+A review on 2026-12-19 asked what a person or an agent has to read before changing this repository. The structure steps above cover the code. These four cover the way in, and none of them needs a decision.
+
+- `finish-command`: [AGENTS.md](../../AGENTS.md#before-you-finish) lists seven commands to run before a change is finished, and `local-checks-match-ci` made that list match CI. An agent still runs seven commands in every session and reads seven outputs. Add one script that runs them in order, prints only the output of a command that fails, and exits with its status, and make `AGENTS.md` name that script. A test asserts that the script runs each command that the `quality` and `test` jobs of [ci.yml](../../.github/workflows/ci.yml) run.
+- `architecture-page`: No page says how the code is laid out. The [module map](../module-map.md) is a generated graph of 76 modules, and it shows imports, not jobs. Add a page of about a hundred lines that names the load path from `config` through `records` and `schemas` to `build`, says what each package holds, and says where a new check, a new generated block, and a new command go. Link it from `AGENTS.md` and the README. Generate the list of packages from their docstrings, so that the page fails `ubiq check` when a package is added.
+- `done-plans-aside`: `docs/plans` holds 16 plans in one folder, six of them `done`, and this record has more than 1,200 lines. A reader who opens the folder cannot tell the six from the rest without the generated list. Decide where a `done` plan lives, for example `docs/plans/done/`, and move the six. Count first what cites them: a cited test of a `done` plan still has to resolve, and the glossary rule in [ubiq.yaml](../../ubiq.yaml) matches `docs/plans/[a-z]*.md`.
+- `done-plan-move`: `done-plans-aside` moved the six `done` plans by hand, and the `record-prs` job of the [sync workflow](../../.github/workflows/github-sync.yml) sets `status: done` on `main` without moving the file, so the next finished plan would stay in `docs/plans`. Add a script that moves each `done` plan and its `.feature` file to `docs/plans/done` and rewrites the relative links to it and inside it, run it in that job before the maps are regenerated, and test that `docs/plans` holds no `done` plan.
+- `readme-install-first`: The install command in [README.md](../../README.md) is at line 101, after the skill directory layout. A reader who wants to try ubiq reads how to copy five skill directories first. Put the install and a first `ubiq check` directly under "How it works", and move the skill layout below it or into [guide.md](../guide.md). Criterion AC4 of the [quick adoption goal](../goals/quick-adoption-goal.md) owns the one-sentence statement and the demo, so this step changes the order only.
 
 ## Plan issue steps
 
@@ -1274,5 +1382,5 @@ A plan must name its `issue`, and the sync never opens one, so new plans borrow 
 - `plan-issue-optional`: `issue` becomes optional on a plan, in [plan.yaml](../../.ubiq/schemas/plan.yaml) and in `load_plan` in [sync.py](../../src/ubiq/tracking/sync.py). A plan without it passes `ubiq check`, and the sync reads it. The plan field table in [spec.md](../spec.md#plan-records) says when the sync opens the issue.
 - `plan-issue-opened`: `plan_issue_desired` gives an active plan with no `issue` the marker `ubiq-plan: <plan>`, a title, and a body, and opens its issue. A step of that plan finds its parent issue by the marker; until the issue exists, the step's sub-issue link waits with a pending warning. The plan marker stays apart from the two-word step marker. [Plan behavior](../github-sync.md#plan-behavior) describes it.
 - `plan-issue-write-back`: `ubiq sync github --record-prs` writes the number of the issue that carries a plan's marker into that plan as `issue`, so the `record-prs` job of the [sync workflow](../../.github/workflows/github-sync.yml) commits it as it commits a step's `pr`.
-- `fewer-commands-own-issue`: Plan [fewer-commands](fewer-commands.md) is active and names #460, this plan's issue, so its step issues are sub-issues of #460. It drops `issue`, so the sync opens its own issue and moves the step issues under it.
+- `fewer-commands-own-issue`: Plan [fewer-commands](done/fewer-commands.md) is active and names #460, this plan's issue, so its step issues are sub-issues of #460. It drops `issue`, so the sync opens its own issue and moves the step issues under it.
 - `decision-queue-own-issue`: Plan [decision-queue](decision-queue.md) is active and names #118, the issue of the work tracking goal, so its step issues are sub-issues of #118. It drops `issue`, so the sync opens its own issue and moves the step issues under it. It lands after `plan-issue-decision` in the stack, because `main` gained the plan after the stack was built.

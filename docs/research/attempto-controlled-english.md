@@ -1,7 +1,7 @@
 # Attempto Controlled English and the two checkers
 
 Status: research. This document answers one question of the
-[code-records-decisions plan](../plans/code-records-decisions.md):
+[code-records-decisions plan](../plans/done/code-records-decisions.md):
 which constructs of Attempto Controlled English (ACE) can both Lean and
 Hypothesis check. It proposes no decision and changes no record. The
 [Markdown compiler design](markdown-compiler.md) asks for a controlled language
@@ -121,7 +121,7 @@ generated sentences exercise the rules.
 
 ## Anaphora: the interpretation rule
 
-This section is for the [pronoun-references](../plans/code-records-decisions.md)
+This section is for the [pronoun-references](../plans/done/code-records-decisions.md)
 step, which asks whether a pronoun can be a link to the value it names, or
 whether ACE's interpretation rule works better. The rules below are from the
 [interpretation page](https://attempto.ifi.uzh.ch/site/docs/ace_interpretationrules.html),

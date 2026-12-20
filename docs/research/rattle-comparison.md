@@ -4,7 +4,7 @@ Status: research. This document compares Anthropic's Rattle with ubiq and
 with the planned [Markdown compiler](markdown-compiler.md). It proposes no
 decision and changes no record. The ideas in
 [what to take from Rattle](#what-to-take-from-rattle) are candidates for steps
-of the [code-records-decisions plan](../plans/code-records-decisions.md), and
+of the [code-records-decisions plan](../plans/done/code-records-decisions.md), and
 each one needs its own decision first.
 
 ## Sources and limits
