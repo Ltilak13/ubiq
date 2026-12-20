@@ -1,0 +1,82 @@
+-- The twin of each action: a pure function that follows the steps of its procedure in
+-- inventory.md. Each action's contract ties the action to its twin.
+from Prim.Native.Nat use ℕ
+from RattleGenerated.Prelude use
+    Err, List, None, Ok, Option, Result, Some, [], cond, ltb, not, ⊤, ◌+◌, ◌++◌, ◌-◌, ◌∷◌, ◌≡◌
+from Rattle.inventory.types use
+    Active, Allocation, DuplicateReservation, Entry, Failure, InsufficientStock, Item, Label, Quantity,
+    Released, Reservation, Status, UnknownItem, UnknownReservation
+from Rattle.inventory.specs.Text use same
+from Rattle.inventory.specs.Words use State, has_item, has_label, units_of
+
+-- The stock with no items.
+abbrev pub empty : State
+empty = record { available = []; reservations = [] }
+
+-- opening stock: widget 5, gadget 0, and no reservations. A text is its bytes.
+abbrev pub widget : Item
+widget = Item.make [ 119, 105, 100, 103, 101, 116 ]
+
+abbrev pub gadget : Item
+gadget = Item.make [ 103, 97, 100, 103, 101, 116 ]
+
+abbrev pub opening : State
+opening = record { available = [ Entry.make widget 5, Entry.make gadget 0 ]; reservations = [] }
+
+-- Set the count of the first entry for the item, or add an entry at the end.
+abbrev pub put : List Entry → Item → ℕ → List Entry
+put [] item units = [ Entry.make item units ]
+put (entry ∷ rest) item units =
+    cond (same entry.item.text item.text) (Entry.make entry.item units ∷ rest) (entry ∷ put rest item units)
+
+-- Mark the first reservation with the label as released.
+abbrev pub mark : List Reservation → List ℕ → List Reservation
+mark [] _ = []
+mark (reservation ∷ rest) name =
+    cond (same reservation.label.text name)
+        (Reservation.make reservation.allocation reservation.label Released ∷ rest)
+        (reservation ∷ mark rest name)
+
+-- "the reservation with the label"
+abbrev pub find : List Reservation → List ℕ → Option Reservation
+find [] _ = None
+find (reservation ∷ rest) name = cond (same reservation.label.text name) (Some reservation) (find rest name)
+
+-- supply
+abbrev pub supply : State → ℕ → Item → State
+supply s units item = record {
+    available = put s.available item units;                    -- step 1
+    reservations = s.reservations;
+  }
+
+-- reserve
+abbrev pub reserve : State → Quantity → Item → Label → Result State Failure
+reserve s quantity item label =
+    cond (not (has_item s.available item.text)) (Err UnknownItem)                       -- step 1
+    (cond (has_label s.reservations label.text) (Err DuplicateReservation)             -- step 2
+    (cond (ltb (units_of s.available item.text) quantity.units) (Err InsufficientStock) -- step 3
+    (Ok record {
+        available = put s.available item (units_of s.available item.text - quantity.units);         -- step 4
+        reservations = s.reservations ++ [ Reservation.make (Allocation.make item quantity) label Active ]; -- step 5
+      })))
+
+-- release. The twin has no order of writes, so steps 3 and 4 are in the record's order.
+abbrev pub release-at : State → Reservation → Status → Result State Failure
+release-at s _ Released = Ok s                                                          -- step 2
+release-at s reservation Active = Ok record {
+    available = put s.available reservation.allocation.item
+        (units_of s.available reservation.allocation.item.text + reservation.allocation.quantity.units); -- step 3
+    reservations = mark s.reservations reservation.label.text;                          -- step 4
+  }
+
+abbrev pub release-found : State → Option Reservation → Result State Failure
+release-found _ None = Err UnknownReservation                                           -- step 1
+release-found s (Some reservation) = release-at s reservation reservation.status
+
+abbrev pub release : State → Label → Result State Failure
+release s label = release-found s (find s.reservations label.text)
+
+-- How an action's result and new stock follow from its twin's outcome.
+abbrev pub Follows : Result State Failure → Result ⊤ Failure → State → Type 0
+Follows (Ok after) outcome now = (outcome ≡ Ok tt) × (now ≡ after)
+Follows (Err error) outcome _ = outcome ≡ Err error

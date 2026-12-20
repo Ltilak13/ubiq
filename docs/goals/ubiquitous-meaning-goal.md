@@ -5,7 +5,7 @@ summary: Terms linked to the code that implements them, and definitions compared
 criteria:
   AC1:
     assessment: partial
-    priority: P3
+    priority: P2
     support:
       - feature: symbol-records
         implementation:
@@ -18,7 +18,7 @@ criteria:
     missing_checks: "A test where a glossary term links to a symbol through a language-server or SCIP index, and a test where `ubiq check` reports a term or record link to a symbol ID that does not exist."
   AC2:
     assessment: partial
-    priority: P3
+    priority: P2
     support:
       - feature: symbol-records
         implementation:
