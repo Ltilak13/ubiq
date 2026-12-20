@@ -1,10 +1,10 @@
 ---
 name: reference-interpreter
 question: 987
-status: proposed
+status: accepted
 accept_on_merge: true
-decided: 2026-12-19
-by: proposed in a Claude Code session on 2026-12-19, for step reference-interpreter of plan reference-interpreter
+decided: 2026-12-20
+by: "Ltilak13 accepted it by merging pull request 970"
 built: false
 options: [each emitter defines its own semantics, a written semantics only, a reference interpreter plus differential tests, a proof per emitter]
 outcome:

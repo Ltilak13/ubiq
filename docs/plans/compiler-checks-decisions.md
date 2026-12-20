@@ -9,6 +9,13 @@ steps:
     issue: 987
     requires: []
     pr: 970
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision reference-interpreter by merging pull request 970."
+      at: 72e08e2b3fb7e93ddb41dfa61622dadbd81d0daa
+      date: 2026-12-20
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   assumption-report-question:
     requires: []
   measure-check-question:
