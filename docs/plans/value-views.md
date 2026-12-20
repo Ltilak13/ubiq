@@ -4,6 +4,9 @@ status: active
 steps:
   value-views-decision:
     requires: []
+    branch: claude/focused-hypatia-5zk6w1
+    base: main
+    pr: 1018
   nested-field-links:
     requires: [value-views-decision]
     advances:
@@ -51,7 +54,7 @@ checked view, and builds the checks that make it so.
 
 A step gets `checks:` in the pull request that starts its work.
 
-<!-- ubiq:map preset=plan-prerequisites base=abb3cb9d0dc8 -->
+<!-- ubiq:map preset=plan-prerequisites base=d8042ba87a4e -->
 ```mermaid
 flowchart LR
   accTitle: Which value-views steps wait on which?
@@ -63,21 +66,26 @@ flowchart LR
     nested-field-links waits on value-views-decision.
     restatement-links waits on value-views-decision.
     Nothing waits on constant-values, declared-fields and restatement-links.
+    Implemented by pull requests: value-views-decision (#1018).
   }
   step_1["constant-values"]
   step_2["declared-fields (#35;63)"]
   step_3["nested-field-links"]
   step_4["restatement-links"]
   step_5["value-views-decision"]
+  pr_1018["Pull request #35;1018"]
   step_3 --> step_1
   step_5 --> step_1
   step_5 --> step_2
   step_5 --> step_3
   step_5 --> step_4
+  step_5 -->|implemented by| pr_1018
   click step_2 "https://github.com/Ltilak13/ubiq/issues/63"
+  click pr_1018 "https://github.com/Ltilak13/ubiq/pull/1018"
 ```
 
 **Open the records**
 
 - [declared-fields (#63)](https://github.com/Ltilak13/ubiq/issues/63)
+- [Pull request #1018](https://github.com/Ltilak13/ubiq/pull/1018)
 <!-- /ubiq:map -->
