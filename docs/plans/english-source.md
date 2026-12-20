@@ -4,6 +4,19 @@ status: active
 steps:
   english-source-prototype:
     requires: []
+    checks:
+      - tests/test_english_source_prototype.py:
+          - test_the_derived_frontmatter_equals_the_hand_written_frontmatter_as_of_3da1d74
+          - test_the_frontmatter_of_the_record_is_current_and_names_its_generator
+          - test_an_english_edit_changes_the_derived_frontmatter
+          - test_a_stale_frontmatter_is_c015_under_check_and_write_makes_it_current
+          - test_compile_fails_on_a_stale_frontmatter_before_it_compiles
+          - test_each_parse_error_names_its_existing_compiler_code
+          - test_a_schema_binding_checks_the_derived_frontmatter
+          - test_a_pre_commit_hook_writes_the_frontmatter_before_ubiq_check
+    advances:
+      - goal: no-code-spec-goal
+        criterion: AC8
   core-english-source:
     requires: [english-source-prototype]
 ---

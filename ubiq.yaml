@@ -147,6 +147,10 @@ schemas:
   - schema: ".ubiq/schemas/support.yaml"
     files: [".ubiq/support/*.md"]
     format: frontmatter
+  # Decision 0008: english_source.py derives this frontmatter from the record's English.
+  - schema: ".ubiq/schemas/module.yaml"
+    files: ["docs/research/prototypes/markdown-compiler/inventory.md"]
+    format: frontmatter
   - schema: ".ubiq/schemas/schema-document.yaml"
     files: [".ubiq/schemas/*.yaml"]
 
