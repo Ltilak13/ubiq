@@ -9,6 +9,18 @@ steps:
     pr: 970
   interpreter-prototype:
     requires: [reference-interpreter]
+    branch: claude/reference-interpreter-prototype
+    base: claude/reference-interpreter-decision
+    pr: 969
+    checks:
+      - tests/test_reference_interpreter_prototype.py:
+          - test_the_interpreter_agrees_with_the_generated_model_on_every_sequence_up_to_depth_3
+          - test_the_interpreter_passes_every_scenario_of_the_record
+          - test_a_decrease_below_the_minimum_of_its_type_is_out_of_type_and_keeps_the_state
+          - test_an_emitter_whose_subtraction_stops_at_0_is_caught_by_the_differential_test
+          - test_the_generated_model_that_goes_below_0_is_caught_too
+          - test_an_emitter_that_checks_each_decrease_agrees_with_and_without_the_guard
+          - test_the_clamped_emitter_agrees_while_the_guard_makes_the_fault_unreachable
     advances:
       - goal: no-code-spec-goal
         criterion: AC10
