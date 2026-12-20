@@ -22,7 +22,7 @@ python scripts/module_map.py
 flowchart TD
   accTitle: Which ubiq modules import which?
   accDescr {
-    76 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
+    77 modules in src/ubiq. A solid arrow from a to b means a imports b when it loads.
     An import that a longer path of solid arrows implies is left out.
     A dashed arrow is an import inside a function, which runs when the function is called.
     The core load path is config, glossary, records, schemas, build.
@@ -70,6 +70,7 @@ flowchart TD
   m_proof["proof"]
   m_pytest_plugin["pytest_plugin"]
   m_query["query"]
+  m_readme_lists["readme_lists"]
   m_readmes["readmes"]
   m_record_maps["record_maps"]
   m_records["records"]
@@ -175,7 +176,7 @@ flowchart TD
   m_coverage --> m_index
   m_coverage --> m_review
   m_cycles --> m_schemas
-  m_decisions --> m_index
+  m_decisions --> m_readme_lists
   m_dependencies --> m_glossary
   m_dependencies --> m_readmes
   m_discovery --> m_globs
@@ -189,7 +190,7 @@ flowchart TD
   m_files --> m_scan
   m_glossary --> m_files
   m_glossary --> m_index
-  m_goal_index --> m_index
+  m_goal_index --> m_readme_lists
   m_graph --> m_check
   m_graph --> m_config
   m_index --> m_schemas
@@ -205,12 +206,13 @@ flowchart TD
   m_overlap --> m_graph
   m_plan --> m_commands
   m_plan --> m_files
-  m_plan_index --> m_index
+  m_plan_index --> m_readme_lists
   m_proof --> m_index
   m_proof --> m_tracking_landed
   m_pytest_plugin --> m_adoption
   m_query --> m_coverage
   m_query --> m_dependencies
+  m_readme_lists --> m_index
   m_readmes --> m_field_edits
   m_record_maps --> m_baseline
   m_record_maps --> m_mermaid

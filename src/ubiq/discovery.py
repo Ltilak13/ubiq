@@ -27,6 +27,53 @@ TECHNICAL = {'src', 'lib', 'utils', 'util', 'shared', 'common', 'types', 'tests'
 SCRIPT_SUFFIXES = {'.sh', '.bash', '.zsh', '.py', '.js', '.mjs', '.cjs', '.ts', '.ps1'}
 
 
+def _family(path: Path, parts: tuple[str, ...]) -> str | None:
+    """The asset family a file belongs to, from its name and the directories above it."""
+    filename = parts[-1]
+    family = None
+    in_tests = any(p in {'tests', 'test'} for p in parts[:-1])  # a hook's test is not a hook
+    if filename == 'SKILL.md':
+        family = 'skills'
+    elif parts[-2:-1] == ('commands',) and path.suffix == '.md':
+        family = 'commands'
+    elif not in_tests and any(p in {'hooks', '.githooks', '.husky'} for p in parts[:-1]):
+        family = 'hooks'
+    elif 'rules' in parts[:-1] and path.suffix in {'.mdc', '.md'}:
+        family = 'rules'
+    elif not in_tests and any(p in {'scripts', 'bin'} for p in parts[:-1]) and (
+            path.suffix in SCRIPT_SUFFIXES or not path.suffix and os.access(path, os.X_OK)):
+        family = 'scripts'
+    if 'glossary' in parts[:-1]:
+        family = None
+    return family
+
+
+def _schema(source: str, family: str | None, metadata: dict, contexts: dict[str, str]) -> dict:
+    """The candidate schema that describes one file's group, namespace, and term source."""
+    group = Path(source).parent.as_posix()
+    fields = ('name', 'term') if family == 'skills' else ('term', 'name', 'title')
+    term_field = next((f for f in fields if isinstance(metadata.get(f), str) and metadata[f].strip()), None)
+    storage = 'frontmatter' if term_field or not family else 'overlay'
+    if family == 'commands':  # a command is named by its file, as its harness invokes it
+        term_field, storage = None, 'stem'
+    if isinstance(metadata.get('ns'), str) and metadata['ns'].strip():
+        ns, evidence = metadata['ns'], 'frontmatter'
+    elif family:
+        ns, evidence = family[:-1], 'asset-kind'
+    else:
+        ancestors = [p for p in contexts if p != '.' and (group == p or group.startswith(p + '/'))]
+        ancestor = max(ancestors, key=len) if ancestors else None
+        ns = normalize(Path(ancestor).name) if ancestor else 'repo'
+        evidence = 'directory-candidate' if ancestor else 'default'
+    return {'path': group, 'storage': storage,
+            'term_field': term_field if storage == 'frontmatter' else 'term',
+            'name_source': ('stem' if storage == 'stem' else 'frontmatter' if term_field
+                            else 'relative_path' if family else 'review_required'),
+            'ns': ns, 'namespace_evidence': evidence,
+            'fields': sorted(str(key) for key in metadata),
+            'requires_review': family not in FAMILIES or family == 'skills' and term_field is None}
+
+
 def discover(index: Index) -> dict:
     """Return path groups, glossary locations, and unconfirmed context candidates.
 
@@ -70,21 +117,7 @@ def discover(index: Index) -> dict:
                 if part in CONTAINERS and candidate not in TECHNICAL and not candidate.startswith('.'):
                     context = '/'.join(parts[:position + 2])
                     contexts.setdefault(context, 'directory')
-            family = None
-            in_tests = any(p in {'tests', 'test'} for p in parts[:-1])  # a hook's test is not a hook
-            if filename == 'SKILL.md':
-                family = 'skills'
-            elif parts[-2:-1] == ('commands',) and path.suffix == '.md':
-                family = 'commands'
-            elif not in_tests and any(p in {'hooks', '.githooks', '.husky'} for p in parts[:-1]):
-                family = 'hooks'
-            elif 'rules' in parts[:-1] and path.suffix in {'.mdc', '.md'}:
-                family = 'rules'
-            elif not in_tests and any(p in {'scripts', 'bin'} for p in parts[:-1]) and (
-                    path.suffix in SCRIPT_SUFFIXES or not path.suffix and os.access(path, os.X_OK)):
-                family = 'scripts'
-            if 'glossary' in parts[:-1]:
-                family = None
+            family = _family(path, parts)
             metadata: dict = {}
             if path.suffix in {'.md', '.mdc'}:
                 loaded = index.entry(path).vocabulary  # strict YAML, whatever the configuration says
@@ -97,28 +130,7 @@ def discover(index: Index) -> dict:
                 groups.setdefault(group, {kind: [] for kind in FAMILIES})[family].append(source)
     schemas: dict[str, dict] = {}
     for source, family, metadata in schema_inputs:
-        group = Path(source).parent.as_posix()
-        fields = ('name', 'term') if family == 'skills' else ('term', 'name', 'title')
-        term_field = next((f for f in fields if isinstance(metadata.get(f), str) and metadata[f].strip()), None)
-        storage = 'frontmatter' if term_field or not family else 'overlay'
-        if family == 'commands':  # a command is named by its file, as its harness invokes it
-            term_field, storage = None, 'stem'
-        if isinstance(metadata.get('ns'), str) and metadata['ns'].strip():
-            ns, evidence = metadata['ns'], 'frontmatter'
-        elif family:
-            ns, evidence = family[:-1], 'asset-kind'
-        else:
-            ancestors = [p for p in contexts if p != '.' and (group == p or group.startswith(p + '/'))]
-            ancestor = max(ancestors, key=len) if ancestors else None
-            ns = normalize(Path(ancestor).name) if ancestor else 'repo'
-            evidence = 'directory-candidate' if ancestor else 'default'
-        schema = {'path': group, 'storage': storage,
-                  'term_field': term_field if storage == 'frontmatter' else 'term',
-                  'name_source': ('stem' if storage == 'stem' else 'frontmatter' if term_field
-                                  else 'relative_path' if family else 'review_required'),
-                  'ns': ns, 'namespace_evidence': evidence,
-                  'fields': sorted(str(key) for key in metadata),
-                  'requires_review': family not in FAMILIES or family == 'skills' and term_field is None}
+        schema = _schema(source, family, metadata, contexts)
         key = json.dumps(schema, sort_keys=True)
         schemas.setdefault(key, {**schema, 'files': []})['files'].append(source)
     return {'groups': dict(sorted(groups.items())),

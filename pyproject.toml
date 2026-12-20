@@ -90,28 +90,20 @@ select = [
     "UP045", "UP046", "UP047", "UP049", "UP050", "W605", "YTT101", "YTT102", "YTT103",
     "YTT201", "YTT202", "YTT203", "YTT204", "YTT301", "YTT302", "YTT303",
 ]
-# The structure steps of the simplification plan undo lazy imports, long
-# functions and long argument lists. Today's maxima are the thresholds and
-# today's lazy imports are the per-file ignores; lower or drop them as those
-# steps land, so that a new one fails the lint.
+# Lazy imports, long functions and long argument lists fail the lint. The
+# thresholds are the maxima of the code today, and each lazy import carries its own `noqa` that says why it is lazy, so that a
+# new one fails the lint.
 extend-select = ["PLC0415", "PLR0913", "C901", "PLR0915"]
 
 [tool.ruff.lint.mccabe]
-max-complexity = 44
+max-complexity = 24
 
 [tool.ruff.lint.pylint]
 max-args = 9
-max-statements = 137
+max-statements = 94
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLC0415", "PLR0913", "C901", "PLR0915"]
-"src/ubiq/build.py" = ["PLC0415"]
-"src/ubiq/cli.py" = ["PLC0415"]
-"src/ubiq/records.py" = ["PLC0415"]
-"src/ubiq/reference_blocks.py" = ["PLC0415"]
-"src/ubiq/schemas.py" = ["PLC0415"]
-"src/ubiq/tracking/ready.py" = ["PLC0415"]
-"src/ubiq/tracking/sync.py" = ["PLC0415"]
 
 [tool.mypy]
 files = ["src/ubiq"]

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .base import Diagnostic, display_path
@@ -218,6 +218,61 @@ def _answer(records: list[dict], complete: bool, filters: Filters, diagnostics: 
     return report
 
 
+@dataclass
+class _Collected:
+    """What the bindings select: their records and relationships, and how far each reaches."""
+    repository: dict
+    diagnostics: list[dict] = field(default_factory=list)
+    complete: bool = True
+    documents: set[str] = field(default_factory=set)
+    collections: set[tuple[str, str]] = field(default_factory=set)
+    records: dict[tuple[str, str], dict] = field(default_factory=dict)
+    edges: dict[tuple[str, str], dict] = field(default_factory=dict)
+    record_bindings: dict[tuple[str, str], set[int]] = field(default_factory=dict)
+    edge_bindings: dict[tuple[str, str], set[int]] = field(default_factory=dict)
+    assessments: dict[str, list[tuple[Binding, Target]]] = field(default_factory=dict)
+
+    def add(self, binding: Binding, cfg: Config, relationships: bool) -> None:
+        """Assess every overlapping binding, including ordinary structural schemas.
+        A broken schema has unknown scope and therefore cannot yield a complete answer."""
+        # E008 and E005 leave every binding's scope unknown. A pattern that matched
+        # nothing (E009) leaves out query inputs only when the binding has collections.
+        found = [(d, details) for d, details in binding_diagnostics(cfg, binding)
+                 if d.code != 'E009' or binding.extension is not None]
+        if found:
+            self.complete = False
+        self.diagnostics += [_diagnostic(d, details, binding, cfg.root) for d, details in found]
+        for target in binding.targets:
+            file = display_path(target.path, cfg.root)
+            self.assessments.setdefault(file, []).append((binding, target))
+        if binding.extension is None:
+            return
+        for target in binding.targets:
+            file = display_path(target.path, cfg.root)
+            self.documents.add(file)
+            if not target.loaded or not isinstance(target.data, dict):
+                continue
+            for collection in sorted(binding.extension['collections']):
+                self.collections.add((file, collection))
+                self._wrap_items(target.data.get(collection), collection, file, binding,
+                                 self.records, self.record_bindings, needs_id=True)
+            if relationships:
+                self._wrap_items(target.data.get(binding.extension['relationships']),
+                                 binding.extension['relationships'], file, binding,
+                                 self.edges, self.edge_bindings, needs_id=False)
+
+    def _wrap_items(self, items, collection: str, file: str, binding: Binding, into: dict,
+                    bound: dict, *, needs_id: bool) -> None:
+        if not isinstance(items, list):
+            return
+        for position, item in enumerate(items):
+            if not isinstance(item, dict) or needs_id and not isinstance(item.get('id'), str):
+                continue
+            pointer = _pointer((collection, position))
+            into.setdefault((file, pointer), _wrap(item, file, pointer, self.repository))
+            bound.setdefault((file, pointer), set()).add(binding.index)
+
+
 def select(index: Index, glossary: Glossary, filters: Filters | None = None, *,
            bindings: list[Binding] | None = None) -> dict:
     """Select the declarations of the repository of `index`. Integrity diagnostics do not assert
@@ -229,58 +284,13 @@ def select(index: Index, glossary: Glossary, filters: Filters | None = None, *,
         raise ValueError('relationship queries require an ID and an incoming or outgoing direction')
     if bindings is None:
         bindings = assess_schemas(index, glossary)
-    repository = _repository(cfg.root)
-    diagnostics: list[dict] = []
-    complete = True
-    documents: set[str] = set()
-    collections: set[tuple[str, str]] = set()
-    records: dict[tuple[str, str], dict] = {}
-    edges: dict[tuple[str, str], dict] = {}
-    record_bindings: dict[tuple[str, str], set[int]] = {}
-    edge_bindings: dict[tuple[str, str], set[int]] = {}
-    assessments: dict[str, list[tuple[Binding, Target]]] = {}
-
-    # Assess every overlapping binding, including ordinary structural schemas.
-    # A broken schema has unknown scope and therefore cannot yield a complete answer.
+    found = _Collected(_repository(cfg.root))
     for binding in bindings:
-        # E008 and E005 leave every binding's scope unknown. A pattern that matched
-        # nothing (E009) leaves out query inputs only when the binding has collections.
-        found = [(d, details) for d, details in binding_diagnostics(cfg, binding)
-                 if d.code != 'E009' or binding.extension is not None]
-        if found:
-            complete = False
-        diagnostics += [_diagnostic(d, details, binding, cfg.root) for d, details in found]
-        for target in binding.targets:
-            file = display_path(target.path, cfg.root)
-            assessments.setdefault(file, []).append((binding, target))
-        if binding.extension is None:
-            continue
-        for target in binding.targets:
-            file = display_path(target.path, cfg.root)
-            documents.add(file)
-            if not target.loaded or not isinstance(target.data, dict):
-                continue
-            for collection in sorted(binding.extension['collections']):
-                collections.add((file, collection))
-                items = target.data.get(collection)
-                if not isinstance(items, list):
-                    continue
-                for position, record in enumerate(items):
-                    if not isinstance(record, dict) or not isinstance(record.get('id'), str):
-                        continue
-                    pointer = _pointer((collection, position))
-                    records.setdefault((file, pointer), _wrap(record, file, pointer, repository))
-                    record_bindings.setdefault((file, pointer), set()).add(binding.index)
-            if direction is not None:
-                collection = binding.extension['relationships']
-                items = target.data.get(collection)
-                if isinstance(items, list):
-                    for position, edge in enumerate(items):
-                        if not isinstance(edge, dict):
-                            continue
-                        pointer = _pointer((collection, position))
-                        edges.setdefault((file, pointer), _wrap(edge, file, pointer, repository))
-                        edge_bindings.setdefault((file, pointer), set()).add(binding.index)
+        found.add(binding, cfg, direction is not None)
+    diagnostics, complete, documents, collections = (found.diagnostics, found.complete, found.documents,
+                                                     found.collections)
+    records, edges, assessments = found.records, found.edges, found.assessments
+    record_bindings, edge_bindings = found.record_bindings, found.edge_bindings
 
     # Non-collection documents are not query inputs. A non-collection schema that
     # also selects a queried document still contributes its conformance result.

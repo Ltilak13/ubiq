@@ -41,3 +41,15 @@ def test_new_structure_violation_fails_lint(code: str, tmp_path: Path) -> None:
         check=False,
     )
     assert code in result.stdout, result.stdout + result.stderr
+
+
+@pytest.mark.repo
+def test_no_file_of_the_package_is_exempt_from_the_lazy_import_rule_and_the_thresholds_are_lowered() -> None:
+    import tomllib
+
+    lint = tomllib.loads((ROOT / "pyproject.toml").read_text())["tool"]["ruff"]["lint"]
+    exempt = [glob for glob, codes in lint["per-file-ignores"].items()
+              if "PLC0415" in codes and glob.startswith("src/")]
+    assert exempt == []
+    assert lint["mccabe"]["max-complexity"] <= 24
+    assert lint["pylint"]["max-statements"] <= 94

@@ -46,6 +46,13 @@ def test_adoption_check_is_unfiltered_and_required():
 
 
 @pytest.mark.repo
+def test_the_macos_test_cell_has_room_for_its_slowest_run():
+    """Its pytest step takes up to 404 s, and a 10-minute job timeout cancelled the required cell."""
+    workflow = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
+    assert int(workflow["jobs"]["test"]["timeout-minutes"]) >= 20
+
+
+@pytest.mark.repo
 def test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top():
     """A required check that is absent blocks a merge; one that is skipped does not."""
     workflow = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)

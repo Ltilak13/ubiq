@@ -1940,7 +1940,7 @@ def revision_root(root: Path, rev: str) -> Iterator[Path]:
                 matched = {path for path in regular
                            if any(pattern.matches(snapshot.root / path) for pattern in patterns)}
                 # scenarios loads gherkin (about 80 ms), which most commands do not need
-                from ..scenarios import feature_of
+                from ..scenarios import feature_of  # noqa: PLC0415 - scenarios loads gherkin (about 80 ms)
                 features = {feature_of(Path(path)).as_posix() for path in matched}
                 for path in regular & (schemas | matched | features):
                     snapshot.fetch(path)
@@ -2020,7 +2020,7 @@ def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github:
     results = None
     if results_path:
         # scenarios loads gherkin (about 80 ms), which most commands do not need
-        from ..scenarios import load_results
+        from ..scenarios import load_results  # noqa: PLC0415 - scenarios loads gherkin (about 80 ms)
         results = load_results(Path(results_path), root, plan_tags=records.named_tags())
     proved = proof.proved_steps(plans, results)
     closed: set[int] = set()
@@ -2169,7 +2169,7 @@ def _read_and_act(cfg: Config, settings: PlanOptions, options: SyncOptions, root
         results = None
         if options.results:
             # scenarios loads gherkin (about 80 ms), which most commands do not need
-            from ..scenarios import load_results
+            from ..scenarios import load_results  # noqa: PLC0415 - scenarios loads gherkin (about 80 ms)
             try:
                 results = load_results(Path(options.results), root, declaration_root=source,
                                        plan_tags=records.named_tags())

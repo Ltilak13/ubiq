@@ -554,8 +554,8 @@ def _baseline(root: Path, rev: str) -> Iterator[_Base]:
 def _feature_impact(args, root: Path) -> int:
     """`ubiq impact --features`: the features a change involves, and what to run."""
     # scenarios loads gherkin (about 80 ms), which most commands do not need
-    from . import breakage, feature_impact
-    from .scenarios import load_results
+    from . import breakage, feature_impact  # noqa: PLC0415 - breakage and feature_impact import scenarios, which loads gherkin (about 80 ms)
+    from .scenarios import load_results  # noqa: PLC0415 - scenarios loads gherkin (about 80 ms)
     try:
         results = load_results(Path(args.results), root, plan_tags=True) if args.results else None
     except (OSError, ValueError) as exc:
@@ -785,7 +785,7 @@ def cmd_adoption(args) -> int:
     if args.plan:
         return cmd_plan(args)
     # adoption imports scenarios, which loads gherkin (about 80 ms) that other commands need not pay for
-    from .adoption import changes, measure, render, replace_block, scope_word
+    from .adoption import changes, measure, render, replace_block, scope_word  # noqa: PLC0415 - adoption imports scenarios, which loads gherkin (about 80 ms)
     root = _root(args)
     try:
         cfg = load_config(root)
@@ -1149,16 +1149,8 @@ class _GroupedHelp(argparse.HelpFormatter):
         return "".join(parts)
 
 
-def parser() -> argparse.ArgumentParser:
-    """The `ubiq` command line: one subcommand for each `cmd_` function."""
-    p = argparse.ArgumentParser(prog="ubiq", description="A linker for prose.", formatter_class=_GroupedHelp)
-    p.add_argument("--version", action="version", version=f"ubiq {__version__}")
-    sub = p.add_subparsers(dest="cmd", required=True, metavar="command")
-    root_option = argparse.ArgumentParser(add_help=False)
-    root_option.add_argument("--root", default=".", help="the repository directory (default: .)")
-    json_option = argparse.ArgumentParser(add_help=False)
-    json_option.add_argument("--json", action="store_true", help=JSON_HELP)
-
+def _add_inspect_commands(sub, root_option: argparse.ArgumentParser, json_option: argparse.ArgumentParser) -> None:
+    """Add the commands that read and explain a repository: init through the diagrams."""
     i = sub.add_parser("init", help="infer asset schemas and scaffold grouped glossary metadata", parents=[root_option])
     i.add_argument("--preset", choices=["agent-config", "spec-kit"], default=None)
     i.set_defaults(fn=cmd_init)
@@ -1213,6 +1205,9 @@ def parser() -> argparse.ArgumentParser:
                                                "in the path catalog", parents=[root_option])
     wd.set_defaults(fn=cmd_workflow_diagram)
 
+
+def _add_graph_commands(sub, root_option: argparse.ArgumentParser, json_option: argparse.ArgumentParser) -> None:
+    """Add the commands that show edges, adoption, the sync, and the next steps."""
     g = sub.add_parser("graph", help="show composition edges: invoke, include, route, and reference, "
                                      "derived feature interactions with --kind interacts, "
                                      "or with --edge the records one edge away", parents=[root_option, json_option])
@@ -1288,7 +1283,8 @@ def parser() -> argparse.ArgumentParser:
     nx.set_defaults(fn=cmd_next)
 
 
-
+def _add_change_commands(sub, root_option: argparse.ArgumentParser, json_option: argparse.ArgumentParser) -> None:
+    """Add the commands that report a change, generate blocks, and query records."""
     im = sub.add_parser("impact", help="records a change touches and the callers it affects", parents=[root_option, json_option])
     im.add_argument("--since", metavar="REV",
                     help="baseline: the merge base of REV and HEAD (required unless --collisions)")
@@ -1370,6 +1366,19 @@ def parser() -> argparse.ArgumentParser:
     n.set_defaults(fn=cmd_new)
 
 
+def parser() -> argparse.ArgumentParser:
+    """The `ubiq` command line: one subcommand for each `cmd_` function."""
+    p = argparse.ArgumentParser(prog="ubiq", description="A linker for prose.", formatter_class=_GroupedHelp)
+    p.add_argument("--version", action="version", version=f"ubiq {__version__}")
+    sub = p.add_subparsers(dest="cmd", required=True, metavar="command")
+    root_option = argparse.ArgumentParser(add_help=False)
+    root_option.add_argument("--root", default=".", help="the repository directory (default: .)")
+    json_option = argparse.ArgumentParser(add_help=False)
+    json_option.add_argument("--json", action="store_true", help=JSON_HELP)
+
+    _add_inspect_commands(sub, root_option, json_option)
+    _add_graph_commands(sub, root_option, json_option)
+    _add_change_commands(sub, root_option, json_option)
     return p
 
 

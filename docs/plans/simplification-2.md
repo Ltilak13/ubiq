@@ -435,12 +435,24 @@ steps:
   long-check-functions:
     priority: P3
     requires: []
+    branch: claude/magical-edison-ev1vbk-simplification-2
+    base: main
+    checks:
+      - tests/test_lint_structure.py:
+          - test_no_file_of_the_package_is_exempt_from_the_lazy_import_rule_and_the_thresholds_are_lowered
   typed-work-records:
     priority: P3
     requires: []
   configured-record-paths:
     priority: P3
     requires: []
+    branch: claude/magical-edison-ev1vbk-simplification-2
+    base: main
+    checks:
+      - tests/test_configured_record_paths.py:
+          - test_no_generated_index_is_placed_in_a_folder_named_by_the_package_when_no_record_matches
+          - test_each_generated_index_sits_in_the_folder_of_the_records_that_the_globs_select
+          - test_scenario_files_are_counted_beside_the_goal_records_wherever_the_globs_put_them
   test-git-isolation:
     issue: 554
     requires: []
@@ -605,6 +617,11 @@ steps:
           - test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
   macos-test-timeout:
     requires: []
+    branch: claude/magical-edison-ev1vbk-simplification-2
+    base: main
+    checks:
+      - tests/test_adoption_workflow.py:
+          - test_the_macos_test_cell_has_room_for_its_slowest_run
   toolchain-deadlines:
     issue: 563
     requires: []
@@ -1119,6 +1136,10 @@ steps:
   generated-block-table:
     priority: P3
     requires: []
+    branch: claude/magical-edison-ev1vbk-simplification-2
+    base: main
+    pr: 1010
+    remaining: "`reference_blocks.py` and `readmes.py` still keep their own check and rewrite, outside the shared `ReadmeList` table."
   kind-table:
     priority: P3
     requires: [typed-work-records]
