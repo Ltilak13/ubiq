@@ -187,10 +187,13 @@ steps:
     branch: claude/quirky-volta-9u8n2m-partial-steps
     base: claude/quirky-volta-9u8n2m-partial-steps-decision
     checks:
-      - tests/test_plan_records.py::test_a_partial_step_with_a_pr_and_what_remains_validates
-      - tests/test_plan_records.py::test_a_partial_step_needs_a_pr_and_no_route_to_proof
-      - tests/test_record_scenarios.py::test_a_partial_step_whose_pull_request_merged_reports_no_landing
-      - tests/test_unrouted_steps.py::test_a_partial_step_does_not_warn_and_a_merged_step_without_proof_still_does
+      - tests/test_plan_records.py:
+          - test_a_partial_step_with_a_pr_and_what_remains_validates
+          - test_a_partial_step_needs_a_pr_and_no_route_to_proof
+      - tests/test_record_scenarios.py:
+          - test_a_partial_step_whose_pull_request_merged_reports_no_landing
+      - tests/test_unrouted_steps.py:
+          - test_a_partial_step_does_not_warn_and_a_merged_step_without_proof_still_does
     pr: 956
 ---
 
