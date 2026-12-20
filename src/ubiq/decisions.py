@@ -9,6 +9,9 @@ cannot see across files, and generates the list of decisions that the map shows 
   decision that supersedes another one is not itself `proposed`.
 - A `rejected` decision is named by exactly one `accepted` or `superseded` decision's `rejects`, and a
   `rejects` target has status `rejected` (E009; a missing target is E006).
+- The `Built` column of the index is derived for a decision that plan steps build: a step names the
+  decision it tracks in `decides`, the steps that `requires` it build the decision, and the column
+  counts the built ones (decision 0049). `built: true` says it for a decision that no step builds.
 - The index block between `INDEX_START` and `INDEX_END` in the decisions README equals
   what the records generate. It lists only decided decisions (`LISTED_STATUSES`), so a pull
   request that proposes a decision does not change the README. `ubiq maps --write` rewrites it; `ubiq check` reports
@@ -78,10 +81,65 @@ def rejecters(decisions: Sequence[Mapping[str, Any]]) -> dict[str, str]:
 LISTED_STATUSES = ("accepted", "superseded", "rejected")
 
 
-def index_rows(decisions: Sequence[Mapping[str, Any]], directory: Path) -> list[str]:
+def _step_built(step: Mapping[str, Any]) -> bool:
+    """Whether a building step landed: it is done, or it names a pull request and says nothing remains.
+
+    The list is generated without test results, so this does not say that the step's tests pass."""
+    return step.get("status") == "done" or (bool(step.get("pr")) and not step.get("remaining"))
+
+
+def build_progress(plans: Iterable[Mapping[str, Any]]) -> dict[str, tuple[int, int]]:
+    """Decision name -> (built, total) over the plan steps that build it; no entry without such a step.
+
+    `plans` holds each plan's frontmatter. A step tracks the decision its `decides` names. A step builds
+    a decision when it requires a step that tracks it, as `step` in its own plan or as `plan/step`,
+    directly or through other building steps. A step that tracks a decision builds none: the steps
+    behind it build its own decision. A tracking step that cites tests or scenarios is also the work, so
+    it builds the decision it tracks. A step counts once for a decision."""
+    steps = {(str(plan.get("name")), str(name)): step for plan in plans
+             for name, step in (plan.get("steps") or {}).items() if isinstance(step, Mapping)}
+    tracks = {key: str(step["decides"]) for key, step in steps.items() if step.get("decides")}
+    waiting: dict[tuple[str, str], list[tuple[str, str]]] = {}
+    for (plan, name), step in steps.items():
+        for required in step.get("requires") or []:
+            head, _, tail = str(required).rpartition("/")
+            waiting.setdefault((head or plan, tail), []).append((plan, name))
+    building: dict[str, set[tuple[str, str]]] = {}
+    for tracker, decision in tracks.items():
+        found = building.setdefault(decision, set())
+        if steps[tracker].get("checks") or steps[tracker].get("scenario"):
+            found.add(tracker)
+        queue = [tracker]
+        while queue:
+            for waiter in waiting.get(queue.pop(), []):
+                if waiter not in tracks and waiter not in found:
+                    found.add(waiter)
+                    queue.append(waiter)
+    return {decision: (sum(_step_built(steps[step]) for step in found), len(found))
+            for decision, found in building.items() if found}
+
+
+def load_plan_steps(index: Index) -> list[dict[str, Any]]:
+    """The frontmatter of each readable plan record, for `build_progress`."""
+    return [file.data for file in record_files(index, "plan", skip_unreadable=True)]
+
+
+def built_cell(decision: Mapping[str, Any], progress: Mapping[str, tuple[int, int]]) -> str:
+    """The `Built` cell of an accepted decision: `yes`, `no`, or `K of N` building steps (decision 0049).
+
+    `built: true` is the owner's statement and shows `yes`. Without it, the building steps decide."""
+    built, total = progress.get(decision["name"], (0, 0))
+    if decision.get("built", False) or (total and built == total):
+        return "yes"
+    return f"{built} of {total}" if built else "no"
+
+
+def index_rows(decisions: Sequence[Mapping[str, Any]], directory: Path,
+               progress: Mapping[str, tuple[int, int]] | None = None) -> list[str]:
     """The lines between the markers, in file order, each decided decision a relative link from `directory`.
 
-    A proposed decision has no row. `Built` says whether an accepted decision's outcome exists."""
+    A proposed decision has no row. `Built` says how much of an accepted decision's outcome exists;
+    `progress` is `build_progress` of the plans, and without it only `built: true` shows `yes`."""
     replaced = {**rejecters(decisions), **replacements(decisions)}
     files = {d["name"]: Path(d["file"]) for d in decisions}
 
@@ -94,7 +152,7 @@ def index_rows(decisions: Sequence[Mapping[str, Any]], directory: Path) -> list[
         if d["status"] not in LISTED_STATUSES:
             continue
         status = d["status"] + (f" by {link(replaced[d['name']])}" if d["name"] in replaced else "")
-        built = ("yes" if d.get("built", False) else "no") if d["status"] == "accepted" else "-"
+        built = built_cell(d, progress or {}) if d["status"] == "accepted" else "-"
         rows.append(f"| {link(d['name'])} | #{d['question']} | {status} | {d['decided']} | {built} |")
     return rows
 
@@ -105,14 +163,15 @@ def index_path(index: Index) -> Path:
     return (paths[0].parent if paths else index.config.root / "docs/decisions") / "README.md"
 
 
-def render_index(text: str, decisions: Sequence[Mapping[str, Any]], directory: Path) -> str | None:
+def render_index(text: str, decisions: Sequence[Mapping[str, Any]], directory: Path,
+                 progress: Mapping[str, tuple[int, int]] | None = None) -> str | None:
     """`text` with its block's lines replaced, or None when it does not have exactly one readable block.
 
     `directory` is the folder of the README that holds `text`, which the links are relative to."""
     found = INDEX.parse(text)
     if len(found) != 1 or found[0].problem:
         return None
-    return replace(text, found[0], index_rows(decisions, directory))
+    return replace(text, found[0], index_rows(decisions, directory, progress))
 
 
 def decision_diagnostics(index: Index) -> list[Diagnostic]:
@@ -145,7 +204,7 @@ def decision_diagnostics(index: Index) -> list[Diagnostic]:
     text = index.entry(readme).text
     if isinstance(text, LoadError):
         return found
-    want = render_index(text, decisions, readme.parent)
+    want = render_index(text, decisions, readme.parent, build_progress(load_plan_steps(index)))
     if want is None:
         found.append(Diagnostic("E009", f"{readme.name} needs one generated decision list between "
                                         f"{INDEX_START} and {INDEX_END}", readme))
@@ -222,4 +281,5 @@ def generated(index: Index) -> list[tuple[Path, Callable[[str], str | None]]]:
     if not decisions:
         return []
     readme = index_path(index)
-    return [(readme, lambda text: render_index(text, decisions, readme.parent))]
+    progress = build_progress(load_plan_steps(index))
+    return [(readme, lambda text: render_index(text, decisions, readme.parent, progress))]

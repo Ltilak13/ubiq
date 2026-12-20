@@ -3,6 +3,7 @@ name: measure-check
 status: active
 steps:
   measure-check-decision:
+    decides: measure-check
     requires: []
     branch: claude/measure-check-decision
     base: main

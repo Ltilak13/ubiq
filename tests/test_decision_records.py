@@ -12,7 +12,13 @@ from test_unrouted_steps import untracked_diagnostics
 
 from ubiq.cli import main
 from ubiq.config import load_config
-from ubiq.decisions import INDEX_END, INDEX_START, index_rows, load_decisions
+from ubiq.decisions import (
+    INDEX_END,
+    INDEX_START,
+    build_progress,
+    index_rows,
+    load_decisions,
+)
 from ubiq.index import Index
 from ubiq.tracking.github import GitHub
 from ubiq.tracking.sync import (
@@ -462,3 +468,97 @@ def test_the_schema_default_for_closes_is_what_the_sync_does_without_it(tmp_path
     readme = (DECISIONS / "README.md").read_text(encoding="utf-8")
     assert [row for row in readme.splitlines() if row.startswith("| `closes` |")] == [
         f"| `closes` | boolean | no | | {schema['description']} | |"]
+
+
+# -- the derived Built column (decision 0049) -------------------------------------------
+
+def accepted(name, **extra):
+    return {"name": name, "question": 1, "status": "accepted", "decided": "2026-01-01", "supersedes": "",
+            "file": DECISIONS / f"0001-{name}.md", **extra}
+
+
+def cells(decisions, plans):
+    rows = index_rows(decisions, DECISIONS, build_progress(plans))
+    return [r.rsplit("|", 2)[-2].strip() for r in rows[4:]]
+
+
+def test_built_counts_the_steps_that_require_the_step_that_tracks_the_decision():
+    def plan(**steps):
+        return [{"name": "p", "steps": {"decide": {"requires": [], "decides": "a", "status": "done"}, **steps}}]
+
+    waits = {"requires": ["decide"]}
+    assert cells([accepted("a")], plan(one=waits, two=waits)) == ["no"]
+    assert cells([accepted("a")], plan(one={**waits, "pr": 7}, two=waits)) == ["1 of 2"]
+    assert cells([accepted("a")], plan(one={**waits, "pr": 7}, two={**waits, "status": "done"})) == ["yes"]
+    assert build_progress(plan(one={**waits, "pr": [7, 8]}, two=waits, other={"requires": []})) == {"a": (1, 2)}
+
+
+def test_a_step_builds_the_decision_through_other_building_steps_and_from_another_plan():
+    plans = [{"name": "p", "steps": {"decide": {"requires": [], "decides": "a"},
+                                     "first": {"requires": ["decide"], "pr": 7},
+                                     "second": {"requires": ["first"]}}},
+             {"name": "q", "steps": {"third": {"requires": ["p/decide"], "pr": 8},
+                                     "decide": {"requires": []}, "unrelated": {"requires": ["decide"]}}}]
+    assert build_progress(plans) == {"a": (2, 3)}
+
+
+def test_a_step_that_tracks_another_decision_builds_none_and_its_steps_build_its_own_decision():
+    plans = [{"name": "p", "steps": {"decide-a": {"requires": [], "decides": "a"},
+                                     "decide-b": {"requires": ["decide-a"], "decides": "b"},
+                                     "build-b": {"requires": ["decide-b"], "pr": 7},
+                                     "build-a": {"requires": ["decide-a"]}}}]
+    assert build_progress(plans) == {"a": (0, 1), "b": (1, 1)}
+
+
+def test_two_steps_can_track_one_decision_and_a_building_step_counts_once():
+    plans = [{"name": "p", "steps": {"question": {"requires": [], "decides": "a"},
+                                     "decide": {"requires": [], "decides": "a"},
+                                     "build": {"requires": ["question", "decide"], "pr": 7}}}]
+    assert build_progress(plans) == {"a": (1, 1)}
+
+
+def test_a_partial_step_is_not_built_and_a_tracking_step_that_cites_tests_builds_its_decision():
+    partial = [{"name": "p", "steps": {"decide": {"requires": [], "decides": "a"},
+                                       "build": {"requires": ["decide"], "pr": 7, "remaining": "the docs"}}}]
+    assert build_progress(partial) == {"a": (0, 1)}
+    itself = [{"name": "p", "steps": {"decide": {"requires": [], "decides": "a", "pr": 7, "checks": ["t.py::t"]},
+                                      "more": {"requires": ["decide"]}}}]
+    assert build_progress(itself) == {"a": (1, 2)}
+
+
+def test_built_true_says_yes_for_a_decision_that_no_step_builds_and_no_step_means_no():
+    plans = [{"name": "p", "steps": {"decide": {"requires": [], "decides": "c"}, "build": {"requires": ["decide"]}}}]
+    decisions = [accepted("a", built=True), accepted("b"), accepted("c", built=True),
+                 {**accepted("d"), "status": "superseded"}]
+    assert cells(decisions, plans) == ["yes", "no", "yes", "-"]
+
+
+def test_the_list_goes_stale_when_a_building_step_lands(tmp_path, capsys):
+    """The generated list reads the plan records, so the pull request that lands a step changes the row."""
+    repo(tmp_path, {"0001-alpha.md": text("alpha")}, readme=False)
+    (tmp_path / "ubiq.yaml").write_text((tmp_path / "ubiq.yaml").read_text() + '    - {glob: "p/*.md", kind: plan}\n')
+    (tmp_path / "p").mkdir()
+    plan = ("---\nname: work\nstatus: active\nsteps:\n  decide:\n    requires: []\n    decides: alpha\n"
+            "  build:\n    requires: [decide]\n{pr}  docs:\n    requires: [build]\n---\n\n# Work\n")
+    (tmp_path / "p/work.md").write_text(plan.format(pr=""))
+    readme = tmp_path / "d/README.md"
+    readme.write_text("# D\n\n<!-- ubiq-decisions:start -->\n<!-- ubiq-decisions:end -->\n")
+    main(["maps", "--root", str(tmp_path), "--write"])
+    assert "| no |" in readme.read_text()
+    (tmp_path / "p/work.md").write_text(plan.format(pr="    pr: 7\n"))
+    status, found = check(tmp_path, capsys)
+    assert status == 1 and "out of date" in " ".join(d["message"] for d in found)
+    main(["maps", "--root", str(tmp_path), "--write"])
+    assert "| 1 of 2 |" in readme.read_text()
+
+
+def test_a_plan_step_names_the_decision_it_tracks_as_a_checked_reference():
+    schema = yaml.safe_load((ROOT / ".ubiq/schemas/plan.yaml").read_text())
+    [step] = schema["properties"]["steps"]["patternProperties"].values()
+    assert step["properties"]["decides"]["x-ubiq-ref"] == {"ns": "decision", "edge": "decides", "single": True}
+    plans = [yaml.safe_load(path.read_text().split("\n---", 1)[0][4:])
+             for path in sorted((ROOT / "docs/plans").rglob("*.md")) if path.read_text().startswith("---\nname:")]
+    progress = build_progress(plans)
+    decisions = {d["name"]: d for d in load_decisions(Index(load_config(ROOT)))}
+    assert set(progress) <= set(decisions)
+    assert not [name for name, d in decisions.items() if d["status"] == "proposed" and d["built"]]

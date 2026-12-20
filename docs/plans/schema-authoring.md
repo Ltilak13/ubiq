@@ -5,6 +5,7 @@ issue: 89
 priority: P3
 steps:
   schema-contract:
+    decides: schema-contract
     requires: []
     status: done
     review:
@@ -25,6 +26,7 @@ steps:
       - goal: domain-schema-goal
         criterion: AC4
   linkml-trial:
+    decides: linkml-source
     requires: [schema-contract]
     status: done
     review:

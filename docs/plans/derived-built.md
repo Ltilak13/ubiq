@@ -3,11 +3,24 @@ name: derived-built
 status: active
 steps:
   derived-built-decision:
+    decides: derived-built
     requires: []
     branch: claude/trusting-cannon-dckwfn-derived-built-decision
     base: main
   derived-built-column:
     requires: [derived-built-decision]
+    branch: claude/trusting-cannon-dckwfn-derived-built
+    base: claude/trusting-cannon-dckwfn-derived-built-decision
+    checks:
+      - tests/test_decision_records.py:
+          - test_built_counts_the_steps_that_require_the_step_that_tracks_the_decision
+          - test_a_step_builds_the_decision_through_other_building_steps_and_from_another_plan
+          - test_a_step_that_tracks_another_decision_builds_none_and_its_steps_build_its_own_decision
+          - test_two_steps_can_track_one_decision_and_a_building_step_counts_once
+          - test_a_partial_step_is_not_built_and_a_tracking_step_that_cites_tests_builds_its_decision
+          - test_built_true_says_yes_for_a_decision_that_no_step_builds_and_no_step_means_no
+          - test_the_list_goes_stale_when_a_building_step_lands
+          - test_a_plan_step_names_the_decision_it_tracks_as_a_checked_reference
 ---
 
 # Derive the Built column of the decision list
