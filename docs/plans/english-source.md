@@ -4,6 +4,9 @@ status: active
 steps:
   english-source-prototype:
     requires: []
+    branch: claude/laughing-ptolemy-g6h1fx
+    base: claude/english-source-plan
+    pr: 998
     checks:
       - tests/test_english_source_prototype.py:
           - test_the_derived_frontmatter_equals_the_hand_written_frontmatter_as_of_3da1d74
