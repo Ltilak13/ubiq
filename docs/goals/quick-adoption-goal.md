@@ -352,7 +352,7 @@ flowchart TD
   click check_1 "../../tests/test_readme.py#L8"
   click check_2 "../../tests/test_first_finding_demo.py#L11"
   click check_3 "../../tests/test_first_finding_demo.py#L22"
-  click check_4 "../../tests/test_adoption_workflow.py#L61"
+  click check_4 "../../tests/test_adoption_workflow.py#L68"
 ```
 
 **Open the records**
@@ -361,7 +361,7 @@ flowchart TD
 - [tests/test_readme.py#def test_readme_opens_with_a_single_sentence_statement](../../tests/test_readme.py#L8)
 - [tests/test_first_finding_demo.py#def test_a_fresh_repository_reaches_a_finding](../../tests/test_first_finding_demo.py#L11)
 - [tests/test_first_finding_demo.py#def test_the_demo_fails_when_no_finding_prints](../../tests/test_first_finding_demo.py#L22)
-- [tests/test_adoption_workflow.py#def test_ci_runs_the_first_finding_demo](../../tests/test_adoption_workflow.py#L61)
+- [tests/test_adoption_workflow.py#def test_ci_runs_the_first_finding_demo](../../tests/test_adoption_workflow.py#L68)
 <!-- /ubiq:map -->
 </details>
 
