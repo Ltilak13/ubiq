@@ -3,6 +3,7 @@ name: identifier-vocabulary
 status: active
 steps:
   identifier-check:
+    decides: identifier-vocabulary
     requires: []
     branch: claude/fervent-fermi-4xpd0c
     base: main
