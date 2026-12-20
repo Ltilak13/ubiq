@@ -31,8 +31,10 @@ them.
 
 Every acceptance criterion becomes something a run decides, before the work starts:
 
-1. Write a test for the criterion and cite it in the record's `checks:` as a pytest node id
-   (`tests/test_x.py::test_name`). A formal check is cited as `CHECKER:PATH#NAME`, such as
+1. Write a test for the criterion and cite it in the record's `checks:` in the group of its
+   file: the key `tests/test_x.py:` with a block list of test names under it, one name per line,
+   even for one test, and one group per file. A group stands for the pytest node id of each
+   name (`tests/test_x.py::test_a`). A formal check is cited as `CHECKER:PATH#NAME`, such as
    `tla:specs/claim.tla#NoDoubleClaim`. A behavior described in prose can instead be a
    Gherkin scenario tagged with the record (`scenario: true`).
 2. Run `ubiq check`. E020 means a citation names no test, or names a formal check whose file

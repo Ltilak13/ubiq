@@ -134,3 +134,17 @@ def test_a_feature_that_cites_a_passing_test_still_fails(tmp_path):
     commit(root, {"features/f.md": "---\nname: f\nchecks: [tests/test_a.py::test_old]\n---\n"}, "cite")
     assert script.passing_at_base(root, "main", run=lambda base_root, node: True) == [
         ("features/f.md", "feature f", "tests/test_a.py::test_old")]
+
+
+def test_a_record_that_only_moved_to_another_folder_cites_nothing_new(tmp_path):
+    root = repo(tmp_path)
+    commit(root, {"ubiq.yaml": CONFIG.replace("plans/*.md", "plans/**/*.md")}, "match subfolders")
+    git(root, "checkout", "-q", "main")
+    git(root, "merge", "-q", "work")
+    git(root, "checkout", "-q", "work")
+    (root / "plans/done").mkdir()
+    git(root, "mv", "plans/demo.md", "plans/done/demo.md")
+    git(root, "commit", "-qm", "move the finished plan")
+    ran = []
+    assert script.passing_at_base(root, "main", run=lambda base_root, node: ran.append(node) or True) == []
+    assert ran == []

@@ -35,10 +35,8 @@ steps:
     issue: 171
     requires: [sync-github]
     checks:
-      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
-    edits:
-      - test: tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync.py:
+          - test_pull_request_workflow_checks_base_code_and_previews_head_code
     review:
       by: Ltilak13
       note: 'The cited test now expects the check to label a difference the base has not applied as pending on the base, where it said already on the base (Refs #489). It still proves this step.'
@@ -109,16 +107,14 @@ steps:
     priority: P2
     requires: [tracking-fields, schema-edge-diagrams]
     checks:
-      - tests/test_workflow_records.py::test_a_workflow_without_a_catalog_entry_fails_naming_it
-      - tests/test_workflow_records.py::test_an_entry_naming_a_missing_file_fails_at_its_line
-      - tests/test_workflow_records.py::test_an_entry_naming_a_missing_feature_fails_at_its_line
-      - tests/test_workflow_records.py::test_this_repository_catalogs_and_types_every_workflow_the_action_and_the_hooks
+      - tests/test_workflow_records.py:
+          - test_a_workflow_without_a_catalog_entry_fails_naming_it
+          - test_an_entry_naming_a_missing_file_fails_at_its_line
+          - test_an_entry_naming_a_missing_feature_fails_at_its_line
+          - test_this_repository_catalogs_and_types_every_workflow_the_action_and_the_hooks
     branch: frontmatter-tracking-finish
     base: main
     pr: 502
-    edits:
-      - test: tests/test_workflow_records.py::test_this_repository_catalogs_and_types_every_workflow_the_action_and_the_hooks
-        why: "now passes the Index alone to measure, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   backfill:
     issue: 127
     priority: P1
@@ -134,36 +130,40 @@ steps:
     requires: []
     pr: 253
     checks:
-      - tests/test_record_scenarios.py::test_a_feature_ships_when_its_scenarios_pass_on_main
-      - tests/test_record_scenarios.py::test_one_failing_scenario_keeps_the_issue_open
-      - tests/test_record_scenarios.py::test_a_scenario_feature_without_a_scenario_is_e016
-      - tests/test_record_scenarios.py::test_a_plan_step_closes_on_its_own_scenarios
-      - tests/test_record_scenarios.py::test_a_hand_shipped_feature_needs_a_review
+      - tests/test_record_scenarios.py:
+          - test_a_feature_ships_when_its_scenarios_pass_on_main
+          - test_one_failing_scenario_keeps_the_issue_open
+          - test_a_scenario_feature_without_a_scenario_is_e016
+          - test_a_plan_step_closes_on_its_own_scenarios
+          - test_a_hand_shipped_feature_needs_a_review
   step-proof-closing:
     issue: 236
     priority: P1
     requires: [step-proof]
     pr: [247, 255]
     checks:
-      - tests/test_record_scenarios.py::test_a_proved_step_closes_while_the_plan_stays_active
-      - tests/test_record_scenarios.py::test_a_merged_pull_request_alone_is_not_proof
+      - tests/test_record_scenarios.py:
+          - test_a_proved_step_closes_while_the_plan_stays_active
+          - test_a_merged_pull_request_alone_is_not_proof
   plan-issue-closing:
     issue: 238
     priority: P3
     requires: [step-proof-closing]
     pr: 258
     checks:
-      - tests/test_plan_closes_issue.py::test_a_done_plan_closes_its_issue_with_each_step_and_its_proof
-      - tests/test_plan_closes_issue.py::test_a_finished_plan_left_active_is_a_note_and_not_drift
-      - tests/test_plan_closes_issue.py::test_a_done_plan_with_an_unproved_step_is_an_error
+      - tests/test_plan_closes_issue.py:
+          - test_a_done_plan_closes_its_issue_with_each_step_and_its_proof
+          - test_a_finished_plan_left_active_is_a_note_and_not_drift
+          - test_a_done_plan_with_an_unproved_step_is_an_error
   proposed-plan-mirroring:
     issue: 237
     priority: P2
     requires: [step-proof-closing]
     checks:
-      - tests/test_plan_closes_issue.py::test_a_proposed_plans_step_label_is_checked
-      - tests/test_plan_closes_issue.py::test_a_proved_step_of_a_proposed_plan_closes
-      - tests/test_plan_closes_issue.py::test_a_proposed_plan_still_creates_nothing
+      - tests/test_plan_closes_issue.py:
+          - test_a_proposed_plans_step_label_is_checked
+          - test_a_proved_step_of_a_proposed_plan_closes
+          - test_a_proposed_plan_still_creates_nothing
     pr: 259
   unbacked-drift:
     issue: 235
@@ -173,10 +173,11 @@ steps:
       - goal: work-tracking-goal
         criterion: AC5
     checks:
-      - tests/test_open_issue_drift.py::test_a_configured_unbacked_issue_is_drift_naming_the_issue_and_record_kinds
-      - tests/test_open_issue_drift.py::test_the_default_only_reports_an_unbacked_issue
-      - tests/test_open_issue_drift.py::test_an_ignored_label_exempts_the_issue
-      - tests/test_open_issue_drift.py::test_the_settings_are_validated
+      - tests/test_open_issue_drift.py:
+          - test_a_configured_unbacked_issue_is_drift_naming_the_issue_and_record_kinds
+          - test_the_default_only_reports_an_unbacked_issue
+          - test_an_ignored_label_exempts_the_issue
+          - test_the_settings_are_validated
     pr: 261
   stacked-closing-drift:
     issue: 239
@@ -184,67 +185,73 @@ steps:
     requires: []
     pr: 260
     checks:
-      - tests/test_pr_evidence.py::test_landed_stacked_pull_request_leaves_its_issue_open
+      - tests/test_pr_evidence.py:
+          - test_landed_stacked_pull_request_leaves_its_issue_open
   landed-base-check:
     issue: 240
     priority: P2
     requires: []
     pr: 260
     checks:
-      - tests/test_pr_evidence.py::test_merge_into_a_landed_branch_is_stranded_and_open_pull_request_on_it_fails
-      - tests/test_pr_evidence.py::test_a_stranded_pull_request_that_a_trunk_pull_request_relands_is_not_reported
+      - tests/test_pr_evidence.py:
+          - test_merge_into_a_landed_branch_is_stranded_and_open_pull_request_on_it_fails
+          - test_a_stranded_pull_request_that_a_trunk_pull_request_relands_is_not_reported
   closed-without-proof:
     issue: 241
     priority: P2
     requires: []
     checks:
-      - tests/test_record_scenarios.py::test_an_issue_closed_by_hand_while_its_record_is_open_is_closed_unproved
-      - tests/test_record_scenarios.py::test_a_done_record_with_a_closed_issue_is_not_closed_unproved
-      - tests/test_record_scenarios.py::test_an_open_step_whose_issue_closed_is_closed_unproved_but_the_plan_issue_is_not
-      - tests/test_record_scenarios.py::test_a_proved_step_whose_issue_closed_first_gets_its_comment_once
-      - tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
-    edits:
-      - test: tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_record_scenarios.py:
+          - test_an_issue_closed_by_hand_while_its_record_is_open_is_closed_unproved
+          - test_a_done_record_with_a_closed_issue_is_not_closed_unproved
+          - test_an_open_step_whose_issue_closed_is_closed_unproved_but_the_plan_issue_is_not
+          - test_a_proved_step_whose_issue_closed_first_gets_its_comment_once
+      - tests/test_sync.py:
+          - test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
     pr: 257
   unreachable-criteria:
     issue: 242
     priority: P2
     requires: []
     checks:
-      - tests/test_open_issue_drift.py::test_an_unassessed_criterion_with_an_issue_warns_naming_goal_and_label
-      - tests/test_open_issue_drift.py::test_a_criterion_with_a_route_to_proof_does_not_warn
-      - tests/test_open_issue_drift.py::test_a_tracked_issue_idle_past_the_limit_is_listed_but_not_drift
+      - tests/test_open_issue_drift.py:
+          - test_an_unassessed_criterion_with_an_issue_warns_naming_goal_and_label
+          - test_a_criterion_with_a_route_to_proof_does_not_warn
+          - test_a_tracked_issue_idle_past_the_limit_is_listed_but_not_drift
     pr: 261
   cited-tests:
     requires: [step-proof-closing]
     checks:
-      - tests/test_proof.py::test_a_plan_step_closes_on_its_own_cited_tests
-      - tests/test_proof_check.py::test_the_results_file_holds_every_test_outcome
-      - tests/test_proof_check.py::test_the_runner_runs_the_tests_that_records_cite
+      - tests/test_proof.py:
+          - test_a_plan_step_closes_on_its_own_cited_tests
+      - tests/test_proof_check.py:
+          - test_the_results_file_holds_every_test_outcome
+          - test_the_runner_runs_the_tests_that_records_cite
     pr: 301
   unrouted-steps:
     priority: P2
     requires: [unreachable-criteria]
     checks:
-      - tests/test_unrouted_steps.py::test_a_step_with_an_issue_and_no_proof_warns_naming_the_plan_step_and_issue
-      - tests/test_unrouted_steps.py::test_a_step_with_a_route_to_proof_does_not_warn
-      - tests/test_unrouted_steps.py::test_a_step_the_sync_opens_an_issue_for_and_no_proof_warns
-      - tests/test_unrouted_steps.py::test_a_step_with_no_issue_that_the_sync_does_not_open_does_not_warn
-      - tests/test_unrouted_steps.py::test_an_abandoned_or_done_plan_does_not_warn
-      - tests/test_unrouted_steps.py::test_a_pull_request_step_with_an_open_marked_issue_is_drift_naming_the_issue
-      - tests/test_unrouted_steps.py::test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet
+      - tests/test_unrouted_steps.py:
+          - test_a_step_with_an_issue_and_no_proof_warns_naming_the_plan_step_and_issue
+          - test_a_step_with_a_route_to_proof_does_not_warn
+          - test_a_step_the_sync_opens_an_issue_for_and_no_proof_warns
+          - test_a_step_with_no_issue_that_the_sync_does_not_open_does_not_warn
+          - test_an_abandoned_or_done_plan_does_not_warn
+          - test_a_pull_request_step_with_an_open_marked_issue_is_drift_naming_the_issue
+          - test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet
     pr: 451
   contested-step:
     issue: 488
     priority: P2
     requires: [pr-stacks]
     checks:
-      - tests/test_contested_step.py::test_two_open_pull_requests_on_one_step_warn_naming_both
-      - tests/test_contested_step.py::test_each_way_of_working_on_a_step_counts_and_one_pull_request_alone_is_quiet
-      - tests/test_contested_step.py::test_pull_requests_the_step_lists_in_its_pr_are_not_contested
-      - tests/test_contested_step.py::test_edited_steps_maps_changed_frontmatter_lines_to_their_step
-      - tests/test_contested_step.py::test_github_pulls_read_body_refs_markers_and_plan_step_edits
+      - tests/test_contested_step.py:
+          - test_two_open_pull_requests_on_one_step_warn_naming_both
+          - test_each_way_of_working_on_a_step_counts_and_one_pull_request_alone_is_quiet
+          - test_pull_requests_the_step_lists_in_its_pr_are_not_contested
+          - test_edited_steps_maps_changed_frontmatter_lines_to_their_step
+          - test_github_pulls_read_body_refs_markers_and_plan_step_edits
     branch: frontmatter-tracking-finish
     base: main
     pr: 502
@@ -252,23 +259,25 @@ steps:
     priority: P2
     requires: [sync-github]
     checks:
-      - tests/test_rate_limit.py::test_a_rate_limit_403_names_the_quota_and_the_reset_time
-      - tests/test_rate_limit.py::test_a_reset_time_out_of_range_or_unreadable_is_an_unknown_time
-      - tests/test_rate_limit.py::test_a_secondary_rate_limit_names_the_wait
-      - tests/test_rate_limit.py::test_other_refusals_are_unchanged
+      - tests/test_rate_limit.py:
+          - test_a_rate_limit_403_names_the_quota_and_the_reset_time
+          - test_a_reset_time_out_of_range_or_unreadable_is_an_unknown_time
+          - test_a_secondary_rate_limit_names_the_wait
+          - test_other_refusals_are_unchanged
     pr: 452
   ready-work-report:
     issue: 462
     priority: P2
     requires: [plan-records, pr-stacks]
     checks:
-      - tests/test_ready_work.py::test_ready_steps_are_open_steps_whose_requires_are_all_proved
-      - tests/test_ready_work.py::test_an_open_pull_request_covers_a_step_through_its_pr_or_its_branch
-      - tests/test_ready_work.py::test_without_github_the_coverage_comes_from_each_steps_pr
-      - tests/test_ready_work.py::test_a_proposed_plan_lists_its_steps_that_have_no_issue
-      - tests/test_ready_work.py::test_a_step_with_executable_proof_is_undecided_until_results_decide_it
-      - tests/test_ready_work.py::test_the_report_never_fails
-      - tests/test_ready_work.py::test_with_the_pull_requests_read_a_ready_step_is_ready
+      - tests/test_ready_work.py:
+          - test_ready_steps_are_open_steps_whose_requires_are_all_proved
+          - test_an_open_pull_request_covers_a_step_through_its_pr_or_its_branch
+          - test_without_github_the_coverage_comes_from_each_steps_pr
+          - test_a_proposed_plan_lists_its_steps_that_have_no_issue
+          - test_a_step_with_executable_proof_is_undecided_until_results_decide_it
+          - test_the_report_never_fails
+          - test_with_the_pull_requests_read_a_ready_step_is_ready
     branch: frontmatter-tracking-finish
     base: main
     pr: 502
@@ -277,9 +286,10 @@ steps:
     priority: P2
     requires: []
     checks:
-      - tests/test_doctor.py::test_the_doctor_script_passes_when_ubiq_imports_from_the_checkout
-      - tests/test_doctor.py::test_the_doctor_script_fails_and_names_both_paths_when_another_ubiq_shadows_the_checkout
-      - tests/test_doctor.py::test_the_doctor_script_outside_a_ubiq_checkout_says_so_without_failing
+      - tests/test_doctor.py:
+          - test_the_doctor_script_passes_when_ubiq_imports_from_the_checkout
+          - test_the_doctor_script_fails_and_names_both_paths_when_another_ubiq_shadows_the_checkout
+          - test_the_doctor_script_outside_a_ubiq_checkout_says_so_without_failing
     branch: frontmatter-tracking-finish
     base: main
     pr: 502
@@ -288,8 +298,10 @@ steps:
     priority: P2
     requires: []
     checks:
-      - tests/test_sync.py::test_check_baseline_labels_differences_that_a_sync_fixes_as_pending
-      - tests/test_plan_records.py::test_a_required_step_without_an_issue_fails_the_check_only_when_no_run_creates_one
+      - tests/test_sync.py:
+          - test_check_baseline_labels_differences_that_a_sync_fixes_as_pending
+      - tests/test_plan_records.py:
+          - test_a_required_step_without_an_issue_fails_the_check_only_when_no_run_creates_one
     advances:
       - goal: work-tracking-goal
         criterion: AC6
@@ -301,9 +313,10 @@ steps:
     priority: P2
     requires: []
     checks:
-      - tests/test_cited_checks_fail_on_base.py::test_newly_cited_ids_compare_each_record_at_base_and_head
-      - tests/test_cited_checks_fail_on_base.py::test_a_newly_cited_test_that_passes_at_the_base_fails
-      - tests/test_cited_checks_fail_on_base.py::test_main_runs_the_cited_tests_at_the_base_with_pytest
+      - tests/test_cited_checks_fail_on_base.py:
+          - test_newly_cited_ids_compare_each_record_at_base_and_head
+          - test_a_newly_cited_test_that_passes_at_the_base_fails
+          - test_main_runs_the_cited_tests_at_the_base_with_pytest
     advances:
       - goal: work-tracking-goal
         criterion: AC7
@@ -315,11 +328,12 @@ steps:
     priority: P2
     requires: []
     checks:
-      - tests/test_cited_test_edits.py::test_editing_a_cited_test_fails
-      - tests/test_cited_test_edits.py::test_deleting_a_cited_test_or_its_file_fails
-      - tests/test_cited_test_edits.py::test_other_tests_in_the_same_file_may_change
-      - tests/test_cited_test_edits.py::test_changing_the_citing_record_too_passes
-      - tests/test_cited_test_edits.py::test_changing_another_record_in_the_same_file_does_not_pass
+      - tests/test_cited_test_edits.py:
+          - test_editing_a_cited_test_fails
+          - test_deleting_a_cited_test_or_its_file_fails
+          - test_other_tests_in_the_same_file_may_change
+          - test_changing_the_citing_record_too_passes
+          - test_changing_another_record_in_the_same_file_does_not_pass
     advances:
       - goal: work-tracking-goal
         criterion: AC7
@@ -331,9 +345,10 @@ steps:
     priority: P2
     requires: []
     checks:
-      - tests/test_markdownlint_config.py::test_the_hook_lints_changed_markdown_through_the_pinned_pre_commit_hook_and_blocks_on_a_finding
-      - tests/test_markdownlint_config.py::test_the_hook_says_how_to_set_up_when_pre_commit_is_not_installed_and_lets_the_edit_stand
-      - tests/test_markdownlint_config.py::test_the_hook_lets_the_edit_stand_when_pre_commit_itself_fails
+      - tests/test_markdownlint_config.py:
+          - test_the_hook_lints_changed_markdown_through_the_pinned_pre_commit_hook_and_blocks_on_a_finding
+          - test_the_hook_says_how_to_set_up_when_pre_commit_is_not_installed_and_lets_the_edit_stand
+          - test_the_hook_lets_the_edit_stand_when_pre_commit_itself_fails
     advances:
       - goal: human-agent-readability-goal
         criterion: AC8
@@ -355,13 +370,14 @@ steps:
     base: main
     pr: 530
     checks:
-      - tests/test_landed_steps.py::test_w019_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr
-      - tests/test_landed_steps.py::test_record_prs_writes_the_merged_pull_request_that_closed_the_steps_issue
-      - tests/test_landed_steps.py::test_record_prs_falls_back_to_the_pull_request_that_cited_the_steps_tests
-      - tests/test_landed_steps.py::test_record_prs_names_the_stack_layer_that_wrote_the_steps_lines
-      - tests/test_landed_steps.py::test_record_prs_also_writes_the_issue_the_sync_opened_for_the_step
-      - tests/test_landed_steps.py::test_an_open_pull_request_on_a_landed_step_whose_merged_pull_request_is_unlisted_is_drift
-      - tests/test_landed_steps.py::test_next_lists_a_step_whose_work_merged_as_landed_not_ready
+      - tests/test_landed_steps.py:
+          - test_w019_reports_a_proved_step_and_one_whose_issue_closed_that_name_no_pr
+          - test_record_prs_writes_the_merged_pull_request_that_closed_the_steps_issue
+          - test_record_prs_falls_back_to_the_pull_request_that_cited_the_steps_tests
+          - test_record_prs_names_the_stack_layer_that_wrote_the_steps_lines
+          - test_record_prs_also_writes_the_issue_the_sync_opened_for_the_step
+          - test_an_open_pull_request_on_a_landed_step_whose_merged_pull_request_is_unlisted_is_drift
+          - test_next_lists_a_step_whose_work_merged_as_landed_not_ready
   next-unverified:
     priority: P1
     requires: [landed-step-prs]
@@ -369,9 +385,10 @@ steps:
     base: main
     pr: 763
     checks:
-      - tests/test_ready_work.py::test_without_github_every_ready_step_is_unverified_in_text_and_json
-      - tests/test_ready_work.py::test_a_failed_pull_request_read_leaves_the_steps_unverified
-      - tests/test_ready_work.py::test_with_the_pull_requests_read_a_ready_step_is_ready
+      - tests/test_ready_work.py:
+          - test_without_github_every_ready_step_is_unverified_in_text_and_json
+          - test_a_failed_pull_request_read_leaves_the_steps_unverified
+          - test_with_the_pull_requests_read_a_ready_step_is_ready
 ---
 
 # Plan: frontmatter tracking
@@ -392,11 +409,11 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   or its tagged scenarios prove it done when they pass on `main`. A recorded review
   stands in only where no test can, and says why in `untestable`.
 - `cited-tests` lets every record cite the tests that prove it, so a review no longer
-  closes work that a test can check ([cited tests](../github-sync.md#cited-tests)).
+  closes work that a test can check ([cited tests](../../github-sync.md#cited-tests)).
 - `unrouted-steps` warns about a step whose issue no proof can close: `ubiq check` reports
-  [W017](../spec.md#diagnostics), and the sync warns about a step with a `pr` and no `issue`
+  [W017](../../spec.md#diagnostics), and the sync warns about a step with a `pr` and no `issue`
   while an open issue carries its marker. `UNROUTED_STEPS` in
-  [test_unrouted_steps.py](../../tests/test_unrouted_steps.py) lists the steps of this repository
+  [test_unrouted_steps.py](../../../tests/test_unrouted_steps.py) lists the steps of this repository
   that W017 reports today, so a new one fails the tests until it is added there on purpose.
 - `contested-step` makes `ubiq sync github` warn when two or more open pull requests
   work on the same plan step: each references the step's issue (`Refs`, a closing keyword, or
@@ -413,7 +430,7 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   For each plan it lists the open steps whose `requires` are all done, marks a step that an
   open pull request already covers (the step's `pr`, or an open pull request whose head is
   the step's `branch`), and lists the steps of proposed plans that have no issue. It is a
-  report and never fails. `ubiq query` ([query](../query.md)) cannot express it: it selects
+  report and never fails. `ubiq query` ([query](../../query.md)) cannot express it: it selects
   records from configured `x-ubiq.collections` by exact field values and follows one declared
   relationship, so it neither reads plan steps nor works out which prerequisites are done,
   and it reads no pull requests. `ubiq plan --next` is a different report: the features a
@@ -429,11 +446,11 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   `ubiq doctor` after it sets up a worktree's virtual environment, so the import check lives
   once. Outside a ubiq checkout it reports that there is nothing to compare and passes.
   Step `doctor-to-script` of plan [fewer-commands](fewer-commands.md) later moved the
-  check to [doctor.py](../../scripts/doctor.py), and its tests now cite the script.
+  check to [doctor.py](../../../scripts/doctor.py), and its tests now cite the script.
 - `unbacked-drift` (#235) advances work-tracking AC5: each open issue is named by a record,
   or the dry run lists it as unbacked. Every open issue then had a record. The plan steps
-  for #221 (`map-link-targets` of [no-code-dogfood](no-code-dogfood.md)), #224 (`diagram-accessibility`
-  of [no-code-spec-views](no-code-spec-views.md)), and #234 to #242 (this plan) were added to give
+  for #221 (`map-link-targets` of [no-code-dogfood](../no-code-dogfood.md)), #224 (`diagram-accessibility`
+  of [no-code-spec-views](../no-code-spec-views.md)), and #234 to #242 (this plan) were added to give
   each one, and the blocked-by links that someone added by hand on #59, #65, and #67 are
   `requires` entries. The criterion stays `partial` until `--check` passes on `main` and a
   reviewer judges it.
@@ -462,13 +479,13 @@ step. GitHub's sub-issues and blocked-by links on the spec mirror it.
   request also changes that record, which puts the edit in front of its reviewer.
 - `pinned-markdownlint` advances human and agent usability AC8, markdownlint in CI and in
   the agent edit hooks. Pull request #442 lints Markdown for agents and CI through a
-  pinned hook in [.pre-commit-config.yaml](../../.pre-commit-config.yaml), so parallel runs
+  pinned hook in [.pre-commit-config.yaml](../../../.pre-commit-config.yaml), so parallel runs
   don't each fetch markdownlint from the npm registry and hang. The
-  [edit hook](../../.codex/hooks/markdownlint.sh) still runs whatever `markdownlint-cli2` is
+  [edit hook](../../../.codex/hooks/markdownlint.sh) still runs whatever `markdownlint-cli2` is
   on `PATH`, unpinned, and skips linting when none is. This step moves the edit hook onto the
   command that pre-commit hook pins. As of 2026-12-11 the edit hooks run it through the
   worktree's `.venv/bin/pre-commit`, so agents and CI lint with one version.
-- `view-sync` (#134) moved to its own plan, [view sync](view-sync.md), on 2026-12-11.
+- `view-sync` (#134) moved to its own plan, [view sync](../view-sync.md), on 2026-12-11.
 - `workflow-records-rest` (#133) finishes what `workflow-records` left out: a pinned,
   vendored GitHub workflow schema in place of the hand-written `github-config.yaml`, the
   checked diagram of features, workflows, and records, the `reads` field (records a workflow
@@ -824,7 +841,7 @@ flowchart LR
 
 ## Status of this record
 
-[The plan schema](../../.ubiq/schemas/plan.yaml) validates this record, and
+[The plan schema](../../../.ubiq/schemas/plan.yaml) validates this record, and
 `ubiq sync github` mirrors its steps. The `pr` of a step is still written by
 hand: record it in the pull request that opens it, and check merged steps
 against GitHub when the plan changes (#184 tracks deriving it).

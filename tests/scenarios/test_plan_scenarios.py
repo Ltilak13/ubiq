@@ -1,4 +1,4 @@
-"""Step definitions for the plan scenarios in docs/plans/*.feature.
+"""Step definitions for the plan scenarios in docs/plans/**/*.feature.
 
 Each scenario writes records into a temporary repository, gives the sync a
 GitHub that lives in memory, and runs the ubiq CLI against both. A preview
@@ -24,7 +24,7 @@ from ubiq.cli import main
 from ubiq.tracking.sync import cmd_sync
 
 PLANS = Path(__file__).resolve().parents[2] / "docs" / "plans"
-scenarios(*sorted(str(p) for p in PLANS.glob("*.feature")))
+scenarios(*sorted(str(p) for p in PLANS.rglob("*.feature")))
 
 SCHEMAS = Path(__file__).resolve().parents[2] / ".ubiq" / "schemas"
 REPO = "o/r"
@@ -383,7 +383,7 @@ def _(repo):
 def _(repo):
     from ubiq.mermaid import GRAPH
 
-    plan = PLANS / "frontmatter-tracking.md"
+    plan = PLANS / "done" / "frontmatter-tracking.md"
     assert any(block.attrs.get("kind") == "requires" for block in GRAPH.parse(plan.read_text()))
     diagnostics = json.loads(repo["out"])["diagnostics"]
     assert not [d for d in diagnostics if d["code"] == "W009" and d["file"] == str(plan.relative_to(repo["root"]))]

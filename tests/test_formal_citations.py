@@ -215,13 +215,13 @@ def test_an_unprefixed_entry_is_still_judged_as_a_pytest_node_id(formal, capsys)
     assert why(formal, TEST) == ""
     assert why(formal, "tests/test_demo.py::test_gone") == "names no test function test_gone in tests/test_demo.py"
     assert "is not a pytest node id" in why(formal, "tests/test_demo.py")
-    repo(formal, plan_text=plan_text(", checks: [tests/test_demo.py::test_gone]"))
+    repo(formal, plan_text=plan_text(", checks: [{tests/test_demo.py: [test_gone]}]"))
     [(_, message)] = codes(formal, capsys, "E020")
     assert "names no test function test_gone" in message
 
 
 def test_a_record_may_cite_a_test_and_a_model_together(formal, capsys):
-    repo(formal, plan_text=plan_text(f", checks: [{TEST}, '{MODEL}']"))
+    repo(formal, plan_text=plan_text(f", checks: [{{tests/test_demo.py: [test_demo]}}, '{MODEL}']"))
     assert codes(formal, capsys, "E020") == []
     (formal / "specs/claim.tla").write_text(TLA.replace("NoDoubleClaim ==", "OneOwner =="))
     [(_, message)] = codes(formal, capsys, "E020")
@@ -237,11 +237,11 @@ def test_a_test_citation_and_a_formal_citation_are_told_apart():
 
 def checks_pattern():
     schema = yaml.safe_load((ROOT / ".ubiq/schemas/tracking.yaml").read_text(encoding="utf-8"))
-    return re.compile(schema["properties"]["checks"]["items"]["pattern"])
+    return re.compile(schema["properties"]["checks"]["items"]["oneOf"][0]["pattern"])
 
 
 ACCEPTED = [
-    TEST, "tests/test_demo.py::TestGroup::test_inside", MODEL, "kani:proofs/claim.rs#check_claim",
+    MODEL, "kani:proofs/claim.rs#check_claim",
     "lean:proofs/Claim.lean#claim_once'", "lean:proofs/Claim.lean#Claim.once", "bend:proofs/claim.bend#claim_law",
     "coq:proofs/claim.v#claim_once", "tla:specs#NoDoubleClaim",
 ]
@@ -249,11 +249,13 @@ REJECTED = [
     "tests/test_demo.py", "tla:specs/claim.tla", "tla:specs/claim.tla#", "tla:#NoDoubleClaim",
     "specs/claim.tla#NoDoubleClaim", "tla:specs/claim.tla#No Double", "TLA:specs/claim.tla#NoDoubleClaim",
     "tla:specs/claim.tla#A#B", "tla:specs/claim.tla::NoDoubleClaim",
+    # A pytest test is cited in the group of its file, never as a string (decision 0042).
+    TEST, "tests/test_demo.py::TestGroup::test_inside",
 ]
 
 
 @pytest.mark.parametrize("entry", ACCEPTED)
-def test_the_schema_accepts_a_node_id_and_a_formal_citation(entry):
+def test_the_schema_accepts_a_formal_citation_as_a_string(entry):
     assert checks_pattern().search(entry)
 
 
@@ -263,10 +265,10 @@ def test_the_schema_rejects_an_entry_of_neither_form(entry):
 
 
 @pytest.mark.parametrize("entry", ACCEPTED + REJECTED)
-def test_the_schema_and_the_check_read_the_same_two_forms(entry):
+def test_the_schema_and_the_check_read_the_same_string_form(entry):
     """The schema names no checker, so a new checker is one entry in `proof.CHECKERS`. An entry
     the schema accepts whose checker is unknown is E020."""
-    assert bool(checks_pattern().search(entry)) == bool(proof.CHECK_RE.match(entry) or proof.FORMAL_RE.match(entry))
+    assert bool(checks_pattern().search(entry)) == bool(proof.FORMAL_RE.match(entry))
     assert not any(name in checks_pattern().pattern for name in proof.CHECKERS)
 
 

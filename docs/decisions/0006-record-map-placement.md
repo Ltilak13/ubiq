@@ -34,7 +34,7 @@ for a map. The record holds no supporting feature or check, only a gap and one
 tracking issue, [#156](https://github.com/Ltilak13/ubiq/issues/156). The map
 would draw the goal, AC9, and that one issue. The `issues` field already holds
 that link, and the goal's prose links the
-[feature interactions plan](../plans/feature-interactions.md). The goal and
+[feature interactions plan](../plans/done/feature-interactions.md). The goal and
 criterion row of the selection table says a single link can stay a link, so AC9
 stays a link. A map becomes worth adding when AC9 gains supporting features and
 checks, as AC6 has.
