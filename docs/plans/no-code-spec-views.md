@@ -127,6 +127,11 @@ steps:
           - test_an_unreadable_list_is_reported_and_a_fenced_marker_is_an_example
           - test_the_fewer_commands_plan_lists_its_steps_in_dependency_order
           - test_a_step_listed_before_what_it_requires_or_the_last_step_left_out_is_reported
+    edits:
+      - test: tests/test_checked_lists.py::test_the_fewer_commands_plan_lists_its_steps_in_dependency_order
+        why: "the plan moved to docs/plans/done (done-plans-aside), so the test reads the new path; assertions unchanged"
+      - test: tests/test_checked_lists.py::test_a_step_listed_before_what_it_requires_or_the_last_step_left_out_is_reported
+        why: "the plan moved to docs/plans/done (done-plans-aside), so the test reads the new path; assertions unchanged"
     pr: 719
   check-task-lists:
     requires: [structure-types-decision]
@@ -306,7 +311,7 @@ cites the tests that prove it in the pull request that starts it.
   [the decisions README](../decisions/README.md) restated
   [decision.yaml](../../.ubiq/schemas/decision.yaml). A `<!-- ubiq:schema-table schema=LOCATION -->`
   block now holds one schema's table, the form that `ubiq diagram schema --format table` prints, as plan
-  [simplification](simplification.md) suggests for its `schema-table` step. `ubiq maps --write` rewrites
+  [simplification](done/simplification.md) suggests for its `schema-table` step. `ubiq maps --write` rewrites
   it and `ubiq check` reports W021 when it is stale ([spec](../spec.md#schema-class-diagrams)). The
   README's table is that block, and each field's meaning is its `description` in the schema. Other
   schemas' tables are not converted.
@@ -358,7 +363,7 @@ left unread.
   `complete=true` list omits from the set that `of=` states
   ([checked lists](../spec.md#checked-lists)). Plan steps are keys of one record, not records, so
   `within=steps` makes the items name the steps of the plan that holds the list and reads each
-  step's `requires`. The [fewer-commands plan](fewer-commands.md#steps) marks its list of steps
+  step's `requires`. The [fewer-commands plan](done/fewer-commands.md#steps) marks its list of steps
   this way. The [checked-lists](../../src/ubiq/features/checked-lists.md) feature record owns the
   structure, and [authored.py](../../src/ubiq/checked/authored.py) holds what it shares with checked tables.
 - `check-task-lists`: a marked task list states whether each record is done. Each item names one

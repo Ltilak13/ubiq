@@ -278,7 +278,7 @@ def adoption_table(adoption_build, repo_check):
 
 @then("a checked list is checked in a scanned document")
 def adoption_list(adoption_build, repo_check):
-    path = adoption_build.config.root / "docs/plans/fewer-commands.md"
+    path = adoption_build.config.root / "docs/plans/done/fewer-commands.md"
     assert path in adoption_build.docs and [b for b in LIST.parse(path.read_text()) if not b.problem]
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W025"]
 
