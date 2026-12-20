@@ -6,7 +6,6 @@ closes: false
 accept_on_merge: true
 decided: 2026-12-20
 by: "Ltilak13 accepted it by merging pull request 976"
-built: false
 options: [report no assumptions, describe the assumptions in prose only, generate an assumption list for each module, keep a single repository-wide page only]
 outcome:
   - "Next to the strength of each result ([decision 0030](0030-evidence-citations.md)), the compiler's output lists what the result assumes: the context Γ of `Γ ⊢ φ`. A result holds only if each item in its list is true."

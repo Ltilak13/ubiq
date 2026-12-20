@@ -4,6 +4,7 @@ status: active
 issue: 775
 steps:
   decision-first-stack:
+    decides: decision-first-stack
     requires: []
     branch: dq/decision-first-stack
     base: claude/agents-never-merge

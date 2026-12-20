@@ -6,7 +6,6 @@ closes: false
 accept_on_merge: true
 decided: 2026-12-16
 by: "Ltilak13 accepted it by merging pull request 760"
-built: false
 options: [keep the resolver functions and their combinators, name each policy's lookups from a closed set, read the policy table from a record file, let ubiq.yaml name the lookups per project]
 outcome:
   - Each reference policy in `src/ubiq/kinds.py` lists the names of its lookups in a `resolvers` tuple, instead of holding a function. The names come from one closed set of five. `file` finds the records of a link's destination, `id` finds a record by its id, `name` finds a record by its term, `bare-id` is `id` for a reference without a namespace, and `id-in-namespace` is `id` among the records of the reference's namespace. A policy tries its names in order, and the first that finds anything wins. An empty tuple resolves nothing.

@@ -114,6 +114,9 @@ UNROUTED_STEPS: set[tuple[str, str]] = {
     # compiler-checks-decisions/reference-interpreter-question tracks proposed decision 0046; the
     # owner's merge accepts it and the acceptance job closes the step with a review.
     ("compiler-checks-decisions", "reference-interpreter-question"),
+    # derived-built/derived-built-decision tracks proposed decision 0049; the owner's merge accepts it
+    # and the acceptance job closes the step with a review.
+    ("derived-built", "derived-built-decision"),
 }
 STEP = re.compile(r"^plan (\S+) step (\S+) ")
 
