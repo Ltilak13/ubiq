@@ -71,3 +71,34 @@ one record, and then in ubiq core.
   form of decision 0011, and `ubiq check` reports a stale one. The step starts when the
   compiled form exists, and it gets `checks:` in the pull request that starts its work.
 
+
+<!-- ubiq:map preset=plan-prerequisites base=cca2cfbffed9 -->
+```mermaid
+flowchart LR
+  accTitle: Which english-source steps wait on which?
+  accDescr {
+    english-source has 3 steps.
+    No prerequisites: english-source-prototype.
+    core-english-source waits on english-source-prototype.
+    english-round-trip waits on english-source-prototype.
+    Nothing waits on core-english-source and english-round-trip.
+    Implemented by pull requests: english-round-trip (#1001) and english-source-prototype (#998).
+  }
+  step_1["core-english-source"]
+  step_2["english-round-trip"]
+  step_3["english-source-prototype"]
+  pr_1001["Pull request #35;1001"]
+  pr_998["Pull request #35;998"]
+  step_3 --> step_1
+  step_3 --> step_2
+  step_2 -->|implemented by| pr_1001
+  step_3 -->|implemented by| pr_998
+  click pr_1001 "https://github.com/Ltilak13/ubiq/pull/1001"
+  click pr_998 "https://github.com/Ltilak13/ubiq/pull/998"
+```
+
+**Open the records**
+
+- [Pull request #1001](https://github.com/Ltilak13/ubiq/pull/1001)
+- [Pull request #998](https://github.com/Ltilak13/ubiq/pull/998)
+<!-- /ubiq:map -->
