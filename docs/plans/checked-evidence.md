@@ -123,6 +123,7 @@ steps:
           - test_a_ready_step_is_claimed_by_a_branch_that_starts_with_one_empty_commit
           - test_a_claim_that_exists_fails_and_names_the_holder
           - test_a_refusal_other_than_an_existing_branch_is_not_reported_as_a_holder
+          - test_a_422_that_is_not_from_creating_the_branch_is_not_a_holder
           - test_a_step_that_is_not_ready_is_not_claimed_and_nothing_is_written
           - test_a_step_that_an_open_pull_request_covers_is_not_claimed
           - test_a_step_that_already_landed_is_not_claimed
