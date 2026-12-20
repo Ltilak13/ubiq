@@ -69,6 +69,7 @@ from .graph import (
     owners,
     walk,
 )
+from .identifiers import identifier_diagnostics
 from .index import Index
 from .interactions import KIND as INTERACTS
 from .interactions import derive, feature_facts, touching
@@ -462,7 +463,8 @@ def _schema_rule(item: Build) -> list[Diagnostic]:
 def _symbol_rule(item: Build) -> list[Diagnostic]:
     if not item.config.symbol_coverage:
         return []
-    return list(item.symbols().diagnostics)
+    registry = item.symbols()
+    return [*registry.diagnostics, *identifier_diagnostics(item.index, registry, item.glossary)]
 
 
 def _support_rule(item: Build) -> list[Diagnostic]:

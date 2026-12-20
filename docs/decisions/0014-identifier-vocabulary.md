@@ -4,7 +4,7 @@ question: 141
 status: accepted
 decided: 2026-12-05
 by: Lucas accepted it in the 2026-12-05 design review
-built: false
+built: true
 options: [derive each identifier from its term by one fixed rule, name each identifier by hand, check only public names, check every identifier word, lint identifiers with the Vale export]
 outcome:
   - An identifier is its term with each space replaced by an underscore. The spelling and case of the term stay as written, so `load goal` is `load_goal`, `PlanError` is `PlanError`, and `BLOCKED BEGIN` is `BLOCKED_BEGIN`. A dotted member is its parent's identifier, a dot, and its own term, so `GitHub snapshot` is `GitHub.snapshot`.

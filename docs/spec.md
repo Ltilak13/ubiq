@@ -248,6 +248,7 @@ give the detail of each code.
 | `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file, cites the same check twice, names one test file in more than one entry, writes a test as a node id string instead of in a group, or has a malformed group of tests |
 | `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
 | `E024` | unprovided-precondition | error | a precondition (a target of an `x-ubiq-ref` edge with `provided_by`) that no record or several records provide, or an invoke or include edge to a record that needs it from a caller that does not provide it, need it, or reach its provider |
+| `E025` | identifier-mismatch | error | a public symbol of a covered module whose name is not the identifier its record's `term` gives (the term with each space an underscore, a member after its parent's identifier and a dot), or whose term has a character other than a letter, a digit, or a space, or starts with a digit |
 | `W001` | orphan-term | warning | defined but never referenced or mentioned outside its own record |
 | `W002` | unlinked-mention | warning | a section mentions a term but never links it (once per term per section; `unlinked_mentions: warn` enables it) |
 | `W003` | blocked-invoke | warning | an invoke edge the model cannot follow |
@@ -279,6 +280,8 @@ give the detail of each code.
 | `W030` | use-instead-conflict | warning | a glossary `use_instead` word that is also a term or alias of a record, or that two records list |
 | `W031` | unneeded-precondition | warning | a record provides a precondition that no record needs |
 | `W032` | repeated-steps | warning | every scenario of a feature or rule starts with the same context steps, which belong in a `Background` |
+| `W033` | unapproved-identifier-word | warning | one summary: the words of public identifiers that no glossary term contains, with their count |
+| `W034` | alias-identifier | warning | a symbol record whose `term` is an alias of a glossary term, reported with the canonical term |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -466,6 +469,13 @@ give the detail of each code.
   (`set_defaults(fn=name)`), and a plugin hook (`pytest_*`). Any other symbol is not reported
   when its record's `unreferenced` field says why. The check runs alongside vulture, which
   finds code that nothing uses at all.
+- `E025` identifier mismatch — a public symbol of a module under `symbols.coverage` whose name is
+  not the identifier its record's `term` gives, or whose term names no symbol (see Python symbol
+  records). Reported at the record. `W033` and `W034` report the vocabulary of the same names.
+- `W033` unapproved identifier word — one summary for the whole check: the count and the list of
+  the words of public identifiers that no glossary term contains. Reported at `ubiq.yaml`.
+- `W034` alias identifier — a symbol record whose `term` is an alias of a glossary term. The
+  message names the canonical term. Reported at the record.
 - `W021` reference block — a `<!-- ubiq:reference view=NAME -->` block lists the subcommands
   (`view=commands`) or the feature records (`view=features`) and differs from the parser or the
   records, names another view, or has no closing marker. `ubiq maps --write` rewrites it.
@@ -1731,6 +1741,19 @@ attribute access with the method's name, because a call through an instance cann
 resolved statically. A record references it by its ID, such as `symbol:demo.api.command`,
 in any checked document. The defining module and its own sidecar do not count. A record
 can set `unreferenced` to the reason a symbol needs no reference, which exempts it.
+
+`ubiq check` also derives the name of each public symbol from its `term`
+([decision 0014](decisions/0014-identifier-vocabulary.md)). The identifier is the term with each
+space replaced by an underscore, so `load goal` is `load_goal` and `PlanError` is `PlanError`;
+the spelling and case stay as written. A member's term is its parent's term, a space, and its own
+term, and its identifier is the parent's identifier, a dot, and the member's, so `GitHub snapshot`
+is `GitHub.snapshot`. A term with a character other than a letter, a digit, or a space, or one that
+starts with a digit, names no symbol. A public name is a record whose key has no part that starts with an
+underscore; a private name is not checked. E025 reports a public symbol whose name differs from its
+identifier, including one whose term names no symbol. W033 is one summary of the words of public
+identifiers that no glossary term contains, and W034 reports a symbol whose term is an alias, with
+the canonical term. A word matches a term's words without regard to case, and an alias is not an
+approved term. The checker does not read the order of the words or a part of speech.
 
 ### Feature interactions
 

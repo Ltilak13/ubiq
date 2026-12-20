@@ -14,7 +14,7 @@ criteria:
         check:
           path: tests/test_symbols.py
           anchor: def test_public_symbol_without_record_and_record_without_definition(
-    gap: "A symbol record in a module sidecar carries a `term`, and `ubiq check` reports E010 when the record names a symbol its module does not define. A glossary term does not link to a symbol, no language-server or SCIP index finds one, and a `symbol:` ID in another record that names no symbol is not reported. Decision 0014 (#141) answers how a term gives an identifier; it is not built."
+    gap: "A symbol record in a module sidecar carries a `term`, and `ubiq check` reports E010 when the record names a symbol its module does not define. A glossary term does not link to a symbol, no language-server or SCIP index finds one, and a `symbol:` ID in another record that names no symbol is not reported. Decision 0014 (#141) answers how a term gives an identifier, and `ubiq check` enforces it between a symbol record's term and its symbol name (AC2); it links no glossary term to a symbol."
     missing_checks: "A test where a glossary term links to a symbol through a language-server or SCIP index, and a test where `ubiq check` reports a term or record link to a symbol ID that does not exist."
   AC2:
     assessment: partial
@@ -27,8 +27,15 @@ criteria:
         check:
           path: tests/test_symbols.py
           anchor: def test_public_symbol_without_record_and_record_without_definition(
-    gap: "Renaming a covered Python symbol without its sidecar record fails `ubiq check` with E010 at the source and the sidecar. The record's `term` is not compared with the symbol name or with a glossary term, so renaming the term without the symbol, or the symbol and its record without the term, passes. Decision 0014 sets the rule (an identifier is its term with spaces replaced by underscores) and is not built."
-    missing_checks: "A test that renames a glossary term without its linked symbol, and one that renames a symbol and its record without the term, and expects `ubiq check` to fail and name both locations."
+      - feature: symbol-records
+        implementation:
+          path: src/ubiq/identifiers.py
+          anchor: def identifier_diagnostics(
+        check:
+          path: tests/test_identifiers.py
+          anchor: def test_a_public_name_that_differs_from_its_terms_identifier_is_an_error(
+    gap: "Renaming a covered Python symbol without its sidecar record fails `ubiq check` with E010 at the source and the sidecar. Renaming the term without the symbol, or the symbol and its record key without the term, fails with E025 (decision 0014: the identifier is the term with spaces replaced by underscores), reported at the sidecar record only, so the source location is not named. Not built: a glossary term does not link to a symbol, so renaming a glossary term, or a symbol-record term to another glossary term, is not compared with the symbol; no language-server or SCIP index is read."
+    missing_checks: "A test that renames a glossary term without its linked symbol, and expects `ubiq check` to fail and name both locations; the E025 report names the sidecar record, not the symbol's source line."
   AC3:
     assessment: deferred
     support: []
@@ -55,7 +62,8 @@ term and the link, not the code. This narrows the code vocabulary outcome of
 [code as records](code-records-goal.md#exploration) to links that a check can follow
 without moving code into records.
 How a term becomes an identifier is set by
-[decision 0014](../decisions/0014-identifier-vocabulary.md), which is not built yet.
+[decision 0014](../decisions/0014-identifier-vocabulary.md), which `ubiq check` enforces for the
+terms of symbol records (E025, W033, and W034).
 
 ## Meaning identity
 
@@ -101,13 +109,13 @@ flowchart TD
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
   click feature_1 "../../src/ubiq/features/symbol-records.md"
-  click check_1 "../../tests/test_symbols.py#L153"
+  click check_1 "../../tests/test_symbols.py#L156"
 ```
 
 **Open the records**
 
 - [symbol-records](../../src/ubiq/features/symbol-records.md)
-- [tests/test_symbols.py#def test_public_symbol_without_record_and_record_without_definition(](../../tests/test_symbols.py#L153)
+- [tests/test_symbols.py#def test_public_symbol_without_record_and_record_without_definition(](../../tests/test_symbols.py#L156)
 <!-- /ubiq:map -->
 
 </details>
@@ -115,29 +123,34 @@ flowchart TD
 <details>
 <summary>AC2 evidence diagram</summary>
 
-<!-- ubiq:map preset=criterion-evidence key=AC2 base=e43eb811b432 -->
+<!-- ubiq:map preset=criterion-evidence key=AC2 base=df91b96b8370 -->
 ```mermaid
 flowchart TD
   accTitle: Does ubiquitous-meaning-goal meet AC2, and what supports it?
   accDescr {
     AC2 is partial.
     Supported by symbol-records, which cites tests/test_symbols.py test_public_symbol_without_record_and_record_without_definition.
+    Supported by symbol-records, which cites tests/test_identifiers.py test_a_public_name_that_differs_from_its_terms_identifier_is_an_error.
   }
   goal["ubiquitous-meaning-goal"]
   criterion["AC2 (partial)"]
   feature_1["symbol-records"]
   check_1["tests/test_symbols.py#35;def test_public_symbol_without_record_and_record_without_definition("]
+  check_2["tests/test_identifiers.py#35;def test_a_public_name_that_differs_from_its_terms_identifier_is_an_error("]
   goal -->|criterion| criterion
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
   click feature_1 "../../src/ubiq/features/symbol-records.md"
-  click check_1 "../../tests/test_symbols.py#L153"
+  click check_1 "../../tests/test_symbols.py#L156"
+  click check_2 "../../tests/test_identifiers.py#L61"
 ```
 
 **Open the records**
 
 - [symbol-records](../../src/ubiq/features/symbol-records.md)
-- [tests/test_symbols.py#def test_public_symbol_without_record_and_record_without_definition(](../../tests/test_symbols.py#L153)
+- [tests/test_symbols.py#def test_public_symbol_without_record_and_record_without_definition(](../../tests/test_symbols.py#L156)
+- [tests/test_identifiers.py#def test_a_public_name_that_differs_from_its_terms_identifier_is_an_error(](../../tests/test_identifiers.py#L61)
 <!-- /ubiq:map -->
 
 </details>

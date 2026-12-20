@@ -126,6 +126,7 @@ def test_a_symbol_whose_term_is_an_alias_is_reported_with_its_canonical_term(tmp
 @pytest.mark.repo
 def test_this_repository_has_no_name_that_differs_from_its_term(capsys):
     status, findings = check(ROOT, capsys)
+    assert status == 0
     assert codes(findings, "E025") == []
     [summary] = codes(findings, "W033")
     assert "words" in summary["message"]

@@ -70,6 +70,8 @@ CODES: tuple[Code, ...] = (
          'a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record'),
     Code('E024', 'unprovided-precondition',
          'a precondition (a target of an `x-ubiq-ref` edge with `provided_by`) that no record or several records provide, or an invoke or include edge to a record that needs it from a caller that does not provide it, need it, or reach its provider'),
+    Code('E025', 'identifier-mismatch',
+         "a public symbol of a covered module whose name is not the identifier its record's `term` gives (the term with each space an underscore, a member after its parent's identifier and a dot), or whose term has a character other than a letter, a digit, or a space, or starts with a digit"),
     Code('W001', 'orphan-term',
          'defined but never referenced or mentioned outside its own record'),
     Code('W002', 'unlinked-mention',
@@ -132,6 +134,10 @@ CODES: tuple[Code, ...] = (
          'a record provides a precondition that no record needs'),
     Code('W032', 'repeated-steps',
          'every scenario of a feature or rule starts with the same context steps, which belong in a `Background`'),
+    Code('W033', 'unapproved-identifier-word',
+         'one summary: the words of public identifiers that no glossary term contains, with their count'),
+    Code('W034', 'alias-identifier',
+         "a symbol record whose `term` is an alias of a glossary term, reported with the canonical term"),
 )
 
 def help_lines() -> list[str]:
