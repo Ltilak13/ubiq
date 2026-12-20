@@ -12,7 +12,7 @@ from ubiq import xref
 from ubiq.cli import main
 from ubiq.config import load_config
 from ubiq.index import Index
-from ubiq.schemas import RecordError, RecordFile
+from ubiq.schemas import RecordError, RecordFile, read_frontmatter
 from ubiq.tracking.github import GitHub
 from ubiq.tracking.sync import (
     Snapshot,
@@ -64,9 +64,11 @@ def test_repository_plans_are_in_the_glossary_namespace_and_sync_records():
     cfg = load_config(ROOT)
     assert any(r.kind == "plan" for r in cfg.sync.records)
     mirrored = {d.ident["plan"] for d in desired_from_config(Index(cfg)) if d.kind == "plan-step"}
-    active = {"frontmatter-tracking", "init-apply", "code-records-decisions", "simplification", "simplification-2", "view-sync",
-              "feature-interactions", "no-code-dogfood", "no-code-spec-views", "fewer-commands", "decision-queue",
-              "checked-evidence", "quick-adoption", "restate-and-split", "measure-check"}
+    index = Index(cfg)
+    statuses = {front.get("name"): front.get("status")
+                for front, _ in (read_frontmatter(path, index) for path in sorted((ROOT / "docs/plans").rglob("*.md")) if path.name != "README.md")}
+    active = {name for name, status in statuses.items() if name and status != "proposed"}
+    assert {"simplification-2", "checked-evidence"} <= active
     assert active <= mirrored and not any(
         d.creates for d in desired_from_config(Index(cfg)) if d.kind == "plan-step" and d.ident["plan"] not in active)
 
@@ -587,3 +589,28 @@ def test_a_goal_that_an_active_plan_advances_is_not_proposed():
             for adv in spec.get("advances") or []:
                 if adv["goal"] == "work-tracking-goal":
                     assert goals[adv["goal"]] != "proposed", f"{path} step {step} advances a proposed goal"
+
+
+# -- a partial step names what remains (decision 0044) -----------------------------------
+
+PARTIAL = "    requires: [first]\n    pr: [3]\n    remaining: Rules 3 and 4.\n"
+
+
+def test_a_partial_step_with_a_pr_and_what_remains_validates(tmp_path, capsys):
+    repo(tmp_path, PLAN.replace("    requires: [first]\n", PARTIAL))
+    status, found = check(tmp_path, capsys)
+    assert status == 0, found
+
+
+@pytest.mark.parametrize("step", [
+    PARTIAL.replace("    pr: [3]\n", ""),
+    PARTIAL.replace("Rules 3 and 4.", "''"),
+    PARTIAL + "    checks: [tests/test_plan_records.py::test_valid_plan_passes]\n",
+    PARTIAL + "    scenario: true\n",
+    PARTIAL + "    status: done\n",
+    PARTIAL + "    review: {by: L, note: n, at: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, date: '2026-12-19'}\n",
+], ids=["no-pr", "blank", "checks", "scenario", "status", "review"])
+def test_a_partial_step_needs_a_pr_and_no_route_to_proof(tmp_path, capsys, step):
+    repo(tmp_path, PLAN.replace("    requires: [first]\n", step))
+    status, found = check(tmp_path, capsys)
+    assert status == 1 and any(d["code"] == "E009" for d in found), found
