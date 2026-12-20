@@ -46,6 +46,13 @@ steps:
   declared-fields:
     requires: [value-views-decision]
     issue: 63
+    checks:
+      - tests/test_field_edits.py:
+          - test_a_field_link_declares_its_missing_field_as_an_integer_through_the_schema
+          - test_two_links_to_a_missing_field_with_different_labels_are_reported_and_nothing_is_written
+          - test_a_field_no_schema_defines_is_not_declared_and_stays_an_error
+          - test_a_label_the_schema_rejects_for_the_missing_field_is_reported
+          - test_a_link_from_another_document_alone_declares_the_field
     advances:
       - goal: no-code-spec-goal
         criterion: AC3
