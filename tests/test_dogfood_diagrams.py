@@ -308,7 +308,7 @@ def _assert_links_match_diagram(block):
 
 @pytest.mark.repo
 def test_pilot_map_links_are_the_diagram_click_targets():
-    names = sorted(str(p.relative_to(ROOT)) for d in ("docs/plans", "docs/goals") for p in (ROOT / d).glob("*.md"))
+    names = sorted(str(p.relative_to(ROOT)) for d in ("docs/plans", "docs/goals") for p in (ROOT / d).rglob("*.md"))
     blocks = [b for name in names for b in record_maps.MAP.parse((ROOT / name).read_text(encoding="utf-8"))]
     assert len(blocks) >= 2
     for block in blocks:

@@ -53,5 +53,5 @@ Lark or the grammar.
   criterion, and this record does not make it a criterion. The plain schema
   version holds until then.
 - The generator's new repository, its dependencies, and its targets. The
-  [plan](../plans/code-records-decisions.md) orders those steps.
+  [plan](../plans/done/code-records-decisions.md) orders those steps.
 - No code is added. `ubiq export ir` does not exist yet.

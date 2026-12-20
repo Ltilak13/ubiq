@@ -14,14 +14,14 @@ pytest.importorskip("pytest_bdd")  # the minimum-dependency and wheel jobs insta
 
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from ubiq.checked_lists import LIST
-from ubiq.checked_outlines import OUTLINE
-from ubiq.checked_tables import TABLE
-from ubiq.checked_task_lists import TASKS
+from ubiq.checked.lists import LIST
+from ubiq.checked.outlines import OUTLINE
+from ubiq.checked.table_keys import table_blocks
+from ubiq.checked.tables import TABLE
+from ubiq.checked.task_lists import TASKS
 from ubiq.cli import main
 from ubiq.index import Index
 from ubiq.repeated_steps import gherkin_text
-from ubiq.table_keys import table_blocks
 
 GOALS = Path(__file__).resolve().parents[2] / "docs" / "goals"
 scenarios(*sorted(str(p) for p in GOALS.glob("*.feature")))
@@ -278,7 +278,7 @@ def adoption_table(adoption_build, repo_check):
 
 @then("a checked list is checked in a scanned document")
 def adoption_list(adoption_build, repo_check):
-    path = adoption_build.config.root / "docs/plans/fewer-commands.md"
+    path = adoption_build.config.root / "docs/plans/done/fewer-commands.md"
     assert path in adoption_build.docs and [b for b in LIST.parse(path.read_text()) if not b.problem]
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W025"]
 

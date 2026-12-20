@@ -35,6 +35,6 @@ compiler. This record accepts that direction. The reasoning is in the
 
 ## Not decided here
 
-- Which constructs of Attempto Controlled English enter the core form. The [attempto-research step](../plans/code-records-decisions.md) answers that question.
-- The Lark grammar that parses patterns, and the exact syntax of an import or an export. The [compiled-form](../plans/code-records-decisions.md) and grammar work decide those.
-- Pronouns in rules. The [pronoun-references step](../plans/code-records-decisions.md) decides them.
+- Which constructs of Attempto Controlled English enter the core form. The [attempto-research step](../plans/done/code-records-decisions.md) answers that question.
+- The Lark grammar that parses patterns, and the exact syntax of an import or an export. The [compiled-form](../plans/done/code-records-decisions.md) and grammar work decide those.
+- Pronouns in rules. The [pronoun-references step](../plans/done/code-records-decisions.md) decides them.

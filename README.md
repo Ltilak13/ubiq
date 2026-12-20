@@ -29,68 +29,6 @@ The checks need no AI model.
 judges, and which parts are built or only decided. That page is a draft the
 owner has not reviewed.
 
-## Start with your agent
-
-Use the [apply-ubiq skill](skills/apply-ubiq/SKILL.md) to add ubiq to a project.
-It walks through the setup with you:
-
-1. Find the words and definitions your project already uses.
-2. Resolve unclear meanings with you and add the checks.
-3. Run `ubiq check` and add it to your automated checks.
-
-Ask your agent:
-
-> Read the [apply-ubiq instructions](skills/apply-ubiq/SKILL.md) and follow them
-> for this project. Keep existing source files intact. Ask me about unclear terms.
-
-### Install the skills
-
-Install these skills, plus the shared `references` directory, together from the same Ubiq revision:
-
-<!-- ubiq:readme:start -->
-- **apply-ubiq**: [Wire ubiq into a repo (glossary, overlays, delimiters, catalogs, and CI) without editing files the repo already owns.](skills/apply-ubiq/SKILL.md#description)
-- **compose-ubiq**: [Refactor repeated skill text into shared parts and declared edges, using ubiq's overlap report and composition checks as the baseline and the proof.](skills/compose-ubiq/SKILL.md#description)
-- **maintain-ubiq**: [Keep a ubiq-wired repo healthy by upgrading pins and installed skills when versions change, fixing failing references, linking unlinked mentions, reviewing orphans, proposing new glossary terms, reporting repeated skill text for compose-ubiq, and recommending next features.](skills/maintain-ubiq/SKILL.md#description)
-- **track-work**: [Add, schedule, or finish work in a repository whose issues ubiq mirrors from records, writing each criterion's proof before the work so CI proves and closes it.](skills/track-work/SKILL.md#description)
-<!-- ubiq:readme:end -->
-
-Copy or link the complete directories from `skills/` into one
-skill root, keeping their names and subdirectories. For example:
-
-```text
-<skill-root>/
-  apply-ubiq/
-    SKILL.md
-    references/
-      schema-validation.md
-  compose-ubiq/
-    SKILL.md
-  references/
-    domain-review.md
-    schema-workflow.md
-    validate-changes.md
-  maintain-ubiq/
-    SKILL.md
-  track-work/
-    SKILL.md
-```
-
-The skills link to the shared workflow in `references/`. Keep all five directories as siblings when
-installing or upgrading. A standalone copy of `SKILL.md` is incomplete.
-Installing the CLI alone does not install the skills.
-
-You can also give your agent this checkout and ask it to follow the linked
-instructions directly.
-
-When the project changes, use [maintain-ubiq](skills/maintain-ubiq/SKILL.md) to
-find new terms, repair references, and check the result. In a skill repository,
-[compose-ubiq](skills/compose-ubiq/SKILL.md) turns repeated text into shared parts when you ask for a refactor.
-
-Changing ubiq versions? Use [maintain-ubiq](skills/maintain-ubiq/SKILL.md) to update pins and skills,
-check compatibility, and assess useful new features. Its first section covers version changes.
-
-Prefer to do it yourself? Follow the steps below.
-
 ## Quick start with the CLI
 
 You need Python 3.10 or later and Git. Run these commands in a terminal.
@@ -165,6 +103,68 @@ To watch it happen on a fresh repository, run the
 one misspelled link, runs `ubiq init` and `ubiq check`, and fails unless the finding
 prints within 60 seconds.
 
+To have your agent do this instead, see [Start with your agent](#start-with-your-agent).
+
+## Start with your agent
+
+Use the [apply-ubiq skill](skills/apply-ubiq/SKILL.md) to add ubiq to a project.
+It walks through the setup with you:
+
+1. Find the words and definitions your project already uses.
+2. Resolve unclear meanings with you and add the checks.
+3. Run `ubiq check` and add it to your automated checks.
+
+Ask your agent:
+
+> Read the [apply-ubiq instructions](skills/apply-ubiq/SKILL.md) and follow them
+> for this project. Keep existing source files intact. Ask me about unclear terms.
+
+### Install the skills
+
+Install these skills, plus the shared `references` directory, together from the same Ubiq revision:
+
+<!-- ubiq:readme:start -->
+- **apply-ubiq**: [Wire ubiq into a repo (glossary, overlays, delimiters, catalogs, and CI) without editing files the repo already owns.](skills/apply-ubiq/SKILL.md#description)
+- **compose-ubiq**: [Refactor repeated skill text into shared parts and declared edges, using ubiq's overlap report and composition checks as the baseline and the proof.](skills/compose-ubiq/SKILL.md#description)
+- **maintain-ubiq**: [Keep a ubiq-wired repo healthy by upgrading pins and installed skills when versions change, fixing failing references, linking unlinked mentions, reviewing orphans, proposing new glossary terms, reporting repeated skill text for compose-ubiq, and recommending next features.](skills/maintain-ubiq/SKILL.md#description)
+- **track-work**: [Add, schedule, or finish work in a repository whose issues ubiq mirrors from records, writing each criterion's proof before the work so CI proves and closes it.](skills/track-work/SKILL.md#description)
+<!-- ubiq:readme:end -->
+
+Copy or link the complete directories from `skills/` into one
+skill root, keeping their names and subdirectories. For example:
+
+```text
+<skill-root>/
+  apply-ubiq/
+    SKILL.md
+    references/
+      schema-validation.md
+  compose-ubiq/
+    SKILL.md
+  references/
+    domain-review.md
+    schema-workflow.md
+    validate-changes.md
+  maintain-ubiq/
+    SKILL.md
+  track-work/
+    SKILL.md
+```
+
+The skills link to the shared workflow in `references/`. Keep all five directories as siblings when
+installing or upgrading. A standalone copy of `SKILL.md` is incomplete.
+Installing the CLI alone does not install the skills.
+
+You can also give your agent this checkout and ask it to follow the linked
+instructions directly.
+
+When the project changes, use [maintain-ubiq](skills/maintain-ubiq/SKILL.md) to
+find new terms, repair references, and check the result. In a skill repository,
+[compose-ubiq](skills/compose-ubiq/SKILL.md) turns repeated text into shared parts when you ask for a refactor.
+
+Changing ubiq versions? Use [maintain-ubiq](skills/maintain-ubiq/SKILL.md) to update pins and skills,
+check compatibility, and assess useful new features. Its first section covers version changes.
+
 ## Keep your docs connected
 
 | I want to… | Run this |
@@ -197,6 +197,7 @@ Keep the first setup small. Add these when your project needs them:
 - [Typed queries](docs/query.md): record selection, evidence, and relationship queries such as `--outgoing --relation verified_by`.
 - [Full guide](docs/guide.md): setup choices, reference rules, configuration, and all commands.
 - [Contributing checks](docs/guide.md#pr-validation): test a change to ubiq itself.
+- [Architecture](docs/architecture.md): how the code is laid out, and where a new check, block, or command goes.
 - [Specification](docs/spec.md): exact rules and error codes.
 - [Decisions](docs/decisions/README.md) and [plans](docs/plans/README.md): the records that
   say why ubiq is built as it is and what is scheduled, each listed with a link.

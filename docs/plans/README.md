@@ -14,14 +14,15 @@ add or schedule a step.
 | --- | --- | --- |
 | [assumption-report](assumption-report.md) | active | - |
 | [checked-evidence](checked-evidence.md) | active | #829 |
-| [code-records-decisions](code-records-decisions.md) | done | #137 |
 | [compiler-checks-decisions](compiler-checks-decisions.md) | active | #985 |
 | [decision-queue](decision-queue.md) | active | #775 |
+| [code-records-decisions](done/code-records-decisions.md) | done | #137 |
+| [feature-interactions](done/feature-interactions.md) | done | #156 |
+| [fewer-commands](done/fewer-commands.md) | done | #776 |
+| [frontmatter-tracking](done/frontmatter-tracking.md) | done | #118 |
+| [init-apply](done/init-apply.md) | done | #306 |
+| [simplification](done/simplification.md) | done | #373 |
 | [english-source](english-source.md) | active | - |
-| [feature-interactions](feature-interactions.md) | done | #156 |
-| [fewer-commands](fewer-commands.md) | done | #776 |
-| [frontmatter-tracking](frontmatter-tracking.md) | done | #118 |
-| [init-apply](init-apply.md) | done | #306 |
 | [measure-check](measure-check.md) | active | - |
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
 | [no-code-spec-views](no-code-spec-views.md) | active | #64 |
@@ -30,13 +31,18 @@ add or schedule a step.
 | [restate-and-split](restate-and-split.md) | active | #945 |
 | [schema-authoring](schema-authoring.md) | proposed | #89 |
 | [simplification-2](simplification-2.md) | active | #460 |
-| [simplification](simplification.md) | done | #373 |
 | [trials](trials.md) | proposed | #76 |
 | [view-sync](view-sync.md) | active | #134 |
 <!-- ubiq-plans:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and `ubiq check` fails when
 it is stale.
+
+A finished plan lives in [done](done/), so this folder holds only plans that still have work. The
+`record-prs` job sets a plan's `status: done` on `main` when its last step is proved, and the same
+commit moves the plan with [move_done_plans.py](../../scripts/move_done_plans.py), which also moves
+its `.feature` file and rewrites every relative link to it and inside it. When you set `status: done`
+by hand, run that script in the same pull request.
 
 ## Prototype a proposed plan
 
