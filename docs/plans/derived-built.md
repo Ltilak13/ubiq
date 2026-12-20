@@ -8,6 +8,13 @@ steps:
     branch: claude/trusting-cannon-dckwfn-derived-built-decision
     base: main
     pr: 1003
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision derived-built by merging pull request 1003."
+      at: e9ce1b053ac7f7ca77a97fb8a7ae56cbf0545dc2
+      date: 2026-12-20
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   derived-built-column:
     requires: [derived-built-decision]
     branch: claude/trusting-cannon-dckwfn-derived-built
