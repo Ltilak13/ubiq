@@ -1,11 +1,11 @@
 ---
 name: derived-built
 question: 577
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
 decided: 2026-12-20
-by: "An agent proposed it for step derived-built-decision of plan derived-built, at the owner's request of 2026-12-20"
+by: "Ltilak13 accepted it by merging pull request 1003"
 options: [keep `built` as a flag that a person sets, add an in-progress value that a person sets, derive the Built column from the plan steps that build the decision]
 outcome:
   - "A plan step names the decision it tracks in `decides`. The step that a decision's `by` names while the decision is proposed keeps the link after the acceptance rewrites `by`."
