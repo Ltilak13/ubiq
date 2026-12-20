@@ -12,6 +12,7 @@ steps:
     requires: [derived-built-decision]
     branch: claude/trusting-cannon-dckwfn-derived-built
     base: claude/trusting-cannon-dckwfn-derived-built-decision
+    pr: 1002
     checks:
       - tests/test_decision_records.py:
           - test_built_counts_the_steps_that_require_the_step_that_tracks_the_decision
