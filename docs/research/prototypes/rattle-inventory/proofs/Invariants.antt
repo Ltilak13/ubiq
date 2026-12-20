@@ -1,0 +1,29 @@
+-- The invariants of the crate's three loops. Each is a hole, with the fact that it has to
+-- state. Nobody checked this file with AnTT, so its syntax may be wrong.
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.inventory.crate.given use
+    impl-Stock-item_index-given, impl-Stock-label_index-given, impl-Stock-total_units-given
+
+-- No entry before `index` is for the item, and `index` is at most the length.
+-- The measure is the length less `index`.
+abbrev pub impl-Stock-item_index {𝓁} : impl-Stock-item_index-given {𝓁, _}
+impl-Stock-item_index = record {
+  loop-index = ?;
+  loop-index-measure = ?;
+}
+
+-- The same for the labels of the reservations.
+abbrev pub impl-Stock-label_index {𝓁} : impl-Stock-label_index-given {𝓁, _}
+impl-Stock-label_index = record {
+  loop-index = ?;
+  loop-index-measure = ?;
+}
+
+-- `total` plus the reserved units of the item in what is left of the list is the total
+-- units of the item. With `totals_fit`, this shows that each `+=` fits in a `u32`.
+abbrev pub impl-Stock-total_units {𝓁} : impl-Stock-total_units-given {𝓁, _}
+impl-Stock-total_units = record {
+  loop-reservation = ?;
+}

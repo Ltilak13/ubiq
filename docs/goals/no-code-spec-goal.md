@@ -101,6 +101,7 @@ criteria:
           - test_commented_fences_do_not_report_fields_or_count_terms
   AC5:
     assessment: partial
+    priority: P1
     support:
     - feature: vale-export
       implementation:
