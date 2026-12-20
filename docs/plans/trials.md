@@ -33,11 +33,12 @@ steps:
     pr: 794
     base: claude/brave-fermi-w3v31i-trials-trial-records
     checks:
-      - tests/test_trial_results.py::test_a_criterion_whose_trial_has_no_result_is_e023
-      - tests/test_trial_results.py::test_a_fresh_result_with_matching_verdicts_reports_nothing
-      - tests/test_trial_results.py::test_a_recorded_verdict_that_grading_does_not_give_is_e023
-      - tests/test_trial_results.py::test_a_changed_input_makes_the_result_stale_and_decides_nothing
-      - tests/test_trial_results.py::test_every_kind_of_input_changes_a_digest
+      - tests/test_trial_results.py:
+          - test_a_criterion_whose_trial_has_no_result_is_e023
+          - test_a_fresh_result_with_matching_verdicts_reports_nothing
+          - test_a_recorded_verdict_that_grading_does_not_give_is_e023
+          - test_a_changed_input_makes_the_result_stale_and_decides_nothing
+          - test_every_kind_of_input_changes_a_digest
     advances:
       - goal: checkable-contracts-evidence-goal
         criterion: AC3
