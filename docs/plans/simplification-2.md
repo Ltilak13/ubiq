@@ -370,6 +370,19 @@ steps:
           - test_a_record_that_moved_to_another_folder_keeps_its_earlier_entries_without_a_report
       - tests/test_cited_checks_fail_on_base.py:
           - test_a_record_that_only_moved_to_another_folder_cites_nothing_new
+  done-plan-move:
+    requires: [done-plans-aside]
+    branch: claude/sweet-keller-nuiq4e-done-plan-move
+    base: claude/sweet-keller-nuiq4e-done-plans-aside
+    pr: 965
+    checks:
+      - tests/test_move_done_plans.py:
+          - test_a_done_plan_and_its_feature_file_move_and_a_plan_with_work_stays
+          - test_links_to_a_moved_plan_and_links_inside_it_reach_the_same_files
+          - test_a_link_in_code_is_left_alone_and_a_file_that_is_not_markdown_is_reported
+          - test_a_second_run_moves_nothing
+          - test_the_record_prs_job_moves_done_plans_before_the_maps_and_commits_both_sides_of_a_move
+          - test_a_plan_in_the_plans_folder_is_not_done
   readme-install-first:
     priority: P3
     requires: []
@@ -1348,6 +1361,7 @@ A review on 2026-12-19 asked what a person or an agent has to read before changi
 - `finish-command`: [AGENTS.md](../../AGENTS.md#before-you-finish) lists seven commands to run before a change is finished, and `local-checks-match-ci` made that list match CI. An agent still runs seven commands in every session and reads seven outputs. Add one script that runs them in order, prints only the output of a command that fails, and exits with its status, and make `AGENTS.md` name that script. A test asserts that the script runs each command that the `quality` and `test` jobs of [ci.yml](../../.github/workflows/ci.yml) run.
 - `architecture-page`: No page says how the code is laid out. The [module map](../module-map.md) is a generated graph of 76 modules, and it shows imports, not jobs. Add a page of about a hundred lines that names the load path from `config` through `records` and `schemas` to `build`, says what each package holds, and says where a new check, a new generated block, and a new command go. Link it from `AGENTS.md` and the README. Generate the list of packages from their docstrings, so that the page fails `ubiq check` when a package is added.
 - `done-plans-aside`: `docs/plans` holds 16 plans in one folder, six of them `done`, and this record has more than 1,200 lines. A reader who opens the folder cannot tell the six from the rest without the generated list. Decide where a `done` plan lives, for example `docs/plans/done/`, and move the six. Count first what cites them: a cited test of a `done` plan still has to resolve, and the glossary rule in [ubiq.yaml](../../ubiq.yaml) matches `docs/plans/[a-z]*.md`.
+- `done-plan-move`: `done-plans-aside` moved the six `done` plans by hand, and the `record-prs` job of the [sync workflow](../../.github/workflows/github-sync.yml) sets `status: done` on `main` without moving the file, so the next finished plan would stay in `docs/plans`. Add a script that moves each `done` plan and its `.feature` file to `docs/plans/done` and rewrites the relative links to it and inside it, run it in that job before the maps are regenerated, and test that `docs/plans` holds no `done` plan.
 - `readme-install-first`: The install command in [README.md](../../README.md) is at line 101, after the skill directory layout. A reader who wants to try ubiq reads how to copy five skill directories first. Put the install and a first `ubiq check` directly under "How it works", and move the skill layout below it or into [guide.md](../guide.md). Criterion AC4 of the [quick adoption goal](../goals/quick-adoption-goal.md) owns the one-sentence statement and the demo, so this step changes the order only.
 
 ## Plan issue steps
