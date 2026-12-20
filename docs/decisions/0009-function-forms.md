@@ -4,7 +4,6 @@ question: 137
 status: accepted
 decided: 2026-12-05
 by: Lucas accepted it in the 2026-12-05 design review
-built: false
 options: [every function stays bound, each function chooses a form with bound as the default, a whole module moves to generated at once]
 outcome:
   - Each function's symbol record declares one `form` that is `bound`, `interpreted`, or `generated`. A function that declares no form is `bound`.
