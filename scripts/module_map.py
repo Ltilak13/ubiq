@@ -7,8 +7,11 @@ already implies is left out, so the chart shows the hierarchy and not every edge
 A dashed arrow is an import inside a function: it runs on call and can point back up
 the hierarchy. Imports under `if TYPE_CHECKING:` never run and are not drawn.
 
-Run with no arguments to rewrite the block in docs/module-map.md, and with `--check`
-to fail when the block differs from the code.
+It also keeps the list of packages in docs/architecture.md: one line for each
+subpackage of `src/ubiq`, with the first paragraph of its `__init__.py` docstring.
+
+Run with no arguments to rewrite both blocks, and with `--check` to fail when
+either differs from the code.
 """
 
 import argparse
@@ -24,6 +27,10 @@ DOC = "docs/module-map.md"
 BEGIN = "<!-- ubiq:module-map -->"
 END = "<!-- /ubiq:module-map -->"
 BLOCK = re.compile(rf"^{re.escape(BEGIN)}\n.*?^{re.escape(END)}$", re.MULTILINE | re.DOTALL)
+ARCHITECTURE = "docs/architecture.md"
+PACKAGES_BEGIN = "<!-- ubiq:packages -->"
+PACKAGES_END = "<!-- /ubiq:packages -->"
+PACKAGES = re.compile(rf"^{re.escape(PACKAGES_BEGIN)}\n.*?^{re.escape(PACKAGES_END)}$", re.MULTILINE | re.DOTALL)
 # The modules a check loads in order: configuration, vocabulary, records and schemas, then the build.
 CORE = ("config", "glossary", "records", "schemas", "build")
 COMMAND = "python scripts/module_map.py"
@@ -133,36 +140,64 @@ def diagram(imports: Imports) -> list[str]:
     return lines
 
 
+def package_lines(package: Path) -> list[str]:
+    """One list item for each subpackage of `package`: its link, and its `__init__.py` docstring."""
+    lines = []
+    for init in sorted(package.glob("*/__init__.py")):
+        doc = ast.get_docstring(ast.parse(init.read_text(encoding="utf-8"), str(init)))
+        if not doc:
+            raise ValueError(f"{init.relative_to(package.parent.parent)}: the package has no docstring")
+        lines.append(f"- [`{init.parent.name}`](../{PACKAGE}/{init.parent.name}): {' '.join(doc.split())}")
+    return lines
+
+
+def _regenerate(root: Path, name: str, pattern: re.Pattern[str], begin: str, end: str,
+                body: list[str]) -> tuple[Path, str]:
+    doc = root / name
+    block = "\n".join([begin, *body, end])
+    result, count = pattern.subn(lambda _: block, doc.read_text(encoding="utf-8"))
+    if count != 1:
+        raise ValueError(f"{name}: expected exactly one {begin} block")
+    return doc, result
+
+
 def render(root: Path) -> tuple[Path, str]:
     """The document that holds the module map, and its text with the map regenerated."""
-    doc = root / DOC
-    text = doc.read_text(encoding="utf-8")
-    block = "\n".join([BEGIN, "```mermaid", *diagram(read_imports(root / PACKAGE)), "```", END])
-    result, count = BLOCK.subn(lambda _: block, text)
-    if count != 1:
-        raise ValueError(f"{DOC}: expected exactly one {BEGIN} block")
-    return doc, result
+    body = ["```mermaid", *diagram(read_imports(root / PACKAGE)), "```"]
+    return _regenerate(root, DOC, BLOCK, BEGIN, END, body)
+
+
+def render_all(root: Path) -> list[tuple[Path, str]]:
+    """Each generated document and its regenerated text; the architecture page only when it exists."""
+    found = [render(root)]
+    if (root / ARCHITECTURE).exists():
+        found.append(_regenerate(root, ARCHITECTURE, PACKAGES, PACKAGES_BEGIN, PACKAGES_END,
+                                 package_lines(root / PACKAGE)))
+    return found
 
 
 def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true",
-                        help="fail when the committed module map differs from the imports; write nothing")
+                        help="fail when a committed block differs from the code; write nothing")
     args = parser.parse_args(argv)
     try:
-        doc, text = render(root.resolve())
+        documents = render_all(root.resolve())
     except (OSError, SyntaxError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1
-    if doc.read_text(encoding="utf-8") == text:
-        print(f"{DOC}: current")
-        return 0
-    if args.check:
-        print(f"{DOC}: stale module map; run {COMMAND}")
-        return 1
-    doc.write_text(text, encoding="utf-8")
-    print(f"{DOC}: updated")
-    return 0
+    status = 0
+    for doc, text in documents:
+        name = doc.relative_to(root.resolve()).as_posix()
+        if doc.read_text(encoding="utf-8") == text:
+            print(f"{name}: current")
+        elif args.check:
+            print(f"{name}: stale generated block; run {COMMAND}")
+            status = 1
+        else:
+            doc.write_text(text, encoding="utf-8")
+            print(f"{name}: updated")
+    return status
 
 
 if __name__ == "__main__":

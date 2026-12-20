@@ -44,7 +44,7 @@ def frontmatter(text: str) -> dict:
 def steps_by_pull(root: Path) -> dict[int, list[str]]:
     """Each pull request named by a plan step's `pr`, with the steps (`plan/step`) that name it."""
     found: dict[int, list[str]] = {}
-    for path in sorted((root / PLANS).glob("*.md")):
+    for path in sorted((root / PLANS).rglob("*.md")):
         for name, step in (frontmatter(path.read_text()).get("steps") or {}).items():
             pr = step.get("pr") if isinstance(step, dict) else None
             for number in pr if isinstance(pr, list) else [pr]:
