@@ -109,10 +109,12 @@ steps:
     base: claude/brave-fermi-w3v31i-trials-w019-test
     pr: 818
     checks:
-      - tests/test_trial_results.py::test_a_result_at_a_commit_that_is_not_an_ancestor_is_e023_and_decides_nothing
-      - tests/test_trial_results.py::test_a_result_at_a_commit_the_repository_lacks_is_e023
-      - tests/test_trial_results.py::test_a_run_without_a_transcript_makes_the_result_unreadable
-      - tests/test_run_trial.py::test_each_run_records_the_digest_and_size_of_the_agents_transcript
+      - tests/test_trial_results.py:
+          - test_a_result_at_a_commit_that_is_not_an_ancestor_is_e023_and_decides_nothing
+          - test_a_result_at_a_commit_the_repository_lacks_is_e023
+          - test_a_run_without_a_transcript_makes_the_result_unreadable
+      - tests/test_run_trial.py:
+          - test_each_run_records_the_digest_and_size_of_the_agents_transcript
 ---
 
 # Plan: trials
