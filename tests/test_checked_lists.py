@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from test_tracking import GOOD, errors, repo, run
 
-from ubiq.checked_lists import LIST
+from ubiq.checked.lists import LIST
 from ubiq.cli import main
 
 ROOT = Path(__file__).resolve().parents[1]

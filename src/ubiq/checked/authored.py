@@ -25,13 +25,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlsplit
 
-from .blocks import Block, Marker
-from .graph import Edge
-from .markdown import MD_LINK_RE, local_path
-from .records import Glossary, InvalidRecord, Term, shared_fields
+from ..blocks import Block, Marker
+from ..graph import Edge
+from ..markdown import MD_LINK_RE, local_path
+from ..records import Glossary, InvalidRecord, Term, shared_fields
 
 if TYPE_CHECKING:
-    from .index import Index
+    from ..index import Index
 
 # The attributes of each structure besides `as`, which every marker may carry.
 ATTRIBUTES: dict[str, tuple[str, ...]] = {
