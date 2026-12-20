@@ -7,6 +7,7 @@ steps:
     requires: []
     branch: claude/trusting-cannon-dckwfn-derived-built-decision
     base: main
+    pr: 1003
   derived-built-column:
     requires: [derived-built-decision]
     branch: claude/trusting-cannon-dckwfn-derived-built
