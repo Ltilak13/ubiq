@@ -319,6 +319,13 @@ steps:
     branch: claude/sweet-keller-nuiq4e
     base: main
     pr: 953
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision checked-package by merging pull request 953."
+      at: f61d312f0d7a57f490de256a624022136f054d9f
+      date: 2026-12-20
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   checked-package:
     requires: [checked-package-decision]
     branch: claude/sweet-keller-nuiq4e-checked-package

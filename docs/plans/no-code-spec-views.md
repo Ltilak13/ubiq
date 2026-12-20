@@ -113,6 +113,13 @@ steps:
     branch: claude/pensive-davinci-6qfx60-structure-types-decision
     base: claude/pensive-davinci-6qfx60-check-authored-tables
     pr: 696
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision markdown-structure-types by merging pull request 696."
+      at: 34a76aeadc5c457297d09270245aaaf420af2840
+      date: 2026-12-16
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   check-ordered-lists:
     requires: [structure-types-decision]
     branch: claude/pensive-davinci-6qfx60-check-ordered-lists
