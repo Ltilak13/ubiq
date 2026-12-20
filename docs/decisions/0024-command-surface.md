@@ -22,7 +22,7 @@ outcome:
 # Fix ubiq's command names at 17
 
 `ubiq --help` lists 27 commands at commit c93757f. Plan
-[fewer-commands](../plans/fewer-commands.md) removes ten of them, and each of its steps
+[fewer-commands](../plans/done/fewer-commands.md) removes ten of them, and each of its steps
 changes a name that users, docs, skills and CI call. This decision fixes the names that
 stay and the rule for a name that goes, so that the six steps that follow it can land in
 any order without choosing again. Step `command-surface-decision` of that plan tracks it,

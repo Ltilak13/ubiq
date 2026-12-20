@@ -51,6 +51,15 @@ def test_a_step_with_no_issue_that_the_sync_does_not_open_does_not_warn(tmp_path
     assert w017(tmp_path, capsys, step, status) == []
 
 
+def test_a_partial_step_does_not_warn_and_a_merged_step_without_proof_still_does(tmp_path, capsys):
+    """Decision 0044: a step that names what `remaining` keeps its issue open on purpose."""
+    (tmp_path / "partial").mkdir()
+    (tmp_path / "merged").mkdir()
+    assert w017(tmp_path / "partial", capsys, ", issue: 6, branch: b, pr: 9, remaining: Rule 3.") == []
+    [(_name, message)] = w017(tmp_path / "merged", capsys, ", issue: 6, branch: b, pr: 9")
+    assert "plan p step a" in message and "#6" in message
+
+
 @pytest.mark.parametrize("status", ["abandoned", "done"])
 @pytest.mark.parametrize("step", [", issue: 6, branch: b", ", branch: b"])
 def test_an_abandoned_or_done_plan_does_not_warn(tmp_path, capsys, status, step):
@@ -85,22 +94,26 @@ def test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet():
 # The plan steps of this repository that W017 reports today. A step that has not started is exempt,
 # so a step is listed here only once it has a branch or a pull request and still lacks proof: give it
 # `checks:` and remove it here. Add a step only on purpose.
-# checked-evidence/claim-model lands one strict claim rule per pull request. Its proof is the claim
-# model's invariants, cited once step cited-formal-exists lands; citing one rule's tests sooner would
-# close its issue before the other rules hold.
 # `starter` stays unrouted until the owner's second-repository pilot supplies its evidence.
 # `tracking-proof` stays unrouted until the owner reviews it: citing its test would close issue 649 on merge.
 UNROUTED_STEPS: set[tuple[str, str]] = {
     ("simplification-2", "goals-readme-trim"),
-    ("checked-evidence", "claim-model"),
     ("quick-adoption", "decision-0031"),
     ("no-code-dogfood", "starter"),
     ("no-code-dogfood", "tracking-proof"),
     # Decision 0040 is a proposal: the owner's merge accepts it, and the acceptance job closes the step.
     ("simplification-2", "tracking-package-decision"),
+    # Decision 0043 is a proposal: the owner's merge accepts it, and the acceptance job closes the step.
+    ("simplification-2", "checked-package-decision"),
     # no-code-dogfood/repeated-steps-decision tracks proposed decision 0041; the owner's merge accepts
     # it and the acceptance job closes the step with a review.
     ("no-code-dogfood", "repeated-steps-decision"),
+    # checked-evidence/grouped-checks tracks proposed decision 0042; the owner's merge accepts it and
+    # the acceptance job closes the step with a review.
+    ("checked-evidence", "grouped-checks"),
+    # compiler-checks-decisions/reference-interpreter-question tracks proposed decision 0046; the
+    # owner's merge accepts it and the acceptance job closes the step with a review.
+    ("compiler-checks-decisions", "reference-interpreter-question"),
 }
 STEP = re.compile(r"^plan (\S+) step (\S+) ")
 
@@ -118,9 +131,13 @@ CONSTANT_FIELDS = {
 }
 # W022: decision 0021 shipped and spec.md cites it, so step decisions-log-state of plan
 # simplification-2 accepts it; it drops out of this set when that pull request lands.
-# docs/spec.md and the repeated-steps feature cite decision 0041 in the pull request that builds it,
-# the prototype of the decision; it drops out of this set when the owner's merge accepts it.
-CITED_PROPOSED = {"view-baseline", "repeated-steps"}
+# docs/github-sync.md cites decision 0042 in the pull request that builds it, and docs/spec.md and
+# the repeated-steps feature cite decision 0041 in the pull request that builds it; each is the
+# prototype of its decision and drops out of this set when the owner's merge accepts it.
+# docs/github-sync.md cites proposed decision 0044 in the pull request that builds it, its prototype;
+# it drops out of this set when the owner's merge accepts it. The markdown compiler prototype's
+# README cites decision 0048 for measure_check.py in the same way.
+CITED_PROPOSED = {"view-baseline", "grouped-checks", "repeated-steps", "partial-steps", "measure-check"}
 CITED = re.compile(r"^decision (\S+) is proposed but ")
 CONSTANT = re.compile(r"^field (\S+) is .* in all \d+ records of (\S+) that set it")
 

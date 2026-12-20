@@ -29,15 +29,15 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..base import Diagnostic
+from ..blocks import Block
+from ..graph import Edge
+from ..markdown import MD_LINK_RE
+from ..records import Glossary, Term
 from .authored import Names, Resolve, Structure, edge_targets, plain, texts
-from .base import Diagnostic
-from .blocks import Block
-from .graph import Edge
-from .markdown import MD_LINK_RE
-from .records import Glossary, Term
 
 if TYPE_CHECKING:
-    from .index import Index
+    from ..index import Index
 
 _CELL = re.compile(r"(?<!\\)\|")
 _DELIMITER = re.compile(r":?-+:?")

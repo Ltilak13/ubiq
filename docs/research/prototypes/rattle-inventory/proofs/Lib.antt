@@ -1,0 +1,22 @@
+-- The proofs of the `inventory` crate. None is written: each `?` is a hole, and a build stops
+-- at the first one. Nobody checked this file with AnTT, so its syntax may be wrong.
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub mod Rules
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.inventory.crate.proofs.Rules use
+    find-mark, reserved_of-append, reserved_of-mark, same-iff, units_of-put-other, units_of-put-same
+
+-- The default tactic tries each goal that no answer below covers. The lemmas about the
+-- twins are in its rule set, so that it can use them on the `again` and `totals` clauses.
+pub ruleset default_tactic =
+    (auto, same-iff, units_of-put-same, units_of-put-other, reserved_of-append, reserved_of-mark, find-mark)
+
+-- Goals that the tactic is likely to leave:
+-- - `same_text`: `String`'s `eq` member is `same`. The library states `eq` as a ghost member of
+--   `PartialEq`, and this needs its definition for `String`.
+-- - `impl-Stock-release`: the dead arm `None => unreachable!()`, from `items_known`, and the
+--   `+=`, from `totals_fit`.
+-- - `impl-Stock-total_units`: each `+=`, from `totals_fit` and the loop invariant.

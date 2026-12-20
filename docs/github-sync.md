@@ -497,16 +497,30 @@ the review of the scenario text in the pull request that adds it.
 ## Cited tests
 
 A goal criterion, a plan step, or a feature record can be proved by the tests it cites in
-`checks:`, pytest node ids such as `tests/test_sync.py::test_drift`. They work like tagged
-scenarios, with a test function as the unit of proof instead of a Gherkin case:
+`checks:`. They work like tagged scenarios, with a test function as the unit of proof instead
+of a Gherkin case. Each entry is a group: the path of a pytest file, mapped to the names of the
+tests in it, so the path is written once ([decision 0042](decisions/0042-grouped-checks.md)):
 
 ```yaml
 criteria:
   AC3:
     checks:
-      - tests/test_sync.py::test_check_exits_nonzero_on_drift_and_zero_when_in_sync
-      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
+      - tests/test_sync.py:
+          - test_check_exits_nonzero_on_drift_and_zero_when_in_sync
+          - test_pull_request_workflow_checks_base_code_and_previews_head_code
+      - tests/test_index.py:
+          - test_a_check_reads_each_schema_bound_file_once
 ```
+
+A group stands for the pytest node id `PATH::NAME` of each name, in its place, and every reader
+of `checks:` sees those node ids. A test is cited only in the group of its file: a node id
+written as a string, such as `tests/test_sync.py::test_drift`, is E020, and the message names
+the group to write. Write each group as a block list, one test name per line, even a group of
+one, so adding or removing a test changes one line of the diff.
+
+A name in a group is `test` or `Class::test`. A formal citation is the only string entry.
+`ubiq check` reports E020 for a node id cited twice and for two groups of one test file in one
+`checks:` list: each file's tests are one group. Two records may cite the same file.
 
 - The record is met, done, or shipped exactly when every cited test passed on `main`.
   A node id covers each of its parametrized cases. A test that was not run, was skipped,
@@ -547,13 +561,15 @@ criteria:
 
 An entry of `checks:` can also cite a model check or a proof as `CHECKER:PATH#NAME`.
 [Decision 0030](decisions/0030-evidence-citations.md) owns the form, the checkers, and what
-`ubiq check` reads in each kind of file. An entry without a prefix stays a pytest node id.
+`ubiq check` reads in each kind of file. A pytest test is never a string entry; it is cited in
+the group of its file.
 
 ```yaml
 steps:
   claim-model:
     checks:
-      - tests/test_claims.py::test_a_step_has_one_owner
+      - tests/test_claims.py:
+          - test_a_step_has_one_owner
       - tla:specs/claim.tla#NoDoubleClaim
 ```
 
@@ -636,7 +652,12 @@ item, with the marker `<!-- ubiq-plan: <plan> <step> -->`.
   that the issue closes when the step is proved. A step proved at the checked revision is
   quiet. An issue that closed anyway is `closed-unproved`; the sync does not reopen it.
 - Each unproved step with a listed PR merged into the plan's `trunk` reports
-  `step-landed` drift for that PR. The sync leaves the issue's state alone. It learns whether a
+  `step-landed` drift for that PR, unless the step is partial. The sync leaves the issue's state alone.
+- A step that lands in parts sets `remaining`: what its merged pull requests did not deliver
+  ([decision 0044](decisions/0044-partial-steps.md)). It needs a `pr`, and it cannot be set next
+  to `checks`, `scenario`, `status`, or `review`. The sync reports no `step-landed` for it, W017
+  skips it, and its issue stays open. The pull request that finishes the step adds its number to
+  `pr`, adds the route to proof, and removes `remaining`. It learns whether a
   listed pull request merged, and into which base, from the closed pull requests it reads anyway;
   only a listed number outside those 300 costs a read of its own.
   A proposed or abandoned plan skips step mirroring.

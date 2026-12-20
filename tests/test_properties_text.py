@@ -19,7 +19,7 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 
 from ubiq import markdown, proof
-from ubiq.checked_tables import _cells
+from ubiq.checked.tables import _cells
 from ubiq.field_edits import LINK, Edits, Rewritten, assign, field_text, links, relabel
 from ubiq.globs import Glob, _match
 from ubiq.scan import label_text
@@ -196,7 +196,7 @@ def test_slug_lowers_words_joins_them_with_hyphens_and_keeps_no_other_punctuatio
     assert re.fullmatch(r"[a-z0-9_-]*", markdown._slug(heading))
 
 
-# -- checked_tables._cells -------------------------------------------------------------
+# -- checked.tables._cells -------------------------------------------------------------
 
 CELL = st.text(alphabet="ab |\\", max_size=5).map(str.strip)
 
