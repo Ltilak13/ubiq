@@ -26,13 +26,13 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..base import Diagnostic
+from ..blocks import Block, Marker, Pair
 from .authored import _read as read_checked
-from .base import Diagnostic
-from .blocks import Block, Marker, Pair
-from .checked_tables import _DELIMITER, _cells
+from .tables import _DELIMITER, _cells
 
 if TYPE_CHECKING:
-    from .index import Index
+    from ..index import Index
 
 CODE = "W028"
 

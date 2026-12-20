@@ -24,14 +24,14 @@ from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..base import Diagnostic
+from ..blocks import Block
+from ..proof import cited, outcome
+from ..records import Glossary
 from .authored import Names, Resolve, Structure, list_items, texts
-from .base import Diagnostic
-from .blocks import Block
-from .proof import cited, outcome
-from .records import Glossary
 
 if TYPE_CHECKING:
-    from .index import Index
+    from ..index import Index
 
 _MARKS = r"(?:[-*+]|\d{1,9}[.)])"
 _ITEM = re.compile(rf"^{_MARKS}[ \t]+(\S.*)$")

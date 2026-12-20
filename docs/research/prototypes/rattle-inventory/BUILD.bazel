@@ -1,0 +1,16 @@
+# A hand-written prototype. Nobody built it: this folder is not in a Bazel module.
+# The rule follows rattle/tests/programs/vec/vec/BUILD.bazel and rattle/tests/runner/stack/BUILD.bazel,
+# with labels as a Bazel module outside Rattle writes them (rattle/docs/REFERENCE.md, "A crate").
+
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "inventory",
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "inventory_test",
+    size = "small",
+    crate = ":inventory",
+)

@@ -21,13 +21,13 @@ from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..base import Diagnostic
+from ..blocks import Block
+from ..globs import Glob
 from .authored import Structure
-from .base import Diagnostic
-from .blocks import Block
-from .globs import Glob
 
 if TYPE_CHECKING:
-    from .index import Index
+    from ..index import Index
 
 _NUMBER = re.compile(r"^\d+(?:\.\d+)*\.?\s+")
 

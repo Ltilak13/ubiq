@@ -245,7 +245,7 @@ give the detail of each code.
 | `E017` | support-drift | error | a view disagrees with the support records |
 | `E018` | adoption-scorecard | error | a configured scorecard is stale or its policy fails |
 | `E019` | plan-unproved-step | error | a `done` plan has a step with no executable proof (`checks:`, `scenario: true`) and not `status: done` with a `review` |
-| `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file |
+| `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file, cites the same check twice, names one test file in more than one entry, writes a test as a node id string instead of in a group, or has a malformed group of tests |
 | `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
 | `E022` | trial-record | error | a trial or persona record names a fixture, answer key, or file that is missing, a trial needs more passing runs than it makes, or a criterion names a trial that proves another criterion |
 | `E023` | trial-result | error | a goal criterion's trial has no result file, a result cannot be read or has a run with no transcript, a result's commit is not in the history of the checked commit, or a fresh result records a verdict that grading its output again does not give, or does not record each task as many times as the trial runs it |
@@ -328,8 +328,11 @@ give the detail of each code.
   `checks:` that names no test function or method in the repository: the file is missing,
   the name is not defined there, or the value is not a `path.py::test` node id. A formal
   citation (`CHECKER:PATH#NAME`) is reported the same way when its checker is unknown, its
-  file is missing or outside the repository, or the file defines nothing of that name.
-  Reported at the line that cites it. See [cited tests](github-sync.md#cited-tests) and
+  file is missing or outside the repository, or the file defines nothing of that name. Also
+  reported for a check cited twice, a malformed group of tests, a test file named by more
+  than one entry of one `checks:` list, whose tests belong in one group, and a test written as
+  a node id string: a test is cited only in the group of its file, and the message names it. Reported at the line
+  that cites it. See [cited tests](github-sync.md#cited-tests) and
   [formal citations](github-sync.md#formal-citations).
 - `E022` trial record — a [trial](trials/README.md) names a fixture directory or an answer key that
   the repository lacks, or needs more passing runs than it makes; a persona reads a path pattern that
@@ -444,8 +447,8 @@ give the detail of each code.
   `scenario: true`, and not `status: done`. The issue is the step's own `issue`, or the one the
   sync opens for a step of an active plan that names no `issue` and no `pr`. Only a proved step
   closes its issue, so the issue would stay open after the work lands. A step that has not started
-  (no `branch` and no `pr`), a step of a proposed plan with no `issue`, and a step of an abandoned or done plan are
-  not reported.
+  (no `branch` and no `pr`), a partial step (one that sets `remaining`), a step of a proposed plan with no
+  `issue`, and a step of an abandoned or done plan are not reported.
 - `E021` field reader — a schema declares the readers of its fields, and one of its fields
   names none, or names a reader that is neither `people` nor the id of a symbol record
   (see Symbol records). A field names its readers with `"x-ubiq": {"readers": [...]}`.
@@ -913,7 +916,7 @@ markers. It also points there for a record that `complete=true` finds missing. U
 the list. Markers inside fenced code blocks are examples, and unmarked lists keep their existing
 behavior.
 
-This repository's [fewer-commands plan](plans/fewer-commands.md#steps) marks its list of steps this
+This repository's [fewer-commands plan](plans/done/fewer-commands.md#steps) marks its list of steps this
 way, with `within=steps`, so that a step listed before one it requires, or left out, fails
 `ubiq check`.
 

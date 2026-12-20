@@ -133,8 +133,8 @@ def documents_repo(root):
     (root / "plans").mkdir()
     (root / "plans/p.md").write_text(
         "---\nname: p\nstatus: active\nissue: 1\ntrunk: main\nsteps:\n"
-        "  a: {issue: 6, requires: [], checks: [tests/test_demo.py::test_demo]}\n"
-        "  b: {issue: 7, requires: [], checks: [tests/test_demo.py::test_other]}\n---\n\nThe plan.\n")
+        "  a: {issue: 6, requires: [], checks: [{tests/test_demo.py: [test_demo]}]}\n"
+        "  b: {issue: 7, requires: [], checks: [{tests/test_demo.py: [test_other]}]}\n---\n\nThe plan.\n")
     (root / "tests").mkdir()
     (root / "tests/test_demo.py").write_text(
         "from demo.api import command\n\n\ndef test_demo():\n    command()\n\n\ndef test_other():\n    pass\n")

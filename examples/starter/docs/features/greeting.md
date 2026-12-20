@@ -6,7 +6,8 @@ config: []
 docs: docs/guide.md#greeting
 summary: The program greets a person by name.
 checks:
-  - tests/test_greeting.py::test_greet_names_the_person
+  - tests/test_greeting.py:
+      - test_greet_names_the_person
 ---
 
 The feature record says what the program does and cites the test that proves it. Edit the

@@ -29,6 +29,82 @@ The checks need no AI model.
 judges, and which parts are built or only decided. That page is a draft the
 owner has not reviewed.
 
+## Quick start with the CLI
+
+You need Python 3.10 or later and Git. Run these commands in a terminal.
+
+### 1. Install ubiq
+
+```bash
+python -m pip install 'git+https://github.com/Ltilak13/ubiq.git@v0.18.1'
+```
+
+To check Gherkin scenarios (`.feature` files bound to goal criteria), install the `gherkin` extra
+instead. Without it, a scenario check reports an error that names the extra.
+
+```bash
+python -m pip install 'ubiq[gherkin] @ git+https://github.com/Ltilak13/ubiq.git@v0.18.1'
+```
+
+### 2. Open your project and start
+
+Replace `/path/to/your/project` with your project's folder.
+
+```bash
+cd /path/to/your/project
+ubiq init
+ubiq check
+```
+
+`init` creates the configuration. It keeps your existing source files intact.
+Review the files it finds. If you already have `ubiq.yaml`, skip `init`.
+`init` also lists the candidate terms in your docs, or says why it found none, so
+the first `ubiq check` has nothing to report until you add a record.
+
+### 3. Give a word a home
+
+Create `.ubiq/glossary/session.md` with this text:
+
+```markdown
+---
+term: session
+---
+
+A period of play.
+```
+
+This is a definition: a name at the top, its meaning below.
+
+### 4. Use the word in your docs
+
+Add this line to your project's `README.md`:
+
+```markdown
+Start a [session](.ubiq/glossary/session.md).
+```
+
+Then check it:
+
+```bash
+ubiq check
+```
+
+A passing check reports `0 errors`. Your link has a home.
+
+### 5. See it catch a mistake
+
+Change the link's destination from `session.md` to `sesion.md`. Run `ubiq check`
+again. It reports `E002` at the broken reference. Fix the spelling and check again.
+
+That's the same check you can run on every pull request.
+
+To watch it happen on a fresh repository, run the
+[first-finding demo](scripts/demo_first_finding.sh). It makes a temporary repository with
+one misspelled link, runs `ubiq init` and `ubiq check`, and fails unless the finding
+prints within 60 seconds.
+
+To have your agent do this instead, see [Start with your agent](#start-with-your-agent).
+
 ## Start with your agent
 
 Use the [apply-ubiq skill](skills/apply-ubiq/SKILL.md) to add ubiq to a project.
@@ -89,82 +165,6 @@ find new terms, repair references, and check the result. In a skill repository,
 Changing ubiq versions? Use [maintain-ubiq](skills/maintain-ubiq/SKILL.md) to update pins and skills,
 check compatibility, and assess useful new features. Its first section covers version changes.
 
-Prefer to do it yourself? Follow the steps below.
-
-## Quick start with the CLI
-
-You need Python 3.10 or later and Git. Run these commands in a terminal.
-
-### 1. Install ubiq
-
-```bash
-python -m pip install 'git+https://github.com/Ltilak13/ubiq.git@v0.17.0'
-```
-
-To check Gherkin scenarios (`.feature` files bound to goal criteria), install the `gherkin` extra
-instead. Without it, a scenario check reports an error that names the extra.
-
-```bash
-python -m pip install 'ubiq[gherkin] @ git+https://github.com/Ltilak13/ubiq.git@v0.17.0'
-```
-
-### 2. Open your project and start
-
-Replace `/path/to/your/project` with your project's folder.
-
-```bash
-cd /path/to/your/project
-ubiq init
-ubiq check
-```
-
-`init` creates the configuration. It keeps your existing source files intact.
-Review the files it finds. If you already have `ubiq.yaml`, skip `init`.
-`init` also lists the candidate terms in your docs, or says why it found none, so
-the first `ubiq check` has nothing to report until you add a record.
-
-### 3. Give a word a home
-
-Create `.ubiq/glossary/session.md` with this text:
-
-```markdown
----
-term: session
----
-
-A period of play.
-```
-
-This is a definition: a name at the top, its meaning below.
-
-### 4. Use the word in your docs
-
-Add this line to your project's `README.md`:
-
-```markdown
-Start a [session](.ubiq/glossary/session.md).
-```
-
-Then check it:
-
-```bash
-ubiq check
-```
-
-A passing check reports `0 errors`. Your link has a home.
-
-### 5. See it catch a mistake
-
-Change the link's destination from `session.md` to `sesion.md`. Run `ubiq check`
-again. It reports `E002` at the broken reference. Fix the spelling and check again.
-
-That's the same check you can run on every pull request.
-
-To watch it happen on a fresh repository, run the
-[first-finding demo](scripts/demo_first_finding.sh). It makes a temporary repository with
-one misspelled link, runs `ubiq init` and `ubiq check`, and fails unless the finding
-prints within 60 seconds.
-
 ## Keep your docs connected
 
 | I want to… | Run this |
@@ -197,6 +197,7 @@ Keep the first setup small. Add these when your project needs them:
 - [Typed queries](docs/query.md): record selection, evidence, and relationship queries such as `--outgoing --relation verified_by`.
 - [Full guide](docs/guide.md): setup choices, reference rules, configuration, and all commands.
 - [Contributing checks](docs/guide.md#pr-validation): test a change to ubiq itself.
+- [Architecture](docs/architecture.md): how the code is laid out, and where a new check, block, or command goes.
 - [Specification](docs/spec.md): exact rules and error codes.
 - [Decisions](docs/decisions/README.md) and [plans](docs/plans/README.md): the records that
   say why ubiq is built as it is and what is scheduled, each listed with a link.

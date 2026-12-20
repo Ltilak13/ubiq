@@ -18,7 +18,7 @@ outcome:
 The [markdown compiler direction](../research/markdown-compiler.md#direction)
 leaves pronouns an error, except the two fixed outcomes. This step compares
 two ways to allow more, as the
-[code-records-decisions plan](../plans/code-records-decisions.md) asks.
+[code-records-decisions plan](../plans/done/code-records-decisions.md) asks.
 
 ## Options weighed
 
