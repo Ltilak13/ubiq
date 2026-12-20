@@ -813,6 +813,9 @@ steps:
     pr: 1012
   constant-fields:
     requires: [constant-fields-decision]
+    branch: claude/great-hypatia-4kd3kq-prototype
+    base: claude/great-hypatia-4kd3kq
+    pr: 1011
     checks:
       - tests/test_constant_fields.py:
           - test_a_field_that_fewer_than_three_records_set_does_not_warn_by_default
