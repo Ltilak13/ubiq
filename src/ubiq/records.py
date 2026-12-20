@@ -416,7 +416,7 @@ def assemble_glossary(sources: list[tuple[Path, tuple[str, ...], str | None, str
 def _section_record(source: Path, slug: str, meta: dict, index: Index) -> Term:
     """The record an overlay defines on one heading of `source`, named after the
     heading unless the overlay sets `term`. `source` is read through `index`."""
-    from .markdown import read  # markdown imports this module  # noqa: PLC0415 - markdown imports this module
+    from .markdown import read  # noqa: PLC0415 - markdown imports this module
     try:
         heading = read(source, index).headings.get(slug)
     except LoadError:
