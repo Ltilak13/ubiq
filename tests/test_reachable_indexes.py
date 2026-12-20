@@ -27,7 +27,7 @@ def reachable(start: Path) -> set[Path]:
 
 def test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links():
     seen = reachable(ROOT / "README.md")
-    records = [*(ROOT / "docs/decisions").glob("[0-9]*.md"), *(ROOT / "docs/plans").glob("[a-z]*.md")]
+    records = [*(ROOT / "docs/decisions").glob("[0-9]*.md"), *(ROOT / "docs/plans").rglob("[a-z]*.md")]
     assert sorted(p.name for p in records if p.resolve() not in seen) == []
 
 

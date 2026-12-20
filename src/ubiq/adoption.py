@@ -13,10 +13,11 @@ import yaml
 
 from . import coverage, readmes
 from .blocks import Pair, replace
-from .checked_lists import LIST
-from .checked_outlines import OUTLINE
-from .checked_tables import TABLE
-from .checked_task_lists import TASKS
+from .checked.lists import LIST
+from .checked.outlines import OUTLINE
+from .checked.table_keys import keyed
+from .checked.tables import TABLE
+from .checked.task_lists import TASKS
 from .mermaid import GRAPH
 from .plan import load_features
 from .proof import all_cited
@@ -24,7 +25,6 @@ from .query import select
 from .revision import run_git
 from .scenarios import load_results, parse
 from .schemas import read_frontmatter
-from .table_keys import keyed
 from .tracking.sync import desired_from_config, tracked_kinds_and_records
 
 if TYPE_CHECKING:

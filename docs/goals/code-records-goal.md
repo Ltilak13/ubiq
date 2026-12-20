@@ -57,8 +57,8 @@ This goal defines outcomes and acceptance evidence. It does not claim that Ubiq
 supports these outcomes today. It extends the [no-code specs goal](no-code-spec-goal.md)
 from specs and tests to the code itself.
 
-The [code-records-decisions](../plans/code-records-decisions.md) plan records the answers to its design questions.
-The [feature-interactions](../plans/feature-interactions.md) plan built AC9 except interactions derived from record kinds.
+The [code-records-decisions](../plans/done/code-records-decisions.md) plan records the answers to its design questions.
+The [feature-interactions](../plans/done/feature-interactions.md) plan built AC9 except interactions derived from record kinds.
 
 ## Objective
 
@@ -241,7 +241,7 @@ On 2026-11-28 the goal was narrowed to AC4 and AC9. These two prove the pattern
 on one rule and on change impact, which other repositories can use without
 adopting the rest. The outcomes below are not acceptance criteria. They wait
 on AC4: none of them becomes a criterion until AC4 is `met` and a decision
-record promotes it. The [code-records-decisions](../plans/code-records-decisions.md) plan answered the design
+record promotes it. The [code-records-decisions](../plans/done/code-records-decisions.md) plan answered the design
 questions behind them, so the [wayfinder map](https://github.com/Ltilak13/ubiq/issues/137)
 no longer tracks them. Their old labels (AC1–AC3 and AC5–AC8) are retired, not reused.
 

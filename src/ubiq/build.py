@@ -22,10 +22,6 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from . import (
     authored_mermaid,
-    checked_lists,
-    checked_outlines,
-    checked_tables,
-    checked_task_lists,
     coverage,
     mermaid,
     readmes,
@@ -34,7 +30,6 @@ from . import (
     related,
     repeated_steps,
     spec_kit,
-    table_keys,
 )
 from .advances import advances_diagnostics
 from .base import Diagnostic, GherkinMissing, display_path
@@ -48,6 +43,7 @@ from .catalog import (
 from .catalog import anchor as catalog_anchor
 from .catalog import glob_matches as catalog_glob_matches
 from .check import at, restated_values, run_checks
+from .checked import lists, outlines, table_keys, tables, task_lists
 from .config import EDGE_KINDS, Config, InvalidConfig, load_config
 from .cycles import check_criterion_cycles, check_cycles, check_symmetric
 from .decisions import cited_proposed_diagnostics, decision_diagnostics
@@ -492,7 +488,8 @@ def _support_rule(item: Build) -> list[Diagnostic]:
 
 def _adoption_rule(item: Build) -> list[Diagnostic]:
     cfg = item.config
-    if not cfg.adoption:
+    # A dependency's scorecard belongs to its own `ubiq check`, like its tracking records.
+    if not cfg.adoption or item.namespace is not None:
         return []
     # adoption imports scenarios, which loads gherkin (about 80 ms) that other commands need not pay for
     from .adoption import measure, render, replace_block, stable
@@ -611,13 +608,13 @@ def check(root: Path, cfg: Config | None = None,
     diags.extend(check_tables(_live_docs(result), result.index))
     diags.extend(record_maps.check(result))
     diags.extend(authored_mermaid.check(_live_docs(result), result.resolve, result.edges(), result.index))
-    diags.extend(checked_tables.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
+    diags.extend(tables.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
                                       result.index))
-    diags.extend(checked_lists.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
+    diags.extend(lists.check(_live_docs(result), result.resolve, result.glossary, result.edges(),
                                      result.index))
-    diags.extend(checked_task_lists.check(_live_docs(result), result.resolve, result.glossary, result.index,
+    diags.extend(task_lists.check(_live_docs(result), result.resolve, result.glossary, result.index,
                                           results))
-    diags.extend(checked_outlines.check(_live_docs(result), result.index))
+    diags.extend(outlines.check(_live_docs(result), result.index))
     diags.extend(table_keys.check(_live_docs(result), result.index))
     diags.extend(repeated_steps.check(_live_docs(result), result.index))
     if result.config.spec_kit:

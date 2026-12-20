@@ -11,21 +11,29 @@ steps:
     pr: 839
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision glob-derived-registrations by merging pull request 839."
+      at: a3983b096a9d0589e3074014ff6d8bae3f7f3665
+      date: 2026-12-17
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   catalog-from-glob:
     requires: [decision-0031]
     branch: claude/jolly-bell-2izsxv-catalog-from-glob
     base: claude/jolly-bell-2izsxv-decision-0031
     pr: 846
     checks:
-      - tests/test_catalogs.py::test_catalog_items_derive_from_a_glob
-      - tests/test_catalogs.py::test_a_new_file_under_the_glob_needs_no_catalog_edit
-      - tests/test_catalogs.py::test_a_glob_that_matches_no_file_is_an_error
-      - tests/test_catalogs.py::test_a_hand_written_entry_adds_a_record_outside_the_glob
-      - tests/test_catalogs.py::test_a_hand_written_entry_with_no_record_is_still_e006
-      - tests/test_catalogs.py::test_a_matched_file_that_defines_no_record_is_e006
-      - tests/test_catalogs.py::test_a_path_catalog_lists_every_matched_file
-      - tests/test_catalogs.py::test_a_glob_catalog_takes_no_cover
-      - tests/test_catalogs.py::test_a_catalog_needs_a_file_or_a_glob
+      - tests/test_catalogs.py:
+          - test_catalog_items_derive_from_a_glob
+          - test_a_new_file_under_the_glob_needs_no_catalog_edit
+          - test_a_glob_that_matches_no_file_is_an_error
+          - test_a_hand_written_entry_adds_a_record_outside_the_glob
+          - test_a_hand_written_entry_with_no_record_is_still_e006
+          - test_a_matched_file_that_defines_no_record_is_e006
+          - test_a_path_catalog_lists_every_matched_file
+          - test_a_glob_catalog_takes_no_cover
+          - test_a_catalog_needs_a_file_or_a_glob
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
   coverage-exclusions-by-glob:
@@ -34,14 +42,15 @@ steps:
     base: claude/jolly-bell-2izsxv-catalog-from-glob
     pr: 845
     checks:
-      - tests/test_coverage.py::test_exclusion_globs_cover_new_files
-      - tests/test_coverage.py::test_an_exclusion_glob_that_matches_no_registered_file_is_stale
-      - tests/test_coverage.py::test_a_typed_record_under_an_exclusion_glob_is_still_covered
-      - tests/test_coverage.py::test_a_source_entry_naming_a_typed_record_stays_a_conflict
-      - tests/test_coverage.py::test_an_exclusion_entry_that_repeats_a_glob_is_reported
-      - tests/test_coverage.py::test_an_exclusion_entry_outside_every_glob_stays_an_exception
-      - tests/test_coverage.py::test_an_exclusion_entry_names_one_source_or_one_repository_relative_glob
-      - tests/test_coverage.py::test_an_exclusion_glob_may_appear_once
+      - tests/test_coverage.py:
+          - test_exclusion_globs_cover_new_files
+          - test_an_exclusion_glob_that_matches_no_registered_file_is_stale
+          - test_a_typed_record_under_an_exclusion_glob_is_still_covered
+          - test_a_source_entry_naming_a_typed_record_stays_a_conflict
+          - test_an_exclusion_entry_that_repeats_a_glob_is_reported
+          - test_an_exclusion_entry_outside_every_glob_stays_an_exception
+          - test_an_exclusion_entry_names_one_source_or_one_repository_relative_glob
+          - test_an_exclusion_glob_may_appear_once
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
   derive-install-list:
@@ -50,8 +59,9 @@ steps:
     base: claude/jolly-bell-2izsxv-coverage-exclusions-by-glob
     pr: 844
     checks:
-      - tests/test_skill_install.py::test_bundled_skills_follow_the_skill_glob
-      - tests/test_skill_install.py::test_upgrade_ubiq_is_folded_into_maintain_ubiq
+      - tests/test_skill_install.py:
+          - test_bundled_skills_follow_the_skill_glob
+          - test_upgrade_ubiq_is_folded_into_maintain_ubiq
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
   skill-overlay-optional:
@@ -60,7 +70,8 @@ steps:
     base: claude/jolly-bell-2izsxv-derive-install-list
     pr: 843
     checks:
-      - tests/test_overlays.py::test_a_skill_without_an_overlay_is_listed_in_the_readme
+      - tests/test_overlays.py:
+          - test_a_skill_without_an_overlay_is_listed_in_the_readme
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
   skill-add-budget:
@@ -69,7 +80,8 @@ steps:
     base: claude/jolly-bell-2izsxv-skill-overlay-optional
     pr: 842
     checks:
-      - tests/test_adoption_budget.py::test_adding_a_skill_touches_at_most_two_files
+      - tests/test_adoption_budget.py:
+          - test_adding_a_skill_touches_at_most_two_files
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
       - {goal: quick-adoption-goal, criterion: AC5}
@@ -80,8 +92,9 @@ steps:
     base: main
     pr: 864
     checks:
-      - tests/test_packaging.py::test_scenario_commands_name_the_gherkin_extra_when_missing
-      - tests/test_packaging.py::test_check_runs_without_gherkin
+      - tests/test_packaging.py:
+          - test_scenario_commands_name_the_gherkin_extra_when_missing
+          - test_check_runs_without_gherkin
     advances:
       - {goal: quick-adoption-goal, criterion: AC3}
   gherkin-extra-metadata:
@@ -91,13 +104,15 @@ steps:
     base: claude/jolly-bell-2izsxv-gherkin-lazy-import
     pr: 863
     checks:
-      - tests/test_packaging.py::test_core_install_has_no_gherkin_dependency
-      - tests/test_packaging.py::test_dev_extra_includes_the_gherkin_extra
-      - tests/test_packaging.py::test_ci_jobs_that_run_ubiq_check_install_the_gherkin_extra
-      - tests/test_packaging.py::test_action_installs_the_gherkin_extra
-      - tests/test_packaging.py::test_package_job_installs_the_wheel_without_the_extra
-      - tests/test_release_docs.py::test_install_docs_name_the_gherkin_extra
-      - tests/test_release_docs.py::test_updating_the_pin_keeps_the_extra_in_the_install_line
+      - tests/test_packaging.py:
+          - test_core_install_has_no_gherkin_dependency
+          - test_dev_extra_includes_the_gherkin_extra
+          - test_ci_jobs_that_run_ubiq_check_install_the_gherkin_extra
+          - test_action_installs_the_gherkin_extra
+          - test_package_job_installs_the_wheel_without_the_extra
+      - tests/test_release_docs.py:
+          - test_install_docs_name_the_gherkin_extra
+          - test_updating_the_pin_keeps_the_extra_in_the_install_line
     advances:
       - {goal: quick-adoption-goal, criterion: AC3}
   pypi-publish-job:
@@ -107,8 +122,9 @@ steps:
     base: claude/jolly-bell-2izsxv-gherkin-extra-metadata
     pr: 862
     checks:
-      - tests/test_release_workflow.py::test_release_publishes_the_built_distribution_after_checks
-      - tests/test_release_workflow.py::test_publish_job_uses_trusted_publishing_and_no_token
+      - tests/test_release_workflow.py:
+          - test_release_publishes_the_built_distribution_after_checks
+          - test_publish_job_uses_trusted_publishing_and_no_token
     advances:
       - {goal: quick-adoption-goal, criterion: AC3}
   apply-green-before-domain:
@@ -118,8 +134,9 @@ steps:
     base: main
     pr: 866
     checks:
-      - tests/test_skill_procedures.py::test_apply_ubiq_adds_ci_before_domain_review
-      - tests/test_skill_procedures.py::test_apply_ubiq_names_ubiq_compare_in_ci
+      - tests/test_skill_procedures.py:
+          - test_apply_ubiq_adds_ci_before_domain_review
+          - test_apply_ubiq_names_ubiq_compare_in_ci
     advances:
       - {goal: quick-adoption-goal, criterion: AC2}
   maintain-short-upgrade:
@@ -129,8 +146,9 @@ steps:
     base: claude/jolly-bell-2izsxv-apply-green-before-domain
     pr: 865
     checks:
-      - tests/test_skill_procedures.py::test_maintain_ubiq_has_a_patch_and_minor_path
-      - tests/test_skill_procedures.py::test_maintain_ubiq_keeps_the_full_procedure_for_major
+      - tests/test_skill_procedures.py:
+          - test_maintain_ubiq_has_a_patch_and_minor_path
+          - test_maintain_ubiq_keeps_the_full_procedure_for_major
     advances:
       - {goal: quick-adoption-goal, criterion: AC2}
   readme-one-sentence:
@@ -140,7 +158,8 @@ steps:
     base: main
     pr: 869
     checks:
-      - tests/test_readme.py::test_readme_opens_with_a_single_sentence_statement
+      - tests/test_readme.py:
+          - test_readme_opens_with_a_single_sentence_statement
     advances:
       - {goal: quick-adoption-goal, criterion: AC4}
   first-finding-demo:
@@ -150,9 +169,10 @@ steps:
     base: claude/jolly-bell-2izsxv-readme-one-sentence
     pr: 868
     checks:
-      - tests/test_first_finding_demo.py::test_a_fresh_repository_reaches_a_finding
-      - tests/test_first_finding_demo.py::test_the_demo_fails_when_no_finding_prints
-      - tests/test_first_finding_demo.py::test_the_readme_links_the_demo
+      - tests/test_first_finding_demo.py:
+          - test_a_fresh_repository_reaches_a_finding
+          - test_the_demo_fails_when_no_finding_prints
+          - test_the_readme_links_the_demo
     advances:
       - {goal: quick-adoption-goal, criterion: AC4}
   demo-in-ci:
@@ -162,7 +182,8 @@ steps:
     base: claude/jolly-bell-2izsxv-first-finding-demo
     pr: 867
     checks:
-      - tests/test_adoption_workflow.py::test_ci_runs_the_first_finding_demo
+      - tests/test_adoption_workflow.py:
+          - test_ci_runs_the_first_finding_demo
     advances:
       - {goal: quick-adoption-goal, criterion: AC4}
   first-check-budget:
@@ -172,8 +193,9 @@ steps:
     base: main
     pr: 870
     checks:
-      - tests/test_adoption_budget.py::test_first_passing_check_within_two_commands
-      - tests/test_adoption_budget.py::test_elapsed_time_is_reported_and_not_gated
+      - tests/test_adoption_budget.py:
+          - test_first_passing_check_within_two_commands
+          - test_elapsed_time_is_reported_and_not_gated
     advances:
       - {goal: quick-adoption-goal, criterion: AC5}
 ---

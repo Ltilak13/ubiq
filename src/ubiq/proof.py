@@ -1,13 +1,14 @@
 """Executable proof for tracked records: the checks a record cites in `checks:`.
 
-A goal criterion, a plan step, or a feature record can list `checks:`. An entry is a pytest
-node id, such as `tests/test_sync.py::test_drift` or `tests/test_x.py::TestCase::test_y`, or
-a formal citation `CHECKER:PATH#NAME`, such as `tla:specs/claim.tla#NoDoubleClaim`
-(docs/decisions/0030-evidence-citations.md). Like tagged scenarios (`scenario: true`), the
-cited checks prove the record: it is met, done, or shipped exactly when every proof it
-declares passed in the results of a run on `main`. A record that declares no executable
-proof falls back to a person's `review`, which says why it cannot be tested
-(`review.untestable`).
+A goal criterion, a plan step, or a feature record can list `checks:`. An entry is a group
+`{path.py: [test, Class::test, ...]}` that stands for the pytest node id `path.py::test` of each
+test (docs/decisions/0042-grouped-checks.md), or a formal citation `CHECKER:PATH#NAME`, such as
+`tla:specs/claim.tla#NoDoubleClaim` (docs/decisions/0030-evidence-citations.md). `cited` expands
+groups, so its readers see node ids. A node id written as a string is E020.
+Like tagged scenarios (`scenario: true`), the cited checks prove the record: it is met, done,
+or shipped exactly when every proof it declares passed in the results of a run on `main`. A
+record that declares no executable proof falls back to a person's `review`, which says why it
+cannot be tested (`review.untestable`).
 
 The pytest plugin (`ubiq.pytest_plugin`) records the outcome of every test it runs
 beside the scenario outcomes, and `scripts/run_sync_scenarios.py` runs the tests
@@ -104,13 +105,22 @@ def is_test(node: str) -> bool:
 
 
 def cited(spec: Any) -> tuple[str, ...]:
-    """The checks a record cites, node ids and formal citations, in order, or () when it cites none."""
+    """The checks a record cites, node ids and formal citations, in order, or () when it cites none.
+    A group `{path.py: [name, ...]}` stands for `path.py::name` for each name, in its place
+    (decision 0042)."""
     if not isinstance(spec, Mapping):
         return ()
     value = spec.get("checks")
     if not isinstance(value, list):
         return ()
-    return tuple(item for item in value if isinstance(item, str))
+    found: list[str] = []
+    for item in value:
+        if isinstance(item, str):
+            found.append(item)
+        elif isinstance(item, Mapping):
+            found += [f"{path}::{name}" for path, names in item.items() if isinstance(names, list)
+                      for name in names if isinstance(name, str)]
+    return tuple(found)
 
 
 def executable(spec: Any) -> bool:
@@ -329,16 +339,23 @@ def source(node: str, index: Index) -> str | None:
 
 def records(kind: str, data: Mapping[str, Any]) -> Iterator[tuple[str, Mapping[str, Any]]]:
     """(label, spec) for each part of a record file that can cite tests."""
+    yield from ((label, spec) for label, _, spec in _parts(kind, data))
+
+
+def _parts(kind: str, data: Mapping[str, Any]) -> Iterator[tuple[str, tuple[str, ...], Mapping[str, Any]]]:
+    """(label, keys of its `checks:` field, spec) for each part of a record file that can cite tests."""
     if kind == "goal":
         criteria = data.get("criteria")
         if isinstance(criteria, Mapping):
-            yield from ((f"criterion {ac}", spec) for ac, spec in criteria.items() if isinstance(spec, Mapping))
+            yield from ((f"criterion {ac}", ("criteria", str(ac), "checks"), spec)
+                        for ac, spec in criteria.items() if isinstance(spec, Mapping))
     elif kind == "plan":
         steps = data.get("steps")
         if isinstance(steps, Mapping):
-            yield from ((f"step {name}", spec) for name, spec in steps.items() if isinstance(spec, Mapping))
+            yield from ((f"step {name}", ("steps", str(name), "checks"), spec)
+                        for name, spec in steps.items() if isinstance(spec, Mapping))
     elif kind == "feature":
-        yield f"feature {data.get('name', '')}", data
+        yield f"feature {data.get('name', '')}", ("checks",), data
 
 
 def record_parts(index: Index) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
@@ -351,18 +368,116 @@ def record_parts(index: Index) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
 
 
 def diagnostics(kind: str, files: Iterable[RecordFile], index: Index) -> list[Diagnostic]:
-    """E020 for each cited test that names no test function in this repository, and each formal
-    citation that names no definition in it; the cited files are read through `index`."""
+    """E020 for each cited test that names no test function in this repository, each formal
+    citation that names no definition in it, each node id cited twice, and each test file
+    named by more than one entry of one `checks:` list; the cited files are read through `index`."""
     found: list[Diagnostic] = []
     for file in files:
         path, lines = file.path, file.text.splitlines()
-        for label, spec in records(kind, file.data):
-            for node in cited(spec):
+        for label, keys, spec in _parts(kind, file.data):
+            raw = spec.get("checks")
+            if not isinstance(raw, list):
+                continue
+            where = f"update `checks:` in {file.relative}"
+            entries = _entries(raw, _items(lines, file.line(*keys)))
+            files_seen: set[str] = set()
+            for item, test_file, first, _ in entries:
+                if isinstance(item, str) and is_test(item):
+                    file_name, name = item.split("::", 1)
+                    line = first or _line(lines, item)
+                    found.append(Diagnostic("E020", f"{label} cites {item} as a string; cite a test in the group of its file, `{file_name}:` with `- {name}` under it; {where}:{line}", path, line))
+                    continue
+                if isinstance(item, Mapping) and not _group(item):
+                    line = first or _line(lines, f"{next(iter(item), '')}:")
+                    found.append(Diagnostic("E020", f"{label} has a group that is not one test file with a list of test names; {where}:{line}", path, line))
+                if test_file is None:
+                    continue
+                if test_file in files_seen:
+                    line = first or _line(lines, test_file)
+                    found.append(Diagnostic("E020", f"{label} cites {test_file} in more than one entry; put its tests in one group; {where}:{line}", path, line))
+                files_seen.add(test_file)
+            seen: dict[str, int] = {}
+            for node, at in _cites(entries):
+                if node in seen:
+                    seen[node] += 1
+                    line = at or _line(lines, node, seen[node])
+                    found.append(Diagnostic("E020", f"{label} cites {node} twice; {where}:{line}", path, line))
+                    continue
+                seen[node] = 0
                 reason = defined(node, index)
                 if reason:
-                    line = next((number for number, text in enumerate(lines, 1) if node in text), 1)
-                    found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}; update `checks:` in {file.relative}:{line}", path, line))
+                    line = at or _line(lines, node)
+                    found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}; {where}:{line}", path, line))
     return found
+
+
+def _items(lines: Sequence[str], start: int) -> list[list[int]]:
+    """The lines of each item of the block list under the `checks:` key on line `start`: the
+    item's own line, then its deeper lines. [] for a flow list such as `checks: [a, b]`."""
+    def depth(text: str) -> int:
+        return len(text) - len(text.lstrip())
+    base, items, inner = depth(lines[start - 1]) if 0 < start <= len(lines) else 0, [], -1
+    for number in range(start + 1, len(lines) + 1):
+        text = lines[number - 1]
+        if not text.strip():
+            continue
+        dashed = text.lstrip().startswith("- ")
+        if text.strip() == "---" or depth(text) < max(base, inner) or (depth(text) == base and not dashed):
+            break
+        if dashed and (inner < 0 or depth(text) == inner):
+            inner = depth(text)
+            items.append([number])
+        elif items:
+            items[-1].append(number)
+    return items
+
+
+def _entries(raw: Sequence[Any], items: list[list[int]]) -> list[tuple[Any, str | None, int, list[int]]]:
+    """(entry, its test file or None, its line or 0, the lines of its names) for each entry of
+    `checks:`. Lines are 0 where the list's layout does not match its items."""
+    fits = len(items) == len(raw)
+    found: list[tuple[Any, str | None, int, list[int]]] = []
+    for at, item in enumerate(raw):
+        lines = items[at] if fits else []
+        test_file = None
+        if isinstance(item, str) and is_test(item):
+            test_file = item.split("::", 1)[0]
+        elif isinstance(item, Mapping) and _group(item):
+            test_file = next(iter(item))
+        found.append((item, test_file, lines[0] if lines else 0, lines))
+    return found
+
+
+def _cites(entries: list[tuple[Any, str | None, int, list[int]]]) -> Iterator[tuple[str, int]]:
+    """(node id, line or 0) for each check the entries cite, in the order `cited` reads them."""
+    for item, _, first, lines in entries:
+        nodes = cited({"checks": [item]})
+        yield from zip(nodes, lines[1:] if len(lines) - 1 == len(nodes) else [first] * len(nodes), strict=True)
+
+
+def _group(item: Mapping[Any, Any]) -> bool:
+    """Whether a mapping in `checks:` is one group: one key without `::`, a non-empty list of names."""
+    [(key, names)] = item.items() if len(item) == 1 else [(None, None)]
+    return (isinstance(key, str) and "::" not in key and isinstance(names, list) and bool(names)
+            and all(isinstance(name, str) for name in names))
+
+
+def _line(lines: Sequence[str], node: str, nth: int = 0) -> int:
+    """The line of the `nth` citation of `node` (from 0): a line that names it in full, or the
+    line of its name after its group key. 1 when no line names it. The key search is not limited
+    to the record, so a key that another record also cites can place the line in that record."""
+    whole = re.compile(rf"(?<![\w/.:-]){re.escape(node)}(?![\w:])")
+    found = {number for number, text in enumerate(lines, 1) if whole.search(text)}
+    if "::" in node:
+        key, name = node.split("::", 1)
+        opens = re.compile(rf"(?<![\w/.:-]){re.escape(key)}:(?!:)")
+        named = re.compile(rf"(?<![\w:]){re.escape(name)}(?![\w:])")
+        for start, text in enumerate(lines, 1):
+            if opens.search(text):
+                found.update(next(([number] for number, line in enumerate(lines[start - 1:], start)
+                                   if named.search(line)), []))
+    ordered = sorted(found)
+    return ordered[min(nth, len(ordered) - 1)] if ordered else 1
 
 
 def all_cited(files: Iterable[tuple[str, Mapping[str, Any]]]) -> list[str]:
@@ -473,7 +588,8 @@ def unrouted_step_diagnostics(plans: Iterable[RecordFile]) -> list[Diagnostic]:
     pull request that starts it, and a test it cites must exist. Routes are
     `checks:`, `scenario: true`, and `status: done` (W011 and W014 judge its review). A step
     tracked by its `pr` alone is not reported, nor is a step of a proposed plan with no `issue`,
-    which gets none. An abandoned plan mirrors nothing, and a done plan is left to E019.
+    which gets none, nor a partial step, whose `remaining` keeps its issue open on purpose
+    (decision 0044). An abandoned plan mirrors nothing, and a done plan is left to E019.
     """
     found: list[Diagnostic] = []
     for file in plans:
@@ -486,7 +602,7 @@ def unrouted_step_diagnostics(plans: Iterable[RecordFile]) -> list[Diagnostic]:
         for name, spec in steps.items():
             if not isinstance(spec, Mapping) or executable(spec) or spec.get("status") == "done":
                 continue
-            if not (spec.get("branch") or spec.get("pr")):
+            if not (spec.get("branch") or spec.get("pr")) or "remaining" in spec:
                 continue
             if spec.get("issue"):
                 tracked = f"tracks issue #{spec['issue']}"

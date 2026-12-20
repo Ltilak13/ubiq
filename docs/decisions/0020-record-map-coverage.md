@@ -42,5 +42,5 @@ still says when a table or list serves better than any map.
 - 0006 adopted two maps. This decision adopts every selected view.
 - 0006 sent a larger or reused map to its own generated file. No map used that
   rule, and `ubiq maps --write` writes a block only in its owner's file. The
-  largest map, the [frontmatter tracking plan](../plans/frontmatter-tracking.md)
+  largest map, the [frontmatter tracking plan](../plans/done/frontmatter-tracking.md)
   map, sits in that plan inside a collapsed block.

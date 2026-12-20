@@ -10,11 +10,12 @@ steps:
     base: main
     pr: 516
     checks:
-      - tests/test_interactions.py::test_interaction_edges_are_derived_and_name_what_is_shared
-      - tests/test_interactions.py::test_a_feature_that_shares_nothing_has_no_interactions
-      - tests/test_interactions.py::test_a_walk_from_a_feature_shows_every_interaction_it_has
-      - tests/test_interactions.py::test_interaction_output_is_deterministic
-      - tests/test_interactions.py::test_a_marked_mermaid_block_draws_interactions
+      - tests/test_interactions.py:
+          - test_interaction_edges_are_derived_and_name_what_is_shared
+          - test_a_feature_that_shares_nothing_has_no_interactions
+          - test_a_walk_from_a_feature_shows_every_interaction_it_has
+          - test_interaction_output_is_deterministic
+          - test_a_marked_mermaid_block_draws_interactions
   report-change-impact:
     issue: 158
     requires: [derive-interactions]
@@ -22,11 +23,12 @@ steps:
     base: claude/festive-shannon-vs6luk-derive-interactions
     pr: 517
     checks:
-      - tests/test_feature_impact.py::test_a_changed_symbol_lists_its_feature_as_direct_and_dependents_as_indirect_with_the_path
-      - tests/test_feature_impact.py::test_a_change_outside_any_symbol_involves_no_feature
-      - tests/test_feature_impact.py::test_a_removed_symbol_and_an_edited_feature_record_are_direct
-      - tests/test_feature_impact.py::test_the_report_lists_the_scenarios_and_tests_of_every_involved_feature
-      - tests/test_feature_impact.py::test_ci_shows_the_feature_report_on_pull_requests_without_failing_the_job
+      - tests/test_feature_impact.py:
+          - test_a_changed_symbol_lists_its_feature_as_direct_and_dependents_as_indirect_with_the_path
+          - test_a_change_outside_any_symbol_involves_no_feature
+          - test_a_removed_symbol_and_an_edited_feature_record_are_direct
+          - test_the_report_lists_the_scenarios_and_tests_of_every_involved_feature
+          - test_ci_shows_the_feature_report_on_pull_requests_without_failing_the_job
   detect-pr-collisions:
     issue: 159
     requires: [report-change-impact, frontmatter-tracking/pr-stacks]
@@ -34,9 +36,10 @@ steps:
     base: main
     pr: 783
     checks:
-      - tests/test_collisions.py::test_two_pull_requests_adding_the_same_code_are_reported_with_both_numbers
-      - tests/test_collisions.py::test_shared_features_and_symbols_are_reported_with_the_shared_item_named
-      - tests/test_collisions.py::test_ci_and_the_scheduled_drift_job_report_the_collisions_without_failing
+      - tests/test_collisions.py:
+          - test_two_pull_requests_adding_the_same_code_are_reported_with_both_numbers
+          - test_shared_features_and_symbols_are_reported_with_the_shared_item_named
+          - test_ci_and_the_scheduled_drift_job_report_the_collisions_without_failing
   map-breaking-changes:
     issue: 160
     requires: [report-change-impact, no-code-dogfood/criterion-scenarios]
@@ -44,11 +47,12 @@ steps:
     base: claude/brave-fermi-w3v31i-fi-detect-pr-collisions
     pr: 782
     checks:
-      - tests/test_breaking_changes.py::test_a_removed_required_parameter_is_breaking_under_its_feature_and_its_dependents
-      - tests/test_breaking_changes.py::test_each_change_that_breaks_a_caller_is_named_and_a_compatible_one_is_not
-      - tests/test_breaking_changes.py::test_a_failing_scenario_is_reported_under_the_feature_that_owns_it
-      - tests/test_breaking_changes.py::test_a_failing_cited_test_is_reported_and_passing_results_report_nothing
-      - tests/test_breaking_changes.py::test_a_feature_that_only_interacts_with_the_owner_is_not_its_dependent
+      - tests/test_breaking_changes.py:
+          - test_a_removed_required_parameter_is_breaking_under_its_feature_and_its_dependents
+          - test_each_change_that_breaks_a_caller_is_named_and_a_compatible_one_is_not
+          - test_a_failing_scenario_is_reported_under_the_feature_that_owns_it
+          - test_a_failing_cited_test_is_reported_and_passing_results_report_nothing
+          - test_a_feature_that_only_interacts_with_the_owner_is_not_its_dependent
   declare-feature-conflicts:
     issue: 161
     requires: []
@@ -56,31 +60,35 @@ steps:
     base: claude/festive-shannon-vs6luk-report-change-impact
     pr: 518
     checks:
-      - tests/test_feature_conflicts.py::test_a_one_sided_conflicts_with_fails_check
-      - tests/test_feature_conflicts.py::test_a_conflict_must_name_a_feature
-      - tests/test_feature_impact.py::test_impact_flags_a_change_that_involves_both_conflicting_features
+      - tests/test_feature_conflicts.py:
+          - test_a_one_sided_conflicts_with_fails_check
+          - test_a_conflict_must_name_a_feature
+      - tests/test_feature_impact.py:
+          - test_impact_flags_a_change_that_involves_both_conflicting_features
   show-failing-scenarios-in-ci:
     requires: [map-breaking-changes]
     branch: claude/brave-fermi-w3v31i-fi-show-failing-scenarios-in-ci
     base: claude/brave-fermi-w3v31i-fi-map-breaking-changes
     pr: 815
     checks:
-      - tests/test_feature_impact_workflow.py::test_feature_impact_reads_the_head_results_that_an_earlier_step_wrote
-      - tests/test_feature_impact_workflow.py::test_feature_impact_adds_no_api_read
+      - tests/test_feature_impact_workflow.py:
+          - test_feature_impact_reads_the_head_results_that_an_earlier_step_wrote
+          - test_feature_impact_adds_no_api_read
   direct-interaction-dependents:
     requires: [report-change-impact]
     branch: claude/brave-fermi-w3v31i-fi-direct-interaction-dependents
     base: claude/brave-fermi-w3v31i-fi-show-failing-scenarios-in-ci
     pr: 814
     checks:
-      - tests/test_breaking_changes.py::test_a_feature_that_only_interacts_with_the_owner_is_not_its_dependent
-      - tests/test_breaking_changes.py::test_a_feature_that_requires_an_interacting_feature_is_not_a_dependent
+      - tests/test_breaking_changes.py:
+          - test_a_feature_that_only_interacts_with_the_owner_is_not_its_dependent
+          - test_a_feature_that_requires_an_interacting_feature_is_not_a_dependent
 ---
 
 # Feature interactions and change impact
 
-AC9 of the [code-records-goal](../goals/code-records-goal.md) covers interactions derived from
-records. The [feature interactions decision](../decisions/0004-feature-interactions.md)
+AC9 of the [code-records-goal](../../goals/code-records-goal.md) covers interactions derived from
+records. The [feature interactions decision](../../decisions/0004-feature-interactions.md)
 distinguishes derived interactions from declared conflicts.
 
 Dependencies outside this plan are symbol ownership (#155) for deriving
@@ -156,7 +164,7 @@ flowchart LR
   step_6 -->|implemented by| pr_517
   step_7 -->|implemented by| pr_815
   click ext_1 "frontmatter-tracking.md"
-  click ext_2 "no-code-dogfood.md"
+  click ext_2 "../no-code-dogfood.md"
   click step_1 "https://github.com/Ltilak13/ubiq/issues/161"
   click step_2 "https://github.com/Ltilak13/ubiq/issues/157"
   click step_3 "https://github.com/Ltilak13/ubiq/issues/159"
@@ -174,7 +182,7 @@ flowchart LR
 **Open the records**
 
 - [frontmatter-tracking/pr-stacks](frontmatter-tracking.md)
-- [no-code-dogfood/criterion-scenarios](no-code-dogfood.md)
+- [no-code-dogfood/criterion-scenarios](../no-code-dogfood.md)
 - [declare-feature-conflicts (#161)](https://github.com/Ltilak13/ubiq/issues/161)
 - [derive-interactions (#157)](https://github.com/Ltilak13/ubiq/issues/157)
 - [detect-pr-collisions (#159)](https://github.com/Ltilak13/ubiq/issues/159)

@@ -131,6 +131,8 @@ class Desired:
     # that has a `pr`, that record's name and pull requests (`_stack_findings`).
     prs: tuple[int, ...] = ()
     required_prs: tuple[tuple[str, tuple[int, ...]], ...] = ()
+    # A plan step that sets `remaining`: its pull requests delivered part of it (decision 0044).
+    partial: bool = False
 
     # A generated comment on each issue in `listed`: `comment` is its whole body and starts
     # with `comment_marker`. Decision records set both; empty means no comment is mirrored.
@@ -434,7 +436,8 @@ def plan_desired(plan_record: Mapping[str, Any],
         failed = judgment.outcome == 'failed'
         if name not in tracked:
             # A PR-only step contributes landing drift without reconciling issues.
-            items.append(Desired('plan-step', ident, '', '', '', state, creates=False, prs=prs, trunk=trunk))
+            items.append(Desired('plan-step', ident, '', '', '', state, creates=False, prs=prs, trunk=trunk,
+                                 partial='remaining' in spec))
             continue
         if comment:
             comment = (f"Step `{name}` of plan `{plan_record['name']}` is done. {comment}\n\n"
@@ -455,7 +458,8 @@ def plan_desired(plan_record: Mapping[str, Any],
                       if 'requires' in spec else None),
             parent=plan_record['name'], parent_issue=plan_record.get('issue') or 0,
             parent_marker=_plan_marker(plan_record),
-            branch=spec.get('branch', ''), prs=prs, trunk=trunk, adopts=_adopted_marker(spec)))
+            branch=spec.get('branch', ''), prs=prs, trunk=trunk, adopts=_adopted_marker(spec),
+            partial='remaining' in spec))
     return items
 
 
@@ -1406,8 +1410,9 @@ def _fact_duplicates(item: Desired, tracked: Sequence[int], view: _View) -> list
 
 
 def _fact_step_landed(item: Desired, tracked: Sequence[int], view: _View) -> list[Action]:
-    """An open plan step whose pull request merged into the plan's trunk lacks its proof."""
-    if not item.trunk or item.state != 'open':
+    """An open plan step whose pull request merged into the plan's trunk lacks its proof. A partial
+    step, which says in `remaining` that its pull requests delivered part of it, is quiet."""
+    if not item.trunk or item.state != 'open' or item.partial:
         return []
     return [{'action': 'step-landed', **item.ident, 'pr': n,
              'reason': 'pull request merged into the plan trunk without step proof'}

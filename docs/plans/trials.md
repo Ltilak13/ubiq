@@ -20,23 +20,25 @@ steps:
     pr: 795
     base: claude/brave-fermi-w3v31i-trials-trials-decision
     checks:
-      - tests/test_trials.py::test_a_consistent_trial_and_criterion_report_nothing
-      - tests/test_trials.py::test_a_trial_that_proves_a_missing_criterion_is_e006
-      - tests/test_trials.py::test_a_criterion_that_names_a_missing_trial_is_e006
-      - tests/test_trials.py::test_a_trial_that_names_a_missing_persona_or_skill_is_e006
-      - tests/test_trials.py::test_a_missing_fixture_or_answer_key_is_e022
-      - tests/test_trials.py::test_a_criterion_with_a_trial_stores_no_assessment
+      - tests/test_trials.py:
+          - test_a_consistent_trial_and_criterion_report_nothing
+          - test_a_trial_that_proves_a_missing_criterion_is_e006
+          - test_a_criterion_that_names_a_missing_trial_is_e006
+          - test_a_trial_that_names_a_missing_persona_or_skill_is_e006
+          - test_a_missing_fixture_or_answer_key_is_e022
+          - test_a_criterion_with_a_trial_stores_no_assessment
   trial-results:
     requires: [trial-records]
     branch: claude/brave-fermi-w3v31i-trials-trial-results
     pr: 794
     base: claude/brave-fermi-w3v31i-trials-trial-records
     checks:
-      - tests/test_trial_results.py::test_a_criterion_whose_trial_has_no_result_is_e023
-      - tests/test_trial_results.py::test_a_fresh_result_with_matching_verdicts_reports_nothing
-      - tests/test_trial_results.py::test_a_recorded_verdict_that_grading_does_not_give_is_e023
-      - tests/test_trial_results.py::test_a_changed_input_makes_the_result_stale_and_decides_nothing
-      - tests/test_trial_results.py::test_every_kind_of_input_changes_a_digest
+      - tests/test_trial_results.py:
+          - test_a_criterion_whose_trial_has_no_result_is_e023
+          - test_a_fresh_result_with_matching_verdicts_reports_nothing
+          - test_a_recorded_verdict_that_grading_does_not_give_is_e023
+          - test_a_changed_input_makes_the_result_stale_and_decides_nothing
+          - test_every_kind_of_input_changes_a_digest
     advances:
       - goal: checkable-contracts-evidence-goal
         criterion: AC3
@@ -48,21 +50,23 @@ steps:
     pr: 793
     base: claude/brave-fermi-w3v31i-trials-trial-results
     checks:
-      - tests/test_run_trial.py::test_a_passing_trial_writes_a_result_that_ubiq_check_accepts
-      - tests/test_run_trial.py::test_each_run_works_in_a_fresh_copy_of_the_fixture_outside_the_checkout
-      - tests/test_run_trial.py::test_a_failing_trial_still_writes_its_result_and_exits_1
-      - tests/test_run_trial.py::test_a_key_trial_reads_the_answers_the_agent_writes
-      - tests/test_run_trial.py::test_a_scratch_directory_inside_the_checkout_is_refused
+      - tests/test_run_trial.py:
+          - test_a_passing_trial_writes_a_result_that_ubiq_check_accepts
+          - test_each_run_works_in_a_fresh_copy_of_the_fixture_outside_the_checkout
+          - test_a_failing_trial_still_writes_its_result_and_exits_1
+          - test_a_key_trial_reads_the_answers_the_agent_writes
+          - test_a_scratch_directory_inside_the_checkout_is_refused
   trial-sync:
     requires: [trial-results]
     branch: claude/brave-fermi-w3v31i-trials-trial-sync
     pr: 792
     base: claude/brave-fermi-w3v31i-trials-trial-runner
     checks:
-      - tests/test_trial_sync.py::test_a_fresh_passing_result_closes_the_criterions_issue_with_the_commit
-      - tests/test_trial_sync.py::test_a_missing_or_stale_result_leaves_the_issue_open
-      - tests/test_trial_sync.py::test_a_fresh_failing_result_after_the_issue_closed_opens_a_regression
-      - tests/test_trial_sync.py::test_ubiq_next_says_which_criterion_needs_a_run_of_its_trial
+      - tests/test_trial_sync.py:
+          - test_a_fresh_passing_result_closes_the_criterions_issue_with_the_commit
+          - test_a_missing_or_stale_result_leaves_the_issue_open
+          - test_a_fresh_failing_result_after_the_issue_closed_opens_a_regression
+          - test_ubiq_next_says_which_criterion_needs_a_run_of_its_trial
   schema-form-trial:
     requires: [trial-runner, trial-sync]
     branch: claude/brave-fermi-w3v31i-trials-schema-form-trial
@@ -82,11 +86,12 @@ steps:
     base: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-decision
     pr: 811
     checks:
-      - tests/test_frontmatter_query.py::test_a_frontmatter_file_is_one_record_with_its_name_as_id_and_no_body
-      - tests/test_frontmatter_query.py::test_an_entry_without_records_is_not_a_query_input
-      - tests/test_frontmatter_query.py::test_the_fixture_answers_as_a_record_per_skill
-      - tests/test_frontmatter_query.py::test_every_answer_of_the_key_follows_from_the_fixtures_frontmatter
-      - tests/test_frontmatter_query.py::test_a_run_passes_at_eight_right_answers_and_fails_at_seven
+      - tests/test_frontmatter_query.py:
+          - test_a_frontmatter_file_is_one_record_with_its_name_as_id_and_no_body
+          - test_an_entry_without_records_is_not_a_query_input
+          - test_the_fixture_answers_as_a_record_per_skill
+          - test_every_answer_of_the_key_follows_from_the_fixtures_frontmatter
+          - test_a_run_passes_at_eight_right_answers_and_fails_at_seven
     advances:
       - goal: domain-schema-goal
         criterion: AC6
