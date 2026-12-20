@@ -11,7 +11,8 @@ cannot see across files, and generates the list of decisions that the map shows 
   `rejects` target has status `rejected` (E009; a missing target is E006).
 - The `Built` column of the index is derived for a decision that plan steps build: a step names the
   decision it tracks in `decides`, the steps that `requires` it build the decision, and the column
-  counts the built ones (decision 0049). `built: true` says it for a decision that no step builds.
+  counts the built ones (decision 0049). `built: true` says it for a decision that no step builds,
+  and a decision that steps build does not set `built` (E009).
 - The index block between `INDEX_START` and `INDEX_END` in the decisions README equals
   what the records generate. It lists only decided decisions (`LISTED_STATUSES`), so a pull
   request that proposes a decision does not change the README. `ubiq maps --write` rewrites it; `ubiq check` reports
@@ -95,13 +96,18 @@ def build_progress(plans: Iterable[Mapping[str, Any]]) -> dict[str, tuple[int, i
     a decision when it requires a step that tracks it, as `step` in its own plan or as `plan/step`,
     directly or through other building steps. A step that tracks a decision builds none: the steps
     behind it build its own decision. A tracking step that cites tests or scenarios is also the work, so
-    it builds the decision it tracks. A step counts once for a decision."""
-    steps = {(str(plan.get("name")), str(name)): step for plan in plans
-             for name, step in (plan.get("steps") or {}).items() if isinstance(step, Mapping)}
-    tracks = {key: str(step["decides"]) for key, step in steps.items() if step.get("decides")}
+    it builds the decision it tracks. A step counts once for a decision.
+
+    A field of the wrong type is skipped, and the schema reports it (E009)."""
+    steps = {(str(plan.get("name")), str(name)): step
+             for plan in plans if isinstance(plan.get("steps"), Mapping)
+             for name, step in plan["steps"].items() if isinstance(step, Mapping)}
+    tracks = {key: step["decides"] for key, step in steps.items()
+              if step.get("decides") and isinstance(step["decides"], str)}
     waiting: dict[tuple[str, str], list[tuple[str, str]]] = {}
     for (plan, name), step in steps.items():
-        for required in step.get("requires") or []:
+        requires = step.get("requires")
+        for required in requires if isinstance(requires, Sequence) and not isinstance(requires, str) else []:
             head, _, tail = str(required).rpartition("/")
             waiting.setdefault((head or plan, tail), []).append((plan, name))
     building: dict[str, set[tuple[str, str]]] = {}
@@ -127,9 +133,10 @@ def load_plan_steps(index: Index) -> list[dict[str, Any]]:
 def built_cell(decision: Mapping[str, Any], progress: Mapping[str, tuple[int, int]]) -> str:
     """The `Built` cell of an accepted decision: `yes`, `no`, or `K of N` building steps (decision 0049).
 
-    `built: true` is the owner's statement and shows `yes`. Without it, the building steps decide."""
+    The building steps decide. `built: true` is the owner's statement for a decision that no step
+    builds, and shows `yes` there only."""
     built, total = progress.get(decision["name"], (0, 0))
-    if decision.get("built", False) or (total and built == total):
+    if built == total and (total or decision.get("built", False)):
         return "yes"
     return f"{built} of {total}" if built else "no"
 
@@ -175,7 +182,7 @@ def render_index(text: str, decisions: Sequence[Mapping[str, Any]], directory: P
 
 
 def decision_diagnostics(index: Index) -> list[Diagnostic]:
-    """E009 for a broken supersession and for a missing or stale index block."""
+    """E009 for a broken supersession, a `built` flag beside building steps, and a missing or stale index block."""
     decisions = load_decisions(index)
     if not decisions:
         return []
@@ -200,11 +207,19 @@ def decision_diagnostics(index: Index) -> list[Diagnostic]:
         if d["status"] == "superseded" and d["name"] not in replaced:
             found.append(Diagnostic("E009", "status is superseded but no decision supersedes it", d["file"]))
     found.extend(_rejection_diagnostics(decisions, by_name))
+    progress = build_progress(load_plan_steps(index))
+    for d in decisions:
+        if "built" in d["record"].data and d["name"] in progress:
+            built, total = progress[d["name"]]
+            found.append(Diagnostic(
+                "E009", f"sets built, but {total} plan step{'s' if total != 1 else ''} build this decision "
+                        f"and {built} of them {'is' if built == 1 else 'are'} built; remove built, and the "
+                        f"decision list counts the steps", d["file"], d["record"].line("built")))
     readme = index_path(index)
     text = index.entry(readme).text
     if isinstance(text, LoadError):
         return found
-    want = render_index(text, decisions, readme.parent, build_progress(load_plan_steps(index)))
+    want = render_index(text, decisions, readme.parent, progress)
     if want is None:
         found.append(Diagnostic("E009", f"{readme.name} needs one generated decision list between "
                                         f"{INDEX_START} and {INDEX_END}", readme))

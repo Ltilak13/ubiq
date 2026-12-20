@@ -1775,7 +1775,7 @@ frontmatter holds the facts and the body the rationale. The fields are listed in
 | `decided`, `by` | the date (`YYYY-MM-DD`) and who decided |
 | `options`, `outcome` | the options considered; what was decided |
 | `closes` | optional boolean, default `true`; `false` keeps the question issue open (a tracking issue) while its comment is still posted |
-| `built` | optional boolean, default `false`; `true` marks a built decision that no plan step builds, and the generated list shows `yes` for it. Without it, the list derives the `Built` cell from the plan steps that build the decision |
+| `built` | optional, and only `true`; it marks a built decision that no plan step builds, and the generated list shows `yes` for it. A decision that plan steps build does not set it, and the list derives its `Built` cell from those steps |
 | `accept_on_merge` | optional boolean, default `false`; `true` says that merging the pull request that proposes the decision accepts it. ubiq only validates it; a repository's own workflow records the acceptance |
 | `supersedes` | optional name of the decision this one replaces; `x-ubiq-ref` (`ns: decision`, edge `supersedes`), so an unknown name is E006 |
 | `rejects` | optional name of the `rejected` decision this one turns down; `x-ubiq-ref` (`ns: decision`, edge `rejects`, `inverse: rejected by`), so an unknown name is E006 |
@@ -1806,7 +1806,8 @@ builds none, and the steps behind it build that other decision. A tracking step 
 every building step is built, `no` when none is, and `K of N` otherwise. The list is generated
 without test results, so the cell does not say that a step's cited tests pass. A decision that
 no step builds shows `yes` when it sets `built: true`, and `no` when it does not. The cell is
-`-` for a `superseded` or `rejected` decision.
+`-` for a `superseded` or `rejected` decision. `ubiq check` reports E009, at the line of the
+field, when a decision that plan steps build sets `built`: the steps decide its cell.
 
 A plans README may hold a list too, a table of the plan records between
 `<!-- ubiq-plans:start -->` and `<!-- ubiq-plans:end -->`, each plan a relative link.

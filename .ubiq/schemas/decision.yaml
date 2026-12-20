@@ -48,9 +48,9 @@ properties:
     type: boolean
     default: true
   built:
-    description: "Optional, default `false`. Set `true` for a built decision that no plan step builds. For a decision that plan steps build, leave it out: the decision list counts the steps that `requires` the step whose `decides` names the decision, and shows `yes`, `no`, or `K of N` in the `Built` column (decision 0049). The column shows `-` for a superseded or rejected decision. A proposed decision has no row."
+    description: "Optional, and only `true`. Set it for a built decision that no plan step builds. A decision that plan steps build does not set it: the decision list counts the steps that `requires` the step whose `decides` names the decision, and shows `yes`, `no`, or `K of N` in the `Built` column (decision 0049). The column shows `-` for a superseded or rejected decision. A proposed decision has no row."
     type: boolean
-    default: false
+    const: true
   accept_on_merge:
     description: "Optional, default `false`. Set `true` on a proposed decision whose pull request is accepted by its merge. A job on the default branch records the acceptance."
     type: boolean

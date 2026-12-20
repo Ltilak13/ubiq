@@ -18,6 +18,7 @@ from ubiq.decisions import (
     build_progress,
     index_rows,
     load_decisions,
+    load_plan_steps,
 )
 from ubiq.index import Index
 from ubiq.tracking.github import GitHub
@@ -35,9 +36,9 @@ BOT = "github-actions[bot]"
 DECISIONS = ROOT / "docs/decisions"
 
 
-def index_block(decisions):
+def index_block(decisions, progress=None):
     """The generated list with its markers, as `ubiq maps --write` puts it in the README."""
-    return "\n".join([INDEX_START, *index_rows(decisions, DECISIONS), INDEX_END])
+    return "\n".join([INDEX_START, *index_rows(decisions, DECISIONS, progress), INDEX_END])
 
 
 def rec(name="alpha", question=5, status="accepted", supersedes="", rejects="", **extra):
@@ -64,7 +65,8 @@ def test_repository_decisions_validate_and_the_index_is_current(repo_check):
     cfg = load_config(ROOT)
     names = [d["name"] for d in load_decisions(Index(cfg))]
     assert "rule-language" in names and "feature-interactions" in names
-    assert index_block(load_decisions(Index(cfg))) in (ROOT / "docs/decisions/README.md").read_text()
+    progress = build_progress(load_plan_steps(Index(cfg)))
+    assert index_block(load_decisions(Index(cfg)), progress) in (ROOT / "docs/decisions/README.md").read_text()
 
 
 @pytest.mark.repo
@@ -530,7 +532,40 @@ def test_built_true_says_yes_for_a_decision_that_no_step_builds_and_no_step_mean
     plans = [{"name": "p", "steps": {"decide": {"requires": [], "decides": "c"}, "build": {"requires": ["decide"]}}}]
     decisions = [accepted("a", built=True), accepted("b"), accepted("c", built=True),
                  {**accepted("d"), "status": "superseded"}]
-    assert cells(decisions, plans) == ["yes", "no", "yes", "-"]
+    assert cells(decisions, plans) == ["yes", "no", "no", "-"]
+
+
+def test_a_decision_that_steps_build_does_not_set_built(tmp_path, capsys):
+    """The steps decide the cell, so the flag beside them is reported and does not show `yes`."""
+    repo(tmp_path, {"0001-alpha.md": text("alpha", extra="built: true\n"),
+                    "0002-beta.md": text("beta", extra="built: true\n")}, readme=False)
+    (tmp_path / "ubiq.yaml").write_text((tmp_path / "ubiq.yaml").read_text() + '    - {glob: "p/*.md", kind: plan}\n')
+    (tmp_path / "p").mkdir()
+    (tmp_path / "p/work.md").write_text(
+        "---\nname: work\nstatus: active\nsteps:\n  decide:\n    requires: []\n    decides: alpha\n"
+        "  build:\n    requires: [decide]\n  decide-beta:\n    requires: []\n    decides: beta\n---\n\n# Work\n")
+    readme = tmp_path / "d/README.md"
+    readme.write_text("# D\n\n<!-- ubiq-decisions:start -->\n<!-- ubiq-decisions:end -->\n")
+    main(["maps", "--root", str(tmp_path), "--write"])
+    alpha, beta = [row.rsplit("|", 2)[-2].strip() for row in readme.read_text().splitlines() if row.startswith("| [")]
+    assert (alpha, beta) == ("no", "yes")
+    status, found = check(tmp_path, capsys)
+    assert status == 1
+    [flag] = [d for d in found if "sets built" in d["message"]]
+    assert flag["code"] == "E009" and flag["file"].endswith("0001-alpha.md")
+    assert (tmp_path / "d/0001-alpha.md").read_text().splitlines()[flag["line"] - 1] == "built: true"
+    assert "1 plan step build this decision and 0 of them are built" in flag["message"]
+
+
+def test_built_is_only_true_and_no_record_of_this_repository_sets_it_beside_building_steps(tmp_path, capsys):
+    schema = yaml.safe_load((ROOT / ".ubiq/schemas/decision.yaml").read_text(encoding="utf-8"))["properties"]["built"]
+    assert schema["const"] is True and "default" not in schema
+    repo(tmp_path, {"0001-alpha.md": text("alpha", extra="built: false\n")})
+    status, found = check(tmp_path, capsys)
+    assert status == 1 and [d["code"] for d in found if "built" in d["message"]] == ["E009"]
+    index = Index(load_config(ROOT))
+    progress = build_progress(load_plan_steps(index))
+    assert not [d["name"] for d in load_decisions(index) if "built" in d["record"].data and d["name"] in progress]
 
 
 def test_the_list_goes_stale_when_a_building_step_lands(tmp_path, capsys):

@@ -19,6 +19,8 @@ steps:
           - test_two_steps_can_track_one_decision_and_a_building_step_counts_once
           - test_a_partial_step_is_not_built_and_a_tracking_step_that_cites_tests_builds_its_decision
           - test_built_true_says_yes_for_a_decision_that_no_step_builds_and_no_step_means_no
+          - test_a_decision_that_steps_build_does_not_set_built
+          - test_built_is_only_true_and_no_record_of_this_repository_sets_it_beside_building_steps
           - test_the_list_goes_stale_when_a_building_step_lands
           - test_a_plan_step_names_the_decision_it_tracks_as_a_checked_reference
 ---
@@ -37,6 +39,8 @@ that.
   decision. A decision is a judgment, so the step is done with a `review` when the owner
   accepts it.
 - `derived-built-column`: Add `decides` to a plan step, make the list count the building
-  steps of each accepted decision, and name the decision on each step that tracks one.
+  steps of each accepted decision, and name the decision on each step that tracks one. Accept
+  only `true` for `built`, report it on a decision that steps build, and remove it from the
+  records that do not need it.
 
 A step gets `checks:` in the pull request that starts its work.

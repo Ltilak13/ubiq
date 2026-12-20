@@ -35,7 +35,7 @@ earlier record's `status` becomes `superseded`.
 | [skill-procedures](0015-skill-procedures.md) | #151 | accepted | 2026-12-05 | no |
 | [gherkin-migration-order](0016-gherkin-migration-order.md) | #143 | accepted | 2026-12-05 | yes |
 | [one-record-index-per-run](0017-one-record-index-per-run.md) | #437 | accepted | 2026-12-07 | yes |
-| [schema-contract](0018-schema-contract.md) | #89 | accepted | 2026-12-11 | yes |
+| [schema-contract](0018-schema-contract.md) | #89 | accepted | 2026-12-11 | no |
 | [linkml-source](0019-linkml-source.md) | #89 | accepted | 2026-12-12 | yes |
 | [record-map-coverage](0020-record-map-coverage.md) | #218 | accepted | 2026-12-08 | yes |
 | [view-baseline](0021-view-baseline.md) | #134 | accepted | 2026-12-14 | yes |
@@ -170,7 +170,7 @@ accepted it and where, close the tracking step the same way, and run
 | Field | Type | Required | Expected values | Description | Links to |
 | --- | --- | --- | --- | --- | --- |
 | `accept_on_merge` | boolean | no | | Optional, default `false`. Set `true` on a proposed decision whose pull request is accepted by its merge. A job on the default branch records the acceptance. | |
-| `built` | boolean | no | | Optional, default `false`. Set `true` for a built decision that no plan step builds. For a decision that plan steps build, leave it out: the decision list counts the steps that `requires` the step whose `decides` names the decision, and shows `yes`, `no`, or `K of N` in the `Built` column (decision 0049). The column shows `-` for a superseded or rejected decision. A proposed decision has no row. | |
+| `built` | boolean | no | `true` | Optional, and only `true`. Set it for a built decision that no plan step builds. A decision that plan steps build does not set it: the decision list counts the steps that `requires` the step whose `decides` names the decision, and shows `yes`, `no`, or `K of N` in the `Built` column (decision 0049). The column shows `-` for a superseded or rejected decision. A proposed decision has no row. | |
 | `by` | string | yes | pattern `\S` | Who decided. | |
 | `closes` | boolean | no | | Optional, and `true` when absent. Set `false` when `question` is a tracking issue that must stay open. The sync still posts the comment but does not close the issue. | |
 | `decided` | string | yes | pattern `^\d{4}-\d{2}-\d{2}$` | Date accepted. | |
