@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from test_tracking import GOOD, errors, repo, run
 
-from ubiq.checked_outlines import OUTLINE
+from ubiq.checked.outlines import OUTLINE
 from ubiq.cli import main
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -29,7 +29,7 @@ def suite(root):
 
 def test_a_cited_test_that_does_not_exist_is_e020(tmp_path, capsys):
     suite(tmp_path)
-    repo(tmp_path, plan_text=plan_text(", checks: [tests/test_demo.py::test_gone]"))
+    repo(tmp_path, plan_text=plan_text(", checks: [{tests/test_demo.py: [test_gone]}]"))
     [(name, message)] = codes(tmp_path, capsys, "E020")
     assert name == "p.md" and "step a cites tests/test_demo.py::test_gone" in message
     assert "names no test function test_gone" in message
@@ -37,14 +37,14 @@ def test_a_cited_test_that_does_not_exist_is_e020(tmp_path, capsys):
 
 def test_a_cited_test_that_exists_passes(tmp_path, capsys):
     suite(tmp_path)
-    repo(tmp_path, plan_text=plan_text(", checks: [tests/test_demo.py::test_demo]"),
-         feature_record="checks: [tests/test_demo.py::test_demo]\n")
+    repo(tmp_path, plan_text=plan_text(", checks: [{tests/test_demo.py: [test_demo]}]"),
+         feature_record="checks: [{tests/test_demo.py: [test_demo]}]\n")
     assert codes(tmp_path, capsys, "E020") == []
 
 
 def test_a_done_step_with_cited_tests_needs_no_review(tmp_path, capsys):
     suite(tmp_path)
-    repo(tmp_path, plan_text=plan_text(", checks: [tests/test_demo.py::test_demo], status: done"))
+    repo(tmp_path, plan_text=plan_text(", checks: [{tests/test_demo.py: [test_demo]}], status: done"))
     assert codes(tmp_path, capsys, "W011") == [] and codes(tmp_path, capsys, "W014") == []
 
 
@@ -153,7 +153,7 @@ def runner_module():
 def test_the_runner_runs_the_tests_that_records_cite(tmp_path, monkeypatch):
     runner = runner_module()
     suite(tmp_path)
-    repo(tmp_path, plan_text=plan_text(", checks: [tests/test_demo.py::test_demo]"))
+    repo(tmp_path, plan_text=plan_text(", checks: [{tests/test_demo.py: [test_demo]}]"))
     assert runner.cited_checks(tmp_path) == ["tests/test_demo.py::test_demo"]
     seen = []
 

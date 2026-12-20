@@ -42,7 +42,7 @@ procedure may promise about termination.
 ## Not decided here
 
 - Whether a procedure is `bound`, `interpreted`, or `generated`. That is the
-  `function-forms` step of the [code-records-decisions plan](../plans/code-records-decisions.md),
+  `function-forms` step of the [code-records-decisions plan](../plans/done/code-records-decisions.md),
   and another pull request argues it. This record does not depend on its outcome.
 - How the compiler proves a measure decreases. The research leaves that to the
   arithmetic work in

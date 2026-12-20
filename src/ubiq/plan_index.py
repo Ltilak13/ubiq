@@ -44,9 +44,13 @@ def index_rows(plans: Sequence[Mapping[str, Any]], directory: Path) -> list[str]
 
 
 def index_path(index: Index) -> Path:
-    """The README beside the plan records, which holds the generated block."""
+    """The README in the directory that holds every plan record, which holds the generated block.
+
+    Plans in subfolders, such as `done/`, do not move it: it is the nearest folder above all of them.
+    """
     paths = record_paths(index, "plan", skip_unreadable=True)
-    return (paths[0].parent if paths else index.config.root / "docs/plans") / "README.md"
+    folder = Path(os.path.commonpath([p.parent for p in paths])) if paths else index.config.root / "docs/plans"
+    return folder / "README.md"
 
 
 def render_index(text: str, plans: Sequence[Mapping[str, Any]], directory: Path) -> str | None:
