@@ -196,6 +196,7 @@ steps:
     branch: claude/brave-fermi-w3v31i-ncd-tracking-proof
     base: claude/brave-fermi-w3v31i-ncd-no-code-authoring-proof
     pr: 820
+    remaining: "The reviewed assessment, the check that the linked issue closes on merge, and the captured case where missing review leaves the issue open; pull request 820 proved only the stale README and Mermaid views and their one-command refresh."
   reusable-issue-sync:
     issue: 112
     requires: [tracking-proof, starter]

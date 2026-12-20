@@ -95,12 +95,10 @@ def test_a_pull_request_step_with_a_closed_or_listed_issue_is_quiet():
 # so a step is listed here only once it has a branch or a pull request and still lacks proof: give it
 # `checks:` and remove it here. Add a step only on purpose.
 # `starter` stays unrouted until the owner's second-repository pilot supplies its evidence.
-# `tracking-proof` stays unrouted until the owner reviews it: citing its test would close issue 649 on merge.
 UNROUTED_STEPS: set[tuple[str, str]] = {
     ("simplification-2", "goals-readme-trim"),
     ("quick-adoption", "decision-0031"),
     ("no-code-dogfood", "starter"),
-    ("no-code-dogfood", "tracking-proof"),
     # Decision 0040 is a proposal: the owner's merge accepts it, and the acceptance job closes the step.
     ("simplification-2", "tracking-package-decision"),
     # Decision 0043 is a proposal: the owner's merge accepts it, and the acceptance job closes the step.
