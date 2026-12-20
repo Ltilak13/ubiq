@@ -48,8 +48,7 @@ def check(docs: Iterable[Path], index: Index) -> list[Diagnostic]:
         if path.suffix.lower() not in DOC_SUFFIXES:
             continue
         text = index.entry(path).text
-        match = FRONTMATTER_RE.match(text) if isinstance(text, str) else None
-        if match is None:
+        if not isinstance(text, str) or (match := FRONTMATTER_RE.match(text)) is None:
             continue
         offset = text.count("\n", 0, match.start(1))
         try:
