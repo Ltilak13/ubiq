@@ -1,11 +1,11 @@
 ---
 name: assumption-report
 question: 75
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-19
-by: proposed in a Claude Code session on 2026-12-19, for step assumption-report-decision of plan assumption-report
+decided: 2026-12-20
+by: "Ltilak13 accepted it by merging pull request 976"
 built: false
 options: [report no assumptions, describe the assumptions in prose only, generate an assumption list for each module, keep a single repository-wide page only]
 outcome:

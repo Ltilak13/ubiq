@@ -7,6 +7,13 @@ steps:
     branch: claude/assumption-report-decision
     base: main
     pr: 976
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision assumption-report by merging pull request 976."
+      at: c3dc5b6b6cd55738288c7c8843feee8c495e3d09
+      date: 2026-12-20
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   trusted-base:
     requires: [assumption-report-decision]
     branch: claude/assumption-report-trusted-base

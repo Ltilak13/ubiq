@@ -59,6 +59,7 @@ earlier record's `status` becomes `superseded`.
 | [grouped-checks](0042-grouped-checks.md) | #829 | accepted | 2026-12-19 | no |
 | [partial-steps](0044-partial-steps.md) | #832 | accepted | 2026-12-20 | no |
 | [reference-interpreter](0046-reference-interpreter.md) | #987 | accepted | 2026-12-20 | no |
+| [assumption-report](0047-assumption-report.md) | #75 | accepted | 2026-12-20 | no |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and
