@@ -6,6 +6,15 @@ steps:
     requires: []
   nested-field-links:
     requires: [value-views-decision]
+    checks:
+      - tests/test_field_values.py:
+          - test_a_nested_field_label_is_checked
+          - test_a_dotted_top_level_key_and_an_anchor_win_over_a_path
+          - test_the_longest_key_wins_at_each_level
+          - test_a_path_to_a_list_item_a_missing_key_or_a_map_fails
+      - tests/test_field_edits.py:
+          - test_a_changed_nested_field_rewrites_its_labels
+          - test_an_edited_nested_label_is_reported_and_writes_nothing
     advances:
       - goal: no-code-spec-goal
         criterion: AC1

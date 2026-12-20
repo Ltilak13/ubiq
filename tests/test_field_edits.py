@@ -172,3 +172,36 @@ def test_a_field_that_cannot_be_rewritten_says_why(tmp_path):
     edit = assign(Index(load_config(tmp_path)), tmp_path / "record.md", "pct", "5")
     assert edit("no frontmatter") == Cannot("no frontmatter")
     assert edit("---\ntags: [a]\n---\n") == Cannot("pct is not a top-level field")
+
+
+NESTED_RECORD = "---\nname: discount\nlimits:\n  max: 5\n---\n\nThe limit is [5](#limits.max).\n"
+
+
+def nested_repository(root: Path) -> tuple[Path, Path]:
+    record, other = repository(root, commit=False)
+    record.write_text(NESTED_RECORD)
+    other.write_text("A cap of [5](record.md#limits.max).\n")
+    assert run("check", "--root", str(root))[0] == 0
+    git(root, "init", "-q")
+    git(root, "add", ".")
+    git(root, "commit", "-q", "-m", "baseline")
+    return record, other
+
+
+def test_a_changed_nested_field_rewrites_its_labels(tmp_path):
+    record, other = nested_repository(tmp_path)
+    edit(record, "max: 5", "max: 7")
+    assert run("sync", "--root", str(tmp_path), "--write")[0] == 0
+    assert "The limit is [7](#limits.max)." in record.read_text()
+    assert "A cap of [7](record.md#limits.max)." in other.read_text()
+    assert run("check", "--root", str(tmp_path))[0] == 0
+
+
+def test_an_edited_nested_label_is_reported_and_writes_nothing(tmp_path):
+    record, other = nested_repository(tmp_path)
+    edit(other, "[5](record.md#limits.max)", "[9](record.md#limits.max)")
+    before = record.read_text(), other.read_text()
+    status, out, err = run("sync", "--root", str(tmp_path), "--write")
+    assert status == 2, out + err
+    assert "nested field is not written back" in err
+    assert (record.read_text(), other.read_text()) == before

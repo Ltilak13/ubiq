@@ -297,6 +297,9 @@ Use discovery during maintenance to find new files that have no record yet.
   `E013`. Write the value once in frontmatter and link it from prose as
   `[10](#pct)` (this file) or `[10](glossary/discount.md#pct)` (another record).
   A heading with the same slug wins, so rename the heading to value-link that field.
+  A fragment may also be a dotted path into nested maps, such as
+  `[3](sync.md#symbols.MAX_READ_WORKERS.value)`; `ubiq sync` rewrites such a label when
+  the field changes, and reports an edited label instead of writing it back.
 
 **Upgrade note:** links into any file with frontmatter now check their
 fragment. An anchor link such as `[x](skills/a/SKILL.md#setup)` should name a
