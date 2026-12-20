@@ -1,0 +1,9 @@
+-- Text as a clause sees a `String`: the list of its bytes.
+from Prim.Native.Nat use ℕ
+from RattleGenerated.Prelude use Bool, List, [], eqb, false, true, ◌&&◌, ◌∷◌
+
+-- Two texts are the same if they have the same bytes in the same order.
+abbrev pub same : List ℕ → List ℕ → Bool
+same [] [] = true
+same (a ∷ x) (b ∷ y) = eqb a b && same x y
+same _ _ = false

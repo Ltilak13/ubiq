@@ -1,0 +1,85 @@
+-- The glossary terms of inventory.md that the contracts use, and the invariants of a stock.
+from Prim.Native.Nat use suc, ℕ
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, false, true, ⊤, ◌&&◌, ◌+◌, ◌-◌, ◌^◌, ◌||◌, ◌∷◌, ◌≡◌, ◌≤◌
+from Rattle.inventory.types use Active, Entry, Released, Reservation, Status, Stock
+from Rattle.inventory.specs.Text use same
+
+-- stock: what a contract compares of a `Stock`. Its ghost fields are claims, not values.
+pub record State : Type 0 where
+  pub available : List Entry
+  pub reservations : List Reservation
+
+abbrev pub state : Stock → State
+state stock = record { available = stock.available; reservations = stock.reservations }
+
+-- "the item is in the stock"
+abbrev pub has_item : List Entry → List ℕ → Bool
+has_item [] _ = false
+has_item (entry ∷ rest) name = same entry.item.text name || has_item rest name
+
+-- "the available units of the item": the count of the first entry for the item, or 0.
+abbrev pub units_of : List Entry → List ℕ → ℕ
+units_of [] _ = 0
+units_of (entry ∷ rest) name = cond (same entry.item.text name) entry.units (units_of rest name)
+
+-- "a reservation has the label"
+abbrev pub has_label : List Reservation → List ℕ → Bool
+has_label [] _ = false
+has_label (reservation ∷ rest) name = same reservation.label.text name || has_label rest name
+
+abbrev pub later : Option ℕ → Option ℕ
+later None = None
+later (Some index) = Some (suc index)
+
+-- Where the code finds the item.
+abbrev pub item_index : List Entry → List ℕ → Option ℕ
+item_index [] _ = None
+item_index (entry ∷ rest) name = cond (same entry.item.text name) (Some 0) (later (item_index rest name))
+
+-- Where the code finds "the reservation with the label".
+abbrev pub label_index : List Reservation → List ℕ → Option ℕ
+label_index [] _ = None
+label_index (reservation ∷ rest) name =
+    cond (same reservation.label.text name) (Some 0) (later (label_index rest name))
+
+-- status: active or released.
+abbrev pub is_active : Status → Bool
+is_active Active = true
+is_active Released = false
+
+-- "the sum of the quantity of each active reservation of the item"
+abbrev pub reserved_of : List Reservation → List ℕ → ℕ
+reserved_of [] _ = 0
+reserved_of (reservation ∷ rest) name =
+    cond (is_active reservation.status && same reservation.allocation.item.text name)
+        reservation.allocation.quantity.units 0
+    + reserved_of rest name
+
+-- total units: "the available units of the item plus" the units that active reservations hold.
+abbrev pub total_of : State → List ℕ → ℕ
+total_of s name = units_of s.available name + reserved_of s.reservations name
+
+-- Rule 5: "the total units of each item do not change".
+abbrev pub SameTotals : State → State → Type 0
+SameTotals before after = (name : List ℕ) → total_of after name ≡ total_of before name
+
+-- The largest `u32`. The record's `count` has no largest value.
+abbrev pub count_limit : ℕ
+count_limit = 2 ^ 32 - 1
+
+-- The keys of `available units` are a JSON object's: no item has two entries.
+abbrev pub ItemsUnique : List Entry → Type 0
+ItemsUnique [] = ⊤
+ItemsUnique (entry ∷ rest) = (has_item rest entry.item.text ≡ false) × ItemsUnique rest
+
+-- Not in the record: each reservation's item has an entry.
+abbrev pub ItemsKnown : List Entry → List Reservation → Type 0
+ItemsKnown _ [] = ⊤
+ItemsKnown available (reservation ∷ rest) =
+    (has_item available reservation.allocation.item.text ≡ true) × ItemsKnown available rest
+
+-- Not in the record: the total units of each item fit in a `u32`.
+abbrev pub TotalsFit : List Entry → List Reservation → Type 0
+TotalsFit available reservations =
+    (name : List ℕ) → units_of available name + reserved_of reservations name ≤ count_limit
