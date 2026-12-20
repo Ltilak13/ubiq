@@ -7,6 +7,13 @@ steps:
     branch: claude/measure-check-decision
     base: main
     pr: 973
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision measure-check by merging pull request 973."
+      at: d9e3348caee16c65613d2e09703db265ea6271fa
+      date: 2026-12-20
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   measure-check-prototype:
     requires: [measure-check-decision]
     branch: claude/measure-check-prototype

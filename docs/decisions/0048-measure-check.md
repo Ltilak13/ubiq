@@ -1,10 +1,10 @@
 ---
 name: measure-check
 question: 358
-status: proposed
+status: accepted
 accept_on_merge: true
-decided: 2026-12-19
-by: "An agent proposed it for step measure-check-decision of plan measure-check"
+decided: 2026-12-20
+by: "Ltilak13 accepted it by merging pull request 973"
 options: [prove each measure in Lean, trust the measure sentence and let tests check the loop, check each measure by its syntax with no prover]
 outcome:
   - "The compiler checks the measure of each \"Repeat while …\" loop by its syntax. No prover runs, and the check gives no proof obligation to a person or an agent."
