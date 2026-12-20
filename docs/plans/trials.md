@@ -39,6 +39,13 @@ steps:
           - test_a_recorded_verdict_that_grading_does_not_give_is_e023
           - test_a_changed_input_makes_the_result_stale_and_decides_nothing
           - test_every_kind_of_input_changes_a_digest
+    edits:
+      - test: tests/test_trial_results.py::test_a_fresh_result_with_matching_verdicts_reports_nothing
+        why: "outcomes no longer takes a schema check (trial-sync), so the call drops schema_clean; assertions unchanged"
+      - test: tests/test_trial_results.py::test_a_recorded_verdict_that_grading_does_not_give_is_e023
+        why: "outcomes now reads recorded verdicts only (trial-sync), so a verdict that grading contradicts counts as passed there; E023 still reports it, and that failing check is what stops the result from merging"
+      - test: tests/test_trial_results.py::test_a_changed_input_makes_the_result_stale_and_decides_nothing
+        why: "outcomes no longer takes a schema check (trial-sync), so the call drops schema_clean; assertions unchanged"
     advances:
       - goal: checkable-contracts-evidence-goal
         criterion: AC3
