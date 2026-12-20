@@ -1136,6 +1136,10 @@ steps:
   generated-block-table:
     priority: P3
     requires: []
+    branch: claude/magical-edison-ev1vbk-simplification-2
+    base: main
+    pr: 1010
+    remaining: "`reference_blocks.py` and `readmes.py` still keep their own check and rewrite, outside the shared `ReadmeList` table."
   kind-table:
     priority: P3
     requires: [typed-work-records]
