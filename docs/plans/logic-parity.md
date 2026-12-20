@@ -9,6 +9,18 @@ steps:
     pr: 979
   logic-parity-prototype:
     requires: [logic-parity]
+    branch: claude/logical-form-prototype
+    base: claude/logical-form-decision
+    pr: 978
+    checks:
+      - tests/test_logic_parity_prototype.py:
+          - test_each_construct_means_its_predicate_on_every_model
+          - test_every_and_if_then_agree_on_every_model
+          - test_quantifier_order_changes_the_meaning
+          - test_a_sentence_whose_scope_or_type_cannot_be_fixed_is_refused
+          - test_and_or_binding_follows_ace
+          - test_each_sentence_renders_as_a_gherkin_rule_with_its_phrases
+          - test_the_gherkin_parser_accepts_the_rendering
   logic-parity-grammar:
     requires: [logic-parity-prototype]
   logic-parity-gherkin-rules:
@@ -50,7 +62,7 @@ this plan is the proposal, and the steps stacked above it are its prototype
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=cd2c408a00d3 -->
+<!-- ubiq:map preset=plan-prerequisites base=0e3f9622fad0 -->
 ```mermaid
 flowchart LR
   accTitle: Which logic-parity steps wait on which?
@@ -61,23 +73,27 @@ flowchart LR
     logic-parity-grammar waits on logic-parity-prototype.
     logic-parity-prototype waits on logic-parity.
     Nothing waits on logic-parity-gherkin-rules.
-    Implemented by pull requests: logic-parity (#979).
+    Implemented by pull requests: logic-parity (#979) and logic-parity-prototype (#978).
   }
   step_1["logic-parity"]
   step_2["logic-parity-gherkin-rules"]
   step_3["logic-parity-grammar"]
   step_4["logic-parity-prototype"]
   pr_979["Pull request #35;979"]
+  pr_978["Pull request #35;978"]
   step_3 --> step_2
   step_4 --> step_3
   step_1 --> step_4
   step_1 -->|implemented by| pr_979
+  step_4 -->|implemented by| pr_978
   click pr_979 "https://github.com/Ltilak13/ubiq/pull/979"
+  click pr_978 "https://github.com/Ltilak13/ubiq/pull/978"
 ```
 
 **Open the records**
 
 - [Pull request #979](https://github.com/Ltilak13/ubiq/pull/979)
+- [Pull request #978](https://github.com/Ltilak13/ubiq/pull/978)
 <!-- /ubiq:map -->
 
 </details>

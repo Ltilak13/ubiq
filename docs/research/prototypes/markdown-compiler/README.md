@@ -18,8 +18,7 @@ that [inventory.md](inventory.md) uses. It is not part of the ubiq package.
 | [generated/inventory.symbols.json](generated/inventory.symbols.json) | Generated function contracts, in the shape of ubiq symbol records |
 | [generated/inventory_model.py](generated/inventory_model.py) | Generated Python model of the procedures |
 | [generated/Inventory.lean](generated/Inventory.lean) | Generated Lean 4: types, procedures, rules as theorems, and scenarios as checks |
-| [logical_form.py](logical_form.py) | Prints the logical form of each rule, for plan [logical-form](../../../plans/logical-form.md) |
-| [generated/inventory.logic.txt](generated/inventory.logic.txt) | Generated logical form of each rule |
+| [logic_parity.py](logic_parity.py) | Reads the sentences of the parity table of decision 0045, for plan [logic-parity](../../../plans/logic-parity.md) |
 | [proofs/](proofs/) | Hand-written Lean proofs. `compile.py` puts each one under the theorem that its rule generates. |
 
 Do not edit the files in `generated/` or the Definitions section of the record.
@@ -52,22 +51,24 @@ and proves the release rule with
 It warns `declaration uses 'sorry'` for the two conservation theorems, which have
 no proof yet.
 
-## Read the logical form
+## Check logic parity
 
-[logical_form.py](logical_form.py) imports `compile.py`, reads the rules that it parsed, and
-prints each rule as a first-order formula. A formula names only declared terms, in snake case,
-bound variables, and the words `Reachable`, `ok`, and `empty`. Its docstring defines the
-notation. From this directory:
+[logic_parity.py](logic_parity.py) reads the sentences of the parity table that
+[plan logic-parity](../../../plans/logic-parity.md) proposes. Its domain has two reservations and two
+items, so it has 1024 models. It reads each sentence into an internal typed tree and evaluates
+the tree on a model. It shows no logical notation. Its docstring lists the words it reads.
+
+It refuses a sentence whose scope word order does not fix, with a diagnostic. It writes each
+sentence as a Gherkin `Rule:` block with an `@invariant` tag. From this directory:
 
 ```sh
-python logical_form.py inventory.md          # print the formulas
-python logical_form.py inventory.md --write  # write generated/inventory.logic.txt
-python logical_form.py inventory.md --check  # fail when that file is stale
+python logic_parity.py "Every reservation holds an item."
 ```
 
-`compile.py --write` does not write `inventory.logic.txt`. Run `logical_form.py --write` after
-you change a rule. [test_logical_form_prototype.py](../../../../tests/test_logical_form_prototype.py)
-checks the file and shows that a one-word edit to a rule changes its formula.
+[test_logic_parity_prototype.py](../../../../tests/test_logic_parity_prototype.py) compares
+each sentence with a Python predicate on every model. It also shows that "every" and "if …,
+then" agree, that the order of two quantifiers changes the meaning, and that "and" and "or"
+bind in the order of ACE rule I-4.2.
 
 ## Break it
 
