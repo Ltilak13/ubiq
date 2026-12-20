@@ -19,6 +19,10 @@ steps:
           - test_a_private_name_is_not_checked
           - test_words_that_no_approved_term_contains_make_one_summary_warning
           - test_a_symbol_whose_term_is_an_alias_is_reported_with_its_canonical_term
+          - test_a_word_that_differs_from_an_approved_word_only_in_case_is_approved
+          - test_a_private_member_of_a_public_class_is_not_checked
+          - test_a_member_follows_the_whole_term_of_a_parent_with_several_words
+          - test_a_canonical_term_is_not_reported_as_an_alias
           - test_this_repository_has_no_name_that_differs_from_its_term
 ---
 

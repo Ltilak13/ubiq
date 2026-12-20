@@ -123,10 +123,41 @@ def test_a_symbol_whose_term_is_an_alias_is_reported_with_its_canonical_term(tmp
     assert "command" in found["message"]
 
 
+def test_a_word_that_differs_from_an_approved_word_only_in_case_is_approved(tmp_path, capsys):
+    root = make(tmp_path, "def Goal(): pass\n", [("Goal", "Goal")], glossary=[("goal", [])])
+    status, findings = check(root, capsys)
+    assert status == 0 and codes(findings, "W033") == []
+
+
+def test_a_private_member_of_a_public_class_is_not_checked(tmp_path, capsys):
+    source = "class GitHub:\n    def _hidden(self): pass\n"
+    root = make(tmp_path, source, [("GitHub", "GitHub"), ("GitHub._hidden", "anything at all")],
+                glossary=[("GitHub", [])])
+    status, findings = check(root, capsys)
+    assert status == 0
+    assert codes(findings, "E025") == [] and codes(findings, "W033") == []
+
+
+def test_a_member_follows_the_whole_term_of_a_parent_with_several_words(tmp_path, capsys):
+    source = "class load_goal:\n    def save(self): pass\n"
+    ok = make(tmp_path / "ok", source, [("load_goal", "load goal"), ("load_goal.save", "load goal save")])
+    assert codes(check(ok, capsys)[1], "E025") == []
+    bad = make(tmp_path / "bad", source, [("load_goal", "load goal"), ("load_goal.save", "load save")])
+    [found] = codes(check(bad, capsys)[1], "E025")
+    assert "load goal" in found["message"]
+
+
+def test_a_canonical_term_is_not_reported_as_an_alias(tmp_path, capsys):
+    root = make(tmp_path, "def command(): pass\n", [("command", "command")], glossary=[("command", ["cmd"])])
+    status, findings = check(root, capsys)
+    assert status == 0 and codes(findings, "W034") == []
+
+
 @pytest.mark.repo
 def test_this_repository_has_no_name_that_differs_from_its_term(capsys):
     status, findings = check(ROOT, capsys)
     assert status == 0
     assert codes(findings, "E025") == []
     [summary] = codes(findings, "W033")
-    assert "words" in summary["message"]
+    count, listed = summary["message"].split(" in public identifiers occur in no glossary term: ")
+    assert int(count.split()[0]) == len(listed.split(", ")) > 0

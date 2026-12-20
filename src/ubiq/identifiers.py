@@ -8,6 +8,7 @@ a term that is an alias, and one W033 for the words that no glossary term contai
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .base import Diagnostic
@@ -57,15 +58,15 @@ def _expected(record: Symbol, terms: dict[str, str]) -> tuple[str | None, str]:
 def identifier_diagnostics(index: Index, registry: SymbolRegistry, glossary: Glossary) -> list[Diagnostic]:
     """E025, W034, and the W033 summary for the public symbols of `registry`."""
     diagnostics: list[Diagnostic] = []
-    terms = {f"{record.module}:{record.name}": record.term for record in registry.records}
+    terms: dict[Path, dict[str, str]] = {}  # module -> record key -> term, built once
+    for record in registry.records:
+        terms.setdefault(record.module, {})[record.name] = record.term
     vocabulary = _vocabulary(glossary)
     missing: dict[str, str] = {}  # casefolded word -> its first spelling
     for record in registry.records:
         if not record.term or any(part.startswith("_") for part in record.name.split(".")):
             continue  # a private name is not checked, and the schema reports a record without a term
-        siblings = {name.partition(":")[2]: term for name, term in terms.items()
-                    if name.partition(":")[0] == str(record.module)}
-        expected, reason = _expected(record, siblings)
+        expected, reason = _expected(record, terms[record.module])
         if expected != record.name:
             detail = (f"its term {record.term!r} {reason}" if expected is None
                       else f"its term {record.term!r} gives {expected}")
