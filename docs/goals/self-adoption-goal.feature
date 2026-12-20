@@ -155,3 +155,7 @@ Feature: Proven self-adoption
   @AC39
   Scenario: repeated-steps
     Then the Gherkin in a scanned document is checked for repeated setup
+
+  @AC40
+  Scenario: cut-frontmatter-values
+    Then the frontmatter of a scanned document is checked for values that a comment cuts

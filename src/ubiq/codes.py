@@ -132,6 +132,8 @@ CODES: tuple[Code, ...] = (
          'a record provides a precondition that no record needs'),
     Code('W032', 'repeated-steps',
          'every scenario of a feature or rule starts with the same context steps, which belong in a `Background`'),
+    Code('W033', 'cut-frontmatter-value',
+         'a frontmatter plain scalar followed by whitespace, `#`, and a non-space character, which YAML reads as a comment that cuts the value short'),
 )
 
 def help_lines() -> list[str]:

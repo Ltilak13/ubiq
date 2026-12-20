@@ -279,6 +279,7 @@ give the detail of each code.
 | `W030` | use-instead-conflict | warning | a glossary `use_instead` word that is also a term or alias of a record, or that two records list |
 | `W031` | unneeded-precondition | warning | a record provides a precondition that no record needs |
 | `W032` | repeated-steps | warning | every scenario of a feature or rule starts with the same context steps, which belong in a `Background` |
+| `W033` | cut-frontmatter-value | warning | a frontmatter plain scalar followed by whitespace, `#`, and a non-space character, which YAML reads as a comment that cuts the value short |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -396,6 +397,9 @@ give the detail of each code.
   [Vale export](#vale-export).
 - `W032` repeated steps — every scenario of a feature or rule starts with the same context steps.
   Reported at the first shared step of the first scenario. See [Repeated steps](#repeated-steps).
+- `W033` cut frontmatter value — a frontmatter plain scalar is followed by whitespace, `#`, and a
+  non-space character, so YAML reads the rest of the line as a comment and the value is cut short.
+  See [Cut frontmatter values](#cut-frontmatter-values).
 - `W016` record map — a `<!-- ubiq:map -->` block (see Record maps) differs from the
   `ubiq maps` output for its view, selects nothing, or names no view: an unknown preset,
   a file that defines no single owner record, or a missing or unknown `key`. Reported
@@ -1140,6 +1144,20 @@ With `terms: true`, known glossary names and aliases inside the block count
 as uses for W001 and are indexed as mentions. Fence mentions do not produce
 W002. Both options are disabled by default. Cucumber still runs Gherkin
 scenarios.
+
+## Cut frontmatter values
+
+YAML ends a plain scalar at whitespace followed by `#`, so `gap: merged (PR #60) and more` parses
+as the value `merged (PR` and drops the rest as a comment, without an error. `ubiq check` reports
+W033 for such a value in the frontmatter of the Markdown files that `docs:` selects:
+
+```text
+docs/goals/example.md:12: W033 the value "merged (PR" ends at " #60) and more", which YAML reads as a comment; quote the value
+```
+
+A comment that has a space after the `#` is not reported, and neither is a quoted or block scalar.
+The report is at the line of the cut value. A file whose frontmatter does not parse reports nothing
+here. `sync:` does not need to be set.
 
 ## Repeated steps
 

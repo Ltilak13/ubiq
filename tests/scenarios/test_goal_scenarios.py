@@ -311,6 +311,13 @@ def adoption_repeated_steps(adoption_build, repo_check):
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W032"]
 
 
+@then("the frontmatter of a scanned document is checked for values that a comment cuts")
+def adoption_cut_frontmatter_values(adoption_build, repo_check):
+    path = adoption_build.config.root / "docs/goals/self-adoption-goal.md"
+    assert path in adoption_build.docs and path.read_text().startswith("---")
+    assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W033"]
+
+
 @then("a use_instead word is checked in the glossary")
 def adoption_vale_export(adoption_build, repo_check):
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W030"]
