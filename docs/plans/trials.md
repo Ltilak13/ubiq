@@ -62,10 +62,11 @@ steps:
     pr: 792
     base: claude/brave-fermi-w3v31i-trials-trial-runner
     checks:
-      - tests/test_trial_sync.py::test_a_fresh_passing_result_closes_the_criterions_issue_with_the_commit
-      - tests/test_trial_sync.py::test_a_missing_or_stale_result_leaves_the_issue_open
-      - tests/test_trial_sync.py::test_a_fresh_failing_result_after_the_issue_closed_opens_a_regression
-      - tests/test_trial_sync.py::test_ubiq_next_says_which_criterion_needs_a_run_of_its_trial
+      - tests/test_trial_sync.py:
+          - test_a_fresh_passing_result_closes_the_criterions_issue_with_the_commit
+          - test_a_missing_or_stale_result_leaves_the_issue_open
+          - test_a_fresh_failing_result_after_the_issue_closed_opens_a_regression
+          - test_ubiq_next_says_which_criterion_needs_a_run_of_its_trial
   schema-form-trial:
     requires: [trial-runner, trial-sync]
     advances:
