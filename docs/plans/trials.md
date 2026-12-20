@@ -5,6 +5,7 @@ issue: 76
 priority: P3
 steps:
   trials-decision:
+    decides: trials-outside-ci
     requires: []
   trial-records:
     requires: [trials-decision]
