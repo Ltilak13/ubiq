@@ -799,7 +799,7 @@ steps:
           - test_a_plan_may_omit_its_trunk_and_defaults_to_main
     edits:
       - test: tests/test_constant_fields.py::test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_from_it_does
-        why: "Decision 0049 sets the default of constant_fields.min_records to 3, so the test's two records set it to 2; assertions unchanged"
+        why: "Decision 0051 sets the default of constant_fields.min_records to 3, so the test's two records set it to 2; assertions unchanged"
   default-departures:
     requires: [warning-noise]
     branch: claude/cool-galileo-23jary-default-fields

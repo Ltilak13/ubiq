@@ -85,7 +85,7 @@ DEFAULT_CONFIG: dict = {
     "restated_values": [],
     # W018: a frontmatter field with one value in every record that sets it. `min_records` is how
     # many records must set the field before W018 reports it, a whole number of 2 or more; two
-    # records of a young collection agree by chance (decision 0049).
+    # records of a young collection agree by chance (decision 0051).
     "constant_fields": {"min_records": 3},
     # Markup that `ubiq terms --candidates` reads as possible vocabulary: `code` spans
     # that are hyphenated identifiers, and `bold` names for repos that bold

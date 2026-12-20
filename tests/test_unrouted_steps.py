@@ -139,7 +139,7 @@ def untracked_diagnostics(diagnostics: list[dict]) -> list[dict]:
     (issue 186) gives them one. W017 may report only steps in UNROUTED_STEPS, so a new unrouted step
     fails the repository tests until it is added, while a step that gains its proof drops out without
     an edit here. W022 may report only decisions in CITED_PROPOSED, in the same way. W018 is not
-    filtered: decision 0049 gives a young collection `constant_fields.min_records` and a field constant
+    filtered: decision 0051 gives a young collection `constant_fields.min_records` and a field constant
     by policy its `x-ubiq-constant` reason in the schema, so this repository reports none.
     """
     steps = [STEP.match(d["message"]) for d in diagnostics if d["code"] == "W017"]
@@ -153,7 +153,7 @@ def untracked_diagnostics(diagnostics: list[dict]) -> list[dict]:
 
 @pytest.mark.repo
 def test_this_repository_reports_no_constant_field(repo_check):
-    """Decision 0049: no test allowlist of constant fields. A young collection waits for
+    """Decision 0051: no test allowlist of constant fields. A young collection waits for
     `constant_fields.min_records` records, and a field constant by policy says why in its schema."""
     _status, report = repo_check
     assert [d["message"] for d in report["diagnostics"] if d["code"] == "W018"] == []

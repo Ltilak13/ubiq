@@ -91,7 +91,7 @@ def test_a_value_that_departs_from_the_default_while_a_record_omits_the_field_do
 
 
 def test_a_field_that_fewer_than_three_records_set_does_not_warn_by_default(tmp_path, capsys):
-    """Decision 0049: two records of a young collection agree by chance, so the default
+    """Decision 0051: two records of a young collection agree by chance, so the default
     `constant_fields.min_records` is 3."""
     repo(tmp_path, "kind: guide\n", "kind: guide\n")
     assert w018(tmp_path, capsys) == []
@@ -130,7 +130,7 @@ def _annotated(reason):
 
 
 def test_a_field_whose_schema_gives_a_constant_reason_does_not_warn(tmp_path, capsys):
-    """Decision 0049: `x-ubiq-constant` says why a field has one value by policy, beside the field."""
+    """Decision 0051: `x-ubiq-constant` says why a field has one value by policy, beside the field."""
     records = [f"owner: a\nkind: guide\nsteps:\n  {step}: {{priority: P1}}\n" for step in "abc"]
     repo(tmp_path, *records, schema=_annotated("One owner signs every record."))
     assert [message.split(" is ")[0] for _, _, message in w018(tmp_path, capsys)] == ["field kind"]
