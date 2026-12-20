@@ -22,6 +22,9 @@ steps:
         criterion: AC8
   english-round-trip:
     requires: [english-source-prototype]
+    branch: claude/dreamy-clarke-wrwi2c
+    base: claude/laughing-ptolemy-g6h1fx
+    pr: 1001
     checks:
       - tests/test_english_source_prototype.py:
           - test_the_english_that_adopt_writes_reads_back_to_the_same_frontmatter
