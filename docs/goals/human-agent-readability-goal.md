@@ -51,7 +51,7 @@ criteria:
           - test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
   AC9:
     assessment: partial
-    priority: P2
+    priority: P1
     support:
       - feature: decision-records
         implementation:
@@ -71,7 +71,7 @@ criteria:
     missing_checks: "A test that walks relative Markdown links from README.md and finds every record that a `ubiq.yaml` glossary or sync glob selects, which fails today on the three glossary records above."
   AC10:
     assessment: partial
-    priority: P3
+    priority: P2
     support:
       - feature: adoption-scorecard
         implementation:
