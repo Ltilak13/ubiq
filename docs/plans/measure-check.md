@@ -9,6 +9,25 @@ steps:
     pr: 973
   measure-check-prototype:
     requires: [measure-check-decision]
+    branch: claude/measure-check-prototype
+    base: claude/measure-check-decision
+    pr: 972
+    checks:
+      - tests/test_measure_check_prototype.py:
+          - test_a_repeat_while_loop_that_lowers_its_measure_behind_a_guard_on_every_path_passes
+          - test_a_repeat_while_loop_with_no_measure_sentence_is_m001
+          - test_a_measure_that_is_not_a_declared_field_is_m002
+          - test_a_measure_whose_type_has_no_minimum_is_m003
+          - test_a_measure_that_is_not_a_whole_number_is_m003
+          - test_a_path_through_the_body_that_does_not_lower_the_measure_is_m004_naming_its_branch
+          - test_lowering_the_measure_by_zero_is_m005
+          - test_lowering_the_measure_by_a_value_that_can_be_zero_is_m005
+          - test_a_decrease_with_no_guard_before_it_is_m006_naming_a_guard
+          - test_a_step_that_raises_the_measure_is_m007
+          - test_a_step_that_names_the_measure_in_a_form_the_check_cannot_read_is_m008
+          - test_a_for_each_loop_and_a_repeat_at_most_loop_need_no_measure
+          - test_a_procedure_that_may_not_end_is_exempt_from_the_measure_check
+          - test_a_loop_that_is_not_one_of_the_three_forms_is_m009
   compiler-loop-forms:
     requires: [measure-check-prototype]
   lean-measure-output:
@@ -45,7 +64,7 @@ A step gets `checks:` in the pull request that starts its work.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=3a6e50c4ebe9 -->
+<!-- ubiq:map preset=plan-prerequisites base=b6f82288bc30 -->
 ```mermaid
 flowchart LR
   accTitle: Which measure-check steps wait on which?
@@ -56,21 +75,25 @@ flowchart LR
     lean-measure-output waits on compiler-loop-forms.
     measure-check-prototype waits on measure-check-decision.
     Nothing waits on lean-measure-output.
-    Implemented by pull requests: measure-check-decision (#973).
+    Implemented by pull requests: measure-check-decision (#973) and measure-check-prototype (#972).
   }
   step_1["compiler-loop-forms"]
   step_2["lean-measure-output"]
   step_3["measure-check-decision"]
   step_4["measure-check-prototype"]
   pr_973["Pull request #35;973"]
+  pr_972["Pull request #35;972"]
   step_4 --> step_1
   step_1 --> step_2
   step_3 --> step_4
   step_3 -->|implemented by| pr_973
+  step_4 -->|implemented by| pr_972
   click pr_973 "https://github.com/Ltilak13/ubiq/pull/973"
+  click pr_972 "https://github.com/Ltilak13/ubiq/pull/972"
 ```
 
 **Open the records**
 
 - [Pull request #973](https://github.com/Ltilak13/ubiq/pull/973)
+- [Pull request #972](https://github.com/Ltilak13/ubiq/pull/972)
 <!-- /ubiq:map -->

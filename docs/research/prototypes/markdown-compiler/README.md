@@ -103,6 +103,21 @@ fails with an out-of-type error, and only the emitter that checks each decrease 
 [test_reference_interpreter_prototype.py](../../../../tests/test_reference_interpreter_prototype.py)
 runs the same comparisons.
 
+## Check loop measures
+
+[measure_check.py](measure_check.py) is the prototype of
+[decision 0048](../../../decisions/0048-measure-check.md). It checks the measure of each
+"Repeat while" loop by syntax, with no prover. `compile.py` has no loops, so the checker
+reads its own small records: the fixtures in
+[tests/fixtures/measure-check](../../../../tests/fixtures/measure-check/). Each fixture
+breaks one rule of the decision, and
+[test_measure_check_prototype.py](../../../../tests/test_measure_check_prototype.py)
+asserts its diagnostic. From the repository root:
+
+```sh
+python docs/research/prototypes/markdown-compiler/measure_check.py tests/fixtures/measure-check/*.md
+```
+
 ## What it trusts
 
 [trusted-base.md](trusted-base.md) lists each part that the compiler trusts and does not
