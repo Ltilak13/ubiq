@@ -435,6 +435,11 @@ steps:
   long-check-functions:
     priority: P3
     requires: []
+    branch: claude/magical-edison-ev1vbk-simplification-2
+    base: main
+    checks:
+      - tests/test_lint_structure.py:
+          - test_no_file_of_the_package_is_exempt_from_the_lazy_import_rule_and_the_thresholds_are_lowered
   typed-work-records:
     priority: P3
     requires: []

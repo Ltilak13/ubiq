@@ -269,7 +269,7 @@ class Schema:
     @cached_property
     def document(self) -> Any:
         """The bundled schema file (`load_schema` with `check`), frozen."""
-        from .index import freeze
+        from .index import freeze  # noqa: PLC0415 - index imports this module
 
         filename = self.location.partition("#")[0]
         return freeze(load_schema(self.index.config.root / filename, check=True, index=self.index))

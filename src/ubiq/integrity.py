@@ -152,142 +152,170 @@ def _excluded(spec, root: Path, registered: set[Path], sources: set[Path], error
     return excluded
 
 
-def assess_integrity(data, spec, root: Path, glossary: Glossary) -> list[Finding]:
-    """Every integrity failure of a structurally valid instance, categorized."""
-    found: list[Finding] = []
+class _Assessment:
+    """The state one assessment of a graph shares across its passes: findings, indexes, and sources."""
 
-    def error(category, kind, message, *records):
-        found.append(Finding(category, kind, message, tuple(r for r in records if isinstance(r, str))))
+    def __init__(self, data, spec, root: Path):
+        self.spec = spec
+        self.root = root.resolve()
+        self.found: list[Finding] = []
+        self.records = [record for name in spec['collections'] for record in data[name]]
+        self.domains = data[spec['domains']]
+        self.relationships = data[spec['relationships']]
+        self.interactions = data[spec['interactions']]
+        self.nodes = self.index(self.records, 'records')
+        self.domain_ids = self.index(self.domains, 'domains')
+        self.edges = self.index(self.relationships, 'relationships')
+        self.sources: dict[Path, dict] = {}
 
-    for invalid in Draft202012Validator(_shape(spec)).iter_errors(data):
-        location = '/' + '/'.join(map(str, invalid.absolute_path))
-        error('shape', 'invalid', f'graph {location}: {invalid.message}')
-    if found:
-        return found
-    root = root.resolve()
-    records = [record for name in spec['collections'] for record in data[name]]
-    domains = data[spec['domains']]
-    relationships = data[spec['relationships']]
-    interactions = data[spec['interactions']]
+    def error(self, category, kind, message, *records):
+        self.found.append(Finding(category, kind, message, tuple(r for r in records if isinstance(r, str))))
 
-    def index(items, label):
+    def index(self, items, label):
         result = {}
         for item in items:
             if item['id'] in result:
-                error('graph', 'duplicate', f"{label}: duplicate identity {item['id']}",
-                      item['id'] if label == 'records' else None)
+                self.error('graph', 'duplicate', f"{label}: duplicate identity {item['id']}",
+                           item['id'] if label == 'records' else None)
             result[item['id']] = item
         return result
 
-    nodes = index(records, 'records')
-    domain_ids = index(domains, 'domains')
-    edges = index(relationships, 'relationships')
-    sources = {}
-
-    def source_path(value, label, category, owner=None):
+    def source_path(self, value, label, category, owner=None):
         path = Path(value)
         if path.is_absolute() or '..' in path.parts:
-            error(category, 'invalid', f'{label}: source path must be repository-relative: {value}', owner)
+            self.error(category, 'invalid', f'{label}: source path must be repository-relative: {value}', owner)
             return None
         try:
-            path = (root / path).resolve()
-            if not path.is_relative_to(root) or not path.is_file():
-                error(category, 'missing', f'{label}: missing or external source {value}', owner)
+            path = (self.root / path).resolve()
+            if not path.is_relative_to(self.root) or not path.is_file():
+                self.error(category, 'missing', f'{label}: missing or external source {value}', owner)
                 return None
         except (OSError, ValueError, RuntimeError) as exc:
-            error(category, 'invalid', f'{label}: invalid source {value}: {exc}', owner)
+            self.error(category, 'invalid', f'{label}: invalid source {value}: {exc}', owner)
             return None
         return path
 
-    for record in records:
-        if record['domain'] not in domain_ids:
-            error('graph', 'unknown-domain', f"{record['id']}: unknown domain {record['domain']}", record['id'])
-        path = source_path(record['source'], record['id'], 'source', record['id'])
-        if path is not None:
-            if path in sources:
-                error('graph', 'duplicate-source', f"{record['id']}: duplicate source {record['source']}",
-                      record['id'])
-            sources[path] = record
-        if record['source'] not in {item['path'] for item in record['evidence']}:
-            error('evidence', 'missing', f"{record['id']}: primary source has no evidence snapshot",
-                  record['id'])
+    def check_records(self):
+        for record in self.records:
+            if record['domain'] not in self.domain_ids:
+                self.error('graph', 'unknown-domain', f"{record['id']}: unknown domain {record['domain']}",
+                           record['id'])
+            path = self.source_path(record['source'], record['id'], 'source', record['id'])
+            if path is not None:
+                if path in self.sources:
+                    self.error('graph', 'duplicate-source',
+                               f"{record['id']}: duplicate source {record['source']}", record['id'])
+                self.sources[path] = record
+            if record['source'] not in {item['path'] for item in record['evidence']}:
+                self.error('evidence', 'missing', f"{record['id']}: primary source has no evidence snapshot",
+                           record['id'])
 
-    for edge in relationships:
-        source, target = nodes.get(edge['from']), nodes.get(edge['to'])
-        role = spec['roles'].get(edge['kind'])
-        if source is None or target is None:
-            error('relationship', 'unresolved', f"{edge['id']}: unresolved relationship endpoint",
-                  *(edge[end] for end in ('from', 'to') if edge[end] in nodes))
-        elif role is None or source['kind'] not in role['from'] or target['kind'] not in role['to']:
-            error('relationship', 'incompatible', f"{edge['id']}: incompatible relationship types",
-                  edge['from'], edge['to'])
-    for ref in spec['references']:
-        for record in records:
-            if record['kind'] != ref['kind']:
+    def check_relationships(self):
+        nodes = self.nodes
+        for edge in self.relationships:
+            source, target = nodes.get(edge['from']), nodes.get(edge['to'])
+            role = self.spec['roles'].get(edge['kind'])
+            if source is None or target is None:
+                self.error('relationship', 'unresolved', f"{edge['id']}: unresolved relationship endpoint",
+                           *(edge[end] for end in ('from', 'to') if edge[end] in nodes))
+            elif role is None or source['kind'] not in role['from'] or target['kind'] not in role['to']:
+                self.error('relationship', 'incompatible', f"{edge['id']}: incompatible relationship types",
+                           edge['from'], edge['to'])
+
+    def check_references(self):
+        for ref in self.spec['references']:
+            for record in self.records:
+                if record['kind'] != ref['kind']:
+                    continue
+                value = record.get(ref['field'])
+                target = self.nodes.get(value) if isinstance(value, str) else None
+                if target is None or target['kind'] != ref['target_kind']:
+                    self.error('relationship', 'unresolved' if target is None else 'incompatible',
+                               f"{record['id']}: {ref['field']} must resolve to {ref['target_kind']}",
+                               record['id'])
+                matching = [edge for edge in self.relationships if
+                            (edge['from'], edge['kind'], edge['to']) ==
+                            (record['id'], ref['relationship'], value)]
+                if len(matching) != 1:
+                    self.error('relationship', 'undeclared',
+                               f"{record['id']}: expected exactly one {ref['field']} relationship",
+                               record['id'])
+
+    def check_interactions(self):
+        nodes = self.nodes
+        represented = set()
+        for interaction in self.interactions:
+            if interaction['from'] not in self.domain_ids or interaction['to'] not in self.domain_ids:
+                self.error('graph', 'interaction', 'interaction: unknown domain')
+            for edge_id in interaction['via']:
+                edge = self.edges.get(edge_id)
+                if edge is None:
+                    self.error('graph', 'interaction', f'interaction: unknown relationship {edge_id}')
+                elif edge['from'] in nodes and edge['to'] in nodes:
+                    pair = (nodes[edge['from']]['domain'], nodes[edge['to']]['domain'])
+                    if pair != (interaction['from'], interaction['to']):
+                        self.error('graph', 'interaction', f'{edge_id}: interaction contradicts endpoint domains',
+                                   edge['from'], edge['to'])
+                    else:
+                        represented.add(edge_id)
+        for edge in self.relationships:
+            source, target = nodes.get(edge['from']), nodes.get(edge['to'])
+            if (source and target and source['domain'] != target['domain']
+                    and edge['id'] not in represented):
+                self.error('graph', 'interaction',
+                           f"{edge['id']}: cross-domain relationship has no interaction",
+                           edge['from'], edge['to'])
+
+    def check_coverage(self, glossary: Glossary):
+        # Imported records support link resolution, not local coverage obligations.
+        registered = {term.file.resolve() for term in glossary.terms}
+        sources = set(self.sources)
+        excluded = _excluded(self.spec, self.root, registered, sources, self.error)
+        for path in sorted(registered - excluded - sources):
+            self.error('coverage', 'untyped', f'coverage: registered source has no typed record: {path}')
+
+    def check_snapshots(self, glossary: Glossary):
+        # Each snapshot belongs to the record that carries it; domain snapshots to none.
+        evidence = [(item, record['id']) for record in self.records for item in record['evidence']]
+        evidence += [(item, None) for domain in self.domains for item in domain['evidence']]
+        evidence += [(edge['evidence'], edge['from']) for edge in self.relationships]
+        snapshots = {}
+        for item, owner in evidence:
+            path = self.source_path(item['path'], 'evidence', 'evidence', owner)
+            if path is None:
                 continue
-            value = record.get(ref['field'])
-            target = nodes.get(value) if isinstance(value, str) else None
-            if target is None or target['kind'] != ref['target_kind']:
-                error('relationship', 'unresolved' if target is None else 'incompatible',
-                      f"{record['id']}: {ref['field']} must resolve to {ref['target_kind']}", record['id'])
-            matching = [edge for edge in relationships if
-                        (edge['from'], edge['kind'], edge['to']) ==
-                        (record['id'], ref['relationship'], value)]
-            if len(matching) != 1:
-                error('relationship', 'undeclared',
-                      f"{record['id']}: expected exactly one {ref['field']} relationship", record['id'])
-    represented = set()
-    for interaction in interactions:
-        if interaction['from'] not in domain_ids or interaction['to'] not in domain_ids:
-            error('graph', 'interaction', 'interaction: unknown domain')
-        for edge_id in interaction['via']:
-            edge = edges.get(edge_id)
-            if edge is None:
-                error('graph', 'interaction', f'interaction: unknown relationship {edge_id}')
-            elif edge['from'] in nodes and edge['to'] in nodes:
-                pair = (nodes[edge['from']]['domain'], nodes[edge['to']]['domain'])
-                if pair != (interaction['from'], interaction['to']):
-                    error('graph', 'interaction', f'{edge_id}: interaction contradicts endpoint domains',
-                          edge['from'], edge['to'])
-                else:
-                    represented.add(edge_id)
-    for edge in relationships:
-        source, target = nodes.get(edge['from']), nodes.get(edge['to'])
-        if (source and target and source['domain'] != target['domain']
-                and edge['id'] not in represented):
-            error('graph', 'interaction', f"{edge['id']}: cross-domain relationship has no interaction",
-                  edge['from'], edge['to'])
+            try:
+                if path not in snapshots:
+                    raw = glossary.index.entry(path).raw
+                    if isinstance(raw, Exception):
+                        raise LoadError(str(raw))
+                    snapshots[path] = raw.decode('utf-8')
+                text = snapshots[path]
+            except (OSError, LoadError, UnicodeError) as exc:
+                self.error('evidence', 'invalid', f"evidence: cannot read {item['path']}: {exc}", owner)
+                continue
+            # Only the anchored paragraph is hashed, so an edit elsewhere in the file is no drift.
+            digest = evidence_digest(text, item['anchor'])
+            if digest is None:
+                self.error('evidence', 'stale', f"evidence anchor missing: {item['path']}", owner)
+            elif digest != item['sha256']:
+                self.error('evidence', 'stale', f"evidence drift: {item['path']}: the paragraph that holds "
+                           f"{item['anchor']!r} changed; review it, then record sha256 {digest}", owner)
 
-    # Imported records support link resolution, not local coverage obligations.
-    registered = {term.file.resolve() for term in glossary.terms}
-    excluded = _excluded(spec, root, registered, set(sources), error)
-    for path in sorted(registered - excluded - set(sources)):
-        error('coverage', 'untyped', f'coverage: registered source has no typed record: {path}')
 
-    # Each snapshot belongs to the record that carries it; domain snapshots to none.
-    evidence = [(item, record['id']) for record in records for item in record['evidence']]
-    evidence += [(item, None) for domain in domains for item in domain['evidence']]
-    evidence += [(edge['evidence'], edge['from']) for edge in relationships]
-    snapshots = {}
-    for item, owner in evidence:
-        path = source_path(item['path'], 'evidence', 'evidence', owner)
-        if path is None:
-            continue
-        try:
-            if path not in snapshots:
-                raw = glossary.index.entry(path).raw
-                if isinstance(raw, Exception):
-                    raise LoadError(str(raw))
-                snapshots[path] = raw.decode('utf-8')
-            text = snapshots[path]
-        except (OSError, LoadError, UnicodeError) as exc:
-            error('evidence', 'invalid', f"evidence: cannot read {item['path']}: {exc}", owner)
-            continue
-        # Only the anchored paragraph is hashed, so an edit elsewhere in the file is no drift.
-        digest = evidence_digest(text, item['anchor'])
-        if digest is None:
-            error('evidence', 'stale', f"evidence anchor missing: {item['path']}", owner)
-        elif digest != item['sha256']:
-            error('evidence', 'stale', f"evidence drift: {item['path']}: the paragraph that holds "
-                  f"{item['anchor']!r} changed; review it, then record sha256 {digest}", owner)
-    return found
+def assess_integrity(data, spec, root: Path, glossary: Glossary) -> list[Finding]:
+    """Every integrity failure of a structurally valid instance, categorized."""
+    shape: list[Finding] = []
+    for invalid in Draft202012Validator(_shape(spec)).iter_errors(data):
+        location = '/' + '/'.join(map(str, invalid.absolute_path))
+        shape.append(Finding('shape', 'invalid', f'graph {location}: {invalid.message}', ()))
+    if shape:
+        return shape
+    assessment = _Assessment(data, spec, root)
+    assessment.check_records()
+    assessment.check_relationships()
+    assessment.check_references()
+    assessment.check_interactions()
+    assessment.check_coverage(glossary)
+    assessment.check_snapshots(glossary)
+    return assessment.found

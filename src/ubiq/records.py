@@ -304,12 +304,10 @@ class ConflictingGlossary(ValueError):
     """One source was selected by incompatible glossary rules."""
 
 
-def assemble_glossary(sources: list[tuple[Path, tuple[str, ...], str | None, str, str | None]],
-                      overlay_paths: list[Path], term_fields: tuple[str, ...],
-                      *, ref_fields: tuple[str, ...] = (),
-                      index: Index) -> Glossary:
-    """Build one glossary from discovered sources and sidecar records, read through `index`."""
-    glossary = Glossary(index=index)
+def _read_overlays(overlay_paths: list[Path], glossary: Glossary, index: Index,
+                   ) -> tuple[dict[Path, tuple[Path, dict]], dict[tuple[Path, str], tuple[Path, dict]]]:
+    """The overlays by the file they sit on, and by the heading they sit on, with a finding in
+    `glossary.invalid` for each one that cannot be read or that duplicates another."""
     overlays: dict[Path, tuple[Path, dict]] = {}
     sections: dict[tuple[Path, str], tuple[Path, dict]] = {}
     seen_overlays: set[Path] = set()
@@ -348,7 +346,33 @@ def assemble_glossary(sources: list[tuple[Path, tuple[str, ...], str | None, str
         overlays.pop(source, None)
     for key in duplicate_sections:
         sections.pop(key, None)
+    return overlays, sections
 
+
+def _overlay_term(source: Path, term: Term | None, ns: str, meta: dict, index: Index,
+                  ref_fields: tuple[str, ...]) -> Term | None:
+    """`term` with the overlay `meta` laid on it; None when the overlay only carries document dependencies."""
+    if term is None and meta.get("term") is not None:
+        written = _name(meta["term"], "overlay term")
+        source_fields = shared_fields(source, index)
+        term = Term(normalize(written), ns, source, spellings=[written],
+                    priority=_tracking_priority(source_fields))
+    if term is None:
+        if (any(field in meta for field in ref_fields)
+                and not any(field in meta for field in ("term", "ns", "aliases", "use_instead", "id"))):
+            # Document dependencies are scanned from the sidecar, without a term.
+            return None
+        raise InvalidRecord(f"overlay source: '{source}' has no defining term")
+    return overlay_onto(term, meta)
+
+
+def assemble_glossary(sources: list[tuple[Path, tuple[str, ...], str | None, str, str | None]],
+                      overlay_paths: list[Path], term_fields: tuple[str, ...],
+                      *, ref_fields: tuple[str, ...] = (),
+                      index: Index) -> Glossary:
+    """Build one glossary from discovered sources and sidecar records, read through `index`."""
+    glossary = Glossary(index=index)
+    overlays, sections = _read_overlays(overlay_paths, glossary, index)
     glossary.overlay_sources = {source: path for source, (path, _) in overlays.items()}
 
     selected: dict[Path, tuple[tuple[str, ...], str, str | None, str]] = {}
@@ -374,18 +398,7 @@ def assemble_glossary(sources: list[tuple[Path, tuple[str, ...], str | None, str
             term = parse_record(source, fields, default_ns=ns, term_from=term_from, index=index)
             if source in overlays:
                 _, meta = overlays[source]
-                if term is None and meta.get("term") is not None:
-                    written = _name(meta["term"], "overlay term")
-                    source_fields = shared_fields(source, index)
-                    term = Term(normalize(written), ns, source, spellings=[written],
-                                priority=_tracking_priority(source_fields))
-                if term is None:
-                    if (any(field in meta for field in ref_fields)
-                            and not any(field in meta for field in ("term", "ns", "aliases", "use_instead", "id"))):
-                        # Document dependencies are scanned from the sidecar, without a term.
-                        continue
-                    raise InvalidRecord(f"overlay source: '{source}' has no defining term")
-                term = overlay_onto(term, meta)
+                term = _overlay_term(source, term, ns, meta, index, ref_fields)
             if term:
                 glossary.add(term)
         except InvalidRecord as exc:
@@ -403,7 +416,7 @@ def assemble_glossary(sources: list[tuple[Path, tuple[str, ...], str | None, str
 def _section_record(source: Path, slug: str, meta: dict, index: Index) -> Term:
     """The record an overlay defines on one heading of `source`, named after the
     heading unless the overlay sets `term`. `source` is read through `index`."""
-    from .markdown import read  # markdown imports this module
+    from .markdown import read  # markdown imports this module  # noqa: PLC0415 - markdown imports this module
     try:
         heading = read(source, index).headings.get(slug)
     except LoadError:

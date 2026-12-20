@@ -340,196 +340,236 @@ def _mention_pattern(name: str) -> str:
     return (r"[_-]+" if slug else r"[\s_-]+").join(re.escape(w) for w in words if w)
 
 
-def scan_file(path: Path, glossary: Glossary, cfg: Config,
-              invalid: list[tuple[Path, str]] | None = None) -> list[Ref]:
-    """The refs in the document at `path`, read through `glossary.index`.
-    Raises `LoadError` when the document cannot be read."""
-    document = read(path, glossary.index)
-    text = document.text
-    policies = cfg.policies
-    refs: list[Ref] = []
-    fm = FRONTMATTER_RE.match(text)
-    if fm and cfg.ref_fields:
-        errors: list[str] = []
-        loaded = glossary.index.vocabulary(path)
-        meta = loaded if isinstance(loaded, Exception) else loaded[0]
-        refs += _field_refs(fm.group(1), meta, path, cfg.ref_fields, policies["field"], errors)
-        if invalid is not None:
-            # A record's own parse error is already reported once.
-            reported = {(p.resolve(), msg) for p, msg in invalid}
-            invalid += [(path, msg) for msg in errors if (path.resolve(), msg) not in reported]
-    blocks = document.blocks(cfg.fences) if cfg.fences else []
-    line_of = document.line
+class _FileScan:
+    """The refs of one document, found in passes that share its policies, spans, and mention pattern."""
 
-    def view(policy: Policy, claimed: list[tuple[int, int]]):
+    def __init__(self, path: Path, glossary: Glossary, cfg: Config):
+        self.path = path
+        self.glossary = glossary
+        self.cfg = cfg
+        self.document = read(path, glossary.index)
+        self.text = self.document.text
+        self.policies = cfg.policies
+        self.refs: list[Ref] = []
+        self.link_spans: list[tuple[int, int]] = []
+        self.delim_spans: list[tuple[int, int]] = []
+        self.mention_re: re.Pattern | None = None
+
+    def line_of(self, pos: int) -> int:
+        return self.document.line(pos)
+
+    def view(self, policy: Policy, claimed: list[tuple[int, int]]):
         """The text a kind searches, and whether a match start is admitted.
 
         Code a kind does not scan is masked, since it must not form tokens.
         Addresses and comments are skipped by match start instead, so blanked
         text cannot create new token boundaries.
         """
+        document = self.document
         source = document.delimiters if Context.INLINE_CODE in policy.scans else document.prose
         blocked = [*([] if Context.ADDRESS in policy.scans else document.addresses),
                    *([] if Context.COMMENT in policy.scans else document.comments)]
         covered = covers(blocked)
         return mask(source, claimed), lambda pos: not covered(pos)
 
-    markdown, link = policies["markdown"], policies["link"]
-    _, admits = view(markdown, [])
-    _, link_admits = view(link, [])
-    value = policies["value"]
-    _, value_admits = view(value, [])
-    readme_entry = covers(_readme_sections(text, document.comments))
-    in_comment = covers(document.comments)
-    link_spans: list[tuple[int, int]] = []
-    for start, end, spec in document.links:
-        try:
-            url = urlsplit(spec)
-        except ValueError:  # `http://[oops`: not a local link, so not a value ref
-            url = urlsplit("")
-        fragment = unquote(url.fragment)
-        if fragment and value_admits(start) and not (url.scheme or url.netloc or url.query):
-            # A heading wins over a same-named field; in a file with
-            # frontmatter, a fragment naming neither is a misspelled field.
-            file = path if not url.path else doc_link_path(path, spec, cfg.root)
-            if (file is not None and file.is_file()
-                    and field_fragment(file, fragment, glossary.index, glossary)):
-                found = MD_LINK_RE.match(document.delimiters, start)
-                label = label_text(found["label"]) if found else ""
-                refs.append(Ref(value, text[start:end], "", None, path, line_of(start),
-                                target=label, field=fragment, destination=file.resolve(),
-                                readme_entry=readme_entry(start) and not in_comment(start)))
-        destination = doc_link_path(path, spec, cfg.root)
-        if destination is not None and (
-                glossary.at(destination.resolve(), fragment)
-                or any(rule.glob.matches(destination) for rule in cfg.glossary)):
-            if admits(start):
-                refs.append(Ref(markdown, text[start:end], "", None, path, line_of(start),
-                                target=spec, destination=destination.resolve()))
-                link_spans.append((start, end))
-            continue
-        local = local_path(path, spec, cfg.root)
-        if (local is not None and link_admits(start) and not local.exists()
-                and local.resolve().is_relative_to(cfg.root.resolve())):
-            refs.append(Ref(link, text[start:end], "", None, path, line_of(start),
-                            target=spec, destination=local))
+    def frontmatter(self, invalid: list[tuple[Path, str]] | None) -> None:
+        path, cfg = self.path, self.cfg
+        fm = FRONTMATTER_RE.match(self.text)
+        if fm and cfg.ref_fields:
+            errors: list[str] = []
+            loaded = self.glossary.index.vocabulary(path)
+            meta = loaded if isinstance(loaded, Exception) else loaded[0]
+            self.refs += _field_refs(fm.group(1), meta, path, cfg.ref_fields, self.policies["field"], errors)
+            if invalid is not None:
+                # A record's own parse error is already reported once.
+                reported = {(p.resolve(), msg) for p, msg in invalid}
+                invalid += [(path, msg) for msg in errors if (path.resolve(), msg) not in reported]
 
-    if cfg.agent_imports:
-        for match in _agent_imports(document):
-            spec = match.group("path")
+    def links(self) -> None:
+        path, cfg, text, document, glossary = self.path, self.cfg, self.text, self.document, self.glossary
+        line_of, refs = self.line_of, self.refs
+        markdown, link = self.policies["markdown"], self.policies["link"]
+        _, admits = self.view(markdown, [])
+        _, link_admits = self.view(link, [])
+        value = self.policies["value"]
+        _, value_admits = self.view(value, [])
+        readme_entry = covers(_readme_sections(text, document.comments))
+        in_comment = covers(document.comments)
+        for start, end, spec in document.links:
+            try:
+                url = urlsplit(spec)
+            except ValueError:  # `http://[oops`: not a local link, so not a value ref
+                url = urlsplit("")
+            fragment = unquote(url.fragment)
+            if fragment and value_admits(start) and not (url.scheme or url.netloc or url.query):
+                # A heading wins over a same-named field; in a file with
+                # frontmatter, a fragment naming neither is a misspelled field.
+                file = path if not url.path else doc_link_path(path, spec, cfg.root)
+                if (file is not None and file.is_file()
+                        and field_fragment(file, fragment, glossary.index, glossary)):
+                    found = MD_LINK_RE.match(document.delimiters, start)
+                    label = label_text(found["label"]) if found else ""
+                    refs.append(Ref(value, text[start:end], "", None, path, line_of(start),
+                                    target=label, field=fragment, destination=file.resolve(),
+                                    readme_entry=readme_entry(start) and not in_comment(start)))
+            destination = doc_link_path(path, spec, cfg.root)
+            if destination is not None and (
+                    glossary.at(destination.resolve(), fragment)
+                    or any(rule.glob.matches(destination) for rule in cfg.glossary)):
+                if admits(start):
+                    refs.append(Ref(markdown, text[start:end], "", None, path, line_of(start),
+                                    target=spec, destination=destination.resolve()))
+                    self.link_spans.append((start, end))
+                continue
             local = local_path(path, spec, cfg.root)
-            if local is not None and not local.is_file() and local.resolve().is_relative_to(cfg.root.resolve()):
-                refs.append(Ref(link, match.group(), "", None, path, line_of(match.start()),
+            if (local is not None and link_admits(start) and not local.exists()
+                    and local.resolve().is_relative_to(cfg.root.resolve())):
+                refs.append(Ref(link, text[start:end], "", None, path, line_of(start),
                                 target=spec, destination=local))
 
-    wiki = policies["wiki"]
-    source, admits = view(wiki, link_spans)
-    for m in EXPLICIT_RE.finditer(source):
-        if escaped(source, m.start()) or not admits(m.start()):
-            continue
-        target = m.group(1).strip()
-        ns, name = glossary.split(target)
-        # Path-shaped wiki-links are file refs, not terms — unless the name is
-        # actually a defined term (`[[SKILL.md]]` in a repo that named that file).
-        if _looks_like_path(target) and not (ns and "/" in ns) and not glossary.resolve(name, ns):
-            continue
-        refs.append(Ref(wiki, m.group(0), normalize(name), ns, path,
-                        line_of(m.start()), target=name.strip()))
+    def agent_imports(self) -> None:
+        path, cfg, link = self.path, self.cfg, self.policies["link"]
+        if cfg.agent_imports:
+            for match in _agent_imports(self.document):
+                spec = match.group("path")
+                local = local_path(path, spec, cfg.root)
+                if (local is not None and not local.is_file()
+                        and local.resolve().is_relative_to(cfg.root.resolve())):
+                    self.refs.append(Ref(link, match.group(), "", None, path, self.line_of(match.start()),
+                                         target=spec, destination=local))
 
-    delimiter = policies["delimiter"]
-    source, admits = view(delimiter, link_spans)
-    delim_spans: list[tuple[int, int]] = []
-    # Two delimiters with one pattern both match a qualified `/ns:name`, which
-    # names one term whichever delimiter matched it, so emit it once.
-    qualified_seen: set[tuple[int, int]] = set()
-    for delim in cfg.delimiters:
-        for m in delim.regex.finditer(source):
-            if not admits(m.start()):
+    def wiki(self) -> None:
+        glossary, wiki = self.glossary, self.policies["wiki"]
+        source, admits = self.view(wiki, self.link_spans)
+        for m in EXPLICIT_RE.finditer(source):
+            if escaped(source, m.start()) or not admits(m.start()):
                 continue
-            # `/ns:name` is qualified only when `ns` is a namespace here; otherwise
-            # the colon is not ours and `/ns` is read as before.
-            raw, end, target = m.group(0), m.end(), m.group(1)
-            name, qualified = normalize(target), False
-            ns = next((n for n in delim.ns if glossary.resolve(name, n)),
-                      delim.ns[0] if delim.ns else None)
-            if q := delim.qualified.match(source, m.start()):
-                qns, qname = glossary.split(q.group(1))
-                if qns is not None:
-                    if (m.start(), q.end()) in qualified_seen:
-                        continue
-                    raw, end, target = q.group(0), q.end(), q.group(1)
-                    ns, name, qualified = qns, normalize(qname), True
-            if name in delim.except_names:
+            target = m.group(1).strip()
+            ns, name = glossary.split(target)
+            # Path-shaped wiki-links are file refs, not terms — unless the name is
+            # actually a defined term (`[[SKILL.md]]` in a repo that named that file).
+            if _looks_like_path(target) and not (ns and "/" in ns) and not glossary.resolve(name, ns):
                 continue
-            if delim.only_known and not glossary.resolve(name, ns):
-                continue
-            if qualified:
-                qualified_seen.add((m.start(), end))
-            refs.append(Ref(delimiter, raw, name, ns, path,
-                            line_of(m.start()), target=target))
-            delim_spans.append((m.start(), end))
+            self.refs.append(Ref(wiki, m.group(0), normalize(name), ns, self.path,
+                                 self.line_of(m.start()), target=name.strip()))
 
-    # A ticket URL (`https://tracker/UB-9`) is an address, not an id reference.
-    id_policy = policies["id"]
-    source, admits = view(id_policy, link_spans)
-    for pattern in cfg.id_patterns:
-        for m in pattern.finditer(source):
-            if admits(m.start()):
-                refs.append(Ref(id_policy, m.group(0), m.group(0), None, path,
-                                line_of(m.start()), target=m.group(0)))
+    def delimiters(self) -> None:
+        glossary, delimiter = self.glossary, self.policies["delimiter"]
+        source, admits = self.view(delimiter, self.link_spans)
+        # Two delimiters with one pattern both match a qualified `/ns:name`, which
+        # names one term whichever delimiter matched it, so emit it once.
+        qualified_seen: set[tuple[int, int]] = set()
+        for delim in self.cfg.delimiters:
+            for m in delim.regex.finditer(source):
+                if not admits(m.start()):
+                    continue
+                # `/ns:name` is qualified only when `ns` is a namespace here; otherwise
+                # the colon is not ours and `/ns` is read as before.
+                raw, end, target = m.group(0), m.end(), m.group(1)
+                name, qualified = normalize(target), False
+                ns = next((n for n in delim.ns if glossary.resolve(name, n)),
+                          delim.ns[0] if delim.ns else None)
+                if q := delim.qualified.match(source, m.start()):
+                    qns, qname = glossary.split(q.group(1))
+                    if qns is not None:
+                        if (m.start(), q.end()) in qualified_seen:
+                            continue
+                        raw, end, target = q.group(0), q.end(), q.group(1)
+                        ns, name, qualified = qns, normalize(qname), True
+                if name in delim.except_names:
+                    continue
+                if delim.only_known and not glossary.resolve(name, ns):
+                    continue
+                if qualified:
+                    qualified_seen.add((m.start(), end))
+                self.refs.append(Ref(delimiter, raw, name, ns, self.path,
+                                     self.line_of(m.start()), target=target))
+                self.delim_spans.append((m.start(), end))
 
-    # Plain mentions of known terms/aliases (longest-first so multiword terms win).
-    # A slug name (`grill-me`) needs a hyphen or underscore, so the phrase
-    # "grill me" is prose; a spaced name (`issue tracker`) takes any separator.
-    # Lookarounds, not `\b`, so names that start or end in punctuation (`C++`,
-    # `.NET`) still match as whole words.
-    names = sorted({_mention_pattern(n) for t in glossary.terms
-                    for n in t.spellings or t.names()},
-                   key=len, reverse=True)
-    mention = policies["mention"]
-    mention_re = (re.compile(r"(?<!\w)(" + "|".join(names) + r")(?!\w)", re.IGNORECASE)
-                  if names else None)
-    if mention_re is not None:
-        source, admits = view(mention, link_spans)
+    def ids(self) -> None:
+        # A ticket URL (`https://tracker/UB-9`) is an address, not an id reference.
+        id_policy = self.policies["id"]
+        source, admits = self.view(id_policy, self.link_spans)
+        for pattern in self.cfg.id_patterns:
+            for m in pattern.finditer(source):
+                if admits(m.start()):
+                    self.refs.append(Ref(id_policy, m.group(0), m.group(0), None, self.path,
+                                         self.line_of(m.start()), target=m.group(0)))
+
+    def mentions(self) -> None:
+        # Plain mentions of known terms/aliases (longest-first so multiword terms win).
+        # A slug name (`grill-me`) needs a hyphen or underscore, so the phrase
+        # "grill me" is prose; a spaced name (`issue tracker`) takes any separator.
+        # Lookarounds, not `\b`, so names that start or end in punctuation (`C++`,
+        # `.NET`) still match as whole words.
+        names = sorted({_mention_pattern(n) for t in self.glossary.terms
+                        for n in t.spellings or t.names()},
+                       key=len, reverse=True)
+        mention = self.policies["mention"]
+        self.mention_re = (re.compile(r"(?<!\w)(" + "|".join(names) + r")(?!\w)", re.IGNORECASE)
+                           if names else None)
+        if self.mention_re is None:
+            return
+        source, admits = self.view(mention, self.link_spans)
         explicit_spans = [(m.start(), m.end()) for m in EXPLICIT_RE.finditer(source)]
         html_code = [m.span() for m in HTML_CODE_RE.finditer(source)]
-        claimed = covers(explicit_spans + delim_spans + link_spans + html_code)
+        claimed = covers(explicit_spans + self.delim_spans + self.link_spans + html_code)
         paths = _path_tokens(source)
         in_path = covers(paths)
         whole_tokens = set(paths)
         # Labels of other links stay mentions (they still count as use) but
         # are linked.
-        vocabulary = set(link_spans)
-        in_label = covers([(a, b) for a, b, _ in document.links if (a, b) not in vocabulary])
-        for m in mention_re.finditer(source):
+        vocabulary = set(self.link_spans)
+        in_label = covers([(a, b) for a, b, _ in self.document.links if (a, b) not in vocabulary])
+        for m in self.mention_re.finditer(source):
             if claimed(m.start()) or not admits(m.start()):
                 continue
             if in_path(m.start()) and m.span() not in whole_tokens:
                 continue
-            refs.append(Ref(mention, m.group(0), normalize(m.group(0)), None,
-                            path, line_of(m.start()), linked=in_label(m.start())))
+            self.refs.append(Ref(mention, m.group(0), normalize(m.group(0)), None,
+                                 self.path, self.line_of(m.start()), linked=in_label(m.start())))
 
-    for language, start, end in blocks:
-        rule = cfg.fences[language]
-        body = text[start:end]
-        for pattern in rule.value_refs:
-            for match in pattern.finditer(body):
-                if field := match.group(1):
-                    refs.append(Ref(value, match[0], "", None, path,
-                                    line_of(start + match.start(1)), field=field,
-                                    destination=path.resolve(), fenced=True))
-        if rule.terms and mention_re is not None:
-            for match in mention_re.finditer(body):
-                refs.append(Ref(mention, match[0], normalize(match[0]), None, path,
-                                line_of(start + match.start()), fenced=True))
+    def fences(self) -> None:
+        cfg, text, value, mention = self.cfg, self.text, self.policies["value"], self.policies["mention"]
+        blocks = self.document.blocks(cfg.fences) if cfg.fences else []
+        for language, start, end in blocks:
+            rule = cfg.fences[language]
+            body = text[start:end]
+            for pattern in rule.value_refs:
+                for match in pattern.finditer(body):
+                    if field := match.group(1):
+                        self.refs.append(Ref(value, match[0], "", None, self.path,
+                                             self.line_of(start + match.start(1)), field=field,
+                                             destination=self.path.resolve(), fenced=True))
+            if rule.terms and self.mention_re is not None:
+                for match in self.mention_re.finditer(body):
+                    self.refs.append(Ref(mention, match[0], normalize(match[0]), None, self.path,
+                                         self.line_of(start + match.start()), fenced=True))
 
-    # Fences, inline code, and frontmatter are already blank in `prose`.
-    heading_lines = [line_of(m.start()) for m in HEADING_RE.finditer(document.prose)]
-    headings = set(heading_lines)
-    for ref in refs:
-        ref.section = bisect_right(heading_lines, ref.line)
-        ref.heading = ref.line in headings
-    return refs
+    def sections(self) -> None:
+        # Fences, inline code, and frontmatter are already blank in `prose`.
+        heading_lines = [self.line_of(m.start()) for m in HEADING_RE.finditer(self.document.prose)]
+        headings = set(heading_lines)
+        for ref in self.refs:
+            ref.section = bisect_right(heading_lines, ref.line)
+            ref.heading = ref.line in headings
+
+
+def scan_file(path: Path, glossary: Glossary, cfg: Config,
+              invalid: list[tuple[Path, str]] | None = None) -> list[Ref]:
+    """The refs in the document at `path`, read through `glossary.index`.
+    Raises `LoadError` when the document cannot be read."""
+    scan = _FileScan(path, glossary, cfg)
+    scan.frontmatter(invalid)
+    scan.links()
+    scan.agent_imports()
+    scan.wiki()
+    scan.delimiters()
+    scan.ids()
+    scan.mentions()
+    scan.fences()
+    scan.sections()
+    return scan.refs
 
 
 def scan_docs(paths: list[Path], glossary: Glossary, cfg: Config,

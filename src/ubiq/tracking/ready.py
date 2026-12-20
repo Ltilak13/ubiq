@@ -123,7 +123,7 @@ Exit 0 holds when the pull requests were not read, because the output carries it
     results = None
     if args.results:
         # scenarios loads gherkin (about 80 ms), which most commands do not need
-        from ..scenarios import load_results
+        from ..scenarios import load_results  # noqa: PLC0415 - scenarios loads gherkin (about 80 ms)
         try:
             results = load_results(Path(args.results), root, plan_tags=True)
         except (OSError, ValueError, KeyError, TypeError) as exc:

@@ -40,7 +40,7 @@ REFERENCE = Marker("reference", "W021", "reference block", ("view",), required=(
 
 
 def _commands(index: Index) -> list[str]:
-    from .cli import parser  # cli imports this module for `ubiq maps`
+    from .cli import parser  # cli imports this module for `ubiq maps`  # noqa: PLC0415 - cli imports this module for `ubiq maps`
     actions = [a for a in parser()._actions if isinstance(a, argparse._SubParsersAction)]
     helps = {choice.dest: choice.help for choice in actions[0]._choices_actions}
     rows = ["| Command | Group | What it does |", "| --- | --- | --- |"]

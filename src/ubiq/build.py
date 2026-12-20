@@ -288,6 +288,81 @@ def assemble_layout(index: Index, load: Callable[[Config, str], Glossary] | None
     return Layout.build(installed(index), external, unread)
 
 
+def _catalog_diagnostics(glossary: Glossary, index: Index, trace: ScanTrace | None,
+                         refs: list[Ref]) -> list[Diagnostic]:
+    """The catalog findings, adding the refs the catalogs hold to `refs`."""
+    cfg = index.config
+    extra: list[Diagnostic] = []
+    catalog = cfg.policies["catalog"]
+    for spec in cfg.catalogs:
+        if spec.file is not None:
+            if trace is not None:
+                trace.record(spec.file, "catalog")
+            if not spec.file.is_file():
+                extra.append(Diagnostic("E005", f"catalog file not found: {spec.path}", spec.file))
+                continue
+        where = catalog_anchor(spec, cfg.root)
+        try:
+            entry_errors: list[str] = []
+            matched, unmatched = catalog_glob_matches(spec, cfg.ignore, trace, index)
+            extra.extend(unmatched)
+            cover = expand(spec.cover, cfg.ignore, trace, "cover", index=index)
+            if spec.term == "path":
+                extra.extend(catalog_path_gaps(spec, set(cover), catalog, entry_errors,
+                                               index, matched))
+            else:
+                catalog_entries = catalog_refs(spec, catalog, index, entry_errors)
+                derived, no_record = catalog_glob_refs(spec, matched, cfg.root, glossary, catalog)
+                refs.extend(catalog_entries)
+                refs.extend(derived)
+                extra.extend(no_record)
+                extra.extend(catalog_cover_gaps(catalog_entries, where, glossary,
+                                                set(cover), catalog))
+            extra.extend(Diagnostic("E005", msg, where) for msg in entry_errors)
+        except CatalogError as e:
+            extra.append(Diagnostic("E005", str(e), where))
+    return extra
+
+
+def _tracking_diagnostics(index: Index) -> list[Diagnostic]:
+    """The findings on the goal, feature, and plan records of a repository that syncs them."""
+    cfg = index.config
+    # scenarios loads gherkin (about 80 ms), which most commands do not need
+    from .scenarios import diagnostics as scenario_diagnostics  # noqa: PLC0415 - scenarios loads gherkin (about 80 ms)
+    from .scenarios import proposed_goal_diagnostics, record_diagnostics  # noqa: PLC0415 - scenarios loads gherkin (about 80 ms)
+    extra: list[Diagnostic] = []
+
+    def records_of(kind: str) -> list[RecordFile]:
+        # Unreadable records are skipped: their schema binding reports them (E009).
+        return list(record_files(index, kind, skip_unreadable=True))
+    goals = records_of("goal")
+    missing: list[Diagnostic] = []
+
+    def scenarios_of(find, *args):
+        # An install without the gherkin extra reports one error where it needs the parser.
+        try:
+            return find(*args)
+        except GherkinMissing as exc:
+            if not missing:
+                missing.append(Diagnostic("E016", str(exc), cfg.root))
+            return []
+    extra.extend(scenarios_of(scenario_diagnostics, goals, index))
+    extra.extend(scenarios_of(proposed_goal_diagnostics, goals, records_of("plan")))
+    assert cfg.sync is not None
+    extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
+    extra.extend(judged_diagnostics(goals))
+    extra.extend(proof_diagnostics("goal", goals, index))
+    for kind in ("feature", "plan"):
+        records = records_of(kind)
+        extra.extend(scenarios_of(record_diagnostics, kind, records, index))
+        extra.extend(unproved_diagnostics(kind, records))
+        extra.extend(proof_diagnostics(kind, records, index))
+        if kind == "plan":
+            extra.extend(unrouted_step_diagnostics(records))
+    extra.extend(missing)
+    return extra
+
+
 def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None, *,
           _loaded: dict[Path, Build] | None = None, _namespace: str | None = None,
           configs: dict[Path, Config] | None = None, index: Index | None = None) -> Build:
@@ -341,35 +416,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     refs = scan_docs(doc_files, glossary, cfg, historical=hist_set, invalid=glossary.invalid)
 
     extra.extend(readmes.check_membership(cfg, glossary, memberships, refs, hist_set))
-    catalog = cfg.policies["catalog"]
-    for spec in cfg.catalogs:
-        if spec.file is not None:
-            if trace is not None:
-                trace.record(spec.file, "catalog")
-            if not spec.file.is_file():
-                extra.append(Diagnostic("E005", f"catalog file not found: {spec.path}", spec.file))
-                continue
-        where = catalog_anchor(spec, cfg.root)
-        try:
-            entry_errors: list[str] = []
-            matched, unmatched = catalog_glob_matches(spec, cfg.ignore, trace, index)
-            extra.extend(unmatched)
-            cover = expand(spec.cover, cfg.ignore, trace, "cover", index=index)
-            if spec.term == "path":
-                extra.extend(catalog_path_gaps(spec, set(cover), catalog, entry_errors,
-                                               index, matched))
-            else:
-                catalog_entries = catalog_refs(spec, catalog, index, entry_errors)
-                derived, no_record = catalog_glob_refs(spec, matched, cfg.root, glossary, catalog)
-                refs.extend(catalog_entries)
-                refs.extend(derived)
-                extra.extend(no_record)
-                extra.extend(catalog_cover_gaps(catalog_entries, where, glossary,
-                                                set(cover), catalog))
-            extra.extend(Diagnostic("E005", msg, where) for msg in entry_errors)
-        except CatalogError as e:
-            extra.append(Diagnostic("E005", str(e), where))
-
+    extra.extend(_catalog_diagnostics(glossary, index, trace, refs))
     extra.extend(plan_index_diagnostics(index))
     extra.extend(goal_index_diagnostics(index))
     if cfg.schemas:
@@ -384,38 +431,7 @@ def build(root: Path, trace: ScanTrace | None = None, cfg: Config | None = None,
     # Tracking records belong to their own repository's sync: a dependency's are checked
     # by its own `ubiq check`, not by each repository that composes it.
     if cfg.sync is not None and _namespace is None:
-        # scenarios loads gherkin (about 80 ms), which most commands do not need
-        from .scenarios import diagnostics as scenario_diagnostics
-
-        def records_of(kind: str) -> list[RecordFile]:
-            # Unreadable records are skipped: their schema binding reports them (E009).
-            return list(record_files(index, kind, skip_unreadable=True))
-        goals = records_of("goal")
-        missing: list[Diagnostic] = []
-
-        def scenarios_of(find, *args):
-            # An install without the gherkin extra reports one error where it needs the parser.
-            try:
-                return find(*args)
-            except GherkinMissing as exc:
-                if not missing:
-                    missing.append(Diagnostic("E016", str(exc), cfg.root))
-                return []
-        extra.extend(scenarios_of(scenario_diagnostics, goals, index))
-        from .scenarios import proposed_goal_diagnostics
-        extra.extend(scenarios_of(proposed_goal_diagnostics, goals, records_of("plan")))
-        extra.extend(unrouted_diagnostics(goals, cfg.sync.create))
-        extra.extend(judged_diagnostics(goals))
-        extra.extend(proof_diagnostics("goal", goals, index))
-        from .scenarios import record_diagnostics
-        for kind in ("feature", "plan"):
-            records = records_of(kind)
-            extra.extend(scenarios_of(record_diagnostics, kind, records, index))
-            extra.extend(unproved_diagnostics(kind, records))
-            extra.extend(proof_diagnostics(kind, records, index))
-            if kind == "plan":
-                extra.extend(unrouted_step_diagnostics(records))
-        extra.extend(missing)
+        extra.extend(_tracking_diagnostics(index))
     result.refs.extend(refs)
     result.diagnostics.extend(extra)
     result.docs.extend(doc_files)
@@ -473,7 +489,7 @@ def _adoption_rule(item: Build) -> list[Diagnostic]:
     if not cfg.adoption or item.namespace is not None:
         return []
     # adoption imports scenarios, which loads gherkin (about 80 ms) that other commands need not pay for
-    from .adoption import measure, render, replace_block, stable
+    from .adoption import measure, render, replace_block, stable  # noqa: PLC0415 - adoption imports scenarios, which loads gherkin (about 80 ms)
     diags: list[Diagnostic] = []
     path = cfg.root / (cfg.adoption.readme or "ubiq.yaml")
     try:
@@ -566,7 +582,7 @@ class Checked(NamedTuple):
 def load_check_results(path: Path, root: Path) -> dict[tuple[str, str], str]:
     """The outcomes in a results file, for the boxes of a `done=proved` task list."""
     # scenarios loads gherkin (about 80 ms), which most commands do not need
-    from .scenarios import load_results
+    from .scenarios import load_results  # noqa: PLC0415 - scenarios loads gherkin (about 80 ms)
     return load_results(path, root)
 
 
