@@ -6,7 +6,6 @@ closes: false
 accept_on_merge: true
 decided: 2026-12-18
 by: "Ltilak13 accepted it by merging pull request 837"
-built: false
 options: [keep read then act and the contested-step note, open a draft pull request first as the claim, assign the step's issue or label it through the sync, commit a claim to the plan record on main, create a claim branch whose name the step fixes]
 outcome:
   - "An agent claims a plan step by creating the branch `claim/PLAN/STEP` through GitHub's create-reference call. GitHub creates a reference only when it does not exist, so of two agents that claim one step, exactly one succeeds and the other gets an error."
