@@ -344,7 +344,7 @@ flowchart TD
   click feature_1 "../../src/ubiq/features/adoption-scorecard.md"
   click check_1 "../../tests/test_adoption.py#L87"
   click feature_2 "../../src/ubiq/features/decision-records.md"
-  click check_2 "../../tests/test_decision_records.py#L391"
+  click check_2 "../../tests/test_decision_records.py#L392"
   click feature_3 "../../src/ubiq/features/graph-blocks.md"
   click check_3 "../../tests/test_view_baseline.py#L23"
 ```
@@ -354,7 +354,7 @@ flowchart TD
 - [adoption-scorecard](../../src/ubiq/features/adoption-scorecard.md)
 - [tests/test_adoption.py#def test_view_shows_counts_but_stays_stable_across_them(](../../tests/test_adoption.py#L87)
 - [decision-records](../../src/ubiq/features/decision-records.md)
-- [tests/test_decision_records.py#def test_proposing_a_decision_leaves_the_decision_list_unchanged(](../../tests/test_decision_records.py#L391)
+- [tests/test_decision_records.py#def test_proposing_a_decision_leaves_the_decision_list_unchanged(](../../tests/test_decision_records.py#L392)
 - [graph-blocks](../../src/ubiq/features/graph-blocks.md)
 - [tests/test_view_baseline.py#def test_a_digest_covers_the_facts_not_their_order_or_repeats(](../../tests/test_view_baseline.py#L23)
 <!-- /ubiq:map -->

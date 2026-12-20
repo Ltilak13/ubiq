@@ -63,10 +63,11 @@ def test_repository_decisions_validate_and_the_index_is_current(repo_check):
     assert status == 0
     assert untracked_diagnostics(report["diagnostics"]) == []
     cfg = load_config(ROOT)
-    names = [d["name"] for d in load_decisions(Index(cfg))]
+    index = Index(cfg)
+    names = [d["name"] for d in load_decisions(index)]
     assert "rule-language" in names and "feature-interactions" in names
-    progress = build_progress(load_plan_steps(Index(cfg)))
-    assert index_block(load_decisions(Index(cfg)), progress) in (ROOT / "docs/decisions/README.md").read_text()
+    block = index_block(load_decisions(index), build_progress(load_plan_steps(index)))
+    assert block in (ROOT / "docs/decisions/README.md").read_text()
 
 
 @pytest.mark.repo
@@ -591,9 +592,8 @@ def test_a_plan_step_names_the_decision_it_tracks_as_a_checked_reference():
     schema = yaml.safe_load((ROOT / ".ubiq/schemas/plan.yaml").read_text())
     [step] = schema["properties"]["steps"]["patternProperties"].values()
     assert step["properties"]["decides"]["x-ubiq-ref"] == {"ns": "decision", "edge": "decides", "single": True}
-    plans = [yaml.safe_load(path.read_text().split("\n---", 1)[0][4:])
-             for path in sorted((ROOT / "docs/plans").rglob("*.md")) if path.read_text().startswith("---\nname:")]
-    progress = build_progress(plans)
-    decisions = {d["name"]: d for d in load_decisions(Index(load_config(ROOT)))}
+    index = Index(load_config(ROOT))
+    progress = build_progress(load_plan_steps(index))
+    decisions = {d["name"]: d for d in load_decisions(index)}
     assert set(progress) <= set(decisions)
     assert not [name for name, d in decisions.items() if d["status"] == "proposed" and d["built"]]
