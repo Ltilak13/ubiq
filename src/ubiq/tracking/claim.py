@@ -44,15 +44,22 @@ def _holder(github: GitHub, trunk: str, branch: str) -> str:
     return found.group(1).strip() if found else 'an unknown session'
 
 
-def _create_branch(github: GitHub, trunk: str, branch: str, message: str) -> None:
-    """Create `branch` at a new empty commit on `trunk`. GitHub refuses with a 422 when it exists."""
+def _create_branch(github: GitHub, trunk: str, branch: str, message: str) -> bool:
+    """Create `branch` at a new empty commit on `trunk`: False when the create refuses it with a 422,
+    because the branch exists. A 422 from any other call is an error, as is any other refusal."""
     def request(method: str, path: str, payload: dict | None = None) -> Any:
         return github.transport(method, f'{github.api}/{path}', github.token, payload)
 
     parent = request('GET', f'git/ref/heads/{trunk}')['object']['sha']
     tree = request('GET', f'git/commits/{parent}')['tree']['sha']
     commit = request('POST', 'git/commits', {'message': message, 'tree': tree, 'parents': [parent]})['sha']
-    request('POST', 'git/refs', {'ref': f'refs/heads/{branch}', 'sha': commit})
+    try:
+        request('POST', 'git/refs', {'ref': f'refs/heads/{branch}', 'sha': commit})
+    except urllib.error.HTTPError as exc:
+        if exc.code == 422:
+            return False
+        raise
+    return True
 
 
 def cmd_claim(args, transport: Transport = urllib_transport) -> int:
@@ -96,12 +103,10 @@ def cmd_claim(args, transport: Transport = urllib_transport) -> int:
     session = args.session or os.environ.get('UBIQ_SESSION') or 'unknown'
     message = f'claim {args.plan}/{args.step}\n\nClaim-Session: {session}\n'
     try:
-        _create_branch(github, trunk, branch, message)
-    except urllib.error.HTTPError as exc:
-        if exc.code != 422:
-            return _refuse(f'cannot create {branch}: {exc}', 2)
-        return _refuse(f'step {args.step} is held: {branch} exists, claimed by {_holder(github, trunk, branch)}')
-    except (OSError, KeyError, TypeError) as exc:
+        created = _create_branch(github, trunk, branch, message)
+    except (OSError, KeyError, TypeError) as exc:  # HTTPError is an OSError
         return _refuse(f'cannot create {branch}: {exc}', 2)
+    if not created:
+        return _refuse(f'step {args.step} is held: {branch} exists, claimed by {_holder(github, trunk, branch)}')
     print(f'claimed {args.plan}/{args.step}: branch {branch} created on {trunk}')
     return 0

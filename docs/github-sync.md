@@ -735,6 +735,9 @@ GitHub creates a reference only when it does not exist, so of two sessions that 
 one succeeds. The command exits 0 when it claimed the step, 1 when the step is not free or the
 branch exists (the message names the holder), and 2 when it could not try.
 
+A reply lost after GitHub created the branch exits 2 with the branch in place, so a retry reports the
+step held by the caller's own session; check the holder named before you delete the branch.
+
 [`ubiq query`](query.md) selects records by exact field values, so it cannot work out which
 prerequisites are done. `ubiq adoption --plan --next` lists the ubiq features a repository has not adopted.
 

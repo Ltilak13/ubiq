@@ -86,6 +86,15 @@ def test_a_refusal_other_than_an_existing_branch_is_not_reported_as_a_holder(tmp
     assert "held" not in capsys.readouterr().err
 
 
+def test_a_422_that_is_not_from_creating_the_branch_is_not_a_holder(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    transport = Transport(free({NEW_COMMIT: refusal(422)}))
+    assert cmd_claim(args(repo(tmp_path)), transport) == 2
+    err = capsys.readouterr().err
+    assert "held" not in err and "cannot create" in err
+    assert NEW_REF not in [(m, u) for m, u, _ in transport.calls]
+
+
 def test_a_step_that_is_not_ready_is_not_claimed_and_nothing_is_written(tmp_path, capsys, monkeypatch):
     monkeypatch.setenv("GITHUB_TOKEN", "t")
     root = repo(tmp_path)
