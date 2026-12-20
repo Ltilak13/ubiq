@@ -795,6 +795,9 @@ steps:
           - test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_from_it_does
       - tests/test_plan_records.py:
           - test_a_plan_may_omit_its_trunk_and_defaults_to_main
+    edits:
+      - test: tests/test_constant_fields.py::test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_from_it_does
+        why: "Decision 0049 sets the default of constant_fields.min_records to 3, so the test's two records set it to 2; assertions unchanged"
   default-departures:
     requires: [warning-noise]
     branch: claude/cool-galileo-23jary-default-fields
@@ -807,6 +810,17 @@ steps:
     requires: []
   constant-fields:
     requires: [constant-fields-decision]
+    checks:
+      - tests/test_constant_fields.py:
+          - test_a_field_that_fewer_than_three_records_set_does_not_warn_by_default
+          - test_constant_fields_min_records_sets_how_many_records_must_set_a_field
+          - test_a_threshold_below_two_or_not_a_whole_number_is_invalid
+          - test_a_field_whose_schema_gives_a_constant_reason_does_not_warn
+          - test_an_empty_or_non_string_constant_reason_is_e008
+          - test_a_constant_reason_off_an_object_property_is_e008
+          - test_a_constant_reason_on_a_field_with_two_values_is_a_stale_w018_at_the_annotation
+      - tests/test_unrouted_steps.py:
+          - test_this_repository_reports_no_constant_field
   record-hygiene:
     priority: P3
     requires: []
