@@ -182,6 +182,13 @@ steps:
     branch: claude/quirky-volta-9u8n2m-partial-steps-decision
     base: main
     pr: 957
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision partial-steps by merging pull request 957."
+      at: a9cc69f45f246a5b309a7cf9e4e9ad7d57f8d086
+      date: 2026-12-20
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   partial-steps-build:
     requires: [partial-steps]
     branch: claude/quirky-volta-9u8n2m-partial-steps

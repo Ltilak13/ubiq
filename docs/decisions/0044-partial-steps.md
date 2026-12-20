@@ -1,11 +1,11 @@
 ---
 name: partial-steps
 question: 832
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-19
-by: proposed in a Claude Code session on 2026-12-19, for step partial-steps of plan checked-evidence
+decided: 2026-12-20
+by: "Ltilak13 accepted it by merging pull request 957"
 built: false
 options: [list only the pull request that finishes a step, split each part into its own step, mark each listed pull request as partial, mark the step partial with what remains]
 outcome:
