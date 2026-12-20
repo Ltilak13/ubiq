@@ -808,6 +808,9 @@ steps:
           - test_a_value_that_departs_from_the_default_while_a_record_omits_the_field_does_not_warn
   constant-fields-decision:
     requires: []
+    branch: claude/great-hypatia-4kd3kq
+    base: main
+    pr: 1012
   constant-fields:
     requires: [constant-fields-decision]
     checks:
