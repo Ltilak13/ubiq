@@ -1136,12 +1136,6 @@ steps:
   generated-block-table:
     priority: P3
     requires: []
-    branch: claude/magical-edison-ev1vbk-simplification-2
-    base: main
-    checks:
-      - tests/test_generated_block_table.py:
-          - test_each_readme_list_is_a_row_of_the_table_and_reads_no_block_itself
-          - test_a_list_without_a_block_opts_out_unless_the_table_row_requires_it
   kind-table:
     priority: P3
     requires: [typed-work-records]
