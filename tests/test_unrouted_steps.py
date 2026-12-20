@@ -100,8 +100,8 @@ UNROUTED_STEPS: set[tuple[str, str]] = {
     # checked-evidence/grouped-checks tracks proposed decision 0042; the owner's merge accepts it and
     # the acceptance job closes the step with a review.
     ("checked-evidence", "grouped-checks"),
-    # compiler-checks-decisions/logical-form-question tracks proposed decision 0045; the owner's merge
-    # accepts it and the acceptance job closes the step with a review.
+    # compiler-checks-decisions/logical-form-question tracks proposed decision 0045 (logic parity). Its
+    # name matches issue 986. The owner's merge accepts it and the acceptance job closes the step.
     ("compiler-checks-decisions", "logical-form-question"),
 }
 STEP = re.compile(r"^plan (\S+) step (\S+) ")
