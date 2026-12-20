@@ -73,7 +73,7 @@ jobs:
     # Gate each step, not the job: a skipped matrix job reports one unexpanded
     # check name, so the required test (os, python) checks would never report.
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20  # the macos pytest step takes 204 to 404 s; 10 minutes cancelled 2 of 100 runs
     strategy:
       fail-fast: false
       matrix:

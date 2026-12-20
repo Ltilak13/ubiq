@@ -605,6 +605,11 @@ steps:
           - test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
   macos-test-timeout:
     requires: []
+    branch: claude/magical-edison-ev1vbk-simplification-2
+    base: main
+    checks:
+      - tests/test_adoption_workflow.py:
+          - test_the_macos_test_cell_has_room_for_its_slowest_run
   toolchain-deadlines:
     issue: 563
     requires: []
