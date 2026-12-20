@@ -23,8 +23,6 @@ steps:
       description: Deciding how each open criterion gets a route to proof is this plan's scope, and its per-goal steps are here.
   route-checked-examples:
     requires: []
-    branch: claude/magical-edison-ev1vbk-restate-records
-    base: main
     advances:
       - {goal: checked-examples-goal, criterion: AC1}
       - {goal: checked-examples-goal, criterion: AC2}
@@ -68,8 +66,6 @@ steps:
       - {goal: composable-knowledge-goal, criterion: AC12}
   route-domain-schema:
     requires: []
-    branch: claude/magical-edison-ev1vbk-restate-records
-    base: main
     advances:
       - {goal: domain-schema-goal, criterion: AC1}
       - {goal: domain-schema-goal, criterion: AC3}
@@ -116,8 +112,6 @@ steps:
       - {goal: no-code-spec-goal, criterion: AC11}
   route-quick-adoption:
     requires: []
-    branch: claude/magical-edison-ev1vbk-restate-records
-    base: main
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
       - {goal: quick-adoption-goal, criterion: AC2}
@@ -125,8 +119,6 @@ steps:
       - {goal: quick-adoption-goal, criterion: AC5}
   route-safe-adoption-evolution:
     requires: []
-    branch: claude/magical-edison-ev1vbk-restate-records
-    base: main
     advances:
       - {goal: safe-adoption-evolution-goal, criterion: AC1}
       - {goal: safe-adoption-evolution-goal, criterion: AC6}
@@ -208,6 +200,8 @@ and which keep a review. The goal steps below carry the work. As with the
 - `restate-criteria`: Restate the other goals' criteria as scenarios, keeping judged criteria only where no scenario can accept them (#186). Its prerequisite, step `criterion-scenarios` of plan [no-code-dogfood](no-code-dogfood.md), is done, so it no longer lists a `requires`.
 - `criteria-without-route`: Most open criterion issues cannot be closed by a run. Of the 61 open issues on 2026-12-12, 36 track goal criteria that are `unassessed` (30) or `partial` (6) with no `checks:` and no `scenario: true`. The route that remains is a `met` review, and no criterion has one: 0 of 119 criteria are `met`, and `review_freshness.py` prints "no met criteria". W012 names 18 of the 36. Each sync run on `main` also prints five `needs attention` notes for proved steps whose criterion nobody reassessed (work-tracking AC6 twice, human-agent-readability AC8, domain-schema AC2 and AC4). Nine gaps read "Criterion needs a recorded review against its acceptance text". Decide for each goal whether to defer its criteria, restate them as tests (step `restate-criteria` of plan [no-code-dogfood](no-code-dogfood.md), #186), or review them, and reassess the five criteria that the notes name.
 
+The prototype's decisions for five goals, which the umbrella steps record until the owner signs them: checked examples defers all five criteria, because no plan step builds a layer of it; domain schema leaves AC1, AC3, AC5, AC7, and AC9 partial and defers AC8 and AC10; quick adoption needs no change, since its criteria are routed; safe adoption and evolution leaves AC1 and AC6 partial; work tracking keeps AC1, AC2, and AC4 on `checks:`, AC5 partial, and AC9 waiting on the planned feature `pr-body-check`.
+
 A goal step restates the criteria it names in `advances`, and no others. Each criterion becomes a test or tagged
 scenario that its goal cites, or, where no test can decide it, a `met` review that says why
 ([goal evidence policy](../policies/goal-evidence.md)). An agent never signs a review, so each step ends at the review the
@@ -222,7 +216,7 @@ owner signs. A step gets `checks:` in the pull request that starts its work.
 - `route-quick-adoption`: Route AC1, AC2, AC3, AC5 of the [quick adoption goal](../goals/quick-adoption-goal.md). AC1 is a test that adding a skill touches at most two files; AC2 is a test of the short upgrade path of maintain-ubiq; AC3 is a test of the install with only the parsing dependencies; AC5 is the end-to-end measure of time, commands, and files, with a budget that fails CI. The goal already routes all four, so this step changes no goal: AC1 and AC5 cite the tests that decide them in `checks:`, and AC2 and AC3 stay `partial`, AC2 until the owner records a review of the procedures that an agent follows, AC3 until the first release is on PyPI.
 - `route-safe-adoption-evolution`: Route AC1 and AC6 of the [safe adoption and evolution goal](../goals/safe-adoption-evolution-goal.md). AC1 is a test on an adopting fixture that keeps observed facts apart from uncertain classifications, with the owner's review of the real repository; AC6 is a test that two repositories with different domains adopt the method without a shared taxonomy. The prototype finds each built in part, so it leaves AC1 and AC6 partial: discovery keeps uncertain assets as proposals, and one `init` adopts five layouts, but no test keeps an unreviewed classification out of the records or compares two repositories of different domains.
 - `route-ubiquitous-meaning`: Route AC1, AC2, and AC3 of the [ubiquitous meaning goal](../goals/ubiquitous-meaning-goal.md). Each would be a test: the term to symbol link found through an index and the report of a dead link (AC1), the rename that fails the check and names both places (AC2), and the homonym and synonym report between two repositories (AC3). The code vocabulary question, [#141](https://github.com/Ltilak13/ubiq/issues/141), is answered by [decision 0014](../decisions/0014-identifier-vocabulary.md), which no step builds yet. The prototype leaves AC1 and AC2 partial, citing the symbol-record check that reports a record whose symbol is gone, and proposes AC3 `deferred` until the term-to-symbol link exists.
-- `route-work-tracking`: Route AC1, AC2, AC4, AC5, and AC9 of the [work tracking goal](../goals/work-tracking-goal.md). AC1, AC2, AC4, and AC5 are partial with evidence that no reviewer has checked, so each cites the tests that decide it and goes to the owner's review; AC9 is a test of the pull request description report, which never fails a check.
+- `route-work-tracking`: Route AC1, AC2, AC4, AC5, and AC9 of the [work tracking goal](../goals/work-tracking-goal.md). AC1, AC2, AC4, and AC5 are partial with evidence that no reviewer has checked, so each cites the tests that decide it and goes to the owner's review; AC9 is a test of the pull request description report, which never fails a check. The goal already cites the tests that decide AC1, AC2, and AC4 in `checks:`, and AC9 waits on the planned feature [pr-body-check](../../src/ubiq/features/pr-body-check.md), which no code builds, so it keeps its `requires` and gets its tests with that feature. The prototype adds the nightly drift test to AC5's support and leaves it partial.
 
 ### Criteria that no goal step routes
 
