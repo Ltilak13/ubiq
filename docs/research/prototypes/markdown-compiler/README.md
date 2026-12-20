@@ -19,6 +19,7 @@ that [inventory.md](inventory.md) uses. It is not part of the ubiq package.
 | [generated/inventory_model.py](generated/inventory_model.py) | Generated Python model of the procedures |
 | [generated/Inventory.lean](generated/Inventory.lean) | Generated Lean 4: types, procedures, rules as theorems, and scenarios as checks |
 | [proofs/](proofs/) | Hand-written Lean proofs. `compile.py` puts each one under the theorem that its rule generates. |
+| [interpreter.py](interpreter.py) | A reference interpreter of the IR, and a differential test of Python emitters against it (proposed in decision 0046) |
 
 Do not edit the files in `generated/` or the Definitions section of the record.
 `compile.py --write` writes them.
@@ -76,6 +77,31 @@ python compile.py /tmp/m1/inventory.md --write && lean /tmp/m1/generated/Invento
 sed 's/schema: {type: integer, minimum: 1}/schema: {type: integer, minimum: 0}/' inventory.md > /tmp/m4.md
 python compile.py /tmp/m4.md
 ```
+
+## Run the reference interpreter
+
+[interpreter.py](interpreter.py) runs the procedures from the IR that `compile.py` parses. It
+uses no generated code. It defines "decrease" once: a result below the minimum of its type
+fails with an out-of-type error. The command compares the interpreter with three Python
+emitters on every state that up to three actions reach:
+
+```sh
+python interpreter.py inventory.md
+```
+
+The generated model, an emitter that checks each decrease, and an emitter whose subtraction
+stops at 0, as Lean's `Nat` does, all agree with the interpreter, because the stock guard
+makes the fault unreachable. Delete the guard, and the differential test catches two of them:
+
+```sh
+sed '/fail with insufficient stock./d' inventory.md > /tmp/m3.md
+python interpreter.py /tmp/m3.md
+```
+
+The generated model goes to −1 units, and the clamped emitter stops at 0. The interpreter
+fails with an out-of-type error, and only the emitter that checks each decrease agrees.
+[test_reference_interpreter_prototype.py](../../../../tests/test_reference_interpreter_prototype.py)
+runs the same comparisons.
 
 ## What it does not do
 
