@@ -4,8 +4,14 @@ status: active
 steps:
   value-views-decision:
     requires: []
+    branch: claude/focused-hypatia-5zk6w1
+    base: main
+    pr: 1018
   nested-field-links:
     requires: [value-views-decision]
+    branch: claude/focused-hypatia-5zk6w1-nested-field-links
+    base: claude/focused-hypatia-5zk6w1
+    pr: 1017
     checks:
       - tests/test_field_values.py:
           - test_a_nested_field_label_is_checked
@@ -20,6 +26,9 @@ steps:
         criterion: AC1
   constant-values:
     requires: [value-views-decision, nested-field-links]
+    branch: claude/focused-hypatia-5zk6w1-constant-values
+    base: claude/focused-hypatia-5zk6w1-nested-field-links
+    pr: 1016
     checks:
       - tests/test_symbols.py:
           - test_a_declared_value_that_matches_the_literal_passes
@@ -33,6 +42,9 @@ steps:
         criterion: AC1
   restatement-links:
     requires: [value-views-decision]
+    branch: claude/focused-hypatia-5zk6w1-restatement-links
+    base: claude/focused-hypatia-5zk6w1-constant-values
+    pr: 1015
     checks:
       - tests/test_restated.py:
           - test_sync_links_every_restatement_and_check_is_clean
@@ -82,7 +94,7 @@ checked view, and builds the checks that make it so.
 
 A step gets `checks:` in the pull request that starts its work.
 
-<!-- ubiq:map preset=plan-prerequisites base=abb3cb9d0dc8 -->
+<!-- ubiq:map preset=plan-prerequisites base=af3cb36941cc -->
 ```mermaid
 flowchart LR
   accTitle: Which value-views steps wait on which?
@@ -94,21 +106,38 @@ flowchart LR
     nested-field-links waits on value-views-decision.
     restatement-links waits on value-views-decision.
     Nothing waits on constant-values, declared-fields and restatement-links.
+    Implemented by pull requests: constant-values (#1016), nested-field-links (#1017), restatement-links (#1015) and value-views-decision (#1018).
   }
   step_1["constant-values"]
   step_2["declared-fields (#35;63)"]
   step_3["nested-field-links"]
   step_4["restatement-links"]
   step_5["value-views-decision"]
+  pr_1016["Pull request #35;1016"]
+  pr_1017["Pull request #35;1017"]
+  pr_1015["Pull request #35;1015"]
+  pr_1018["Pull request #35;1018"]
   step_3 --> step_1
   step_5 --> step_1
   step_5 --> step_2
   step_5 --> step_3
   step_5 --> step_4
+  step_1 -->|implemented by| pr_1016
+  step_3 -->|implemented by| pr_1017
+  step_4 -->|implemented by| pr_1015
+  step_5 -->|implemented by| pr_1018
   click step_2 "https://github.com/Ltilak13/ubiq/issues/63"
+  click pr_1016 "https://github.com/Ltilak13/ubiq/pull/1016"
+  click pr_1017 "https://github.com/Ltilak13/ubiq/pull/1017"
+  click pr_1015 "https://github.com/Ltilak13/ubiq/pull/1015"
+  click pr_1018 "https://github.com/Ltilak13/ubiq/pull/1018"
 ```
 
 **Open the records**
 
 - [declared-fields (#63)](https://github.com/Ltilak13/ubiq/issues/63)
+- [Pull request #1016](https://github.com/Ltilak13/ubiq/pull/1016)
+- [Pull request #1017](https://github.com/Ltilak13/ubiq/pull/1017)
+- [Pull request #1015](https://github.com/Ltilak13/ubiq/pull/1015)
+- [Pull request #1018](https://github.com/Ltilak13/ubiq/pull/1018)
 <!-- /ubiq:map -->
