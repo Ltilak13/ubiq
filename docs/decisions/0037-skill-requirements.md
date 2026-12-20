@@ -4,7 +4,6 @@ question: 151
 status: accepted
 closes: false
 accept_on_merge: true
-built: false
 decided: 2026-12-19
 by: "Ltilak13 accepted it by merging pull request 764"
 options: [keep the preconditions as prose in each skill, declare requires and provides in each skill's overlay and check the declaration, declare requires and provides in the overlay and check that every route reaches the provider, declare them in SKILL.md frontmatter, state each requirement in a shared part that skills include]

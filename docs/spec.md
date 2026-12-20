@@ -1656,13 +1656,18 @@ This repository's plans are the files in `docs/plans`.
 | `issue` | optional; the issue the plan coordinates; each step's issue is a sub-issue of it. An active plan without one gets an issue that the sync opens ([plan behavior](github-sync.md#plan-behavior)) |
 | `priority` | optional `P1`, `P2`, or `P3`; the default for steps without their own |
 | `trunk` | optional; the branch the work lands on, `main` when absent |
-| `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario`, `advances`, `moved_from` |
+| `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario`, `advances`, `decides`, `moved_from` |
 
 A step's `advances` is an optional list of `{goal, criterion}` entries naming the goal criteria
 the step moves forward. The schema annotates `goal` with `{"ns": "goal", "edge": "advances"}`, so
 a missing goal is E006 at the field's line, and a goal that lacks the criterion is E006 at the
 entry's line. When a proved step advances a criterion that is neither met nor deferred, the sync
 reports `needs-attention` (never drift); see [plan behavior](github-sync.md#plan-behavior).
+
+A step's `decides` names the decision that the step tracks. The schema annotates it with
+`{"ns": "decision", "edge": "decides", "single": true}`, so an unknown decision is E006. The
+generated decision list reads it to find the steps that build a decision; see
+[decision records](#decision-records).
 
 A step's `moved_from` names the step it was before it moved from another plan or was
 renamed: `{plan, step, reason, description}`, declared once, on the step that moved. `reason`
@@ -1770,7 +1775,7 @@ frontmatter holds the facts and the body the rationale. The fields are listed in
 | `decided`, `by` | the date (`YYYY-MM-DD`) and who decided |
 | `options`, `outcome` | the options considered; what was decided |
 | `closes` | optional boolean, default `true`; `false` keeps the question issue open (a tracking issue) while its comment is still posted |
-| `built` | optional boolean, default `false`; `true` marks a decision whose outcome something builds, and the generated list shows `yes` for it and `no` for an accepted decision without it |
+| `built` | optional, and only `true`; it marks a built decision that no plan step builds, and the generated list shows `yes` for it. A decision that plan steps build does not set it, and the list derives its `Built` cell from those steps |
 | `accept_on_merge` | optional boolean, default `false`; `true` says that merging the pull request that proposes the decision accepts it. ubiq only validates it; a repository's own workflow records the acceptance |
 | `supersedes` | optional name of the decision this one replaces; `x-ubiq-ref` (`ns: decision`, edge `supersedes`), so an unknown name is E006 |
 | `rejects` | optional name of the `rejected` decision this one turns down; `x-ubiq-ref` (`ns: decision`, edge `rejects`, `inverse: rejected by`), so an unknown name is E006 |
@@ -1790,7 +1795,21 @@ that it is present and valid; that the issue exists is checked by `ubiq sync git
 
 The generated list has a row for each `accepted`, `superseded`, or `rejected` decision, and
 none for a `proposed` one, so a pull request that proposes a decision does not change it. It links
-each decision to its file with a relative Markdown link, so that GitHub opens it. A plans README may hold a list too, a table of the plan records between
+each decision to its file with a relative Markdown link, so that GitHub opens it.
+
+The `Built` cell of an accepted decision is derived from the plan records. A step tracks the
+decision that its `decides` names. A step builds that decision when its `requires` names the
+tracking step, directly or through other building steps; a step that tracks another decision
+builds none, and the steps behind it build that other decision. A tracking step that cites
+`checks` or sets `scenario` builds the decision it tracks. A building step is built when it is
+`status: done`, or when it names a `pr` and sets no `remaining`. The cell shows `yes` when
+every building step is built, `no` when none is, and `K of N` otherwise. The list is generated
+without test results, so the cell does not say that a step's cited tests pass. A decision that
+no step builds shows `yes` when it sets `built: true`, and `no` when it does not. The cell is
+`-` for a `superseded` or `rejected` decision. `ubiq check` reports E009, at the line of the
+field, when a decision that plan steps build sets `built`: the steps decide its cell.
+
+A plans README may hold a list too, a table of the plan records between
 `<!-- ubiq-plans:start -->` and `<!-- ubiq-plans:end -->`, each plan a relative link.
 `ubiq check` reports E009 when that list differs from the records, and a README without the
 markers opts out; `ubiq maps --write` rewrites it and `ubiq maps` prints the diff it would
