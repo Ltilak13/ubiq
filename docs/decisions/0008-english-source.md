@@ -4,7 +4,6 @@ question: 137
 status: accepted
 decided: 2026-12-05
 by: Lucas accepted it in the 2026-12-05 design review
-built: false
 options: [frontmatter is the source of a module record, the English is the only edited source and the frontmatter is derived from it]
 outcome:
   - For a module record, the English is the only source that people and agents edit.
