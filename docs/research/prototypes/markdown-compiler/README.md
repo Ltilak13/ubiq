@@ -103,6 +103,11 @@ fails with an out-of-type error, and only the emitter that checks each decrease 
 [test_reference_interpreter_prototype.py](../../../../tests/test_reference_interpreter_prototype.py)
 runs the same comparisons.
 
+## What it trusts
+
+[trusted-base.md](trusted-base.md) lists each part that the compiler trusts and does not
+check, and what a bug in each part would let through.
+
 ## What it does not do
 
 - It runs no scenario against a hand-written service. The
