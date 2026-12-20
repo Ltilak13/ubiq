@@ -11,6 +11,11 @@ Usage:
     python english_source.py MODULE.md...            report diagnostics
     python english_source.py MODULE.md... --write    also write the frontmatter
     python english_source.py MODULE.md... --check    also fail with C015 when the frontmatter is stale
+    python english_source.py MODULE.md... --adopt    one time: write the English from hand-written frontmatter
+
+--adopt is for a record that has hand-written frontmatter and no English declaration yet. It writes
+the heading, the first paragraph, and the Definitions section from the frontmatter, then marks the
+frontmatter as derived. Nothing runs it but a person. It refuses a record that has opted in.
 
 A record opts in with the comment that this script writes on the first line of its frontmatter.
 """
@@ -360,6 +365,90 @@ def render(fm: dict) -> str:
     return HEADER + "\n" + body.rstrip("\n")
 
 
+# ---- the English of a frontmatter, for a record that adopts the English source ------------------
+def article(word: str) -> str:
+    return ("an " if word[0] in "aeiou" else "a ") + word
+
+
+def join(parts: list[str], word: str = "and") -> str:
+    return "" if not parts else parts[0] if len(parts) == 1 else f"{parts[0]} {word} {parts[1]}" if len(parts) == 2 \
+        else f"{', '.join(parts[:-1])}, {word} {parts[-1]}"
+
+
+def field_text(name: str, spec: dict) -> str:
+    if "$ref" in spec:
+        return article(name) if name == spec["$ref"] else f"{name} ({article(spec['$ref'])})"
+    if spec["type"] == "array":
+        return f"{name} (a list of {spec['items']['$ref']}s)"
+    return f"{name} ({article(spec['additionalProperties']['$ref'])} for each {spec['propertyNames']['$ref']})"
+
+
+def structure_text(term: str, entry: dict) -> str:
+    schema, subject = entry["schema"], article(term).capitalize()
+    if "enum" in schema:
+        return f"{subject} is {join(schema['enum'], 'or')}."
+    if schema["type"] == "string":
+        return f"{subject} is text{' that is not empty' if schema.get('minLength') else ''}."
+    if schema["type"] == "integer":
+        return f"{subject} is a whole number" + (f" that is {schema['minimum']} or more." if "minimum" in schema else ".")
+    has = f"has {join([field_text(f, s) for f, s in schema['properties'].items()])}."
+    if "extends" in entry:
+        return f"{subject} is {article(entry['extends'])}. {subject} also {has}"
+    return f"{subject} {has}"
+
+
+def instance_text(name: str, inst: dict) -> str:
+    values = []
+    for field, value in inst["value"].items():
+        values += [f'{n} {field} of "{key}"' for key, n in value.items()] if value else [f"no {field}"]
+    return f"The {name} is {article(inst['type'])} with {join(values)}."
+
+
+def declaration(fm: dict) -> tuple[str, str, list[str]]:
+    """The heading, the first paragraph, and the Definitions lines that read back into this frontmatter."""
+    lines = [f"The state of the module is {article(fm['state'])}.", "",
+             "| Term | Meaning | Structure |", "| --- | --- | --- |",
+             *[f"| {t} | {e['means']} | {structure_text(t, e)} |" for t, e in fm["types"].items()], "",
+             "| Error | Meaning |", "| --- | --- |", *[f"| {e} | {m} |" for e, m in fm["errors"].items()], "",
+             "| Function | Kind | Step phrase | Takes | Returns | Can fail with |", "| --- | --- | --- | --- | --- | --- |"]
+    for name, fn in fm["functions"].items():
+        takes = join([field_text(f, {"$ref": t}) for f, t in fn["params"].items()]) or "nothing"
+        returns = article(fn["result"]) if "result" in fn else "nothing"
+        lines.append(f"| {name} | {fn['kind']} | `{fn['phrase']}` | {takes} | {returns} | "
+                     f"{', '.join(fn.get('errors', [])) or 'nothing'} |")
+    for name, inst in fm.get("instances", {}).items():
+        lines += ["", instance_text(name, inst)]
+    return " ".join(fm["name"].split("-")).capitalize(), fm["summary"], lines
+
+
+def adopt(text: str) -> str:
+    """Write the English of a record from its frontmatter, and mark the frontmatter as derived."""
+    src = Source(text)
+    fm = yaml.safe_load(src.current())
+    title, summary, defs = declaration(fm)
+    lines, head = src.lines, src.heading()
+    if head is None:
+        lines[src.fm_end + 1:src.fm_end + 1] = ["", f"# {title}", "", summary]
+        src = Source("\n".join(lines))
+        head = src.heading()
+    at = head[0]
+    where = src.section("Definitions")
+    if where is None:
+        nxt = next((i for i in range(at + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+        lines[nxt:nxt] = ["## Definitions", "", *defs, ""]
+    else:
+        lines[where[0]:where[1]] = ["", *defs, ""]
+    nxt = next((i for i in range(at + 1, len(lines)) if lines[i].startswith("#")), len(lines))
+    paras = [b for b in src.blocks(at + 1, nxt) if b[1] == "paragraph"]
+    if paras:
+        lines[paras[0][0] - 1:paras[0][0] - 1 + len(paras[0][2])] = [summary]
+    else:
+        lines[at + 1:at + 1] = ["", summary]
+    lines[at] = f"# {title}"
+    lines[1:src.fm_end] = [render(fm)]
+    return "\n".join(lines) + "\n"
+
+
 def derive(text: str) -> tuple[dict | None, list[Diag]]:
     try:
         src = Source(text)
@@ -390,8 +479,25 @@ def sync(path: Path, mode: str) -> tuple[bool, list[str]]:
         path.write_text("\n".join(["---", block, *src.lines[src.fm_end:]]) + "\n")
         return True, [*notes, f"wrote the frontmatter of {path}"]
     if mode == "check":
-        return False, [*notes, f"{path}:2: C015 error: the frontmatter is stale. Run english_source.py with --write."]
+        return False, [*notes, f"{path}:2: C015 error: the frontmatter does not match its English. "
+                              "The frontmatter is derived, so do not edit it: edit the English, "
+                              "then run english_source.py --write."]
     return True, notes
+
+
+def adopt_all(paths: list[Path]) -> int:
+    for path in paths:
+        text = path.read_text()
+        if is_english_source(text):
+            print(f"{path}: the frontmatter is derived already. Edit the English and run --write.")
+            return 1
+        try:
+            path.write_text(adopt(text))
+        except (SourceError, yaml.YAMLError, KeyError) as e:
+            print(f"{path}:1: C012 error: cannot write the English: {e}")
+            return 1
+        print(f"wrote the English of {path} from its frontmatter")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -400,7 +506,10 @@ def main(argv: list[str] | None = None) -> int:
     group = ap.add_mutually_exclusive_group()
     group.add_argument("--write", action="store_true")
     group.add_argument("--check", action="store_true")
+    group.add_argument("--adopt", action="store_true")
     a = ap.parse_args(argv)
+    if a.adopt:
+        return adopt_all(a.modules)
     mode = "write" if a.write else "check" if a.check else ""
     ok = True
     for path in a.modules:

@@ -12,7 +12,7 @@ that [inventory.md](inventory.md) uses. It is not part of the ubiq package.
 | File | Role |
 | --- | --- |
 | [inventory.md](inventory.md) | The source: one module record |
-| [english_source.py](english_source.py) | Writes the frontmatter of the record from its English (decision 0008) |
+| [english_source.py](english_source.py) | Writes the frontmatter of the record from its English (decision 0008), and once, the English from a hand-written frontmatter (`--adopt`) |
 | [compile.py](compile.py) | The prototype compiler |
 | [generated/inventory.feature](generated/inventory.feature) | Generated scenarios for a Gherkin runner |
 | [generated/inventory.schema.json](generated/inventory.schema.json) | Generated types as JSON Schema 2020-12 |
@@ -43,6 +43,19 @@ mode fails on one with C015. A sentence that the script cannot read gets a code 
 already has: C003 for a sentence or table that matches no pattern, C009 for a name that is not
 declared, C012 for a missing part, and C016 for a phrase whose slots differ from what the
 function takes.
+
+The frontmatter is derived, so a hand edit of it is lost. `--check` fails with C015 and says to
+edit the English, and the hook's `--write` replaces the edit with the derived frontmatter, with
+no prompt. To adopt a record that has hand-written frontmatter, run the one-shot writer once:
+
+```sh
+python english_source.py record.md --adopt   # write the English from the frontmatter
+```
+
+`--adopt` writes the heading, the first paragraph, and the Definitions section, and marks the
+frontmatter as derived. It refuses a record that has opted in, and the hook never runs it. After
+it, the English is the source. The English that it writes for `inventory.md` is the English of
+the record, and reads back to the same frontmatter.
 
 A pre-commit hook in [.pre-commit-config.yaml](../../../../.pre-commit-config.yaml) writes the
 frontmatter, and the schema binding of [module.yaml](../../../../.ubiq/schemas/module.yaml) in

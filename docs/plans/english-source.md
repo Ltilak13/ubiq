@@ -20,6 +20,15 @@ steps:
     advances:
       - goal: no-code-spec-goal
         criterion: AC8
+  english-round-trip:
+    requires: [english-source-prototype]
+    checks:
+      - tests/test_english_source_prototype.py:
+          - test_the_english_that_adopt_writes_reads_back_to_the_same_frontmatter
+          - test_the_english_that_adopt_writes_equals_the_english_of_the_record
+          - test_adopt_leaves_a_record_that_has_opted_in_alone
+          - test_adopt_writes_the_english_of_a_record_with_hand_written_frontmatter
+          - test_a_hand_edited_frontmatter_fails_check_and_says_to_edit_the_english
   core-english-source:
     requires: [english-source-prototype]
 ---
@@ -46,6 +55,15 @@ one record, and then in ubiq core.
   [no-code specs goal](../goals/no-code-spec-goal.md): the derived frontmatter names the command
   that writes it, and pre-commit and CI fail when it is stale. AC8 stays partial, because most
   generated sections in this repository still do not name their command.
+- `english-round-trip`: A one-shot command, `english_source.py RECORD --adopt`, writes the heading,
+  the first paragraph, and the Definitions section of a record from its hand-written frontmatter,
+  and marks the frontmatter as derived. It is how a record adopts the English source. Only a
+  person runs it, the pre-commit hook does not, and it refuses a record that has opted in, so the
+  frontmatter never becomes a second source. For `inventory.md` the English that it writes equals
+  the English of the record, and reads back to the same frontmatter. A hand edit of the derived
+  frontmatter fails `--check` with C015 and a message that says to edit the English. The hook's
+  `--write` replaces the hand edit with the derived frontmatter without asking, because the
+  frontmatter is derived. The step adds no diagnostic code.
 - `core-english-source`: Ubiq core writes the frontmatter of a module record from the compiled
   form of decision 0011, and `ubiq check` reports a stale one. The step starts when the
   compiled form exists, and it gets `checks:` in the pull request that starts its work.
