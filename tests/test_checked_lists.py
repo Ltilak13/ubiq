@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from test_tracking import GOOD, errors, repo, run
 
-from ubiq.checked_lists import LIST
+from ubiq.checked.lists import LIST
 from ubiq.cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -138,7 +138,7 @@ def main_check(root):
 
 @pytest.mark.repo
 def test_the_fewer_commands_plan_lists_its_steps_in_dependency_order():
-    [block] = LIST.parse((ROOT / "docs/plans/fewer-commands.md").read_text())
+    [block] = LIST.parse((ROOT / "docs/plans/done/fewer-commands.md").read_text())
     assert block.attrs == {"as": "ordered", "edge": "requires", "within": "steps", "complete": "true"}
     assert w025(ROOT) == []
 
@@ -147,7 +147,7 @@ def test_the_fewer_commands_plan_lists_its_steps_in_dependency_order():
 def test_a_step_listed_before_what_it_requires_or_the_last_step_left_out_is_reported(tmp_path):
     shutil.copytree(ROOT, tmp_path / "r", ignore=shutil.ignore_patterns(
         ".git", ".venv", "__pycache__", "*.egg-info", ".*_cache", "tests", "node_modules"))
-    plan = tmp_path / "r/docs/plans/fewer-commands.md"
+    plan = tmp_path / "r/docs/plans/done/fewer-commands.md"
     text = plan.read_text()
     items = [line for line in text.splitlines() if re.match(r"\d+\. `", line)]
     first, second = items[0], items[1]

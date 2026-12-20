@@ -10,15 +10,13 @@ steps:
     requires: []
     pr: [461, 508, 509, 511, 512, 703]
     checks:
-      - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
+      - tests/test_record_index_proof.py:
+          - test_the_seven_record_index_steps_are_proved
     moved_from:
       plan: simplification
       step: record-index
       reason: split
       description: Its design is settled and plan simplification is done, so the step continues in this plan.
-    edits:
-      - test: tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
-        why: "now passes the Index alone to defined, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   schema-check-once:
     issue: 494
     requires: []
@@ -26,7 +24,8 @@ steps:
     base: main
     pr: 501
     checks:
-      - tests/test_schema_cache.py::test_a_check_checks_each_schema_file_against_the_metaschema_once
+      - tests/test_schema_cache.py:
+          - test_a_check_checks_each_schema_file_against_the_metaschema_once
   index-frontmatter:
     issue: 495
     requires: []
@@ -34,8 +33,9 @@ steps:
     base: s2/schema-check-once
     pr: 507
     checks:
-      - tests/test_index.py::test_a_check_reads_each_schema_bound_file_once
-      - tests/test_index.py::test_a_rule_cannot_change_a_shared_parsed_value
+      - tests/test_index.py:
+          - test_a_check_reads_each_schema_bound_file_once
+          - test_a_rule_cannot_change_a_shared_parsed_value
   index-vocabulary:
     issue: 496
     requires: []
@@ -43,7 +43,8 @@ steps:
     base: main
     pr: 508
     checks:
-      - tests/test_index.py::test_a_check_parses_each_frontmatter_once_per_loader
+      - tests/test_index.py:
+          - test_a_check_parses_each_frontmatter_once_per_loader
   index-documents:
     issue: 497
     requires: []
@@ -51,9 +52,10 @@ steps:
     base: main
     pr: 512
     checks:
-      - tests/test_index.py::test_a_check_reads_each_file_once
-      - tests/test_index.py::test_a_check_parses_each_python_source_once
-      - tests/test_index.py::test_a_rule_cannot_change_a_shared_document_or_syntax_tree
+      - tests/test_index.py:
+          - test_a_check_reads_each_file_once
+          - test_a_check_parses_each_python_source_once
+          - test_a_rule_cannot_change_a_shared_document_or_syntax_tree
   index-walk:
     issue: 498
     requires: []
@@ -61,7 +63,8 @@ steps:
     base: s2/index-documents
     pr: 515
     checks:
-      - tests/test_index.py::test_a_check_walks_each_repository_once
+      - tests/test_index.py:
+          - test_a_check_walks_each_repository_once
   index-schemas:
     issue: 499
     requires: []
@@ -69,10 +72,8 @@ steps:
     base: main
     pr: 510
     checks:
-      - tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
-    edits:
-      - test: tests/test_schema_cache.py::test_a_check_loads_each_schema_location_once
-        why: "now passes the Index alone to load_schema, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
+      - tests/test_schema_cache.py:
+          - test_a_check_loads_each_schema_location_once
   index-query:
     issue: 500
     requires: []
@@ -80,7 +81,8 @@ steps:
     base: main
     pr: 511
     checks:
-      - tests/test_query_repositories.py::test_query_of_all_repositories_reads_each_file_once
+      - tests/test_query_repositories.py:
+          - test_query_of_all_repositories_reads_each_file_once
   unreferenced-symbols:
     issue: 440
     requires: [record-index]
@@ -88,8 +90,9 @@ steps:
     base: s2/index-walk
     pr: 520
     checks:
-      - tests/test_symbols.py::test_a_public_symbol_no_other_module_test_or_record_names_is_a_warning
-      - tests/test_symbols.py::test_a_reference_or_an_entry_point_or_a_reason_clears_the_warning
+      - tests/test_symbols.py:
+          - test_a_public_symbol_no_other_module_test_or_record_names_is_a_warning
+          - test_a_reference_or_an_entry_point_or_a_reason_clears_the_warning
     moved_from:
       plan: simplification
       step: unreferenced-symbols
@@ -101,12 +104,11 @@ steps:
     base: main
     pr: 459
     checks:
-      - tests/test_sync.py::test_a_closed_issue_is_confirmed_only_from_its_fetched_comments
-      - tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
-      - tests/test_plan_records.py::test_reviewed_step_closes_only_its_issue_and_records_proof
-    edits:
-      - test: tests/test_sync.py::test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync.py:
+          - test_a_closed_issue_is_confirmed_only_from_its_fetched_comments
+          - test_an_issue_closed_before_the_sync_gets_its_met_at_comment_once
+      - tests/test_plan_records.py:
+          - test_reviewed_step_closes_only_its_issue_and_records_proof
   malformed-record-crash:
     issue: 534
     requires: []
@@ -114,10 +116,8 @@ steps:
     base: s2/pinned-docs-match-release
     pr: 627
     checks:
-      - tests/test_sync.py::test_malformed_nested_field_is_a_sync_error_naming_the_record
-    edits:
-      - test: tests/test_sync.py::test_malformed_nested_field_is_a_sync_error_naming_the_record
-        why: "now passes the Index alone to desired_from_config, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
+      - tests/test_sync.py:
+          - test_malformed_nested_field_is_a_sync_error_naming_the_record
   sync-root-flag:
     issue: 535
     requires: []
@@ -125,8 +125,9 @@ steps:
     base: s2/reachable-indexes
     pr: 606
     checks:
-      - tests/test_sync.py::test_sync_root_before_github_is_kept
-      - tests/test_sync.py::test_sync_write_with_github_is_rejected
+      - tests/test_sync.py:
+          - test_sync_root_before_github_is_kept
+          - test_sync_write_with_github_is_rejected
   results-and-apply-errors:
     issue: 536
     requires: []
@@ -134,11 +135,10 @@ steps:
     base: s2/malformed-input-guard
     pr: 629
     checks:
-      - tests/test_adoption_results.py::test_adoption_reports_a_malformed_results_file_without_a_traceback
-      - tests/test_contested_step.py::test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback
-    edits:
-      - test: tests/test_contested_step.py::test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_adoption_results.py:
+          - test_adoption_reports_a_malformed_results_file_without_a_traceback
+      - tests/test_contested_step.py:
+          - test_a_failed_write_ends_an_apply_run_with_exit_2_not_a_traceback
   github-paging:
     issue: 537
     requires: []
@@ -146,7 +146,8 @@ steps:
     base: s2/results-and-apply-errors
     pr: 630
     checks:
-      - tests/test_contested_step.py::test_github_pulls_read_every_page_of_a_pull_requests_commits
+      - tests/test_contested_step.py:
+          - test_github_pulls_read_every_page_of_a_pull_requests_commits
   symbols-once:
     issue: 538
     requires: []
@@ -154,7 +155,8 @@ steps:
     base: s2/github-paging
     pr: 631
     checks:
-      - tests/test_index.py::test_a_check_analyses_the_python_sources_once
+      - tests/test_index.py:
+          - test_a_check_analyses_the_python_sources_once
   check-hot-paths:
     issue: 539
     requires: []
@@ -162,10 +164,11 @@ steps:
     base: s2/symbols-once
     pr: 632
     checks:
-      - tests/test_check_hot_paths.py::test_glob_tests_compare_strings_not_paths
-      - tests/test_check_hot_paths.py::test_yaml_loaders_use_libyaml_when_present
-      - tests/test_check_hot_paths.py::test_one_assessment_per_index
-      - tests/test_check_hot_paths.py::test_field_refs_reuse_the_parsed_frontmatter
+      - tests/test_check_hot_paths.py:
+          - test_glob_tests_compare_strings_not_paths
+          - test_yaml_loaders_use_libyaml_when_present
+          - test_one_assessment_per_index
+          - test_field_refs_reuse_the_parsed_frontmatter
   self-check-fixture:
     issue: 540
     requires: []
@@ -173,8 +176,9 @@ steps:
     base: s2/test-git-isolation
     pr: 614
     checks:
-      - tests/test_self_check_fixture.py::test_the_self_check_fixtures_are_session_scoped_and_shared
-      - tests/test_self_check_fixture.py::test_tests_of_the_live_checkout_use_the_shared_fixtures
+      - tests/test_self_check_fixture.py:
+          - test_the_self_check_fixtures_are_session_scoped_and_shared
+          - test_tests_of_the_live_checkout_use_the_shared_fixtures
   hoist-lazy-imports:
     issue: 541
     requires: []
@@ -182,11 +186,9 @@ steps:
     base: s2/check-hot-paths
     pr: 633
     checks:
-      - tests/test_module_map.py::test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
-      - tests/test_module_map.py::test_no_stdlib_import_sits_inside_a_function
-    edits:
-      - test: tests/test_module_map.py::test_no_stdlib_import_sits_inside_a_function
-        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
+      - tests/test_module_map.py:
+          - test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
+          - test_no_stdlib_import_sits_inside_a_function
   leaf-types-module:
     issue: 542
     requires: []
@@ -194,13 +196,12 @@ steps:
     base: s2/hoist-lazy-imports
     pr: 634
     checks:
-      - tests/test_leaf_module.py::test_the_leaf_module_imports_only_kinds
-      - tests/test_leaf_module.py::test_no_leaf_symbol_is_imported_inside_a_function
-      - tests/test_leaf_module.py::test_each_leaf_symbol_has_one_home
-      - tests/test_module_map.py::test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
-    edits:
-      - test: tests/test_leaf_module.py::test_no_leaf_symbol_is_imported_inside_a_function
-        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
+      - tests/test_leaf_module.py:
+          - test_the_leaf_module_imports_only_kinds
+          - test_no_leaf_symbol_is_imported_inside_a_function
+          - test_each_leaf_symbol_has_one_home
+      - tests/test_module_map.py:
+          - test_only_cycle_breaking_or_gherkin_deferring_imports_are_lazy
   index-only-reads:
     issue: 543
     requires: []
@@ -208,9 +209,10 @@ steps:
     base: s2/leaf-types-module
     pr: 635
     checks:
-      - tests/test_index.py::test_a_check_reads_each_record_file_once
-      - tests/test_index.py::test_record_diagnostics_point_at_the_field_they_name
-      - tests/test_index.py::test_a_check_of_this_repository_reads_each_file_once
+      - tests/test_index.py:
+          - test_a_check_reads_each_record_file_once
+          - test_record_diagnostics_point_at_the_field_they_name
+          - test_a_check_of_this_repository_reads_each_file_once
   load-config-sections:
     issue: 544
     requires: []
@@ -218,8 +220,9 @@ steps:
     base: s2/index-only-reads
     pr: 636
     checks:
-      - tests/test_config_sections.py::test_maps_and_adoption_are_parsed_on_the_config
-      - tests/test_config_sections.py::test_absent_sections_are_empty
+      - tests/test_config_sections.py:
+          - test_maps_and_adoption_are_parsed_on_the_config
+          - test_absent_sections_are_empty
   one-fence-reader:
     issue: 545
     requires: []
@@ -227,7 +230,8 @@ steps:
     base: s2/load-config-sections
     pr: 637
     checks:
-      - tests/test_blocks.py::test_every_reader_of_fences_agrees
+      - tests/test_blocks.py:
+          - test_every_reader_of_fences_agrees
   frontmatter-key-lines:
     issue: 546
     requires: []
@@ -235,7 +239,8 @@ steps:
     base: s2/one-fence-reader
     pr: 638
     checks:
-      - tests/test_tracking.py::test_step_prs_ignores_a_bool
+      - tests/test_tracking.py:
+          - test_step_prs_ignores_a_bool
   module-jobs:
     issue: 547
     requires: []
@@ -243,15 +248,11 @@ steps:
     base: s2/frontmatter-key-lines
     pr: 639
     checks:
-      - tests/test_module_jobs.py::test_run_git_returns_the_process_for_any_exit_code
-      - tests/test_module_jobs.py::test_only_revision_starts_git
-      - tests/test_module_jobs.py::test_no_module_writes_the_relative_path_display_again
-      - tests/test_module_jobs.py::test_the_names_other_modules_import_are_public
-    edits:
-      - test: tests/test_module_jobs.py::test_only_revision_starts_git
-        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
-      - test: tests/test_module_jobs.py::test_no_module_writes_the_relative_path_display_again
-        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
+      - tests/test_module_jobs.py:
+          - test_run_git_returns_the_process_for_any_exit_code
+          - test_only_revision_starts_git
+          - test_no_module_writes_the_relative_path_display_again
+          - test_the_names_other_modules_import_are_public
     review:
       by: Ltilak13
       note: Pull request 761 changed the cited test test_the_names_other_modules_import_are_public, because in_namespace became the constant IN_NAMESPACE in kinds. The assertion that callable(schemas.in_namespace) went, and the test now checks that cycles.IN_NAMESPACE is schemas.IN_NAMESPACE. It still proves that the name cycles imports is public and shared.
@@ -264,9 +265,10 @@ steps:
     base: s2/module-jobs
     pr: 640
     checks:
-      - tests/test_proof_judgment.py::test_judge_returns_the_outcome_and_its_text
-      - tests/test_proof_judgment.py::test_one_scenario_proof_reads_the_same_for_a_criterion_a_step_and_a_feature
-      - tests/test_proof_judgment.py::test_e019_reports_a_done_step_whose_review_the_sync_does_not_accept
+      - tests/test_proof_judgment.py:
+          - test_judge_returns_the_outcome_and_its_text
+          - test_one_scenario_proof_reads_the_same_for_a_criterion_a_step_and_a_feature
+          - test_e019_reports_a_done_step_whose_review_the_sync_does_not_accept
   sync-plan-shape:
     issue: 549
     requires: []
@@ -274,10 +276,11 @@ steps:
     base: s2/proof-judgment
     pr: 641
     checks:
-      - tests/test_sync_plan_shape.py::test_every_finding_about_an_item_comes_from_a_fact
-      - tests/test_sync_plan_shape.py::test_a_new_fact_is_one_function_in_facts
-      - tests/test_sync_plan_shape.py::test_plan_reads_github_from_one_snapshot_and_settings_from_one_options
-      - tests/test_sync_plan_shape.py::test_sync_options_read_the_flags_and_the_environment_in_one_place
+      - tests/test_sync_plan_shape.py:
+          - test_every_finding_about_an_item_comes_from_a_fact
+          - test_a_new_fact_is_one_function_in_facts
+          - test_plan_reads_github_from_one_snapshot_and_settings_from_one_options
+          - test_sync_options_read_the_flags_and_the_environment_in_one_place
   split-sync-module:
     issue: 550
     requires: []
@@ -285,12 +288,11 @@ steps:
     base: s2/sync-plan-shape
     pr: 642
     checks:
-      - tests/test_module_jobs.py::test_the_github_adapter_and_ubiq_next_have_their_own_modules
-      - tests/test_module_jobs.py::test_only_revision_starts_git
-      - tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
-    edits:
-      - test: tests/test_symbols.py::test_shipped_contracts_resolve_and_their_test_references_exist
-        why: "now passes the Index alone to load_symbols, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
+      - tests/test_module_jobs.py:
+          - test_the_github_adapter_and_ubiq_next_have_their_own_modules
+          - test_only_revision_starts_git
+      - tests/test_symbols.py:
+          - test_shipped_contracts_resolve_and_their_test_references_exist
   tracking-package-decision:
     requires: []
     branch: docs/tracking-package-decision
@@ -308,8 +310,95 @@ steps:
     base: main
     pr: 915
     checks:
-      - tests/test_module_jobs.py::test_only_the_github_adapter_opens_a_network_connection
-      - tests/test_module_map.py::test_a_module_in_a_package_is_drawn_by_its_dotted_name_inside_its_package
+      - tests/test_module_jobs.py:
+          - test_only_the_github_adapter_opens_a_network_connection
+      - tests/test_module_map.py:
+          - test_a_module_in_a_package_is_drawn_by_its_dotted_name_inside_its_package
+  checked-package-decision:
+    requires: []
+    branch: claude/sweet-keller-nuiq4e
+    base: main
+    pr: 953
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision checked-package by merging pull request 953."
+      at: f61d312f0d7a57f490de256a624022136f054d9f
+      date: 2026-12-20
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
+  checked-package:
+    requires: [checked-package-decision]
+    branch: claude/sweet-keller-nuiq4e-checked-package
+    base: claude/sweet-keller-nuiq4e
+    pr: 952
+    checks:
+      - tests/test_module_jobs.py:
+          - test_the_checked_package_holds_exactly_the_modules_that_read_the_check_marker
+  finish-command:
+    priority: P3
+    requires: []
+    branch: claude/sweet-keller-nuiq4e-finish-command
+    base: claude/sweet-keller-nuiq4e-checked-package
+    pr: 962
+    checks:
+      - tests/test_local_checks_match_ci.py:
+          - test_the_finish_script_runs_each_check_command_of_the_quality_and_test_jobs_of_ci
+          - test_agents_md_names_the_finish_script_and_lists_the_commands_it_runs
+  architecture-page:
+    priority: P3
+    requires: []
+    branch: claude/sweet-keller-nuiq4e-architecture-page
+    base: claude/sweet-keller-nuiq4e-finish-command
+    pr: 961
+    checks:
+      - tests/test_architecture_page.py:
+          - test_the_page_lists_each_package_of_ubiq_with_its_docstring
+          - test_a_package_that_the_page_lacks_fails_the_check_until_the_page_is_rewritten
+          - test_a_package_without_a_docstring_fails_the_check
+          - test_every_module_the_page_names_exists_and_ubiq_yaml_scans_the_page
+          - test_agents_md_routes_to_the_architecture_page
+  done-plans-aside:
+    priority: P3
+    requires: []
+    branch: claude/sweet-keller-nuiq4e-done-plans-aside
+    base: claude/sweet-keller-nuiq4e-readme-install-first
+    pr: 959
+    checks:
+      - tests/test_plan_folders.py:
+          - test_a_plan_in_the_done_folder_is_done
+          - test_a_done_plan_is_still_a_plan_record_and_is_listed_in_the_plans_readme
+      - tests/test_plan_index_subfolders.py:
+          - test_the_plan_list_stays_in_the_folder_above_every_plan_when_a_done_folder_sorts_first
+      - tests/test_plan_scripts_read_done_plans.py:
+          - test_the_acceptance_script_reads_the_plans_in_both_folders
+          - test_the_prototype_section_script_finds_a_step_of_a_done_plan_by_its_pull_request
+          - test_the_decision_gate_reads_the_plans_of_a_revision_in_both_folders
+      - tests/test_cited_test_edits.py:
+          - test_a_record_that_moved_to_another_folder_keeps_its_earlier_entries_without_a_report
+      - tests/test_cited_checks_fail_on_base.py:
+          - test_a_record_that_only_moved_to_another_folder_cites_nothing_new
+  done-plan-move:
+    requires: [done-plans-aside]
+    branch: claude/sweet-keller-nuiq4e-done-plan-move
+    base: claude/sweet-keller-nuiq4e-done-plans-aside
+    pr: 965
+    checks:
+      - tests/test_move_done_plans.py:
+          - test_a_done_plan_and_its_feature_file_move_and_a_plan_with_work_stays
+          - test_links_to_a_moved_plan_and_links_inside_it_reach_the_same_files
+          - test_a_link_in_code_is_left_alone_and_a_file_that_is_not_markdown_is_reported
+          - test_a_second_run_moves_nothing
+          - test_the_record_prs_job_moves_done_plans_before_the_maps_and_commits_both_sides_of_a_move
+          - test_a_plan_in_the_plans_folder_is_not_done
+  readme-install-first:
+    priority: P3
+    requires: []
+    branch: claude/sweet-keller-nuiq4e-readme-install-first
+    base: claude/sweet-keller-nuiq4e-architecture-page
+    pr: 960
+    checks:
+      - tests/test_readme.py:
+          - test_the_install_and_the_first_check_come_before_the_skill_installation
   cli-shared-setup:
     issue: 551
     requires: []
@@ -317,7 +406,8 @@ steps:
     base: s2/cli-parser-guard
     pr: 609
     checks:
-      - tests/test_cli_options.py::test_root_and_json_options_share_one_definition
+      - tests/test_cli_options.py:
+          - test_root_and_json_options_share_one_definition
   cli-error-contract:
     issue: 552
     requires: []
@@ -325,10 +415,11 @@ steps:
     base: s2/cli-shared-setup
     pr: 610
     checks:
-      - tests/test_cli_error_contract.py::test_next_exits_zero_on_invalid_config
-      - tests/test_cli_error_contract.py::test_sync_github_invalid_config_is_exit_2_on_stderr
-      - tests/test_cli_error_contract.py::test_text_errors_go_to_stderr_in_every_command
-      - tests/test_cli_error_contract.py::test_adoption_plan_error_goes_to_stderr
+      - tests/test_cli_error_contract.py:
+          - test_next_exits_zero_on_invalid_config
+          - test_sync_github_invalid_config_is_exit_2_on_stderr
+          - test_text_errors_go_to_stderr_in_every_command
+          - test_adoption_plan_error_goes_to_stderr
   dead-code-sweep:
     issue: 553
     priority: P3
@@ -337,12 +428,10 @@ steps:
     base: main
     pr: 653
     checks:
-      - tests/test_dead_code.py::test_each_vulture_whitelist_entry_names_a_name_vulture_reports
-      - tests/test_dead_code.py::test_every_scenario_step_definition_matches_a_feature_or_spec_step
-      - tests/test_dead_code.py::test_the_check_docstring_names_every_diagnostic_code_the_code_emits
-    edits:
-      - test: tests/test_dead_code.py::test_the_check_docstring_names_every_diagnostic_code_the_code_emits
-        why: "Decision 0040 adds the package `ubiq.tracking`, so the test walks `src/ubiq` with `rglob` and keeps the moved modules under it."
+      - tests/test_dead_code.py:
+          - test_each_vulture_whitelist_entry_names_a_name_vulture_reports
+          - test_every_scenario_step_definition_matches_a_feature_or_spec_step
+          - test_the_check_docstring_names_every_diagnostic_code_the_code_emits
   long-check-functions:
     priority: P3
     requires: []
@@ -359,8 +448,9 @@ steps:
     base: s2/first-run-finding
     pr: 613
     checks:
-      - tests/test_git_isolation.py::test_global_and_system_configuration_are_not_read
-      - tests/test_git_isolation.py::test_commit_uses_the_fixed_identity
+      - tests/test_git_isolation.py:
+          - test_global_and_system_configuration_are_not_read
+          - test_commit_uses_the_fixed_identity
   repo-tests-marker:
     issue: 556
     requires: []
@@ -368,8 +458,9 @@ steps:
     base: s2/self-check-fixture
     pr: 615
     checks:
-      - tests/test_repo_marker.py::test_the_repo_marker_selects_the_self_check_and_not_a_library_test
-      - tests/test_repo_marker.py::test_a_replacement_that_changes_nothing_fails
+      - tests/test_repo_marker.py:
+          - test_the_repo_marker_selects_the_self_check_and_not_a_library_test
+          - test_a_replacement_that_changes_nothing_fails
   workflow-code-to-scripts:
     issue: 557
     requires: []
@@ -377,12 +468,11 @@ steps:
     base: s2/repo-tests-marker
     pr: 616
     checks:
-      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
-      - tests/test_release_version.py::test_release_workflow_runs_its_logic_from_the_script
-      - tests/test_release_version.py::test_release_version_update
-    edits:
-      - test: tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync.py:
+          - test_pull_request_workflow_checks_base_code_and_previews_head_code
+      - tests/test_release_version.py:
+          - test_release_workflow_runs_its_logic_from_the_script
+          - test_release_version_update
   cancel-superseded-runs:
     issue: 559
     requires: []
@@ -390,7 +480,8 @@ steps:
     base: s2/release-dry-run
     pr: 618
     checks:
-      - tests/test_workflow_concurrency.py::test_pull_request_runs_are_grouped_per_pull_request_and_cancelled_when_superseded
+      - tests/test_workflow_concurrency.py:
+          - test_pull_request_runs_are_grouped_per_pull_request_and_cancelled_when_superseded
   sync-check-quota:
     issue: 560
     requires: []
@@ -398,10 +489,8 @@ steps:
     base: s2/cancel-superseded-runs
     pr: 619
     checks:
-      - tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
-    edits:
-      - test: tests/test_sync.py::test_pull_request_workflow_checks_base_code_and_previews_head_code
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync.py:
+          - test_pull_request_workflow_checks_base_code_and_previews_head_code
   sync-apply-queue:
     issue: 561
     requires: []
@@ -409,96 +498,102 @@ steps:
     base: s2/sync-check-quota
     pr: 620
     checks:
-      - tests/test_sync_queue.py::test_only_a_pull_request_run_gives_way_to_a_newer_run_that_will_apply
-      - tests/test_sync_queue.py::test_the_apply_job_skips_a_superseded_run_and_caches_scenarios_by_commit_of_main
+      - tests/test_sync_queue.py:
+          - test_only_a_pull_request_run_gives_way_to_a_newer_run_that_will_apply
+          - test_the_apply_job_skips_a_superseded_run_and_caches_scenarios_by_commit_of_main
   edited-skips-sync:
     requires: []
     branch: quota/edited-trigger
     base: main
     pr: 706
     checks:
-      - tests/test_sync.py::test_an_edited_pull_request_syncs_only_when_its_base_changes
+      - tests/test_sync.py:
+          - test_an_edited_pull_request_syncs_only_when_its_base_changes
   sync-check-shared-reads:
     requires: []
     branch: quota/shared-reads
     base: quota/edited-trigger
     pr: 707
     checks:
-      - tests/test_sync.py::test_the_base_and_head_checks_of_one_job_read_github_once
-      - tests/test_sync.py::test_sync_check_shares_its_reads_and_caches_only_what_the_base_commit_decides
+      - tests/test_sync.py:
+          - test_the_base_and_head_checks_of_one_job_read_github_once
+          - test_sync_check_shares_its_reads_and_caches_only_what_the_base_commit_decides
   check-skips-proof-comments:
     requires: []
     branch: perf/sync-github-reads
     base: perf/schema-validation
     pr: 749
     checks:
-      - tests/test_sync.py::test_a_check_that_ignores_derived_facts_does_not_read_the_comments_of_closed_issues
+      - tests/test_sync.py:
+          - test_a_check_that_ignores_derived_facts_does_not_read_the_comments_of_closed_issues
   snapshot-skips-closed-links:
     requires: []
     branch: perf/skip-closed-blocked-by
     base: perf/sync-github-reads
     pr: 750
     checks:
-      - tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
-    edits:
-      - test: tests/test_requires_links.py::test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
-        why: "now passes the Index alone to desired_from_config, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
+      - tests/test_requires_links.py:
+          - test_the_sync_does_not_read_the_links_of_a_closed_issue_and_plans_the_same
   sync-check-named-pr:
     requires: []
     branch: quota/charge-named-pr
     base: quota/shared-reads
     pr: 708
     checks:
-      - tests/test_sync.py::test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names
-    edits:
-      - test: tests/test_sync.py::test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync.py:
+          - test_sync_check_charges_a_finding_on_the_base_to_the_pull_request_it_names
   apply-reports-errors:
     requires: []
     branch: quota/apply-errors
     base: main
     pr: 721
     checks:
-      - tests/test_sync.py::test_pull_request_apply_reports_main_findings_without_failing
+      - tests/test_sync.py:
+          - test_pull_request_apply_reports_main_findings_without_failing
   github-etags:
     requires: []
     branch: quota/etag-reads
     base: quota/apply-errors
     pr: 722
     checks:
-      - tests/test_sync.py::test_a_read_sends_the_stored_etag_and_a_304_answers_from_the_stored_body
-      - tests/test_sync.py::test_a_stored_body_is_never_served_without_a_304_for_it
-      - tests/test_sync.py::test_each_page_of_a_paginated_read_has_its_own_etag
-      - tests/test_sync.py::test_the_sync_workflows_keep_the_github_etags_in_a_cache_that_main_saves_and_pull_requests_restore
+      - tests/test_sync.py:
+          - test_a_read_sends_the_stored_etag_and_a_304_answers_from_the_stored_body
+          - test_a_stored_body_is_never_served_without_a_304_for_it
+          - test_each_page_of_a_paginated_read_has_its_own_etag
+          - test_the_sync_workflows_keep_the_github_etags_in_a_cache_that_main_saves_and_pull_requests_restore
   merged-from-closed-list:
     requires: []
     branch: quota/fewer-reads
     base: quota/etag-reads
     pr: 723
     checks:
-      - tests/test_sync.py::test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own
+      - tests/test_sync.py:
+          - test_a_listed_pull_request_in_the_closed_list_costs_no_read_of_its_own
   compare-reads-used:
     requires: []
     branch: perf/fewer-compare-reads
     base: quota/fewer-reads
     pr: 752
     checks:
-      - tests/test_landed_steps.py::test_a_sync_reads_whether_a_stacked_pull_request_reached_the_trunk_only_when_that_decides_something
-      - tests/test_pr_evidence.py::test_no_plan_changes_with_the_reachability_that_reachable_used_leaves_out
+      - tests/test_landed_steps.py:
+          - test_a_sync_reads_whether_a_stacked_pull_request_reached_the_trunk_only_when_that_decides_something
+      - tests/test_pr_evidence.py:
+          - test_no_plan_changes_with_the_reachability_that_reachable_used_leaves_out
   concurrent-reads:
     requires: []
     branch: perf/concurrent-reads
     base: perf/fewer-compare-reads
     pr: 753
     checks:
-      - tests/test_concurrent_reads.py::test_reads_through_the_pool_give_the_same_result_and_requests_for_every_allowed_size
-      - tests/test_concurrent_reads.py::test_a_sync_prints_the_same_with_the_pool_as_without_it
-      - tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting
-      - tests/test_concurrent_reads.py::test_writes_stay_one_at_a_time_and_in_order_with_the_pool
-      - tests/test_concurrent_reads.py::test_a_rate_limit_refusal_in_the_pool_is_final_and_reported_once
-      - tests/test_concurrent_reads.py::test_the_pool_raises_the_error_of_the_first_item_that_failed_and_stops_the_items_after_it
-      - tests/test_concurrent_reads.py::test_two_threads_that_share_reads_ask_github_once_for_one_url
-      - tests/test_concurrent_reads.py::test_conditional_reads_keep_their_replies_and_counts_right_under_threads
+      - tests/test_concurrent_reads.py:
+          - test_reads_through_the_pool_give_the_same_result_and_requests_for_every_allowed_size
+          - test_a_sync_prints_the_same_with_the_pool_as_without_it
+          - test_the_number_of_workers_is_one_validated_setting
+          - test_writes_stay_one_at_a_time_and_in_order_with_the_pool
+          - test_a_rate_limit_refusal_in_the_pool_is_final_and_reported_once
+          - test_the_pool_raises_the_error_of_the_first_item_that_failed_and_stops_the_items_after_it
+          - test_two_threads_that_share_reads_ask_github_once_for_one_url
+          - test_conditional_reads_keep_their_replies_and_counts_right_under_threads
   required-checks-review:
     issue: 562
     requires: []
@@ -506,7 +601,8 @@ steps:
     base: main
     pr: 714
     checks:
-      - tests/test_adoption_workflow.py::test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
+      - tests/test_adoption_workflow.py:
+          - test_each_required_ci_job_reports_on_every_pull_request_and_skips_below_the_stack_top
   macos-test-timeout:
     requires: []
   toolchain-deadlines:
@@ -516,9 +612,10 @@ steps:
     base: s2/sync-apply-queue
     pr: 621
     checks:
-      - tests/test_toolchain_deadlines.py::test_license_is_an_spdx_string_read_by_the_required_setuptools
-      - tests/test_toolchain_deadlines.py::test_remote_actions_are_pinned_by_commit
-      - tests/test_toolchain_deadlines.py::test_an_updater_covers_github_actions
+      - tests/test_toolchain_deadlines.py:
+          - test_license_is_an_spdx_string_read_by_the_required_setuptools
+          - test_remote_actions_are_pinned_by_commit
+          - test_an_updater_covers_github_actions
   local-checks-match-ci:
     issue: 564
     requires: []
@@ -526,9 +623,10 @@ steps:
     base: s2/toolchain-deadlines
     pr: 622
     checks:
-      - tests/test_local_checks_match_ci.py::test_pytest_options_live_in_pyproject
-      - tests/test_local_checks_match_ci.py::test_agents_md_lists_each_quality_command_of_ci
-      - tests/test_local_checks_match_ci.py::test_recipe_script_installs_into_its_own_environment_with_the_pinned_pre_commit
+      - tests/test_local_checks_match_ci.py:
+          - test_pytest_options_live_in_pyproject
+          - test_agents_md_lists_each_quality_command_of_ci
+          - test_recipe_script_installs_into_its_own_environment_with_the_pinned_pre_commit
   lint-type-scope:
     issue: 565
     priority: P3
@@ -537,9 +635,10 @@ steps:
     base: s2/dead-code-sweep
     pr: 654
     checks:
-      - tests/test_lint_type_scope.py::test_ruff_states_its_rule_selection
-      - tests/test_lint_type_scope.py::test_ci_lints_every_python_file_outside_the_research_prototypes_and_the_starter
-      - tests/test_lint_type_scope.py::test_the_package_ships_the_typed_marker
+      - tests/test_lint_type_scope.py:
+          - test_ruff_states_its_rule_selection
+          - test_ci_lints_every_python_file_outside_the_research_prototypes_and_the_starter
+          - test_the_package_ships_the_typed_marker
   commit-author-check:
     issue: 566
     requires: []
@@ -547,10 +646,11 @@ steps:
     base: s2/local-checks-match-ci
     pr: 623
     checks:
-      - tests/test_check_commit_authors.py::test_human_commits_pass_and_history_before_base_is_ignored
-      - tests/test_check_commit_authors.py::test_agent_author_fails
-      - tests/test_check_commit_authors.py::test_agent_co_author_trailer_fails
-      - tests/test_check_commit_authors.py::test_human_co_author_trailer_passes
+      - tests/test_check_commit_authors.py:
+          - test_human_commits_pass_and_history_before_base_is_ignored
+          - test_agent_author_fails
+          - test_agent_co_author_trailer_fails
+          - test_human_co_author_trailer_passes
   spec-stale-statements:
     issue: 567
     requires: []
@@ -558,11 +658,12 @@ steps:
     base: s2/adoption-board
     pr: 600
     checks:
-      - tests/test_spec_statements.py::test_spec_lists_w012_the_criterion_form_of_w017
-      - tests/test_spec_statements.py::test_spec_does_not_claim_the_schemas_copy_the_tracking_fields
-      - tests/test_spec_statements.py::test_spec_cites_the_decision_that_is_in_force
-      - tests/test_spec_statements.py::test_spec_names_every_symbol_record
-      - tests/test_spec_statements.py::test_spec_does_not_name_plans_as_the_only_records
+      - tests/test_spec_statements.py:
+          - test_spec_lists_w012_the_criterion_form_of_w017
+          - test_spec_does_not_claim_the_schemas_copy_the_tracking_fields
+          - test_spec_cites_the_decision_that_is_in_force
+          - test_spec_names_every_symbol_record
+          - test_spec_does_not_name_plans_as_the_only_records
   guide-stale-sections:
     issue: 568
     requires: []
@@ -570,8 +671,9 @@ steps:
     base: s2/spec-stale-statements
     pr: 601
     checks:
-      - tests/test_guide_commands.py::test_command_block_names_every_subcommand
-      - tests/test_guide_commands.py::test_guide_has_no_roadmap_or_second_quick_start
+      - tests/test_guide_commands.py:
+          - test_command_block_names_every_subcommand
+          - test_guide_has_no_roadmap_or_second_quick_start
   goals-readme-trim:
     issue: 569
     requires: []
@@ -592,10 +694,11 @@ steps:
     base: s2/goals-readme-trim
     pr: 603
     checks:
-      - tests/test_fact_homes_current.py::test_policy_has_no_stale_diagram_claims
-      - tests/test_fact_homes_current.py::test_policy_names_the_diagram_checks
-      - tests/test_fact_homes_current.py::test_unbuilt_decision_is_a_closing_note
-      - tests/test_fact_homes_current.py::test_glossary_names_only_existing_commands
+      - tests/test_fact_homes_current.py:
+          - test_policy_has_no_stale_diagram_claims
+          - test_policy_names_the_diagram_checks
+          - test_unbuilt_decision_is_a_closing_note
+          - test_glossary_names_only_existing_commands
   one-home-for-repeated-facts:
     issue: 571
     requires: []
@@ -603,11 +706,9 @@ steps:
     base: s2/fact-homes-refresh
     pr: 604
     checks:
-      - tests/test_one_home.py::test_features_page_keeps_no_hand_list_of_records
-      - tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
-    edits:
-      - test: tests/test_one_home.py::test_plan_and_goal_schemas_reference_the_one_review_definition
-        why: "Decision 0039 gives a goal criterion an `untestable` field. The test now requires each `untestable` in the plan and goal schemas to reference the one definition in tracking.yaml, where it required none."
+      - tests/test_one_home.py:
+          - test_features_page_keeps_no_hand_list_of_records
+          - test_plan_and_goal_schemas_reference_the_one_review_definition
   stability-page:
     issue: 573
     priority: P1
@@ -616,10 +717,8 @@ steps:
     base: s2/cli-error-contract
     pr: 611
     checks:
-      - tests/test_cli_options.py::test_help_groups_every_command_exactly_once
-    edits:
-      - test: tests/test_cli_options.py::test_help_groups_every_command_exactly_once
-        why: "Decision 0035 replaces `COMMAND_GROUPS` with the command catalog. The test reads the groups from the catalog and now also requires `--help` to print each command in the catalog's order."
+      - tests/test_cli_options.py:
+          - test_help_groups_every_command_exactly_once
   reachable-indexes:
     issue: 574
     requires: []
@@ -630,18 +729,20 @@ steps:
     base: s2/one-home-for-repeated-facts
     pr: 605
     checks:
-      - tests/test_reachable_indexes.py::test_the_generated_decision_list_links_each_record_by_a_relative_path
-      - tests/test_reachable_indexes.py::test_a_stale_plan_list_fails_the_check_and_maps_write_fixes_it
-      - tests/test_reachable_indexes.py::test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links
+      - tests/test_reachable_indexes.py:
+          - test_the_generated_decision_list_links_each_record_by_a_relative_path
+          - test_a_stale_plan_list_fails_the_check_and_maps_write_fixes_it
+          - test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links
+    edits:
+      - test: tests/test_reachable_indexes.py::test_every_decision_and_plan_is_reachable_from_the_readme_by_relative_links
+        why: "now also lists the plans in docs/plans/done (done-plans-aside), so they stay reachable; assertions unchanged"
   record-index-proof:
     issue: 575
     requires: []
     checks:
-      - tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
+      - tests/test_record_index_proof.py:
+          - test_the_seven_record_index_steps_are_proved
     pr: 703
-    edits:
-      - test: tests/test_record_index_proof.py::test_the_seven_record_index_steps_are_proved
-        why: "now passes the Index alone to defined, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
   status-follows-proof:
     issue: 576
     priority: P1
@@ -650,8 +751,14 @@ steps:
     base: s2/warning-noise
     pr: 595
     checks:
-      - tests/test_plan_records.py::test_a_proposed_plan_has_no_step_with_proof
-      - tests/test_plan_records.py::test_a_goal_that_an_active_plan_advances_is_not_proposed
+      - tests/test_plan_records.py:
+          - test_a_proposed_plan_has_no_step_with_proof
+          - test_a_goal_that_an_active_plan_advances_is_not_proposed
+    edits:
+      - test: tests/test_plan_records.py::test_a_proposed_plan_has_no_step_with_proof
+        why: "now also reads the plans in docs/plans/done (done-plans-aside); assertions unchanged"
+      - test: tests/test_plan_records.py::test_a_goal_that_an_active_plan_advances_is_not_proposed
+        why: "now also reads the plans in docs/plans/done (done-plans-aside); assertions unchanged"
   decisions-log-state:
     issue: 577
     priority: P1
@@ -660,11 +767,9 @@ steps:
     base: s2/status-proof-warnings
     pr: 597
     checks:
-      - tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
-      - tests/test_decision_records.py::test_a_decision_without_built_is_not_listed_as_built
-    edits:
-      - test: tests/test_decision_records.py::test_index_shows_whether_an_accepted_decision_is_built
-        why: "Decision 0038 leaves proposed decisions out of the generated list. The proposed decision in the test no longer has a row, so the test asserts that it is absent, where it asserted a `no` in its `Built` column."
+      - tests/test_decision_records.py:
+          - test_index_shows_whether_an_accepted_decision_is_built
+          - test_a_decision_without_built_is_not_listed_as_built
   gap-fields:
     priority: P3
     requires: []
@@ -675,7 +780,8 @@ steps:
     base: s2/decisions-log-state
     pr: 598
     checks:
-      - tests/test_goal_governance.py::test_query_baseline_note_lives_with_the_research_notes
+      - tests/test_goal_governance.py:
+          - test_query_baseline_note_lives_with_the_research_notes
   warning-noise:
     issue: 581
     requires: []
@@ -683,16 +789,20 @@ steps:
     base: main
     pr: 594
     checks:
-      - tests/test_unrouted_steps.py::test_a_step_that_has_not_started_does_not_warn
-      - tests/test_constant_fields.py::test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_from_it_does
-      - tests/test_plan_records.py::test_a_plan_may_omit_its_trunk_and_defaults_to_main
+      - tests/test_unrouted_steps.py:
+          - test_a_step_that_has_not_started_does_not_warn
+      - tests/test_constant_fields.py:
+          - test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_from_it_does
+      - tests/test_plan_records.py:
+          - test_a_plan_may_omit_its_trunk_and_defaults_to_main
   default-departures:
     requires: [warning-noise]
     branch: claude/cool-galileo-23jary-default-fields
     base: claude/cool-galileo-23jary
     pr: 934
     checks:
-      - tests/test_constant_fields.py::test_a_value_that_departs_from_the_default_while_a_record_omits_the_field_does_not_warn
+      - tests/test_constant_fields.py:
+          - test_a_value_that_departs_from_the_default_while_a_record_omits_the_field_does_not_warn
   record-hygiene:
     priority: P3
     requires: []
@@ -704,8 +814,9 @@ steps:
     base: s2/governance-example
     pr: 599
     checks:
-      - tests/test_adoption.py::test_unknown_row_cites_the_criterion_that_proves_it
-      - tests/test_adoption.py::test_precommit_config_rewrites_the_scorecard
+      - tests/test_adoption.py:
+          - test_unknown_row_cites_the_criterion_that_proves_it
+          - test_precommit_config_rewrites_the_scorecard
   audit-closeout:
     requires: []
   pinned-docs-match-release:
@@ -716,7 +827,8 @@ steps:
     base: s2/ci-health-flag
     pr: 625
     checks:
-      - tests/test_release_version.py::test_pinned_docs_cannot_name_what_their_tag_lacks
+      - tests/test_release_version.py:
+          - test_pinned_docs_cannot_name_what_their_tag_lacks
   first-run-finding:
     issue: 585
     priority: P1
@@ -728,8 +840,9 @@ steps:
     base: s2/stability-page
     pr: 612
     checks:
-      - tests/test_ubiq.py::test_init_first_check_is_silent_and_init_lists_candidates
-      - tests/test_ubiq.py::test_init_says_why_no_candidates
+      - tests/test_ubiq.py:
+          - test_init_first_check_is_silent_and_init_lists_candidates
+          - test_init_says_why_no_candidates
   malformed-input-guard:
     issue: 586
     requires: []
@@ -737,7 +850,8 @@ steps:
     base: s2/malformed-record-crash
     pr: 628
     checks:
-      - tests/test_malformed_input_guard.py::test_a_malformed_record_field_never_ends_a_command_in_a_traceback
+      - tests/test_malformed_input_guard.py:
+          - test_a_malformed_record_field_never_ends_a_command_in_a_traceback
   cli-parser-guard:
     issue: 587
     requires: []
@@ -745,8 +859,9 @@ steps:
     base: s2/generated-reference-blocks
     pr: 608
     checks:
-      - tests/test_reference_blocks.py::test_no_option_is_defined_at_two_levels_without_a_suppressed_default
-      - tests/test_reference_blocks.py::test_every_subcommand_is_in_the_generated_command_list
+      - tests/test_reference_blocks.py:
+          - test_no_option_is_defined_at_two_levels_without_a_suppressed_default
+          - test_every_subcommand_is_in_the_generated_command_list
   structure-lint-ratchet:
     issue: 588
     requires: []
@@ -754,7 +869,8 @@ steps:
     base: s2/split-sync-module
     pr: 643
     checks:
-      - tests/test_lint_structure.py::test_new_structure_violation_fails_lint
+      - tests/test_lint_structure.py:
+          - test_new_structure_violation_fails_lint
   generated-reference-blocks:
     issue: 589
     requires: []
@@ -762,9 +878,10 @@ steps:
     base: s2/sync-root-flag
     pr: 607
     checks:
-      - tests/test_reference_blocks.py::test_a_stale_reference_block_is_reported_and_maps_write_repairs_it
-      - tests/test_reference_blocks.py::test_repository_docs_hold_current_reference_blocks
-      - tests/test_reference_blocks.py::test_every_subcommand_is_in_the_generated_command_list
+      - tests/test_reference_blocks.py:
+          - test_a_stale_reference_block_is_reported_and_maps_write_repairs_it
+          - test_repository_docs_hold_current_reference_blocks
+          - test_every_subcommand_is_in_the_generated_command_list
   status-proof-warnings:
     issue: 590
     requires: []
@@ -772,9 +889,10 @@ steps:
     base: s2/status-follows-proof
     pr: 596
     checks:
-      - tests/test_status_proof_warnings.py::test_a_proposed_goal_that_an_active_plan_advances_is_w024
-      - tests/test_status_proof_warnings.py::test_a_proposed_decision_that_a_document_cites_is_w022
-      - tests/test_status_proof_warnings.py::test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved
+      - tests/test_status_proof_warnings.py:
+          - test_a_proposed_goal_that_an_active_plan_advances_is_w024
+          - test_a_proposed_decision_that_a_document_cites_is_w022
+          - test_the_sync_and_next_note_a_proposed_plan_with_most_steps_proved
   ci-health-flag:
     issue: 591
     requires: []
@@ -782,10 +900,11 @@ steps:
     base: s2/commit-author-check
     pr: 624
     checks:
-      - tests/test_ci_health.py::test_failure_rate_counts_failures_and_timeouts_but_not_superseded_pull_request_runs
-      - tests/test_ci_health.py::test_p90_is_the_nearest_rank_of_the_run_times
-      - tests/test_ci_health.py::test_evaluate_names_only_the_metrics_over_their_limit
-      - tests/test_ci_health.py::test_workflow_is_scheduled_states_every_limit_and_writes_no_issue
+      - tests/test_ci_health.py:
+          - test_failure_rate_counts_failures_and_timeouts_but_not_superseded_pull_request_runs
+          - test_p90_is_the_nearest_rank_of_the_run_times
+          - test_evaluate_names_only_the_metrics_over_their_limit
+          - test_workflow_is_scheduled_states_every_limit_and_writes_no_issue
   release-recipe-tag:
     issue: 592
     priority: P1
@@ -794,8 +913,9 @@ steps:
     base: s2/structure-lint-ratchet
     pr: 644
     checks:
-      - tests/test_no_code_checks.py::test_the_recipe_takes_the_ubiq_hook_from_the_checkout_not_from_the_pinned_tag
-      - tests/test_no_code_checks.py::test_the_recipe_fails_when_the_example_has_no_ubiq_pin_to_replace
+      - tests/test_no_code_checks.py:
+          - test_the_recipe_takes_the_ubiq_hook_from_the_checkout_not_from_the_pinned_tag
+          - test_the_recipe_fails_when_the_example_has_no_ubiq_pin_to_replace
   release-dry-run:
     issue: 593
     requires: []
@@ -803,7 +923,8 @@ steps:
     base: s2/workflow-code-to-scripts
     pr: 617
     checks:
-      - tests/test_release_version.py::test_release_dry_run_covers_what_the_release_pins_and_runs
+      - tests/test_release_version.py:
+          - test_release_dry_run_covers_what_the_release_pins_and_runs
   release-wait-shared:
     priority: P3
     requires: []
@@ -811,8 +932,9 @@ steps:
     base: s2b/plan
     pr: 886
     checks:
-      - tests/test_command_shape.py::test_the_release_script_waits_for_checks_with_the_push_script_loop
-      - tests/test_command_shape.py::test_a_failed_check_names_the_failure_text_the_caller_gives
+      - tests/test_command_shape.py:
+          - test_the_release_script_waits_for_checks_with_the_push_script_loop
+          - test_a_failed_check_names_the_failure_text_the_caller_gives
   adoption-measure-once:
     priority: P3
     requires: []
@@ -820,7 +942,8 @@ steps:
     base: s2b/plan
     pr: 886
     checks:
-      - tests/test_command_shape.py::test_adoption_with_results_measures_the_repository_once
+      - tests/test_command_shape.py:
+          - test_adoption_with_results_measures_the_repository_once
   candidate-data:
     priority: P3
     requires: []
@@ -828,7 +951,8 @@ steps:
     base: s2b/records
     pr: 882
     checks:
-      - tests/test_views_shape.py::test_map_sync_reads_no_record_again_and_keeps_no_one_entry_tables
+      - tests/test_views_shape.py:
+          - test_map_sync_reads_no_record_again_and_keeps_no_one_entry_tables
   candidate-state:
     priority: P3
     requires: []
@@ -836,7 +960,8 @@ steps:
     base: s2b/records
     pr: 882
     checks:
-      - tests/test_views_shape.py::test_the_state_of_a_map_candidate_is_decided_once_on_the_candidate
+      - tests/test_views_shape.py:
+          - test_the_state_of_a_map_candidate_is_decided_once_on_the_candidate
   query-filters:
     priority: P3
     requires: []
@@ -844,7 +969,8 @@ steps:
     base: s2b/records
     pr: 882
     checks:
-      - tests/test_views_shape.py::test_query_filters_travel_as_one_value_and_the_repository_query_lives_in_query
+      - tests/test_views_shape.py:
+          - test_query_filters_travel_as_one_value_and_the_repository_query_lives_in_query
   unreachable-branches:
     priority: P3
     requires: []
@@ -852,12 +978,13 @@ steps:
     base: s2b/sync
     pr: 884
     checks:
-      - tests/test_core_shape.py::test_unreferenced_takes_no_modules_it_never_reads
-      - tests/test_core_shape.py::test_a_delimiter_states_every_field_and_its_qualified_pattern_is_never_none
-      - tests/test_core_shape.py::test_restated_values_reads_the_document_without_a_fallback_parse
-      - tests/test_core_shape.py::test_the_tolerant_feature_reader_returns_only_its_scenarios
-      - tests/test_core_shape.py::test_support_check_builds_diagnostics_without_a_renamed_constructor
-      - tests/test_core_shape.py::test_a_state_diagram_renders_from_facts_without_reading_the_record
+      - tests/test_core_shape.py:
+          - test_unreferenced_takes_no_modules_it_never_reads
+          - test_a_delimiter_states_every_field_and_its_qualified_pattern_is_never_none
+          - test_restated_values_reads_the_document_without_a_fallback_parse
+          - test_the_tolerant_feature_reader_returns_only_its_scenarios
+          - test_support_check_builds_diagnostics_without_a_renamed_constructor
+          - test_a_state_diagram_renders_from_facts_without_reading_the_record
   delimiter-parsed-once:
     priority: P3
     requires: []
@@ -865,7 +992,8 @@ steps:
     base: s2b/sync
     pr: 884
     checks:
-      - tests/test_core_shape.py::test_a_delimiter_compiles_from_the_values_config_validated_not_the_raw_mapping
+      - tests/test_core_shape.py:
+          - test_a_delimiter_compiles_from_the_values_config_validated_not_the_raw_mapping
   config-validation-helpers:
     priority: P3
     requires: []
@@ -873,9 +1001,10 @@ steps:
     base: s2b/sync
     pr: 884
     checks:
-      - tests/test_core_shape.py::test_config_tests_a_mapping_in_one_helper
-      - tests/test_core_shape.py::test_a_malformed_map_preset_is_invalid_config_with_a_typo_hint
-      - tests/test_core_shape.py::test_each_sync_default_is_stated_once_where_config_reads_it
+      - tests/test_core_shape.py:
+          - test_config_tests_a_mapping_in_one_helper
+          - test_a_malformed_map_preset_is_invalid_config_with_a_typo_hint
+          - test_each_sync_default_is_stated_once_where_config_reads_it
   lenient-vocabulary:
     priority: P3
     requires: []
@@ -883,8 +1012,12 @@ steps:
     base: s2b/check
     pr: 883
     checks:
-      - tests/test_core_shape.py::test_a_lenient_repository_graph_reads_a_linked_field_as_the_scan_does
-      - tests/test_core_shape.py::test_no_reader_takes_a_lenient_flag_beside_the_index_that_holds_it
+      - tests/test_core_shape.py:
+          - test_a_lenient_repository_graph_reads_a_linked_field_as_the_scan_does
+          - test_no_reader_takes_a_lenient_flag_beside_the_index_that_holds_it
+    edits:
+      - test: tests/test_core_shape.py::test_no_reader_takes_a_lenient_flag_beside_the_index_that_holds_it
+        why: "Decision 0043 moves the readers into the package `ubiq.checked`, so the test imports them from their new paths; assertions unchanged"
   scan-errors-always-kept:
     priority: P3
     requires: []
@@ -892,7 +1025,8 @@ steps:
     base: s2b/check
     pr: 883
     checks:
-      - tests/test_index_shape.py::test_check_reports_an_unscannable_schema_pattern_beside_the_other_diagnostics
+      - tests/test_index_shape.py:
+          - test_check_reports_an_unscannable_schema_pattern_beside_the_other_diagnostics
   sync-thin-wrappers:
     priority: P3
     requires: []
@@ -900,11 +1034,9 @@ steps:
     base: s2b/scripts-commands
     pr: 885
     checks:
-      - tests/test_sync_shape.py::test_the_sync_has_no_one_line_wrappers_for_attention_stacks_printing_or_feature_paths
-      - tests/test_sync_shape.py::test_a_desired_item_derives_its_close_reason_from_deferred
-    edits:
-      - test: tests/test_sync_shape.py::test_the_sync_has_no_one_line_wrappers_for_attention_stacks_printing_or_feature_paths
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync_shape.py:
+          - test_the_sync_has_no_one_line_wrappers_for_attention_stacks_printing_or_feature_paths
+          - test_a_desired_item_derives_its_close_reason_from_deferred
   step-pull-coverage:
     priority: P3
     requires: []
@@ -912,16 +1044,10 @@ steps:
     base: s2b/scripts-commands
     pr: 885
     checks:
-      - tests/test_sync_shape.py::test_only_landed_spells_the_step_marker_and_the_issue_fields_of_a_pull_request
-      - tests/test_sync_shape.py::test_only_landed_filters_the_closed_pull_requests_that_landed_a_step
-      - tests/test_sync_shape.py::test_only_proof_maps_each_step_to_whether_it_is_proved
-    edits:
-      - test: tests/test_sync_shape.py::test_only_landed_spells_the_step_marker_and_the_issue_fields_of_a_pull_request
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
-      - test: tests/test_sync_shape.py::test_only_landed_filters_the_closed_pull_requests_that_landed_a_step
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
-      - test: tests/test_sync_shape.py::test_only_proof_maps_each_step_to_whether_it_is_proved
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync_shape.py:
+          - test_only_landed_spells_the_step_marker_and_the_issue_fields_of_a_pull_request
+          - test_only_landed_filters_the_closed_pull_requests_that_landed_a_step
+          - test_only_proof_maps_each_step_to_whether_it_is_proved
   label-prefix-on-options:
     priority: P3
     requires: []
@@ -929,10 +1055,8 @@ steps:
     base: s2b/scripts-commands
     pr: 885
     checks:
-      - tests/test_sync_shape.py::test_the_label_prefix_is_a_setting_of_the_run_not_of_each_desired_item
-    edits:
-      - test: tests/test_sync_shape.py::test_the_label_prefix_is_a_setting_of_the_run_not_of_each_desired_item
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync_shape.py:
+          - test_the_label_prefix_is_a_setting_of_the_run_not_of_each_desired_item
   step-spans:
     priority: P3
     requires: []
@@ -940,13 +1064,9 @@ steps:
     base: s2b/scripts-commands
     pr: 885
     checks:
-      - tests/test_sync_shape.py::test_one_parser_reads_the_step_spans_of_a_plan
-      - tests/test_sync_shape.py::test_open_and_closed_pull_requests_build_their_shared_fields_once
-    edits:
-      - test: tests/test_sync_shape.py::test_one_parser_reads_the_step_spans_of_a_plan
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
-      - test: tests/test_sync_shape.py::test_open_and_closed_pull_requests_build_their_shared_fields_once
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync_shape.py:
+          - test_one_parser_reads_the_step_spans_of_a_plan
+          - test_open_and_closed_pull_requests_build_their_shared_fields_once
   tracked-stacks:
     priority: P3
     requires: []
@@ -954,10 +1074,8 @@ steps:
     base: s2b/scripts-commands
     pr: 885
     checks:
-      - tests/test_sync_shape.py::test_the_snapshot_carries_the_tracked_records_once_and_plan_derives_their_stacks
-    edits:
-      - test: tests/test_sync_shape.py::test_the_snapshot_carries_the_tracked_records_once_and_plan_derives_their_stacks
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync_shape.py:
+          - test_the_snapshot_carries_the_tracked_records_once_and_plan_derives_their_stacks
   sync-action-table:
     priority: P3
     requires: []
@@ -965,10 +1083,8 @@ steps:
     base: s2b/scripts-commands
     pr: 885
     checks:
-      - tests/test_sync_shape.py::test_one_table_classifies_each_action_for_drift_and_the_reports
-    edits:
-      - test: tests/test_sync_shape.py::test_one_table_classifies_each_action_for_drift_and_the_reports
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync_shape.py:
+          - test_one_table_classifies_each_action_for_drift_and_the_reports
   record-prs-out-of-planner:
     priority: P3
     requires: []
@@ -976,10 +1092,8 @@ steps:
     base: s2b/scripts-commands
     pr: 885
     checks:
-      - tests/test_sync_shape.py::test_the_record_prs_mode_lives_in_landed_and_reads_github_through_public_methods
-    edits:
-      - test: tests/test_sync_shape.py::test_the_record_prs_mode_lives_in_landed_and_reads_github_through_public_methods
-        why: "Decision 0040 moves the module this test reads into `ubiq.tracking`; only the import or path changed."
+      - tests/test_sync_shape.py:
+          - test_the_record_prs_mode_lives_in_landed_and_reads_github_through_public_methods
   index-carries-config:
     priority: P3
     requires: []
@@ -987,15 +1101,11 @@ steps:
     base: s2b/views
     pr: 889
     checks:
-      - tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
-      - tests/test_index_shape.py::test_bound_schema_takes_no_root_it_never_read
-      - tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
+      - tests/test_index_shape.py:
+          - test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
+          - test_bound_schema_takes_no_root_it_never_read
+          - test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
     issue: 897
-    edits:
-      - test: tests/test_index_shape.py::test_no_function_takes_a_configuration_or_root_beside_the_index_that_holds_it
-        why: "no function is held back any more: the list of exceptions is gone and the guard compares against the entry points alone (index-carries-config-cited)"
-      - test: tests/test_index_shape.py::test_only_the_listed_functions_create_an_index_when_the_caller_passes_none
-        why: "the fallback list shrinks to the one entry point, build, now named CREATES_INDEX, so every other function takes the index it is given (index-carries-config-cited)"
   index-carries-config-cited:
     issue: 907
     priority: P3
@@ -1004,7 +1114,8 @@ steps:
     base: claude/ubiq-merge-order-reorient-2ss9wx
     pr: 895
     checks:
-      - tests/test_index_shape.py::test_the_functions_that_cited_tests_call_take_the_index_alone
+      - tests/test_index_shape.py:
+          - test_the_functions_that_cited_tests_call_take_the_index_alone
   generated-block-table:
     priority: P3
     requires: []
@@ -1029,50 +1140,52 @@ steps:
     base: pi/plan-issue-decision
     pr: 681
     checks:
-      - tests/test_plan_records.py::test_a_plan_may_omit_its_issue
-      - tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
-    edits:
-      - test: tests/test_plan_records.py::test_the_sync_reads_a_plan_without_an_issue
-        why: "now passes the Index alone to RecordFile.read, with no root or configuration beside it (index-carries-config-cited); assertions unchanged"
+      - tests/test_plan_records.py:
+          - test_a_plan_may_omit_its_issue
+          - test_the_sync_reads_a_plan_without_an_issue
   plan-issue-opened:
     requires: []
     branch: pi/plan-issue-opened
     base: pi/plan-issue-optional
     pr: 680
     checks:
-      - tests/test_plan_issue.py::test_an_active_plan_without_an_issue_opens_one_with_its_marker
-      - tests/test_plan_issue.py::test_a_step_becomes_a_sub_issue_of_the_issue_that_carries_the_plan_marker
-      - tests/test_plan_issue.py::test_the_step_links_wait_as_pending_while_the_same_run_opens_the_plan_issue
-      - tests/test_plan_issue.py::test_the_plan_issue_is_created_before_the_steps_that_wait_on_it
-      - tests/test_plan_issue.py::test_the_sync_reads_the_sub_issues_of_the_plan_issue_it_found_by_its_marker
-      - tests/test_plan_issue.py::test_the_marker_of_a_plan_that_mirrors_no_issue_is_no_orphan
+      - tests/test_plan_issue.py:
+          - test_an_active_plan_without_an_issue_opens_one_with_its_marker
+          - test_a_step_becomes_a_sub_issue_of_the_issue_that_carries_the_plan_marker
+          - test_the_step_links_wait_as_pending_while_the_same_run_opens_the_plan_issue
+          - test_the_plan_issue_is_created_before_the_steps_that_wait_on_it
+          - test_the_sync_reads_the_sub_issues_of_the_plan_issue_it_found_by_its_marker
+          - test_the_marker_of_a_plan_that_mirrors_no_issue_is_no_orphan
   plan-issue-write-back:
     requires: []
     branch: pi/plan-issue-write-back
     base: pi/plan-issue-opened
     pr: 679
     checks:
-      - tests/test_landed_steps.py::test_set_plan_issue_adds_the_field_after_the_status
-      - tests/test_landed_steps.py::test_record_prs_writes_the_issue_the_sync_opened_for_an_active_plan
+      - tests/test_landed_steps.py:
+          - test_set_plan_issue_adds_the_field_after_the_status
+          - test_record_prs_writes_the_issue_the_sync_opened_for_an_active_plan
   fewer-commands-own-issue:
     requires: []
     branch: pi/fewer-commands-own-issue
     base: pi/plan-issue-write-back
     pr: 678
     checks:
-      - tests/test_plan_issue.py::test_plan_fewer_commands_never_borrows_issue_460
+      - tests/test_plan_issue.py:
+          - test_plan_fewer_commands_never_borrows_issue_460
   decision-queue-own-issue:
     requires: []
     branch: pi/decision-queue-own-issue
     base: pi/accept-plan-issue-decision
     pr: 754
     checks:
-      - tests/test_plan_issue.py::test_plan_decision_queue_never_borrows_issue_118
+      - tests/test_plan_issue.py:
+          - test_plan_decision_queue_never_borrows_issue_118
 ---
 
 # Simplify ubiq's internals, part 2
 
-Plan [simplification](simplification.md) left two steps open for design: `record-index` and `unreferenced-symbols`. Their design is settled, so they move here, and plan `simplification` is done. Like that plan, a step gets `checks:` in the pull request that starts its work, which cites the tests that prove it. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
+Plan [simplification](done/simplification.md) left two steps open for design: `record-index` and `unreferenced-symbols`. Their design is settled, so they move here, and plan `simplification` is done. Like that plan, a step gets `checks:` in the pull request that starts its work, which cites the tests that prove it. See [plan behavior](../github-sync.md#plan-behavior) for how each step syncs.
 
 `unreferenced-symbols` starts after `record-index`, so it counts references through the same index.
 `confirm-comments` is tracked by its pull request and has no issue, and it needs no other step first. The audit steps are in the [Audit steps](#audit-steps) section.
@@ -1105,7 +1218,7 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 
 ### Bugs
 
-- `malformed-record-crash`: `ubiq check`, `ubiq sync github`, and `ubiq next` stop with a traceback when a goal or plan record has a malformed nested field. Reproduced: set a criterion to `assessment: met` with no `review`, and `ubiq check` raises `KeyError: 'review'` from `goal_desired` in [sync.py](../../src/ubiq/tracking/sync.py) (line 339) instead of reporting E009. The same class: `_goal_body` indexes `criterion['support']` and `criterion['gap']`, and `.get` is called on a criterion or step that is not a mapping. `_Kind.load` converts only `RecordError`, and the adoption rule in [build.py](../../src/ubiq/build.py) catches `OSError`, `ValueError`, `MeasurementError` and `SyncError`. No criterion is `met` today, so the first person who marks one and forgets `review` gets the traceback. Step `load-data-errors` of plan [simplification](simplification.md) fixed the unreadable-YAML variant only. Turn `KeyError`, `TypeError` and `AttributeError` from `_Records.desired` into a `SyncError` that names the record, so the author sees the schema's E009.
+- `malformed-record-crash`: `ubiq check`, `ubiq sync github`, and `ubiq next` stop with a traceback when a goal or plan record has a malformed nested field. Reproduced: set a criterion to `assessment: met` with no `review`, and `ubiq check` raises `KeyError: 'review'` from `goal_desired` in [sync.py](../../src/ubiq/tracking/sync.py) (line 339) instead of reporting E009. The same class: `_goal_body` indexes `criterion['support']` and `criterion['gap']`, and `.get` is called on a criterion or step that is not a mapping. `_Kind.load` converts only `RecordError`, and the adoption rule in [build.py](../../src/ubiq/build.py) catches `OSError`, `ValueError`, `MeasurementError` and `SyncError`. No criterion is `met` today, so the first person who marks one and forgets `review` gets the traceback. Step `load-data-errors` of plan [simplification](done/simplification.md) fixed the unreadable-YAML variant only. Turn `KeyError`, `TypeError` and `AttributeError` from `_Records.desired` into a `SyncError` that names the record, so the author sees the schema's E009.
 - `sync-root-flag`: `ubiq sync --root DIR github ...` ignores `DIR`. `--root` is defined on both `sync` and `sync github` in [cli.py](../../src/ubiq/cli.py) (lines 1140 and 1146), and the subparser default `.` overwrites the parsed value: `parser().parse_args(['sync', '--root', '/some/repo', 'github', '--check']).root` is `'.'`. An `--apply` can therefore run against the current directory when another one was named. `ubiq sync --write github` is also accepted and ignored. Give the nested `--root` `default=argparse.SUPPRESS`, and reject `--write` together with `github`.
 - `results-and-apply-errors`: Two failure paths end in a traceback. `ubiq adoption --results FILE` raises `TypeError` for `{"version": 1, "results": {}}` and `KeyError: 'feature'` for `{"version": 1, "results": [{}]}`: `load_results` in [scenarios.py](../../src/ubiq/scenarios.py) raises them, `_sync` and `cmd_next` in `sync.py` catch them, and `cmd_adoption` in `cli.py` does not. In `_sync`, `github.apply` sits in a `try`/`finally` with no `except`, so an HTTP error on a write, such as a rate-limit 403, ends as a traceback with exit 1, the same code as "findings a sync cannot fix" (found with a stub transport, not run against GitHub). Raise one `ResultsError(ValueError)` from `load_results`, catch `OSError` around `apply`, print `error:` and return 2.
 - `github-paging`: `_commits` in `sync.py` reads one page of 100 commits, so a pull request with more commits loses the later `Refs #n` lines and closing keywords. The adapter has eight hand-written page loops and nine spellings of the `https://api.github.com/repos/{repo}` base URL. Add one `_paged(path)` generator and one base URL, and read commits through it.
@@ -1123,9 +1236,9 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 - `leaf-types-module`: The 11 forced function-level imports come from five misplaced symbols. `LoadError` lives in `schemas.py`, and `files`, `scan` and `records` need it. `Diagnostic` lives in [check.py](../../src/ubiq/check.py), which imports `scan`, and `blocks` needs it. `FRONTMATTER_RE` lives in `records.py`, and `markdown` imports `records` only for it. [index.py](../../src/ubiq/index.py) imports `schemas`, `records` and `markdown` at load, though [decision 0017](../decisions/0017-one-record-index-per-run.md) says the index sits below `glossary` and `schemas`, so the modules it serves import it lazily. And [config.py](../../src/ubiq/config.py) validates `record_maps.presets`. Move `LoadError`, `Diagnostic`, `FRONTMATTER_RE` and the two YAML loaders to a leaf module, parse map presets in `config`, and correct the layering sentence in decision 0017 or the code. Do this after `hoist-lazy-imports`.
 - `index-only-reads`: Decision 0017 says the index is the only way a command reads a file, and the code keeps a second path. 69 signatures take `index: Index | None` against 39 that require it, and each optional one keeps an uncached fallback (`records.py`, `globs.py`, [discovery.py](../../src/ubiq/discovery.py), `schemas.py`, `index.py`). A check reads files directly in `build.py`, [catalog.py](../../src/ubiq/catalog.py), [state_diagram.py](../../src/ubiq/state_diagram.py), [support_check.py](../../src/ubiq/support_check.py), [candidates.py](../../src/ubiq/candidates.py), [overlap.py](../../src/ubiq/overlap.py) and [readmes.py](../../src/ubiq/readmes.py), and [dependencies.py](../../src/ubiq/dependencies.py) holds an index that it does not pass on. `RecordFile.read` drops the frontmatter text, so [moves.py](../../src/ubiq/moves.py) and [decisions.py](../../src/ubiq/decisions.py) each keep a `_field_line` that reads the file again, `load_goal` reads the goal again, and seven diagnostics in `scenarios.py` point at line 1. One check reads 31 files more than once. The record index tests use a fixture with no goals, moves or adoption, so they do not see this. Require `index` on the load path, delete the fallbacks, carry the text on `RecordFile`, and delete both `_field_line` copies.
 - `load-config-sections`: `load_config` in `config.py` is one function of about 200 lines with a cyclomatic complexity of 51. Edges, sync, coverage, support, fences and policies have helper parsers; glossary rules, the Spec Kit walk, catalogs, schemas, delimiters, symbols and adoption are inline. `Config.adoption` and `Config.maps` stay raw dicts, and `maps` is parsed again twice in [record_maps.py](../../src/ubiq/record_maps.py). The messages are bespoke, so a JSON Schema is not a replacement. Give each inline section a parser like the existing ones, and store parsed presets on `Config`.
-- `one-fence-reader`: Fence tracking exists in four places with three grammars that disagree: [markdown.py](../../src/ubiq/markdown.py), [blocks.py](../../src/ubiq/blocks.py), [field_edits.py](../../src/ubiq/field_edits.py) and [view_edits.py](../../src/ubiq/view_edits.py). Snippets show three differences: a `~~~` fence with a backtick in its info string, a tab-indented fence, and a fence closed by a line that carries an info string. The effect today is small, because `plan_field_links` filters by the scanner's references. Step `marked-blocks` of plan [simplification](simplification.md) unified markers, not fences. Add one fence iterator in `markdown.py`, and use it in all four.
+- `one-fence-reader`: Fence tracking exists in four places with three grammars that disagree: [markdown.py](../../src/ubiq/markdown.py), [blocks.py](../../src/ubiq/blocks.py), [field_edits.py](../../src/ubiq/field_edits.py) and [view_edits.py](../../src/ubiq/view_edits.py). Snippets show three differences: a `~~~` fence with a backtick in its info string, a tab-indented fence, and a fence closed by a line that carries an info string. The effect today is small, because `plan_field_links` filters by the scanner's references. Step `marked-blocks` of plan [simplification](done/simplification.md) unified markers, not fences. Add one fence iterator in `markdown.py`, and use it in all four.
 - `frontmatter-key-lines`: "The line of a frontmatter key" is written five to seven times: in [xref.py](../../src/ubiq/xref.py) (twice), `readmes.py`, `state_diagram.py`, `scan.py`, `schemas.py` and `catalog.py`. `value_of` in `scan.py` and `field_text` in `field_edits.py` overlap, and the second uses a third loader, `yaml.BaseLoader`. In `xref.py`, `values`, `instances` and `groups` are three copies of one recursive walker that differ only in the base case, and `pr_numbers` does the job of `step_prs` in `record_maps.py`, which lacks the bool exclusion. Add one `Entry` view that maps a key path to its line, make `values` and `groups` filters over `instances`, and have `step_prs` call `pr_numbers`.
-- `module-jobs`: Some modules hold two jobs, and some jobs have several homes. `record_maps.py` holds preset parsing, views, and release inclusion through `git log`. [baseline.py](../../src/ubiq/baseline.py) holds an unrelated `Problem` type, one of three diagnostic shapes with `check.py` and `state_diagram.py`. Git subprocess calls sit outside [revision.py](../../src/ubiq/revision.py), in `coverage.py`, `field_edits.py` and `record_maps.py`. Relative-path display is written again in [writes.py](../../src/ubiq/writes.py), `baseline.py`, [related.py](../../src/ubiq/related.py), `readmes.py`, `schemas.py` and `build.py`. [advances.py](../../src/ubiq/advances.py) keeps an eighth copy of the schema-file walk that step `schema-file-walk` of plan [simplification](simplification.md) did not list, and it imports the private `_readable_annotations`; [cycles.py](../../src/ubiq/cycles.py) imports the private `_in_namespace`. Give git calls, path display, and the schema-file walk one owner each, and make the two private names public or move their callers.
+- `module-jobs`: Some modules hold two jobs, and some jobs have several homes. `record_maps.py` holds preset parsing, views, and release inclusion through `git log`. [baseline.py](../../src/ubiq/baseline.py) holds an unrelated `Problem` type, one of three diagnostic shapes with `check.py` and `state_diagram.py`. Git subprocess calls sit outside [revision.py](../../src/ubiq/revision.py), in `coverage.py`, `field_edits.py` and `record_maps.py`. Relative-path display is written again in [writes.py](../../src/ubiq/writes.py), `baseline.py`, [related.py](../../src/ubiq/related.py), `readmes.py`, `schemas.py` and `build.py`. [advances.py](../../src/ubiq/advances.py) keeps an eighth copy of the schema-file walk that step `schema-file-walk` of plan [simplification](done/simplification.md) did not list, and it imports the private `_readable_annotations`; [cycles.py](../../src/ubiq/cycles.py) imports the private `_in_namespace`. Give git calls, path display, and the schema-file walk one owner each, and make the two private names public or move their callers.
 - `proof-judgment`: The judgment "is this record proved" is spread over four modules. `sync.py` holds `_criterion_met`, `_executable_outcome`, `_executable_text`, `_review_text` and `_step_proof`, with per-kind copies in `goal_desired`, `plan_desired` and `feature_desired`. `scenarios.py` holds the proof-routing diagnostics (W011, W012, W014, W017, E019) and restates the predicate. `advances.py` takes two callbacks so that it need not import `sync`. One scenario proof has two phrasings. Add one `judge` function in `proof.py` that returns the outcome and its text, and move those diagnostics beside it.
 - `sync-plan-shape`: `plan()` in `sync.py` has 14 parameters, 8 of them passed by position, and 133 lines. Five findings that behave like facts sit inline beside `FACTS`, and there are ten switches on `item.kind`, although the module docstring says a new fact changes nothing else. `Desired` has 28 fields. `_sync` has 110 lines, reads environment variables in four places, and uses six `getattr(args, ...)` calls only because eight test files build partial namespaces by hand. Pass one snapshot dataclass to `plan`, turn the inline blocks into fact functions, pass one options object, and give each output mode a function.
 - `split-sync-module`: `sync.py` has 2,459 lines and splits along its own banners: types (150 lines), records to `Desired` (745), the planner (890), the GitHub adapter (350), and the command (330, of which `ubiq next` is 85). Name use across those sections is acyclic. The costs to plan for are the sidecar [sync.md](../../src/ubiq/tracking/sync.md) (34 symbol records), `symbols.coverage`, and the references to `symbol:ubiq.sync.*` in [feature.yaml](../../.ubiq/schemas/feature.yaml). Extract the adapter first and `ubiq next` second. Do this after `sync-plan-shape`.
@@ -1242,9 +1355,21 @@ Dropped: the audit also found that `diagram` in [record_maps.py](../../src/ubiq/
 - `tracked-stacks`: `Stack` mirrors three fields of `Desired`, and `Snapshot` carries the same records twice. Keep the tracked records on `Snapshot` and derive the stacks in `plan`. Change their symbol records in [sync.md](../../src/ubiq/tracking/sync.md) in the same pull request.
 - `sync-action-table`: `main` now classifies each action in `ACTIONS`, which the audit asked for, but `NOT_DRIFT` and `REPORT_ONLY` restate two of its classes as tuples, and `_report_unbacked` and `_report_stale` each print one class that `_report` can print. Make `drift` and `_report_only` read `ACTIONS`, and print the listed classes in one function. Keep the exceptions for `unbacked` and `pending`.
 - `record-prs-out-of-planner`: The `--record-prs` mode, with the status writing that `main` added, is about 200 lines inside the planner. It calls the private `_paged`, `_call` and `_issue` of `github.py`. Give `GitHub` public reads, move the mode beside `set_step_pr` in `landed.py`, and keep the [module map](../module-map.md) true.
-- `generated-block-table`: Five generated blocks have five implementations: [decisions.py](../../src/ubiq/decisions.py) and [plan_index.py](../../src/ubiq/plan_index.py) share all but the kind and the rows, the test for exactly one readable block is written several times, and [reference_blocks.py](../../src/ubiq/reference_blocks.py) has its own check and rewrite. Keep one mechanism with a row for each block. Plan [fewer-commands](fewer-commands.md) moved these generators into `ubiq maps`, so the step can start.
+- `generated-block-table`: Five generated blocks have five implementations: [decisions.py](../../src/ubiq/decisions.py) and [plan_index.py](../../src/ubiq/plan_index.py) share all but the kind and the rows, the test for exactly one readable block is written several times, and [reference_blocks.py](../../src/ubiq/reference_blocks.py) has its own check and rewrite. Keep one mechanism with a row for each block. Plan [fewer-commands](done/fewer-commands.md) moved these generators into `ubiq maps`, so the step can start.
 - `kind-table`: `_Kind` in `sync.py` has four subclasses, and each `desired` method only unpacks the context into a public function with the same parameters. A table with a row for each kind can replace the classes. About 140 test calls use the `*_desired` functions, and `typed-work-records` changes their arguments, so do this step after it.
 - `tracking-package`: Move `sync`, `github`, `landed`, and `ready` into the package [src/ubiq/tracking](../../src/ubiq/tracking) as [decision 0040](../decisions/0040-tracking-package.md) says, and make the module map and the tests that list the modules walk the package.
+- `checked-package-decision`: Accept or reject [decision 0043](../decisions/0043-checked-package.md), which puts the six modules that check an author-written structure in the package `ubiq.checked`. A decision is a judgment, so the step is done with a `review` when the owner accepts it.
+- `checked-package`: Move `authored`, `checked_lists`, `checked_outlines`, `checked_tables`, `checked_task_lists`, and `table_keys` into the package `src/ubiq/checked` as decision 0043 says, drop the `checked_` prefix, and add the test that pins which modules belong.
+
+## Navigation steps
+
+A review on 2026-12-19 asked what a person or an agent has to read before changing this repository. The structure steps above cover the code. These four cover the way in, and none of them needs a decision.
+
+- `finish-command`: [AGENTS.md](../../AGENTS.md#before-you-finish) lists seven commands to run before a change is finished, and `local-checks-match-ci` made that list match CI. An agent still runs seven commands in every session and reads seven outputs. Add one script that runs them in order, prints only the output of a command that fails, and exits with its status, and make `AGENTS.md` name that script. A test asserts that the script runs each command that the `quality` and `test` jobs of [ci.yml](../../.github/workflows/ci.yml) run.
+- `architecture-page`: No page says how the code is laid out. The [module map](../module-map.md) is a generated graph of 76 modules, and it shows imports, not jobs. Add a page of about a hundred lines that names the load path from `config` through `records` and `schemas` to `build`, says what each package holds, and says where a new check, a new generated block, and a new command go. Link it from `AGENTS.md` and the README. Generate the list of packages from their docstrings, so that the page fails `ubiq check` when a package is added.
+- `done-plans-aside`: `docs/plans` holds 16 plans in one folder, six of them `done`, and this record has more than 1,200 lines. A reader who opens the folder cannot tell the six from the rest without the generated list. Decide where a `done` plan lives, for example `docs/plans/done/`, and move the six. Count first what cites them: a cited test of a `done` plan still has to resolve, and the glossary rule in [ubiq.yaml](../../ubiq.yaml) matches `docs/plans/[a-z]*.md`.
+- `done-plan-move`: `done-plans-aside` moved the six `done` plans by hand, and the `record-prs` job of the [sync workflow](../../.github/workflows/github-sync.yml) sets `status: done` on `main` without moving the file, so the next finished plan would stay in `docs/plans`. Add a script that moves each `done` plan and its `.feature` file to `docs/plans/done` and rewrites the relative links to it and inside it, run it in that job before the maps are regenerated, and test that `docs/plans` holds no `done` plan.
+- `readme-install-first`: The install command in [README.md](../../README.md) is at line 101, after the skill directory layout. A reader who wants to try ubiq reads how to copy five skill directories first. Put the install and a first `ubiq check` directly under "How it works", and move the skill layout below it or into [guide.md](../guide.md). Criterion AC4 of the [quick adoption goal](../goals/quick-adoption-goal.md) owns the one-sentence statement and the demo, so this step changes the order only.
 
 ## Plan issue steps
 
@@ -1254,5 +1379,5 @@ A plan must name its `issue`, and the sync never opens one, so new plans borrow 
 - `plan-issue-optional`: `issue` becomes optional on a plan, in [plan.yaml](../../.ubiq/schemas/plan.yaml) and in `load_plan` in [sync.py](../../src/ubiq/tracking/sync.py). A plan without it passes `ubiq check`, and the sync reads it. The plan field table in [spec.md](../spec.md#plan-records) says when the sync opens the issue.
 - `plan-issue-opened`: `plan_issue_desired` gives an active plan with no `issue` the marker `ubiq-plan: <plan>`, a title, and a body, and opens its issue. A step of that plan finds its parent issue by the marker; until the issue exists, the step's sub-issue link waits with a pending warning. The plan marker stays apart from the two-word step marker. [Plan behavior](../github-sync.md#plan-behavior) describes it.
 - `plan-issue-write-back`: `ubiq sync github --record-prs` writes the number of the issue that carries a plan's marker into that plan as `issue`, so the `record-prs` job of the [sync workflow](../../.github/workflows/github-sync.yml) commits it as it commits a step's `pr`.
-- `fewer-commands-own-issue`: Plan [fewer-commands](fewer-commands.md) is active and names #460, this plan's issue, so its step issues are sub-issues of #460. It drops `issue`, so the sync opens its own issue and moves the step issues under it.
+- `fewer-commands-own-issue`: Plan [fewer-commands](done/fewer-commands.md) is active and names #460, this plan's issue, so its step issues are sub-issues of #460. It drops `issue`, so the sync opens its own issue and moves the step issues under it.
 - `decision-queue-own-issue`: Plan [decision-queue](decision-queue.md) is active and names #118, the issue of the work tracking goal, so its step issues are sub-issues of #118. It drops `issue`, so the sync opens its own issue and moves the step issues under it. It lands after `plan-issue-decision` in the stack, because `main` gained the plan after the stack was built.

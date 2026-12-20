@@ -1,11 +1,11 @@
 ---
 name: markdown-structure-types
 question: 64
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-14
-by: proposed in a Claude Code session on 2026-12-14, for step structure-types-decision of plan no-code-spec-views
+decided: 2026-12-16
+by: "Ltilak13 accepted it by merging pull request 696"
 built: false
 options: [keep deciding per feature which structure ubiq reads, name four core types only (Mermaid and table and schema and data), one inventory of every structure with five new checked structures]
 outcome:

@@ -125,11 +125,13 @@ criteria:
     issues: [174]
   AC11:
     checks:
-      - tests/test_installed_collisions.py::test_configuration_order_wins_regardless_of_path
-      - tests/test_installed_collisions.py::test_winner_without_heading_reports_fragment_in_both_orderings
-      - tests/test_installed_collisions.py::test_winner_with_heading_has_no_fragment_warning
-      - tests/test_installed_collisions.py::test_local_directory_overrides_without_collision
-      - tests/test_routes_composable_knowledge.py::test_moving_either_checkout_keeps_the_winner_and_the_diagnostic
+      - tests/test_installed_collisions.py:
+          - test_configuration_order_wins_regardless_of_path
+          - test_winner_without_heading_reports_fragment_in_both_orderings
+          - test_winner_with_heading_has_no_fragment_warning
+          - test_local_directory_overrides_without_collision
+      - tests/test_routes_composable_knowledge.py:
+          - test_moving_either_checkout_keeps_the_winner_and_the_diagnostic
     issues: [214]
   AC12:
     assessment: partial
@@ -153,22 +155,26 @@ criteria:
     issues: [215]
   AC13:
     checks:
-      - tests/test_decision_records.py::test_rejects_must_name_a_decision
-      - tests/test_decision_records.py::test_rejects_target_must_have_status_rejected
-      - tests/test_decision_records.py::test_a_rejected_decision_needs_an_accepted_rejecting_decision
-      - tests/test_decision_records.py::test_rejected_decision_named_by_two_decisions_fails
-      - tests/test_decision_records.py::test_rejection_pair_passes_and_graph_edge_shows_both_sides
-      - tests/test_decision_records.py::test_a_superseded_rejecter_still_rejects
-      - tests/test_decision_records.py::test_rejected_comment_names_the_rejecting_decision_and_the_question_closes
-      - tests/test_advances.py::test_a_missing_goal_is_e006_at_the_goal_field
-      - tests/test_advances.py::test_a_missing_criterion_is_e006_at_the_entry
-      - tests/test_advances.py::test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet
-      - tests/test_moves.py::test_a_step_moved_from_another_plan_passes_and_graph_edge_lists_it_from_the_old_plan
-      - tests/test_moves.py::test_moved_from_an_unknown_plan_is_e006
-      - tests/test_moves.py::test_a_step_the_old_plan_still_has_did_not_move
-      - tests/test_moves.py::test_renamed_stays_in_its_plan_and_the_other_reasons_leave_it
-      - tests/test_moves.py::test_a_plan_merged_into_another_is_done_or_abandoned
-      - tests/test_plan_records.py::test_an_old_step_marker_stays_an_orphan_unless_moved_from_names_it_on_that_issue
+      - tests/test_decision_records.py:
+          - test_rejects_must_name_a_decision
+          - test_rejects_target_must_have_status_rejected
+          - test_a_rejected_decision_needs_an_accepted_rejecting_decision
+          - test_rejected_decision_named_by_two_decisions_fails
+          - test_rejection_pair_passes_and_graph_edge_shows_both_sides
+          - test_a_superseded_rejecter_still_rejects
+          - test_rejected_comment_names_the_rejecting_decision_and_the_question_closes
+      - tests/test_advances.py:
+          - test_a_missing_goal_is_e006_at_the_goal_field
+          - test_a_missing_criterion_is_e006_at_the_entry
+          - test_needs_attention_names_the_step_goal_criterion_and_proof_when_a_proved_step_leaves_the_criterion_unmet
+      - tests/test_moves.py:
+          - test_a_step_moved_from_another_plan_passes_and_graph_edge_lists_it_from_the_old_plan
+          - test_moved_from_an_unknown_plan_is_e006
+          - test_a_step_the_old_plan_still_has_did_not_move
+          - test_renamed_stays_in_its_plan_and_the_other_reasons_leave_it
+          - test_a_plan_merged_into_another_is_done_or_abandoned
+      - tests/test_plan_records.py:
+          - test_an_old_step_marker_stays_an_orphan_unless_moved_from_names_it_on_that_issue
 ---
 
 # Goal: composable knowledge

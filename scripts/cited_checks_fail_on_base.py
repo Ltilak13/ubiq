@@ -9,8 +9,8 @@ criterion is exempt: it records the state of the repository, not new work, so a 
 already passes may be its proof (decision 0039). A plan step and a feature are not.
 A formal citation (`CHECKER:PATH#NAME`) is not a test: ubiq runs no checker, so it is skipped.
 
-Records are matched by file and label (`step <name>`), so renaming a step or moving a
-record makes its cited tests count as new.
+Records are matched by file and label (`step <name>`), so renaming a step makes its cited tests
+count as new. A record that git sees as moved is matched at its old path.
 """
 
 from __future__ import annotations
@@ -25,17 +25,17 @@ from pathlib import Path
 from ubiq.config import load_config
 from ubiq.index import Index
 from ubiq.proof import cited, defined, is_test, record_parts
-from ubiq.revision import checkout, resolve_baseline
+from ubiq.revision import Baseline, checkout, renames, resolve_baseline
 
 ROOT = Path(__file__).resolve().parents[1]
 GOAL_LABEL = "criterion "  # the label that `ubiq.proof.records` gives a goal criterion
 Citation = tuple[str, str, str]  # (record file, record label, node id)
 
 
-def _new(root: Path, base: Index) -> list[Citation]:
+def _new(root: Path, base: Index, moved: dict[str, str]) -> list[Citation]:
     """The citations of a plan step or feature under `root` that the same record does not make in
     `base`, in order. A goal criterion records the state of the repository, so it is left out."""
-    before = {(path, label, node) for path, label, spec in record_parts(base) for node in cited(spec)}
+    before = {(moved.get(path, path), label, node) for path, label, spec in record_parts(base) for node in cited(spec)}
     return [(path, label, node) for path, label, spec in record_parts(Index(load_config(root)))
             if not label.startswith(GOAL_LABEL)
             for node in cited(spec)
@@ -52,10 +52,11 @@ def run_pytest(base_root: Path, node: str) -> bool:
 
 def passing_at_base(root: Path, base: str, run: Callable[[Path, str], bool] = run_pytest) -> list[Citation]:
     """The new citations whose test exists at the merge base and passes there."""
-    with checkout(resolve_baseline(root, base)) as base_root:
+    baseline: Baseline = resolve_baseline(root, base)
+    with checkout(baseline) as base_root:
         found, verdicts = [], {}
         base_index = Index(load_config(base_root))
-        for item in _new(root, base_index):
+        for item in _new(root, base_index, renames(baseline)):
             node = item[2]
             if not is_test(node) or defined(node, base_index):
                 continue  # a formal citation, which pytest cannot run, or absent at the base: a new test

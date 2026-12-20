@@ -33,6 +33,7 @@ before you change what it covers, and link to it instead of restating it
 | Touch GitHub issues, labels, or the sync | [GitHub sync](docs/github-sync.md) |
 | Open, stack, or merge pull requests | [Stacks](docs/agents/stacks.md) |
 | Add or change an action in a workflow | [Pin a new GitHub Action](docs/agents/pin-github-action.md) |
+| Need to know how the code is laid out, or where a new check, block, or command goes | [Architecture](docs/architecture.md) |
 | Add, remove, or change an import between modules in `src/ubiq` | [Module map](docs/module-map.md) |
 <!-- /ubiq:check -->
 
@@ -69,12 +70,16 @@ checkout or worktree, run [dev-env.sh](scripts/dev-env.sh) once. It creates
 `.venv` in that worktree and runs [doctor.py](scripts/doctor.py), which fails if
 `ubiq` imports from another one; a shared venv tests whichever worktree installed last. Then run the tools from
 `.venv/bin`, because an activated venv does not carry over between agent shell
-calls:
+calls. Run [finish_checks.py](scripts/finish_checks.py) to run the commands below in order. It prints
+one status line per command and the output of a command that fails, and exits 1 if any failed.
+It lints the Markdown files that differ from `origin/main`; pass `--base REF` to compare with
+another ref, such as the stack layer below. It runs these commands:
 
 ```sh
 .venv/bin/ruff check src tests scripts .codex/hooks vulture_whitelist.py && .venv/bin/python -m mypy
 .venv/bin/vulture
 .venv/bin/python scripts/module_map.py --check
+.venv/bin/python scripts/group_checks.py --check
 .venv/bin/python -m pytest -n auto --dist worksteal
 .venv/bin/ubiq check
 .venv/bin/ubiq maps

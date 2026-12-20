@@ -83,6 +83,18 @@ def resolve_baseline(root: Path, rev: str) -> Baseline:
     return Baseline(rev, commit, top, "" if prefix == "." else prefix)
 
 
+def renames(baseline: Baseline) -> dict[str, str]:
+    """Each file that git sees as moved since the baseline, from its old path to its new one, both
+    relative to the root. A file that moved out of the root is left out."""
+    found: dict[str, str] = {}
+    lead = baseline.prefix + "/" if baseline.prefix else ""
+    for line in git(baseline.toplevel, "diff", "--name-status", "-M", "--diff-filter=R", baseline.commit).splitlines():
+        _, old, new = line.split("\t")
+        if old.startswith(lead) and new.startswith(lead):
+            found[old.removeprefix(lead)] = new.removeprefix(lead)
+    return found
+
+
 @contextmanager
 def checkout(baseline: Baseline) -> Iterator[Path]:
     """The baseline tree in a temporary directory; yields the root inside it."""

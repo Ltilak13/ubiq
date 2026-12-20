@@ -20,23 +20,25 @@ steps:
     pr: 795
     base: claude/brave-fermi-w3v31i-trials-trials-decision
     checks:
-      - tests/test_trials.py::test_a_consistent_trial_and_criterion_report_nothing
-      - tests/test_trials.py::test_a_trial_that_proves_a_missing_criterion_is_e006
-      - tests/test_trials.py::test_a_criterion_that_names_a_missing_trial_is_e006
-      - tests/test_trials.py::test_a_trial_that_names_a_missing_persona_or_skill_is_e006
-      - tests/test_trials.py::test_a_missing_fixture_or_answer_key_is_e022
-      - tests/test_trials.py::test_a_criterion_with_a_trial_stores_no_assessment
+      - tests/test_trials.py:
+          - test_a_consistent_trial_and_criterion_report_nothing
+          - test_a_trial_that_proves_a_missing_criterion_is_e006
+          - test_a_criterion_that_names_a_missing_trial_is_e006
+          - test_a_trial_that_names_a_missing_persona_or_skill_is_e006
+          - test_a_missing_fixture_or_answer_key_is_e022
+          - test_a_criterion_with_a_trial_stores_no_assessment
   trial-results:
     requires: [trial-records]
     branch: claude/brave-fermi-w3v31i-trials-trial-results
     pr: 794
     base: claude/brave-fermi-w3v31i-trials-trial-records
     checks:
-      - tests/test_trial_results.py::test_a_criterion_whose_trial_has_no_result_is_e023
-      - tests/test_trial_results.py::test_a_fresh_result_with_matching_verdicts_reports_nothing
-      - tests/test_trial_results.py::test_a_recorded_verdict_that_grading_does_not_give_is_e023
-      - tests/test_trial_results.py::test_a_changed_input_makes_the_result_stale_and_decides_nothing
-      - tests/test_trial_results.py::test_every_kind_of_input_changes_a_digest
+      - tests/test_trial_results.py:
+          - test_a_criterion_whose_trial_has_no_result_is_e023
+          - test_a_fresh_result_with_matching_verdicts_reports_nothing
+          - test_a_recorded_verdict_that_grading_does_not_give_is_e023
+          - test_a_changed_input_makes_the_result_stale_and_decides_nothing
+          - test_every_kind_of_input_changes_a_digest
     advances:
       - goal: checkable-contracts-evidence-goal
         criterion: AC3

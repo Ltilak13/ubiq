@@ -125,7 +125,7 @@ def is_ancestor(repo: Path, sha: str, head: str) -> bool:
 
 def plans_at(repo: Path, rev: str) -> dict[str, dict]:
     """Each plan's frontmatter at a revision, by name."""
-    paths = git(repo, "ls-tree", "--name-only", rev, f"{PLANS}/").split()
+    paths = git(repo, "ls-tree", "--name-only", "-r", rev, f"{PLANS}/").split()
     return {Path(path).stem: frontmatter(git(repo, "show", f"{rev}:{path}")) for path in paths if path.endswith(".md")}
 
 

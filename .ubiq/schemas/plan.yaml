@@ -31,6 +31,21 @@ properties:
         dependentRequired:
           moved_from:
             - issue
+          remaining:
+            - pr
+        not:
+          description: A partial step has no route to proof yet (decision 0044).
+          required:
+            - remaining
+          anyOf:
+            - required:
+                - checks
+            - required:
+                - scenario
+            - required:
+                - status
+            - required:
+                - review
         additionalProperties: false
         properties:
           issue:
@@ -85,6 +100,12 @@ properties:
             $ref: tracking.yaml#/properties/review
           pr:
             $ref: tracking.yaml#/properties/pr
+          remaining:
+            description: What part of the step its merged pull requests did not deliver. A step that sets
+              it is partial, so the sync reports no `step-landed` for it and W017 skips it. It needs a
+              `pr` and no route to proof; the pull request that finishes the step adds the route and
+              removes it (decision 0044).
+            $ref: primitives.yaml#/$defs/nonBlankText
           moved_from:
             description: 'The step this one was before it moved from another plan or was renamed, and
               why. The step adopts the issue it names in `issue`: the sync rewrites that issue''s old
