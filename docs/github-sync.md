@@ -718,6 +718,23 @@ ubiq next --results FILE       # decide the steps that cite tests or tag scenari
   listed under `landed` instead: prove it or record it, don't start it again. A missing `pr` is not
   evidence that a step is free ([picking free work](plans/README.md#picking-free-work)).
 
+### Claiming a step
+
+`ubiq claim PLAN STEP` claims a ready step by creating the branch `claim/PLAN/STEP`
+([decision 0034](decisions/0034-atomic-step-claim.md)). It needs `GITHUB_TOKEN` and a repository,
+as `ubiq next` does, and it claims only a step that `ubiq next` lists as ready with the pull
+requests read: not proved, not landed, not covered by an open pull request, and with every
+required step proved. The branch starts with one empty commit on the plan's `trunk` whose message
+names the step and the session (`--session`, or `$UBIQ_SESSION`).
+
+```sh
+ubiq claim checked-evidence claim-command --session "$SESSION"
+```
+
+GitHub creates a reference only when it does not exist, so of two sessions that claim one step,
+one succeeds. The command exits 0 when it claimed the step, 1 when the step is not free or the
+branch exists (the message names the holder), and 2 when it could not try.
+
 [`ubiq query`](query.md) selects records by exact field values, so it cannot work out which
 prerequisites are done. `ubiq adoption --plan --next` lists the ubiq features a repository has not adopted.
 

@@ -122,6 +122,9 @@ criteria:
   AC39:
     scenario: true
     adopts: repeated-steps
+  AC40:
+    scenario: true
+    adopts: step-claim
 ---
 
 # Goal: proven self-adoption

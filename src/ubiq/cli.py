@@ -68,6 +68,7 @@ from .state_diagram import Problem, facts
 from .state_diagram import render as render_states
 from .support_check import load_entries, render_table, rewrite_table
 from .symbols import load_symbols
+from .tracking.claim import cmd_claim
 from .tracking.ready import cmd_next
 from .tracking.sync import SyncError, cmd_sync, unrecorded_pr_diagnostics
 from .view_edits import cmd_view_sync
@@ -1286,6 +1287,14 @@ def parser() -> argparse.ArgumentParser:
                     help="outcomes from `pytest -p ubiq.pytest_plugin --ubiq-results FILE`; without it a step "
                          "that declares tests or scenarios is undecided")
     nx.set_defaults(fn=cmd_next)
+
+    cl = sub.add_parser("claim", help="claim a ready plan step by creating its branch claim/PLAN/STEP; fails, naming the holder, when it exists", parents=[root_option])
+    cl.add_argument("plan", help="the plan's name")
+    cl.add_argument("step", help="the step's name")
+    cl.add_argument("--repo", metavar="OWNER/NAME",
+                    help="repository to claim in (default: sync.repo, then $GITHUB_REPOSITORY)")
+    cl.add_argument("--session", metavar="ID", help="the session that holds the claim (default: $UBIQ_SESSION)")
+    cl.set_defaults(fn=cmd_claim)
 
 
 

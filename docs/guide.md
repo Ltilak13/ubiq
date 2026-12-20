@@ -361,6 +361,7 @@ ubiq graph part:checkout --callers     # who reuses a shared part
 ubiq overlap --unit line               # prose that several records repeat
 ubiq adoption --plan --next           # ubiq features to adopt next (docs/features.md)
 ubiq next                              # plan steps that can start (docs/github-sync.md)
+ubiq claim PLAN STEP                   # claim a ready plan step by its branch (docs/github-sync.md)
 ubiq impact --since main              # changed records and the callers they affect
 ubiq compare --since main --markdown  # new and resolved findings for a PR comment
 ubiq coverage                          # how many selected files have typed metadata
@@ -395,6 +396,7 @@ Every subcommand, under its `--help` group and in the order of the
 | `ubiq new` | Write | write a stub record from the schema bound to a path |
 | `ubiq sync` | Write | carry edited views back to frontmatter, or mirror records to a tracker |
 | `ubiq maps` | Write | preview or write the generated blocks: the record maps that the maps: presets select, the decision, plan and goal lists, the support table, and the reference blocks |
+| `ubiq claim` | Write | claim a ready plan step by creating its branch claim/PLAN/STEP; fails, naming the holder, when it exists |
 | `ubiq graph` | Explore | show composition edges: invoke, include, route, and reference, derived feature interactions with --kind interacts, or with --edge the records one edge away |
 | `ubiq impact` | Explore | records a change touches and the callers it affects |
 | `ubiq diagram` | Explore | print a Mermaid diagram: one record's states, the bound schemas, or the workflows |

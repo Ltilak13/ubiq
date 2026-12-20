@@ -264,7 +264,7 @@ def test_maps_without_presets_or_generated_lists_still_says_so(tmp_path, capsys)
 
 # Decision 0024 fixes ubiq's top-level commands at 17. A pull request that adds a command raises this
 # number, so its reviewer sees the new name.
-MAX_COMMANDS = 17
+MAX_COMMANDS = 18
 
 
 def test_the_parser_has_no_more_top_level_commands_than_the_stated_maximum():

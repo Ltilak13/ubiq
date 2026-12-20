@@ -311,6 +311,16 @@ def adoption_repeated_steps(adoption_build, repo_check):
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W032"]
 
 
+@then("a plan step of this repository can be claimed by its branch")
+def adoption_step_claim(adoption_build, monkeypatch, capsys):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    root = str(adoption_build.config.root)
+    assert main(["claim", "--root", root, "checked-evidence", "claim-command"]) == 2
+    assert "GITHUB_TOKEN" in capsys.readouterr().err  # it found the plan and step, and stopped for the token
+    assert main(["claim", "--root", root, "checked-evidence", "no-such-step"]) == 2
+    assert "no step" in capsys.readouterr().err
+
+
 @then("a use_instead word is checked in the glossary")
 def adoption_vale_export(adoption_build, repo_check):
     assert not [d for d in repo_check[1]["diagnostics"] if d["code"] == "W030"]
