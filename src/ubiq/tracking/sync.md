@@ -476,7 +476,7 @@ symbols:
   SyncOptions.from_args:
     id: symbol:ubiq.tracking.sync.SyncOptions.from_args
     feature: github-sync
-    term: SyncOptions from_args
+    term: SyncOptions from args
     scenarios: [tests/test_sync_plan_shape.py::test_sync_options_read_the_flags_and_the_environment_in_one_place]
     params:
       type: object
