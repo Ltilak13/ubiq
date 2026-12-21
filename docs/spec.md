@@ -265,7 +265,7 @@ give the detail of each code.
 | `W015` | authored-diagram | warning | an opted-in Mermaid diagram makes an unsupported assertion or fails to match its records |
 | `W016` | record-map | warning | a `<!-- ubiq:map -->` block that differs from `ubiq maps` output, selects nothing, names no view, or is missing |
 | `W017` | unrouted-step | warning | a plan step with an issue (its own, or one the sync opens) and no `checks:`, `scenario: true`, or `status: done`, so its issue cannot close |
-| `W018` | constant-field | warning | a frontmatter schema field with one value in every record that sets it, when two or more records set it |
+| `W018` | constant-field | warning | a frontmatter schema field with one value in every record that sets it, when `constant_fields.min_records` or more records set it (3 by default), or a stale `x-ubiq-constant` reason on a field with two or more values |
 | `W019` | unrecorded-pr | warning | a plan step that landed (its proof passed, or its issue is closed) and names no `pr`; only `ubiq check --results FILE` or `--github` |
 | `W020` | unreferenced-symbol | warning | a public symbol of a covered module that no other module, test, or record references, is no entry point, and whose record gives no `unreferenced` reason |
 | `W021` | reference-block | warning | a `<!-- ubiq:reference -->` list of subcommands or feature records that differs from the parser or the records, or a `<!-- ubiq:schema-table -->` field table that differs from its schema |
@@ -456,11 +456,17 @@ give the detail of each code.
   See [Preconditions](#preconditions).
 - `W018` constant field — a field of a frontmatter schema binding has the same value in
   every record that sets it, so it holds no information. A field at any depth counts
-  (`steps.*.priority`), and each bound file is one record. A field that fewer than two
-  records set is exempt, and so is one whose schema allows a single value (`const` or
-  a one-item `enum`), and so is a boolean that holds its schema `default`, and so is a value that
+  (`steps.*.priority`), and each bound file is one record. A field that fewer than
+  `constant_fields.min_records` records set is exempt; the setting in `ubiq.yaml` is a whole
+  number of 2 or more, 3 by default, and any other value is E008. Two records of a young
+  collection agree by chance. A field whose schema allows a single value (`const` or
+  a one-item `enum`) is exempt, and so is a boolean that holds its schema `default`, and so is a value that
   departs from the schema `default` while a record omits the field, since that record takes the default.
   Reported once per binding and field, at the first record that sets it.
+  A field constant by policy says why on its schema object, `x-ubiq-constant: "<why>"`, and
+  is exempt. The reason is a non-empty string on the schema of an object property; anything
+  else is E008. When the field has two or more values across the records that set it, the
+  reason is stale: W018 reports it in the schema file, at the annotation, and asks to remove it.
 - `W035` field name — a property name of a frontmatter schema that breaks a field-name rule. See [Field names](#field-names).
 - `W019` unrecorded pull request — a step of an active or done plan names no `pr` while it landed:
   its proof passed in `ubiq check --results FILE`, or its `issue` is closed on GitHub with

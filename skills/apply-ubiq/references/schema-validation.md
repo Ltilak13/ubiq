@@ -132,7 +132,7 @@ Decision records (`docs/decisions/[0-9]*.md`, `.ubiq/schemas/decision.yaml`) use
 | E009 | Unreadable or missing selected data, or a schema conformance failure |
 | E010 | Record graph, source coverage, or evidence integrity failure |
 | E021 | A field of a schema that declares readers names none, or names an unknown reader |
-| W018 | A frontmatter field that has one value in every record that sets it |
+| W018 | A frontmatter field that has one value in every record that sets it, or a stale `x-ubiq-constant` reason |
 | W035 | A plural property name that is not a list of its singular, or a property that takes a value or a list of it |
 
 Schema conformance errors include the file and JSON Pointer. These errors fail
@@ -141,8 +141,20 @@ Schema conformance errors include the file and JSON Pointer. These errors fail
 A field that has the same value in every record holds no information: drop it, or
 let a default stand for the value. W018 is a warning, so it does not fail the check.
 Each bound file is one record, so steps of one plan count once. A field that fewer
-than two records set is exempt, and so is one whose schema allows a single value
-(`const` or a one-item `enum`), because setting that field is the information.
+than `constant_fields.min_records` records set is exempt (3 by default, set in
+`ubiq.yaml`), so the first records of a new collection do not warn when they agree by
+chance. A field whose schema allows a single value (`const` or a one-item `enum`) is
+exempt too, because setting that field is the information.
+
+When a field has one value by policy, say why beside it in the schema, and W018 skips it:
+
+```yaml
+by:
+  x-ubiq-constant: One owner signs every review in this repository.
+```
+
+The reason must be a non-empty string (E008 otherwise). When a second value appears, W018
+reports the reason as stale at the annotation: remove it.
 
 `ubiq check` also compares the property names of the frontmatter schemas and of the files they
 `$ref`. When one name is another with `s` or `es` added, the plural must be an array whose
