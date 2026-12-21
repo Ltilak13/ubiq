@@ -6,7 +6,6 @@ closes: false
 accept_on_merge: true
 decided: 2026-12-19
 by: "Ltilak13 accepted it by merging pull request 901"
-built: false
 options: [keep one full node id per entry, make checks a mapping from test file to test names, let an entry of checks be a node id or a group of tests in one file, let an entry of checks be a group of tests in one file or a formal citation]
 outcome:
   - "An entry of `checks:` is a group or a formal citation. A group is a mapping with exactly one key, the path of a pytest file, whose value is a list of the tests in that file, each `test` or `Class::test`. A pytest test is cited only in the group of its file: the schema rejects a node id `PATH::NAME` written as a string entry, and `ubiq check` reports it as E020 with the group to write instead."

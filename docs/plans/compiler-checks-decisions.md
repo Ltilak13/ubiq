@@ -4,8 +4,11 @@ status: active
 issue: 985
 steps:
   logical-form-question:
+    issue: 986
     requires: []
+    pr: 979
   reference-interpreter-question:
+    decides: reference-interpreter
     issue: 987
     requires: []
     pr: 970
@@ -17,6 +20,7 @@ steps:
       date: 2026-12-20
       untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   assumption-report-question:
+    decides: assumption-report
     issue: 988
     requires: []
     pr: 976
@@ -28,6 +32,7 @@ steps:
       date: 2026-12-20
       untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   measure-check-question:
+    decides: measure-check
     issue: 989
     requires: []
     pr: 973
@@ -53,9 +58,9 @@ reaches `main`, and the decision that answers the step names that issue as its `
 A step is done when its decision is accepted, as in the
 [code-records-decisions](done/code-records-decisions.md) plan:
 
-- `logical-form-question`: Does the compiler print the first-order reading of each rule
-  next to it, as a derived view, so that a reader can check that the compiler read the
-  sentence as its author meant?
+- `logical-form-question`: Can the controlled English of a record express each construct of
+  first-order logic, with one meaning that every target keeps, without showing logical
+  notation to readers?
 - `reference-interpreter-question`: Does one reference interpreter of the compiled form
   define the meaning of each operation, with each emitter tested against it, and is it the
   engine that runs an `interpreted` function?

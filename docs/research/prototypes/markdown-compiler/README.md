@@ -19,6 +19,7 @@ that [inventory.md](inventory.md) uses. It is not part of the ubiq package.
 | [generated/inventory.symbols.json](generated/inventory.symbols.json) | Generated function contracts, in the shape of ubiq symbol records |
 | [generated/inventory_model.py](generated/inventory_model.py) | Generated Python model of the procedures |
 | [generated/Inventory.lean](generated/Inventory.lean) | Generated Lean 4: types, procedures, rules as theorems, and scenarios as checks |
+| [logic_parity.py](logic_parity.py) | Reads the sentences of the parity table of decision 0045, for plan [logic-parity](../../../plans/logic-parity.md) |
 | [proofs/](proofs/) | Hand-written Lean proofs. `compile.py` puts each one under the theorem that its rule generates. |
 | [interpreter.py](interpreter.py) | A reference interpreter of the IR, and a differential test of Python emitters against it (proposed in decision 0046) |
 
@@ -90,6 +91,25 @@ and proves the release rule with
 [proofs/release_again_keeps_stock.tactics](proofs/release_again_keeps_stock.tactics).
 It warns `declaration uses 'sorry'` for the two conservation theorems, which have
 no proof yet.
+
+## Check logic parity
+
+[logic_parity.py](logic_parity.py) reads the sentences of the parity table that
+[plan logic-parity](../../../plans/logic-parity.md) proposes. Its domain has two reservations and two
+items, so it has 1024 models. It reads each sentence into an internal typed tree and evaluates
+the tree on a model. It shows no logical notation. Its docstring lists the words it reads.
+
+It refuses a sentence whose scope word order does not fix, with a diagnostic. It writes each
+sentence as a Gherkin `Rule:` block with an `@invariant` tag. From this directory:
+
+```sh
+python logic_parity.py "Every reservation holds an item."
+```
+
+[test_logic_parity_prototype.py](../../../../tests/test_logic_parity_prototype.py) compares
+each sentence with a Python predicate on every model. It also shows that "every" and "if …,
+then" agree, that the order of two quantifiers changes the meaning, and that "and" and "or"
+bind in the order of ACE rule I-4.2.
 
 ## Break it
 
