@@ -5,7 +5,6 @@ status: accepted
 closes: false
 decided: 2026-12-14
 by: Ltilak13 accepted it by merging pull request 652 and the stack on it on 2026-12-14, and answered the four review points in a Claude Code session the same day
-built: true
 options: [keep the 27 commands, merge ten commands into the 17 that stay, merge ten commands and also fold discover and explain and impact and compare, move the repository generators to scripts]
 outcome:
   - "`ubiq` has 17 top-level commands: `init`, `discover`, `check`, `terms`, `explain`, `new`, `coverage`, `overlap`, `query`, `graph`, `impact`, `compare`, `maps`, `diagram`, `adoption`, `sync`, and `next`."

@@ -185,6 +185,7 @@ flowchart TD
   m_feature_impact --> m_interactions
   m_feature_impact --> m_scenarios
   m_field_edits --> m_baseline
+  m_field_edits --> m_check
   m_field_edits --> m_index
   m_field_edits --> m_revision
   m_files --> m_globs

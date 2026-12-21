@@ -6,7 +6,6 @@ closes: false
 accept_on_merge: true
 decided: 2026-12-18
 by: "Ltilak13 accepted it by merging pull request 806"
-built: false
 options: [add a ubiq vale command, add vale formats to ubiq terms, generate the Vale files with ubiq maps, keep the export in a script of this repository]
 outcome:
   - "`ubiq terms --format vale-vocab` prints a Vale vocabulary `accept.txt`: one escaped line for each spelling of each glossary term and alias, as written, in sorted order. `ubiq terms --format vale-swap` prints a Vale `substitution` style: one `swap` entry for each `use_instead` word, mapped to the spelling of the term that replaces it. Each prints to standard output, so a caller redirects it to `.vale/styles/config/vocabularies/NAME/accept.txt` or `.vale/styles/NAME/Swap.yml`, and `--ns` narrows both. `ubiq` keeps 17 top-level commands."
