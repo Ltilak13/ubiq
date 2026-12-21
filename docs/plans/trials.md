@@ -104,8 +104,14 @@ steps:
     advances:
       - goal: domain-schema-goal
         criterion: AC6
-  trial-w019-test:
+  step-trial-path-removed:
     requires: [trial-sync]
+    branch: claude/brave-fermi-w3v31i-trials-w019-test
+    base: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-prototype
+    pr: 819
+    checks:
+      - tests/test_trial_sync.py:
+          - test_w019_does_not_count_a_step_as_landed_by_a_trial_result
   trial-provenance-check:
     requires: [trial-results]
 ---
@@ -210,11 +216,12 @@ declare more than one kind of proof, and then each must pass.
   rate: a frontmatter-bound file is a query record, the key holds ten questions, and the rate is 0.8. The
   prototype adds the trial and the query support. The step sets AC6 to the trial in the pull request that
   commits the result of a run, which needs an agent command that this plan does not name.
-- `trial-w019-test`: test the W019 path for a trial. `unrecorded_pr_diagnostics`
-  in `src/ubiq/sync.py` applies `with_trials` to the results it reads, so a
-  step that a fresh passing trial result proves counts as landed. No test
-  covers that path: add one that gives a step whose criterion a trial proves,
-  names no `pr`, and expects W019.
+- `step-trial-path-removed`: remove the step side of trial results from W019.
+  Trials belong to goal criteria only, and the plan schema forbids `trial` on a
+  plan step (E009), so `unrecorded_pr_diagnostics` in `src/ubiq/sync.py` no
+  longer applies `with_trials` to the results it reads: a step's proof reads the
+  results file alone. A test pins that a trial result does not count a step as
+  landed, and another that a step naming a trial is rejected with E009.
 - `trial-provenance-check`: check where a trial result came from. `ubiq check`
   today re-derives each verdict from the outputs the result records, and
   nothing verifies that the result's commit is in the repository's history or
@@ -241,7 +248,7 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=131cac6f6a36 -->
+<!-- ubiq:map preset=plan-prerequisites base=dbef820f61b4 -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
@@ -250,55 +257,58 @@ flowchart LR
     No prerequisites: frontmatter-query-decision and trials-decision.
     frontmatter-query-trial waits on frontmatter-query-decision, trial-runner and trial-sync.
     schema-form-trial waits on trial-runner and trial-sync.
+    step-trial-path-removed waits on trial-sync.
     trial-provenance-check waits on trial-results.
     trial-records waits on trials-decision.
     trial-results waits on trial-records.
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
-    trial-w019-test waits on trial-sync.
-    Nothing waits on frontmatter-query-trial, schema-form-trial, trial-provenance-check and trial-w019-test.
-    Implemented by pull requests: frontmatter-query-decision (#812), frontmatter-query-trial (#811), schema-form-trial (#791), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
+    Nothing waits on frontmatter-query-trial, schema-form-trial, step-trial-path-removed and trial-provenance-check.
+    Implemented by pull requests: frontmatter-query-decision (#812), frontmatter-query-trial (#811), schema-form-trial (#791), step-trial-path-removed (#819), trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
   }
   step_1["frontmatter-query-decision"]
   step_2["frontmatter-query-trial"]
   step_3["schema-form-trial"]
-  step_4["trial-provenance-check"]
-  step_5["trial-records"]
-  step_6["trial-results"]
-  step_7["trial-runner"]
-  step_8["trial-sync"]
-  step_9["trial-w019-test"]
+  step_4["step-trial-path-removed"]
+  step_5["trial-provenance-check"]
+  step_6["trial-records"]
+  step_7["trial-results"]
+  step_8["trial-runner"]
+  step_9["trial-sync"]
   step_10["trials-decision"]
   pr_812["Pull request #35;812"]
   pr_811["Pull request #35;811"]
   pr_791["Pull request #35;791"]
+  pr_819["Pull request #35;819"]
   pr_795["Pull request #35;795"]
   pr_794["Pull request #35;794"]
   pr_793["Pull request #35;793"]
   pr_792["Pull request #35;792"]
   pr_796["Pull request #35;796"]
   step_1 --> step_2
-  step_7 --> step_2
   step_8 --> step_2
-  step_7 --> step_3
+  step_9 --> step_2
   step_8 --> step_3
-  step_6 --> step_4
-  step_10 --> step_5
-  step_5 --> step_6
+  step_9 --> step_3
+  step_9 --> step_4
+  step_7 --> step_5
+  step_10 --> step_6
   step_6 --> step_7
-  step_6 --> step_8
-  step_8 --> step_9
+  step_7 --> step_8
+  step_7 --> step_9
   step_1 -->|implemented by| pr_812
   step_2 -->|implemented by| pr_811
   step_3 -->|implemented by| pr_791
-  step_5 -->|implemented by| pr_795
-  step_6 -->|implemented by| pr_794
-  step_7 -->|implemented by| pr_793
-  step_8 -->|implemented by| pr_792
+  step_4 -->|implemented by| pr_819
+  step_6 -->|implemented by| pr_795
+  step_7 -->|implemented by| pr_794
+  step_8 -->|implemented by| pr_793
+  step_9 -->|implemented by| pr_792
   step_10 -->|implemented by| pr_796
   click pr_812 "https://github.com/Ltilak13/ubiq/pull/812"
   click pr_811 "https://github.com/Ltilak13/ubiq/pull/811"
   click pr_791 "https://github.com/Ltilak13/ubiq/pull/791"
+  click pr_819 "https://github.com/Ltilak13/ubiq/pull/819"
   click pr_795 "https://github.com/Ltilak13/ubiq/pull/795"
   click pr_794 "https://github.com/Ltilak13/ubiq/pull/794"
   click pr_793 "https://github.com/Ltilak13/ubiq/pull/793"
@@ -311,6 +321,7 @@ flowchart LR
 - [Pull request #812](https://github.com/Ltilak13/ubiq/pull/812)
 - [Pull request #811](https://github.com/Ltilak13/ubiq/pull/811)
 - [Pull request #791](https://github.com/Ltilak13/ubiq/pull/791)
+- [Pull request #819](https://github.com/Ltilak13/ubiq/pull/819)
 - [Pull request #795](https://github.com/Ltilak13/ubiq/pull/795)
 - [Pull request #794](https://github.com/Ltilak13/ubiq/pull/794)
 - [Pull request #793](https://github.com/Ltilak13/ubiq/pull/793)

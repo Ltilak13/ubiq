@@ -1,5 +1,6 @@
 """The sync closes a criterion on a fresh passing trial result, and `ubiq next` names a trial that needs a run."""
 import json
+from pathlib import Path
 
 import pytest
 from test_sync import READ, Fake, flags
@@ -8,9 +9,10 @@ from test_trial_results import index, runs, trial_repo, write_result
 from ubiq.build import load_check_results
 from ubiq.cli import main
 from ubiq.proof import TRIALS
-from ubiq.tracking.sync import cmd_sync
+from ubiq.tracking.sync import cmd_sync, unrecorded_pr_diagnostics
 from ubiq.trial_results import with_trials
 
+ROOT = Path(__file__).resolve().parent.parent
 MARK = "<!-- ubiq-goal: demo-goal AC2 -->"
 
 
@@ -105,3 +107,31 @@ def test_a_trial_with_a_missing_input_is_still_reported_by_ubiq_next(tmp_path, c
     (root / "personas/reader.md").unlink()
     assert main(["next", "--root", str(root)]) == 0
     assert "note: trial demo has an input that is missing" in capsys.readouterr().err
+
+
+def plan_repo(root, result=None):
+    """A repository whose plan step `a` names trial `demo` and no `pr`, with a results file."""
+    repo(root, result)
+    (root / "plans").mkdir()
+    (root / "ubiq.yaml").write_text((root / "ubiq.yaml").read_text() + '    - {glob: "plans/*.md", kind: plan}\n')
+    (root / "plans/p.md").write_text("---\nname: p\nstatus: active\nissue: 1\ntrunk: main\nsteps:\n"
+                                     "  a:\n    issue: 2\n    requires: []\n    trial: demo\n---\n")
+    return root
+
+
+def test_w019_does_not_count_a_step_as_landed_by_a_trial_result(tmp_path):
+    """Trials belong to goal criteria only: the proof of a step reads no trial result."""
+    root = plan_repo(tmp_path, runs("pass", "pass"))
+    assert unrecorded_pr_diagnostics(root, str(root / "results.json"), False) == []
+
+
+def test_a_plan_step_that_names_a_trial_is_rejected_with_e009(tmp_path, capsys):
+    root = plan_repo(tmp_path, runs("pass", "pass"))
+    for name in ("plan.yaml", "tracking.yaml", "primitives.yaml"):
+        (root / name).write_bytes((ROOT / ".ubiq/schemas" / name).read_bytes())
+    config = (root / "ubiq.yaml").read_text().replace(
+        "schemas:\n", 'schemas:\n  - {schema: plan.yaml, files: ["plans/*.md"], format: frontmatter}\n', 1)
+    (root / "ubiq.yaml").write_text(config)
+    assert main(["check", "--root", str(root), "--json"]) == 1
+    found = json.loads(capsys.readouterr().out)["diagnostics"]
+    assert any(d["code"] == "E009" and d["file"].endswith("plans/p.md") and "trial" in d["message"] for d in found)
