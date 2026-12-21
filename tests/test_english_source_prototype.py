@@ -99,6 +99,52 @@ def test_compile_fails_on_a_stale_frontmatter_before_it_compiles(copy):
     assert "errors," not in run.stdout
 
 
+def _without_mark(text: str) -> str:
+    return text.replace(es.HEADER + "\n", "", 1)
+
+
+def test_the_english_that_adopt_writes_reads_back_to_the_same_frontmatter():
+    text = RECORD.read_text()
+    bare = "---\n" + _without_mark(text).split("---\n", 2)[1] + "---\n\n# Stub\n\nA stub.\n"
+    adopted = es.adopt(bare)
+    assert _derived(adopted) == _frontmatter(text)
+    assert _frontmatter(adopted) == _frontmatter(text)
+
+
+def test_the_english_that_adopt_writes_equals_the_english_of_the_record():
+    text = RECORD.read_text()
+    assert es.adopt(_without_mark(text)) == text
+
+
+def test_adopt_leaves_a_record_that_has_opted_in_alone(tmp_path, capsys):
+    path = tmp_path / "inventory.md"
+    path.write_text(RECORD.read_text())
+    assert es.main([str(path), "--adopt"]) == 1
+    assert "derived already" in capsys.readouterr().out
+    assert path.read_text() == RECORD.read_text()
+
+
+def test_adopt_writes_the_english_of_a_record_with_hand_written_frontmatter(tmp_path):
+    path = tmp_path / "inventory.md"
+    path.write_text(_without_mark(RECORD.read_text()))
+    assert es.main([str(path), "--adopt"]) == 0
+    assert path.read_text() == RECORD.read_text()
+    assert es.main([str(path), "--check"]) == 0
+
+
+def test_a_hand_edited_frontmatter_fails_check_and_says_to_edit_the_english(copy, capsys):
+    path = copy("name: inventory", "name: stockroom")
+    assert es.main([str(path), "--check"]) == 1
+    out = capsys.readouterr().out
+    assert "C015" in out and "edit the English" in out and "do not edit it" in out
+
+
+def test_write_replaces_a_hand_edited_frontmatter_with_the_derived_one(copy):
+    path = copy("name: inventory", "name: stockroom")
+    assert es.main([str(path), "--write"]) == 0
+    assert path.read_text() == RECORD.read_text()
+
+
 PARSE_ERRORS = [
     ("C003", QUANTITY, "A quantity is a number."),
     ("C003", "| supply | action |", "| supply | event |"),
