@@ -280,8 +280,42 @@ def _one_or_many_rule(properties: list[Property], where: Callable[[Property], st
             break
 
 
+CONDITIONS = frozenset({"if", "then", "else", "not"})
+
+
+def _narrows(path: Path_) -> bool:
+    """Whether the path runs through a condition (`if`, `then`, `else`, `not`). A property there
+    narrows a property that the schema declares elsewhere; it does not declare one."""
+    steps = iter(path)
+    for step in steps:
+        if step in SCHEMA_MAPS or step in SCHEMA_LISTS:
+            next(steps, None)  # the name of a property or definition, or a list position
+        elif step in CONDITIONS:
+            return True
+    return False
+
+
+def _one_shape_rule(properties: list[Property], where: Callable[[Property], str]) -> Iterator[Finding]:
+    """A property name has one shape. The first property of a name is the one the others are compared
+    with; `properties` lists them by schema binding order, then by file, then by position in the file.
+    Each later property of that name whose shape differs is reported. A property with a reason is
+    left out of the comparison, so the rest are compared among themselves. A property under a
+    condition narrows one declared elsewhere, so it is left out too."""
+    by_name: dict[str, list[Property]] = defaultdict(list)
+    for item in properties:
+        if not item.has_reason() and not _narrows(item.path):
+            by_name[item.name].append(item)
+    for name, items in by_name.items():
+        first = items[0]
+        for item in items[1:]:
+            if item.shape() != first.shape():
+                yield Finding(item, f"property {name} ({where(item)}) has a different shape from {name} "
+                                    f"({where(first)}, line {first.document.line(first.path)}); "
+                                    f"make the shapes equal, or say why in {NAME}")
+
+
 RULES: tuple[Callable[[list[Property], Callable[[Property], str]], Iterable[Finding]], ...] = (
-    _plural_rule, _one_or_many_rule)
+    _plural_rule, _one_or_many_rule, _one_shape_rule)
 
 
 def findings(properties: list[Property], where: Callable[[Property], str]) -> list[Finding]:

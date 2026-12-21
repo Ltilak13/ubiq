@@ -143,7 +143,7 @@ def test_a_plural_whose_items_are_a_ref_to_the_singular_does_not_warn(tmp_path, 
 
 
 def test_a_plural_may_match_any_shape_the_singular_has_somewhere(tmp_path, capsys):
-    other = props(issue={"type": "string"})
+    other = props(issue={"type": "string", "x-ubiq-name": "the plural rule still sees both shapes"})
     document = props(issue=INTEGER, issues={"type": "array", "items": {"type": "string"}})
     document["allOf"] = [{"$ref": "other.json"}]
     repo(tmp_path, document, **{"other.json": other})
@@ -211,6 +211,94 @@ def test_a_reason_silences_the_one_or_many_rule(tmp_path, capsys):
 def test_this_repository_reports_no_one_or_many_field_name(repo_check):
     _, report = repo_check
     assert [d for d in report["diagnostics"] if d["code"] == "W035" and "one value or a list" in d["message"]] == []
+
+
+def lines_of(root, name, file="schema.json"):
+    rows = (root / file).read_text().splitlines()
+    return [i + 1 for i, row in enumerate(rows) if row.strip().startswith(f'"{name}":')]
+
+
+def two_files(first, second):
+    """A schema with a property of each shape, the second in a file that the first references."""
+    document = props(**first)
+    document["allOf"] = [{"$ref": "other.json"}]
+    return document, {"other.json": props(**second)}
+
+
+def test_a_name_with_two_shapes_warns_at_the_later_property(tmp_path, capsys):
+    document, others = two_files({"label": {"type": "string"}}, {"label": INTEGER})
+    repo(tmp_path, document, **others)
+    [(file, line, message)] = w035(tmp_path, capsys)
+    assert (file, line) == ("other.json", line_of(tmp_path, "label", "other.json"))
+    assert "label" in message and "schema.json" in message and "other.json" in message
+    assert f"line {line_of(tmp_path, 'label')}" in message
+
+
+def test_a_name_with_two_shapes_in_one_file_warns_at_the_later_property(tmp_path, capsys):
+    repo(tmp_path, props(a={"type": "object", "properties": {"label": {"type": "string"}}}, label=INTEGER))
+    [(_, line, _)] = w035(tmp_path, capsys)
+    assert line == lines_of(tmp_path, "label")[-1]
+
+
+def test_a_name_with_one_shape_in_two_schemas_does_not_warn(tmp_path, capsys):
+    document, others = two_files({"label": {"type": "string"}}, {"label": {"type": "string"}})
+    repo(tmp_path, document, **others)
+    assert w035(tmp_path, capsys) == []
+
+
+def test_shapes_that_differ_only_in_annotations_are_one_shape(tmp_path, capsys):
+    document, others = two_files({"label": {"type": "string", "description": "a", "x-ubiq": {"readers": ["people"]}}},
+                                 {"label": {"type": "string", "title": "b", "default": "x", "x-ubiq": {"readers": ["people"]}}})
+    repo(tmp_path, document, **others)
+    assert w035(tmp_path, capsys) == []
+
+
+def test_every_later_property_with_another_shape_is_reported(tmp_path, capsys):
+    repo(tmp_path, props(label={"type": "string"}, a=props(label=INTEGER), b=props(label={"type": "string"}),
+                         c=props(label={"type": "boolean"})))
+    first, _, _, last = lines_of(tmp_path, "label")
+    assert [line for _, line, _ in w035(tmp_path, capsys)] == [lines_of(tmp_path, "label")[1], last] and first
+
+
+def test_a_reason_takes_the_property_out_of_the_comparison(tmp_path, capsys):
+    """The first `label` has a reason, so the two others are compared with each other, and are equal."""
+    repo(tmp_path, props(label={"type": "string", "x-ubiq-name": WHY}, a=props(label=INTEGER), b=props(label=INTEGER)))
+    assert w035(tmp_path, capsys) == []
+
+
+def test_a_reason_in_the_middle_leaves_the_others_compared(tmp_path, capsys):
+    repo(tmp_path, props(label={"type": "string"}, a=props(label={**INTEGER, "x-ubiq-name": WHY}),
+                         b=props(label={"type": "boolean"})))
+    [(_, line, _)] = w035(tmp_path, capsys)
+    assert line == lines_of(tmp_path, "label")[2]
+
+
+def test_a_ref_to_a_shared_property_is_not_a_second_shape(tmp_path, capsys):
+    document = props(label={"$ref": "other.json#/properties/label", "description": "again"})
+    document["allOf"] = [{"$ref": "other.json"}]
+    repo(tmp_path, document, **{"other.json": props(label=INTEGER)})
+    assert w035(tmp_path, capsys) == []
+
+
+def test_a_property_that_narrows_another_under_a_condition_is_not_a_second_shape(tmp_path, capsys):
+    document = props(label={"enum": ["a", "b"]})
+    document["allOf"] = [{"if": {"properties": {"label": {"const": "a"}}, "required": ["label"]},
+                          "then": {"properties": {"label": {"const": "a"}}},
+                          "else": {"properties": {"label": {"enum": ["b"]}}}}]
+    repo(tmp_path, document)
+    assert w035(tmp_path, capsys) == []
+
+
+def test_a_property_called_then_is_still_a_property(tmp_path, capsys):
+    repo(tmp_path, props(then={"type": "string"}, a=props(then=INTEGER)))
+    [(_, line, _)] = w035(tmp_path, capsys)
+    assert line == lines_of(tmp_path, "then")[1]
+
+
+@pytest.mark.repo
+def test_this_repository_reports_no_field_name_warning(repo_check):
+    _, report = repo_check
+    assert [d for d in report["diagnostics"] if d["code"] == "W035"] == []
 
 
 @pytest.mark.repo

@@ -55,6 +55,7 @@ properties:
           priority:
             $ref: tracking.yaml#/properties/priority
           requires:
+            x-ubiq-name: A step may name a step of another plan as PLAN/STEP, while the requires of a feature or a goal criterion names features.
             type: array
             uniqueItems: true
             items:
@@ -98,6 +99,7 @@ properties:
           base:
             $ref: primitives.yaml#/$defs/nonBlankText
           status:
+            x-ubiq-name: A step has one status, `done`, which a person's review sets where no test or scenario can prove the step; a step with a route to proof sets none.
             const: done
           scenario:
             const: true

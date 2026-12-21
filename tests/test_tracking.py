@@ -73,7 +73,7 @@ def test_bundled_schema_inlines_tracking_json_as_one_same_document_definition():
     from ubiq.schemas import load_schema
     schema = load_schema(SCHEMAS / "feature.yaml", index=Index(load_config(ROOT)))
     fragment = schema["$defs"]["ubiq-file:.ubiq/schemas/tracking.yaml"]
-    assert fragment["properties"]["requires"] == {
+    assert fragment["properties"]["part_of"] == {
         "$ref": "#/$defs/ubiq-file:.ubiq~1schemas~1primitives.yaml/$defs/uniqueTextList"}
     assert "ubiq-file:.ubiq/schemas/primitives.yaml" in schema["$defs"]
     assert schema["properties"]["pr"] == {

@@ -8,7 +8,7 @@ required:
 - criteria
 properties:
   name:
-    $ref: primitives.yaml#/$defs/nonBlankText
+    $ref: primitives.yaml#/$defs/slug
   status:
     $ref: tracking.yaml#/properties/status
   summary:
@@ -69,6 +69,12 @@ $defs:
             feature:
               description: The feature record that supplies this evidence, by name.
               $ref: primitives.yaml#/$defs/slug
+              not:
+                enum:
+                - na
+                - none
+                - 'no'
+                - 'yes'
               x-ubiq-ref:
                 ns: feature
                 edge: supported_by
