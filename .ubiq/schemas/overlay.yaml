@@ -10,6 +10,8 @@ properties:
     $ref: primitives.yaml#/$defs/uniqueTextList
   routes:
     $ref: primitives.yaml#/$defs/uniqueTextList
+    x-ubiq-constant: Each skill hands failing ubiq checks to maintain-ubiq, the one skill that fixes them, so
+      every overlay that routes names it.
   needs:
     description: Preconditions that must hold before the source record runs. Its callers provide them.
     $ref: primitives.yaml#/$defs/uniqueTextList

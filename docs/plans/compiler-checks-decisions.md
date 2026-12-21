@@ -8,6 +8,7 @@ steps:
     requires: []
     pr: 979
   reference-interpreter-question:
+    decides: reference-interpreter
     issue: 987
     requires: []
     pr: 970
@@ -19,6 +20,7 @@ steps:
       date: 2026-12-20
       untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   assumption-report-question:
+    decides: assumption-report
     issue: 988
     requires: []
     pr: 976
@@ -30,6 +32,7 @@ steps:
       date: 2026-12-20
       untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   measure-check-question:
+    decides: measure-check
     issue: 989
     requires: []
     pr: 973
