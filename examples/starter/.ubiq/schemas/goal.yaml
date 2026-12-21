@@ -8,8 +8,7 @@ required:
 - criteria
 properties:
   name:
-    type: string
-    pattern: \S
+    $ref: primitives.yaml#/$defs/nonBlankText
   status:
     $ref: tracking.yaml#/properties/status
   summary:
@@ -33,15 +32,13 @@ $defs:
     properties:
       adopts:
         description: The feature whose internal adoption this scenario establishes.
-        type: string
-        pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+        $ref: primitives.yaml#/$defs/slug
         x-ubiq-ref:
           ns: feature
           edge: adopts
           single: true
       exemption_reason:
-        type: string
-        pattern: \S
+        $ref: primitives.yaml#/$defs/nonBlankText
       scenario:
         description: 'True when scenarios tagged with this label in <goal>.feature accept the criterion.
           The criterion then stores no assessment: it is met when every tagged scenario passes on main.'
@@ -80,8 +77,7 @@ $defs:
           properties:
             feature:
               description: The feature record that supplies this evidence, by name.
-              type: string
-              pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+              $ref: primitives.yaml#/$defs/slug
               x-ubiq-ref:
                 ns: feature
                 edge: supported_by
@@ -91,8 +87,7 @@ $defs:
               $ref: '#/$defs/location'
           additionalProperties: false
       gap:
-        type: string
-        pattern: \S
+        $ref: primitives.yaml#/$defs/nonBlankText
       untestable:
         $ref: tracking.yaml#/properties/untestable
       missing_checks:
@@ -108,8 +103,7 @@ $defs:
         - criterion
         properties:
           goal:
-            type: string
-            pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+            $ref: primitives.yaml#/$defs/slug
             x-ubiq-ref:
               ns: goal
               edge: assessed_in
@@ -274,6 +268,5 @@ $defs:
         type: string
         pattern: ^(?!/)(?!.*(?:^|/)\.\.(?:/|$)).+
       anchor:
-        type: string
-        pattern: \S
+        $ref: primitives.yaml#/$defs/nonBlankText
     additionalProperties: false
