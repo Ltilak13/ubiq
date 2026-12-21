@@ -531,7 +531,7 @@ flowchart LR
     workflow-records waits on schema-edge-diagrams and tracking-fields.
     workflow-records-rest waits on workflow-records.
     Nothing waits on backfill, cited-checks-fail-on-base, cited-test-edit-guard, cited-tests, closed-without-proof, environment-doctor, landed-base-check, next-unverified, pinned-markdownlint, plan-issue-closing, proposed-plan-mirroring, rate-limit-errors, stacked-closing-drift, sync-check-pending, unbacked-drift, unrouted-steps and workflow-records-rest.
-    Implemented by pull requests: backfill (#196), base-revision-drift-check (#283), cited-checks-fail-on-base (#502), cited-test-edit-guard (#502), cited-tests (#301), closed-without-proof (#257), contested-step (#502), detect-plan-step-cycles (#165), environment-doctor (#502), feature-lifecycle (#146), feature-records (#116), goal-issue-hardening (#114), landed-base-check (#260), landed-step-prs (#530), mermaid-blocks (#117), next-unverified (#763), part-of-sub-issues (#148), pinned-markdownlint (#502), plan-issue-closing (#258), plan-records (#147), pr-stacks (#162), priority-inheritance (#166), proposed-plan-mirroring (#259), rate-limit-errors (#452), ready-work-report (#502), requires-links (#145), schema-edge-diagrams (#369), stacked-closing-drift (#260), step-proof (#253), step-proof-closing (#247), step-proof-closing (#255), sync-check-pending (#502), sync-github (#132), tracking-fields (#135), unbacked-drift (#261), unreachable-criteria (#261), unrouted-steps (#451), workflow-records (#502), workflow-records-rest (#786), workflow-records-rest (#787), workflow-records-rest (#788) and workflow-records-rest (#789).
+    Implemented by pull requests: 42 steps.
   }
   step_1["backfill (#35;127)"]
   step_2["base-revision-drift-check (#35;171)"]

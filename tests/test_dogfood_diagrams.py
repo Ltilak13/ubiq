@@ -368,6 +368,37 @@ def test_plan_description_states_the_dependencies_the_arrows_draw(tmp_path):
     ]
 
 
+def _description_of_flat_plan(tmp_path, count):
+    plan = {"name": "p", "steps": {f"s{n:02}": {"requires": []} for n in range(count)}}
+    view = record_maps.select_plan(plan, _glossary(tmp_path), tmp_path / "p.md", "plan", index=Index(load_config(tmp_path)))
+    return record_maps.plan_answer(view)
+
+
+def test_a_long_list_of_steps_is_written_as_its_count(tmp_path):
+    answer = _description_of_flat_plan(tmp_path, record_maps.LISTED_NAMES_LIMIT + 1)
+    assert "No prerequisites: 21 steps." in answer
+    assert "Nothing waits on 21 steps." in answer
+    assert not any("s00" in line for line in answer)
+
+
+def test_a_list_of_exactly_the_limit_is_still_written_out(tmp_path):
+    answer = _description_of_flat_plan(tmp_path, record_maps.LISTED_NAMES_LIMIT)
+    assert record_maps.LISTED_NAMES_LIMIT == 20
+    assert any(line.startswith("No prerequisites: s00, s01") and line.endswith("and s19.") for line in answer)
+    assert any(line.startswith("Nothing waits on s00, s01") for line in answer)
+
+
+def test_a_long_list_of_implementing_pull_requests_is_written_as_its_count(tmp_path):
+    limit = record_maps.LISTED_NAMES_LIMIT
+    plan = {"name": "p", "steps": {f"s{n:02}": {"requires": [], "pr": n + 1} for n in range(limit + 1)}}
+    pulls = "https://github.com/o/r/pull"
+    view = record_maps.select_plan(plan, _glossary(tmp_path), tmp_path / "p.md", "plan", ISSUES, pulls, index=Index(load_config(tmp_path)))
+    assert "Implemented by pull requests: 21 steps." in record_maps.plan_answer(view)
+    plan["steps"].pop("s20")
+    view = record_maps.select_plan(plan, _glossary(tmp_path), tmp_path / "p.md", "plan", ISSUES, pulls, index=Index(load_config(tmp_path)))
+    assert any(line.startswith("Implemented by pull requests: s00 (#1), s01 (#2)") for line in record_maps.plan_answer(view))
+
+
 def test_goal_description_states_assessment_issues_and_evidence(tmp_path):
     generator = record_maps
     check = {"path": "tests/test_x.py", "anchor": "def test_x("}

@@ -1060,7 +1060,7 @@ and never generated. A managed block sits in the owner's own file:
 `key` names the criterion and is required for `criterion-support`. `ubiq maps --write`
 rewrites only the blocks that differ ([writing commands](#writing-commands)): a fenced `mermaid` flowchart with `accTitle` and
 `accDescr`, then a list of ordinary Markdown links to the same targets as the
-diagram's `click` lines. Each block it rewrites gets `base=<digest>` in its opening
+diagram's `click` lines. In a plan map's `accDescr`, the lines `No prerequisites`, `Nothing waits on`, and `Implemented by pull requests` write a list of more than 20 steps as its count, such as `No prerequisites: 112 steps.`, so a large plan's map passes the Markdown line limit. Each block it rewrites gets `base=<digest>` in its opening
 marker: the digest of the arrows the block now shows, each as its edge kind and the keys
 at its two ends ([decision 0021](decisions/0021-view-baseline.md)). A block without `base`
 is left as it is while its lines are current. `ubiq check` reports W016 for a block that

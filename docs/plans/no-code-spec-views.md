@@ -448,7 +448,7 @@ flowchart LR
     check-task-lists waits on structure-types-decision.
     proved-task-lists waits on table-keys.
     Nothing waits on agents-routes-table, check-authored-diagrams, check-callouts, check-footnotes, check-ordered-lists, check-outlines, check-task-lists, diagnostic-table, diagram-accessibility, generate-record-diagrams, generate-schema-diagrams, goals-index, proved-task-lists, release-quick-start, required-maps, runtime-support-matrix, schema-field-tables and sync-action-table.
-    Implemented by pull requests: agents-routes-table (#711), check-authored-diagrams (#384), check-authored-tables (#694), check-callouts (#738), check-footnotes (#737), check-ordered-lists (#719), check-outlines (#725), check-task-lists (#720), diagnostic-table (#710), diagram-accessibility (#254), generate-record-diagrams (#445), generate-schema-diagrams (#385), goals-index (#712), proved-task-lists (#770), release-quick-start (#232), required-maps (#478), runtime-support-matrix (#164), schema-field-tables (#700), structure-types-decision (#696), sync-action-table (#698) and table-keys (#768).
+    Implemented by pull requests: 21 steps.
   }
   step_1["agents-routes-table"]
   step_2["check-authored-diagrams (#35;128)"]
