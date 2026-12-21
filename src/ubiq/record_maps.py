@@ -61,6 +61,7 @@ if TYPE_CHECKING:
     from .index import Index
 
 BASE = re.compile(r"[0-9a-f]{12}")
+LISTED_NAMES_LIMIT = 20  # a list of more names than this is written as its count
 
 
 def _base_problem(attrs: dict[str, str]) -> str:
@@ -302,6 +303,11 @@ def series(names: list[str]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + f" and {names[-1]}"
 
 
+def listed_or_counted(names: list[str]) -> str:
+    """The names as a series, or their count when there are more than `LISTED_NAMES_LIMIT`."""
+    return series(names) if len(names) <= LISTED_NAMES_LIMIT else f"{len(names)} steps"
+
+
 def targets(view: View) -> list[Node]:
     return [node for node in view.nodes if node.target is not None]
 
@@ -325,16 +331,16 @@ def plan_answer(view: View) -> list[str]:
             external.setdefault(tuple(sorted(item.key for item in prereqs)), []).append(node.key)
     answer = [f"{view.owner} has {len(steps)} step{'s' if len(steps) != 1 else ''}."]
     if free:
-        answer.append(f"No prerequisites: {series(free)}.")
+        answer.append(f"No prerequisites: {listed_or_counted(free)}.")
     answer += [f"Waiting only on other plans, for {series(list(requires))}: {series(names)}."
                for requires, names in sorted(external.items())]
     answer += [f"{node.key} waits on {series(sorted(item.key for item in dependencies[node.identity]))}."
                for node in steps if any(item.kind == "step" for item in dependencies[node.identity])]
     needed = {edge.target for edge in view.edges if edge.kind == "requires"}
     if last := sorted(node.key for node in steps if node.identity not in needed):
-        answer.append(f"Nothing waits on {series(last)}.")
+        answer.append(f"Nothing waits on {listed_or_counted(last)}.")
     if pulls := [f"{nodes[e.source].key} (#{nodes[e.target].key})" for e in view.edges if e.kind == "implemented_by"]:
-        answer.append(f"Implemented by pull requests: {series(pulls)}.")
+        answer.append(f"Implemented by pull requests: {listed_or_counted(pulls)}.")
     return answer
 
 
