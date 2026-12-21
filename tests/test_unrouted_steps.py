@@ -154,7 +154,10 @@ def untracked_diagnostics(diagnostics: list[dict]) -> list[dict]:
     cited = [CITED.match(d["message"]) for d in diagnostics if d["code"] == "W022"]
     assert all(cited)
     assert {m[1] for m in cited if m} <= CITED_PROPOSED
-    return [d for d in diagnostics if d["code"] not in ("W012", "W017", "W022")]
+    # W033 is one summary of the identifier words that no glossary term contains (decision 0014), and
+    # it stays until the vocabulary covers them; it may be reported once.
+    assert sum(d["code"] == "W033" for d in diagnostics) <= 1
+    return [d for d in diagnostics if d["code"] not in ("W012", "W017", "W022", "W033")]
 
 
 @pytest.mark.repo

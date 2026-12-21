@@ -38,6 +38,7 @@ class Symbol:
     line: int
     lines: tuple[int, int] = (0, 0)  # first and last line of the definition in `module`
     unreferenced: str | None = None  # why no other module, test, or record names it
+    term: str = ""  # the term whose identifier is the name (decision 0014)
 
 
 @dataclass(frozen=True)
@@ -348,10 +349,11 @@ def _record(root: Path, path: Path, module: str, name: str, spec: Any, line: int
         diagnostics.append(Diagnostic("E009", f"{expected_id}: expected a feature name and scenario list",
                                       sidecar, line))
         return None
-    unreferenced = spec.get("unreferenced")
+    unreferenced, term = spec.get("unreferenced"), spec.get("term")
     return Symbol(expected_id, path, name, feature, tuple(scenarios), sidecar, line,
                   (definition.line, definition.end),
-                  unreferenced.strip() or None if isinstance(unreferenced, str) else None)
+                  unreferenced.strip() or None if isinstance(unreferenced, str) else None,
+                  term if isinstance(term, str) else "")
 
 
 def _read_module(index: Index, path: Path, definitions: dict[str, _Definition],

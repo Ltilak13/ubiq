@@ -31,7 +31,7 @@ earlier record's `status` becomes `superseded`.
 | [compiled-form](0011-compiled-form.md) | #137 | accepted | 2026-12-05 | no |
 | [grammar-modules](0012-grammar-modules.md) | #137 | accepted | 2026-12-05 | no |
 | [pronoun-references](0013-pronoun-references.md) | #137 | accepted | 2026-12-05 | no |
-| [identifier-vocabulary](0014-identifier-vocabulary.md) | #141 | accepted | 2026-12-05 | no |
+| [identifier-vocabulary](0014-identifier-vocabulary.md) | #141 | accepted | 2026-12-05 | yes |
 | [skill-procedures](0015-skill-procedures.md) | #151 | accepted | 2026-12-05 | no |
 | [gherkin-migration-order](0016-gherkin-migration-order.md) | #143 | accepted | 2026-12-05 | yes |
 | [one-record-index-per-run](0017-one-record-index-per-run.md) | #437 | accepted | 2026-12-07 | yes |

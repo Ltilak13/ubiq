@@ -19,13 +19,16 @@ def repository(tmp_path):
     (tmp_path / schema.name).write_bytes(schema.read_bytes())
     (tmp_path / "primitives.yaml").write_bytes((schema.parent / "primitives.yaml").read_bytes())
     (tmp_path / "ubiq.yaml").write_text(
-        'glossary: [{glob: "features/*.md", term_field: name, ns: feature}]\n'
+        'glossary: [{glob: "features/*.md", term_field: name, ns: feature}, "terms/*.md"]\n'
         'docs: ["*.md", "features/*.md"]\n'
         'symbols: {coverage: ["src/demo/*.py"]}\n'
         'schemas: [{schema: symbol.yaml, files: ["src/demo/*.md"], format: frontmatter}]\n'
     )
     (tmp_path / "features").mkdir()
     (tmp_path / "features/owner.md").write_text("---\nname: owner\n---\n\nOwner.\n")
+    (tmp_path / "terms").mkdir()
+    (tmp_path / "terms/command.md").write_text("---\nterm: command\n---\n\nA command.\n")
+    (tmp_path / "terms.md").write_text("The [command](terms/command.md) is a public word of the demo.\n")
     package = tmp_path / "src/demo"
     package.mkdir(parents=True)
     (package / "api.py").write_text(
@@ -66,7 +69,7 @@ def class_contract(module, name):
     return (
         f"  {name}:\n"
         f"    id: symbol:{module}.{name}\n"
-        f"    term: {name}\n"
+        f"    term: {name.replace('.', ' ')}\n"
         "    form: bound\n"
         "    feature: owner\n"
         "    scenarios: []\n"
@@ -467,7 +470,8 @@ def test_a_reference_or_an_entry_point_or_a_reason_clears_the_warning(repository
     elif change == "a plugin hook":
         source.write_text(source.read_text().replace("def command(", "def pytest_command("))
         sidecar.write_text(sidecar.read_text().replace("  command:", "  pytest_command:")
-                           .replace("demo.api.command", "demo.api.pytest_command"))
+                           .replace("demo.api.command", "demo.api.pytest_command")
+                           .replace("term: command", "term: pytest command"))
     elif change == "a method called through an instance":
         append(source, "\nclass C:\n    def public(self):\n        pass\n")
         sidecar.write_text(sidecar.read_text().removesuffix("---\n") + class_contract("demo.api", "C")

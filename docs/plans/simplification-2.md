@@ -93,6 +93,9 @@ steps:
       - tests/test_symbols.py:
           - test_a_public_symbol_no_other_module_test_or_record_names_is_a_warning
           - test_a_reference_or_an_entry_point_or_a_reason_clears_the_warning
+    edits:
+      - test: tests/test_symbols.py::test_a_reference_or_an_entry_point_or_a_reason_clears_the_warning
+        why: The plugin-hook case renames the symbol and its record key, so it now gives the record the term `pytest command` as well, which decision 0014 requires; its assertions are unchanged.
     moved_from:
       plan: simplification
       step: unreferenced-symbols
