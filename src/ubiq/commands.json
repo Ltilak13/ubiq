@@ -24,6 +24,7 @@
     {"name": "graph", "group": "explore", "implements": ["composition-edges"]},
     {"name": "impact", "group": "explore", "implements": ["change-review"]},
     {"name": "diagram", "group": "explore", "implements": ["graph-blocks"]},
-    {"name": "next", "group": "explore", "implements": ["plan-records"]}
+    {"name": "next", "group": "explore", "implements": ["plan-records"]},
+    {"name": "claim", "group": "write", "implements": ["step-claim"]}
   ]
 }

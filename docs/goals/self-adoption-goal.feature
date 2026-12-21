@@ -155,3 +155,7 @@ Feature: Proven self-adoption
   @AC39
   Scenario: repeated-steps
     Then the Gherkin in a scanned document is checked for repeated setup
+
+  @AC40
+  Scenario: step-claim
+    Then a plan step of this repository can be claimed by its branch
