@@ -23,6 +23,7 @@ add or schedule a step.
 | [frontmatter-tracking](done/frontmatter-tracking.md) | done | #118 |
 | [init-apply](done/init-apply.md) | done | #306 |
 | [simplification](done/simplification.md) | done | #373 |
+| [english-source](english-source.md) | active | - |
 | [logic-parity](logic-parity.md) | active | - |
 | [measure-check](measure-check.md) | active | - |
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
