@@ -1188,8 +1188,17 @@ steps:
     requires: []
   schema-fields-decision:
     requires: []
+    decides: schema-field-names
   long-plan-map:
     requires: []
+  plural-field-pairs:
+    requires: [schema-fields-decision, long-plan-map]
+  list-field-names:
+    requires: [schema-fields-decision, plural-field-pairs]
+  one-field-shape:
+    requires: [schema-fields-decision, list-field-names]
+  edits-cite-checks:
+    requires: [schema-fields-decision]
 ---
 
 # Simplify ubiq's internals, part 2
@@ -1396,12 +1405,720 @@ A plan must name its `issue`, and the sync never opens one, so new plans borrow 
 A read of every property in [.ubiq/schemas](../../.ubiq/schemas) on commit f681087 found field names that look alike and hold different shapes, and constraints that one schema writes out again. `ubiq check` validates each record against its schema and compares no schema with another, so nothing reports them. Each fix below also adds a check that reports the same defect in a schema, so a later schema cannot bring it back. A step cites the test of that check in `checks:` in the pull request that starts it.
 
 - `shared-primitive-refs`: [goal.yaml](../../.ubiq/schemas/goal.yaml) writes out two patterns that [primitives.yaml](../../.ubiq/schemas/primitives.yaml) defines. The `slug` pattern is inline at `adopts`, `assessed_in.goal`, and `support[].feature`. The `nonBlankText` pattern is inline at `name`, `exemption_reason`, `gap`, and the `anchor` of a location. Replace each with a `$ref` to the definition. The check reports a property whose `type` and `pattern` equal a definition in `primitives.yaml` and that does not reference it. This step changes no record and needs no decision.
-- `schema-fields-decision`: Propose a decision on the names of schema fields. It answers four questions. Does a plural name hold a list of what its singular holds? May a singular name hold a list? May one name have different shapes in two schemas, and how does a schema say that a difference is intended? How many forms may cite a test? It also says where each rule runs: a warning of `ubiq check` for every repository, with a reason in the schema as the exemption, as `x-ubiq-constant` is for W018, or a test of this repository only. The four fixes below change what a record may write, so they build this decision. The pull request that proposes it adds them as steps that require this one ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)), and that needs `long-plan-map` first.
-- `long-plan-map`: This plan cannot hold a step that two steps wait on. Such a step makes the `plan-prerequisites` map required, and the map of this plan names every step in three lines of its description: `No prerequisites`, `Nothing waits on`, and `Implemented by pull requests`. With the four fixes below as steps, the plan has 125 steps, and with 124 the three lines were 2,333, 2,367, and 3,133 characters long, and the Markdown lint allows 1,500, so the plan passes either `ubiq maps` or the lint. Make the map of a plan of this size pass both, so the four fixes below can require `schema-fields-decision`.
+- `schema-fields-decision`: Accept or reject [decision 0052](../decisions/0052-schema-field-names.md). It adds W035 (`field-name`) to `ubiq check`, which compares property names across the record schemas by three rules, and `x-ubiq-name`, a reason in the schema for a name that stands. It keeps the forms that cite a test and adds E020 for an `edits:` entry whose test the record does not cite. A decision is a judgment, so the step is done with a `review` when the owner accepts it.
+- `long-plan-map`: This plan cannot hold a step that two steps wait on. Such a step makes the `plan-prerequisites` map required, and the map of this plan names every step in three lines of its description: `No prerequisites`, `Nothing waits on`, and `Implemented by pull requests`. With the four fixes below as steps, the plan has 125 steps, and with 124 the three lines were 2,333, 2,367, and 3,133 characters long, and the Markdown lint allows 1,500, so the plan passes either `ubiq maps` or the lint. Write a list of more than 20 steps in those lines as its count, so the map of a plan of this size passes both and the four steps below can require `schema-fields-decision`.
+- `plural-field-pairs`: Build W035 and its plural rule: when one property name is another with `s` or `es` added, the plural holds a list of what the singular holds. W035 compares the schemas bound with `format: frontmatter`. Build `x-ubiq-name` and its E008 for a bad value. `issue` and `issues` pass. `scenarios` on a symbol, `checks`, and `steps` on a plan get a reason, because each names a different thing than its singular. A repository test asserts no W035 of this rule.
+- `list-field-names`: Build the one-or-many rule: W035 reports a property that allows a value and also a list of that value. `pr` holds one pull request number or a list of them, 326 places write one number and 12 write a list, and a single form would change every plan, so `pr` gets a reason. `readme` on a skill and on an overlay gets one too, because a record names one README or a list of them.
+- `one-field-shape`: Build the one-shape rule: W035 reports a property name that has two different shapes in the compared schemas. A property under `if`, `then`, `else`, or `not` narrows another and is not compared. Three names become one shape with no change to a record: a goal's `name` becomes a slug, a criterion's `requires` becomes a list of slugs, and a criterion's `support[].feature` rejects the placeholder words that a symbol's `feature` rejects. `status`, `id`, the `name` and the `reason` of a support record, and `requires` on a plan step get a reason. The repository test then asserts no W035 at all.
+- `edits-cite-checks`: `ubiq check` reports E020 for an `edits:` entry whose test the same criterion, step, or feature does not cite in `checks:`, at the line of the entry. Only [cited_test_edits.py](../../scripts/cited_test_edits.py) checks that today, in CI. The rules that compare with the merge base stay in that script. The forms that cite a test do not change: `support[].check` is a location, because one of the 47 support entries points at a command, and the group and the node id are the two forms of [decision 0042](../decisions/0042-grouped-checks.md).
 
-The fixes that `schema-fields-decision` starts:
+## Step order
 
-- Plural pairs. Four pairs of names differ only by a plural ending. `issue` and `issues` hold an integer and a list of integers. `group` names a group of the command catalog, and `groups` defines them. The other two pairs hold different things: `check` on a criterion's `support` entry is a `{path, anchor}` location while an entry of `checks` is a group of tests, and `scenario` is the constant `true` on a feature or a criterion while `scenarios` is a list of text on a symbol. Rename or reshape the pairs that the decision rejects. The check reports two property names that differ only by a plural ending when the plural is not a list of the singular's shape and the schema gives no reason.
-- Singular names that hold a list. `pr` holds one pull request number or a list of them, and 12 places in the records write a list, while an issue has `issue` for one number and `issues` for a list. Apply the decision's rule to `pr`. The check reports a singular name whose schema allows a list.
-- One name, one shape. Three names have a different shape in two schemas. `requires` is a list of slugs on a feature and a list of any text on a plan step or a criterion. `name` is a slug on most kinds, any text on a goal, and a name with a version on a support record. `id` is `UB-<n>` on a glossary record and `symbol:<path>` on a symbol. `status` has a set of values for each kind, which is each kind's lifecycle, so it stays. Make each name one shape, or give the reason in the schema, as the decision says. The check reports a name that two schemas define with different shapes and no reason.
-- One test citation. Three fields name a test, each in its own form. `support[].check` is `{path: tests/test_x.py, anchor: "def test_name("}`, in 47 support entries. An entry of `checks` is the group `tests/test_x.py: [test_name]`. `edits[].test` is the node id `tests/test_x.py::test_name`, which [decision 0042](../decisions/0042-grouped-checks.md) kept because each entry names one test. Move the fields to the forms that the decision allows. The check reports a field that cites a test in another form. This fix also settles the `check` and `checks` pair.
+Arrows point from prerequisites to the steps they unlock. Refresh this view with
+`ubiq maps --write`.
+
+<!-- ubiq:map preset=plan-prerequisites base=702e9c226bb8 -->
+```mermaid
+flowchart LR
+  accTitle: Which simplification-2 steps wait on which?
+  accDescr {
+    simplification-2 has 125 steps.
+    No prerequisites: 115 steps.
+    checked-package waits on checked-package-decision.
+    default-departures waits on warning-noise.
+    done-plan-move waits on done-plans-aside.
+    edits-cite-checks waits on schema-fields-decision.
+    kind-table waits on typed-work-records.
+    list-field-names waits on plural-field-pairs and schema-fields-decision.
+    one-field-shape waits on list-field-names and schema-fields-decision.
+    plural-field-pairs waits on long-plan-map and schema-fields-decision.
+    tracking-package waits on tracking-package-decision.
+    unreferenced-symbols waits on record-index.
+    Nothing waits on 115 steps.
+    Implemented by pull requests: 115 steps.
+  }
+  step_1["adoption-board (#35;583)"]
+  step_2["adoption-measure-once"]
+  step_3["apply-reports-errors"]
+  step_4["architecture-page"]
+  step_5["audit-closeout"]
+  step_6["cancel-superseded-runs (#35;559)"]
+  step_7["candidate-data"]
+  step_8["candidate-state"]
+  step_9["check-hot-paths (#35;539)"]
+  step_10["check-skips-proof-comments"]
+  step_11["checked-package"]
+  step_12["checked-package-decision"]
+  step_13["ci-health-flag (#35;591)"]
+  step_14["cli-error-contract (#35;552)"]
+  step_15["cli-parser-guard (#35;587)"]
+  step_16["cli-shared-setup (#35;551)"]
+  step_17["commit-author-check (#35;566)"]
+  step_18["compare-reads-used"]
+  step_19["concurrent-reads"]
+  step_20["config-validation-helpers"]
+  step_21["configured-record-paths"]
+  step_22["confirm-comments"]
+  step_23["dead-code-sweep (#35;553)"]
+  step_24["decision-queue-own-issue"]
+  step_25["decisions-log-state (#35;577)"]
+  step_26["default-departures"]
+  step_27["delimiter-parsed-once"]
+  step_28["done-plan-move"]
+  step_29["done-plans-aside"]
+  step_30["edited-skips-sync"]
+  step_31["edits-cite-checks"]
+  step_32["fact-homes-refresh (#35;570)"]
+  step_33["fewer-commands-own-issue"]
+  step_34["finish-command"]
+  step_35["first-run-finding (#35;585)"]
+  step_36["frontmatter-key-lines (#35;546)"]
+  step_37["gap-fields"]
+  step_38["generated-block-table"]
+  step_39["generated-reference-blocks (#35;589)"]
+  step_40["github-etags"]
+  step_41["github-paging (#35;537)"]
+  step_42["goals-readme-trim (#35;569)"]
+  step_43["governance-example (#35;580)"]
+  step_44["guide-stale-sections (#35;568)"]
+  step_45["hoist-lazy-imports (#35;541)"]
+  step_46["index-carries-config (#35;897)"]
+  step_47["index-carries-config-cited (#35;907)"]
+  step_48["index-documents (#35;497)"]
+  step_49["index-frontmatter (#35;495)"]
+  step_50["index-only-reads (#35;543)"]
+  step_51["index-query (#35;500)"]
+  step_52["index-schemas (#35;499)"]
+  step_53["index-vocabulary (#35;496)"]
+  step_54["index-walk (#35;498)"]
+  step_55["kind-table"]
+  step_56["label-prefix-on-options"]
+  step_57["leaf-types-module (#35;542)"]
+  step_58["lenient-vocabulary"]
+  step_59["lint-type-scope (#35;565)"]
+  step_60["list-field-names"]
+  step_61["load-config-sections (#35;544)"]
+  step_62["local-checks-match-ci (#35;564)"]
+  step_63["long-check-functions"]
+  step_64["long-plan-map"]
+  step_65["macos-test-timeout"]
+  step_66["malformed-input-guard (#35;586)"]
+  step_67["malformed-record-crash (#35;534)"]
+  step_68["merged-from-closed-list"]
+  step_69["module-jobs (#35;547)"]
+  step_70["one-fence-reader (#35;545)"]
+  step_71["one-field-shape"]
+  step_72["one-home-for-repeated-facts (#35;571)"]
+  step_73["pinned-docs-match-release (#35;584)"]
+  step_74["plan-issue-decision"]
+  step_75["plan-issue-opened"]
+  step_76["plan-issue-optional"]
+  step_77["plan-issue-write-back"]
+  step_78["plural-field-pairs"]
+  step_79["proof-judgment (#35;548)"]
+  step_80["query-filters"]
+  step_81["reachable-indexes (#35;574)"]
+  step_82["readme-install-first"]
+  step_83["record-hygiene"]
+  step_84["record-index (#35;437)"]
+  step_85["record-index-proof (#35;575)"]
+  step_86["record-prs-out-of-planner"]
+  step_87["release-dry-run (#35;593)"]
+  step_88["release-recipe-tag (#35;592)"]
+  step_89["release-wait-shared"]
+  step_90["repo-tests-marker (#35;556)"]
+  step_91["required-checks-review (#35;562)"]
+  step_92["results-and-apply-errors (#35;536)"]
+  step_93["scan-errors-always-kept"]
+  step_94["schema-check-once (#35;494)"]
+  step_95["schema-fields-decision"]
+  step_96["self-check-fixture (#35;540)"]
+  step_97["shared-primitive-refs"]
+  step_98["snapshot-skips-closed-links"]
+  step_99["spec-stale-statements (#35;567)"]
+  step_100["split-sync-module (#35;550)"]
+  step_101["stability-page (#35;573)"]
+  step_102["status-follows-proof (#35;576)"]
+  step_103["status-proof-warnings (#35;590)"]
+  step_104["step-pull-coverage"]
+  step_105["step-spans"]
+  step_106["structure-lint-ratchet (#35;588)"]
+  step_107["symbols-once (#35;538)"]
+  step_108["sync-action-table"]
+  step_109["sync-apply-queue (#35;561)"]
+  step_110["sync-check-named-pr"]
+  step_111["sync-check-quota (#35;560)"]
+  step_112["sync-check-shared-reads"]
+  step_113["sync-plan-shape (#35;549)"]
+  step_114["sync-root-flag (#35;535)"]
+  step_115["sync-thin-wrappers"]
+  step_116["test-git-isolation (#35;554)"]
+  step_117["toolchain-deadlines (#35;563)"]
+  step_118["tracked-stacks"]
+  step_119["tracking-package"]
+  step_120["tracking-package-decision"]
+  step_121["typed-work-records"]
+  step_122["unreachable-branches"]
+  step_123["unreferenced-symbols (#35;440)"]
+  step_124["warning-noise (#35;581)"]
+  step_125["workflow-code-to-scripts (#35;557)"]
+  pr_599["Pull request #35;599"]
+  pr_886["Pull request #35;886"]
+  pr_721["Pull request #35;721"]
+  pr_961["Pull request #35;961"]
+  pr_618["Pull request #35;618"]
+  pr_882["Pull request #35;882"]
+  pr_632["Pull request #35;632"]
+  pr_749["Pull request #35;749"]
+  pr_952["Pull request #35;952"]
+  pr_953["Pull request #35;953"]
+  pr_624["Pull request #35;624"]
+  pr_610["Pull request #35;610"]
+  pr_608["Pull request #35;608"]
+  pr_609["Pull request #35;609"]
+  pr_623["Pull request #35;623"]
+  pr_752["Pull request #35;752"]
+  pr_753["Pull request #35;753"]
+  pr_884["Pull request #35;884"]
+  pr_459["Pull request #35;459"]
+  pr_653["Pull request #35;653"]
+  pr_754["Pull request #35;754"]
+  pr_597["Pull request #35;597"]
+  pr_934["Pull request #35;934"]
+  pr_965["Pull request #35;965"]
+  pr_959["Pull request #35;959"]
+  pr_706["Pull request #35;706"]
+  pr_603["Pull request #35;603"]
+  pr_678["Pull request #35;678"]
+  pr_962["Pull request #35;962"]
+  pr_612["Pull request #35;612"]
+  pr_638["Pull request #35;638"]
+  pr_607["Pull request #35;607"]
+  pr_722["Pull request #35;722"]
+  pr_630["Pull request #35;630"]
+  pr_602["Pull request #35;602"]
+  pr_598["Pull request #35;598"]
+  pr_601["Pull request #35;601"]
+  pr_633["Pull request #35;633"]
+  pr_889["Pull request #35;889"]
+  pr_895["Pull request #35;895"]
+  pr_512["Pull request #35;512"]
+  pr_507["Pull request #35;507"]
+  pr_635["Pull request #35;635"]
+  pr_511["Pull request #35;511"]
+  pr_510["Pull request #35;510"]
+  pr_508["Pull request #35;508"]
+  pr_515["Pull request #35;515"]
+  pr_885["Pull request #35;885"]
+  pr_634["Pull request #35;634"]
+  pr_883["Pull request #35;883"]
+  pr_654["Pull request #35;654"]
+  pr_636["Pull request #35;636"]
+  pr_622["Pull request #35;622"]
+  pr_628["Pull request #35;628"]
+  pr_627["Pull request #35;627"]
+  pr_723["Pull request #35;723"]
+  pr_639["Pull request #35;639"]
+  pr_637["Pull request #35;637"]
+  pr_604["Pull request #35;604"]
+  pr_625["Pull request #35;625"]
+  pr_682["Pull request #35;682"]
+  pr_677["Pull request #35;677"]
+  pr_680["Pull request #35;680"]
+  pr_681["Pull request #35;681"]
+  pr_679["Pull request #35;679"]
+  pr_640["Pull request #35;640"]
+  pr_605["Pull request #35;605"]
+  pr_960["Pull request #35;960"]
+  pr_461["Pull request #35;461"]
+  pr_509["Pull request #35;509"]
+  pr_703["Pull request #35;703"]
+  pr_617["Pull request #35;617"]
+  pr_644["Pull request #35;644"]
+  pr_615["Pull request #35;615"]
+  pr_714["Pull request #35;714"]
+  pr_629["Pull request #35;629"]
+  pr_501["Pull request #35;501"]
+  pr_614["Pull request #35;614"]
+  pr_750["Pull request #35;750"]
+  pr_600["Pull request #35;600"]
+  pr_642["Pull request #35;642"]
+  pr_611["Pull request #35;611"]
+  pr_595["Pull request #35;595"]
+  pr_596["Pull request #35;596"]
+  pr_643["Pull request #35;643"]
+  pr_631["Pull request #35;631"]
+  pr_620["Pull request #35;620"]
+  pr_708["Pull request #35;708"]
+  pr_619["Pull request #35;619"]
+  pr_707["Pull request #35;707"]
+  pr_641["Pull request #35;641"]
+  pr_606["Pull request #35;606"]
+  pr_613["Pull request #35;613"]
+  pr_621["Pull request #35;621"]
+  pr_915["Pull request #35;915"]
+  pr_903["Pull request #35;903"]
+  pr_520["Pull request #35;520"]
+  pr_594["Pull request #35;594"]
+  pr_616["Pull request #35;616"]
+  step_12 --> step_11
+  step_124 --> step_26
+  step_29 --> step_28
+  step_95 --> step_31
+  step_121 --> step_55
+  step_78 --> step_60
+  step_95 --> step_60
+  step_60 --> step_71
+  step_95 --> step_71
+  step_64 --> step_78
+  step_95 --> step_78
+  step_120 --> step_119
+  step_84 --> step_123
+  step_1 -->|implemented by| pr_599
+  step_2 -->|implemented by| pr_886
+  step_3 -->|implemented by| pr_721
+  step_4 -->|implemented by| pr_961
+  step_6 -->|implemented by| pr_618
+  step_7 -->|implemented by| pr_882
+  step_8 -->|implemented by| pr_882
+  step_9 -->|implemented by| pr_632
+  step_10 -->|implemented by| pr_749
+  step_11 -->|implemented by| pr_952
+  step_12 -->|implemented by| pr_953
+  step_13 -->|implemented by| pr_624
+  step_14 -->|implemented by| pr_610
+  step_15 -->|implemented by| pr_608
+  step_16 -->|implemented by| pr_609
+  step_17 -->|implemented by| pr_623
+  step_18 -->|implemented by| pr_752
+  step_19 -->|implemented by| pr_753
+  step_20 -->|implemented by| pr_884
+  step_22 -->|implemented by| pr_459
+  step_23 -->|implemented by| pr_653
+  step_24 -->|implemented by| pr_754
+  step_25 -->|implemented by| pr_597
+  step_26 -->|implemented by| pr_934
+  step_27 -->|implemented by| pr_884
+  step_28 -->|implemented by| pr_965
+  step_29 -->|implemented by| pr_959
+  step_30 -->|implemented by| pr_706
+  step_32 -->|implemented by| pr_603
+  step_33 -->|implemented by| pr_678
+  step_34 -->|implemented by| pr_962
+  step_35 -->|implemented by| pr_612
+  step_36 -->|implemented by| pr_638
+  step_39 -->|implemented by| pr_607
+  step_40 -->|implemented by| pr_722
+  step_41 -->|implemented by| pr_630
+  step_42 -->|implemented by| pr_602
+  step_43 -->|implemented by| pr_598
+  step_44 -->|implemented by| pr_601
+  step_45 -->|implemented by| pr_633
+  step_46 -->|implemented by| pr_889
+  step_47 -->|implemented by| pr_895
+  step_48 -->|implemented by| pr_512
+  step_49 -->|implemented by| pr_507
+  step_50 -->|implemented by| pr_635
+  step_51 -->|implemented by| pr_511
+  step_52 -->|implemented by| pr_510
+  step_53 -->|implemented by| pr_508
+  step_54 -->|implemented by| pr_515
+  step_56 -->|implemented by| pr_885
+  step_57 -->|implemented by| pr_634
+  step_58 -->|implemented by| pr_883
+  step_59 -->|implemented by| pr_654
+  step_61 -->|implemented by| pr_636
+  step_62 -->|implemented by| pr_622
+  step_66 -->|implemented by| pr_628
+  step_67 -->|implemented by| pr_627
+  step_68 -->|implemented by| pr_723
+  step_69 -->|implemented by| pr_639
+  step_70 -->|implemented by| pr_637
+  step_72 -->|implemented by| pr_604
+  step_73 -->|implemented by| pr_625
+  step_74 -->|implemented by| pr_682
+  step_74 -->|implemented by| pr_677
+  step_75 -->|implemented by| pr_680
+  step_76 -->|implemented by| pr_681
+  step_77 -->|implemented by| pr_679
+  step_79 -->|implemented by| pr_640
+  step_80 -->|implemented by| pr_882
+  step_81 -->|implemented by| pr_605
+  step_82 -->|implemented by| pr_960
+  step_84 -->|implemented by| pr_461
+  step_84 -->|implemented by| pr_508
+  step_84 -->|implemented by| pr_509
+  step_84 -->|implemented by| pr_511
+  step_84 -->|implemented by| pr_512
+  step_84 -->|implemented by| pr_703
+  step_85 -->|implemented by| pr_703
+  step_86 -->|implemented by| pr_885
+  step_87 -->|implemented by| pr_617
+  step_88 -->|implemented by| pr_644
+  step_89 -->|implemented by| pr_886
+  step_90 -->|implemented by| pr_615
+  step_91 -->|implemented by| pr_714
+  step_92 -->|implemented by| pr_629
+  step_93 -->|implemented by| pr_883
+  step_94 -->|implemented by| pr_501
+  step_96 -->|implemented by| pr_614
+  step_98 -->|implemented by| pr_750
+  step_99 -->|implemented by| pr_600
+  step_100 -->|implemented by| pr_642
+  step_101 -->|implemented by| pr_611
+  step_102 -->|implemented by| pr_595
+  step_103 -->|implemented by| pr_596
+  step_104 -->|implemented by| pr_885
+  step_105 -->|implemented by| pr_885
+  step_106 -->|implemented by| pr_643
+  step_107 -->|implemented by| pr_631
+  step_108 -->|implemented by| pr_885
+  step_109 -->|implemented by| pr_620
+  step_110 -->|implemented by| pr_708
+  step_111 -->|implemented by| pr_619
+  step_112 -->|implemented by| pr_707
+  step_113 -->|implemented by| pr_641
+  step_114 -->|implemented by| pr_606
+  step_115 -->|implemented by| pr_885
+  step_116 -->|implemented by| pr_613
+  step_117 -->|implemented by| pr_621
+  step_118 -->|implemented by| pr_885
+  step_119 -->|implemented by| pr_915
+  step_120 -->|implemented by| pr_903
+  step_122 -->|implemented by| pr_884
+  step_123 -->|implemented by| pr_520
+  step_124 -->|implemented by| pr_594
+  step_125 -->|implemented by| pr_616
+  click step_1 "https://github.com/Ltilak13/ubiq/issues/583"
+  click step_6 "https://github.com/Ltilak13/ubiq/issues/559"
+  click step_9 "https://github.com/Ltilak13/ubiq/issues/539"
+  click step_13 "https://github.com/Ltilak13/ubiq/issues/591"
+  click step_14 "https://github.com/Ltilak13/ubiq/issues/552"
+  click step_15 "https://github.com/Ltilak13/ubiq/issues/587"
+  click step_16 "https://github.com/Ltilak13/ubiq/issues/551"
+  click step_17 "https://github.com/Ltilak13/ubiq/issues/566"
+  click step_23 "https://github.com/Ltilak13/ubiq/issues/553"
+  click step_25 "https://github.com/Ltilak13/ubiq/issues/577"
+  click step_32 "https://github.com/Ltilak13/ubiq/issues/570"
+  click step_35 "https://github.com/Ltilak13/ubiq/issues/585"
+  click step_36 "https://github.com/Ltilak13/ubiq/issues/546"
+  click step_39 "https://github.com/Ltilak13/ubiq/issues/589"
+  click step_41 "https://github.com/Ltilak13/ubiq/issues/537"
+  click step_42 "https://github.com/Ltilak13/ubiq/issues/569"
+  click step_43 "https://github.com/Ltilak13/ubiq/issues/580"
+  click step_44 "https://github.com/Ltilak13/ubiq/issues/568"
+  click step_45 "https://github.com/Ltilak13/ubiq/issues/541"
+  click step_46 "https://github.com/Ltilak13/ubiq/issues/897"
+  click step_47 "https://github.com/Ltilak13/ubiq/issues/907"
+  click step_48 "https://github.com/Ltilak13/ubiq/issues/497"
+  click step_49 "https://github.com/Ltilak13/ubiq/issues/495"
+  click step_50 "https://github.com/Ltilak13/ubiq/issues/543"
+  click step_51 "https://github.com/Ltilak13/ubiq/issues/500"
+  click step_52 "https://github.com/Ltilak13/ubiq/issues/499"
+  click step_53 "https://github.com/Ltilak13/ubiq/issues/496"
+  click step_54 "https://github.com/Ltilak13/ubiq/issues/498"
+  click step_57 "https://github.com/Ltilak13/ubiq/issues/542"
+  click step_59 "https://github.com/Ltilak13/ubiq/issues/565"
+  click step_61 "https://github.com/Ltilak13/ubiq/issues/544"
+  click step_62 "https://github.com/Ltilak13/ubiq/issues/564"
+  click step_66 "https://github.com/Ltilak13/ubiq/issues/586"
+  click step_67 "https://github.com/Ltilak13/ubiq/issues/534"
+  click step_69 "https://github.com/Ltilak13/ubiq/issues/547"
+  click step_70 "https://github.com/Ltilak13/ubiq/issues/545"
+  click step_72 "https://github.com/Ltilak13/ubiq/issues/571"
+  click step_73 "https://github.com/Ltilak13/ubiq/issues/584"
+  click step_79 "https://github.com/Ltilak13/ubiq/issues/548"
+  click step_81 "https://github.com/Ltilak13/ubiq/issues/574"
+  click step_84 "https://github.com/Ltilak13/ubiq/issues/437"
+  click step_85 "https://github.com/Ltilak13/ubiq/issues/575"
+  click step_87 "https://github.com/Ltilak13/ubiq/issues/593"
+  click step_88 "https://github.com/Ltilak13/ubiq/issues/592"
+  click step_90 "https://github.com/Ltilak13/ubiq/issues/556"
+  click step_91 "https://github.com/Ltilak13/ubiq/issues/562"
+  click step_92 "https://github.com/Ltilak13/ubiq/issues/536"
+  click step_94 "https://github.com/Ltilak13/ubiq/issues/494"
+  click step_96 "https://github.com/Ltilak13/ubiq/issues/540"
+  click step_99 "https://github.com/Ltilak13/ubiq/issues/567"
+  click step_100 "https://github.com/Ltilak13/ubiq/issues/550"
+  click step_101 "https://github.com/Ltilak13/ubiq/issues/573"
+  click step_102 "https://github.com/Ltilak13/ubiq/issues/576"
+  click step_103 "https://github.com/Ltilak13/ubiq/issues/590"
+  click step_106 "https://github.com/Ltilak13/ubiq/issues/588"
+  click step_107 "https://github.com/Ltilak13/ubiq/issues/538"
+  click step_109 "https://github.com/Ltilak13/ubiq/issues/561"
+  click step_111 "https://github.com/Ltilak13/ubiq/issues/560"
+  click step_113 "https://github.com/Ltilak13/ubiq/issues/549"
+  click step_114 "https://github.com/Ltilak13/ubiq/issues/535"
+  click step_116 "https://github.com/Ltilak13/ubiq/issues/554"
+  click step_117 "https://github.com/Ltilak13/ubiq/issues/563"
+  click step_123 "https://github.com/Ltilak13/ubiq/issues/440"
+  click step_124 "https://github.com/Ltilak13/ubiq/issues/581"
+  click step_125 "https://github.com/Ltilak13/ubiq/issues/557"
+  click pr_599 "https://github.com/Ltilak13/ubiq/pull/599"
+  click pr_886 "https://github.com/Ltilak13/ubiq/pull/886"
+  click pr_721 "https://github.com/Ltilak13/ubiq/pull/721"
+  click pr_961 "https://github.com/Ltilak13/ubiq/pull/961"
+  click pr_618 "https://github.com/Ltilak13/ubiq/pull/618"
+  click pr_882 "https://github.com/Ltilak13/ubiq/pull/882"
+  click pr_632 "https://github.com/Ltilak13/ubiq/pull/632"
+  click pr_749 "https://github.com/Ltilak13/ubiq/pull/749"
+  click pr_952 "https://github.com/Ltilak13/ubiq/pull/952"
+  click pr_953 "https://github.com/Ltilak13/ubiq/pull/953"
+  click pr_624 "https://github.com/Ltilak13/ubiq/pull/624"
+  click pr_610 "https://github.com/Ltilak13/ubiq/pull/610"
+  click pr_608 "https://github.com/Ltilak13/ubiq/pull/608"
+  click pr_609 "https://github.com/Ltilak13/ubiq/pull/609"
+  click pr_623 "https://github.com/Ltilak13/ubiq/pull/623"
+  click pr_752 "https://github.com/Ltilak13/ubiq/pull/752"
+  click pr_753 "https://github.com/Ltilak13/ubiq/pull/753"
+  click pr_884 "https://github.com/Ltilak13/ubiq/pull/884"
+  click pr_459 "https://github.com/Ltilak13/ubiq/pull/459"
+  click pr_653 "https://github.com/Ltilak13/ubiq/pull/653"
+  click pr_754 "https://github.com/Ltilak13/ubiq/pull/754"
+  click pr_597 "https://github.com/Ltilak13/ubiq/pull/597"
+  click pr_934 "https://github.com/Ltilak13/ubiq/pull/934"
+  click pr_965 "https://github.com/Ltilak13/ubiq/pull/965"
+  click pr_959 "https://github.com/Ltilak13/ubiq/pull/959"
+  click pr_706 "https://github.com/Ltilak13/ubiq/pull/706"
+  click pr_603 "https://github.com/Ltilak13/ubiq/pull/603"
+  click pr_678 "https://github.com/Ltilak13/ubiq/pull/678"
+  click pr_962 "https://github.com/Ltilak13/ubiq/pull/962"
+  click pr_612 "https://github.com/Ltilak13/ubiq/pull/612"
+  click pr_638 "https://github.com/Ltilak13/ubiq/pull/638"
+  click pr_607 "https://github.com/Ltilak13/ubiq/pull/607"
+  click pr_722 "https://github.com/Ltilak13/ubiq/pull/722"
+  click pr_630 "https://github.com/Ltilak13/ubiq/pull/630"
+  click pr_602 "https://github.com/Ltilak13/ubiq/pull/602"
+  click pr_598 "https://github.com/Ltilak13/ubiq/pull/598"
+  click pr_601 "https://github.com/Ltilak13/ubiq/pull/601"
+  click pr_633 "https://github.com/Ltilak13/ubiq/pull/633"
+  click pr_889 "https://github.com/Ltilak13/ubiq/pull/889"
+  click pr_895 "https://github.com/Ltilak13/ubiq/pull/895"
+  click pr_512 "https://github.com/Ltilak13/ubiq/pull/512"
+  click pr_507 "https://github.com/Ltilak13/ubiq/pull/507"
+  click pr_635 "https://github.com/Ltilak13/ubiq/pull/635"
+  click pr_511 "https://github.com/Ltilak13/ubiq/pull/511"
+  click pr_510 "https://github.com/Ltilak13/ubiq/pull/510"
+  click pr_508 "https://github.com/Ltilak13/ubiq/pull/508"
+  click pr_515 "https://github.com/Ltilak13/ubiq/pull/515"
+  click pr_885 "https://github.com/Ltilak13/ubiq/pull/885"
+  click pr_634 "https://github.com/Ltilak13/ubiq/pull/634"
+  click pr_883 "https://github.com/Ltilak13/ubiq/pull/883"
+  click pr_654 "https://github.com/Ltilak13/ubiq/pull/654"
+  click pr_636 "https://github.com/Ltilak13/ubiq/pull/636"
+  click pr_622 "https://github.com/Ltilak13/ubiq/pull/622"
+  click pr_628 "https://github.com/Ltilak13/ubiq/pull/628"
+  click pr_627 "https://github.com/Ltilak13/ubiq/pull/627"
+  click pr_723 "https://github.com/Ltilak13/ubiq/pull/723"
+  click pr_639 "https://github.com/Ltilak13/ubiq/pull/639"
+  click pr_637 "https://github.com/Ltilak13/ubiq/pull/637"
+  click pr_604 "https://github.com/Ltilak13/ubiq/pull/604"
+  click pr_625 "https://github.com/Ltilak13/ubiq/pull/625"
+  click pr_682 "https://github.com/Ltilak13/ubiq/pull/682"
+  click pr_677 "https://github.com/Ltilak13/ubiq/pull/677"
+  click pr_680 "https://github.com/Ltilak13/ubiq/pull/680"
+  click pr_681 "https://github.com/Ltilak13/ubiq/pull/681"
+  click pr_679 "https://github.com/Ltilak13/ubiq/pull/679"
+  click pr_640 "https://github.com/Ltilak13/ubiq/pull/640"
+  click pr_605 "https://github.com/Ltilak13/ubiq/pull/605"
+  click pr_960 "https://github.com/Ltilak13/ubiq/pull/960"
+  click pr_461 "https://github.com/Ltilak13/ubiq/pull/461"
+  click pr_509 "https://github.com/Ltilak13/ubiq/pull/509"
+  click pr_703 "https://github.com/Ltilak13/ubiq/pull/703"
+  click pr_617 "https://github.com/Ltilak13/ubiq/pull/617"
+  click pr_644 "https://github.com/Ltilak13/ubiq/pull/644"
+  click pr_615 "https://github.com/Ltilak13/ubiq/pull/615"
+  click pr_714 "https://github.com/Ltilak13/ubiq/pull/714"
+  click pr_629 "https://github.com/Ltilak13/ubiq/pull/629"
+  click pr_501 "https://github.com/Ltilak13/ubiq/pull/501"
+  click pr_614 "https://github.com/Ltilak13/ubiq/pull/614"
+  click pr_750 "https://github.com/Ltilak13/ubiq/pull/750"
+  click pr_600 "https://github.com/Ltilak13/ubiq/pull/600"
+  click pr_642 "https://github.com/Ltilak13/ubiq/pull/642"
+  click pr_611 "https://github.com/Ltilak13/ubiq/pull/611"
+  click pr_595 "https://github.com/Ltilak13/ubiq/pull/595"
+  click pr_596 "https://github.com/Ltilak13/ubiq/pull/596"
+  click pr_643 "https://github.com/Ltilak13/ubiq/pull/643"
+  click pr_631 "https://github.com/Ltilak13/ubiq/pull/631"
+  click pr_620 "https://github.com/Ltilak13/ubiq/pull/620"
+  click pr_708 "https://github.com/Ltilak13/ubiq/pull/708"
+  click pr_619 "https://github.com/Ltilak13/ubiq/pull/619"
+  click pr_707 "https://github.com/Ltilak13/ubiq/pull/707"
+  click pr_641 "https://github.com/Ltilak13/ubiq/pull/641"
+  click pr_606 "https://github.com/Ltilak13/ubiq/pull/606"
+  click pr_613 "https://github.com/Ltilak13/ubiq/pull/613"
+  click pr_621 "https://github.com/Ltilak13/ubiq/pull/621"
+  click pr_915 "https://github.com/Ltilak13/ubiq/pull/915"
+  click pr_903 "https://github.com/Ltilak13/ubiq/pull/903"
+  click pr_520 "https://github.com/Ltilak13/ubiq/pull/520"
+  click pr_594 "https://github.com/Ltilak13/ubiq/pull/594"
+  click pr_616 "https://github.com/Ltilak13/ubiq/pull/616"
+```
+
+**Open the records**
+
+- [adoption-board (#583)](https://github.com/Ltilak13/ubiq/issues/583)
+- [cancel-superseded-runs (#559)](https://github.com/Ltilak13/ubiq/issues/559)
+- [check-hot-paths (#539)](https://github.com/Ltilak13/ubiq/issues/539)
+- [ci-health-flag (#591)](https://github.com/Ltilak13/ubiq/issues/591)
+- [cli-error-contract (#552)](https://github.com/Ltilak13/ubiq/issues/552)
+- [cli-parser-guard (#587)](https://github.com/Ltilak13/ubiq/issues/587)
+- [cli-shared-setup (#551)](https://github.com/Ltilak13/ubiq/issues/551)
+- [commit-author-check (#566)](https://github.com/Ltilak13/ubiq/issues/566)
+- [dead-code-sweep (#553)](https://github.com/Ltilak13/ubiq/issues/553)
+- [decisions-log-state (#577)](https://github.com/Ltilak13/ubiq/issues/577)
+- [fact-homes-refresh (#570)](https://github.com/Ltilak13/ubiq/issues/570)
+- [first-run-finding (#585)](https://github.com/Ltilak13/ubiq/issues/585)
+- [frontmatter-key-lines (#546)](https://github.com/Ltilak13/ubiq/issues/546)
+- [generated-reference-blocks (#589)](https://github.com/Ltilak13/ubiq/issues/589)
+- [github-paging (#537)](https://github.com/Ltilak13/ubiq/issues/537)
+- [goals-readme-trim (#569)](https://github.com/Ltilak13/ubiq/issues/569)
+- [governance-example (#580)](https://github.com/Ltilak13/ubiq/issues/580)
+- [guide-stale-sections (#568)](https://github.com/Ltilak13/ubiq/issues/568)
+- [hoist-lazy-imports (#541)](https://github.com/Ltilak13/ubiq/issues/541)
+- [index-carries-config (#897)](https://github.com/Ltilak13/ubiq/issues/897)
+- [index-carries-config-cited (#907)](https://github.com/Ltilak13/ubiq/issues/907)
+- [index-documents (#497)](https://github.com/Ltilak13/ubiq/issues/497)
+- [index-frontmatter (#495)](https://github.com/Ltilak13/ubiq/issues/495)
+- [index-only-reads (#543)](https://github.com/Ltilak13/ubiq/issues/543)
+- [index-query (#500)](https://github.com/Ltilak13/ubiq/issues/500)
+- [index-schemas (#499)](https://github.com/Ltilak13/ubiq/issues/499)
+- [index-vocabulary (#496)](https://github.com/Ltilak13/ubiq/issues/496)
+- [index-walk (#498)](https://github.com/Ltilak13/ubiq/issues/498)
+- [leaf-types-module (#542)](https://github.com/Ltilak13/ubiq/issues/542)
+- [lint-type-scope (#565)](https://github.com/Ltilak13/ubiq/issues/565)
+- [load-config-sections (#544)](https://github.com/Ltilak13/ubiq/issues/544)
+- [local-checks-match-ci (#564)](https://github.com/Ltilak13/ubiq/issues/564)
+- [malformed-input-guard (#586)](https://github.com/Ltilak13/ubiq/issues/586)
+- [malformed-record-crash (#534)](https://github.com/Ltilak13/ubiq/issues/534)
+- [module-jobs (#547)](https://github.com/Ltilak13/ubiq/issues/547)
+- [one-fence-reader (#545)](https://github.com/Ltilak13/ubiq/issues/545)
+- [one-home-for-repeated-facts (#571)](https://github.com/Ltilak13/ubiq/issues/571)
+- [pinned-docs-match-release (#584)](https://github.com/Ltilak13/ubiq/issues/584)
+- [proof-judgment (#548)](https://github.com/Ltilak13/ubiq/issues/548)
+- [reachable-indexes (#574)](https://github.com/Ltilak13/ubiq/issues/574)
+- [record-index (#437)](https://github.com/Ltilak13/ubiq/issues/437)
+- [record-index-proof (#575)](https://github.com/Ltilak13/ubiq/issues/575)
+- [release-dry-run (#593)](https://github.com/Ltilak13/ubiq/issues/593)
+- [release-recipe-tag (#592)](https://github.com/Ltilak13/ubiq/issues/592)
+- [repo-tests-marker (#556)](https://github.com/Ltilak13/ubiq/issues/556)
+- [required-checks-review (#562)](https://github.com/Ltilak13/ubiq/issues/562)
+- [results-and-apply-errors (#536)](https://github.com/Ltilak13/ubiq/issues/536)
+- [schema-check-once (#494)](https://github.com/Ltilak13/ubiq/issues/494)
+- [self-check-fixture (#540)](https://github.com/Ltilak13/ubiq/issues/540)
+- [spec-stale-statements (#567)](https://github.com/Ltilak13/ubiq/issues/567)
+- [split-sync-module (#550)](https://github.com/Ltilak13/ubiq/issues/550)
+- [stability-page (#573)](https://github.com/Ltilak13/ubiq/issues/573)
+- [status-follows-proof (#576)](https://github.com/Ltilak13/ubiq/issues/576)
+- [status-proof-warnings (#590)](https://github.com/Ltilak13/ubiq/issues/590)
+- [structure-lint-ratchet (#588)](https://github.com/Ltilak13/ubiq/issues/588)
+- [symbols-once (#538)](https://github.com/Ltilak13/ubiq/issues/538)
+- [sync-apply-queue (#561)](https://github.com/Ltilak13/ubiq/issues/561)
+- [sync-check-quota (#560)](https://github.com/Ltilak13/ubiq/issues/560)
+- [sync-plan-shape (#549)](https://github.com/Ltilak13/ubiq/issues/549)
+- [sync-root-flag (#535)](https://github.com/Ltilak13/ubiq/issues/535)
+- [test-git-isolation (#554)](https://github.com/Ltilak13/ubiq/issues/554)
+- [toolchain-deadlines (#563)](https://github.com/Ltilak13/ubiq/issues/563)
+- [unreferenced-symbols (#440)](https://github.com/Ltilak13/ubiq/issues/440)
+- [warning-noise (#581)](https://github.com/Ltilak13/ubiq/issues/581)
+- [workflow-code-to-scripts (#557)](https://github.com/Ltilak13/ubiq/issues/557)
+- [Pull request #599](https://github.com/Ltilak13/ubiq/pull/599)
+- [Pull request #886](https://github.com/Ltilak13/ubiq/pull/886)
+- [Pull request #721](https://github.com/Ltilak13/ubiq/pull/721)
+- [Pull request #961](https://github.com/Ltilak13/ubiq/pull/961)
+- [Pull request #618](https://github.com/Ltilak13/ubiq/pull/618)
+- [Pull request #882](https://github.com/Ltilak13/ubiq/pull/882)
+- [Pull request #632](https://github.com/Ltilak13/ubiq/pull/632)
+- [Pull request #749](https://github.com/Ltilak13/ubiq/pull/749)
+- [Pull request #952](https://github.com/Ltilak13/ubiq/pull/952)
+- [Pull request #953](https://github.com/Ltilak13/ubiq/pull/953)
+- [Pull request #624](https://github.com/Ltilak13/ubiq/pull/624)
+- [Pull request #610](https://github.com/Ltilak13/ubiq/pull/610)
+- [Pull request #608](https://github.com/Ltilak13/ubiq/pull/608)
+- [Pull request #609](https://github.com/Ltilak13/ubiq/pull/609)
+- [Pull request #623](https://github.com/Ltilak13/ubiq/pull/623)
+- [Pull request #752](https://github.com/Ltilak13/ubiq/pull/752)
+- [Pull request #753](https://github.com/Ltilak13/ubiq/pull/753)
+- [Pull request #884](https://github.com/Ltilak13/ubiq/pull/884)
+- [Pull request #459](https://github.com/Ltilak13/ubiq/pull/459)
+- [Pull request #653](https://github.com/Ltilak13/ubiq/pull/653)
+- [Pull request #754](https://github.com/Ltilak13/ubiq/pull/754)
+- [Pull request #597](https://github.com/Ltilak13/ubiq/pull/597)
+- [Pull request #934](https://github.com/Ltilak13/ubiq/pull/934)
+- [Pull request #965](https://github.com/Ltilak13/ubiq/pull/965)
+- [Pull request #959](https://github.com/Ltilak13/ubiq/pull/959)
+- [Pull request #706](https://github.com/Ltilak13/ubiq/pull/706)
+- [Pull request #603](https://github.com/Ltilak13/ubiq/pull/603)
+- [Pull request #678](https://github.com/Ltilak13/ubiq/pull/678)
+- [Pull request #962](https://github.com/Ltilak13/ubiq/pull/962)
+- [Pull request #612](https://github.com/Ltilak13/ubiq/pull/612)
+- [Pull request #638](https://github.com/Ltilak13/ubiq/pull/638)
+- [Pull request #607](https://github.com/Ltilak13/ubiq/pull/607)
+- [Pull request #722](https://github.com/Ltilak13/ubiq/pull/722)
+- [Pull request #630](https://github.com/Ltilak13/ubiq/pull/630)
+- [Pull request #602](https://github.com/Ltilak13/ubiq/pull/602)
+- [Pull request #598](https://github.com/Ltilak13/ubiq/pull/598)
+- [Pull request #601](https://github.com/Ltilak13/ubiq/pull/601)
+- [Pull request #633](https://github.com/Ltilak13/ubiq/pull/633)
+- [Pull request #889](https://github.com/Ltilak13/ubiq/pull/889)
+- [Pull request #895](https://github.com/Ltilak13/ubiq/pull/895)
+- [Pull request #512](https://github.com/Ltilak13/ubiq/pull/512)
+- [Pull request #507](https://github.com/Ltilak13/ubiq/pull/507)
+- [Pull request #635](https://github.com/Ltilak13/ubiq/pull/635)
+- [Pull request #511](https://github.com/Ltilak13/ubiq/pull/511)
+- [Pull request #510](https://github.com/Ltilak13/ubiq/pull/510)
+- [Pull request #508](https://github.com/Ltilak13/ubiq/pull/508)
+- [Pull request #515](https://github.com/Ltilak13/ubiq/pull/515)
+- [Pull request #885](https://github.com/Ltilak13/ubiq/pull/885)
+- [Pull request #634](https://github.com/Ltilak13/ubiq/pull/634)
+- [Pull request #883](https://github.com/Ltilak13/ubiq/pull/883)
+- [Pull request #654](https://github.com/Ltilak13/ubiq/pull/654)
+- [Pull request #636](https://github.com/Ltilak13/ubiq/pull/636)
+- [Pull request #622](https://github.com/Ltilak13/ubiq/pull/622)
+- [Pull request #628](https://github.com/Ltilak13/ubiq/pull/628)
+- [Pull request #627](https://github.com/Ltilak13/ubiq/pull/627)
+- [Pull request #723](https://github.com/Ltilak13/ubiq/pull/723)
+- [Pull request #639](https://github.com/Ltilak13/ubiq/pull/639)
+- [Pull request #637](https://github.com/Ltilak13/ubiq/pull/637)
+- [Pull request #604](https://github.com/Ltilak13/ubiq/pull/604)
+- [Pull request #625](https://github.com/Ltilak13/ubiq/pull/625)
+- [Pull request #682](https://github.com/Ltilak13/ubiq/pull/682)
+- [Pull request #677](https://github.com/Ltilak13/ubiq/pull/677)
+- [Pull request #680](https://github.com/Ltilak13/ubiq/pull/680)
+- [Pull request #681](https://github.com/Ltilak13/ubiq/pull/681)
+- [Pull request #679](https://github.com/Ltilak13/ubiq/pull/679)
+- [Pull request #640](https://github.com/Ltilak13/ubiq/pull/640)
+- [Pull request #605](https://github.com/Ltilak13/ubiq/pull/605)
+- [Pull request #960](https://github.com/Ltilak13/ubiq/pull/960)
+- [Pull request #461](https://github.com/Ltilak13/ubiq/pull/461)
+- [Pull request #509](https://github.com/Ltilak13/ubiq/pull/509)
+- [Pull request #703](https://github.com/Ltilak13/ubiq/pull/703)
+- [Pull request #617](https://github.com/Ltilak13/ubiq/pull/617)
+- [Pull request #644](https://github.com/Ltilak13/ubiq/pull/644)
+- [Pull request #615](https://github.com/Ltilak13/ubiq/pull/615)
+- [Pull request #714](https://github.com/Ltilak13/ubiq/pull/714)
+- [Pull request #629](https://github.com/Ltilak13/ubiq/pull/629)
+- [Pull request #501](https://github.com/Ltilak13/ubiq/pull/501)
+- [Pull request #614](https://github.com/Ltilak13/ubiq/pull/614)
+- [Pull request #750](https://github.com/Ltilak13/ubiq/pull/750)
+- [Pull request #600](https://github.com/Ltilak13/ubiq/pull/600)
+- [Pull request #642](https://github.com/Ltilak13/ubiq/pull/642)
+- [Pull request #611](https://github.com/Ltilak13/ubiq/pull/611)
+- [Pull request #595](https://github.com/Ltilak13/ubiq/pull/595)
+- [Pull request #596](https://github.com/Ltilak13/ubiq/pull/596)
+- [Pull request #643](https://github.com/Ltilak13/ubiq/pull/643)
+- [Pull request #631](https://github.com/Ltilak13/ubiq/pull/631)
+- [Pull request #620](https://github.com/Ltilak13/ubiq/pull/620)
+- [Pull request #708](https://github.com/Ltilak13/ubiq/pull/708)
+- [Pull request #619](https://github.com/Ltilak13/ubiq/pull/619)
+- [Pull request #707](https://github.com/Ltilak13/ubiq/pull/707)
+- [Pull request #641](https://github.com/Ltilak13/ubiq/pull/641)
+- [Pull request #606](https://github.com/Ltilak13/ubiq/pull/606)
+- [Pull request #613](https://github.com/Ltilak13/ubiq/pull/613)
+- [Pull request #621](https://github.com/Ltilak13/ubiq/pull/621)
+- [Pull request #915](https://github.com/Ltilak13/ubiq/pull/915)
+- [Pull request #903](https://github.com/Ltilak13/ubiq/pull/903)
+- [Pull request #520](https://github.com/Ltilak13/ubiq/pull/520)
+- [Pull request #594](https://github.com/Ltilak13/ubiq/pull/594)
+- [Pull request #616](https://github.com/Ltilak13/ubiq/pull/616)
+<!-- /ubiq:map -->
