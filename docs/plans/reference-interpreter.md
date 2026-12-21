@@ -3,6 +3,7 @@ name: reference-interpreter
 status: active
 steps:
   reference-interpreter:
+    decides: reference-interpreter
     requires: []
     branch: claude/reference-interpreter-decision
     base: main
