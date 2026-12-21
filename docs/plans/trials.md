@@ -1,12 +1,20 @@
 ---
 name: trials
-status: proposed
-issue: 76
+status: active
 priority: P3
 steps:
   trials-decision:
     decides: trials-outside-ci
     requires: []
+    branch: claude/brave-fermi-w3v31i-trials-trials-decision
+    pr: 796
+    status: done
+    review:
+      by: Ltilak13
+      note: Decision 0023 is accepted as proposed. The owner merged pull request 756, which set its status to accepted.
+      at: 1f8e44fc64d8c6f9bac33ece19d113126b8f0780
+      date: 2026-12-15
+      untestable: Accepting a decision is a judgment; no executable test can decide it.
   trial-records:
     requires: [trials-decision]
   trial-results:
@@ -51,16 +59,17 @@ which it goes stale. Its first trials prove AC4 and AC6 of the
 [domain model goal](../goals/domain-schema-goal.md). Criteria that need
 judgment, such as AC1 and AC2 of that goal, keep a recorded review.
 
-The plan is `proposed`, so the sync mirrors nothing. Its `issue` is #76, the AC4
-criterion issue of the contracts and evidence goal, until the plan has its own
-issue. A step gets `checks:` in the pull request that starts its work, following
+The plan is `active`, and it names no `issue`, so the sync opens its issue
+([the sync opens a plan's issue](../decisions/0026-sync-opens-plan-issues.md)) and
+`--record-prs` writes the number back. It borrows no other record's issue. A step
+gets `checks:` in the pull request that starts its work, following
 [adding work](../agents/add-work.md). See [plan behavior](../github-sync.md#plan-behavior)
 for how each step syncs.
 
 ## How a trial works
 
-The proposed decision 0023, "Run trials outside CI and check their results"
-(the `trials-decision` step), sets the boundary. An agent runs the trial
+[Decision 0023](../decisions/0023-trials-outside-ci.md), "Run trials outside CI and
+check their results" (the `trials-decision` step), sets the boundary. An agent runs the trial
 outside CI and commits the result. CI and `ubiq check` read only the recorded
 result, the way the sync reads scenario results today, so no check needs an
 agent or a model.
@@ -78,8 +87,9 @@ declare more than one kind of proof, and then each must pass.
 
 ## Steps
 
-- `trials-decision`: accept decision 0023 or replace it, in its own pull
-  request ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
+- `trials-decision`: accept decision 0023 or replace it. The owner accepted it
+  by merging pull request 756, and this step records that
+  ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)).
   The other steps start after it.
 - `trial-records`: add the trial and persona record kinds and their schemas,
   and the criterion field that names a trial, through the
@@ -140,7 +150,7 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites -->
+<!-- ubiq:map preset=plan-prerequisites base=1ea03d3c2885 -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
@@ -154,6 +164,7 @@ flowchart LR
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
     Nothing waits on frontmatter-query-trial and schema-form-trial.
+    Implemented by pull requests: trials-decision (#796).
   }
   step_1["frontmatter-query-trial"]
   step_2["schema-form-trial"]
@@ -162,6 +173,7 @@ flowchart LR
   step_5["trial-runner"]
   step_6["trial-sync"]
   step_7["trials-decision"]
+  pr_796["Pull request #35;796"]
   step_5 --> step_1
   step_6 --> step_1
   step_5 --> step_2
@@ -170,7 +182,13 @@ flowchart LR
   step_3 --> step_4
   step_4 --> step_5
   step_4 --> step_6
+  step_7 -->|implemented by| pr_796
+  click pr_796 "https://github.com/Ltilak13/ubiq/pull/796"
 ```
+
+**Open the records**
+
+- [Pull request #796](https://github.com/Ltilak13/ubiq/pull/796)
 <!-- /ubiq:map -->
 
 </details>
