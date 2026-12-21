@@ -6,7 +6,6 @@ closes: false
 accept_on_merge: true
 decided: 2026-12-20
 by: "Ltilak13 accepted it by merging pull request 957"
-built: false
 options: [list only the pull request that finishes a step, split each part into its own step, mark each listed pull request as partial, mark the step partial with what remains]
 outcome:
   - "A plan step can set `remaining`: text that says what part of the step its merged pull requests did not deliver. A step that sets it is partial."

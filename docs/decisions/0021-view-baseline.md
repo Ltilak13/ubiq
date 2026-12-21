@@ -5,7 +5,6 @@ status: accepted
 closes: false
 decided: 2026-12-14
 by: Ltilak13 decided it in a Claude Code session on 2026-12-14 and accepted it by merging the pull request that sets this status
-built: true
 options: [compare the view with today's frontmatter only, the file at a git revision, one lock file of digests for the repository, a digest of the view's facts in its own marker]
 outcome:
   - A view's baseline is the set of facts it showed when ubiq last wrote it or adopted an edit from it. It is kept as a digest, the first 12 hexadecimal digits of the SHA-256 of the sorted facts as compact JSON.

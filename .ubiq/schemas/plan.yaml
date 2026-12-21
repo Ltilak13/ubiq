@@ -63,6 +63,14 @@ properties:
               edge: requires
               acyclic: true
               within: steps
+          decides:
+            description: The decision this step tracks. The steps that `requires` this step build that
+              decision, and the decision list counts them in its `Built` column (decision 0049).
+            $ref: primitives.yaml#/$defs/slug
+            x-ubiq-ref:
+              ns: decision
+              edge: decides
+              single: true
           advances:
             description: The goal criteria this step advances. A proved step whose criterion is neither
               met nor deferred is reported as needs-attention.
@@ -98,6 +106,9 @@ properties:
             $ref: tracking.yaml#/properties/edits
           review:
             $ref: tracking.yaml#/properties/review
+            properties:
+              by:
+                x-ubiq-constant: One owner signs every review in this repository.
           pr:
             $ref: tracking.yaml#/properties/pr
           remaining:

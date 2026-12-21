@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 import yaml
 
-from .base import FRONTMATTER_RE, Diagnostic, display_path
+from .base import FRONTMATTER_RE, Diagnostic, display_path, field_at
 from .blocks import replace
 from .config import Config
 from .field_edits import links, relabel
@@ -167,7 +167,7 @@ def _has_managed_section(readme: Path) -> bool:
 def _text_value(record: Path, field: str, glossary: Glossary) -> str | None:
     """The frontmatter field `field` of `record` as one line of text, or None when it holds none."""
     try:
-        value = shared_fields(record, glossary.index, glossary).get(field)
+        value = field_at(shared_fields(record, glossary.index, glossary), field)
     except InvalidRecord:
         return None
     if isinstance(value, list) and all(isinstance(item, str) for item in value):
