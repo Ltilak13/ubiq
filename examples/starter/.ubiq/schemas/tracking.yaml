@@ -104,6 +104,8 @@ properties:
       additionalProperties: false
   pr:
     description: The implementing pull request, or a list of them.
+    x-ubiq-name: One pull request is the common case and a list is for a step that several pull requests
+      land; one form would change every plan.
     oneOf:
     - type: integer
       minimum: 1

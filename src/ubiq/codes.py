@@ -139,7 +139,7 @@ CODES: tuple[Code, ...] = (
     Code('W032', 'repeated-steps',
          'every scenario of a feature or rule starts with the same context steps, which belong in a `Background`'),
     Code('W035', 'field-name',
-         'a property name of a frontmatter schema that breaks a field-name rule (a plural that is not a list of its singular)'),
+         'a property name of a frontmatter schema that breaks a field-name rule (a plural that is not a list of its singular, or a value that is also allowed as a list of itself)'),
 )
 
 def help_lines() -> list[str]:

@@ -173,6 +173,46 @@ def test_a_frontmatter_schema_is_compared_with_the_files_it_references(tmp_path,
     assert file == "schema.json" and "other.json" in message
 
 
+ONE_OR_MANY = {"oneOf": [INTEGER, LIST_OF_INTEGERS]}
+
+
+@pytest.mark.parametrize("keyword", ["oneOf", "anyOf"])
+def test_a_property_that_takes_a_value_or_a_list_of_it_warns(tmp_path, capsys, keyword):
+    repo(tmp_path, props(pr={keyword: [INTEGER, {"type": "array", "items": INTEGER}]}))
+    [(file, line, message)] = w035(tmp_path, capsys)
+    assert (file, line) == ("schema.json", line_of(tmp_path, "pr"))
+    assert "pr" in message and "one value or a list" in message
+
+
+def test_the_array_may_come_first_and_the_branches_may_be_refs_with_annotations(tmp_path, capsys):
+    document = props(pr={"oneOf": [{"type": "array", "items": {"$ref": "#/$defs/n"}, "description": "many"},
+                                   {"$ref": "#/$defs/n", "description": "one"}]})
+    document["$defs"] = {"n": {"type": "integer", "title": "n"}}
+    repo(tmp_path, document)
+    [(_, line, _)] = w035(tmp_path, capsys)
+    assert line == line_of(tmp_path, "pr")
+
+
+def test_a_one_of_with_unrelated_branches_does_not_warn(tmp_path, capsys):
+    repo(tmp_path, props(
+        a={"oneOf": [{"type": "string"}, LIST_OF_INTEGERS]},
+        b={"oneOf": [INTEGER, {"type": "string"}]},
+        c={"oneOf": [INTEGER, LIST_OF_INTEGERS, {"type": "string"}]},
+        d={"oneOf": [LIST_OF_INTEGERS, {"type": "array", "items": {"type": "string"}}]}))
+    assert w035(tmp_path, capsys) == []
+
+
+def test_a_reason_silences_the_one_or_many_rule(tmp_path, capsys):
+    repo(tmp_path, props(pr={**ONE_OR_MANY, "x-ubiq-name": "one is the common case"}))
+    assert w035(tmp_path, capsys) == []
+
+
+@pytest.mark.repo
+def test_this_repository_reports_no_one_or_many_field_name(repo_check):
+    _, report = repo_check
+    assert [d for d in report["diagnostics"] if d["code"] == "W035" and "one value or a list" in d["message"]] == []
+
+
 @pytest.mark.repo
 def test_this_repository_reports_no_plural_field_name(repo_check):
     _, report = repo_check

@@ -18,6 +18,7 @@ properties:
   routes:
     $ref: primitives.yaml#/$defs/uniqueTextList
   readme:
+    x-ubiq-name: A record names one README or a list of them; the spec documents both forms, because one record can be listed in several READMEs.
     anyOf:
       - $ref: primitives.yaml#/$defs/nonBlankText
       - $ref: primitives.yaml#/$defs/uniqueTextList

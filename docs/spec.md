@@ -282,7 +282,7 @@ give the detail of each code.
 | `W030` | use-instead-conflict | warning | a glossary `use_instead` word that is also a term or alias of a record, or that two records list |
 | `W031` | unneeded-precondition | warning | a record provides a precondition that no record needs |
 | `W032` | repeated-steps | warning | every scenario of a feature or rule starts with the same context steps, which belong in a `Background` |
-| `W035` | field-name | warning | a property name of a frontmatter schema that breaks a field-name rule (a plural that is not a list of its singular) |
+| `W035` | field-name | warning | a property name of a frontmatter schema that breaks a field-name rule (a plural that is not a list of its singular, or a value that is also allowed as a list of itself) |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -1686,6 +1686,10 @@ that `ubiq.yaml` binds with `format: frontmatter`, and of the schema files they 
 The plural rule: when one property name is another with `s` or `es` added, the plural must be an
 array whose `items` have a shape that the singular has somewhere. Otherwise `ubiq check` reports W035
 in the schema file, at the plural property, and names both properties and both files.
+
+The one-or-many rule: a property whose `oneOf` or `anyOf` has exactly two branches, where one branch
+is an array whose `items` have the shape of the other branch, takes one value or a list of them, so
+each reader handles two forms. `ubiq check` reports W035 at that property.
 
 A property says why its name stands with `x-ubiq-name: "<why>"`, a non-empty string. No rule
 reports that property. A value that is not a non-empty string is E008, at the annotation, and so is

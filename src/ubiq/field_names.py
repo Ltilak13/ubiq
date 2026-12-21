@@ -260,7 +260,28 @@ def _plural_rule(properties: list[Property], where: Callable[[Property], str]) -
                                 f"({where(singular)}) holds; make it one, or say why in {NAME}")
 
 
-RULES: tuple[Callable[[list[Property], Callable[[Property], str]], Iterable[Finding]], ...] = (_plural_rule,)
+def _one_or_many_rule(properties: list[Property], where: Callable[[Property], str]) -> Iterator[Finding]:
+    """A property that allows a value and also a list of that value: a `oneOf` or `anyOf` of exactly
+    two branches, one an array whose `items` have the shape of the other."""
+    for item in properties:
+        shape = json.loads(item.shape())
+        for keyword in ("oneOf", "anyOf"):
+            branches = shape.get(keyword)
+            if not isinstance(branches, list) or len(branches) != 2:
+                continue
+            for many, one in (branches, branches[::-1]):
+                if isinstance(many, dict) and many.get("type") == "array" and isinstance(many.get("items"), dict) \
+                        and json.dumps(many["items"], sort_keys=True) == json.dumps(one, sort_keys=True):
+                    yield Finding(item, f"property {item.name} ({where(item)}) takes one value or a list of them, "
+                                        f"so each reader handles two forms; allow one form, or say why in {NAME}")
+                    break
+            else:
+                continue
+            break
+
+
+RULES: tuple[Callable[[list[Property], Callable[[Property], str]], Iterable[Finding]], ...] = (
+    _plural_rule, _one_or_many_rule)
 
 
 def findings(properties: list[Property], where: Callable[[Property], str]) -> list[Finding]:
