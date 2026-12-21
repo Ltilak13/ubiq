@@ -375,6 +375,7 @@ def diagnostics(kind: str, files: Iterable[RecordFile], index: Index) -> list[Di
     for file in files:
         path, lines = file.path, file.text.splitlines()
         for label, keys, spec in _parts(kind, file.data):
+            found += _stray_edits(file, label, keys, spec)
             raw = spec.get("checks")
             if not isinstance(raw, list):
                 continue
@@ -408,6 +409,26 @@ def diagnostics(kind: str, files: Iterable[RecordFile], index: Index) -> list[Di
                 if reason:
                     line = at or _line(lines, node)
                     found.append(Diagnostic("E020", f"{label} cites {node}, which {reason}; {where}:{line}", path, line))
+    return found
+
+
+def _stray_edits(file: RecordFile, label: str, keys: tuple[str, ...], spec: Mapping[str, Any]) -> list[Diagnostic]:
+    """E020 for each `edits:` entry whose test the same record part does not cite in `checks:`,
+    at the line of the entry."""
+    edits = spec.get("edits")
+    if not isinstance(edits, list):
+        return []
+    lines, edit_keys = file.text.splitlines(), (*keys[:-1], "edits")
+    items = _items(lines, file.line(*edit_keys))
+    allowed, found = set(cited(spec)), []
+    for number, entry in enumerate(edits):
+        test = entry.get("test") if isinstance(entry, Mapping) else None
+        if not isinstance(test, str) or test in allowed:
+            continue
+        line = items[number][0] if len(items) == len(edits) else _line(lines, test)
+        found.append(Diagnostic("E020", f"{label} has an edits entry for {test}, which it does not cite in `checks:`; "
+                                f"cite it in `checks:` or remove the entry; update `edits:` in {file.relative}:{line}",
+                                file.path, line))
     return found
 
 
