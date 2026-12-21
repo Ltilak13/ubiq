@@ -284,6 +284,35 @@ class Schema:
         """The `x-ubiq-ref` annotations of the schema (or fragment)."""
         return _collect(self.document, self.location)
 
+    @cached_property
+    def constants(self) -> dict[tuple[xref.Step, ...], str]:
+        """The `x-ubiq-constant` reason of each field that declares one; ValueError for a bad one."""
+        return _constant_reasons(self.bound[0], self.document)
+
+
+CONSTANT = "x-ubiq-constant"  # a field's reason for having one value in every record (W018 skips it)
+
+
+def _constant_reasons(selected, document) -> dict[tuple[xref.Step, ...], str]:
+    """Each field path whose schema object declares `x-ubiq-constant`, with its reason.
+
+    The reason sits on the schema object of an object property and is a non-empty string;
+    anything else raises ValueError, which the binding reports as E008.
+    """
+    reasons: dict[tuple[xref.Step, ...], str] = {}
+    for steps, node in xref.positions(selected, document):
+        if CONSTANT not in node:
+            continue
+        where = xref.field_path(steps) or "the root"
+        if not steps or steps[-1][0] != "key":
+            raise ValueError(f"{CONSTANT} at {where}: expected on the schema of an object property")
+        reason = node[CONSTANT]
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError(f"{CONSTANT} at {where}: expected a non-empty string that says why "
+                             "the field has one value")
+        reasons.setdefault(steps, reason.strip())
+    return reasons
+
 
 def _collect(document, location: str) -> tuple[xref.Annotation, ...]:
     # The walk in xref assumes the metaschema's shapes (for example, `properties` is a mapping).
@@ -300,6 +329,11 @@ def _validator(index: Index, location: str):
 def _annotations(index: Index, location: str) -> tuple[xref.Annotation, ...]:
     """The `x-ubiq-ref` annotations of the schema (or fragment) at `location`."""
     return index.schema(location).annotations
+
+
+def _constants(index: Index, location: str) -> dict[tuple[xref.Step, ...], str]:
+    """The `x-ubiq-constant` reasons of the schema (or fragment) at `location`."""
+    return index.schema(location).constants
 
 
 def readable_annotations(index: Index, location: str) -> tuple[xref.Annotation, ...]:
@@ -595,17 +629,29 @@ def _departs(nodes: list[dict], value: str, data: list[Any], steps: tuple[xref.S
                for record in data for _, holder in xref.instances(record, tuple(parent)))
 
 
+def _annotation_line(text: object, steps: tuple[xref.Step, ...]) -> int:
+    """The line of the first `x-ubiq-constant` at or after the first line that names the field, or 0."""
+    lines = text.splitlines() if isinstance(text, str) else []
+    name = re.escape(steps[-1][1])
+    key = re.compile(rf'(?:^|[\s{{,])(?:"{name}"|{name})\s*:')
+    start = next((i for i, row in enumerate(lines) if key.search(row)), 0)
+    return next((i + 1 for i, row in enumerate(lines) if i >= start and CONSTANT in row), 0)
+
+
 def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
     """W018 for a frontmatter schema field that has one value in every record that sets it.
 
     A field at any depth counts: `status`, `steps.*.priority`, or `advances[].goal`. Each
     bound file is one record, so two steps of one plan that set `priority` are one record.
-    A field that fewer than two records set is exempt, and so is one whose schema fixes its
+    A field that fewer than `constant_fields.min_records` records set is exempt (3 by default),
+    and so is one whose schema fixes its
     value (`const` or a one-item `enum`): there, setting the field is the information. A boolean
     that holds its schema `default` is an opt-out flag and is exempt too, and so is a value that departs
     from the schema `default` while a record omits the field: that record takes the default.
-    Reported once per binding and field, at the first record that sets it. A schema that
-    cannot load is E008 elsewhere.
+    Reported once per binding and field, at the first record that sets it. A field whose schema
+    gives an `x-ubiq-constant` reason is exempt; when it has two or more values across the records
+    that set it, the reason is stale, and W018 reports it in the schema file at the annotation. A
+    schema that cannot load is E008 elsewhere.
     """
     found: list[Diagnostic] = []
     files: dict[int, list[SchemaFile]] = {}
@@ -616,6 +662,7 @@ def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
             continue
         try:
             fields = _field_positions(index, spec.schema)
+            reasons = _constants(index, spec.schema)
         except (OSError, ValueError, TypeError, KeyError, RecursionError, SchemaError, Unresolvable):
             continue
         for steps, nodes in fields.items():
@@ -624,7 +671,16 @@ def constant_field_diagnostics(index: Index) -> list[Diagnostic]:
             seen = [(file, keys, json.dumps(value, sort_keys=True))
                     for file in files[id(spec)] for keys, value in xref.instances(file.data, steps)]
             records = {file.path for file, _, _ in seen}
-            if len(records) < 2 or len({value for _, _, value in seen}) > 1:
+            values = {value for _, _, value in seen}
+            if steps in reasons:
+                if len(values) > 1:
+                    path = index.config.root / spec.schema.partition("#")[0]
+                    found.append(Diagnostic(
+                        "W018", f"field {xref.field_path(steps)} of {spec.schema} has {len(values)} values in "
+                        f"the {len(records)} records that set it, so its {CONSTANT} reason is stale; remove "
+                        "the annotation", path, _annotation_line(index.entry(path).text, steps)))
+                continue
+            if len(records) < index.config.constant_min_records or len(values) > 1:
                 continue
             file, keys, value = seen[0]
             if _default(nodes, value) or _departs(nodes, value, [f.data for f in files[id(spec)]], steps):
@@ -730,6 +786,7 @@ def assess_schemas(index: Index, glossary) -> list[Binding]:
                 validate_spec(schema["x-ubiq"])
                 binding.extension = schema["x-ubiq"]
             _annotations(index, spec.schema)
+            _constants(index, spec.schema)
         except (OSError, ValueError, TypeError, SchemaError, Unresolvable, RecursionError) as exc:
             binding.error = str(exc)
             continue

@@ -83,6 +83,10 @@ DEFAULT_CONFIG: dict = {
     # W008: frontmatter fields whose values a record's own prose must not repeat
     # (`pct: 10` with "10%" in the body). Off (empty) by default.
     "restated_values": [],
+    # W018: a frontmatter field with one value in every record that sets it. `min_records` is how
+    # many records must set the field before W018 reports it, a whole number of 2 or more; two
+    # records of a young collection agree by chance (decision 0051).
+    "constant_fields": {"min_records": 3},
     # Markup that `ubiq terms --candidates` reads as possible vocabulary: `code` spans
     # that are hyphenated identifiers, and `bold` names for repos that bold
     # their terms. Bold is off by default because most bold is emphasis.
@@ -248,6 +252,7 @@ class Config:
     policies: Policies
     unlinked_except: tuple[str, ...]
     restated_values: tuple[str, ...]
+    constant_min_records: int  # constant_fields.min_records: W018 needs this many records that set a field
     candidate_shapes: Shape
     candidate_except: tuple[str, ...]
     edges: EdgeConfig
@@ -784,6 +789,15 @@ def _adoption(adoption) -> AdoptionSpec | None:
     return AdoptionSpec(paths.get("readme"), paths.get("goal"), finished) if adoption else None
 
 
+def _constant_min_records(raw) -> int:
+    """`constant_fields.min_records`: how many records must set a field before W018 reports it."""
+    _mapping(raw, "constant_fields", ("min_records",))
+    value = raw.get("min_records", DEFAULT_CONFIG["constant_fields"]["min_records"])
+    if isinstance(value, bool) or not isinstance(value, int) or value < 2:
+        raise InvalidConfig("constant_fields.min_records: expected a whole number of 2 or more")
+    return value
+
+
 def _globs(patterns: list[str], root: Path) -> tuple[Glob, ...]:
     return tuple(Glob.parse(pattern, root) for pattern in patterns)
 
@@ -843,6 +857,7 @@ def load_config(root: Path) -> Config:
         policies=_policies(cfg["references"], cfg["unlinked_mentions"]),
         unlinked_except=tuple(cfg["unlinked_except"]),
         restated_values=tuple(cfg["restated_values"]),
+        constant_min_records=_constant_min_records(cfg["constant_fields"]),
         candidate_shapes=shapes,
         candidate_except=tuple(cfg["candidate_except"]),
         edges=_edges(cfg["edges"], tuple(cfg["ref_fields"]), root),

@@ -1,12 +1,11 @@
 ---
 name: glob-derived-registrations
 question: 291
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
 decided: 2026-12-17
-by: "an agent proposed it for step decision-0031 of plan quick-adoption, at the owner's request of 2026-12-17"
-built: false
+by: "Ltilak13 accepted it by merging pull request 839"
 options: [keep the catalog, exclusion, and install lists by hand, derive each list from a glob and keep hand-written entries for exceptions, derive each list from a glob and drop the hand-written entries]
 outcome:
   - "A catalog names its `items` by a glob as well as by a list. A catalog with a glob lists every file the glob matches, and a hand-written entry adds a file outside the glob. A glob that matches no file is an error, so a mistyped glob cannot empty the catalog without a report."

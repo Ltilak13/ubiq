@@ -16,6 +16,7 @@ add or schedule a step.
 | [checked-evidence](checked-evidence.md) | active | #829 |
 | [compiler-checks-decisions](compiler-checks-decisions.md) | active | #985 |
 | [decision-queue](decision-queue.md) | active | #775 |
+| [derived-built](derived-built.md) | active | - |
 | [code-records-decisions](done/code-records-decisions.md) | done | #137 |
 | [feature-interactions](done/feature-interactions.md) | done | #156 |
 | [fewer-commands](done/fewer-commands.md) | done | #776 |
@@ -23,6 +24,7 @@ add or schedule a step.
 | [init-apply](done/init-apply.md) | done | #306 |
 | [simplification](done/simplification.md) | done | #373 |
 | [english-source](english-source.md) | active | - |
+| [logic-parity](logic-parity.md) | active | - |
 | [measure-check](measure-check.md) | active | - |
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
 | [no-code-spec-views](no-code-spec-views.md) | active | #64 |
@@ -32,6 +34,7 @@ add or schedule a step.
 | [schema-authoring](schema-authoring.md) | proposed | #89 |
 | [simplification-2](simplification-2.md) | active | #460 |
 | [trials](trials.md) | proposed | #76 |
+| [value-views](value-views.md) | active | - |
 | [view-sync](view-sync.md) | active | #134 |
 <!-- ubiq-plans:end -->
 

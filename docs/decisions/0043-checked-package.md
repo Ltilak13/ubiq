@@ -1,11 +1,11 @@
 ---
 name: checked-package
 question: 460
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-19
-by: "An agent proposed it for step checked-package-decision of plan simplification-2"
+decided: 2026-12-20
+by: "Ltilak13 accepted it by merging pull request 953"
 options: [keep the six modules flat, put the six modules that check author-written structures in one package named ubiq.checked and drop the prefix from their names, move them into the package and keep the file names, decide the layout of every remaining module in one change]
 outcome:
   - "`src/ubiq/checked/` is a package. It holds the six modules that check a structure an author wrote under the `<!-- ubiq:check -->` marker: `authored`, `lists`, `outlines`, `tables`, `task_lists`, and `table_keys`."
