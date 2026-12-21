@@ -11,8 +11,8 @@ A reference kind's policy (kinds.py) sets the severity of what its refs report:
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
-from dataclasses import replace
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, replace
 from difflib import get_close_matches
 from pathlib import Path
 
@@ -153,16 +153,28 @@ def unlinked_mentions(glossary: Glossary, refs: list[Ref],
 BOOLEANS = {"true", "false", "yes", "no", "on", "off", "y", "n"}
 
 
-def restated_values(glossary: Glossary, fields: Sequence[str]) -> list[Diagnostic]:
-    """W008: a record's prose repeats the value of one of its own `fields`.
+@dataclass(frozen=True)
+class Restatement:
+    """One bare occurrence in a record's prose of the value of one of its own fields."""
+
+    file: Path
+    line: int
+    start: int  # offsets of the occurrence in the file's text
+    end: int
+    field: str
+    value: str  # the field's value, as the prose should show it
+
+
+def restatements(glossary: Glossary, fields: Sequence[str]) -> Iterator[Restatement]:
+    """Every restatement in each record's prose of the value of one of its own `fields`.
 
     The value belongs in frontmatter only; prose that copies it drifts when the
     value changes. Fenced and inline code, links, wiki-links, URLs, HTML, and
     comments are not prose. Lists, booleans, one-character values, and values
-    that spell the record's own term are not checked. Reported once per field,
-    at the first restatement.
+    that spell the record's own term are not checked. A record's occurrences come
+    in field order, then text order. W008 reports the first of each field and
+    `ubiq sync` links them all.
     """
-    diags: list[Diagnostic] = []
     for t in glossary.terms:
         try:
             meta, _ = parse_frontmatter(t.file, index=glossary.index)
@@ -178,18 +190,26 @@ def restated_values(glossary: Glossary, fields: Sequence[str]) -> list[Diagnosti
         md = read(t.file, glossary.index)  # readable: parse_frontmatter read it
         prose = mask(md.prose, [*((s, e) for s, e, _ in md.links), *md.addresses, *md.comments,
                                 *(m.span() for m in EXPLICIT_RE.finditer(md.prose))])
-        line_of = md.line
         for f, v in values.items():
             # A number inside a longer one (100, 10.5, 10,000, 2026-10-01, 10:30)
             # is not a restatement.
             # Prose may hard-wrap a multi-word value across lines.
             words = r"\s+".join(map(re.escape, v.split()))
-            m = re.search(rf"(?<![\w.,:/-]){words}(?!\w|[.,:/-]\d)", prose, re.IGNORECASE)
-            if m:
-                diags.append(Diagnostic(
-                    "W008", f"restated value '{v}' — prose repeats frontmatter "
-                    f"'{f}'; keep the value in frontmatter only", t.file, line_of(m.start())))
-    return diags
+            for m in re.finditer(rf"(?<![\w.,:/-]){words}(?!\w|[.,:/-]\d)", prose, re.IGNORECASE):
+                yield Restatement(t.file, md.line(m.start()), m.start(), m.end(), f, v)
+
+
+def restated_values(glossary: Glossary, fields: Sequence[str]) -> list[Diagnostic]:
+    """W008: a record's prose repeats the value of one of its own `fields`.
+
+    Reported once per field, at the first restatement `restatements` finds.
+    """
+    first: dict[tuple[Path, str], Restatement] = {}
+    for r in restatements(glossary, fields):
+        first.setdefault((r.file, r.field), r)
+    return [Diagnostic("W008", f"restated value '{r.value}' — prose repeats frontmatter "
+                       f"'{r.field}'; keep the value in frontmatter only", r.file, r.line)
+            for r in first.values()]
 
 
 def run_checks(glossary: Glossary, refs: list[Ref],

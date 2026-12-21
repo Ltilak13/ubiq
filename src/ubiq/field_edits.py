@@ -29,6 +29,7 @@ import yaml
 
 from .base import FRONTMATTER_RE, field_at
 from .baseline import Problem, Verdict, verdict
+from .check import restatements
 from .index import Index
 from .markdown import fence_lines
 from .revision import run_git
@@ -295,4 +296,32 @@ def plan_field_links(built, edits: dict[Path, Edits]) -> list[Problem]:
         for link in group:
             if plain(link.raw) != target:
                 edits.setdefault(link.path, Edits()).labels.append((link.start, link.end, relabel(link.raw, target)))
+    return problems
+
+
+def plan_restatements(built, edits: dict[Path, Edits]) -> list[Problem]:
+    """Add to `edits` the rewrite of each restatement W008 would report into a link to its field.
+
+    Every occurrence the shared matcher finds is linked, not only the first: once one is
+    linked W008 reports the next. A value that two fields of one record share cannot be
+    linked, because the prose does not say which field it means; it is reported instead.
+    """
+    root = built.config.root
+    found = list(restatements(built.glossary, built.config.restated_values))
+    problems: list[Problem] = []
+    shared: set[tuple[Path, int]] = set()
+    for i, one in enumerate(found):
+        for other in found[i + 1:]:
+            if (one.file == other.file and one.field != other.field
+                    and one.start < other.end and other.start < one.end):
+                shared |= {(one.file, one.start), (one.file, other.start)}
+                problems.append(Problem(one.file, one.line, (
+                    f"the value '{one.value}' of {one.field} and the value '{other.value}' of {other.field} "
+                    f"in {one.file.relative_to(root).as_posix()} are written the same here; "
+                    "link it by hand, or reword it")))
+    for r in found:
+        if (r.file, r.start) in shared or not r.file.is_relative_to(root):
+            continue
+        shown = " ".join(r.value.split())
+        edits.setdefault(r.file, Edits()).labels.append((r.start, r.end, f"[{relabel('', shown)}](#{r.field})"))
     return problems

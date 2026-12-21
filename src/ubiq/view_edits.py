@@ -34,7 +34,14 @@ from .base import FRONTMATTER_RE
 from .baseline import Problem, Verdict, digest, verdict
 from .blocks import Block
 from .build import build
-from .field_edits import Cannot, Edited, Edits, Rewritten, plan_field_links
+from .field_edits import (
+    Cannot,
+    Edited,
+    Edits,
+    Rewritten,
+    plan_field_links,
+    plan_restatements,
+)
 from .markdown import fence_lines
 from .writes import Change, OutsideRoot, finish, inside, relative
 
@@ -203,6 +210,7 @@ def plan_sync(root: Path) -> tuple[list[Change], list[Problem]]:
             elif found_verdict is Verdict.ADOPT:
                 problems.extend(_adopt(candidate, block, written, generated, edits))
     problems.extend(plan_field_links(built, edits))
+    problems.extend(plan_restatements(built, edits))
     if problems:
         return [], problems
     texts: dict[Path, str] = {}
