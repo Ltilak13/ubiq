@@ -24,6 +24,7 @@ add or schedule a step.
 | [init-apply](done/init-apply.md) | done | #306 |
 | [simplification](done/simplification.md) | done | #373 |
 | [identifier-vocabulary](identifier-vocabulary.md) | active | - |
+| [logic-parity](logic-parity.md) | active | - |
 | [measure-check](measure-check.md) | active | - |
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
 | [no-code-spec-views](no-code-spec-views.md) | active | #64 |
