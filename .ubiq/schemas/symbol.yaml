@@ -53,6 +53,21 @@ $defs:
           - interpreted
           - generated
           - bound
+      value:
+        description: The literal a module-level constant is assigned, which `ubiq check` compares with
+          the Python source (E010). A field link can show it as `symbols.NAME.value`.
+        type:
+          - string
+          - number
+          - boolean
+          - 'null'
+          - array
+        items:
+          type:
+            - string
+            - number
+            - boolean
+            - 'null'
       scenarios:
         $ref: primitives.yaml#/$defs/uniqueTextList
       feature:

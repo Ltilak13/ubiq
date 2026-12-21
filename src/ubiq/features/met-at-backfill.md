@@ -7,7 +7,6 @@ config: []
 docs: docs/github-sync.md
 summary: Record "met at" on the issue of a met criterion that GitHub closed before the sync could.
 issue: 190
-priority: P2
 pr: 191
 checks:
   - tests/test_sync.py:

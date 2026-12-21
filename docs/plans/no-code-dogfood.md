@@ -167,6 +167,7 @@ steps:
           - test_a_readme_with_no_managed_section_is_reported_as_missing_the_section
     issue: 648
   inventory-change-decision:
+    decides: markdown-example-runner
     requires: []
     branch: claude/brave-fermi-w3v31i-ncd-inventory-change-from-markdown-decision
     base: main
@@ -209,6 +210,9 @@ steps:
           - test_a_field_with_two_values_or_set_by_one_record_does_not_warn
           - test_a_field_whose_schema_fixes_its_value_does_not_warn
           - test_a_nested_field_counts_each_file_as_one_record
+    edits:
+      - test: tests/test_constant_fields.py::test_a_nested_field_counts_each_file_as_one_record
+        why: "Decision 0051 sets the default of constant_fields.min_records to 3, so the test's two records set it to 2; assertions unchanged"
   field-readers:
     requires: [constant-field-warning]
     branch: claude/no-code-field-readers
@@ -223,6 +227,7 @@ steps:
           - test_a_nested_field_takes_the_readers_of_the_field_that_contains_it
           - test_the_feature_schema_names_a_reader_for_every_field
   policy-lookups-decision:
+    decides: named-policy-lookups
     requires: []
     branch: claude/sharp-bohr-i5561b-resolvers-decision
     base: claude/sharp-bohr-i5561b-map-edges
@@ -243,6 +248,7 @@ steps:
       - tests/test_kinds.py:
           - test_every_policy_names_its_lookups_from_the_closed_set
   vale-vocabulary-decision:
+    decides: vale-vocabulary
     requires: []
     branch: claude/brave-fermi-w3v31i-ncd-vale-vocabulary-export-decision
     base: main
@@ -286,6 +292,7 @@ steps:
           - test_an_edit_inside_the_anchored_paragraph_is_drift_that_names_the_new_digest
           - test_ubiq_check_never_refreshes_the_digest
   skill-requirements-decision:
+    decides: skill-requirements
     requires: []
     branch: claude/requires-provides
     base: main
@@ -315,6 +322,7 @@ steps:
           - test_a_need_must_name_a_precondition_record
           - test_provided_by_must_name_an_edge
   repeated-steps-decision:
+    decides: repeated-steps
     requires: []
     branch: docs/repeated-steps-decision
     base: main
@@ -424,8 +432,9 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   Records and fixed values (decided by implementer): each bound file is one record, so
   two steps of one plan that share a value count once, and a field whose schema allows
   one value (`const` or a one-item `enum`) is exempt, because setting it is the
-  information. The fields W018 reports in this repository are listed in
-  `tests/test_unrouted_steps.py`, so a new one fails the tests until it is added.
+  information. The fields W018 reported in this repository were listed in
+  `tests/test_unrouted_steps.py` until [decision 0051](../decisions/0051-constant-fields.md)
+  replaced the list with a record threshold and a reason in the schema.
 - `field-readers`: each schema property names its readers in its `x-ubiq` annotation,
   as symbol IDs or `people` for a field that only people read. `ubiq check` reports a
   property with no reader and a reader that names no symbol. A declared reader does not

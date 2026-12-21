@@ -44,26 +44,29 @@ earlier record's `status` becomes `superseded`.
 | [command-surface](0024-command-surface.md) | #460 | accepted | 2026-12-14 | yes |
 | [decision-first-stack](0025-decision-first-stack.md) | #118 | accepted | 2026-12-14 | yes |
 | [sync-opens-plan-issues](0026-sync-opens-plan-issues.md) | #460 | accepted | 2026-12-14 | yes |
-| [markdown-structure-types](0027-markdown-structure-types.md) | #64 | accepted | 2026-12-16 | no |
-| [named-policy-lookups](0028-named-policy-lookups.md) | #113 | accepted | 2026-12-16 | no |
-| [table-keys](0029-table-keys.md) | #64 | accepted | 2026-12-15 | no |
-| [evidence-citations](0030-evidence-citations.md) | #73 | accepted | 2026-12-17 | no |
-| [glob-derived-registrations](0031-glob-derived-registrations.md) | #291 | accepted | 2026-12-17 | no |
-| [vale-vocabulary](0032-vale-vocabulary.md) | #68 | accepted | 2026-12-18 | no |
-| [markdown-example-runner](0033-markdown-example-runner.md) | #213 | accepted | 2026-12-17 | no |
+| [markdown-structure-types](0027-markdown-structure-types.md) | #64 | accepted | 2026-12-16 | yes |
+| [named-policy-lookups](0028-named-policy-lookups.md) | #113 | accepted | 2026-12-16 | yes |
+| [table-keys](0029-table-keys.md) | #64 | accepted | 2026-12-15 | yes |
+| [evidence-citations](0030-evidence-citations.md) | #73 | accepted | 2026-12-17 | 2 of 4 |
+| [glob-derived-registrations](0031-glob-derived-registrations.md) | #291 | accepted | 2026-12-17 | yes |
+| [vale-vocabulary](0032-vale-vocabulary.md) | #68 | accepted | 2026-12-18 | yes |
+| [markdown-example-runner](0033-markdown-example-runner.md) | #213 | accepted | 2026-12-17 | yes |
 | [atomic-step-claim](0034-atomic-step-claim.md) | #832 | accepted | 2026-12-18 | no |
-| [command-catalog](0035-command-catalog.md) | #776 | accepted | 2026-12-19 | no |
-| [skill-requirements](0037-skill-requirements.md) | #151 | accepted | 2026-12-19 | no |
-| [decision-list-without-proposals](0038-decision-list-without-proposals.md) | #289 | accepted | 2026-12-19 | no |
-| [testable-criteria](0039-testable-criteria.md) | #829 | accepted | 2026-12-18 | no |
-| [tracking-package](0040-tracking-package.md) | #460 | accepted | 2026-12-18 | no |
+| [command-catalog](0035-command-catalog.md) | #776 | accepted | 2026-12-19 | yes |
+| [skill-requirements](0037-skill-requirements.md) | #151 | accepted | 2026-12-19 | yes |
+| [decision-list-without-proposals](0038-decision-list-without-proposals.md) | #289 | accepted | 2026-12-19 | yes |
+| [testable-criteria](0039-testable-criteria.md) | #829 | accepted | 2026-12-18 | yes |
+| [tracking-package](0040-tracking-package.md) | #460 | accepted | 2026-12-18 | yes |
 | [repeated-steps](0041-repeated-steps.md) | #113 | accepted | 2026-12-19 | yes |
-| [grouped-checks](0042-grouped-checks.md) | #829 | accepted | 2026-12-19 | no |
-| [checked-package](0043-checked-package.md) | #460 | accepted | 2026-12-20 | no |
-| [partial-steps](0044-partial-steps.md) | #832 | accepted | 2026-12-20 | no |
-| [reference-interpreter](0046-reference-interpreter.md) | #987 | accepted | 2026-12-20 | no |
-| [assumption-report](0047-assumption-report.md) | #75 | accepted | 2026-12-20 | no |
-| [measure-check](0048-measure-check.md) | #358 | accepted | 2026-12-20 | no |
+| [grouped-checks](0042-grouped-checks.md) | #829 | accepted | 2026-12-19 | yes |
+| [checked-package](0043-checked-package.md) | #460 | accepted | 2026-12-20 | yes |
+| [partial-steps](0044-partial-steps.md) | #832 | accepted | 2026-12-20 | yes |
+| [reference-interpreter](0046-reference-interpreter.md) | #987 | accepted | 2026-12-20 | yes |
+| [assumption-report](0047-assumption-report.md) | #75 | accepted | 2026-12-20 | 2 of 3 |
+| [measure-check](0048-measure-check.md) | #358 | accepted | 2026-12-20 | 1 of 3 |
+| [derived-built](0049-derived-built.md) | #577 | accepted | 2026-12-20 | yes |
+| [value-views](0050-value-views.md) | #63 | accepted | 2026-12-21 | no |
+| [constant-fields](0051-constant-fields.md) | #460 | accepted | 2026-12-21 | no |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and
@@ -96,6 +99,8 @@ written lands in one pull request, already `accepted`.
    merges. Add the step that tracks the decision and commit its `branch`, `base`, and
    `pr` ([integration pull request](../agents/add-work.md#integration-pull-request)),
    and link the record from the plan's description of that step: no list links a proposal.
+   Name the decision in the step's `decides`, so that the decision list counts the steps that
+   require it in the `Built` column ([decision 0049](0049-derived-built.md)).
    Name that step in `by` ("for step NAME of plan NAME"): the gate and the acceptance job read
    the decision's pull request from the step's `pr`.
 2. Build the prototype. Open each plan step that builds the decision as a pull request
@@ -168,7 +173,7 @@ accepted it and where, close the tracking step the same way, and run
 | Field | Type | Required | Expected values | Description | Links to |
 | --- | --- | --- | --- | --- | --- |
 | `accept_on_merge` | boolean | no | | Optional, default `false`. Set `true` on a proposed decision whose pull request is accepted by its merge. A job on the default branch records the acceptance. | |
-| `built` | boolean | no | | Optional, default `false`, so a decision without it is not listed as built. Set `true` once a goal criterion, plan step, or code builds its outcome. The decision list shows it in the `Built` column for an accepted decision, and `-` for a superseded or rejected one. A proposed decision has no row. | |
+| `built` | boolean | no | `true` | Optional, and only `true`. Set it for a built decision that no plan step builds. A decision that plan steps build does not set it: the decision list counts the steps that `requires` the step whose `decides` names the decision, and shows `yes`, `no`, or `K of N` in the `Built` column (decision 0049). The column shows `-` for a superseded or rejected decision. A proposed decision has no row. | |
 | `by` | string | yes | pattern `\S` | Who decided. | |
 | `closes` | boolean | no | | Optional, and `true` when absent. Set `false` when `question` is a tracking issue that must stay open. The sync still posts the comment but does not close the issue. | |
 | `decided` | string | yes | pattern `^\d{4}-\d{2}-\d{2}$` | Date accepted. | |
