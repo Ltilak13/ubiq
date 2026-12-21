@@ -109,6 +109,7 @@ steps:
           - test_every_goal_has_a_summary_and_the_goal_schema_requires_it
     pr: 712
   structure-types-decision:
+    decides: markdown-structure-types
     requires: []
     branch: claude/pensive-davinci-6qfx60-structure-types-decision
     base: claude/pensive-davinci-6qfx60-check-authored-tables
@@ -230,6 +231,7 @@ steps:
           - test_without_required_a_view_without_a_block_stays_prospective
           - test_a_required_setting_that_is_not_a_boolean_is_e008
   table-keys:
+    decides: table-keys
     requires: []
     branch: claude/table-keys
     base: claude/table-keys-decision

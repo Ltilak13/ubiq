@@ -827,14 +827,12 @@ flowchart LR
 ```mermaid
 flowchart LR
   accTitle: Dependencies of feature:step pr drift
-  accDescr: 3 records joined by 2 requires edges. Priorities: feature:step pr drift (P2).
+  accDescr: 3 records joined by 2 requires edges.
   github_sync["feature:github sync"]
   plan_records["feature:plan records"]
   step_pr_drift["feature:step pr drift"]
   step_pr_drift --> github_sync
   step_pr_drift --> plan_records
-  classDef priorityP2 stroke-width:2px
-  class step_pr_drift priorityP2
 ```
 
 <!-- /ubiq:graph -->
