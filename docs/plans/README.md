@@ -23,6 +23,7 @@ add or schedule a step.
 | [frontmatter-tracking](done/frontmatter-tracking.md) | done | #118 |
 | [init-apply](done/init-apply.md) | done | #306 |
 | [simplification](done/simplification.md) | done | #373 |
+| [logic-parity](logic-parity.md) | active | - |
 | [measure-check](measure-check.md) | active | - |
 | [no-code-dogfood](no-code-dogfood.md) | active | #113 |
 | [no-code-spec-views](no-code-spec-views.md) | active | #64 |
@@ -31,7 +32,7 @@ add or schedule a step.
 | [restate-and-split](restate-and-split.md) | active | #945 |
 | [schema-authoring](schema-authoring.md) | proposed | #89 |
 | [simplification-2](simplification-2.md) | active | #460 |
-| [trials](trials.md) | proposed | #76 |
+| [trials](trials.md) | active | - |
 | [value-views](value-views.md) | active | - |
 | [view-sync](view-sync.md) | active | #134 |
 <!-- ubiq-plans:end -->
