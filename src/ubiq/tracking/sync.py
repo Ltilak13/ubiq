@@ -48,6 +48,7 @@ from ..markdown import blank_code
 from ..plan import PlanError, feature_status
 from ..records import DEFAULT_NS, ConflictingGlossary, normalize
 from ..schemas import RecordError, RecordFile, record_files, schema_files
+from ..trial_results import with_trials
 from . import landed
 from .github import (
     BOT,
@@ -203,6 +204,21 @@ def _checks_body(goal: Mapping[str, Any], ac: str, criterion: Mapping[str, Any],
             f"<!-- {marker} -->\n")
 
 
+def _trial_body(goal: Mapping[str, Any], ac: str, criterion: Mapping[str, Any], marker: str,
+                failed: bool) -> str:
+    trial = criterion['trial']
+    state = "## Regression\n\nThe recorded result of the trial fails.\n\n" if failed else ''
+    return (f"Criterion from `{goal['path']}`:\n\n"
+            f"> {goal['text'].get(ac, ac)}\n\n{state}"
+            f"## Acceptance\n\nThe trial `{trial}` accepts this criterion: an agent with a persona uses a skill "
+            "on a fixture, and a grader decides each run. It is met when the trial's recorded result is fresh "
+            "and passes on `main`; nobody marks it by hand. Run the trial outside CI and commit its result.\n\n"
+            "## Verify\n\n```sh\nubiq check\n"
+            f"python3 scripts/run_trial.py {trial} --agent COMMAND\n```\n\n"
+            "When the result is fresh and passes on `main`, the sync closes this issue.\n\n"
+            f"<!-- {marker} -->\n")
+
+
 def goal_issue_desired(goals: Sequence[Mapping[str, Any]], sha: str = '',
                        results: Mapping[tuple[str, str], str] | None = None) -> list[Desired]:
     """A goal's own `issue` closes when every one of its criteria holds.
@@ -298,7 +314,8 @@ def goal_desired(goal: Mapping[str, Any], sha: str = '',
             kind='goal', ident={'goal': goal['name'], 'criterion': ac}, marker=marker,
             title=textwrap.shorten(f"{goal['name']} {ac}: {title}", 200),
             body=(_scenario_body(goal, ac, proof.feature_file(goal['path']), marker, failed) if criterion.get('scenario') is True
-                  else _checks_body(goal, ac, criterion, marker, failed) if bound
+                  else _checks_body(goal, ac, criterion, marker, failed) if proof.cited(criterion)
+                  else _trial_body(goal, ac, criterion, marker, failed) if bound
                   else _goal_body(goal, ac, criterion, marker)),
             state='closed' if met or deferred else 'open', regression=failed,
             # A deferred issue the owner already closed keeps its own words: no comment is added.
@@ -2021,7 +2038,7 @@ def unrecorded_pr_diagnostics(root: Path, results_path: str | None, read_github:
     if results_path:
         # scenarios loads gherkin (about 80 ms), which most commands do not need
         from ..scenarios import load_results
-        results = load_results(Path(results_path), root, plan_tags=records.named_tags())
+        results = with_trials(load_results(Path(results_path), root, plan_tags=records.named_tags()), records.index)
     proved = proof.proved_steps(plans, results)
     closed: set[int] = set()
     if read_github:
@@ -2176,6 +2193,7 @@ def _read_and_act(cfg: Config, settings: PlanOptions, options: SyncOptions, root
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 print(f'error: --results: {exc}', file=sys.stderr)
                 return 2
+        results = with_trials(results, index)
         sha = _head(root, options)
         if options.record_prs:
             return _record(root, github, records, sha, results)

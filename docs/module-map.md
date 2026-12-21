@@ -145,7 +145,6 @@ flowchart TD
   m_build --> m_state_diagram
   m_build --> m_step_refs
   m_build --> m_tracking_sync
-  m_build --> m_trial_results
   m_build --> m_workflow_diagram
   m_candidates --> m_markdown
   m_candidates --> m_records
@@ -245,10 +244,10 @@ flowchart TD
   m_tracking_landed --> m_base
   m_tracking_landed --> m_revision
   m_tracking_ready --> m_tracking_sync
-  m_tracking_sync --> m_advances
   m_tracking_sync --> m_decisions
   m_tracking_sync --> m_plan
   m_tracking_sync --> m_tracking_github
+  m_tracking_sync --> m_trial_results
   m_trial_results --> m_trials
   m_trials --> m_advances
   m_vale --> m_records

@@ -48,8 +48,8 @@ from ubiq.trial_results import (
     VERSION,
     grade,
     input_digests,
+    recorded,
     result_path,
-    verdicts,
 )
 from ubiq.trials import namespace_files
 
@@ -193,7 +193,7 @@ def run_trial(root: Path, name: str, agent: str, model: str, *, ubiq: str | None
               "inputs": inputs, "runs": records}
     path = result_path(trial.path)
     path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    outcome, _ = verdicts(trial.data, result, root, schema_clean)
+    outcome, _ = recorded(trial.data, result)
     return path, outcome or "failed"
 
 

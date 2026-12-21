@@ -40,6 +40,13 @@ steps:
           - test_a_recorded_verdict_that_grading_does_not_give_is_e023
           - test_a_changed_input_makes_the_result_stale_and_decides_nothing
           - test_every_kind_of_input_changes_a_digest
+    edits:
+      - test: tests/test_trial_results.py::test_a_fresh_result_with_matching_verdicts_reports_nothing
+        why: "outcomes no longer takes a schema check (trial-sync), so the call drops schema_clean; assertions unchanged"
+      - test: tests/test_trial_results.py::test_a_recorded_verdict_that_grading_does_not_give_is_e023
+        why: "outcomes now reads recorded verdicts only (trial-sync), so a verdict that grading contradicts counts as passed there; E023 still reports it, and that failing check is what stops the result from merging"
+      - test: tests/test_trial_results.py::test_a_changed_input_makes_the_result_stale_and_decides_nothing
+        why: "outcomes no longer takes a schema check (trial-sync), so the call drops schema_clean; assertions unchanged"
     advances:
       - goal: checkable-contracts-evidence-goal
         criterion: AC3
@@ -59,6 +66,15 @@ steps:
           - test_a_scratch_directory_inside_the_checkout_is_refused
   trial-sync:
     requires: [trial-results]
+    branch: claude/brave-fermi-w3v31i-trials-trial-sync
+    pr: 792
+    base: claude/brave-fermi-w3v31i-trials-trial-runner
+    checks:
+      - tests/test_trial_sync.py:
+          - test_a_fresh_passing_result_closes_the_criterions_issue_with_the_commit
+          - test_a_missing_or_stale_result_leaves_the_issue_open
+          - test_a_fresh_failing_result_after_the_issue_closed_opens_a_regression
+          - test_ubiq_next_says_which_criterion_needs_a_run_of_its_trial
   schema-form-trial:
     requires: [trial-runner, trial-sync]
     advances:
@@ -183,7 +199,7 @@ hand-written issue or comment.
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=5d4957489ce3 -->
+<!-- ubiq:map preset=plan-prerequisites base=4d672c5fb11a -->
 ```mermaid
 flowchart LR
   accTitle: Which trials steps wait on which?
@@ -197,7 +213,7 @@ flowchart LR
     trial-runner waits on trial-results.
     trial-sync waits on trial-results.
     Nothing waits on frontmatter-query-trial and schema-form-trial.
-    Implemented by pull requests: trial-records (#795), trial-results (#794), trial-runner (#793) and trials-decision (#796).
+    Implemented by pull requests: trial-records (#795), trial-results (#794), trial-runner (#793), trial-sync (#792) and trials-decision (#796).
   }
   step_1["frontmatter-query-trial"]
   step_2["schema-form-trial"]
@@ -209,6 +225,7 @@ flowchart LR
   pr_795["Pull request #35;795"]
   pr_794["Pull request #35;794"]
   pr_793["Pull request #35;793"]
+  pr_792["Pull request #35;792"]
   pr_796["Pull request #35;796"]
   step_5 --> step_1
   step_6 --> step_1
@@ -221,10 +238,12 @@ flowchart LR
   step_3 -->|implemented by| pr_795
   step_4 -->|implemented by| pr_794
   step_5 -->|implemented by| pr_793
+  step_6 -->|implemented by| pr_792
   step_7 -->|implemented by| pr_796
   click pr_795 "https://github.com/Ltilak13/ubiq/pull/795"
   click pr_794 "https://github.com/Ltilak13/ubiq/pull/794"
   click pr_793 "https://github.com/Ltilak13/ubiq/pull/793"
+  click pr_792 "https://github.com/Ltilak13/ubiq/pull/792"
   click pr_796 "https://github.com/Ltilak13/ubiq/pull/796"
 ```
 
@@ -233,6 +252,7 @@ flowchart LR
 - [Pull request #795](https://github.com/Ltilak13/ubiq/pull/795)
 - [Pull request #794](https://github.com/Ltilak13/ubiq/pull/794)
 - [Pull request #793](https://github.com/Ltilak13/ubiq/pull/793)
+- [Pull request #792](https://github.com/Ltilak13/ubiq/pull/792)
 - [Pull request #796](https://github.com/Ltilak13/ubiq/pull/796)
 <!-- /ubiq:map -->
 
