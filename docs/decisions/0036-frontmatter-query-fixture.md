@@ -1,11 +1,11 @@
 ---
 name: frontmatter-query-fixture
 question: 76
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-16
-by: proposed in a Claude Code session on 2026-12-16, for step frontmatter-query-decision of plan trials
+decided: 2026-12-21
+by: "Ltilak13 accepted it by merging pull request 812"
 options: [make each frontmatter-bound file a query record, keep a hand-kept knowledge model beside the fixture, let the agent read frontmatter with shell tools, keep a recorded review for AC6]
 outcome:
   - "A `schemas` entry of `ubiq.yaml` with `format: frontmatter` may name `records: KIND`. `ubiq query` then returns each file the entry selects as one record of that kind. The record is the file's frontmatter mapping, its `id` is the file's `name`, and its `metadata.file` is the path. A file whose `name` is not a string is no record, and its schema still reports it. Nothing in the body is read. An entry without `records` behaves as it does today."
