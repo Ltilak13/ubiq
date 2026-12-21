@@ -66,6 +66,22 @@ properties:
           $ref: primitives.yaml#/$defs/slug
         prompt:
           $ref: primitives.yaml#/$defs/nonBlankText
+        seed:
+          description: Files that the runner writes into the copy of the fixture before the agent starts, by
+            repository path. The grader writes them again before it adds the agent's files, so a task cannot
+            pass by leaving a seeded file as it found it.
+          type: object
+          minProperties: 1
+          additionalProperties:
+            type: string
+        expects:
+          description: File patterns, `*` matching any run of characters, that each must match a file the
+            agent wrote. A `check` run that writes no file for a pattern fails, whatever `ubiq check` says
+            of the fixture.
+          type: array
+          minItems: 1
+          items:
+            $ref: primitives.yaml#/$defs/nonBlankText
       additionalProperties: false
   grader:
     description: Deterministic code that decides one run from its output. `check` runs `ubiq check` on the

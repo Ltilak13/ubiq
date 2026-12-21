@@ -5,3 +5,10 @@
 glossary:
   - {glob: "skills/**/SKILL.md", term_field: name, ns: skill}
 docs: ["skills/**/*.md"]
+# Added for the schema-form trial (docs/trials/schema-form.md): the skill records are bound to a schema, so a
+# trial agent can use it as a form. It is ubiq's own skill schema with field descriptions and the
+# `argument-hint` and `metadata` fields that skills here use. The pinned overlap results do not read it.
+schemas:
+  - schema: ".ubiq/schemas/skill.yaml"
+    files: ["skills/**/SKILL.md"]
+    format: frontmatter

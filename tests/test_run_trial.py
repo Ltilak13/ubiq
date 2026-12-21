@@ -19,7 +19,7 @@ from pathlib import Path
 log = Path(os.environ["AGENT_LOG"])
 with log.open("a") as out:
     out.write(json.dumps({
-        "cwd": os.getcwd(), "git": Path(".git").exists(), "prompt": sys.stdin.read(),
+        "cwd": os.getcwd(), "git": Path(".git").exists(), "seeded": Path("records/seeded.md").exists(), "prompt": sys.stdin.read(),
         "task": Path(os.environ["UBIQ_TRIAL_TASK"]).read_text(),
         "skill": sorted(p.name for p in Path(os.environ["UBIQ_TRIAL_SKILL"]).iterdir()),
         "docs": sorted(str(p) for p in Path(os.environ["UBIQ_TRIAL_DOCS"]).rglob("*.md")),
@@ -140,3 +140,18 @@ def test_ubiq_is_installed_once_into_a_virtual_environment_outside_the_checkout(
     assert bin_dir == tmp_path / "venv" / "bin"
     assert calls[0][1:] == ["-m", "venv", str(tmp_path / "venv")]
     assert calls[1] == [str(tmp_path / "venv/bin/python"), "-m", "pip", "install", "-q", "/some/checkout"]
+
+
+def test_a_task_seed_is_written_into_the_copy_and_graded_again_with_the_output(tmp_path, monkeypatch):
+    root = tmp_path / "repo"
+    root.mkdir()
+    trial_repo(root)
+    seed = "    seed:\n      records/seeded.md: |\n        ---\n        nick: bad\n        ---\n"
+    text = (root / "trials/demo.md").read_text().replace("    prompt: Do it.\n", f"    prompt: Do it.\n{seed}")
+    (root / "trials/demo.md").write_text(text)
+    committed(root)
+    assert run(root, monkeypatch, tmp_path, "good") == 1  # the agent leaves the seeded record broken
+    runs = json.loads((root / "trials/demo.result.json").read_text())["runs"]
+    assert [r["verdict"] for r in runs] == ["fail", "fail"]
+    assert set(runs[0]["output"]["files"]) == {"records/new.md"}
+    assert [entry["seeded"] for entry in log(tmp_path)] == [True, True]
