@@ -4,25 +4,25 @@ status: active
 summary: 'Fenced code examples as records: resolved references, source drift, and run evidence'
 criteria:
   AC1:
-    assessment: unassessed
+    assessment: deferred
     support: []
-    gap: "`fences:` checks frontmatter field names and glossary terms in opted-in languages. No check resolves repository paths, commands, or record names inside a shell or code fence."
+    gap: "Deferred: no plan step builds it. `fences:` checks frontmatter field names and glossary terms in opted-in languages (`tests/test_fences.py`). No check resolves repository paths, commands, or record names inside a shell or code fence, and no step of any plan schedules the reference patterns. To schedule it, add a plan step with a test that a fence declaring a reference pattern reports an unresolved path at its line, and replace this gap."
   AC2:
-    assessment: unassessed
+    assessment: deferred
     support: []
-    gap: "Mermaid blocks fail when stale against `ubiq graph`. No general mechanism binds a fence to a source file region and reports drift."
+    gap: "Deferred: no plan step builds it. Mermaid blocks fail when stale against `ubiq graph`, but no general mechanism binds a fence to a source file region and reports drift. To schedule it, add a plan step with a test that a fence bound to a source region reports drift when the source changes, and replace this gap. The recorded run of AC5 decides whether it is scheduled."
   AC3:
-    assessment: unassessed
+    assessment: deferred
     support: []
-    gap: "No evidence record type exists for an example run. `ubiq check` cannot tell whether an example's recorded result matches its current text."
+    gap: "Deferred: no plan step builds it. No evidence record type exists for an example run, and the evidence model of the checkable contracts goal (its AC4) is itself deferred. To schedule it, add a plan step with a test that a fence whose content no longer matches its newest evidence is reported, and replace this gap. The recorded run of AC5 decides whether it is scheduled."
   AC4:
-    assessment: unassessed
+    assessment: deferred
     support: []
-    gap: "No query lists the checked examples that use a record, or the examples that a source change affects."
+    gap: "Deferred: no plan step builds it. No query lists the checked examples that use a record, or the examples that a source change affects, and the records it would query (AC1 to AC3) do not exist. To schedule it, add a plan step with a test of the query, and replace this gap."
   AC5:
-    assessment: unassessed
+    assessment: deferred
     support: []
-    gap: "No measurement exists of how many dead references sit in fenced blocks in a real repository."
+    gap: "Deferred: it measures the dead references that AC1 reports, and AC1 is deferred, so no run can be recorded yet. No measurement exists of how many dead references sit in fenced blocks in a real repository. To schedule it, build AC1, run it on an agent-configuration repository, and record the count with a review."
 ---
 
 # Goal: checked examples
