@@ -49,6 +49,7 @@ from .cycles import check_criterion_cycles, check_cycles, check_symmetric
 from .decisions import cited_proposed_diagnostics, decision_diagnostics
 from .dependencies import UnavailableDependency, load_dependency
 from .discovery import markdown_files
+from .field_names import field_name_diagnostics
 from .files import ScanTrace, close_docs, expand, installed
 from .globs import GlobError
 from .glossary import glossary_sources, read_glossary
@@ -452,7 +453,8 @@ def _schema_rule(item: Build) -> list[Diagnostic]:
         return {record.id for record in item.symbols().records}
     return [*check_schemas(item.index, item.glossary), *check_cycles(item.index, item.glossary),
             *check_symmetric(item.index, item.glossary), *check_criterion_cycles(item.index),
-            *constant_field_diagnostics(item.index), *field_reader_diagnostics(item.index, symbols)]
+            *constant_field_diagnostics(item.index), *field_name_diagnostics(item.index),
+            *field_reader_diagnostics(item.index, symbols)]
 
 
 def _symbol_rule(item: Build) -> list[Diagnostic]:

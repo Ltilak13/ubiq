@@ -20,6 +20,8 @@ properties:
     default: main
     $ref: primitives.yaml#/$defs/nonBlankText
   steps:
+    x-ubiq-name: '`steps` maps the name of each step of the plan to its record. The `step` of a moved
+      entry is the name of one step, so `steps` is not a list of it.'
     type: object
     minProperties: 1
     additionalProperties: false

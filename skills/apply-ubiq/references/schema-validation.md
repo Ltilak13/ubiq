@@ -133,6 +133,7 @@ Decision records (`docs/decisions/[0-9]*.md`, `.ubiq/schemas/decision.yaml`) use
 | E010 | Record graph, source coverage, or evidence integrity failure |
 | E021 | A field of a schema that declares readers names none, or names an unknown reader |
 | W018 | A frontmatter field that has one value in every record that sets it |
+| W035 | A plural property name that is not a list of its singular |
 
 Schema conformance errors include the file and JSON Pointer. These errors fail
 `ubiq check`, including `--json`, pre-commit, and the GitHub action.
@@ -142,6 +143,14 @@ let a default stand for the value. W018 is a warning, so it does not fail the ch
 Each bound file is one record, so steps of one plan count once. A field that fewer
 than two records set is exempt, and so is one whose schema allows a single value
 (`const` or a one-item `enum`), because setting that field is the information.
+
+`ubiq check` also compares the property names of the frontmatter schemas and of the files they
+`$ref`. When one name is another with `s` or `es` added, the plural must be an array whose
+`items` have a shape that the singular has somewhere. Otherwise W035 is reported at the plural
+property. A shape is the schema with each `$ref` resolved and without `description`, `title`,
+`default`, `examples`, `$comment`, or an `x-ubiq` keyword. When the difference is on purpose, say
+why on the property with `x-ubiq-name: "<why>"`, a non-empty string. A value that is not one is E008.
+Only schemas bound with `format: frontmatter`, and the files they `$ref`, are compared.
 
 A field can name what reads it: `"x-ubiq": {"readers": ["symbol:pkg.module.name"]}`,
 or `"people"` for a field that only people read. A symbol reader is the `id` of a

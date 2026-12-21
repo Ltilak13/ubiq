@@ -51,6 +51,9 @@ properties:
       a review without it is reported as W014. A goal criterion gives it on the criterion (decision 0039).
     $ref: primitives.yaml#/$defs/nonBlankText
   checks:
+    x-ubiq-name: An entry of `checks` is a group of tests in one file, which stands for their node ids
+      (decision 0042). The `check` of a goal criterion's `support` entry is the location of one check, so
+      `checks` is not a list of it.
     description: The checks whose passing run on main proves the record, as tagged scenarios do. An entry
       is a group of tests in one file, a mapping from path.py to a list of test or Class::test, which
       stands for the pytest node id path.py::test of each (decision 0042), or a formal citation

@@ -70,6 +70,9 @@ $defs:
             - 'null'
       scenarios:
         $ref: primitives.yaml#/$defs/uniqueTextList
+        x-ubiq-name: On a symbol, `scenarios` lists the names of the scenarios that prove the symbol. The
+          `scenario` of a goal criterion is the constant `true`, which says that tagged scenarios prove the
+          criterion, so `scenarios` is not a list of it.
       feature:
         $ref: primitives.yaml#/$defs/slug
         not:

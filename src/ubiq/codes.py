@@ -132,6 +132,8 @@ CODES: tuple[Code, ...] = (
          'a record provides a precondition that no record needs'),
     Code('W032', 'repeated-steps',
          'every scenario of a feature or rule starts with the same context steps, which belong in a `Background`'),
+    Code('W035', 'field-name',
+         'a property name of a frontmatter schema that breaks a field-name rule (a plural that is not a list of its singular)'),
 )
 
 def help_lines() -> list[str]:

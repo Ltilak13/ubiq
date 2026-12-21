@@ -244,6 +244,8 @@ The current schema proposals describe naming-field mappings and available metada
 Opt-in [native schema validation](schema-validation.md) checks typed frontmatter,
 structured inventories, record relationships, coverage, and evidence through `ubiq check`.
 The broader goal is [explicit domain models](goals/domain-schema-goal.md).
+A schema property whose name is another with `s` or `es` added must be a list of what the other
+holds, or carry `x-ubiq-name` with the reason; see [field names](spec.md#field-names).
 
 For setup or maintenance, inspect the current structure without writing files:
 
