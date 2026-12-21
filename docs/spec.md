@@ -248,7 +248,7 @@ give the detail of each code.
 | `E020` | missing-check | error | a criterion, feature or plan step cites a test in `checks:` that names no test function in the repository, or a formal check that names no definition in its file, cites the same check twice, names one test file in more than one entry, writes a test as a node id string instead of in a group, or has a malformed group of tests |
 | `E021` | field-reader | error | a field of a schema that declares readers names none, or names a reader that is neither `people` nor a symbol record |
 | `E022` | trial-record | error | a trial or persona record names a fixture, answer key, or file that is missing, a trial needs more passing runs than it makes, or a criterion names a trial that proves another criterion |
-| `E023` | trial-result | error | a goal criterion's trial has no result file, a result cannot be read, or a fresh result records a verdict that grading its output again does not give, or does not record each task as many times as the trial runs it |
+| `E023` | trial-result | error | a goal criterion's trial has no result file, a result cannot be read or has a run with no transcript, a result's commit is not in the history of the checked commit, or a fresh result records a verdict that grading its output again does not give, or does not record each task as many times as the trial runs it |
 | `E024` | unprovided-precondition | error | a precondition (a target of an `x-ubiq-ref` edge with `provided_by`) that no record or several records provide, or an invoke or include edge to a record that needs it from a caller that does not provide it, need it, or reach its provider |
 | `W001` | orphan-term | warning | defined but never referenced or mentioned outside its own record |
 | `W002` | unlinked-mention | warning | a section mentions a term but never links it (once per term per section; `unlinked_mentions: warn` enables it) |
@@ -343,8 +343,9 @@ give the detail of each code.
   matches no file; or a goal criterion names a trial that proves another criterion. A trial that names
   a missing goal, criterion, persona, or skill, and a criterion that names a missing trial, are E006.
 - `E023` trial result — a goal criterion names a [trial](trials/README.md#results) that has no
-  result file, a result file cannot be read, or a fresh result records a verdict that grading its
-  output again does not give, or does not record each task as many times as the trial runs it.
+  result file, a result file cannot be read or has a run with no transcript, a result's commit is not
+  in the history of the checked commit, or a fresh result records a verdict that grading its output
+  again does not give, or does not record each task as many times as the trial runs it.
 - `W029` stale trial result — a trial result records a digest for an input of the trial that has
   since changed. The report names the inputs.
 - `W001` orphan term — a [term](../glossary/term.md) defined but never used outside its own record. Warning,

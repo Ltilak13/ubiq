@@ -25,7 +25,8 @@ criterion whose trial proves another criterion
 An agent runs a trial outside CI and commits `NAME.result.json` beside the trial
 record ([trial_results.py](../../src/ubiq/trial_results.py) documents the format). It
 holds the commit the trial ran at, the agent command and model, one digest for each
-input, and each run's output and verdict. The inputs are the trial record, the
+input, and each run's output, verdict, and transcript (the digest and size of what the
+agent command wrote to its standard output and error). The inputs are the trial record, the
 persona, the skill's files, the fixture, the answer key if the grader has one, and
 the docs the persona may read. A result is fresh while every digest equals the
 digest of its input now.
@@ -33,12 +34,23 @@ digest of its input now.
 `ubiq check` reads only the result file and never starts an agent:
 
 - E023 for a criterion that names a trial with no result, a result that cannot
-  be read, a result that does not record each task as many times as the trial runs
-  it, and a fresh result whose recorded verdict differs from grading its output
-  again.
+  be read or has a run with no transcript, a result whose commit is not an ancestor
+  of the checked commit, a result that does not record each task as many times as the
+  trial runs it, and a fresh result whose recorded verdict differs from grading its
+  output again. A directory that is not the top of a git repository, and a shallow
+  clone that lacks the commit, cannot be compared, so the commit check reports nothing
+  there.
 - W029 for a stale result, naming the inputs that changed. A stale result decides
   nothing, and grading it again would compare it with different inputs, so the
   check does not grade it.
+
+These two checks show that a result has the shape a run leaves and was made at a commit
+that exists in the history. They do not show that an agent ran: a digest is something a
+person can write, and no transcript is kept beside it. A reviewer who wants more reads the
+agent command and model the result names, and runs the trial again. Squash and rebase
+merges rewrite the commit a result names, so merge the layers of a stack with merge
+commits ([stacks](../agents/stacks.md#merge-a-stack)). A result left naming a commit that a
+squash or rebase merge removed fails E023 on `main`, and an agent session runs the trial again.
 
 A task passes when at least `pass` of its runs pass, and a trial passes when every
 task passes. A task can `seed` files that the runner writes into the copy before the

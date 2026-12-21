@@ -7,17 +7,23 @@ A trial runs outside CI and commits `docs/trials/NAME.result.json` beside its re
      "agent": {"command": "...", "model": "..."},
      "inputs": {"trial": "<sha256>", "persona": "...", "skill": "...", "fixture": "...",
                 "docs": "...", "key": "..."},
-     "runs": [{"task": "TASK", "run": 1, "output": {...}, "verdict": "pass"}]}
+     "runs": [{"task": "TASK", "run": 1, "output": {...}, "verdict": "pass",
+               "transcript": {"sha256": "<sha256>", "bytes": 1234}}]}
 
 `inputs` holds one digest for each input the trial depends on: the trial record, the persona,
 the files of the skill, the fixture, the docs the persona may read, and the answer key of a `key`
 grader. A result is fresh while every digest equals the digest of the input now. A `check` run's
 output is `{"files": {path: text}}`, the files the agent wrote into a copy of the fixture, and a
-`key` run's output is `{"answers": {question: answer}}`.
+`key` run's output is `{"answers": {question: answer}}`. A run's `transcript` is the digest and the
+size of what the agent command wrote to its standard output and error, which `scripts/run_trial.py`
+records.
 
 `ubiq check` reads only this file. It reports E023 for a criterion whose trial has no result, for
-a result that cannot be read, and for a fresh result whose recorded verdict differs from grading its
-output again, and W029 for a stale result. No ubiq command starts an agent or calls a model.
+a result that cannot be read, including one whose run records no transcript, for a result whose
+commit is not in the history of the checked commit, and for a fresh result whose recorded verdict
+differs from grading its output again, and W029 for a stale result. The history and transcript checks
+show that a result has the shape a run leaves and was made at a commit that exists. They cannot show
+that an agent ran: the transcript is a digest, and anyone can write a digest. No ubiq command starts an agent or calls a model.
 """
 from __future__ import annotations
 
@@ -35,6 +41,7 @@ from typing import Any
 from .base import Diagnostic, display_path
 from .index import Index
 from .proof import TRIALS
+from .revision import run_git
 from .schemas import RecordFile
 from .trials import GOAL_NS, PERSONA_NS, TRIAL_NS, namespace_files
 
@@ -192,7 +199,39 @@ def load(path: Path) -> dict[str, Any]:
             isinstance(r, dict) and isinstance(r.get("task"), str) and isinstance(r.get("run"), int)
             and r.get("verdict") in ("pass", "fail") and "output" in r for r in runs):
         raise ValueError("needs `runs`, each with a `task`, a `run` number, an `output`, and a `verdict`")
+    if not all(_transcript(run.get("transcript")) for run in runs):
+        raise ValueError("needs a `transcript` for each run: the `sha256` and a positive `bytes` count of what "
+                         "the agent command wrote")
     return data
+
+
+def _transcript(value: Any) -> bool:
+    return (isinstance(value, dict) and isinstance(value.get("sha256"), str)
+            and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]) is not None
+            and isinstance(value.get("bytes"), int) and not isinstance(value["bytes"], bool) and value["bytes"] > 0)
+
+
+def history_problem(root: Path, commit: str) -> str:
+    """Why `commit` is not in the history of the checkout at `root`, or '' when it is or cannot be told.
+
+    Nothing can be told for a directory that is not the top of a git repository with a commit, or
+    for a shallow clone that lacks the commit, so no problem is reported there.
+    """
+    def git(*args: str) -> tuple[int, str]:
+        done = run_git(root, *args)
+        return done.returncode, done.stdout.decode(errors="replace").strip()
+
+    try:
+        status, top = git("rev-parse", "--show-toplevel")
+        if status != 0 or Path(top).resolve() != root.resolve() or git("rev-parse", "--verify", "-q", "HEAD^{commit}")[0] != 0:
+            return ""
+        if git("cat-file", "-e", f"{commit}^{{commit}}")[0] != 0:
+            return "" if git("rev-parse", "--is-shallow-repository")[1] == "true" else \
+                "is not a commit of this repository"
+        return "" if git("merge-base", "--is-ancestor", commit, "HEAD")[0] != 1 else \
+            "is not an ancestor of the checked commit"
+    except OSError:  # git is not installed
+        return ""
 
 
 def recorded(trial: Mapping[str, Any], result: Mapping[str, Any]) -> tuple[str | None, list[str]]:
@@ -281,6 +320,11 @@ def _states(index: Index) -> list[State]:
         if result["trial"] != name:
             found.append(State(name, trial, path, error=f"names trial {result['trial']}, but it sits beside "
                                                         f"trial {name}", named_by=by))
+            continue
+        problem = history_problem(index.config.root, result["commit"])
+        if problem:
+            found.append(State(name, trial, path, error=f"records commit {result['commit'][:12]}, which {problem}",
+                               named_by=by))
             continue
         current = input_digests(index, trial)
         if current is None:  # a missing input is E006 or E022 on the trial itself

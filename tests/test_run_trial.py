@@ -1,4 +1,5 @@
 """scripts/run_trial.py runs a trial outside the checkout and writes a result that `ubiq check` accepts."""
+import hashlib
 import json
 import subprocess
 import sys
@@ -26,6 +27,7 @@ with log.open("a") as out:
         "commands": Path(os.environ["UBIQ_TRIAL_COMMANDS"]).read_text().split(),
     }) + "\\n")
 mode = os.environ["AGENT_MODE"]
+print("agent transcript", mode)
 if mode == "good":
     Path("records/new.md").write_text("---\\nname: new\\n---\\n")
 elif mode == "bad":
@@ -66,6 +68,26 @@ def test_a_passing_trial_writes_a_result_that_ubiq_check_accepts(tmp_path, monke
     assert result["runs"][0]["output"] == {"files": {"records/new.md": "---\nname: new\n---\n"}}
     capsys.readouterr()
     assert check(root, capsys, "E023", "W029", "E009") == []
+
+
+def test_each_run_records_the_digest_and_size_of_the_agents_transcript(tmp_path, monkeypatch, capsys):
+    root = tmp_path / "repo"
+    root.mkdir()
+    committed(trial_repo(root))
+    assert run(root, monkeypatch, tmp_path, "good") == 0
+    for entry in json.loads((root / "trials/demo.result.json").read_text())["runs"]:
+        assert entry["transcript"] == {"sha256": hashlib.sha256(b"agent transcript good\n").hexdigest(),
+                                       "bytes": len(b"agent transcript good\n")}
+    assert "agent transcript good" in capsys.readouterr().err
+
+
+def test_an_agent_command_that_writes_nothing_leaves_no_result(tmp_path, capsys):
+    root = tmp_path / "repo"
+    root.mkdir()
+    committed(trial_repo(root))
+    assert run_trial.main(["demo", "--root", str(root), "--agent", "true", "--no-install"]) == 2
+    assert "wrote nothing for go run 1" in capsys.readouterr().err
+    assert not (root / "trials/demo.result.json").exists()
 
 
 def test_each_run_works_in_a_fresh_copy_of_the_fixture_outside_the_checkout(tmp_path, monkeypatch):

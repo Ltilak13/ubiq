@@ -21,6 +21,10 @@ and `ubiq` on `PATH`, installed once into a virtual environment outside the chec
 agent command's job. A `check` run's output is every file the agent added or changed in its copy of
 the fixture. A `key` run's output is the `answers.json` that the agent writes there.
 
+Each run records a transcript: the digest and size of what the agent command wrote to its standard
+output and error. A command that writes nothing makes the runner stop with exit status 2, because
+`ubiq check` would not accept a run without one.
+
 The result goes to `NAME.result.json` beside the record. The exit status is 0 when the trial passes,
 1 when it fails, and 2 when it could not run.
 """
@@ -138,16 +142,25 @@ def install_ubiq(base: Path, spec: str) -> Path:
 
 
 def run_agent(command: str, run_dir: Path, variables: Mapping[str, str], bin_dir: Path | None,
-              timeout: int) -> None:
+              timeout: int) -> dict[str, Any]:
+    """Run the agent command and return the transcript it left: the SHA-256 and the size of what it wrote to
+    its standard output and error, which is shown on this process's standard error as it ends."""
     env = {**os.environ, **variables}
     if bin_dir is not None:
         env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
-    prompt = Path(variables["UBIQ_TRIAL_PROMPT"]).read_text(encoding="utf-8")
+    prompt = Path(variables["UBIQ_TRIAL_PROMPT"]).read_bytes()
+    written = b""
     try:
-        subprocess.run(shlex.split(command), cwd=run_dir, env=env, input=prompt, text=True, timeout=timeout,
-                       check=False)
-    except (OSError, subprocess.TimeoutExpired) as exc:
+        done = subprocess.run(shlex.split(command), cwd=run_dir, env=env, input=prompt, timeout=timeout,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
+        written = done.stdout
+    except subprocess.TimeoutExpired as exc:
+        written = exc.stdout or b""
         print(f"agent did not finish: {exc}", file=sys.stderr)  # the run is graded on what it left
+    except OSError as exc:
+        print(f"agent did not finish: {exc}", file=sys.stderr)
+    sys.stderr.write(written.decode("utf-8", errors="replace"))
+    return {"sha256": hashlib.sha256(written).hexdigest(), "bytes": len(written)}
 
 
 def head(root: Path) -> str:
@@ -189,11 +202,15 @@ def run_trial(root: Path, name: str, agent: str, model: str, *, ubiq: str | None
             run_dir = base / f"{task['name']}-{number}"
             variables = prepare(run_dir, root, trial, persona, skill, task)
             before = snapshot(run_dir)
-            run_agent(agent, run_dir, variables, bin_dir, timeout)
+            transcript = run_agent(agent, run_dir, variables, bin_dir, timeout)
+            if not transcript["bytes"]:
+                raise TrialError(f"the agent command wrote nothing for {task['name']} run {number}, so the run has "
+                                 "no transcript to record; use an agent command that prints its transcript")
             output = read_output(trial.data["grader"], run_dir, before)
             verdict = "pass" if grade(root, trial.data, output, schema_clean, task_seed(trial.data, task["name"]),
                                     task_expects(trial.data, task["name"])) else "fail"
-            records.append({"task": task["name"], "run": number, "output": output, "verdict": verdict})
+            records.append({"task": task["name"], "run": number, "output": output, "verdict": verdict,
+                            "transcript": transcript})
             print(f"{task['name']} run {number}: {verdict}", file=sys.stderr)
     result = {"version": VERSION, "trial": name, "commit": commit, "agent": {"command": agent, "model": model},
               "inputs": inputs, "runs": records}
