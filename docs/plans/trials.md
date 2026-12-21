@@ -84,6 +84,7 @@ steps:
       - goal: domain-schema-goal
         criterion: AC4
   frontmatter-query-decision:
+    decides: frontmatter-query-fixture
     requires: []
     branch: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-decision
     base: claude/brave-fermi-w3v31i-trials-schema-form-trial
