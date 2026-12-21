@@ -17,6 +17,7 @@ steps:
           - test_no_command_writes_a_block_through_a_symlink_out_of_the_repository
           - test_the_spec_names_every_command_that_writes_and_its_exceptions
   view-baseline:
+    decides: view-baseline
     requires: []
     branch: claude/peaceful-bohr-pidpf8
     base: main
@@ -73,8 +74,10 @@ steps:
           - test_a_changed_field_rewrites_each_readme_line
           - test_a_readme_line_and_its_field_that_both_changed_conflict
   github-adoption:
+    decides: github-adoption
     requires: [view-baseline, write-command-rule]
   decision-list-conflicts:
+    decides: decision-list-without-proposals
     requires: []
     branch: fix/decisions-index-conflicts
     base: main

@@ -4,6 +4,7 @@ status: active
 issue: 829
 steps:
   evidence-citations:
+    decides: evidence-citations
     requires: []
     branch: claude/evidence-citations-decision
     base: main
@@ -70,6 +71,7 @@ steps:
   covered-drift:
     requires: [evidence-strength]
   testable-criteria:
+    decides: testable-criteria
     requires: []
     branch: claude/exciting-darwin-zu3gv9
     base: main
@@ -103,6 +105,7 @@ steps:
       - tests/test_proof_check.py:
           - test_a_met_criterion_gives_its_reason_on_the_criterion_not_the_review
   atomic-claim:
+    decides: atomic-step-claim
     requires: []
     branch: claude/atomic-claim-decision
     base: main
@@ -137,6 +140,7 @@ steps:
   claim-docs:
     requires: [next-shows-claims, unclaimed-step-check]
   grouped-checks:
+    decides: grouped-checks
     requires: []
     branch: docs/grouped-checks-decision
     base: main
@@ -192,6 +196,7 @@ steps:
           - test_every_checks_list_of_this_repository_is_in_block_groups
           - test_ci_and_agents_md_run_the_check
   partial-steps:
+    decides: partial-steps
     requires: []
     branch: claude/quirky-volta-9u8n2m-partial-steps-decision
     base: main

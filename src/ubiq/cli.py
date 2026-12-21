@@ -104,6 +104,8 @@ overlays:
 # unlinked_mentions: warn     # W002: a section mentions a term but never links it
 # unlinked_except: [pr]       # terms that are ordinary words in this repo
 # restated_values: [pct]      # W008: record prose repeats one of these frontmatter values
+# constant_fields:            # W018: a schema field with one value in every record that sets it
+#   min_records: 3            # how many records must set it before W018 reports it (2 or more)
 # references:                 # per-kind overrides: severity error|warn|off, scans
 #   id: {severity: warn}      # report unknown ids without failing the check
 #   wiki: {scans: [comment]}  # regions: inline_code, address, comment

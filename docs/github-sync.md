@@ -41,7 +41,7 @@ quota left and the time it resets, instead of a bare `403 Forbidden`. A workflow
 
 Most reads cost one request per issue or pull request: an issue's comments, blocked-by links and
 sub-issues, an open pull request's commits, and a closed one's `compare`. A sync run makes up
-to 4 of those at once, and `UBIQ_GITHUB_WORKERS` sets that number, from 1 to 8; 1 reads one after
+to [4](../src/ubiq/tracking/github.md#symbols.READ_WORKERS.value) of those at once, and `UBIQ_GITHUB_WORKERS` sets that number, from 1 to 8; 1 reads one after
 another. The number is small on purpose: GitHub asks clients to make requests one after another
 and answers a burst with a secondary rate limit, so 4 stops the run waiting on one connection
 at a time and stays far below the 100 concurrent requests GitHub allows. Set it to 1 if a run
@@ -602,6 +602,23 @@ check` reports W014 for a record proved by a review alone without that reason. T
 An agent proposes a `review`, and the owner signs it by merging the pull request that
 adds it. The review's `by` names the owner, and an agent never puts its own name there.
 Reviews on `main` that an agent signed before this rule are history and stay as they are.
+
+## Trials
+
+A goal criterion can name a [trial](trials/README.md) in `trial:`, next to `scenario: true` and
+`checks:` ([decision 0023](decisions/0023-trials-outside-ci.md)). It stores no `assessment`, `support`,
+`gap`, or `review`, and a criterion that declares more than one kind of proof is met when each passes.
+Nothing in the sync starts an agent: it reads the committed result of the trial.
+
+- With `--results`, the criterion is met exactly when the trial's result file is fresh, records every run
+  of every task, and its runs pass at the trial's threshold. The sync closes the criterion's issues with a
+  comment that names the commit. A stale, unreadable, or missing result leaves the issue open. The sync
+  reads the recorded verdicts; `ubiq check` grades each recorded output again (E023).
+- A fresh result that fails after the issues closed opens a `Regression:` issue, as a failing scenario
+  does. The sync still never reopens an issue.
+- `ubiq next` prints a note for each criterion whose trial has no result, an unreadable one, or a stale
+  one, naming the inputs that changed. A proved step that advances such a criterion is a
+  `needs-attention` action, as for any criterion that is not met.
 
 ## Plan behavior
 

@@ -6,7 +6,6 @@ closes: false
 accept_on_merge: true
 decided: 2026-12-19
 by: "Ltilak13 accepted it by merging pull request 880"
-built: false
 options: [keep a row for each proposed decision, commit the list only on main and let a pull request check accept a stale list, generate one fragment for each decision and assemble the list on main, remove the columns that the acceptance job changes, list only decided decisions]
 outcome:
   - "The generated list in `docs/decisions/README.md` has a row only for a decision whose status is `accepted`, `superseded`, or `rejected`. A `proposed` decision has no row."

@@ -83,6 +83,10 @@ DEFAULT_CONFIG: dict = {
     # W008: frontmatter fields whose values a record's own prose must not repeat
     # (`pct: 10` with "10%" in the body). Off (empty) by default.
     "restated_values": [],
+    # W018: a frontmatter field with one value in every record that sets it. `min_records` is how
+    # many records must set the field before W018 reports it, a whole number of 2 or more; two
+    # records of a young collection agree by chance (decision 0051).
+    "constant_fields": {"min_records": 3},
     # Markup that `ubiq terms --candidates` reads as possible vocabulary: `code` spans
     # that are hyphenated identifiers, and `bold` names for repos that bold
     # their terms. Bold is off by default because most bold is emphasis.
@@ -163,6 +167,7 @@ class SchemaSpec:
     schema: str
     files: tuple[Glob, ...]
     format: str
+    records: str | None = None  # the kind of the record each frontmatter file is, for `ubiq query`
 
 
 @dataclass(frozen=True)
@@ -248,6 +253,7 @@ class Config:
     policies: Policies
     unlinked_except: tuple[str, ...]
     restated_values: tuple[str, ...]
+    constant_min_records: int  # constant_fields.min_records: W018 needs this many records that set a field
     candidate_shapes: Shape
     candidate_except: tuple[str, ...]
     edges: EdgeConfig
@@ -723,7 +729,7 @@ def _catalogs(entries: list, root: Path) -> tuple[CatalogSpec, ...]:
 def _schemas(entries: list, root: Path) -> tuple[SchemaSpec, ...]:
     schemas: list[SchemaSpec] = []
     for field, spec in _entries(entries, "schemas"):
-        _mapping(spec, field, ("schema", "files", "format"))
+        _mapping(spec, field, ("schema", "files", "format", "records"))
         schema = _string(spec.get("schema"), f"{field}.schema")
         filename = schema.split("#", 1)[0]
         if not filename or ":" in filename:
@@ -733,7 +739,10 @@ def _schemas(entries: list, root: Path) -> tuple[SchemaSpec, ...]:
             raise InvalidConfig(f"{field}.files: expected at least one pattern")
         mode = _choice(spec.get("format", "document"), f"{field}.format", ("document", "frontmatter"),
                        "document or frontmatter")
-        schemas.append(SchemaSpec(schema, _globs(patterns, root), mode))
+        records = spec.get("records")
+        if records is not None and (mode != "frontmatter" or not isinstance(records, str) or not records.strip()):
+            raise InvalidConfig(f"{field}.records: expected a kind name, on a frontmatter binding")
+        schemas.append(SchemaSpec(schema, _globs(patterns, root), mode, records))
     return tuple(schemas)
 
 
@@ -782,6 +791,15 @@ def _adoption(adoption) -> AdoptionSpec | None:
         finished = tuple(listed)
     # An empty mapping configures nothing, as it did when the section stayed a raw dict.
     return AdoptionSpec(paths.get("readme"), paths.get("goal"), finished) if adoption else None
+
+
+def _constant_min_records(raw) -> int:
+    """`constant_fields.min_records`: how many records must set a field before W018 reports it."""
+    _mapping(raw, "constant_fields", ("min_records",))
+    value = raw.get("min_records", DEFAULT_CONFIG["constant_fields"]["min_records"])
+    if isinstance(value, bool) or not isinstance(value, int) or value < 2:
+        raise InvalidConfig("constant_fields.min_records: expected a whole number of 2 or more")
+    return value
 
 
 def _globs(patterns: list[str], root: Path) -> tuple[Glob, ...]:
@@ -843,6 +861,7 @@ def load_config(root: Path) -> Config:
         policies=_policies(cfg["references"], cfg["unlinked_mentions"]),
         unlinked_except=tuple(cfg["unlinked_except"]),
         restated_values=tuple(cfg["restated_values"]),
+        constant_min_records=_constant_min_records(cfg["constant_fields"]),
         candidate_shapes=shapes,
         candidate_except=tuple(cfg["candidate_except"]),
         edges=_edges(cfg["edges"], tuple(cfg["ref_fields"]), root),
