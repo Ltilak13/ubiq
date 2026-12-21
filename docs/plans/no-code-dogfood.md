@@ -209,6 +209,9 @@ steps:
           - test_a_field_with_two_values_or_set_by_one_record_does_not_warn
           - test_a_field_whose_schema_fixes_its_value_does_not_warn
           - test_a_nested_field_counts_each_file_as_one_record
+    edits:
+      - test: tests/test_constant_fields.py::test_a_nested_field_counts_each_file_as_one_record
+        why: "Decision 0051 sets the default of constant_fields.min_records to 3, so the test's two records set it to 2; assertions unchanged"
   field-readers:
     requires: [constant-field-warning]
     branch: claude/no-code-field-readers
@@ -428,8 +431,9 @@ qualified names: `frontmatter-tracking/plan-records` added this plan (#124),
   Records and fixed values (decided by implementer): each bound file is one record, so
   two steps of one plan that share a value count once, and a field whose schema allows
   one value (`const` or a one-item `enum`) is exempt, because setting it is the
-  information. The fields W018 reports in this repository are listed in
-  `tests/test_unrouted_steps.py`, so a new one fails the tests until it is added.
+  information. The fields W018 reported in this repository were listed in
+  `tests/test_unrouted_steps.py` until [decision 0051](../decisions/0051-constant-fields.md)
+  replaced the list with a record threshold and a reason in the schema.
 - `field-readers`: each schema property names its readers in its `x-ubiq` annotation,
   as symbol IDs or `people` for a field that only people read. `ubiq check` reports a
   property with no reader and a reader that names no symbol. A declared reader does not
