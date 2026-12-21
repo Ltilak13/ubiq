@@ -27,7 +27,7 @@ from urllib.parse import unquote
 
 import yaml
 
-from .base import FRONTMATTER_RE
+from .base import FRONTMATTER_RE, field_at
 from .baseline import Problem, Verdict, verdict
 from .index import Index
 from .markdown import fence_lines
@@ -132,18 +132,29 @@ def links(text: str, path: Path) -> list[Link]:
 
 
 def field_text(text: str, name: str) -> str | None:
-    """A top-level frontmatter field as text, a list read as its items joined by ", "."""
+    """The frontmatter field a link fragment names (a top-level field or a dotted path into
+    nested maps, as `field_at` reads it) as text, a list read as its items joined by ", "."""
     match = FRONTMATTER_RE.match(text)
     try:
         data = yaml.load(match.group(1), Loader=yaml.BaseLoader) if match else None
     except yaml.YAMLError:
         return None
-    value = data.get(name) if isinstance(data, dict) else None
+    value = field_at(data, name) if isinstance(data, dict) else None
     if isinstance(value, str):
         return " ".join(value.split())
     if isinstance(value, list) and all(isinstance(item, str) for item in value):
         return ", ".join(value)
     return None
+
+
+def _top_level(text: str, name: str) -> bool:
+    """Whether `name` is a top-level frontmatter field of `text`, not a path into a nested map."""
+    match = FRONTMATTER_RE.match(text)
+    try:
+        data = yaml.load(match.group(1), Loader=yaml.BaseLoader) if match else None
+    except yaml.YAMLError:
+        return False
+    return isinstance(data, dict) and name in data
 
 
 class Committed:
@@ -268,6 +279,13 @@ def plan_field_links(built, edits: dict[Path, Edits]) -> list[Problem]:
                         f"the labels of {name} in {where} changed to different text "
                         f"({', '.join(sorted(adopted))}); make them agree, then run again")))
         if conflicts or len(adopted) > 1:
+            continue
+        if adopted and not _top_level(text, name):
+            for link, found in verdicts:
+                if found is Verdict.ADOPT:
+                    problems.append(Problem(link.path, link.line, (
+                        f"the label '{plain(link.raw)}' of {name} in {where} was edited, but a nested "
+                        f"field is not written back; change {name} in {where}, then run again")))
             continue
         target = value
         if adopted:

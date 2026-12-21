@@ -310,7 +310,11 @@ give the detail of each code.
 - `E010` graph integrity failure — declared record coverage, relationships, source evidence, or Python symbol bindings are invalid.
 - `E013` field value — a link into a file with frontmatter whose fragment names no
   anchor of that file, and whose field is absent, null, or not text, or differs
-  from the label. The message names the value to use. Also reported when a configured
+  from the label. The fragment may be a dotted path into nested maps, such as
+  `symbols.MAX_READ_WORKERS.value`: a top-level field named by the whole fragment wins, then
+  a heading or HTML anchor, then the path is walked, taking at each level the longest key
+  that is a prefix of the rest (a key may contain a dot). A path does not index a list, and
+  a path that names no value is E013. The message names the value to use. Also reported when a configured
   fence pattern names a missing frontmatter field.
 - `E015` README membership — a declaration is invalid or names an unavailable README,
   a record is missing its field link in a declared README, or a managed field
@@ -1381,6 +1385,9 @@ E013 compares them:
 Only a top-level field of the linked record carries back. The run rewrites that field's
 line and keeps the rest of the frontmatter, though a comment on the rewritten line is
 dropped. A field it cannot rewrite in place is reported, and the run writes nothing.
+A link to a nested field (a dotted path) follows the same rules for a changed field: its
+labels are rewritten. An edited label of a nested field is reported and nothing is
+carried back; change the field in the record.
 
 ## Change review
 

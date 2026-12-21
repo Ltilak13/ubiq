@@ -9,6 +9,18 @@ steps:
     pr: 1018
   nested-field-links:
     requires: [value-views-decision]
+    branch: claude/focused-hypatia-5zk6w1-nested-field-links
+    base: claude/focused-hypatia-5zk6w1
+    pr: 1017
+    checks:
+      - tests/test_field_values.py:
+          - test_a_nested_field_label_is_checked
+          - test_a_dotted_top_level_key_and_an_anchor_win_over_a_path
+          - test_the_longest_key_wins_at_each_level
+          - test_a_path_to_a_list_item_a_missing_key_or_a_map_fails
+      - tests/test_field_edits.py:
+          - test_a_changed_nested_field_rewrites_its_labels
+          - test_an_edited_nested_label_is_reported_and_writes_nothing
     advances:
       - goal: no-code-spec-goal
         criterion: AC1
@@ -54,7 +66,7 @@ checked view, and builds the checks that make it so.
 
 A step gets `checks:` in the pull request that starts its work.
 
-<!-- ubiq:map preset=plan-prerequisites base=d8042ba87a4e -->
+<!-- ubiq:map preset=plan-prerequisites base=f94ed20774fc -->
 ```mermaid
 flowchart LR
   accTitle: Which value-views steps wait on which?
@@ -66,26 +78,30 @@ flowchart LR
     nested-field-links waits on value-views-decision.
     restatement-links waits on value-views-decision.
     Nothing waits on constant-values, declared-fields and restatement-links.
-    Implemented by pull requests: value-views-decision (#1018).
+    Implemented by pull requests: nested-field-links (#1017) and value-views-decision (#1018).
   }
   step_1["constant-values"]
   step_2["declared-fields (#35;63)"]
   step_3["nested-field-links"]
   step_4["restatement-links"]
   step_5["value-views-decision"]
+  pr_1017["Pull request #35;1017"]
   pr_1018["Pull request #35;1018"]
   step_3 --> step_1
   step_5 --> step_1
   step_5 --> step_2
   step_5 --> step_3
   step_5 --> step_4
+  step_3 -->|implemented by| pr_1017
   step_5 -->|implemented by| pr_1018
   click step_2 "https://github.com/Ltilak13/ubiq/issues/63"
+  click pr_1017 "https://github.com/Ltilak13/ubiq/pull/1017"
   click pr_1018 "https://github.com/Ltilak13/ubiq/pull/1018"
 ```
 
 **Open the records**
 
 - [declared-fields (#63)](https://github.com/Ltilak13/ubiq/issues/63)
+- [Pull request #1017](https://github.com/Ltilak13/ubiq/pull/1017)
 - [Pull request #1018](https://github.com/Ltilak13/ubiq/pull/1018)
 <!-- /ubiq:map -->

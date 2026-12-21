@@ -17,7 +17,7 @@ from difflib import get_close_matches
 from pathlib import Path
 
 from . import vale
-from .base import Diagnostic
+from .base import MISSING, Diagnostic, field_at
 from .kinds import Policy, Severity
 from .markdown import mask, read
 from .records import (
@@ -233,7 +233,7 @@ def run_checks(glossary: Glossary, refs: list[Ref],
                 if r.historical:
                     continue
                 if r.fenced:
-                    if r.field not in shared_fields(r.file, glossary.index, glossary):
+                    if field_at(shared_fields(r.file, glossary.index, glossary), r.field) is MISSING:
                         raise LookupError(f"no frontmatter field '{r.field}' in this file")
                 else:
                     value = " ".join(value_of(glossary, r).split())
