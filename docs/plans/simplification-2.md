@@ -1277,6 +1277,7 @@ steps:
           - test_a_name_with_one_shape_in_two_schemas_does_not_warn
           - test_a_reason_takes_the_property_out_of_the_comparison
           - test_a_property_that_narrows_another_under_a_condition_is_not_a_second_shape
+          - test_a_ref_that_only_annotates_a_property_of_its_target_is_not_a_second_shape
           - test_this_repository_reports_no_field_name_warning
   edits-cite-checks:
     requires: [schema-fields-decision]

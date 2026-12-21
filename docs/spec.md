@@ -1683,6 +1683,8 @@ a name (by binding order, then by file, then by position in the file) is the one
 compared with, and `ubiq check` reports W035 at each later property of that name with another shape.
 The message names the property, the other place, and both files. A property under `if`, `then`,
 `else`, or `not` narrows a property that the schema declares elsewhere, so it is not compared.
+A keyword beside a `$ref` is laid over the shape of the target, so one that only annotates a
+property of the target changes no shape, and a property with no keyword but annotations is not compared.
 A property with a reason is left out of the comparison, so the others are compared among themselves.
 
 A property says why its name stands with `x-ubiq-name: "<why>"`, a non-empty string. No rule
