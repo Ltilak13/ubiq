@@ -1,0 +1,131 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Trial frontmatter
+description: A trial is an agent with a persona that uses one of ubiq's skills on a fixture repository, and a
+  grader that decides each run from what the agent produced.
+type: object
+required:
+  - name
+  - proves
+  - persona
+  - skill
+  - fixture
+  - tasks
+  - grader
+  - runs
+  - pass
+properties:
+  name:
+    description: Stable identifier, matching the file name.
+    $ref: primitives.yaml#/$defs/slug
+  proves:
+    description: The goal criterion that the trial proves. The criterion names the trial back in its own
+      `trial` field.
+    type: object
+    required:
+      - goal
+      - criterion
+    properties:
+      goal:
+        $ref: primitives.yaml#/$defs/slug
+        x-ubiq-ref:
+          ns: goal
+          edge: proves
+      criterion:
+        type: string
+        pattern: ^AC[1-9][0-9]*$
+    additionalProperties: false
+  persona:
+    description: The persona record whose limits the agent works under.
+    $ref: primitives.yaml#/$defs/slug
+    x-ubiq-ref:
+      ns: persona
+      edge: persona
+      single: true
+  skill:
+    description: The ubiq skill that the agent uses.
+    $ref: primitives.yaml#/$defs/slug
+    x-ubiq-ref:
+      ns: skill
+      edge: exercises
+      single: true
+  fixture:
+    description: The repository path of the directory that the runner copies for each run. The agent has
+      not seen it.
+    $ref: primitives.yaml#/$defs/nonBlankText
+  tasks:
+    description: What the agent is asked to do, one task per entry, each in its own run.
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required:
+        - name
+        - prompt
+      properties:
+        name:
+          $ref: primitives.yaml#/$defs/slug
+        prompt:
+          $ref: primitives.yaml#/$defs/nonBlankText
+        seed:
+          description: Files that the runner writes into the copy of the fixture before the agent starts, by
+            repository path. The grader writes them again before it adds the agent's files, so a task cannot
+            pass by leaving a seeded file as it found it.
+          type: object
+          minProperties: 1
+          additionalProperties:
+            type: string
+        expects:
+          description: File patterns, `*` matching any run of characters, that each must match a file the
+            agent wrote. A `check` run that writes no file for a pattern fails, whatever `ubiq check` says
+            of the fixture.
+          type: array
+          minItems: 1
+          items:
+            $ref: primitives.yaml#/$defs/nonBlankText
+      additionalProperties: false
+  grader:
+    description: Deterministic code that decides one run from its output. `check` runs `ubiq check` on the
+      files the agent wrote and passes a run with no schema error. `key` compares the agent's answers with
+      the answer key at `key` and passes a run whose answers match at a rate of at least `rate`.
+    type: object
+    required:
+      - kind
+    properties:
+      kind:
+        enum:
+          - check
+          - key
+      key:
+        description: The repository path of the answer key.
+        $ref: primitives.yaml#/$defs/nonBlankText
+      rate:
+        description: The share of questions a run must answer as the key does, from 0 to 1.
+        type: number
+        exclusiveMinimum: 0
+        maximum: 1
+    additionalProperties: false
+    allOf:
+      - if:
+          properties:
+            kind:
+              const: key
+        then:
+          required:
+            - key
+            - rate
+        else:
+          not:
+            anyOf:
+              - required:
+                  - key
+              - required:
+                  - rate
+  runs:
+    description: How many times the runner runs each task.
+    type: integer
+    minimum: 1
+  pass:
+    description: How many of the runs of each task must pass for the trial to pass.
+    type: integer
+    minimum: 1
+additionalProperties: false
