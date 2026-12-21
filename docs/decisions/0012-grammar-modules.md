@@ -4,7 +4,6 @@ question: 137
 status: accepted
 decided: 2026-12-05
 by: Lucas accepted it in the 2026-12-05 design review
-built: false
 options: [sentence patterns are records that expand to existing English, sentence patterns are fixed in the compiler]
 outcome:
   - A grammar module is a set of pattern records. Each pattern is a sentence template that expands to existing English, so a new pattern needs no compiler change.

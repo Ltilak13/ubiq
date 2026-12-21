@@ -267,7 +267,7 @@ give the detail of each code.
 | `W015` | authored-diagram | warning | an opted-in Mermaid diagram makes an unsupported assertion or fails to match its records |
 | `W016` | record-map | warning | a `<!-- ubiq:map -->` block that differs from `ubiq maps` output, selects nothing, names no view, or is missing |
 | `W017` | unrouted-step | warning | a plan step with an issue (its own, or one the sync opens) and no `checks:`, `scenario: true`, or `status: done`, so its issue cannot close |
-| `W018` | constant-field | warning | a frontmatter schema field with one value in every record that sets it, when two or more records set it |
+| `W018` | constant-field | warning | a frontmatter schema field with one value in every record that sets it, when `constant_fields.min_records` or more records set it (3 by default), or a stale `x-ubiq-constant` reason on a field with two or more values |
 | `W019` | unrecorded-pr | warning | a plan step that landed (its proof passed, or its issue is closed) and names no `pr`; only `ubiq check --results FILE` or `--github` |
 | `W020` | unreferenced-symbol | warning | a public symbol of a covered module that no other module, test, or record references, is no entry point, and whose record gives no `unreferenced` reason |
 | `W021` | reference-block | warning | a `<!-- ubiq:reference -->` list of subcommands or feature records that differs from the parser or the records, or a `<!-- ubiq:schema-table -->` field table that differs from its schema |
@@ -313,7 +313,11 @@ give the detail of each code.
 - `E010` graph integrity failure — declared record coverage, relationships, source evidence, or Python symbol bindings are invalid.
 - `E013` field value — a link into a file with frontmatter whose fragment names no
   anchor of that file, and whose field is absent, null, or not text, or differs
-  from the label. The message names the value to use. Also reported when a configured
+  from the label. The fragment may be a dotted path into nested maps, such as
+  `symbols.MAX_READ_WORKERS.value`: a top-level field named by the whole fragment wins, then
+  a heading or HTML anchor, then the path is walked, taking at each level the longest key
+  that is a prefix of the rest (a key may contain a dot). A path does not index a list, and
+  a path that names no value is E013. The message names the value to use. Also reported when a configured
   fence pattern names a missing frontmatter field.
 - `E015` README membership — a declaration is invalid or names an unavailable README,
   a record is missing its field link in a declared README, or a managed field
@@ -369,6 +373,7 @@ give the detail of each code.
   number (`10` in `100`, `10.5`, `10,000`, `2026-10-01`, or `10:30`) is not a match.
   Text matches ignore case, and a multi-word value may wrap across lines. Reported
   once per field, at the first restatement. Off unless `restated_values` lists fields.
+  `ubiq sync` rewrites the restatements into field links (see Editing a field link).
 - `W009` graph block — a `<!-- ubiq:graph -->` block (see Mermaid blocks) differs from
   the `ubiq graph --format mermaid` output for its selection, or cannot be read: an
   unknown attribute or kind, a target that names no single record, a missing closing
@@ -462,11 +467,17 @@ give the detail of each code.
   See [Preconditions](#preconditions).
 - `W018` constant field — a field of a frontmatter schema binding has the same value in
   every record that sets it, so it holds no information. A field at any depth counts
-  (`steps.*.priority`), and each bound file is one record. A field that fewer than two
-  records set is exempt, and so is one whose schema allows a single value (`const` or
-  a one-item `enum`), and so is a boolean that holds its schema `default`, and so is a value that
+  (`steps.*.priority`), and each bound file is one record. A field that fewer than
+  `constant_fields.min_records` records set is exempt; the setting in `ubiq.yaml` is a whole
+  number of 2 or more, 3 by default, and any other value is E008. Two records of a young
+  collection agree by chance. A field whose schema allows a single value (`const` or
+  a one-item `enum`) is exempt, and so is a boolean that holds its schema `default`, and so is a value that
   departs from the schema `default` while a record omits the field, since that record takes the default.
   Reported once per binding and field, at the first record that sets it.
+  A field constant by policy says why on its schema object, `x-ubiq-constant: "<why>"`, and
+  is exempt. The reason is a non-empty string on the schema of an object property; anything
+  else is E008. When the field has two or more values across the records that set it, the
+  reason is stale: W018 reports it in the schema file, at the annotation, and asks to remove it.
 - `W019` unrecorded pull request — a step of an active or done plan names no `pr` while it landed:
   its proof passed in `ubiq check --results FILE`, or its `issue` is closed on GitHub with
   `ubiq check --github`. The step looks free to start though its work merged. Plain `ubiq check`
@@ -1390,9 +1401,34 @@ E013 compares them:
 - When a label and its field both changed and disagree, or two labels of one field
   changed to different text, the run names them and writes nothing (exit 2).
 
+A restatement that W008 would report is a view with no link yet. `ubiq sync` rewrites each
+one into a field link to the record's own field, so `Save 10% on orders` with `pct: 10`
+becomes `Save [10](#pct)% on orders`. It rewrites every occurrence the W008 matcher finds
+in the record's prose, not only the first, because W008 would report the next once the
+first is linked. The label is the field's value, written as a rewritten label is (escaped
+to read back as the value), so a restatement in other letter case takes the field's case.
+Code, links, comments, and the rest that W008 does not read as prose are left alone.
+When two fields of one record have the same value, the prose does not say which one it
+shows: the run names the record and both fields and writes nothing (exit 2), and the
+value is linked by hand. Without `restated_values` the run does nothing here.
+
+A field link can also declare its field. When a link names a top-level field that the record's
+frontmatter lacks, and a schema bound to the record defines that field (a property of the
+selected schema or of an `allOf` member of it), `ubiq sync` appends the field as the last
+top-level field, from the label, typed through the schema as an adopted label is: `[10](#pct)`
+with an integer `pct` writes `pct: 10`. A link from another document declares it the same way.
+Two links to the field with different labels, or a label that fits no form the schema accepts,
+are reported (exit 2) and nothing is written. A fragment that no bound schema defines, a
+nested path, and a record with no frontmatter are not declared: `ubiq sync` writes nothing for
+them and `ubiq check` still reports E013, so a mistyped fragment fails. Once the field exists,
+the three-way rule above decides.
+
 Only a top-level field of the linked record carries back. The run rewrites that field's
 line and keeps the rest of the frontmatter, though a comment on the rewritten line is
 dropped. A field it cannot rewrite in place is reported, and the run writes nothing.
+A link to a nested field (a dotted path) follows the same rules for a changed field: its
+labels are rewritten. An edited label of a nested field is reported and nothing is
+carried back; change the field in the record.
 
 ## Change review
 
@@ -1668,13 +1704,18 @@ This repository's plans are the files in `docs/plans`.
 | `issue` | optional; the issue the plan coordinates; each step's issue is a sub-issue of it. An active plan without one gets an issue that the sync opens ([plan behavior](github-sync.md#plan-behavior)) |
 | `priority` | optional `P1`, `P2`, or `P3`; the default for steps without their own |
 | `trunk` | optional; the branch the work lands on, `main` when absent |
-| `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario`, `advances`, `moved_from` |
+| `steps` | a mapping from step name to `requires` (required), `issue`, `priority`, `branch`, `base`, `pr`, `status`, `review`, `scenario`, `advances`, `decides`, `moved_from` |
 
 A step's `advances` is an optional list of `{goal, criterion}` entries naming the goal criteria
 the step moves forward. The schema annotates `goal` with `{"ns": "goal", "edge": "advances"}`, so
 a missing goal is E006 at the field's line, and a goal that lacks the criterion is E006 at the
 entry's line. When a proved step advances a criterion that is neither met nor deferred, the sync
 reports `needs-attention` (never drift); see [plan behavior](github-sync.md#plan-behavior).
+
+A step's `decides` names the decision that the step tracks. The schema annotates it with
+`{"ns": "decision", "edge": "decides", "single": true}`, so an unknown decision is E006. The
+generated decision list reads it to find the steps that build a decision; see
+[decision records](#decision-records).
 
 A step's `moved_from` names the step it was before it moved from another plan or was
 renamed: `{plan, step, reason, description}`, declared once, on the step that moved. `reason`
@@ -1728,7 +1769,16 @@ and type annotations. `result` uses `x-python-type` for a return annotation.
 `ubiq check` compares each record with its Python declaration without loading the
 module. It reports missing records for public functions, classes, and methods,
 records whose definitions are gone, and signature differences with both source
-locations. It also checks named imports and attribute references through static
+locations. A record for a module-level constant may declare `value`, and `ubiq check`
+compares it with the literal assigned in the module (E010, naming both places). The
+literal is an int, float, string, bool, `None`, or a tuple or list of those, and the
+record's YAML value must have the same JSON type and value: `3` matches `X = 3` but not
+`X = 3.0`, `X = True`, or `X = "3"`, and a list matches a tuple or list item by item.
+`value` on a function, a class, a computed expression, a name assigned more than once,
+or an assignment without a value is E010, because it cannot be declared there. The check
+never writes Python. A field link such as `[3](module.md#symbols.NAME.value)` shows the
+value, and a stale label is E013; a list shows as its items joined by ", ", and other
+values as the text the frontmatter gives. It also checks named imports and attribute references through static
 imports from other Python files, including methods accessed through a class
 name or import alias. A canonical ID registers a declaration even when its
 signature has drifted. A record can make a module assignment or a private
@@ -1782,7 +1832,7 @@ frontmatter holds the facts and the body the rationale. The fields are listed in
 | `decided`, `by` | the date (`YYYY-MM-DD`) and who decided |
 | `options`, `outcome` | the options considered; what was decided |
 | `closes` | optional boolean, default `true`; `false` keeps the question issue open (a tracking issue) while its comment is still posted |
-| `built` | optional boolean, default `false`; `true` marks a decision whose outcome something builds, and the generated list shows `yes` for it and `no` for an accepted decision without it |
+| `built` | optional, and only `true`; it marks a built decision that no plan step builds, and the generated list shows `yes` for it. A decision that plan steps build does not set it, and the list derives its `Built` cell from those steps |
 | `accept_on_merge` | optional boolean, default `false`; `true` says that merging the pull request that proposes the decision accepts it. ubiq only validates it; a repository's own workflow records the acceptance |
 | `supersedes` | optional name of the decision this one replaces; `x-ubiq-ref` (`ns: decision`, edge `supersedes`), so an unknown name is E006 |
 | `rejects` | optional name of the `rejected` decision this one turns down; `x-ubiq-ref` (`ns: decision`, edge `rejects`, `inverse: rejected by`), so an unknown name is E006 |
@@ -1802,7 +1852,21 @@ that it is present and valid; that the issue exists is checked by `ubiq sync git
 
 The generated list has a row for each `accepted`, `superseded`, or `rejected` decision, and
 none for a `proposed` one, so a pull request that proposes a decision does not change it. It links
-each decision to its file with a relative Markdown link, so that GitHub opens it. A plans README may hold a list too, a table of the plan records between
+each decision to its file with a relative Markdown link, so that GitHub opens it.
+
+The `Built` cell of an accepted decision is derived from the plan records. A step tracks the
+decision that its `decides` names. A step builds that decision when its `requires` names the
+tracking step, directly or through other building steps; a step that tracks another decision
+builds none, and the steps behind it build that other decision. A tracking step that cites
+`checks` or sets `scenario` builds the decision it tracks. A building step is built when it is
+`status: done`, or when it names a `pr` and sets no `remaining`. The cell shows `yes` when
+every building step is built, `no` when none is, and `K of N` otherwise. The list is generated
+without test results, so the cell does not say that a step's cited tests pass. A decision that
+no step builds shows `yes` when it sets `built: true`, and `no` when it does not. The cell is
+`-` for a `superseded` or `rejected` decision. `ubiq check` reports E009, at the line of the
+field, when a decision that plan steps build sets `built`: the steps decide its cell.
+
+A plans README may hold a list too, a table of the plan records between
 `<!-- ubiq-plans:start -->` and `<!-- ubiq-plans:end -->`, each plan a relative link.
 `ubiq check` reports E009 when that list differs from the records, and a README without the
 markers opts out; `ubiq maps --write` rewrites it and `ubiq maps` prints the diff it would
