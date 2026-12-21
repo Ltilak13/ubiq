@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlsplit
 
-from .base import FRONTMATTER_RE, LoadError
+from .base import FRONTMATTER_RE, MISSING, LoadError, field_at
 from .blocks import Pair
 from .kinds import Context, Policy
 from .markdown import (
@@ -249,9 +249,9 @@ def value_of(glossary: Glossary, ref: Ref) -> str:
         fields = shared_fields(path, owner.index, owner)
     except InvalidRecord as exc:
         raise LookupError(f"{where}: {exc}") from None
-    if ref.field not in fields:
+    value = field_at(fields, ref.field)
+    if value is MISSING:
         raise LookupError(f"no field or heading '{ref.field}' in {where}")
-    value = fields[ref.field]
     if value is None:
         raise LookupError(f"{where} has no value for field '{ref.field}'")
     if isinstance(value, str):
