@@ -651,14 +651,14 @@ flowchart TD
   feature_1 -->|cites| check_2
   click feature_1 "../../src/ubiq/features/frontmatter-schemas.md"
   click check_1 "../../tests/test_field_readers.py#L57"
-  click check_2 "../../tests/test_constant_fields.py#L40"
+  click check_2 "../../tests/test_constant_fields.py#L46"
 ```
 
 **Open the records**
 
 - [frontmatter-schemas](../../src/ubiq/features/frontmatter-schemas.md)
 - [tests/test_field_readers.py#def test_a_field_with_no_reader_fails_at_its_line_in_the_schema(](../../tests/test_field_readers.py#L57)
-- [tests/test_constant_fields.py#def test_a_field_with_one_value_in_every_record_that_sets_it_warns_at_the_first(](../../tests/test_constant_fields.py#L40)
+- [tests/test_constant_fields.py#def test_a_field_with_one_value_in_every_record_that_sets_it_warns_at_the_first(](../../tests/test_constant_fields.py#L46)
 <!-- /ubiq:map -->
 
 </details>

@@ -106,6 +106,9 @@ properties:
             $ref: tracking.yaml#/properties/edits
           review:
             $ref: tracking.yaml#/properties/review
+            properties:
+              by:
+                x-ubiq-constant: One owner signs every review in this repository.
           pr:
             $ref: tracking.yaml#/properties/pr
           remaining:
