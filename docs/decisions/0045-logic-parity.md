@@ -1,10 +1,10 @@
 ---
 name: logic-parity
 question: 986
-status: proposed
+status: accepted
 accept_on_merge: true
-decided: 2026-12-19
-by: proposed in a Claude Code session on 2026-12-19, for step logic-parity of plan logic-parity
+decided: 2026-12-21
+by: "Ltilak13 accepted it by merging pull request 979"
 options: [no parity work, print a formula of each rule, full Attempto Controlled English, grow a parity table one construct at a time, logical symbols as the source]
 outcome:
   - "The controlled English of a record can express each construct of first-order logic in the parity table of this record. Each English form has one meaning, and Lean, Python, Gherkin, and JSON Schema keep that meaning."
