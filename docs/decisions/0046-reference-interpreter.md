@@ -5,7 +5,6 @@ status: accepted
 accept_on_merge: true
 decided: 2026-12-20
 by: "Ltilak13 accepted it by merging pull request 970"
-built: false
 options: [each emitter defines its own semantics, a written semantics only, a reference interpreter plus differential tests, a proof per emitter]
 outcome:
   - "Ubiq core owns one reference interpreter of the compiled form, the IR of [decision 0011](0011-compiled-form.md). The interpreter is the definition of each IR operation. A written description of an operation explains the interpreter, and where they differ, the interpreter is right and the description is the defect."

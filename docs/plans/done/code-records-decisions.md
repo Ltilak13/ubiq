@@ -4,6 +4,7 @@ status: done
 issue: 137
 steps:
   identifier-vocabulary:
+    decides: identifier-vocabulary
     issue: 141
     requires: []
     status: done
@@ -26,6 +27,7 @@ steps:
       untestable: This is exploratory research; no executable test can decide whether the prototype is sufficient.
     pr: 388
   test-migration-order:
+    decides: gherkin-migration-order
     issue: 143
     requires: [identifier-vocabulary]
     status: done
@@ -37,6 +39,7 @@ steps:
       untestable: This is a migration policy; no executable test can decide the ordering.
     pr: 387
   skill-procedures:
+    decides: skill-procedures
     issue: 151
     requires: []
     status: done
@@ -48,6 +51,7 @@ steps:
       untestable: This is a design choice; no executable test can decide the record placement.
     pr: 388
   record-owned-phrases:
+    decides: record-owned-phrases
     priority: P2
     requires: []
     status: done
@@ -60,6 +64,7 @@ steps:
     issue: 354
     pr: 353
   english-source:
+    decides: english-source
     requires: []
     status: done
     review:
@@ -71,6 +76,7 @@ steps:
     issue: 355
     pr: 388
   function-forms:
+    decides: function-forms
     requires: []
     status: done
     review:
@@ -82,6 +88,7 @@ steps:
     issue: 356
     pr: 388
   compiled-form:
+    decides: compiled-form
     requires: []
     status: done
     review:
@@ -93,6 +100,7 @@ steps:
     issue: 357
     pr: 388
   total-procedures:
+    decides: total-procedures
     requires: []
     status: done
     review:
@@ -104,6 +112,7 @@ steps:
     issue: 358
     pr: 388
   grammar-modules:
+    decides: grammar-modules
     requires: []
     status: done
     review:
@@ -126,6 +135,7 @@ steps:
     issue: 360
     pr: 388
   pronoun-references:
+    decides: pronoun-references
     requires: []
     status: done
     review:

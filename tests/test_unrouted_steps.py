@@ -114,28 +114,12 @@ UNROUTED_STEPS: set[tuple[str, str]] = {
     # compiler-checks-decisions/reference-interpreter-question tracks proposed decision 0046; the
     # owner's merge accepts it and the acceptance job closes the step with a review.
     ("compiler-checks-decisions", "reference-interpreter-question"),
+    # derived-built/derived-built-decision tracks proposed decision 0049; the owner's merge accepts it
+    # and the acceptance job closes the step with a review.
+    ("derived-built", "derived-built-decision"),
 }
 STEP = re.compile(r"^plan (\S+) step (\S+) ")
 
-# The schema fields of this repository that W018 reports today: each has one value in every record
-# that sets it. The constant-field-warning step of the no-code-dogfood plan added W018, and the
-# field-readers step asks what reads each field. W018 may report only fields listed here, so a new
-# constant field fails the repository tests until it is added, while a field that gains a second
-# value or loses its field drops out without an edit here.
-CONSTANT_FIELDS = {
-    (".ubiq/schemas/feature.yaml", "priority"),
-    (".ubiq/schemas/overlay.yaml", "routes"),
-    # The owner signs every review of this repository under the GitHub name Ltilak13, so the field
-    # has one value in all of them.
-    (".ubiq/schemas/plan.yaml", "steps.*.review.by"),
-    # The two trials run the same fixture five times and need four passes, for the same goal, and both
-    # personas offer only `ubiq`. They drop out of this set when a trial or persona differs.
-    (".ubiq/schemas/trial.yaml", "pass"),
-    (".ubiq/schemas/trial.yaml", "runs"),
-    (".ubiq/schemas/trial.yaml", "fixture"),
-    (".ubiq/schemas/trial.yaml", "proves.goal"),
-    (".ubiq/schemas/persona.yaml", "commands"),
-}
 # W022: decision 0021 shipped and spec.md cites it, so step decisions-log-state of plan
 # simplification-2 accepts it; it drops out of this set when that pull request lands.
 # W022: the frontmatter-query trial and docs/query.md cite decision 0036, which the prototype above it
@@ -149,7 +133,6 @@ CONSTANT_FIELDS = {
 CITED_PROPOSED = {"view-baseline", "frontmatter-query-fixture", "grouped-checks", "repeated-steps", "partial-steps",
                   "measure-check"}
 CITED = re.compile(r"^decision (\S+) is proposed but ")
-CONSTANT = re.compile(r"^field (\S+) is .* in all \d+ records of (\S+) that set it")
 
 
 def untracked_diagnostics(diagnostics: list[dict]) -> list[dict]:
@@ -158,18 +141,25 @@ def untracked_diagnostics(diagnostics: list[dict]) -> list[dict]:
     W012 lists goal criteria that still lack a route to proof; the step no-code-dogfood/restate-criteria
     (issue 186) gives them one. W017 may report only steps in UNROUTED_STEPS, so a new unrouted step
     fails the repository tests until it is added, while a step that gains its proof drops out without
-    an edit here. W018 may report only fields in CONSTANT_FIELDS, and W022 only decisions in CITED_PROPOSED, in the same way.
+    an edit here. W022 may report only decisions in CITED_PROPOSED, in the same way. W018 is not
+    filtered: decision 0051 gives a young collection `constant_fields.min_records` and a field constant
+    by policy its `x-ubiq-constant` reason in the schema, so this repository reports none.
     """
     steps = [STEP.match(d["message"]) for d in diagnostics if d["code"] == "W017"]
     assert all(steps)
     assert {m.groups() for m in steps if m} <= UNROUTED_STEPS
-    fields = [CONSTANT.match(d["message"]) for d in diagnostics if d["code"] == "W018"]
-    assert all(fields)
-    assert {(m[2], m[1]) for m in fields if m} <= CONSTANT_FIELDS
     cited = [CITED.match(d["message"]) for d in diagnostics if d["code"] == "W022"]
     assert all(cited)
     assert {m[1] for m in cited if m} <= CITED_PROPOSED
-    return [d for d in diagnostics if d["code"] not in ("W012", "W017", "W018", "W022")]
+    return [d for d in diagnostics if d["code"] not in ("W012", "W017", "W022")]
+
+
+@pytest.mark.repo
+def test_this_repository_reports_no_constant_field(repo_check):
+    """Decision 0051: no test allowlist of constant fields. A young collection waits for
+    `constant_fields.min_records` records, and a field constant by policy says why in its schema."""
+    _status, report = repo_check
+    assert [d["message"] for d in report["diagnostics"] if d["code"] == "W018"] == []
 
 
 def test_a_dependency_s_unrouted_steps_warn_in_its_own_check_only(tmp_path, capsys):

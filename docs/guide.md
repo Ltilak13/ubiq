@@ -219,6 +219,7 @@ restated_values: [pct, max_retries]   # W008 when a record's body repeats one of
 
 With `pct: 10` in the frontmatter, a body line such as "It takes 10% off" reports
 `W008`. Code, links, booleans, one-character values, and the term itself are skipped.
+`ubiq sync` rewrites each such value into a field link, `[10](#pct)%`.
 
 Wiki-links remain available. A typo such as `[[sesion]]` reports:
 
@@ -297,6 +298,11 @@ Use discovery during maintenance to find new files that have no record yet.
   `E013`. Write the value once in frontmatter and link it from prose as
   `[10](#pct)` (this file) or `[10](glossary/discount.md#pct)` (another record).
   A heading with the same slug wins, so rename the heading to value-link that field.
+  A fragment may also be a dotted path into nested maps, such as
+  `[3](sync.md#symbols.MAX_READ_WORKERS.value)`; `ubiq sync` rewrites such a label when
+  the field changes, and reports an edited label instead of writing it back.
+  When the field does not exist yet and a schema bound to the record defines it, `ubiq sync`
+  writes it from the label, typed through the schema (`[10](#pct)` gives `pct: 10`).
 
 **Upgrade note:** links into any file with frontmatter now check their
 fragment. An anchor link such as `[x](skills/a/SKILL.md#setup)` should name a
