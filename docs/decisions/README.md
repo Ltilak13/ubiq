@@ -40,7 +40,7 @@ earlier record's `status` becomes `superseded`.
 | [record-map-coverage](0020-record-map-coverage.md) | #218 | accepted | 2026-12-08 | yes |
 | [view-baseline](0021-view-baseline.md) | #134 | accepted | 2026-12-14 | yes |
 | [github-adoption](0022-github-adoption.md) | #134 | accepted | 2026-12-15 | no |
-| [trials-outside-ci](0023-trials-outside-ci.md) | #76 | accepted | 2026-12-15 | no |
+| [trials-outside-ci](0023-trials-outside-ci.md) | #76 | accepted | 2026-12-15 | yes |
 | [command-surface](0024-command-surface.md) | #460 | accepted | 2026-12-14 | yes |
 | [decision-first-stack](0025-decision-first-stack.md) | #118 | accepted | 2026-12-14 | yes |
 | [sync-opens-plan-issues](0026-sync-opens-plan-issues.md) | #460 | accepted | 2026-12-14 | yes |
@@ -61,6 +61,7 @@ earlier record's `status` becomes `superseded`.
 | [grouped-checks](0042-grouped-checks.md) | #829 | accepted | 2026-12-19 | yes |
 | [checked-package](0043-checked-package.md) | #460 | accepted | 2026-12-20 | yes |
 | [partial-steps](0044-partial-steps.md) | #832 | accepted | 2026-12-20 | yes |
+| [logic-parity](0045-logic-parity.md) | #986 | accepted | 2026-12-21 | no |
 | [reference-interpreter](0046-reference-interpreter.md) | #987 | accepted | 2026-12-20 | yes |
 | [assumption-report](0047-assumption-report.md) | #75 | accepted | 2026-12-20 | 2 of 3 |
 | [measure-check](0048-measure-check.md) | #358 | accepted | 2026-12-20 | 1 of 3 |

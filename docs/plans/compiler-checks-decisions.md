@@ -7,6 +7,13 @@ steps:
     issue: 986
     requires: []
     pr: 979
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision logic-parity by merging pull request 979."
+      at: f77b58a35d38f93119f838d90e83d155c2ed3829
+      date: 2026-12-21
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   reference-interpreter-question:
     decides: reference-interpreter
     issue: 987

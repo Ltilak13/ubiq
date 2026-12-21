@@ -106,7 +106,14 @@ criteria:
       check:
         path: tests/test_sync.py
         anchor: def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(
-    gap: "Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. The criterion stays `partial` until `--check` passes on `main` and a reviewer judges it."
+    - feature: github-sync
+      implementation:
+        path: .github/workflows/github-sync.yml
+        anchor: ubiq sync github --check --ignore-derived
+      check:
+        path: tests/test_sync.py
+        anchor: def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(
+    gap: "Each open issue is named by a record, or the dry run lists it as unbacked. An unbacked issue is listed, not drift, so `--check` still passes when someone files an issue that no record names. A nightly job runs `--check` on `main` and fails on drift, but no test can show that it passes against the live issues. The criterion stays `partial` until a reviewer judges a run on `main`."
     untestable: "Whether `ubiq sync github --check` passes on `main` depends on the live issues on GitHub, not on code that a test runs."
     issues: [127]
   AC6:
@@ -416,19 +423,23 @@ flowchart TD
     AC5 is partial.
     Tracked by issue #127.
     Supported by github-sync, which cites tests/test_sync.py test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift.
+    Supported by github-sync, which cites tests/test_sync.py test_main_is_checked_for_drift_every_night_and_drift_fails_the_run.
   }
   goal["work-tracking-goal"]
   criterion["AC5 (partial)"]
   issue_127["Tracking issue #35;127"]
   feature_1["github-sync"]
   check_1["tests/test_sync.py#35;def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift("]
+  check_2["tests/test_sync.py#35;def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run("]
   goal -->|criterion| criterion
   criterion -->|tracked by| issue_127
   criterion -->|supported by| feature_1
   feature_1 -->|cites| check_1
+  feature_1 -->|cites| check_2
   click issue_127 "https://github.com/Ltilak13/ubiq/issues/127"
   click feature_1 "../../src/ubiq/features/github-sync.md"
   click check_1 "../../tests/test_sync.py#L255"
+  click check_2 "../../tests/test_sync.py#L1294"
 ```
 
 **Open the records**
@@ -436,6 +447,7 @@ flowchart TD
 - [Tracking issue #127](https://github.com/Ltilak13/ubiq/issues/127)
 - [github-sync](../../src/ubiq/features/github-sync.md)
 - [tests/test_sync.py#def test_open_issues_that_no_record_names_are_listed_as_unbacked_and_are_not_drift(](../../tests/test_sync.py#L255)
+- [tests/test_sync.py#def test_main_is_checked_for_drift_every_night_and_drift_fails_the_run(](../../tests/test_sync.py#L1294)
 <!-- /ubiq:map -->
 
 </details>
