@@ -162,8 +162,8 @@ reports the reason as stale at the annotation: remove it.
 property. A property whose `oneOf` or `anyOf` has two branches, one an array of the shape of the
 other, takes one value or a list of them, and W035 is reported at it. A property name that has two
 shapes is reported at each later property, with the first as the one it is compared with; a
-property under `if`, `then`, `else`, or `not` is not compared, and a property with a reason is
-left out of the comparison. A shape is the schema with each `$ref` resolved and without `description`, `title`,
+property under `if`, `then`, `else`, or `not` is not compared, a property with no keyword but
+annotations is not compared, and a property with a reason is left out of the comparison. A shape is the schema with each `$ref` resolved and without `description`, `title`,
 `default`, `examples`, `$comment`, or an `x-ubiq` keyword. When the difference is on purpose, say
 why on the property with `x-ubiq-name: "<why>"`, a non-empty string. A value that is not one is E008.
 Only schemas bound with `format: frontmatter`, and the files they `$ref`, are compared.

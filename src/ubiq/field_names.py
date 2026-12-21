@@ -145,6 +145,15 @@ class Finding:
     message: str
 
 
+def _merged(target: Any, beside: Any) -> Any:
+    """The shape of a `$ref` target with the keywords beside the `$ref` laid over it, at every depth,
+    so a keyword beside a `$ref` that only annotates a property of the target changes nothing."""
+    if isinstance(target, dict) and isinstance(beside, dict):
+        return {**target, **{key: _merged(target[key], value) if key in target else value
+                             for key, value in beside.items()}}
+    return beside
+
+
 class Schemas:
     """The schema files that the configuration binds and the files they reference, read through an index."""
 
@@ -201,7 +210,7 @@ class Schemas:
                 out["$ref"] = ref
             else:
                 other, path, target = found
-                out = {**self.shape(other, target, active | {(other.path, path)}), **out}
+                out = _merged(self.shape(other, target, active | {(other.path, path)}), out)
         return out
 
     def _json(self, document: Document, node: dict[str, Any]) -> str:
@@ -300,10 +309,11 @@ def _one_shape_rule(properties: list[Property], where: Callable[[Property], str]
     with; `properties` lists them by schema binding order, then by file, then by position in the file.
     Each later property of that name whose shape differs is reported. A property with a reason is
     left out of the comparison, so the rest are compared among themselves. A property under a
-    condition narrows one declared elsewhere, so it is left out too."""
+    condition narrows one declared elsewhere, so it is left out too, and so is a property with no
+    keyword but annotations, which only annotates one declared elsewhere."""
     by_name: dict[str, list[Property]] = defaultdict(list)
     for item in properties:
-        if not item.has_reason() and not _narrows(item.path):
+        if not item.has_reason() and not _narrows(item.path) and item.shape() != "{}":
             by_name[item.name].append(item)
     for name, items in by_name.items():
         first = items[0]

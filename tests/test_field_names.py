@@ -280,6 +280,23 @@ def test_a_ref_to_a_shared_property_is_not_a_second_shape(tmp_path, capsys):
     assert w035(tmp_path, capsys) == []
 
 
+def test_a_ref_that_only_annotates_a_property_of_its_target_is_not_a_second_shape(tmp_path, capsys):
+    review = {"type": "object", "properties": {"by": {"type": "string"}, "note": {"type": "string"}}}
+    document = props(review={"$ref": "other.json#/properties/review",
+                             "properties": {"by": {"x-ubiq-constant": "one owner signs"}}},
+                     by={"type": "string"})
+    repo(tmp_path, document, **{"other.json": props(review=review)})
+    assert w035(tmp_path, capsys) == []
+
+
+def test_a_ref_whose_sibling_changes_a_property_of_its_target_is_a_second_shape(tmp_path, capsys):
+    review = {"type": "object", "properties": {"by": {"type": "string"}}}
+    document = props(review={"$ref": "other.json#/properties/review", "properties": {"by": {"type": "integer"}}})
+    repo(tmp_path, document, **{"other.json": props(review=review)})
+    assert sorted(message.split(" (")[0] for _, _, message in w035(tmp_path, capsys)) == [
+        "property by", "property review"]
+
+
 def test_a_property_that_narrows_another_under_a_condition_is_not_a_second_shape(tmp_path, capsys):
     document = props(label={"enum": ["a", "b"]})
     document["allOf"] = [{"if": {"properties": {"label": {"const": "a"}}, "required": ["label"]},
