@@ -19,6 +19,7 @@ from .. import proof, xref
 from ..config import InvalidConfig, load_config
 from ..index import Index
 from ..records import ConflictingGlossary
+from ..trial_results import attention, with_trials
 from . import landed
 from .github import GitHub, Pull, Transport, urllib_transport
 from .sync import (
@@ -113,7 +114,8 @@ Exit 0 holds when the pull requests were not read, because the output carries it
     root = Path(args.root).resolve()
     try:
         cfg = load_config(root)
-        plans = load_plans(Index(cfg))
+        index = Index(cfg)
+        plans = load_plans(index)
     except (SyncError, InvalidConfig, ConflictingGlossary) as exc:
         print(f'note: cannot read the plans: {exc}', file=sys.stderr)
         return 0
@@ -128,6 +130,9 @@ Exit 0 holds when the pull requests were not read, because the output carries it
             results = load_results(Path(args.results), root, plan_tags=True)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             print(f'note: --results ignored: {exc}', file=sys.stderr)
+        results = with_trials(results, index)
+    for line in attention(index):
+        print(f'note: {line}', file=sys.stderr)
     repo = args.repo or (cfg.sync.repo if cfg.sync else '') or os.environ.get('GITHUB_REPOSITORY')
     token = os.environ.get('GITHUB_TOKEN', '')
     pulls = closed = None
