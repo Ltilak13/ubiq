@@ -4,7 +4,7 @@ from __future__ import annotations
 import ast
 import re
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.util import resolve_name
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -77,6 +77,7 @@ class _Definition:
     required: bool = True
     is_class: bool = False
     end: int = 0
+    literal: tuple[Any] | None = None  # the one literal a module-level name is assigned, boxed; else None
 
 
 _Function = ast.FunctionDef | ast.AsyncFunctionDef
@@ -171,6 +172,42 @@ def _end(node: ast.stmt) -> int:
     return node.end_lineno or node.lineno
 
 
+_SCALARS = (str, int, float, bool, type(None))
+
+
+def _literal(node: ast.Assign | ast.AnnAssign) -> tuple[Any] | None:
+    """The literal a declarable assignment gives its name, boxed: a scalar, or a tuple or list of scalars."""
+    if node.value is None:
+        return None
+    try:
+        value = ast.literal_eval(node.value)
+    except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
+        return None
+    if isinstance(value, (tuple, list)):
+        value = list(value)
+        return (value,) if all(isinstance(item, _SCALARS) for item in value) else None
+    return (value,) if isinstance(value, _SCALARS) else None
+
+
+def _same(declared: Any, literal: Any) -> bool:
+    """A record value equals a literal when they have the same JSON type and value: `3` is not `3.0` or `True`."""
+    if isinstance(literal, list):
+        return (isinstance(declared, list) and len(declared) == len(literal)
+                and all(_same(a, b) for a, b in zip(declared, literal)))
+    return type(declared) is type(literal) and declared == literal
+
+
+def _value_diff(definition: _Definition, spec: dict[str, Any]) -> list[str]:
+    if "value" not in spec:
+        return []
+    if definition.literal is None:
+        return ["value cannot be declared: the definition is not a module-level name assigned one literal"]
+    (literal,) = definition.literal
+    if _same(spec["value"], literal):
+        return []
+    return [f"value is {literal!r} in Python and {spec['value']!r} in the record"]
+
+
 def _definitions(tree: ast.Module) -> dict[str, _Definition]:
     definitions: dict[str, _Definition] = {}
     for node in tree.body:
@@ -194,8 +231,11 @@ def _definitions(tree: ast.Module) -> dict[str, _Definition]:
             for target in targets:
                 if isinstance(target, ast.Name):
                     annotation = _text(node.annotation) if isinstance(node, ast.AnnAssign) else None
+                    literal = None if target.id in definitions else _literal(node)
                     definitions[target.id] = _Definition(node.lineno, result=annotation, required=False,
-                                                         end=_end(node))
+                                                         end=_end(node), literal=literal)
+        elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and node.target.id in definitions:
+            definitions[node.target.id] = replace(definitions[node.target.id], literal=None)
     return definitions
 
 
@@ -296,7 +336,7 @@ def _record(root: Path, path: Path, module: str, name: str, spec: Any, line: int
             reason = exc.message if isinstance(exc, SchemaError) else str(exc)
             diagnostics.append(Diagnostic("E009", f"{expected_id} {key}: {reason}", sidecar, line))
             return None
-    differences = _signature_diff(definition, spec["params"], spec["result"])
+    differences = _signature_diff(definition, spec["params"], spec["result"]) + _value_diff(definition, spec)
     if differences:
         contract = _display(sidecar, root, line)
         diagnostics.append(Diagnostic("E010", f"{source} differs from {contract}: " + "; ".join(differences),

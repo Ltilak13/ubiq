@@ -800,6 +800,9 @@ steps:
           - test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_from_it_does
       - tests/test_plan_records.py:
           - test_a_plan_may_omit_its_trunk_and_defaults_to_main
+    edits:
+      - test: tests/test_constant_fields.py::test_a_boolean_that_holds_its_default_does_not_warn_but_one_that_departs_from_it_does
+        why: "Decision 0051 sets the default of constant_fields.min_records to 3, so the test's two records set it to 2; assertions unchanged"
   default-departures:
     requires: [warning-noise]
     branch: claude/cool-galileo-23jary-default-fields
@@ -808,6 +811,34 @@ steps:
     checks:
       - tests/test_constant_fields.py:
           - test_a_value_that_departs_from_the_default_while_a_record_omits_the_field_does_not_warn
+  constant-fields-decision:
+    requires: []
+    branch: claude/great-hypatia-4kd3kq
+    base: main
+    pr: 1012
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision constant-fields by merging pull request 1012."
+      at: b0548320aea7e0a0a0b962ae1e32d47b35ca4a3b
+      date: 2026-12-21
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
+  constant-fields:
+    requires: [constant-fields-decision]
+    branch: claude/great-hypatia-4kd3kq-prototype
+    base: claude/great-hypatia-4kd3kq
+    pr: 1011
+    checks:
+      - tests/test_constant_fields.py:
+          - test_a_field_that_fewer_than_three_records_set_does_not_warn_by_default
+          - test_constant_fields_min_records_sets_how_many_records_must_set_a_field
+          - test_a_threshold_below_two_or_not_a_whole_number_is_invalid
+          - test_a_field_whose_schema_gives_a_constant_reason_does_not_warn
+          - test_an_empty_or_non_string_constant_reason_is_e008
+          - test_a_constant_reason_off_an_object_property_is_e008
+          - test_a_constant_reason_on_a_field_with_two_values_is_a_stale_w018_at_the_annotation
+      - tests/test_unrouted_steps.py:
+          - test_this_repository_reports_no_constant_field
   record-hygiene:
     priority: P3
     requires: []
@@ -1302,6 +1333,8 @@ An audit of commit b3d54af on 2026-12-12 read the code, the tests, the workflows
 - `governance-example`: The goal-governance example is a second model that costs an edit for every new record. [goal-governance.yaml](../../.ubiq/knowledge/goal-governance.yaml) models 2 goals and 2 policies by hand, and its schema [goal-governance.yaml](../../.ubiq/schemas/goal-governance.yaml) (242 lines) carries more than 100 `exclude` entries, one for each other record, so each new goal, plan or decision adds lines there. That is why `ubiq query --kind goal` returns 2 of the 13 goals and nothing for plans, features or decisions, and [query.md](../query.md) calls the example removable. [query-baseline.md](../research/query-baseline.md) is a note about v0.10.0. Let `ubiq query` read schema-bound frontmatter, or move the example under `examples/`, and move the baseline note to `docs/research/`.
 - `warning-noise`: Of the 37 warnings of a check of b3d54af, 19 come from two rules that mostly report structure, not a defect. W017 fires 12 times, each for a step that has not started: the plans say a step gets `checks:` in the pull request that starts it, and E020 forbids citing a test that does not exist, so a planned step always warns, and [test_unrouted_steps.py](../../tests/test_unrouted_steps.py) pins the list (this section adds to it). W018 fires 7 times: `trunk: main` is required and the same in all 11 plans, `symbols.*.form: bound` is the same in all 54 symbols, and the other five are opt-out flags or coincidences. Make `trunk` and `form` optional with defaults, and exempt a step that has not started and a boolean that holds its default from the two warnings.
 - `default-departures`: `warning-noise` exempted a boolean that holds its schema `default`, but three of the W018 fields left on `main` are the other case: a value that departs from the default while other records omit the field. `closes: false` is set in 22 decisions and omitted, so `true`, in 16; `accept_on_merge: true` and `disable-model-invocation: true` are set in a few records and omitted, so `false`, in the rest. Each record that omits the field takes the default, so the field has two values. Exempt a value that departs from the schema `default` while a record omits the field, and give `disable-model-invocation` its `default: false` in [skill.yaml](../../.ubiq/schemas/skill.yaml).
+- `constant-fields-decision`: Accept or reject [decision 0051](../decisions/0051-constant-fields.md), which lets W018 skip a field that fewer than `constant_fields.min_records` records set (3 by default) and a field whose schema says why it has one value with `x-ubiq-constant`, and removes the test allowlist `CONSTANT_FIELDS`. A decision is a judgment, so the step is done with a `review` when the owner accepts it.
+- `constant-fields`: Build decision 0051: the `constant_fields.min_records` setting, the `x-ubiq-constant` annotation and its stale report, and a repository test that asserts no W018 in place of `CONSTANT_FIELDS`. Fix or annotate each field that W018 reports on `main`.
 - `record-hygiene`: Small inconsistencies in the records. [state-machine.yaml](../../.ubiq/schemas/state-machine.yaml) is bound to nothing in [ubiq.yaml](../../ubiq.yaml), and only tests use it. Three overlays of four lines (`.ubiq/overlays/feature-*.md`) exist only to set `readme:` on files that this repository owns. Plans frontmatter-tracking and decision-queue share `issue: 118`. Two feature records set `status: shipped` while 29 rely on the default. `pr` is an integer in some records and a list in others. `work-tracking-goal.md` lists AC10 before AC9. Bind or remove the unused schema, set `readme:` in the feature records, give decision-queue its own issue, and make the remaining fields consistent.
 - `adoption-board`: [adoption.md](../adoption.md), which `README.md` sends a reader to, is stale and reads as if ubiq does not use six of its features. `ubiq adoption` prints a diff for 10 of its 31 rows (for example 207 to 393 cited tests and 16 to 22 decision records), because `ubiq check` flags a changed status and not a changed count. Six shipped features show "unknown" and "No use observed" (feature-planning, mermaid-accessibility, met-at-backfill, no-code-checks, overlap, step-pr-drift), though the `done` self-adoption goal proves each one with a scenario. Show the proof in the board or say what "unknown" means, and regenerate the counts in the pre-commit hook as the record maps are.
 - `audit-closeout`: The plan has no step that ends it. The audit's numbers describe b3d54af and have moved: on c93757f a check of this repository takes 4.5 s where it took about 10 s, prints 23 warnings where it printed 37, and the suite passes in 68 s of wall time with xdist. Eight steps of the audit have no pull request yet. When every other step is proved or moved, measure the check time, the suite time, the warning count and the lint thresholds again and state them here beside the audit's numbers, move each step that has not started to a successor plan with `moved_from`, as this plan took `record-index`, and set `status: done`. This step lands last.

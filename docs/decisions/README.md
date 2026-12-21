@@ -65,6 +65,8 @@ earlier record's `status` becomes `superseded`.
 | [assumption-report](0047-assumption-report.md) | #75 | accepted | 2026-12-20 | 2 of 3 |
 | [measure-check](0048-measure-check.md) | #358 | accepted | 2026-12-20 | 1 of 3 |
 | [derived-built](0049-derived-built.md) | #577 | accepted | 2026-12-20 | yes |
+| [value-views](0050-value-views.md) | #63 | accepted | 2026-12-21 | no |
+| [constant-fields](0051-constant-fields.md) | #460 | accepted | 2026-12-21 | no |
 <!-- ubiq-decisions:end -->
 
 The list above is generated from the records by `ubiq maps --write`, and

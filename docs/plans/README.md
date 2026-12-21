@@ -33,6 +33,7 @@ add or schedule a step.
 | [schema-authoring](schema-authoring.md) | proposed | #89 |
 | [simplification-2](simplification-2.md) | active | #460 |
 | [trials](trials.md) | proposed | #76 |
+| [value-views](value-views.md) | active | - |
 | [view-sync](view-sync.md) | active | #134 |
 <!-- ubiq-plans:end -->
 
