@@ -20,7 +20,7 @@ policies:
     sha256: 88b84f292083e5fb5496a04c834dc988ac352615cbf5ac8f98380515a070bb64
     anchor: This policy governs the [domain-schema goal]
   - path: .ubiq/schemas/goal.yaml
-    sha256: 74472faff72ebfb1ae77b46ad6dd579cc0402b4d5009b7397e92a05c484aef54
+    sha256: a80f2ce20d5a160f2ab3011df4f2485d0e4907401b9c7da2da5efd6b8c604d83
     anchor: 'const: partial'
   - path: tests/test_goals.py
     sha256: f4dc18a98f7e23430b3e3795808ff623e27f817ff3ce57267fb62ab57c4abd8e
