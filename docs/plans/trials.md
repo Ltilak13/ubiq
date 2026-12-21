@@ -89,6 +89,13 @@ steps:
     branch: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-decision
     base: claude/brave-fermi-w3v31i-trials-schema-form-trial
     pr: 812
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision frontmatter-query-fixture by merging pull request 812."
+      at: 88ced861a5c23e8b3561480ead9bb8d01a472970
+      date: 2026-12-21
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   frontmatter-query-trial:
     requires: [trial-runner, trial-sync, frontmatter-query-decision]
     branch: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-prototype
