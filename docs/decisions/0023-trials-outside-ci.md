@@ -5,7 +5,6 @@ status: accepted
 accept_on_merge: true
 decided: 2026-12-15
 by: "Ltilak13 accepted it by merging pull request 756"
-built: false
 options: [run trials in CI with model credentials, run trials inside ubiq check, run trials outside CI and check their recorded results, treat a trial as a review]
 outcome:
   - A trial is evidence that an agent produces. An agent with a stated persona uses one of ubiq's skills on a repository it has not seen, and a deterministic grader decides each run's outcome.

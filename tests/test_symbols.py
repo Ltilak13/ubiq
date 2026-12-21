@@ -474,3 +474,94 @@ def test_a_reference_or_an_entry_point_or_a_reason_clears_the_warning(repository
                            + class_contract("demo.api", "C.public") + "---\n")
         (tests / "test_api.py").write_text("from demo.api import C, command\n\ndef test(c):\n    c.public()\n")
     assert unreferenced_warnings(repository, capsys) == []
+
+
+def constant(repository, python, value="", name="LIMIT"):
+    """Append a constant to the demo module and its record; `value` is the record's `value:` line."""
+    source, sidecar = repository / "src/demo/api.py", repository / "src/demo/api.md"
+    source.write_text(source.read_text() + python)
+    sidecar.write_text(sidecar.read_text().removesuffix("---\n") + (
+        f"  {name}:\n    id: symbol:demo.api.{name}\n    term: {name}\n    feature: owner\n"
+        f"    scenarios: [tests/test_api.py::test_command]\n"
+        f"    params: {{type: object, properties: {{}}}}\n    result: {{}}\n    errors: false\n"
+        + (f"    value: {value}\n" if value else "") + "---\n"))
+
+
+@pytest.mark.parametrize("python,value", [
+    ("LIMIT = 3\n", "3"),
+    ("LIMIT = -3\n", "-3"),
+    ("LIMIT = 2.5\n", "2.5"),
+    ("LIMIT = 'a b'\n", "a b"),
+    ("LIMIT = '4'\n", '"4"'),
+    ("LIMIT = True\n", "true"),
+    ("LIMIT = None\n", "null"),
+    ("LIMIT = (1, 'a')\n", "[1, a]"),
+    ("LIMIT = ['a']\n", "[a]"),
+])
+def test_a_declared_value_that_matches_the_literal_passes(repository, capsys, python, value):
+    constant(repository, python, value)
+    status, findings = run_check(repository, capsys)
+    assert status == 0, findings
+
+
+@pytest.mark.parametrize("python,value,message", [
+    ("LIMIT = 3\n", "4", "value is 3 in Python and 4 in the record"),
+    ("LIMIT = 3\n", '"3"', "value is 3 in Python and '3' in the record"),
+    ("LIMIT = 1\n", "true", "value is 1 in Python and True in the record"),
+    ("LIMIT = 1\n", "1.0", "value is 1 in Python and 1.0 in the record"),
+    ("LIMIT = (1, 2)\n", "[1, 3]", "value is [1, 2] in Python and [1, 3] in the record"),
+])
+def test_a_declared_value_that_differs_is_e010_naming_both_places(repository, capsys, python, value, message):
+    constant(repository, python, value)
+    status, findings = run_check(repository, capsys)
+    assert status == 1
+    [finding] = [found for found in findings if found["code"] == "E010"]
+    assert finding["file"] == "src/demo/api.py"
+    assert finding["line"] == 6
+    assert message in finding["message"]
+    assert "src/demo/api.md:" in finding["message"]
+
+
+@pytest.mark.parametrize("python", [
+    "LIMIT = 1 + 2\n",
+    "LIMIT = {'a': 1}\n",
+    "LIMIT = [[1]]\n",
+    "LIMIT = len('abc')\n",
+    "LIMIT = 3\nLIMIT = 3\n",
+    "LIMIT = 3\nLIMIT += 1\n",
+    "def LIMIT(): pass\n",
+    "class LIMIT: pass\n",
+    "LIMIT: int\n",
+])
+def test_a_value_on_a_definition_that_is_not_one_literal_is_e010(repository, capsys, python):
+    constant(repository, python, "3")
+    status, findings = run_check(repository, capsys)
+    assert status == 1
+    messages = [found["message"] for found in findings if found["code"] == "E010"]
+    assert any("value cannot be declared" in message for message in messages), findings
+
+
+def test_a_function_record_with_a_value_is_e010(repository, capsys):
+    sidecar = repository / "src/demo/api.md"
+    sidecar.write_text(sidecar.read_text().replace("    form: bound\n", "    form: bound\n    value: 3\n"))
+    status, findings = run_check(repository, capsys)
+    assert status == 1
+    assert any("value cannot be declared" in found["message"] for found in findings), findings
+
+
+def test_a_constant_without_a_value_is_not_compared(repository, capsys):
+    constant(repository, "LIMIT = 3\nLIMIT2 = 1 + 2\n")
+    status, findings = run_check(repository, capsys)
+    assert status == 0, findings
+
+
+def test_a_field_link_shows_a_declared_value_and_fails_when_stale(repository, capsys):
+    constant(repository, "LIMIT = 3\n", "3")
+    (repository / "doc.md").write_text("Three: [3](src/demo/api.md#symbols.LIMIT.value).\n")
+    status, findings = run_check(repository, capsys)
+    assert status == 0, findings
+    (repository / "doc.md").write_text("Four: [4](src/demo/api.md#symbols.LIMIT.value).\n")
+    status, findings = run_check(repository, capsys)
+    assert status == 1
+    [finding] = [found for found in findings if found["code"] == "E013"]
+    assert "label '4' ≠ symbols.LIMIT.value '3'" in finding["message"]

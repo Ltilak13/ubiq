@@ -41,7 +41,7 @@ quota left and the time it resets, instead of a bare `403 Forbidden`. A workflow
 
 Most reads cost one request per issue or pull request: an issue's comments, blocked-by links and
 sub-issues, an open pull request's commits, and a closed one's `compare`. A sync run makes up
-to 4 of those at once, and `UBIQ_GITHUB_WORKERS` sets that number, from 1 to 8; 1 reads one after
+to [4](../src/ubiq/tracking/github.md#symbols.READ_WORKERS.value) of those at once, and `UBIQ_GITHUB_WORKERS` sets that number, from 1 to 8; 1 reads one after
 another. The number is small on purpose: GitHub asks clients to make requests one after another
 and answers a burst with a secondary rate limit, so 4 stops the run waiting on one connection
 at a time and stays far below the 100 concurrent requests GitHub allows. Set it to 1 if a run

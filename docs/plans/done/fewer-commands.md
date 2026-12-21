@@ -5,6 +5,7 @@ issue: 776
 priority: P2
 steps:
   command-surface-decision:
+    decides: command-surface
     requires: []
     branch: claude/bold-cray-0tj2v3
     pr: 652
@@ -96,6 +97,7 @@ steps:
     base: fc/generators-into-maps
     pr: 668
   command-catalog-decision:
+    decides: command-catalog
     requires: [command-count-guard]
     branch: claude/command-catalog-decision
     pr: 851
