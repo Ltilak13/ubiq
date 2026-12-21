@@ -3,6 +3,7 @@ name: assumption-report
 status: active
 steps:
   assumption-report-decision:
+    decides: assumption-report
     requires: []
     branch: claude/assumption-report-decision
     base: main

@@ -7,7 +7,6 @@ config: []
 docs: docs/github-sync.md
 summary: Report plan steps whose branch has a pull request that the step does not list.
 issue: 184
-priority: P2
 checks:
   - tests/test_pr_evidence.py:
       - test_unlisted_pull_request_on_a_step_branch_is_drift_and_listed_is_not

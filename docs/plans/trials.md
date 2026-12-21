@@ -4,6 +4,7 @@ status: active
 priority: P3
 steps:
   trials-decision:
+    decides: trials-outside-ci
     requires: []
     branch: claude/brave-fermi-w3v31i-trials-trials-decision
     pr: 796

@@ -28,7 +28,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, NamedTuple
 from urllib.parse import unquote, urlsplit
 
-from .base import Diagnostic
+from .base import MISSING, Diagnostic, field_at
 from .check import at
 from .config import EdgeConfig
 from .globs import Glob
@@ -435,7 +435,7 @@ def _names_field(link: _Link, landed: Path, fragment: str, in_source: bool, layo
     if in_source and link.target not in layout.external and field_fragment(link.source, fragment, index):
         return True
     try:
-        return fragment in shared_fields(landed, index)
+        return field_at(shared_fields(landed, index), fragment) is not MISSING
     except InvalidRecord:
         return False
 

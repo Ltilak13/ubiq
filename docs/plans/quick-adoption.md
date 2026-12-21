@@ -5,6 +5,7 @@ issue: 852
 priority: P2
 steps:
   decision-0031:
+    decides: glob-derived-registrations
     requires: []
     branch: claude/jolly-bell-2izsxv-decision-0031
     base: claude/jolly-bell-2izsxv-plan
