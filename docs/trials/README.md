@@ -46,6 +46,24 @@ passes it when `ubiq check` reports no schema error there. The `key` grader pass
 run whose answers equal the key's, after stripping and case-folding text, for at least
 `rate` of the key's questions. The key is JSON, `{"answers": {question: answer}}`.
 
+## Run a trial
+
+An agent session runs a trial with [run_trial.py](../../scripts/run_trial.py) and commits the
+result it writes:
+
+```sh
+python scripts/run_trial.py schema-form --agent "COMMAND" --model MODEL
+```
+
+`COMMAND` is the agent, which the operator names: it reads the prompt on standard input,
+works in its current directory, and exits. For each run of each task the runner copies the fixture
+to a fresh directory outside the checkout, with no git history, installs ubiq in a virtual
+environment there, runs the command in the copy, grades what the agent left, and writes the result.
+The command finds the persona, the skill, the task, and the docs the persona may read in the
+variables that the script documents. The ubiq package has no agent or model dependency, and no CI job
+runs the script. Its exit status is 0 for a passing trial, 1 for a failing one, and 2 when it could
+not run.
+
 ## Trial fields
 
 <!-- ubiq:schema-table schema=.ubiq/schemas/trial.yaml -->
