@@ -4,6 +4,7 @@ status: active
 priority: P3
 steps:
   trials-decision:
+    decides: trials-outside-ci
     requires: []
     branch: claude/brave-fermi-w3v31i-trials-trials-decision
     pr: 796
@@ -83,6 +84,7 @@ steps:
       - goal: domain-schema-goal
         criterion: AC4
   frontmatter-query-decision:
+    decides: frontmatter-query-fixture
     requires: []
     branch: claude/brave-fermi-w3v31i-trials-frontmatter-query-trial-decision
     base: claude/brave-fermi-w3v31i-trials-schema-form-trial

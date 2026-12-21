@@ -109,7 +109,7 @@ CODES: tuple[Code, ...] = (
     Code('W017', 'unrouted-step',
          'a plan step with an issue (its own, or one the sync opens) and no `checks:`, `scenario: true`, or `status: done`, so its issue cannot close'),
     Code('W018', 'constant-field',
-         'a frontmatter schema field with one value in every record that sets it, when two or more records set it'),
+         'a frontmatter schema field with one value in every record that sets it, when `constant_fields.min_records` or more records set it (3 by default), or a stale `x-ubiq-constant` reason on a field with two or more values'),
     Code('W019', 'unrecorded-pr',
          'a plan step that landed (its proof passed, or its issue is closed) and names no `pr`; only `ubiq check --results FILE` or `--github`'),
     Code('W020', 'unreferenced-symbol',

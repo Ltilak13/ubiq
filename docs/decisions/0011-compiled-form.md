@@ -4,7 +4,6 @@ question: 137
 status: accepted
 decided: 2026-12-05
 by: Lucas accepted it in the 2026-12-05 design review
-built: false
 options: [each generator parses the English itself, ubiq core exports the compiled form as JSON with a JSON Schema versioned by the meaning-identity hash]
 outcome:
   - Ubiq core parses and checks the whole record with Lark, and inflect supplies the English morphology. Lark and inflect install as an optional extra, as quick adoption AC3 asks of the Gherkin scenario checks. The core linker keeps only its own parsing dependencies.
