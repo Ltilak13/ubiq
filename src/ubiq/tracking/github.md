@@ -179,6 +179,7 @@ symbols:
     feature: github-sync
     term: READ WORKERS
     scenarios: [tests/test_concurrent_reads.py::test_the_number_of_workers_is_one_validated_setting]
+    value: 4
     params:
       type: object
       additionalProperties: false
