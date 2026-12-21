@@ -1186,6 +1186,12 @@ steps:
           - test_plan_decision_queue_never_borrows_issue_118
   shared-primitive-refs:
     requires: []
+    branch: claude/upbeat-cori-b0l77c-shared-primitive-refs
+    base: claude/upbeat-cori-b0l77c-long-plan-map
+    pr: 1028
+    checks:
+      - tests/test_schema_primitives.py:
+          - test_no_schema_restates_a_primitive
   schema-fields-decision:
     requires: []
   long-plan-map:
