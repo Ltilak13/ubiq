@@ -1190,6 +1190,14 @@ steps:
     requires: []
   long-plan-map:
     requires: []
+    branch: claude/upbeat-cori-b0l77c-long-plan-map
+    base: claude/upbeat-cori-b0l77c
+    pr: 1029
+    checks:
+      - tests/test_dogfood_diagrams.py:
+          - test_a_long_list_of_steps_is_written_as_its_count
+          - test_a_list_of_exactly_the_limit_is_still_written_out
+          - test_a_long_list_of_implementing_pull_requests_is_written_as_its_count
 ---
 
 # Simplify ubiq's internals, part 2
