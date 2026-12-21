@@ -205,3 +205,71 @@ def test_an_edited_nested_label_is_reported_and_writes_nothing(tmp_path):
     assert status == 2, out + err
     assert "nested field is not written back" in err
     assert (record.read_text(), other.read_text()) == before
+
+
+def declaring_repository(root: Path) -> tuple[Path, Path]:
+    """A record whose `pct` field the prose declares: both links say 10, the frontmatter lacks it."""
+    record, other = repository(root)
+    edit(record, "pct: 10\n", "")
+    return record, other
+
+
+def test_a_field_link_declares_its_missing_field_as_an_integer_through_the_schema(tmp_path):
+    record, other = declaring_repository(tmp_path)
+    assert run("check", "--root", str(tmp_path))[0] != 0  # E013 for the missing field
+    before = record.read_text(), other.read_text()
+    status, out, err = run("sync", "--root", str(tmp_path))
+    assert status == 1, out + err
+    assert (record.read_text(), other.read_text()) == before, "a dry run wrote"
+    assert "+pct: 10\n" in out and '"10"' not in out
+    assert run("sync", "--root", str(tmp_path), "--write")[0] == 0
+    assert front(record)["pct"] == 10 and isinstance(front(record)["pct"], int)
+    assert record.read_text().split("---\n")[1].splitlines()[-1] == "pct: 10", "appended as the last field"
+    assert "[10](#pct)" in record.read_text() and "[10](record.md#pct)" in other.read_text()
+    assert run("check", "--root", str(tmp_path))[0] == 0
+    written = record.read_text(), other.read_text()
+    status, out, _ = run("sync", "--root", str(tmp_path), "--write")
+    assert status == 0 and out == ""
+    assert (record.read_text(), other.read_text()) == written
+
+
+def test_two_links_to_a_missing_field_with_different_labels_are_reported_and_nothing_is_written(tmp_path):
+    record, other = declaring_repository(tmp_path)
+    edit(other, "[10](record.md#pct)", "[11](record.md#pct)")
+    before = record.read_text(), other.read_text()
+    for argv in ((), ("--write",)):
+        status, out, err = run("sync", "--root", str(tmp_path), *argv)
+        assert status == 2, out + err
+        assert "the labels of pct in record.md, which has no pct yet, are different text (10, 11)" in err
+        assert out == ""
+    assert (record.read_text(), other.read_text()) == before
+
+
+def test_a_field_no_schema_defines_is_not_declared_and_stays_an_error(tmp_path):
+    record, _other = repository(tmp_path)
+    edit(record, "[10](#pct)", "[10](#pcnt)")
+    before = record.read_text()
+    status, out, err = run("sync", "--root", str(tmp_path), "--write")
+    assert status == 0 and out == ""
+    assert record.read_text() == before
+    status, out, err = run("check", "--root", str(tmp_path))
+    assert status != 0 and "E013" in out + err
+
+
+def test_a_label_the_schema_rejects_for_the_missing_field_is_reported(tmp_path):
+    record, other = declaring_repository(tmp_path)
+    edit(record, "[10](#pct)", "[ten](#pct)")
+    edit(other, "[10](record.md#pct)", "[ten](record.md#pct)")
+    before = record.read_text()
+    status, out, err = run("sync", "--root", str(tmp_path), "--write")
+    assert status == 2, out + err
+    assert "no form of 'ten' fits pct" in err
+    assert record.read_text() == before
+
+
+def test_a_link_from_another_document_alone_declares_the_field(tmp_path):
+    record, _other = declaring_repository(tmp_path)
+    edit(record, "[10](#pct)", "10")
+    assert run("sync", "--root", str(tmp_path), "--write")[0] == 0
+    assert front(record)["pct"] == 10
+    assert run("check", "--root", str(tmp_path))[0] == 0

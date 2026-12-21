@@ -57,7 +57,17 @@ steps:
         criterion: AC3
   declared-fields:
     requires: [value-views-decision]
+    branch: claude/focused-hypatia-5zk6w1-declared-fields
+    base: claude/focused-hypatia-5zk6w1-restatement-links
+    pr: 1014
     issue: 63
+    checks:
+      - tests/test_field_edits.py:
+          - test_a_field_link_declares_its_missing_field_as_an_integer_through_the_schema
+          - test_two_links_to_a_missing_field_with_different_labels_are_reported_and_nothing_is_written
+          - test_a_field_no_schema_defines_is_not_declared_and_stays_an_error
+          - test_a_label_the_schema_rejects_for_the_missing_field_is_reported
+          - test_a_link_from_another_document_alone_declares_the_field
     advances:
       - goal: no-code-spec-goal
         criterion: AC3
@@ -87,7 +97,7 @@ checked view, and builds the checks that make it so.
 
 A step gets `checks:` in the pull request that starts its work.
 
-<!-- ubiq:map preset=plan-prerequisites base=af3cb36941cc -->
+<!-- ubiq:map preset=plan-prerequisites base=38e306c8d4f2 -->
 ```mermaid
 flowchart LR
   accTitle: Which value-views steps wait on which?
@@ -99,7 +109,7 @@ flowchart LR
     nested-field-links waits on value-views-decision.
     restatement-links waits on value-views-decision.
     Nothing waits on constant-values, declared-fields and restatement-links.
-    Implemented by pull requests: constant-values (#1016), nested-field-links (#1017), restatement-links (#1015) and value-views-decision (#1018).
+    Implemented by pull requests: constant-values (#1016), declared-fields (#1014), nested-field-links (#1017), restatement-links (#1015) and value-views-decision (#1018).
   }
   step_1["constant-values"]
   step_2["declared-fields (#35;63)"]
@@ -107,6 +117,7 @@ flowchart LR
   step_4["restatement-links"]
   step_5["value-views-decision"]
   pr_1016["Pull request #35;1016"]
+  pr_1014["Pull request #35;1014"]
   pr_1017["Pull request #35;1017"]
   pr_1015["Pull request #35;1015"]
   pr_1018["Pull request #35;1018"]
@@ -116,11 +127,13 @@ flowchart LR
   step_5 --> step_3
   step_5 --> step_4
   step_1 -->|implemented by| pr_1016
+  step_2 -->|implemented by| pr_1014
   step_3 -->|implemented by| pr_1017
   step_4 -->|implemented by| pr_1015
   step_5 -->|implemented by| pr_1018
   click step_2 "https://github.com/Ltilak13/ubiq/issues/63"
   click pr_1016 "https://github.com/Ltilak13/ubiq/pull/1016"
+  click pr_1014 "https://github.com/Ltilak13/ubiq/pull/1014"
   click pr_1017 "https://github.com/Ltilak13/ubiq/pull/1017"
   click pr_1015 "https://github.com/Ltilak13/ubiq/pull/1015"
   click pr_1018 "https://github.com/Ltilak13/ubiq/pull/1018"
@@ -130,6 +143,7 @@ flowchart LR
 
 - [declared-fields (#63)](https://github.com/Ltilak13/ubiq/issues/63)
 - [Pull request #1016](https://github.com/Ltilak13/ubiq/pull/1016)
+- [Pull request #1014](https://github.com/Ltilak13/ubiq/pull/1014)
 - [Pull request #1017](https://github.com/Ltilak13/ubiq/pull/1017)
 - [Pull request #1015](https://github.com/Ltilak13/ubiq/pull/1015)
 - [Pull request #1018](https://github.com/Ltilak13/ubiq/pull/1018)

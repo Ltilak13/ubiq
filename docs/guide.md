@@ -301,6 +301,8 @@ Use discovery during maintenance to find new files that have no record yet.
   A fragment may also be a dotted path into nested maps, such as
   `[3](sync.md#symbols.MAX_READ_WORKERS.value)`; `ubiq sync` rewrites such a label when
   the field changes, and reports an edited label instead of writing it back.
+  When the field does not exist yet and a schema bound to the record defines it, `ubiq sync`
+  writes it from the label, typed through the schema (`[10](#pct)` gives `pct: 10`).
 
 **Upgrade note:** links into any file with frontmatter now check their
 fragment. An anchor link such as `[x](skills/a/SKILL.md#setup)` should name a

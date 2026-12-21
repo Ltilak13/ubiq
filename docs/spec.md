@@ -1394,6 +1394,17 @@ When two fields of one record have the same value, the prose does not say which 
 shows: the run names the record and both fields and writes nothing (exit 2), and the
 value is linked by hand. Without `restated_values` the run does nothing here.
 
+A field link can also declare its field. When a link names a top-level field that the record's
+frontmatter lacks, and a schema bound to the record defines that field (a property of the
+selected schema or of an `allOf` member of it), `ubiq sync` appends the field as the last
+top-level field, from the label, typed through the schema as an adopted label is: `[10](#pct)`
+with an integer `pct` writes `pct: 10`. A link from another document declares it the same way.
+Two links to the field with different labels, or a label that fits no form the schema accepts,
+are reported (exit 2) and nothing is written. A fragment that no bound schema defines, a
+nested path, and a record with no frontmatter are not declared: `ubiq sync` writes nothing for
+them and `ubiq check` still reports E013, so a mistyped fragment fails. Once the field exists,
+the three-way rule above decides.
+
 Only a top-level field of the linked record carries back. The run rewrites that field's
 line and keeps the rest of the frontmatter, though a comment on the rewritten line is
 dropped. A field it cannot rewrite in place is reported, and the run writes nothing.
