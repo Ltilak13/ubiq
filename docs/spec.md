@@ -310,7 +310,11 @@ give the detail of each code.
 - `E010` graph integrity failure — declared record coverage, relationships, source evidence, or Python symbol bindings are invalid.
 - `E013` field value — a link into a file with frontmatter whose fragment names no
   anchor of that file, and whose field is absent, null, or not text, or differs
-  from the label. The message names the value to use. Also reported when a configured
+  from the label. The fragment may be a dotted path into nested maps, such as
+  `symbols.MAX_READ_WORKERS.value`: a top-level field named by the whole fragment wins, then
+  a heading or HTML anchor, then the path is walked, taking at each level the longest key
+  that is a prefix of the rest (a key may contain a dot). A path does not index a list, and
+  a path that names no value is E013. The message names the value to use. Also reported when a configured
   fence pattern names a missing frontmatter field.
 - `E015` README membership — a declaration is invalid or names an unavailable README,
   a record is missing its field link in a declared README, or a managed field
@@ -357,6 +361,7 @@ give the detail of each code.
   number (`10` in `100`, `10.5`, `10,000`, `2026-10-01`, or `10:30`) is not a match.
   Text matches ignore case, and a multi-word value may wrap across lines. Reported
   once per field, at the first restatement. Off unless `restated_values` lists fields.
+  `ubiq sync` rewrites the restatements into field links (see Editing a field link).
 - `W009` graph block — a `<!-- ubiq:graph -->` block (see Mermaid blocks) differs from
   the `ubiq graph --format mermaid` output for its selection, or cannot be read: an
   unknown attribute or kind, a target that names no single record, a missing closing
@@ -1378,9 +1383,34 @@ E013 compares them:
 - When a label and its field both changed and disagree, or two labels of one field
   changed to different text, the run names them and writes nothing (exit 2).
 
+A restatement that W008 would report is a view with no link yet. `ubiq sync` rewrites each
+one into a field link to the record's own field, so `Save 10% on orders` with `pct: 10`
+becomes `Save [10](#pct)% on orders`. It rewrites every occurrence the W008 matcher finds
+in the record's prose, not only the first, because W008 would report the next once the
+first is linked. The label is the field's value, written as a rewritten label is (escaped
+to read back as the value), so a restatement in other letter case takes the field's case.
+Code, links, comments, and the rest that W008 does not read as prose are left alone.
+When two fields of one record have the same value, the prose does not say which one it
+shows: the run names the record and both fields and writes nothing (exit 2), and the
+value is linked by hand. Without `restated_values` the run does nothing here.
+
+A field link can also declare its field. When a link names a top-level field that the record's
+frontmatter lacks, and a schema bound to the record defines that field (a property of the
+selected schema or of an `allOf` member of it), `ubiq sync` appends the field as the last
+top-level field, from the label, typed through the schema as an adopted label is: `[10](#pct)`
+with an integer `pct` writes `pct: 10`. A link from another document declares it the same way.
+Two links to the field with different labels, or a label that fits no form the schema accepts,
+are reported (exit 2) and nothing is written. A fragment that no bound schema defines, a
+nested path, and a record with no frontmatter are not declared: `ubiq sync` writes nothing for
+them and `ubiq check` still reports E013, so a mistyped fragment fails. Once the field exists,
+the three-way rule above decides.
+
 Only a top-level field of the linked record carries back. The run rewrites that field's
 line and keeps the rest of the frontmatter, though a comment on the rewritten line is
 dropped. A field it cannot rewrite in place is reported, and the run writes nothing.
+A link to a nested field (a dotted path) follows the same rules for a changed field: its
+labels are rewritten. An edited label of a nested field is reported and nothing is
+carried back; change the field in the record.
 
 ## Change review
 
@@ -1721,7 +1751,16 @@ and type annotations. `result` uses `x-python-type` for a return annotation.
 `ubiq check` compares each record with its Python declaration without loading the
 module. It reports missing records for public functions, classes, and methods,
 records whose definitions are gone, and signature differences with both source
-locations. It also checks named imports and attribute references through static
+locations. A record for a module-level constant may declare `value`, and `ubiq check`
+compares it with the literal assigned in the module (E010, naming both places). The
+literal is an int, float, string, bool, `None`, or a tuple or list of those, and the
+record's YAML value must have the same JSON type and value: `3` matches `X = 3` but not
+`X = 3.0`, `X = True`, or `X = "3"`, and a list matches a tuple or list item by item.
+`value` on a function, a class, a computed expression, a name assigned more than once,
+or an assignment without a value is E010, because it cannot be declared there. The check
+never writes Python. A field link such as `[3](module.md#symbols.NAME.value)` shows the
+value, and a stale label is E013; a list shows as its items joined by ", ", and other
+values as the text the frontmatter gives. It also checks named imports and attribute references through static
 imports from other Python files, including methods accessed through a class
 name or import alias. A canonical ID registers a declaration even when its
 signature has drifted. A record can make a module assignment or a private

@@ -54,25 +54,19 @@ criteria:
           - test_ci_runs_the_recipe_on_every_push_and_pull_request
           - test_sample_passes_ubiq_check
   AC3:
-    assessment: partial
-    support:
-    - feature: restated-values
-      implementation:
-        path: src/ubiq/overlap.py
-        anchor: def find_overlap(
-      check:
-        path: tests/test_restated.py
-        anchor: def test_reports_each_restated_field_once_outside_code_and_links(
-    - feature: field-links
-      implementation:
-        path: src/ubiq/kinds.py
-        anchor: 'Policy("value", "value", ("file",), "E013", Context.COMMENT)'
-      check:
-        path: tests/test_field_values.py
-        anchor: def test_stale_null_and_non_text_fields_fail(
-    gap: "Restated-value warnings (PR #60) and checked field links that fail when stale (PR #61) are merged, and `ubiq sync` carries a changed label back to the field it links to (PR #514). A field link cannot yet declare a field that the frontmatter lacks (#63 is open): `ubiq sync` reports such a link and writes nothing."
-    missing_checks: "A test that a field link to a field the frontmatter lacks declares that field (#63)."
     issues: [63, 65]
+    checks:
+      - tests/test_restated.py:
+          - test_reports_each_restated_field_once_outside_code_and_links
+          - test_sync_links_every_restatement_and_check_is_clean
+      - tests/test_field_values.py:
+          - test_stale_null_and_non_text_fields_fail
+      - tests/test_field_edits.py:
+          - test_a_changed_label_updates_its_field_typed_through_the_schema
+          - test_a_field_link_declares_its_missing_field_as_an_integer_through_the_schema
+          - test_two_links_to_a_missing_field_with_different_labels_are_reported_and_nothing_is_written
+          - test_a_field_no_schema_defines_is_not_declared_and_stays_an_error
+          - test_a_label_the_schema_rejects_for_the_missing_field_is_reported
   AC4:
     support:
     - feature: criterion-scenarios
@@ -387,54 +381,6 @@ flowchart TD
 - [no-code-checks](../../src/ubiq/features/no-code-checks.md)
 - [tests/test_no_code_checks.py#def test_sample_passes_ubiq_check(](../../tests/test_no_code_checks.py#L19)
 - [scripts/check_no_code_recipe.sh#npm run cucumber](../../scripts/check_no_code_recipe.sh#L35)
-<!-- /ubiq:map -->
-
-</details>
-
-<details>
-<summary>AC3 evidence diagram</summary>
-
-<!-- ubiq:map preset=criterion-evidence key=AC3 base=ecfeef4339bb -->
-```mermaid
-flowchart TD
-  accTitle: Does no-code-spec-goal meet AC3, and what supports it?
-  accDescr {
-    AC3 is partial.
-    Tracked by issue #63 and issue #65.
-    Supported by restated-values, which cites tests/test_restated.py test_reports_each_restated_field_once_outside_code_and_links.
-    Supported by field-links, which cites tests/test_field_values.py test_stale_null_and_non_text_fields_fail.
-  }
-  goal["no-code-spec-goal"]
-  criterion["AC3 (partial)"]
-  issue_63["Tracking issue #35;63"]
-  issue_65["Tracking issue #35;65"]
-  feature_1["restated-values"]
-  check_1["tests/test_restated.py#35;def test_reports_each_restated_field_once_outside_code_and_links("]
-  feature_2["field-links"]
-  check_2["tests/test_field_values.py#35;def test_stale_null_and_non_text_fields_fail("]
-  goal -->|criterion| criterion
-  criterion -->|tracked by| issue_63
-  criterion -->|tracked by| issue_65
-  criterion -->|supported by| feature_1
-  feature_1 -->|cites| check_1
-  criterion -->|supported by| feature_2
-  feature_2 -->|cites| check_2
-  click issue_63 "https://github.com/Ltilak13/ubiq/issues/63"
-  click issue_65 "https://github.com/Ltilak13/ubiq/issues/65"
-  click feature_1 "../../src/ubiq/features/restated-values.md"
-  click check_1 "../../tests/test_restated.py#L19"
-  click feature_2 "../../src/ubiq/features/field-links.md"
-  click check_2 "../../tests/test_field_values.py#L50"
-```
-
-**Open the records**
-
-- [Tracking issue #63](https://github.com/Ltilak13/ubiq/issues/63)
-- [Tracking issue #65](https://github.com/Ltilak13/ubiq/issues/65)
-- [restated-values](../../src/ubiq/features/restated-values.md)
-- [tests/test_restated.py#def test_reports_each_restated_field_once_outside_code_and_links(](../../tests/test_restated.py#L19)
-- [field-links](../../src/ubiq/features/field-links.md)
-- [tests/test_field_values.py#def test_stale_null_and_non_text_fields_fail(](../../tests/test_field_values.py#L50)
 <!-- /ubiq:map -->
 
 </details>
