@@ -83,7 +83,7 @@ the record's Rules section.
 | Scenario: Reject an unknown reservation | `#[test] fn reject_an_unknown_reservation` | `src/lib.rt` |
 | A scenario step | A comment with the step's text, then a call or an `assert!` | `src/lib.rt` |
 | `Given the opening stock`, or no instance | `Stock::opening_stock()`, or `Stock::empty()`. The record does not declare `empty`, but the Lean output has `Stock.empty` for the same use. | `src/lib.rt` |
-| Section Definitions | Nothing. It is a generated view of the frontmatter. | — |
+| Section Definitions | Nothing. It is the English that the frontmatter is derived from, and the rows above map the frontmatter. | — |
 | Section Rationale | Nothing. It is prose. | — |
 
 The names are the record's names in snake case: `available units` becomes

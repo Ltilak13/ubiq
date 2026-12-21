@@ -111,9 +111,11 @@ remaining checks in AC1, AC8, and AC9.
 
 ## Pending change
 
-Decision 0008 ([english source](../decisions/0008-english-source.md)) is not
-built. When it is, the English becomes the only edited source of a module record, and ubiq writes the
-frontmatter from it. That frontmatter is a derived section, a pre-commit hook
-writes it instead of failing on a stale copy, and the schema binding still
-checks it. Until ubiq can write it, module records keep frontmatter that people
-edit. Records that are not modules keep this policy as written.
+Decision 0008 ([english source](../decisions/0008-english-source.md)) makes the
+English the only edited source of a module record, and the frontmatter a derived
+section. A pre-commit hook writes it instead of failing on a stale copy, and the
+schema binding still checks it. The [markdown compiler prototype](../research/prototypes/markdown-compiler/README.md#edit-the-english)
+builds this for its one record. Ubiq itself does not write a module's frontmatter
+yet ([plan english-source](../plans/english-source.md)), so other module records
+keep frontmatter that people edit. Records that are not modules keep this policy
+as written.

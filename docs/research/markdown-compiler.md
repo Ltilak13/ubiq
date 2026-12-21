@@ -284,19 +284,20 @@ type per file where it needs to.
 
 | Fact | Home | Why |
 | --- | --- | --- |
-| Words: types, fields, errors, step phrases, signatures | Frontmatter | A schema-checked form, and decision 0003 puts contracts there |
-| Values | Frontmatter `instances` | Values live in frontmatter |
-| Definitions in English | A generated section | A view of the frontmatter, so prose never restates a value |
+| Words: types, fields, errors, step phrases, signatures | `## Definitions`, in English | Decision 0008 makes the English the only edited source |
+| Values | `## Definitions`, one sentence for each instance | The same |
+| Frontmatter | Derived from the English | A schema-checked form, and decision 0003 puts contracts there |
 | Function bodies | `## Procedures` | Steps in the closed grammar |
 | Propositions | `## Rules` | One sentence for each rule |
 | Behavior | `## Scenarios` | Headings and bullet steps, as in Markdown with Gherkin |
 | Rationale | `## Rationale` and other sections | Prose that the compiler does not read |
 
-In the prototype, the frontmatter is the source for declarations, and the
-Definitions section is a generated view. The [direction](#the-record) reverses
-this for module records: the English is the source, and ubiq writes the
-frontmatter. The grammar then only has to parse. Printing English from
-frontmatter or code helps adoption later.
+The prototype follows the [direction](#the-record): the English is the source,
+and [english_source.py](prototypes/markdown-compiler/english_source.py) writes the
+frontmatter from the heading, the first paragraph, and the Definitions section.
+Until 2026-12-20 the prototype did the reverse, and wrote the Definitions section
+from a frontmatter that people edited. The grammar now only has to parse.
+Printing English from frontmatter or code helps adoption later.
 
 The Markdown with Gherkin parser exists only in JavaScript, and ubiq runs
 scenarios with pytest-bdd ([decision 0002](../decisions/0002-gherkin-binding.md)).
@@ -365,9 +366,9 @@ asks:
 
 Generated files follow the [fact homes policy](../policies/fact-homes.md#derived-files):
 each one names its generator, the same input gives the same output, and
-`--check` fails when one is stale. The generated section changes line numbers in
-the record, so `--write` writes the record first and then compiles the other
-outputs from it.
+`--check` fails when one is stale. The derived frontmatter changes line numbers in
+the record, so `--write` writes the frontmatter first and then compiles the other
+outputs from the record.
 
 ## What a rule becomes
 

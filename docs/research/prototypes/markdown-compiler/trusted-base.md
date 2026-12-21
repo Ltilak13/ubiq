@@ -16,7 +16,8 @@ This is research for a throwaway prototype. Nothing here is a guarantee of the u
 
 ## What a result means
 
-The compiler reads one module record and writes a feature file, a JSON Schema, symbol records,
+[english_source.py](english_source.py) reads the English of one module record and writes its
+frontmatter. The compiler reads the record and writes a feature file, a JSON Schema, symbol records,
 a Python model, and a Lean file. It runs the scenarios and a bounded check on the Python model.
 Lean checks the Lean file. Each output is one claim about the record:
 
@@ -33,7 +34,8 @@ Rattle states for its front end: its proofs are about MIR, not the source as you
 
 | Part | Module | What a bug would let through |
 | --- | --- | --- |
-| Frontmatter parser | `yaml` (PyYAML) | A type, phrase, or instance read with a different value than the record shows. Every output then describes that value. |
+| English source | `english_source` (english_source.py) | A Definitions sentence written to the frontmatter with a value that the English does not say, such as a minimum or an error that it drops. The schema binding checks only the form of the frontmatter, and every output then describes that value. |
+| Frontmatter writer and parser | `yaml` (PyYAML) | A type, phrase, or instance written or read with a different value than the record shows. Every output then describes that value. |
 | Sentence patterns | `re`, in compile.py | A sentence that matches the wrong pattern, or a pattern that drops a word, compiles to a step or rule that the English does not say. The compiler checks words against the lexicon, but it does not check that a match keeps the meaning. |
 | Feature emitter | `Module.feature` | A scenario step that differs from the record. The Gherkin parser only checks the syntax. |
 | Gherkin parser | `gherkin` (gherkin-official) | A feature file that parses with steps in another order or with lost steps. The generated file would still look correct. |

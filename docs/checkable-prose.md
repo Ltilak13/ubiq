@@ -20,7 +20,7 @@ to are authoritative where they differ.
 | Gherkin scenarios and cited tests | A criterion's behavior, by running it, and its issue closes when the run passes | Whether the scenario states the intended behavior | The sync ([cited tests](github-sync.md#cited-tests)) |
 | Vale styles | Writing rules for prose | Whether the prose is clear beyond those rules | `vale`, in the [no-code recipe](no-code-checks.md); it runs on the sample repository and, with the glossary's vocabulary, on this repository's live docs (`scripts/check_vale.sh`) |
 | A limited vocabulary for identifiers | Each word of a public identifier occurs in an approved term | Whether the term is the right word | Decided in [decision 0014](decisions/0014-identifier-vocabulary.md); not built |
-| English as the edited source | A module's frontmatter is derived from its English and checked as current | Whether the English states the design | Decided in [decision 0008](decisions/0008-english-source.md); not built |
+| English as the edited source | A module's frontmatter is derived from its English and checked as current | Whether the English states the design | Decided in [decision 0008](decisions/0008-english-source.md); built only in the [markdown compiler prototype](research/prototypes/markdown-compiler/README.md#edit-the-english) |
 
 No check on this page needs an AI model. An agent can write a record; a person
 or a CI runner can reproduce every result.

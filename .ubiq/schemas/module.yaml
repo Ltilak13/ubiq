@@ -1,0 +1,118 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Module record frontmatter
+description: >-
+  The frontmatter of a module record of the Markdown compiler prototype. english_source.py
+  derives it from the record's English (decision 0008), and this schema checks what it writes.
+type: object
+required:
+  - name
+  - summary
+  - state
+  - types
+  - errors
+  - functions
+properties:
+  name:
+    $ref: primitives.yaml#/$defs/slug
+  summary:
+    $ref: primitives.yaml#/$defs/nonBlankText
+  state:
+    description: The type of the module's state. It names a key of types.
+    $ref: '#/$defs/term'
+  types:
+    type: object
+    minProperties: 1
+    propertyNames:
+      $ref: '#/$defs/term'
+    additionalProperties:
+      type: object
+      required:
+        - means
+        - schema
+      properties:
+        means:
+          $ref: primitives.yaml#/$defs/nonBlankText
+        extends:
+          $ref: '#/$defs/term'
+        schema:
+          description: The type, in the JSON Schema subset that the compiler lowers.
+          type: object
+      additionalProperties: false
+  errors:
+    type: object
+    propertyNames:
+      $ref: '#/$defs/term'
+    additionalProperties:
+      $ref: primitives.yaml#/$defs/nonBlankText
+  functions:
+    type: object
+    propertyNames:
+      $ref: '#/$defs/term'
+    additionalProperties:
+      type: object
+      required:
+        - kind
+        - phrase
+        - params
+      properties:
+        kind:
+          enum:
+            - action
+            - query
+        form:
+          enum:
+            - interpreted
+            - generated
+            - bound
+        phrase:
+          $ref: primitives.yaml#/$defs/nonBlankText
+        params:
+          type: object
+          propertyNames:
+            $ref: '#/$defs/term'
+          additionalProperties:
+            $ref: '#/$defs/term'
+        result:
+          $ref: '#/$defs/term'
+        errors:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/$defs/term'
+        requires:
+          $ref: primitives.yaml#/$defs/uniqueTextList
+        ensures:
+          $ref: primitives.yaml#/$defs/uniqueTextList
+      additionalProperties: false
+      if:
+        properties:
+          kind:
+            const: query
+      then:
+        required:
+          - result
+      else:
+        not:
+          required:
+            - result
+  instances:
+    type: object
+    propertyNames:
+      $ref: '#/$defs/term'
+    additionalProperties:
+      type: object
+      required:
+        - type
+        - value
+      properties:
+        type:
+          $ref: '#/$defs/term'
+        value:
+          type: object
+      additionalProperties: false
+additionalProperties: false
+$defs:
+  term:
+    description: A term of the module, in lower-case words.
+    type: string
+    pattern: ^[a-z]+( [a-z]+)*$

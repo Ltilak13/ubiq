@@ -173,7 +173,7 @@ criteria:
       check:
         path: tests/test_pre_commit_config.py
         anchor: def test_ci_fails_on_a_stale_record_map(
-    gap: "A commit rewrites a stale record map and CI fails on one (step maps-pre-commit, PR #525). The goal, plan, and decision indexes open with a comment that names `ubiq maps --write`, and the inventory example's generated feature names `npm run examples -- --write`. Most generated sections do not: a `<!-- ubiq:map -->`, `ubiq:graph`, `ubiq:reference`, or `ubiq:schema-table` marker names its view and not the command, and no check requires a generated file or section to name one."
+    gap: "A commit rewrites a stale record map and CI fails on one (step maps-pre-commit, PR #525). The goal, plan, and decision indexes open with a comment that names `ubiq maps --write`, and the inventory example's generated feature names `npm run examples -- --write`. The markdown compiler prototype's frontmatter, derived from its English, names `english_source.py --write`; a pre-commit hook writes it and a `repo` test fails CI on a stale one (step english-source-prototype). Most generated sections do not: a `<!-- ubiq:map -->`, `ubiq:graph`, `ubiq:reference`, or `ubiq:schema-table` marker names its view and not the command, and no check requires a generated file or section to name one."
     missing_checks: "A test that every generated file and section in this repository names the command that writes it, and that a generated section without one is reported."
   AC9:
     assessment: deferred

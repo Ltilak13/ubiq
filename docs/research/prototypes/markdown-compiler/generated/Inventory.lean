@@ -61,12 +61,12 @@ def Stock.empty : Stock := { availableUnits := [], reservations := [] }
 
 def openingStock : Stock := ({ availableUnits := [("widget", 5), ("gadget", 0)], reservations := [] } : Stock)
 
-/-- Procedure from inventory.md line 150. -/
+/-- Procedure from inventory.md line 170. -/
 def supply (s : Stock) (units : Count) (item : Item) : Except Failure Stock := do
   let s := { s with availableUnits := mapPut s.availableUnits item units }
   return s
 
-/-- Procedure from inventory.md lines 135–139. -/
+/-- Procedure from inventory.md lines 155–159. -/
 def reserve (s : Stock) (quantity : Quantity) (item : Item) (label : Label) : Except Failure Stock := do
   if !(mapHas s.availableUnits item) then throw Failure.unknownItem
   if s.reservations.any (fun (x : Reservation) => x.label == label) then throw Failure.duplicateReservation
@@ -75,7 +75,7 @@ def reserve (s : Stock) (quantity : Quantity) (item : Item) (label : Label) : Ex
   let s := { s with reservations := s.reservations ++ [({ label := label, item := item, quantity := quantity, status := Status.active } : Reservation)] }
   return s
 
-/-- Procedure from inventory.md lines 143–146. -/
+/-- Procedure from inventory.md lines 163–166. -/
 def release (s : Stock) (label : Label) : Except Failure Stock := do
   let some reservation := s.reservations.find? (fun (x : Reservation) => x.label == label) | throw Failure.unknownReservation
   if reservation.status == Status.released then return s
@@ -83,15 +83,15 @@ def release (s : Stock) (label : Label) : Except Failure Stock := do
   let s := { s with reservations := s.reservations.map (fun (x : Reservation) => if x.label == reservation.label then { x with status := Status.released } else x) }
   return s
 
-/-- Procedure from inventory.md line 154. -/
+/-- Procedure from inventory.md line 174. -/
 def availableUnits (s : Stock) (item : Item) : Count :=
   (mapGet s.availableUnits item)
 
-/-- Procedure from inventory.md line 158. -/
+/-- Procedure from inventory.md line 178. -/
 def totalUnits (s : Stock) (item : Item) : Count :=
   ((mapGet s.availableUnits item) + (((s.reservations.filter (fun (x : Reservation) => x.status == Status.active && x.item == item)).map (fun (x : Reservation) => x.quantity.val)).foldl (· + ·) 0))
 
-/-- Procedure from inventory.md line 162. -/
+/-- Procedure from inventory.md line 182. -/
 def reservationCount (s : Stock) : Count :=
   s.reservations.length
 
@@ -111,16 +111,16 @@ inductive Reachable : Stock → Prop where
   | start : Reachable Stock.empty
   | step {s s' : Stock} (a : Action) : Reachable s → run s a = Except.ok s' → Reachable s'
 
-/- Rule (inventory.md line 166): The available units of an item are never negative. -/
+/- Rule (inventory.md line 186): The available units of an item are never negative. -/
 -- Holds by type: Count has no value below 0. No proof is needed.
 
-/- Rule (inventory.md line 167): The quantity of a reservation is never zero. -/
+/- Rule (inventory.md line 187): The quantity of a reservation is never zero. -/
 -- Holds by type: Quantity has no value below 1. No proof is needed.
 
-/- Rule (inventory.md line 168): When an action fails, the stock does not change. -/
+/- Rule (inventory.md line 188): When an action fails, the stock does not change. -/
 -- Holds by construction: a failed action returns a Failure and no new stock.
 
-/-- Rule (inventory.md line 169): When you release the same label again, the stock does not change. -/
+/-- Rule (inventory.md line 189): When you release the same label again, the stock does not change. -/
 theorem release_again_keeps_stock {s s' : Stock} (label : Label) :
     Reachable s → release s label = Except.ok s' → release s' label = Except.ok s' := by
   -- Reachability is not needed: a second release keeps every stock, reachable or not.
@@ -149,7 +149,7 @@ theorem release_again_keeps_stock {s s' : Stock} (label : Label) :
       simp only [List.find?_map, hp, hf]
       simp [pure, Except.pure]
 
-/-- Rule (inventory.md line 170): When you reserve or release, the total units of each item do not change. -/
+/-- Rule (inventory.md line 190): When you reserve or release, the total units of each item do not change. -/
 theorem reserve_keeps_total_units {s s' : Stock} (quantity : Quantity) (item : Item) (label : Label) (each : Item) :
     Reachable s → reserve s quantity item label = Except.ok s' → totalUnits s' each = totalUnits s each := by
   sorry -- open proof obligation
@@ -170,7 +170,7 @@ def World.apply (w : World) (r : Except Failure Stock) : World :=
   | Except.ok s => { stock := s, outcome := none }
   | Except.error e => { w with outcome := some e }
 
-/-- Scenario (inventory.md line 174): Reserve and release -/
+/-- Scenario (inventory.md line 194): Reserve and release -/
 def scenario1 : Bool :=
   let w := World.start
   let w := w.apply (supply w.stock 5 "widget")
@@ -184,7 +184,7 @@ def scenario1 : Bool :=
 
 example : scenario1 = true := by native_decide
 
-/-- Scenario (inventory.md line 184): Release the same label again -/
+/-- Scenario (inventory.md line 204): Release the same label again -/
 def scenario2 : Bool :=
   let w := World.start
   let w := w.apply (supply w.stock 5 "widget")
@@ -198,7 +198,7 @@ def scenario2 : Bool :=
 
 example : scenario2 = true := by native_decide
 
-/-- Scenario (inventory.md line 194): Reject a quantity above the available units -/
+/-- Scenario (inventory.md line 214): Reject a quantity above the available units -/
 def scenario3 : Bool :=
   let w := World.start
   let w := { w with stock := openingStock }
@@ -209,7 +209,7 @@ def scenario3 : Bool :=
 
 example : scenario3 = true := by native_decide
 
-/-- Scenario (inventory.md line 201): Reject an unknown item -/
+/-- Scenario (inventory.md line 221): Reject an unknown item -/
 def scenario4 : Bool :=
   let w := World.start
   let w := { w with stock := openingStock }
@@ -219,7 +219,7 @@ def scenario4 : Bool :=
 
 example : scenario4 = true := by native_decide
 
-/-- Scenario (inventory.md line 207): Reject a duplicate label -/
+/-- Scenario (inventory.md line 227): Reject a duplicate label -/
 def scenario5 : Bool :=
   let w := World.start
   let w := w.apply (supply w.stock 5 "widget")
@@ -231,7 +231,7 @@ def scenario5 : Bool :=
 
 example : scenario5 = true := by native_decide
 
-/-- Scenario (inventory.md line 215): Reject an unknown reservation -/
+/-- Scenario (inventory.md line 235): Reject an unknown reservation -/
 def scenario6 : Bool :=
   let w := World.start
   let w := { w with stock := openingStock }

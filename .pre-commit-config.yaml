@@ -24,6 +24,16 @@ repos:
         language: system
         pass_filenames: false
         types_or: [markdown, yaml, json, python]
+      # Decision 0008: the English of the prototype's module record is its only source. A stale
+      # frontmatter is rewritten, and the commit stops so you can stage the rewrite.
+      - id: english-source
+        name: english_source.py --write
+        entry: python docs/research/prototypes/markdown-compiler/english_source.py --write
+        args: [docs/research/prototypes/markdown-compiler/inventory.md]
+        language: python
+        additional_dependencies: [pyyaml==6.0.3]
+        pass_filenames: false
+        files: ^docs/research/prototypes/markdown-compiler/(inventory\.md|english_source\.py)$
       - id: ubiq-check
         name: ubiq check
         entry: ubiq check
