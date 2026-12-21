@@ -29,6 +29,7 @@ $defs:
       - feature
     properties:
       id:
+        x-ubiq-name: The id follows its namespace, so a symbol's id is symbol:<module path>, as a glossary record's is UB-<n>.
         type: string
         pattern: ^symbol:[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$
       params:

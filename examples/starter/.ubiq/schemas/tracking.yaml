@@ -21,7 +21,10 @@ properties:
     - done
     - abandoned
   requires:
-    $ref: primitives.yaml#/$defs/uniqueTextList
+    type: array
+    uniqueItems: true
+    items:
+      $ref: primitives.yaml#/$defs/slug
   part_of:
     $ref: primitives.yaml#/$defs/uniqueTextList
   review:

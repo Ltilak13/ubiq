@@ -282,7 +282,7 @@ give the detail of each code.
 | `W030` | use-instead-conflict | warning | a glossary `use_instead` word that is also a term or alias of a record, or that two records list |
 | `W031` | unneeded-precondition | warning | a record provides a precondition that no record needs |
 | `W032` | repeated-steps | warning | every scenario of a feature or rule starts with the same context steps, which belong in a `Background` |
-| `W035` | field-name | warning | a property name of a frontmatter schema that breaks a field-name rule (a plural that is not a list of its singular, or a value that is also allowed as a list of itself) |
+| `W035` | field-name | warning | a property name of a frontmatter schema that breaks a field-name rule (a plural that is not a list of its singular, a value that is also allowed as a list of itself, or a name with two shapes) |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -1690,6 +1690,15 @@ in the schema file, at the plural property, and names both properties and both f
 The one-or-many rule: a property whose `oneOf` or `anyOf` has exactly two branches, where one branch
 is an array whose `items` have the shape of the other branch, takes one value or a list of them, so
 each reader handles two forms. `ubiq check` reports W035 at that property.
+
+The one-shape rule: a property name has one shape in all the compared schemas. The first property of
+a name (by binding order, then by file, then by position in the file) is the one the others are
+compared with, and `ubiq check` reports W035 at each later property of that name with another shape.
+The message names the property, the other place, and both files. A property under `if`, `then`,
+`else`, or `not` narrows a property that the schema declares elsewhere, so it is not compared.
+A keyword beside a `$ref` is laid over the shape of the target, so one that only annotates a
+property of the target changes no shape, and a property with no keyword but annotations is not compared.
+A property with a reason is left out of the comparison, so the others are compared among themselves.
 
 A property says why its name stands with `x-ubiq-name: "<why>"`, a non-empty string. No rule
 reports that property. A value that is not a non-empty string is E008, at the annotation, and so is

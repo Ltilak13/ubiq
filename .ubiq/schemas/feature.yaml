@@ -76,6 +76,7 @@ properties:
         - symbol:ubiq.tracking.sync.feature_desired
     $ref: primitives.yaml#/$defs/nonBlankText
   status:
+    x-ubiq-name: A feature is planned or shipped, a lifecycle of its own; goals and plans use the one in tracking.yaml.
     x-ubiq:
       readers:
         - symbol:ubiq.plan.feature_status

@@ -20,6 +20,7 @@ properties:
     type: integer
     minimum: 1
   status:
+    x-ubiq-name: A decision is proposed, accepted, superseded or rejected, a lifecycle of its own that goals and plans do not share.
     description: "An accepted decision is settled direction, so later work follows it or explicitly supersedes it. Accepting schedules no work. Work starts only when a goal criterion or plan step picks it up."
     enum:
       - proposed

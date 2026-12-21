@@ -51,6 +51,8 @@ properties:
   summary:
     $ref: primitives.yaml#/$defs/nonBlankText
   status:
+    x-ubiq-name: A feature is planned or shipped, a lifecycle of its own; goals and plans use the one
+      in tracking.yaml.
     enum:
     - planned
     - shipped

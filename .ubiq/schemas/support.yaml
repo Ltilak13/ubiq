@@ -11,6 +11,7 @@ required:
   - reason
 properties:
   name:
+    x-ubiq-name: The name of a support record carries the runtime version, such as python-3.12, so it is not a slug.
     type: string
     pattern: ^[a-z][a-z0-9]*-[0-9]+\.[0-9]+$
   runtime:
@@ -20,6 +21,7 @@ properties:
     type: string
     pattern: ^[0-9]+\.[0-9]+$
   status:
+    x-ubiq-name: A runtime version is supported, deprecated or unsupported, a lifecycle of its own that goals and plans do not share.
     enum:
       - supported
       - deprecated
@@ -28,5 +30,6 @@ properties:
     type: string
     pattern: ^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$
   reason:
+    x-ubiq-name: Free text that says why the version has its status; the reason of a moved step in a plan is one of a fixed set of kinds.
     $ref: primitives.yaml#/$defs/nonBlankText
 additionalProperties: false

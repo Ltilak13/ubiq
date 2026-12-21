@@ -133,7 +133,7 @@ Decision records (`docs/decisions/[0-9]*.md`, `.ubiq/schemas/decision.yaml`) use
 | E010 | Record graph, source coverage, or evidence integrity failure |
 | E021 | A field of a schema that declares readers names none, or names an unknown reader |
 | W018 | A frontmatter field that has one value in every record that sets it, or a stale `x-ubiq-constant` reason |
-| W035 | A plural property name that is not a list of its singular, or a property that takes a value or a list of it |
+| W035 | A plural property name that is not a list of its singular, a property that takes a value or a list of it, or a name with two shapes |
 
 Schema conformance errors include the file and JSON Pointer. These errors fail
 `ubiq check`, including `--json`, pre-commit, and the GitHub action.
@@ -160,7 +160,10 @@ reports the reason as stale at the annotation: remove it.
 `$ref`. When one name is another with `s` or `es` added, the plural must be an array whose
 `items` have a shape that the singular has somewhere. Otherwise W035 is reported at the plural
 property. A property whose `oneOf` or `anyOf` has two branches, one an array of the shape of the
-other, takes one value or a list of them, and W035 is reported at it. A shape is the schema with each `$ref` resolved and without `description`, `title`,
+other, takes one value or a list of them, and W035 is reported at it. A property name that has two
+shapes is reported at each later property, with the first as the one it is compared with; a
+property under `if`, `then`, `else`, or `not` is not compared, a property with no keyword but
+annotations is not compared, and a property with a reason is left out of the comparison. A shape is the schema with each `$ref` resolved and without `description`, `title`,
 `default`, `examples`, `$comment`, or an `x-ubiq` keyword. When the difference is on purpose, say
 why on the property with `x-ubiq-name: "<why>"`, a non-empty string. A value that is not one is E008.
 Only schemas bound with `format: frontmatter`, and the files they `$ref`, are compared.
