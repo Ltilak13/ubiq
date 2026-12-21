@@ -1,11 +1,11 @@
 ---
 name: constant-fields
 question: 460
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-20
-by: "An agent proposed it for step constant-fields-decision of plan simplification-2"
+decided: 2026-12-21
+by: "Ltilak13 accepted it by merging pull request 1012"
 options: [keep the test allowlist, a record threshold alone, a schema annotation alone, a schema default that W018 exempts, move W018 to an on-demand audit, a record threshold and a schema annotation]
 outcome:
   - "W018 reports a field only when at least `constant_fields.min_records` records set it. The setting lives in `ubiq.yaml`, and its default is 3."
