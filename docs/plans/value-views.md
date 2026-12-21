@@ -1,0 +1,91 @@
+---
+name: value-views
+status: active
+steps:
+  value-views-decision:
+    requires: []
+    branch: claude/focused-hypatia-5zk6w1
+    base: main
+    pr: 1018
+  nested-field-links:
+    requires: [value-views-decision]
+    advances:
+      - goal: no-code-spec-goal
+        criterion: AC1
+  constant-values:
+    requires: [value-views-decision, nested-field-links]
+    advances:
+      - goal: no-code-spec-goal
+        criterion: AC1
+  restatement-links:
+    requires: [value-views-decision]
+    advances:
+      - goal: no-code-spec-goal
+        criterion: AC3
+  declared-fields:
+    requires: [value-views-decision]
+    issue: 63
+    advances:
+      - goal: no-code-spec-goal
+        criterion: AC3
+---
+
+# One home for a value, and checked views of it
+
+The owner wants to read values in prose, constants especially. A constant in code cannot be
+shown in prose today, a restated value only warns, and a field link cannot declare its
+field. This plan decides that frontmatter declares each value and every other copy is a
+checked view, and builds the checks that make it so.
+
+## Steps
+
+- `value-views-decision`: Accept or reject [decision 0050](../decisions/0050-value-views.md),
+  which keeps each value in one frontmatter field and checks the field links and Python
+  constants that show it. A decision is a judgment, so the step is done with a `review` when
+  the owner accepts it.
+- `nested-field-links`: Let a field link's fragment be a dotted path into nested maps, and
+  check it as E013 does a missing field.
+- `constant-values`: Let a symbol entry declare `value` for a module-level constant, and
+  report a mismatch with the assigned literal as E010.
+- `restatement-links`: Make `ubiq sync` rewrite a restatement that W008 reports into a
+  field link.
+- `declared-fields`: Make `ubiq sync` write a field that a field link names and a bound
+  schema defines. This step finishes issue #63.
+
+A step gets `checks:` in the pull request that starts its work.
+
+<!-- ubiq:map preset=plan-prerequisites base=d8042ba87a4e -->
+```mermaid
+flowchart LR
+  accTitle: Which value-views steps wait on which?
+  accDescr {
+    value-views has 5 steps.
+    No prerequisites: value-views-decision.
+    constant-values waits on nested-field-links and value-views-decision.
+    declared-fields waits on value-views-decision.
+    nested-field-links waits on value-views-decision.
+    restatement-links waits on value-views-decision.
+    Nothing waits on constant-values, declared-fields and restatement-links.
+    Implemented by pull requests: value-views-decision (#1018).
+  }
+  step_1["constant-values"]
+  step_2["declared-fields (#35;63)"]
+  step_3["nested-field-links"]
+  step_4["restatement-links"]
+  step_5["value-views-decision"]
+  pr_1018["Pull request #35;1018"]
+  step_3 --> step_1
+  step_5 --> step_1
+  step_5 --> step_2
+  step_5 --> step_3
+  step_5 --> step_4
+  step_5 -->|implemented by| pr_1018
+  click step_2 "https://github.com/Ltilak13/ubiq/issues/63"
+  click pr_1018 "https://github.com/Ltilak13/ubiq/pull/1018"
+```
+
+**Open the records**
+
+- [declared-fields (#63)](https://github.com/Ltilak13/ubiq/issues/63)
+- [Pull request #1018](https://github.com/Ltilak13/ubiq/pull/1018)
+<!-- /ubiq:map -->
