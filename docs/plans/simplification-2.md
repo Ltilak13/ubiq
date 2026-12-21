@@ -1467,14 +1467,15 @@ A read of every property in [.ubiq/schemas](../../.ubiq/schemas) on commit f6810
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=c299d2e9dacb -->
+<!-- ubiq:map preset=plan-prerequisites base=6b5e4c83f56c -->
 ```mermaid
 flowchart LR
   accTitle: Which simplification-2 steps wait on which?
   accDescr {
-    simplification-2 has 125 steps.
-    No prerequisites: 115 steps.
+    simplification-2 has 127 steps.
+    No prerequisites: 116 steps.
     checked-package waits on checked-package-decision.
+    constant-fields waits on constant-fields-decision.
     default-departures waits on warning-noise.
     done-plan-move waits on done-plans-aside.
     edits-cite-checks waits on schema-fields-decision.
@@ -1484,8 +1485,8 @@ flowchart LR
     plural-field-pairs waits on long-plan-map and schema-fields-decision.
     tracking-package waits on tracking-package-decision.
     unreferenced-symbols waits on record-index.
-    Nothing waits on 115 steps.
-    Implemented by pull requests: 118 steps.
+    Nothing waits on 116 steps.
+    Implemented by pull requests: 120 steps.
   }
   step_1["adoption-board (#35;583)"]
   step_2["adoption-measure-once"]
@@ -1509,109 +1510,111 @@ flowchart LR
   step_20["config-validation-helpers"]
   step_21["configured-record-paths"]
   step_22["confirm-comments"]
-  step_23["dead-code-sweep (#35;553)"]
-  step_24["decision-queue-own-issue"]
-  step_25["decisions-log-state (#35;577)"]
-  step_26["default-departures"]
-  step_27["delimiter-parsed-once"]
-  step_28["done-plan-move"]
-  step_29["done-plans-aside"]
-  step_30["edited-skips-sync"]
-  step_31["edits-cite-checks"]
-  step_32["fact-homes-refresh (#35;570)"]
-  step_33["fewer-commands-own-issue"]
-  step_34["finish-command"]
-  step_35["first-run-finding (#35;585)"]
-  step_36["frontmatter-key-lines (#35;546)"]
-  step_37["gap-fields"]
-  step_38["generated-block-table"]
-  step_39["generated-reference-blocks (#35;589)"]
-  step_40["github-etags"]
-  step_41["github-paging (#35;537)"]
-  step_42["goals-readme-trim (#35;569)"]
-  step_43["governance-example (#35;580)"]
-  step_44["guide-stale-sections (#35;568)"]
-  step_45["hoist-lazy-imports (#35;541)"]
-  step_46["index-carries-config (#35;897)"]
-  step_47["index-carries-config-cited (#35;907)"]
-  step_48["index-documents (#35;497)"]
-  step_49["index-frontmatter (#35;495)"]
-  step_50["index-only-reads (#35;543)"]
-  step_51["index-query (#35;500)"]
-  step_52["index-schemas (#35;499)"]
-  step_53["index-vocabulary (#35;496)"]
-  step_54["index-walk (#35;498)"]
-  step_55["kind-table"]
-  step_56["label-prefix-on-options"]
-  step_57["leaf-types-module (#35;542)"]
-  step_58["lenient-vocabulary"]
-  step_59["lint-type-scope (#35;565)"]
-  step_60["list-field-names"]
-  step_61["load-config-sections (#35;544)"]
-  step_62["local-checks-match-ci (#35;564)"]
-  step_63["long-check-functions"]
-  step_64["long-plan-map"]
-  step_65["macos-test-timeout"]
-  step_66["malformed-input-guard (#35;586)"]
-  step_67["malformed-record-crash (#35;534)"]
-  step_68["merged-from-closed-list"]
-  step_69["module-jobs (#35;547)"]
-  step_70["one-fence-reader (#35;545)"]
-  step_71["one-field-shape"]
-  step_72["one-home-for-repeated-facts (#35;571)"]
-  step_73["pinned-docs-match-release (#35;584)"]
-  step_74["plan-issue-decision"]
-  step_75["plan-issue-opened"]
-  step_76["plan-issue-optional"]
-  step_77["plan-issue-write-back"]
-  step_78["plural-field-pairs"]
-  step_79["proof-judgment (#35;548)"]
-  step_80["query-filters"]
-  step_81["reachable-indexes (#35;574)"]
-  step_82["readme-install-first"]
-  step_83["record-hygiene"]
-  step_84["record-index (#35;437)"]
-  step_85["record-index-proof (#35;575)"]
-  step_86["record-prs-out-of-planner"]
-  step_87["release-dry-run (#35;593)"]
-  step_88["release-recipe-tag (#35;592)"]
-  step_89["release-wait-shared"]
-  step_90["repo-tests-marker (#35;556)"]
-  step_91["required-checks-review (#35;562)"]
-  step_92["results-and-apply-errors (#35;536)"]
-  step_93["scan-errors-always-kept"]
-  step_94["schema-check-once (#35;494)"]
-  step_95["schema-fields-decision"]
-  step_96["self-check-fixture (#35;540)"]
-  step_97["shared-primitive-refs"]
-  step_98["snapshot-skips-closed-links"]
-  step_99["spec-stale-statements (#35;567)"]
-  step_100["split-sync-module (#35;550)"]
-  step_101["stability-page (#35;573)"]
-  step_102["status-follows-proof (#35;576)"]
-  step_103["status-proof-warnings (#35;590)"]
-  step_104["step-pull-coverage"]
-  step_105["step-spans"]
-  step_106["structure-lint-ratchet (#35;588)"]
-  step_107["symbols-once (#35;538)"]
-  step_108["sync-action-table"]
-  step_109["sync-apply-queue (#35;561)"]
-  step_110["sync-check-named-pr"]
-  step_111["sync-check-quota (#35;560)"]
-  step_112["sync-check-shared-reads"]
-  step_113["sync-plan-shape (#35;549)"]
-  step_114["sync-root-flag (#35;535)"]
-  step_115["sync-thin-wrappers"]
-  step_116["test-git-isolation (#35;554)"]
-  step_117["toolchain-deadlines (#35;563)"]
-  step_118["tracked-stacks"]
-  step_119["tracking-package"]
-  step_120["tracking-package-decision"]
-  step_121["typed-work-records"]
-  step_122["unreachable-branches"]
-  step_123["unreferenced-symbols (#35;440)"]
-  step_124["warning-noise (#35;581)"]
-  step_125["workflow-code-to-scripts (#35;557)"]
+  step_23["constant-fields"]
+  step_24["constant-fields-decision"]
+  step_25["dead-code-sweep (#35;553)"]
+  step_26["decision-queue-own-issue"]
+  step_27["decisions-log-state (#35;577)"]
+  step_28["default-departures"]
+  step_29["delimiter-parsed-once"]
+  step_30["done-plan-move"]
+  step_31["done-plans-aside"]
+  step_32["edited-skips-sync"]
+  step_33["edits-cite-checks"]
+  step_34["fact-homes-refresh (#35;570)"]
+  step_35["fewer-commands-own-issue"]
+  step_36["finish-command"]
+  step_37["first-run-finding (#35;585)"]
+  step_38["frontmatter-key-lines (#35;546)"]
+  step_39["gap-fields"]
+  step_40["generated-block-table"]
+  step_41["generated-reference-blocks (#35;589)"]
+  step_42["github-etags"]
+  step_43["github-paging (#35;537)"]
+  step_44["goals-readme-trim (#35;569)"]
+  step_45["governance-example (#35;580)"]
+  step_46["guide-stale-sections (#35;568)"]
+  step_47["hoist-lazy-imports (#35;541)"]
+  step_48["index-carries-config (#35;897)"]
+  step_49["index-carries-config-cited (#35;907)"]
+  step_50["index-documents (#35;497)"]
+  step_51["index-frontmatter (#35;495)"]
+  step_52["index-only-reads (#35;543)"]
+  step_53["index-query (#35;500)"]
+  step_54["index-schemas (#35;499)"]
+  step_55["index-vocabulary (#35;496)"]
+  step_56["index-walk (#35;498)"]
+  step_57["kind-table"]
+  step_58["label-prefix-on-options"]
+  step_59["leaf-types-module (#35;542)"]
+  step_60["lenient-vocabulary"]
+  step_61["lint-type-scope (#35;565)"]
+  step_62["list-field-names"]
+  step_63["load-config-sections (#35;544)"]
+  step_64["local-checks-match-ci (#35;564)"]
+  step_65["long-check-functions"]
+  step_66["long-plan-map"]
+  step_67["macos-test-timeout"]
+  step_68["malformed-input-guard (#35;586)"]
+  step_69["malformed-record-crash (#35;534)"]
+  step_70["merged-from-closed-list"]
+  step_71["module-jobs (#35;547)"]
+  step_72["one-fence-reader (#35;545)"]
+  step_73["one-field-shape"]
+  step_74["one-home-for-repeated-facts (#35;571)"]
+  step_75["pinned-docs-match-release (#35;584)"]
+  step_76["plan-issue-decision"]
+  step_77["plan-issue-opened"]
+  step_78["plan-issue-optional"]
+  step_79["plan-issue-write-back"]
+  step_80["plural-field-pairs"]
+  step_81["proof-judgment (#35;548)"]
+  step_82["query-filters"]
+  step_83["reachable-indexes (#35;574)"]
+  step_84["readme-install-first"]
+  step_85["record-hygiene"]
+  step_86["record-index (#35;437)"]
+  step_87["record-index-proof (#35;575)"]
+  step_88["record-prs-out-of-planner"]
+  step_89["release-dry-run (#35;593)"]
+  step_90["release-recipe-tag (#35;592)"]
+  step_91["release-wait-shared"]
+  step_92["repo-tests-marker (#35;556)"]
+  step_93["required-checks-review (#35;562)"]
+  step_94["results-and-apply-errors (#35;536)"]
+  step_95["scan-errors-always-kept"]
+  step_96["schema-check-once (#35;494)"]
+  step_97["schema-fields-decision"]
+  step_98["self-check-fixture (#35;540)"]
+  step_99["shared-primitive-refs"]
+  step_100["snapshot-skips-closed-links"]
+  step_101["spec-stale-statements (#35;567)"]
+  step_102["split-sync-module (#35;550)"]
+  step_103["stability-page (#35;573)"]
+  step_104["status-follows-proof (#35;576)"]
+  step_105["status-proof-warnings (#35;590)"]
+  step_106["step-pull-coverage"]
+  step_107["step-spans"]
+  step_108["structure-lint-ratchet (#35;588)"]
+  step_109["symbols-once (#35;538)"]
+  step_110["sync-action-table"]
+  step_111["sync-apply-queue (#35;561)"]
+  step_112["sync-check-named-pr"]
+  step_113["sync-check-quota (#35;560)"]
+  step_114["sync-check-shared-reads"]
+  step_115["sync-plan-shape (#35;549)"]
+  step_116["sync-root-flag (#35;535)"]
+  step_117["sync-thin-wrappers"]
+  step_118["test-git-isolation (#35;554)"]
+  step_119["toolchain-deadlines (#35;563)"]
+  step_120["tracked-stacks"]
+  step_121["tracking-package"]
+  step_122["tracking-package-decision"]
+  step_123["typed-work-records"]
+  step_124["unreachable-branches"]
+  step_125["unreferenced-symbols (#35;440)"]
+  step_126["warning-noise (#35;581)"]
+  step_127["workflow-code-to-scripts (#35;557)"]
   pr_599["Pull request #35;599"]
   pr_886["Pull request #35;886"]
   pr_721["Pull request #35;721"]
@@ -1631,6 +1634,8 @@ flowchart LR
   pr_753["Pull request #35;753"]
   pr_884["Pull request #35;884"]
   pr_459["Pull request #35;459"]
+  pr_1011["Pull request #35;1011"]
+  pr_1012["Pull request #35;1012"]
   pr_653["Pull request #35;653"]
   pr_754["Pull request #35;754"]
   pr_597["Pull request #35;597"]
@@ -1715,18 +1720,19 @@ flowchart LR
   pr_594["Pull request #35;594"]
   pr_616["Pull request #35;616"]
   step_12 --> step_11
-  step_124 --> step_26
-  step_29 --> step_28
-  step_95 --> step_31
-  step_121 --> step_55
-  step_78 --> step_60
-  step_95 --> step_60
-  step_60 --> step_71
-  step_95 --> step_71
-  step_64 --> step_78
-  step_95 --> step_78
-  step_120 --> step_119
-  step_84 --> step_123
+  step_24 --> step_23
+  step_126 --> step_28
+  step_31 --> step_30
+  step_97 --> step_33
+  step_123 --> step_57
+  step_80 --> step_62
+  step_97 --> step_62
+  step_62 --> step_73
+  step_97 --> step_73
+  step_66 --> step_80
+  step_97 --> step_80
+  step_122 --> step_121
+  step_86 --> step_125
   step_1 -->|implemented by| pr_599
   step_2 -->|implemented by| pr_886
   step_3 -->|implemented by| pr_721
@@ -1747,104 +1753,106 @@ flowchart LR
   step_19 -->|implemented by| pr_753
   step_20 -->|implemented by| pr_884
   step_22 -->|implemented by| pr_459
-  step_23 -->|implemented by| pr_653
-  step_24 -->|implemented by| pr_754
-  step_25 -->|implemented by| pr_597
-  step_26 -->|implemented by| pr_934
-  step_27 -->|implemented by| pr_884
-  step_28 -->|implemented by| pr_965
-  step_29 -->|implemented by| pr_959
-  step_30 -->|implemented by| pr_706
-  step_32 -->|implemented by| pr_603
-  step_33 -->|implemented by| pr_678
-  step_34 -->|implemented by| pr_962
-  step_35 -->|implemented by| pr_612
-  step_36 -->|implemented by| pr_638
-  step_39 -->|implemented by| pr_607
-  step_40 -->|implemented by| pr_722
-  step_41 -->|implemented by| pr_630
-  step_42 -->|implemented by| pr_602
-  step_43 -->|implemented by| pr_598
-  step_44 -->|implemented by| pr_601
-  step_45 -->|implemented by| pr_633
-  step_46 -->|implemented by| pr_889
-  step_47 -->|implemented by| pr_895
-  step_48 -->|implemented by| pr_512
-  step_49 -->|implemented by| pr_507
-  step_50 -->|implemented by| pr_635
-  step_51 -->|implemented by| pr_511
-  step_52 -->|implemented by| pr_510
-  step_53 -->|implemented by| pr_508
-  step_54 -->|implemented by| pr_515
-  step_56 -->|implemented by| pr_885
-  step_57 -->|implemented by| pr_634
-  step_58 -->|implemented by| pr_883
-  step_59 -->|implemented by| pr_654
-  step_61 -->|implemented by| pr_636
-  step_62 -->|implemented by| pr_622
-  step_64 -->|implemented by| pr_1029
-  step_66 -->|implemented by| pr_628
-  step_67 -->|implemented by| pr_627
-  step_68 -->|implemented by| pr_723
-  step_69 -->|implemented by| pr_639
-  step_70 -->|implemented by| pr_637
-  step_72 -->|implemented by| pr_604
-  step_73 -->|implemented by| pr_625
-  step_74 -->|implemented by| pr_682
-  step_74 -->|implemented by| pr_677
-  step_75 -->|implemented by| pr_680
-  step_76 -->|implemented by| pr_681
-  step_77 -->|implemented by| pr_679
-  step_79 -->|implemented by| pr_640
-  step_80 -->|implemented by| pr_882
-  step_81 -->|implemented by| pr_605
-  step_82 -->|implemented by| pr_960
-  step_84 -->|implemented by| pr_461
-  step_84 -->|implemented by| pr_508
-  step_84 -->|implemented by| pr_509
-  step_84 -->|implemented by| pr_511
-  step_84 -->|implemented by| pr_512
-  step_84 -->|implemented by| pr_703
-  step_85 -->|implemented by| pr_703
-  step_86 -->|implemented by| pr_885
-  step_87 -->|implemented by| pr_617
-  step_88 -->|implemented by| pr_644
-  step_89 -->|implemented by| pr_886
-  step_90 -->|implemented by| pr_615
-  step_91 -->|implemented by| pr_714
-  step_92 -->|implemented by| pr_629
-  step_93 -->|implemented by| pr_883
-  step_94 -->|implemented by| pr_501
-  step_95 -->|implemented by| pr_1027
-  step_96 -->|implemented by| pr_614
-  step_97 -->|implemented by| pr_1028
-  step_98 -->|implemented by| pr_750
-  step_99 -->|implemented by| pr_600
-  step_100 -->|implemented by| pr_642
-  step_101 -->|implemented by| pr_611
-  step_102 -->|implemented by| pr_595
-  step_103 -->|implemented by| pr_596
-  step_104 -->|implemented by| pr_885
-  step_105 -->|implemented by| pr_885
-  step_106 -->|implemented by| pr_643
-  step_107 -->|implemented by| pr_631
-  step_108 -->|implemented by| pr_885
-  step_109 -->|implemented by| pr_620
-  step_110 -->|implemented by| pr_708
-  step_111 -->|implemented by| pr_619
-  step_112 -->|implemented by| pr_707
-  step_113 -->|implemented by| pr_641
-  step_114 -->|implemented by| pr_606
-  step_115 -->|implemented by| pr_885
-  step_116 -->|implemented by| pr_613
-  step_117 -->|implemented by| pr_621
-  step_118 -->|implemented by| pr_885
-  step_119 -->|implemented by| pr_915
-  step_120 -->|implemented by| pr_903
-  step_122 -->|implemented by| pr_884
-  step_123 -->|implemented by| pr_520
-  step_124 -->|implemented by| pr_594
-  step_125 -->|implemented by| pr_616
+  step_23 -->|implemented by| pr_1011
+  step_24 -->|implemented by| pr_1012
+  step_25 -->|implemented by| pr_653
+  step_26 -->|implemented by| pr_754
+  step_27 -->|implemented by| pr_597
+  step_28 -->|implemented by| pr_934
+  step_29 -->|implemented by| pr_884
+  step_30 -->|implemented by| pr_965
+  step_31 -->|implemented by| pr_959
+  step_32 -->|implemented by| pr_706
+  step_34 -->|implemented by| pr_603
+  step_35 -->|implemented by| pr_678
+  step_36 -->|implemented by| pr_962
+  step_37 -->|implemented by| pr_612
+  step_38 -->|implemented by| pr_638
+  step_41 -->|implemented by| pr_607
+  step_42 -->|implemented by| pr_722
+  step_43 -->|implemented by| pr_630
+  step_44 -->|implemented by| pr_602
+  step_45 -->|implemented by| pr_598
+  step_46 -->|implemented by| pr_601
+  step_47 -->|implemented by| pr_633
+  step_48 -->|implemented by| pr_889
+  step_49 -->|implemented by| pr_895
+  step_50 -->|implemented by| pr_512
+  step_51 -->|implemented by| pr_507
+  step_52 -->|implemented by| pr_635
+  step_53 -->|implemented by| pr_511
+  step_54 -->|implemented by| pr_510
+  step_55 -->|implemented by| pr_508
+  step_56 -->|implemented by| pr_515
+  step_58 -->|implemented by| pr_885
+  step_59 -->|implemented by| pr_634
+  step_60 -->|implemented by| pr_883
+  step_61 -->|implemented by| pr_654
+  step_63 -->|implemented by| pr_636
+  step_64 -->|implemented by| pr_622
+  step_66 -->|implemented by| pr_1029
+  step_68 -->|implemented by| pr_628
+  step_69 -->|implemented by| pr_627
+  step_70 -->|implemented by| pr_723
+  step_71 -->|implemented by| pr_639
+  step_72 -->|implemented by| pr_637
+  step_74 -->|implemented by| pr_604
+  step_75 -->|implemented by| pr_625
+  step_76 -->|implemented by| pr_682
+  step_76 -->|implemented by| pr_677
+  step_77 -->|implemented by| pr_680
+  step_78 -->|implemented by| pr_681
+  step_79 -->|implemented by| pr_679
+  step_81 -->|implemented by| pr_640
+  step_82 -->|implemented by| pr_882
+  step_83 -->|implemented by| pr_605
+  step_84 -->|implemented by| pr_960
+  step_86 -->|implemented by| pr_461
+  step_86 -->|implemented by| pr_508
+  step_86 -->|implemented by| pr_509
+  step_86 -->|implemented by| pr_511
+  step_86 -->|implemented by| pr_512
+  step_86 -->|implemented by| pr_703
+  step_87 -->|implemented by| pr_703
+  step_88 -->|implemented by| pr_885
+  step_89 -->|implemented by| pr_617
+  step_90 -->|implemented by| pr_644
+  step_91 -->|implemented by| pr_886
+  step_92 -->|implemented by| pr_615
+  step_93 -->|implemented by| pr_714
+  step_94 -->|implemented by| pr_629
+  step_95 -->|implemented by| pr_883
+  step_96 -->|implemented by| pr_501
+  step_97 -->|implemented by| pr_1027
+  step_98 -->|implemented by| pr_614
+  step_99 -->|implemented by| pr_1028
+  step_100 -->|implemented by| pr_750
+  step_101 -->|implemented by| pr_600
+  step_102 -->|implemented by| pr_642
+  step_103 -->|implemented by| pr_611
+  step_104 -->|implemented by| pr_595
+  step_105 -->|implemented by| pr_596
+  step_106 -->|implemented by| pr_885
+  step_107 -->|implemented by| pr_885
+  step_108 -->|implemented by| pr_643
+  step_109 -->|implemented by| pr_631
+  step_110 -->|implemented by| pr_885
+  step_111 -->|implemented by| pr_620
+  step_112 -->|implemented by| pr_708
+  step_113 -->|implemented by| pr_619
+  step_114 -->|implemented by| pr_707
+  step_115 -->|implemented by| pr_641
+  step_116 -->|implemented by| pr_606
+  step_117 -->|implemented by| pr_885
+  step_118 -->|implemented by| pr_613
+  step_119 -->|implemented by| pr_621
+  step_120 -->|implemented by| pr_885
+  step_121 -->|implemented by| pr_915
+  step_122 -->|implemented by| pr_903
+  step_124 -->|implemented by| pr_884
+  step_125 -->|implemented by| pr_520
+  step_126 -->|implemented by| pr_594
+  step_127 -->|implemented by| pr_616
   click step_1 "https://github.com/Ltilak13/ubiq/issues/583"
   click step_6 "https://github.com/Ltilak13/ubiq/issues/559"
   click step_9 "https://github.com/Ltilak13/ubiq/issues/539"
@@ -1853,63 +1861,63 @@ flowchart LR
   click step_15 "https://github.com/Ltilak13/ubiq/issues/587"
   click step_16 "https://github.com/Ltilak13/ubiq/issues/551"
   click step_17 "https://github.com/Ltilak13/ubiq/issues/566"
-  click step_23 "https://github.com/Ltilak13/ubiq/issues/553"
-  click step_25 "https://github.com/Ltilak13/ubiq/issues/577"
-  click step_32 "https://github.com/Ltilak13/ubiq/issues/570"
-  click step_35 "https://github.com/Ltilak13/ubiq/issues/585"
-  click step_36 "https://github.com/Ltilak13/ubiq/issues/546"
-  click step_39 "https://github.com/Ltilak13/ubiq/issues/589"
-  click step_41 "https://github.com/Ltilak13/ubiq/issues/537"
-  click step_42 "https://github.com/Ltilak13/ubiq/issues/569"
-  click step_43 "https://github.com/Ltilak13/ubiq/issues/580"
-  click step_44 "https://github.com/Ltilak13/ubiq/issues/568"
-  click step_45 "https://github.com/Ltilak13/ubiq/issues/541"
-  click step_46 "https://github.com/Ltilak13/ubiq/issues/897"
-  click step_47 "https://github.com/Ltilak13/ubiq/issues/907"
-  click step_48 "https://github.com/Ltilak13/ubiq/issues/497"
-  click step_49 "https://github.com/Ltilak13/ubiq/issues/495"
-  click step_50 "https://github.com/Ltilak13/ubiq/issues/543"
-  click step_51 "https://github.com/Ltilak13/ubiq/issues/500"
-  click step_52 "https://github.com/Ltilak13/ubiq/issues/499"
-  click step_53 "https://github.com/Ltilak13/ubiq/issues/496"
-  click step_54 "https://github.com/Ltilak13/ubiq/issues/498"
-  click step_57 "https://github.com/Ltilak13/ubiq/issues/542"
-  click step_59 "https://github.com/Ltilak13/ubiq/issues/565"
-  click step_61 "https://github.com/Ltilak13/ubiq/issues/544"
-  click step_62 "https://github.com/Ltilak13/ubiq/issues/564"
-  click step_66 "https://github.com/Ltilak13/ubiq/issues/586"
-  click step_67 "https://github.com/Ltilak13/ubiq/issues/534"
-  click step_69 "https://github.com/Ltilak13/ubiq/issues/547"
-  click step_70 "https://github.com/Ltilak13/ubiq/issues/545"
-  click step_72 "https://github.com/Ltilak13/ubiq/issues/571"
-  click step_73 "https://github.com/Ltilak13/ubiq/issues/584"
-  click step_79 "https://github.com/Ltilak13/ubiq/issues/548"
-  click step_81 "https://github.com/Ltilak13/ubiq/issues/574"
-  click step_84 "https://github.com/Ltilak13/ubiq/issues/437"
-  click step_85 "https://github.com/Ltilak13/ubiq/issues/575"
-  click step_87 "https://github.com/Ltilak13/ubiq/issues/593"
-  click step_88 "https://github.com/Ltilak13/ubiq/issues/592"
-  click step_90 "https://github.com/Ltilak13/ubiq/issues/556"
-  click step_91 "https://github.com/Ltilak13/ubiq/issues/562"
-  click step_92 "https://github.com/Ltilak13/ubiq/issues/536"
-  click step_94 "https://github.com/Ltilak13/ubiq/issues/494"
-  click step_96 "https://github.com/Ltilak13/ubiq/issues/540"
-  click step_99 "https://github.com/Ltilak13/ubiq/issues/567"
-  click step_100 "https://github.com/Ltilak13/ubiq/issues/550"
-  click step_101 "https://github.com/Ltilak13/ubiq/issues/573"
-  click step_102 "https://github.com/Ltilak13/ubiq/issues/576"
-  click step_103 "https://github.com/Ltilak13/ubiq/issues/590"
-  click step_106 "https://github.com/Ltilak13/ubiq/issues/588"
-  click step_107 "https://github.com/Ltilak13/ubiq/issues/538"
-  click step_109 "https://github.com/Ltilak13/ubiq/issues/561"
-  click step_111 "https://github.com/Ltilak13/ubiq/issues/560"
-  click step_113 "https://github.com/Ltilak13/ubiq/issues/549"
-  click step_114 "https://github.com/Ltilak13/ubiq/issues/535"
-  click step_116 "https://github.com/Ltilak13/ubiq/issues/554"
-  click step_117 "https://github.com/Ltilak13/ubiq/issues/563"
-  click step_123 "https://github.com/Ltilak13/ubiq/issues/440"
-  click step_124 "https://github.com/Ltilak13/ubiq/issues/581"
-  click step_125 "https://github.com/Ltilak13/ubiq/issues/557"
+  click step_25 "https://github.com/Ltilak13/ubiq/issues/553"
+  click step_27 "https://github.com/Ltilak13/ubiq/issues/577"
+  click step_34 "https://github.com/Ltilak13/ubiq/issues/570"
+  click step_37 "https://github.com/Ltilak13/ubiq/issues/585"
+  click step_38 "https://github.com/Ltilak13/ubiq/issues/546"
+  click step_41 "https://github.com/Ltilak13/ubiq/issues/589"
+  click step_43 "https://github.com/Ltilak13/ubiq/issues/537"
+  click step_44 "https://github.com/Ltilak13/ubiq/issues/569"
+  click step_45 "https://github.com/Ltilak13/ubiq/issues/580"
+  click step_46 "https://github.com/Ltilak13/ubiq/issues/568"
+  click step_47 "https://github.com/Ltilak13/ubiq/issues/541"
+  click step_48 "https://github.com/Ltilak13/ubiq/issues/897"
+  click step_49 "https://github.com/Ltilak13/ubiq/issues/907"
+  click step_50 "https://github.com/Ltilak13/ubiq/issues/497"
+  click step_51 "https://github.com/Ltilak13/ubiq/issues/495"
+  click step_52 "https://github.com/Ltilak13/ubiq/issues/543"
+  click step_53 "https://github.com/Ltilak13/ubiq/issues/500"
+  click step_54 "https://github.com/Ltilak13/ubiq/issues/499"
+  click step_55 "https://github.com/Ltilak13/ubiq/issues/496"
+  click step_56 "https://github.com/Ltilak13/ubiq/issues/498"
+  click step_59 "https://github.com/Ltilak13/ubiq/issues/542"
+  click step_61 "https://github.com/Ltilak13/ubiq/issues/565"
+  click step_63 "https://github.com/Ltilak13/ubiq/issues/544"
+  click step_64 "https://github.com/Ltilak13/ubiq/issues/564"
+  click step_68 "https://github.com/Ltilak13/ubiq/issues/586"
+  click step_69 "https://github.com/Ltilak13/ubiq/issues/534"
+  click step_71 "https://github.com/Ltilak13/ubiq/issues/547"
+  click step_72 "https://github.com/Ltilak13/ubiq/issues/545"
+  click step_74 "https://github.com/Ltilak13/ubiq/issues/571"
+  click step_75 "https://github.com/Ltilak13/ubiq/issues/584"
+  click step_81 "https://github.com/Ltilak13/ubiq/issues/548"
+  click step_83 "https://github.com/Ltilak13/ubiq/issues/574"
+  click step_86 "https://github.com/Ltilak13/ubiq/issues/437"
+  click step_87 "https://github.com/Ltilak13/ubiq/issues/575"
+  click step_89 "https://github.com/Ltilak13/ubiq/issues/593"
+  click step_90 "https://github.com/Ltilak13/ubiq/issues/592"
+  click step_92 "https://github.com/Ltilak13/ubiq/issues/556"
+  click step_93 "https://github.com/Ltilak13/ubiq/issues/562"
+  click step_94 "https://github.com/Ltilak13/ubiq/issues/536"
+  click step_96 "https://github.com/Ltilak13/ubiq/issues/494"
+  click step_98 "https://github.com/Ltilak13/ubiq/issues/540"
+  click step_101 "https://github.com/Ltilak13/ubiq/issues/567"
+  click step_102 "https://github.com/Ltilak13/ubiq/issues/550"
+  click step_103 "https://github.com/Ltilak13/ubiq/issues/573"
+  click step_104 "https://github.com/Ltilak13/ubiq/issues/576"
+  click step_105 "https://github.com/Ltilak13/ubiq/issues/590"
+  click step_108 "https://github.com/Ltilak13/ubiq/issues/588"
+  click step_109 "https://github.com/Ltilak13/ubiq/issues/538"
+  click step_111 "https://github.com/Ltilak13/ubiq/issues/561"
+  click step_113 "https://github.com/Ltilak13/ubiq/issues/560"
+  click step_115 "https://github.com/Ltilak13/ubiq/issues/549"
+  click step_116 "https://github.com/Ltilak13/ubiq/issues/535"
+  click step_118 "https://github.com/Ltilak13/ubiq/issues/554"
+  click step_119 "https://github.com/Ltilak13/ubiq/issues/563"
+  click step_125 "https://github.com/Ltilak13/ubiq/issues/440"
+  click step_126 "https://github.com/Ltilak13/ubiq/issues/581"
+  click step_127 "https://github.com/Ltilak13/ubiq/issues/557"
   click pr_599 "https://github.com/Ltilak13/ubiq/pull/599"
   click pr_886 "https://github.com/Ltilak13/ubiq/pull/886"
   click pr_721 "https://github.com/Ltilak13/ubiq/pull/721"
@@ -1929,6 +1937,8 @@ flowchart LR
   click pr_753 "https://github.com/Ltilak13/ubiq/pull/753"
   click pr_884 "https://github.com/Ltilak13/ubiq/pull/884"
   click pr_459 "https://github.com/Ltilak13/ubiq/pull/459"
+  click pr_1011 "https://github.com/Ltilak13/ubiq/pull/1011"
+  click pr_1012 "https://github.com/Ltilak13/ubiq/pull/1012"
   click pr_653 "https://github.com/Ltilak13/ubiq/pull/653"
   click pr_754 "https://github.com/Ltilak13/ubiq/pull/754"
   click pr_597 "https://github.com/Ltilak13/ubiq/pull/597"
@@ -2100,6 +2110,8 @@ flowchart LR
 - [Pull request #753](https://github.com/Ltilak13/ubiq/pull/753)
 - [Pull request #884](https://github.com/Ltilak13/ubiq/pull/884)
 - [Pull request #459](https://github.com/Ltilak13/ubiq/pull/459)
+- [Pull request #1011](https://github.com/Ltilak13/ubiq/pull/1011)
+- [Pull request #1012](https://github.com/Ltilak13/ubiq/pull/1012)
 - [Pull request #653](https://github.com/Ltilak13/ubiq/pull/653)
 - [Pull request #754](https://github.com/Ltilak13/ubiq/pull/754)
 - [Pull request #597](https://github.com/Ltilak13/ubiq/pull/597)
