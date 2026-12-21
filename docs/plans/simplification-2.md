@@ -1184,6 +1184,12 @@ steps:
     checks:
       - tests/test_plan_issue.py:
           - test_plan_decision_queue_never_borrows_issue_118
+  shared-primitive-refs:
+    requires: []
+  schema-fields-decision:
+    requires: []
+  long-plan-map:
+    requires: []
 ---
 
 # Simplify ubiq's internals, part 2
@@ -1384,3 +1390,18 @@ A plan must name its `issue`, and the sync never opens one, so new plans borrow 
 - `plan-issue-write-back`: `ubiq sync github --record-prs` writes the number of the issue that carries a plan's marker into that plan as `issue`, so the `record-prs` job of the [sync workflow](../../.github/workflows/github-sync.yml) commits it as it commits a step's `pr`.
 - `fewer-commands-own-issue`: Plan [fewer-commands](done/fewer-commands.md) is active and names #460, this plan's issue, so its step issues are sub-issues of #460. It drops `issue`, so the sync opens its own issue and moves the step issues under it.
 - `decision-queue-own-issue`: Plan [decision-queue](decision-queue.md) is active and names #118, the issue of the work tracking goal, so its step issues are sub-issues of #118. It drops `issue`, so the sync opens its own issue and moves the step issues under it. It lands after `plan-issue-decision` in the stack, because `main` gained the plan after the stack was built.
+
+## Schema field steps
+
+A read of every property in [.ubiq/schemas](../../.ubiq/schemas) on commit f681087 found field names that look alike and hold different shapes, and constraints that one schema writes out again. `ubiq check` validates each record against its schema and compares no schema with another, so nothing reports them. Each fix below also adds a check that reports the same defect in a schema, so a later schema cannot bring it back. A step cites the test of that check in `checks:` in the pull request that starts it.
+
+- `shared-primitive-refs`: [goal.yaml](../../.ubiq/schemas/goal.yaml) writes out two patterns that [primitives.yaml](../../.ubiq/schemas/primitives.yaml) defines. The `slug` pattern is inline at `adopts`, `assessed_in.goal`, and `support[].feature`. The `nonBlankText` pattern is inline at `name`, `exemption_reason`, `gap`, and the `anchor` of a location. Replace each with a `$ref` to the definition. The check reports a property whose `type` and `pattern` equal a definition in `primitives.yaml` and that does not reference it. This step changes no record and needs no decision.
+- `schema-fields-decision`: Propose a decision on the names of schema fields. It answers four questions. Does a plural name hold a list of what its singular holds? May a singular name hold a list? May one name have different shapes in two schemas, and how does a schema say that a difference is intended? How many forms may cite a test? It also says where each rule runs: a warning of `ubiq check` for every repository, with a reason in the schema as the exemption, as `x-ubiq-constant` is for W018, or a test of this repository only. The four fixes below change what a record may write, so they build this decision. The pull request that proposes it adds them as steps that require this one ([propose and accept a decision](../decisions/README.md#propose-and-accept-a-decision)), and that needs `long-plan-map` first.
+- `long-plan-map`: This plan cannot hold a step that two steps wait on. Such a step makes the `plan-prerequisites` map required, and the map of this plan's 124 steps names every step in three lines of its description: `No prerequisites`, `Nothing waits on`, and `Implemented by pull requests`. They are 2,333, 2,367, and 3,133 characters long, and the Markdown lint allows 1,500, so the plan passes either `ubiq maps` or the lint. Make the map of a plan of this size pass both, so the four fixes below can require `schema-fields-decision`.
+
+The fixes that `schema-fields-decision` starts:
+
+- Plural pairs. Four pairs of names differ only by a plural ending. `issue` and `issues` hold an integer and a list of integers. `group` names a group of the command catalog, and `groups` defines them. The other two pairs hold different things: `check` on a criterion's `support` entry is a `{path, anchor}` location while an entry of `checks` is a group of tests, and `scenario` is the constant `true` on a feature or a criterion while `scenarios` is a list of text on a symbol. Rename or reshape the pairs that the decision rejects. The check reports two property names that differ only by a plural ending when the plural is not a list of the singular's shape and the schema gives no reason.
+- Singular names that hold a list. `pr` holds one pull request number or a list of them, and 12 places in the records write a list, while an issue has `issue` for one number and `issues` for a list. Apply the decision's rule to `pr`. The check reports a singular name whose schema allows a list.
+- One name, one shape. Three names have a different shape in two schemas. `requires` is a list of slugs on a feature and a list of any text on a plan step or a criterion. `name` is a slug on most kinds, any text on a goal, and a name with a version on a support record. `id` is `UB-<n>` on a glossary record and `symbol:<path>` on a symbol. `status` has a set of values for each kind, which is each kind's lifecycle, so it stays. Make each name one shape, or give the reason in the schema, as the decision says. The check reports a name that two schemas define with different shapes and no reason.
+- One test citation. Three fields name a test, each in its own form. `support[].check` is `{path: tests/test_x.py, anchor: "def test_name("}`, in 47 support entries. An entry of `checks` is the group `tests/test_x.py: [test_name]`. `edits[].test` is the node id `tests/test_x.py::test_name`, which [decision 0042](../decisions/0042-grouped-checks.md) kept because each entry names one test. Move the fields to the forms that the decision allows. The check reports a field that cites a test in another form. This fix also settles the `check` and `checks` pair.
