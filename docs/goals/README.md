@@ -9,7 +9,7 @@ Ubiq helps repositories make their knowledge explicit, connected, and checkable.
 
 | Goal | Status | Owns |
 | --- | --- | --- |
-| [Checkable contracts and evidence](checkable-contracts-evidence-goal.md) | proposed | Validation outcomes, assessment evidence, and limits of judgment |
+| [Checkable contracts and evidence](checkable-contracts-evidence-goal.md) | active | Validation outcomes, assessment evidence, and limits of judgment |
 | [Checked examples](checked-examples-goal.md) | active | Fenced code examples as records: resolved references, source drift, and run evidence |
 | [Code as records](code-records-goal.md) | active | One rule defined as data (AC4) and change impact derived from records (AC9) |
 | [Composable knowledge](composable-knowledge-goal.md) | active | Reuse and relationships with explicit semantics |
