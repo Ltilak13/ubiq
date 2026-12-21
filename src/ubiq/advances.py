@@ -38,7 +38,7 @@ def advances_diagnostics(index: Index) -> list[Diagnostic]:
         if not annotations:
             continue
         for annotation in annotations:
-            criteria = _criteria(index, annotation.ref.ns)
+            criteria = criteria_of(index, annotation.ref.ns)
             for path in spec_paths(index, spec):
                 try:
                     data, text = read_frontmatter(path, index)
@@ -96,7 +96,7 @@ def describe(action: Mapping[str, Any]) -> str:
             f"({action['proof']})")
 
 
-def _criteria(index: Index, namespace: str) -> dict[str, set[str]]:
+def criteria_of(index: Index, namespace: str) -> dict[str, set[str]]:
     """The criterion labels of each record in `namespace` that has a `criteria` mapping, by name."""
     cfg = index.config
     wanted = normalize(namespace)

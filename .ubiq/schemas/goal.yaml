@@ -52,6 +52,15 @@ $defs:
         $ref: tracking.yaml#/properties/checks
       edits:
         $ref: tracking.yaml#/properties/edits
+      trial:
+        description: 'The trial that proves the criterion: an agent with a persona uses one of ubiq''s
+          skills on a fixture, and a grader decides each run. The criterion is met when the trial''s
+          recorded result is fresh and passes, and it stores no assessment.'
+        $ref: primitives.yaml#/$defs/slug
+        x-ubiq-ref:
+          ns: trial
+          edge: trial
+          single: true
       assessment:
         description: '`deferred` records that the criterion is deliberately not scheduled; `gap` says
           why. The sync closes its issues as not planned.'
@@ -162,8 +171,11 @@ $defs:
               - required:
                   - missing_checks
       - if:
-          required:
-            - checks
+          anyOf:
+            - required:
+                - checks
+            - required:
+                - trial
         then:
           not:
             anyOf:
@@ -186,6 +198,8 @@ $defs:
                   - scenario
               - required:
                   - checks
+              - required:
+                  - trial
         then:
           required:
             - assessment
