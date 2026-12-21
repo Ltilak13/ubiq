@@ -1226,6 +1226,15 @@ steps:
           - test_this_repository_reports_no_plural_field_name
   list-field-names:
     requires: [schema-fields-decision, plural-field-pairs]
+    branch: claude/upbeat-cori-b0l77c-list-field-names
+    base: claude/upbeat-cori-b0l77c-plural-field-pairs
+    pr: 1025
+    checks:
+      - tests/test_field_names.py:
+          - test_a_property_that_takes_a_value_or_a_list_of_it_warns
+          - test_a_one_of_with_unrelated_branches_does_not_warn
+          - test_a_reason_silences_the_one_or_many_rule
+          - test_this_repository_reports_no_one_or_many_field_name
   one-field-shape:
     requires: [schema-fields-decision, list-field-names]
   edits-cite-checks:
@@ -1448,7 +1457,7 @@ A read of every property in [.ubiq/schemas](../../.ubiq/schemas) on commit f6810
 Arrows point from prerequisites to the steps they unlock. Refresh this view with
 `ubiq maps --write`.
 
-<!-- ubiq:map preset=plan-prerequisites base=4b4c62c3d322 -->
+<!-- ubiq:map preset=plan-prerequisites base=4629f3b2260f -->
 ```mermaid
 flowchart LR
   accTitle: Which simplification-2 steps wait on which?
@@ -1466,7 +1475,7 @@ flowchart LR
     tracking-package waits on tracking-package-decision.
     unreferenced-symbols waits on record-index.
     Nothing waits on 115 steps.
-    Implemented by pull requests: 119 steps.
+    Implemented by pull requests: 120 steps.
   }
   step_1["adoption-board (#35;583)"]
   step_2["adoption-measure-once"]
@@ -1644,6 +1653,7 @@ flowchart LR
   pr_634["Pull request #35;634"]
   pr_883["Pull request #35;883"]
   pr_654["Pull request #35;654"]
+  pr_1025["Pull request #35;1025"]
   pr_636["Pull request #35;636"]
   pr_622["Pull request #35;622"]
   pr_1029["Pull request #35;1029"]
@@ -1762,6 +1772,7 @@ flowchart LR
   step_57 -->|implemented by| pr_634
   step_58 -->|implemented by| pr_883
   step_59 -->|implemented by| pr_654
+  step_60 -->|implemented by| pr_1025
   step_61 -->|implemented by| pr_636
   step_62 -->|implemented by| pr_622
   step_64 -->|implemented by| pr_1029
@@ -1944,6 +1955,7 @@ flowchart LR
   click pr_634 "https://github.com/Ltilak13/ubiq/pull/634"
   click pr_883 "https://github.com/Ltilak13/ubiq/pull/883"
   click pr_654 "https://github.com/Ltilak13/ubiq/pull/654"
+  click pr_1025 "https://github.com/Ltilak13/ubiq/pull/1025"
   click pr_636 "https://github.com/Ltilak13/ubiq/pull/636"
   click pr_622 "https://github.com/Ltilak13/ubiq/pull/622"
   click pr_1029 "https://github.com/Ltilak13/ubiq/pull/1029"
@@ -2116,6 +2128,7 @@ flowchart LR
 - [Pull request #634](https://github.com/Ltilak13/ubiq/pull/634)
 - [Pull request #883](https://github.com/Ltilak13/ubiq/pull/883)
 - [Pull request #654](https://github.com/Ltilak13/ubiq/pull/654)
+- [Pull request #1025](https://github.com/Ltilak13/ubiq/pull/1025)
 - [Pull request #636](https://github.com/Ltilak13/ubiq/pull/636)
 - [Pull request #622](https://github.com/Ltilak13/ubiq/pull/622)
 - [Pull request #1029](https://github.com/Ltilak13/ubiq/pull/1029)
