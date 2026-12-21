@@ -7,6 +7,13 @@ steps:
     branch: claude/focused-hypatia-5zk6w1
     base: main
     pr: 1018
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision value-views by merging pull request 1018."
+      at: ac6391e790dd40837aa8075f53f7a34459891e04
+      date: 2026-12-21
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   nested-field-links:
     requires: [value-views-decision]
     branch: claude/focused-hypatia-5zk6w1-nested-field-links

@@ -1,11 +1,11 @@
 ---
 name: value-views
 question: 63
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-20
-by: "An agent proposed it for step value-views-decision of plan value-views, at the owner's request of 2026-12-20"
+decided: 2026-12-21
+by: "Ltilak13 accepted it by merging pull request 1018"
 options: [frontmatter declares each value and every other copy is a checked view, prose declares the value and frontmatter is derived, code declares the value and the record is extracted from it, a separate record kind for constants]
 outcome:
   - "A value has one home, a frontmatter field of a record. Every other place that shows it is a view that `ubiq check` compares with the field: the label of a field link in prose, and the literal assigned to a Python constant. A Python constant and a frontmatter value such as `pct: 10` are the same thing to a reader. This follows decision 0003 (the record declares, Python is a checked view) and decision 0021 (a field link is a view of its field)."
