@@ -282,6 +282,7 @@ give the detail of each code.
 | `W030` | use-instead-conflict | warning | a glossary `use_instead` word that is also a term or alias of a record, or that two records list |
 | `W031` | unneeded-precondition | warning | a record provides a precondition that no record needs |
 | `W032` | repeated-steps | warning | every scenario of a feature or rule starts with the same context steps, which belong in a `Background` |
+| `W035` | field-name | warning | a property name of a frontmatter schema that breaks a field-name rule (a plural that is not a list of its singular) |
 <!-- /ubiq:reference -->
 
 - `E001` duplicate definition — one name (canonical or alias) claimed by two records in the
@@ -479,6 +480,7 @@ give the detail of each code.
   is exempt. The reason is a non-empty string on the schema of an object property; anything
   else is E008. When the field has two or more values across the records that set it, the
   reason is stale: W018 reports it in the schema file, at the annotation, and asks to remove it.
+- `W035` field name — a property name of a frontmatter schema that breaks a field-name rule. See [Field names](#field-names).
 - `W019` unrecorded pull request — a step of an active or done plan names no `pr` while it landed:
   its proof passed in `ubiq check --results FILE`, or its `issue` is closed on GitHub with
   `ubiq check --github`. The step looks free to start though its work merged. Plain `ubiq check`
@@ -1670,6 +1672,30 @@ github` mirrors `requires` as blocked-by links and the `pr:` entries as a genera
 (see [GitHub sync](github-sync.md)). A record's `pr` lists its pull requests: the sync
 reports a pull request that is not based on the head ref of a required record's open pull
 request, and derives the `status: in review` label (see [GitHub sync](github-sync.md)).
+
+### Field names
+
+A reader learns a field name once, so `ubiq check` compares the property names of the schemas
+that `ubiq.yaml` binds with `format: frontmatter`, and of the schema files they reference with `$ref`
+(a schema bound to a data file of another tool is not compared), at every depth
+(`properties`, `patternProperties`, `items`, `additionalProperties`, `$defs`, `oneOf`, `anyOf`,
+`allOf`). A property's shape is its schema with each `$ref` resolved and without annotation keywords
+(`description`, `title`, `default`, `examples`, `$comment`, and every keyword that starts with
+`x-ubiq`). A property that is only a `$ref` to another property is the same property, not a second one.
+
+The plural rule: when one property name is another with `s` or `es` added, the plural must be an
+array whose `items` have a shape that the singular has somewhere. Otherwise `ubiq check` reports W035
+in the schema file, at the plural property, and names both properties and both files.
+
+A property says why its name stands with `x-ubiq-name: "<why>"`, a non-empty string. No rule
+reports that property. A value that is not a non-empty string is E008, at the annotation, and so is
+`x-ubiq-name` on a schema that is not a property.
+
+```yaml
+scenarios:
+  $ref: primitives.yaml#/$defs/uniqueTextList
+  x-ubiq-name: Names the scenarios that prove a symbol; `scenario` on a criterion is the constant `true`.
+```
 
 #### Preconditions
 
