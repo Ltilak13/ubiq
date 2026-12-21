@@ -61,6 +61,7 @@ earlier record's `status` becomes `superseded`.
 | [grouped-checks](0042-grouped-checks.md) | #829 | accepted | 2026-12-19 | yes |
 | [checked-package](0043-checked-package.md) | #460 | accepted | 2026-12-20 | yes |
 | [partial-steps](0044-partial-steps.md) | #832 | accepted | 2026-12-20 | yes |
+| [logic-parity](0045-logic-parity.md) | #986 | accepted | 2026-12-21 | no |
 | [reference-interpreter](0046-reference-interpreter.md) | #987 | accepted | 2026-12-20 | yes |
 | [assumption-report](0047-assumption-report.md) | #75 | accepted | 2026-12-20 | 2 of 3 |
 | [measure-check](0048-measure-check.md) | #358 | accepted | 2026-12-20 | 1 of 3 |
