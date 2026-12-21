@@ -333,8 +333,11 @@ give the detail of each code.
   file is missing or outside the repository, or the file defines nothing of that name. Also
   reported for a check cited twice, a malformed group of tests, a test file named by more
   than one entry of one `checks:` list, whose tests belong in one group, and a test written as
-  a node id string: a test is cited only in the group of its file, and the message names it. Reported at the line
-  that cites it. See [cited tests](github-sync.md#cited-tests) and
+  a node id string: a test is cited only in the group of its file, and the message names it. Also
+  reported for an `edits:` entry whose `test` the same criterion, step, or feature does not cite in
+  `checks:`, including one on a record part with no `checks:`; the message names the test and the
+  record part, and says to cite the test or remove the entry. Reported at the line that cites it, or
+  at the line of the `edits:` entry. See [cited tests](github-sync.md#cited-tests) and
   [formal citations](github-sync.md#formal-citations).
 - `W001` orphan term — a [term](../glossary/term.md) defined but never used outside its own record. Warning,
   not error: new terms are born orphaned.

@@ -540,8 +540,10 @@ A name in a group is `test` or `Class::test`. A formal citation is the only stri
 - A test edit that keeps its citation, such as a refactor of the call form with the same
   assertions, is acknowledged by an `edits:` entry on the record part that cites the test:
   `{test: NODE_ID, why: TEXT}`. Don't rename the test to change its citation. The
-  entry is for the pull request that adds it: CI reports one that names a test the record
-  doesn't cite or the pull request doesn't edit, and one left from an earlier pull request
+  entry is for the pull request that adds it. `ubiq check` reports E020 for an entry that names
+  a test the same record part doesn't cite in `checks:`, at the line of the entry. CI's script keeps
+  the rules that compare with the merge base: it reports an entry for a test the pull request
+  doesn't edit, and one left from an earlier pull request
   when a later pull request changes the same step, criterion, or feature, so the entry
   leaves with the next change to its record. A pull request that edits the test again
   replaces the earlier entry with one that gives its own `why`.

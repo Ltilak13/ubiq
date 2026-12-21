@@ -42,6 +42,72 @@ def test_a_cited_test_that_exists_passes(tmp_path, capsys):
     assert codes(tmp_path, capsys, "E020") == []
 
 
+def step_with_edits(edits, checks="    checks:\n      - tests/test_demo.py:\n          - test_demo\n"):
+    return ("---\nname: p\nstatus: active\nissue: 1\ntrunk: main\nsteps:\n  a:\n    issue: 6\n    requires: []\n"
+            f"{checks}{edits}---\n")
+
+
+STRAY = "    edits:\n      - test: tests/test_demo.py::test_gone\n        why: Reworded.\n"
+
+
+def test_an_edits_entry_for_a_test_the_record_does_not_cite_is_e020_at_the_entry(tmp_path, capsys):
+    suite(tmp_path)
+    repo(tmp_path, plan_text=step_with_edits(STRAY))
+    [(name, message)] = codes(tmp_path, capsys, "E020")
+    assert name == "p.md" and message.endswith("update `edits:` in plans/p.md:14")
+    assert "step a has an edits entry for tests/test_demo.py::test_gone" in message
+    assert "cite it in `checks:` or remove the entry" in message
+
+
+def test_an_edits_entry_for_a_cited_test_is_clean(tmp_path, capsys):
+    suite(tmp_path)
+    repo(tmp_path, plan_text=step_with_edits(
+        "    edits:\n      - test: tests/test_demo.py::test_demo\n        why: Reworded.\n"))
+    assert codes(tmp_path, capsys, "E020") == []
+
+
+def test_an_edits_entry_on_a_step_with_no_checks_is_e020(tmp_path, capsys):
+    suite(tmp_path)
+    repo(tmp_path, plan_text=step_with_edits(STRAY, checks=""))
+    [(_, message)] = codes(tmp_path, capsys, "E020")
+    assert "step a has an edits entry for tests/test_demo.py::test_gone" in message
+
+
+def test_only_the_edits_entries_the_record_does_not_cite_are_e020(tmp_path, capsys):
+    suite(tmp_path)
+    repo(tmp_path, plan_text=step_with_edits(
+        "    edits:\n      - test: tests/test_demo.py::test_demo\n        why: Reworded.\n"
+        "      - test: tests/test_demo.py::test_other\n        why: Reworded.\n"))
+    [(_, message)] = codes(tmp_path, capsys, "E020")
+    assert "test_other" in message and message.endswith(":16")
+
+
+def test_an_edits_entry_for_a_test_the_feature_does_not_cite_is_e020(tmp_path, capsys):
+    suite(tmp_path)
+    repo(tmp_path, feature_record="edits:\n  - test: tests/test_demo.py::test_gone\n    why: Reworded.\n")
+    [(name, message)] = codes(tmp_path, capsys, "E020")
+    assert name == "demo.md" and "feature demo has an edits entry for tests/test_demo.py::test_gone" in message
+    assert message.endswith("update `edits:` in features/demo.md:6")
+    repo_clean = "checks:\n  - tests/test_demo.py:\n      - test_demo\nedits:\n  - test: tests/test_demo.py::test_demo\n    why: Reworded.\n"
+    (tmp_path / "features/demo.md").write_text(
+        f"---\nname: demo\nstatus: planned\nsummary: A demo.\n{repo_clean}---\n")
+    assert codes(tmp_path, capsys, "E020") == []
+
+
+def test_an_edits_entry_for_a_test_the_criterion_does_not_cite_is_e020(tmp_path, capsys):
+    suite(tmp_path)
+    (tmp_path / "goals").mkdir()
+    (tmp_path / "ubiq.yaml").write_text(
+        'glossary: []\ndocs: []\nsync:\n  repo: o/r\n  records:\n    - {glob: "goals/*-goal.md", kind: goal}\n')
+    (tmp_path / "goals/demo-goal.md").write_text(
+        "---\nname: demo-goal\nstatus: active\ncriteria:\n  AC1:\n    issues: [5]\n"
+        "    checks:\n      - tests/test_demo.py:\n          - test_demo\n"
+        "    edits:\n      - test: tests/test_demo.py::test_gone\n        why: Reworded.\n---\n\n1. AC1: Text.\n")
+    [(name, message)] = codes(tmp_path, capsys, "E020")
+    assert name == "demo-goal.md" and "criterion AC1 has an edits entry for tests/test_demo.py::test_gone" in message
+    assert message.endswith("update `edits:` in goals/demo-goal.md:11")
+
+
 def test_a_done_step_with_cited_tests_needs_no_review(tmp_path, capsys):
     suite(tmp_path)
     repo(tmp_path, plan_text=plan_text(", checks: [{tests/test_demo.py: [test_demo]}], status: done"))
