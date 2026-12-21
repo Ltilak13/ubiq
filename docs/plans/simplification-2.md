@@ -813,6 +813,13 @@ steps:
     branch: claude/great-hypatia-4kd3kq
     base: main
     pr: 1012
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision constant-fields by merging pull request 1012."
+      at: b0548320aea7e0a0a0b962ae1e32d47b35ca4a3b
+      date: 2026-12-21
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   constant-fields:
     requires: [constant-fields-decision]
     branch: claude/great-hypatia-4kd3kq-prototype
