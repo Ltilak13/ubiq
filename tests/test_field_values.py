@@ -227,3 +227,49 @@ def test_changed_records_and_overlays_are_read_again(tmp_path, capsys):
         "label '10' ≠ pct '2000' — update the label",
         "label 'ops' ≠ owner 'sales' — update the label",
         "label '10' ≠ pct '2000' — update the label"]
+
+
+NESTED = ("---\nterm: discount\npct: 10\n\"a.b\": top\nlimits:\n  max: 5\n  a: {b: deep}\n"
+          "  a.b: dotted\n  empty:\n  items: [x, y]\nsymbols:\n  GitHub.snapshot: {value: '3'}\n"
+          "  GitHub: {snapshot: {value: wrong}}\n---\n\n<a id=\"limits.a\"></a>\n\nbody\n")
+
+
+def nested_check(tmp_path, capsys, doc):
+    make_repo(tmp_path, {"discount.md": NESTED}, {"doc.md": doc}, CONFIG)
+    return check(tmp_path, capsys)
+
+
+def test_a_nested_field_label_is_checked(tmp_path, capsys):
+    doc = f"[5]({LINK}#limits.max) [x, y]({LINK}#limits.items) [3]({LINK}#symbols.GitHub.snapshot.value)\n"
+    status, diags = nested_check(tmp_path, capsys, doc)
+    assert status == 0, diags
+    doc = f"[6]({LINK}#limits.max)\n"
+    status, diags = nested_check(tmp_path, capsys, doc)
+    assert e013(diags) == ["label '6' ≠ limits.max '5' — update the label"], diags
+
+
+def test_a_dotted_top_level_key_and_an_anchor_win_over_a_path(tmp_path, capsys):
+    # `a.b` is a top-level key; `limits.a` is also an HTML anchor (a map, so it would fail as a field), so it is an ordinary anchor.
+    doc = f"[top]({LINK}#a.b) [anything]({LINK}#limits.a)\n"
+    status, diags = nested_check(tmp_path, capsys, doc)
+    assert status == 0, diags
+
+
+def test_the_longest_key_wins_at_each_level(tmp_path, capsys):
+    doc = f"[dotted]({LINK}#limits.a.b) [deep]({LINK}#limits.a.b)\n"
+    _, diags = nested_check(tmp_path, capsys, doc)
+    assert e013(diags) == ["label 'deep' ≠ limits.a.b 'dotted' — update the label"], diags
+
+
+def test_a_path_to_a_list_item_a_missing_key_or_a_map_fails(tmp_path, capsys):
+    doc = (f"[x]({LINK}#limits.items.0) [x]({LINK}#limits.nope) [x]({LINK}#limits.max.deeper)\n"
+           f"[x]({LINK}#limits.empty) [x]({LINK}#symbols)\n")
+    status, diags = nested_check(tmp_path, capsys, doc)
+    assert status == 1
+    assert e013(diags) == [
+        "no field or heading 'limits.items.0' in glossary/discount.md",
+        "no field or heading 'limits.nope' in glossary/discount.md",
+        "no field or heading 'limits.max.deeper' in glossary/discount.md",
+        "glossary/discount.md has no value for field 'limits.empty'",
+        "field 'symbols' in glossary/discount.md is not text or a list of text; link a scalar field",
+    ], diags

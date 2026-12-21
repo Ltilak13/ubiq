@@ -5,12 +5,20 @@ issue: 852
 priority: P2
 steps:
   decision-0031:
+    decides: glob-derived-registrations
     requires: []
     branch: claude/jolly-bell-2izsxv-decision-0031
     base: claude/jolly-bell-2izsxv-plan
     pr: 839
     advances:
       - {goal: quick-adoption-goal, criterion: AC1}
+    status: done
+    review:
+      by: "Ltilak13"
+      note: "Accepted decision glob-derived-registrations by merging pull request 839."
+      at: a3983b096a9d0589e3074014ff6d8bae3f7f3665
+      date: 2026-12-17
+      untestable: "A decision is the owner's judgment, and the owner's merge of its pull request is the acceptance; no test can decide it."
   catalog-from-glob:
     requires: [decision-0031]
     branch: claude/jolly-bell-2izsxv-catalog-from-glob

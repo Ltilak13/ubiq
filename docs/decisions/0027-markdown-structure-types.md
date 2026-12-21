@@ -1,12 +1,11 @@
 ---
 name: markdown-structure-types
 question: 64
-status: proposed
+status: accepted
 closes: false
 accept_on_merge: true
-decided: 2026-12-14
-by: proposed in a Claude Code session on 2026-12-14, for step structure-types-decision of plan no-code-spec-views
-built: false
+decided: 2026-12-16
+by: "Ltilak13 accepted it by merging pull request 696"
 options: [keep deciding per feature which structure ubiq reads, name four core types only (Mermaid and table and schema and data), one inventory of every structure with five new checked structures]
 outcome:
   - Ubiq keeps one inventory of the Markdown structures it treats as data. Each entry says what the structure holds and whether ubiq reads it. The inventory is the table in this record until a generated view replaces it.
