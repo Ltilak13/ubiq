@@ -46,4 +46,12 @@ x-ubiq:
       # A typed record under a glob stays covered, so the two typed goals need no carve-out.
       - glob: docs/goals/*-goal.md
         reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: docs/personas/new-adopter.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: docs/personas/query-adopter.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: docs/trials/schema-form.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
+      - source: docs/trials/frontmatter-query.md
+        reason: Outside the policy/domain-schema-goal example; no domain classification claimed.
   evidence: true
