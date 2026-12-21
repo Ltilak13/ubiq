@@ -26,9 +26,11 @@ from typing import NoReturn
 from urllib.parse import unquote
 
 import yaml
+from referencing.exceptions import Unresolvable
 
-from .base import FRONTMATTER_RE
+from .base import FRONTMATTER_RE, MISSING, field_at
 from .baseline import Problem, Verdict, verdict
+from .check import restatements
 from .index import Index
 from .markdown import fence_lines
 from .revision import run_git
@@ -132,18 +134,29 @@ def links(text: str, path: Path) -> list[Link]:
 
 
 def field_text(text: str, name: str) -> str | None:
-    """A top-level frontmatter field as text, a list read as its items joined by ", "."""
+    """The frontmatter field a link fragment names (a top-level field or a dotted path into
+    nested maps, as `field_at` reads it) as text, a list read as its items joined by ", "."""
     match = FRONTMATTER_RE.match(text)
     try:
         data = yaml.load(match.group(1), Loader=yaml.BaseLoader) if match else None
     except yaml.YAMLError:
         return None
-    value = data.get(name) if isinstance(data, dict) else None
+    value = field_at(data, name) if isinstance(data, dict) else None
     if isinstance(value, str):
         return " ".join(value.split())
     if isinstance(value, list) and all(isinstance(item, str) for item in value):
         return ", ".join(value)
     return None
+
+
+def _top_level(text: str, name: str) -> bool:
+    """Whether `name` is a top-level frontmatter field of `text`, not a path into a nested map."""
+    match = FRONTMATTER_RE.match(text)
+    try:
+        data = yaml.load(match.group(1), Loader=yaml.BaseLoader) if match else None
+    except yaml.YAMLError:
+        return False
+    return isinstance(data, dict) and name in data
 
 
 class Committed:
@@ -194,8 +207,44 @@ def _validators(index: Index, path: Path) -> list:
     return found
 
 
-def assign(index: Index, path: Path, name: str, label: str) -> Callable[[str], Edited]:
+def _defines(index: Index, path: Path, name: str) -> bool:
+    """Whether a schema bound to the record at `path` declares `name` as a property, in the
+    selected schema or in an `allOf` member of it (a `$ref` member is followed)."""
+    def declares(node: object, resolver, depth: int = 0) -> bool:
+        if not isinstance(node, dict) or depth > 8:
+            return False
+        if name in (node.get("properties") or {}):
+            return True
+        for member in node.get("allOf") or []:
+            if isinstance(member, dict) and "$ref" in member:
+                try:
+                    found = resolver.lookup(member["$ref"])
+                except Unresolvable:  # an unresolvable reference defines nothing
+                    found = None
+                if found is None:
+                    continue
+                member, inner = found.contents, found.resolver
+            else:
+                inner = resolver
+            if declares(member, inner, depth + 1):
+                return True
+        return False
+
+    for spec in index.config.schemas:
+        if spec.format == "frontmatter" and any(glob.matches(path) for glob in spec.files):
+            try:
+                selected, resolver, _ = bound_schema(spec.schema, index)
+            except (OSError, ValueError):
+                continue
+            if declares(selected, resolver):
+                return True
+    return False
+
+
+def assign(index: Index, path: Path, name: str, label: str, *, declare: bool = False) -> Callable[[str], Edited]:
     """An edit that sets top-level field `name` of the record at `path` to read as `label`.
+
+    With `declare`, a field the frontmatter lacks is appended as its last field.
 
     The value takes the first form, plain or quoted, that the record's schemas accept at
     that field, or without a schema, the form that keeps the value's YAML type. The edit
@@ -211,9 +260,12 @@ def assign(index: Index, path: Path, name: str, label: str) -> Callable[[str], E
         lines = text.splitlines(keepends=True)
         end = match.group(0).count("\n")
         at = next((i for i in range(1, end) if re.match(rf"{re.escape(name)}:(\s|$)", lines[i])), None)
-        if at is None:
+        if at is None and not declare:
             return Cannot(f"{name} is not a top-level field")
-        stop = next((i for i in range(at + 1, end) if lines[i].strip() and not lines[i][0].isspace()), end - 1)
+        if at is None:
+            at = stop = match.group(1).count("\n") + 2  # insert before the closing marker
+        else:
+            stop = next((i for i in range(at + 1, end) if lines[i].strip() and not lines[i][0].isspace()), end - 1)
         try:
             old = yaml.safe_load(match.group(1)).get(name)
         except (yaml.YAMLError, AttributeError):
@@ -234,6 +286,29 @@ def assign(index: Index, path: Path, name: str, label: str) -> Callable[[str], E
     return edit
 
 
+def _declare(built, record: Path, name: str, group: list[Link], text: str,
+             edits: dict[Path, Edits]) -> list[Problem]:
+    """Add to `edits` the declaration of a top-level field that the links name, the frontmatter
+    lacks, and a bound schema defines; return what stops it. Any other missing field is E013's."""
+    match = FRONTMATTER_RE.match(text)
+    try:
+        data = yaml.load(match.group(1), Loader=yaml.BaseLoader) if match else None
+    except yaml.YAMLError:
+        return []
+    if not isinstance(data, dict) or field_at(data, name) is not MISSING or not _defines(built.index, record, name):
+        return []
+    labels = {plain(link.raw) for link in group}
+    where = record.relative_to(built.config.root).as_posix()
+    if len(labels) > 1:
+        return [Problem(link.path, link.line, (
+            f"the labels of {name} in {where}, which has no {name} yet, are different text "
+            f"({', '.join(sorted(labels))}); make them agree, then run again")) for link in group]
+    (label,) = labels
+    edits.setdefault(record, Edits()).fields.append(
+        (f"declare {name} in {where} as '{label}'", assign(built.index, record, name, label, declare=True)))
+    return []
+
+
 def plan_field_links(built, edits: dict[Path, Edits]) -> list[Problem]:
     """Add to `edits` what one run does with each field link; return what stops the run."""
     root = built.config.root
@@ -252,7 +327,8 @@ def plan_field_links(built, edits: dict[Path, Edits]) -> list[Problem]:
         text = record.read_text(encoding="utf-8")
         value = field_text(text, name)
         if value is None:
-            continue  # E013 reports a missing or non-text field
+            problems.extend(_declare(built, record, name, group, text, edits))
+            continue  # otherwise E013 reports a missing or non-text field
         verdicts = [(link, verdict(plain(link.raw), value, committed.baseline(link))) for link in group]
         conflicts = [link for link, found in verdicts if found is Verdict.CONFLICT]
         adopted = {plain(link.raw) for link, found in verdicts if found is Verdict.ADOPT}
@@ -269,6 +345,13 @@ def plan_field_links(built, edits: dict[Path, Edits]) -> list[Problem]:
                         f"({', '.join(sorted(adopted))}); make them agree, then run again")))
         if conflicts or len(adopted) > 1:
             continue
+        if adopted and not _top_level(text, name):
+            for link, found in verdicts:
+                if found is Verdict.ADOPT:
+                    problems.append(Problem(link.path, link.line, (
+                        f"the label '{plain(link.raw)}' of {name} in {where} was edited, but a nested "
+                        f"field is not written back; change {name} in {where}, then run again")))
+            continue
         target = value
         if adopted:
             target = adopted.pop()
@@ -277,4 +360,32 @@ def plan_field_links(built, edits: dict[Path, Edits]) -> list[Problem]:
         for link in group:
             if plain(link.raw) != target:
                 edits.setdefault(link.path, Edits()).labels.append((link.start, link.end, relabel(link.raw, target)))
+    return problems
+
+
+def plan_restatements(built, edits: dict[Path, Edits]) -> list[Problem]:
+    """Add to `edits` the rewrite of each restatement W008 would report into a link to its field.
+
+    Every occurrence the shared matcher finds is linked, not only the first: once one is
+    linked W008 reports the next. A value that two fields of one record share cannot be
+    linked, because the prose does not say which field it means; it is reported instead.
+    """
+    root = built.config.root
+    found = list(restatements(built.glossary, built.config.restated_values))
+    problems: list[Problem] = []
+    shared: set[tuple[Path, int]] = set()
+    for i, one in enumerate(found):
+        for other in found[i + 1:]:
+            if (one.file == other.file and one.field != other.field
+                    and one.start < other.end and other.start < one.end):
+                shared |= {(one.file, one.start), (one.file, other.start)}
+                problems.append(Problem(one.file, one.line, (
+                    f"the value '{one.value}' of {one.field} and the value '{other.value}' of {other.field} "
+                    f"in {one.file.relative_to(root).as_posix()} are written the same here; "
+                    "link it by hand, or reword it")))
+    for r in found:
+        if (r.file, r.start) in shared or not r.file.is_relative_to(root):
+            continue
+        shown = " ".join(r.value.split())
+        edits.setdefault(r.file, Edits()).labels.append((r.start, r.end, f"[{relabel('', shown)}](#{r.field})"))
     return problems

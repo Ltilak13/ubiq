@@ -8,9 +8,10 @@ loader import it at load, and no function-level import is needed to break a cycl
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
@@ -136,6 +137,32 @@ _VocabularyLoader.yaml_implicit_resolvers = {
     first: [(tag, regexp) for tag, regexp in resolvers if tag in _KEEP_IMPLICIT]
     for first, resolvers in _BaseLoader.yaml_implicit_resolvers.items()
 }
+
+
+MISSING: Any = object()  # `field_at` found no value
+
+
+def field_at(fields: Mapping[str, Any], fragment: str) -> Any:
+    """The value a field link's fragment names in `fields`, or MISSING.
+
+    A top-level field named by the whole fragment wins. Otherwise the fragment is a dotted
+    path into nested maps. A key may contain dots, so at each level the longest key that
+    is a prefix of the rest, followed by a dot or the end, is taken. A path does not
+    index a list. The caller has already let a heading or HTML anchor win.
+    """
+    if fragment in fields:
+        return fields[fragment]
+    node: Any = fields
+    rest = fragment
+    while rest:
+        if not isinstance(node, Mapping):
+            return MISSING
+        keys = [k for k in node if rest == k or rest.startswith(f"{k}.")]
+        if not keys:
+            return MISSING
+        key = max(keys, key=len)
+        node, rest = node[key], rest[len(key) + 1:]
+    return node
 
 
 def load_vocabulary_yaml(text: str):
