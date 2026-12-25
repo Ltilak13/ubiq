@@ -30,7 +30,7 @@ add or schedule a step.
 | [quick-adoption](quick-adoption.md) | active | #852 |
 | [reference-interpreter](reference-interpreter.md) | active | - |
 | [restate-and-split](restate-and-split.md) | active | #945 |
-| [schema-authoring](schema-authoring.md) | proposed | #89 |
+| [schema-authoring](schema-authoring.md) | active | #89 |
 | [simplification-2](simplification-2.md) | active | #460 |
 | [trials](trials.md) | active | - |
 | [value-views](value-views.md) | active | - |
